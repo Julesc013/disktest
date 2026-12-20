@@ -103,6 +103,7 @@ class Session:
         self.previous = {}
         self.last_observation = None
         self.native_samples = set()
+        self._native_scope = None
         self._native_receipt = None
         self._diagnostic = None
         self._diagnostic_result = None
@@ -1261,6 +1262,11 @@ class Session:
             witness.latest_ticket = self.sequence
             witness.count += 1
 
+    def _bind_observations(self, scope, domain, unit):
+        # Rebuilding a decoder cannot silently replace a route mid-approval.
+        if self._native_scope is None or self._native_scope[0] != scope:
+            self._native_scope = scope, domain, unit
+
     def _accept_capture(self, point):
         """Capture identity survives a channel restart or policy amendment."""
         prior = self.last_observation
@@ -1288,7 +1294,9 @@ class Session:
     def _observe_counters(self, reading):
         if reading.source is not None and reading.used_percent() is not None:
             prior = self.previous.get("wear")
-            if prior and prior.source == reading.source and reading.used_percent() < prior.used_percent():
+            if prior and prior.source != reading.source:
+                self._retain("wear-source-changed", reading, prior)
+            if prior and reading.used_percent() < prior.used_percent():
                 self._retain("wear-regression", reading, prior)
             self.previous["wear"] = reading
         # Inspection belongs to ticket zero. Retain usable fields even if the
@@ -1395,6 +1403,8 @@ class Session:
                         or now < self._diagnostic_result[1]):
                     raise PermissionError("need the owning diagnostic's current quiescence receipt")
             native = self._native_receipt
+            if self._native_scope and ticket.action.method in HEALTH | {"activity"} and native is None:
+                report = Report(self.plan.target, "stale", captured_for=ticket)
             if native is not None and native[0] is ticket and (native[1] is not report or now < native[2]):
                 raise PermissionError("changed or premature native health receipt")
         if (report.captured_for is not None and report.captured_for is not ticket

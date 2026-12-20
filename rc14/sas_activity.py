@@ -89,9 +89,16 @@ def activity(session, ticket, sample, *, lun, now):
         raise PermissionError("need the active observation ticket")
     session._check_time(now)
     state = "unknown"
-    if _current(session, sample, lun, session.launched, now):
+    if session._native_receipt is not None:
+        raise PermissionError("settle the original activity observation first")
+    scope = session._native_scope
+    if (_current(session, sample, lun, session.launched, now)
+            and (scope is None or (scope[0] == session.evidence_scope and scope[2] == lun))
+            and session._accept_capture(sample.capture)):
         state = _state(sample, results(sample.log))
-    return Report(session.plan.target, state, captured_for=ticket)
+    report = Report(session.plan.target, state, captured_for=ticket)
+    session._native_receipt = ticket, report, now
+    return report
 
 
 class ExtendedRun:
@@ -104,7 +111,9 @@ class ExtendedRun:
         previous = results(before.log)
         if _state(before, previous) != "ok":
             raise PermissionError("earlier activity or history is unresolved")
-        self.session, self.ticket, self.lun = session, ticket, lun
+        if session._native_scope and session._native_scope[2] != lun:
+            raise PermissionError("diagnostic belongs to another unit")
+        self.session, self.ticket, self._lun = session, ticket, lun
         self.older = previous[:19]
         self.last = before.capture
         self.seen = {before.capture.raw_id}
@@ -112,6 +121,10 @@ class ExtendedRun:
         self.finished = False
         self.conflict = False
         session._register_diagnostic(ticket, self)
+
+    @property
+    def lun(self):
+        return self._lun
 
     def poll(self, sample, *, now):
         s, t = self.session, self.ticket

@@ -135,6 +135,7 @@ def _scsi(frame):
             non_medium.status == used.status == "value")
 
 
+@dataclass(frozen=True, init=False, eq=False)
 class Channel:
     """One approved SSD observation stream. This adapter never issues a verdict."""
     def __init__(self, session, route, *, attributes=None, per_namespace=False):
@@ -151,11 +152,16 @@ class Channel:
                 raise ValueError("profile differs from device or field definitions")
         elif attributes is not None:
             raise ValueError("unexpected attribute map")
-        self.session, self.scope = session, session.evidence_scope
-        self.route, self.attributes = route, attributes
-        self.namespaced = per_namespace is True and 0 < route.unit < 0xffffffff
-        identity = [asdict(route), asdict(attributes) if attributes else None]
-        self.domain = route.protocol + "-" + hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+        namespaced = per_namespace is True and 0 < route.unit < 0xffffffff
+        identity = [asdict(route), asdict(attributes) if attributes else None, namespaced]
+        domain = route.protocol + "-" + hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+        object.__setattr__(self, "session", session)
+        object.__setattr__(self, "scope", session.evidence_scope)
+        object.__setattr__(self, "route", route)
+        object.__setattr__(self, "attributes", attributes)
+        object.__setattr__(self, "namespaced", namespaced)
+        object.__setattr__(self, "domain", domain)
+        session._bind_observations(self.scope, domain, route.unit)
 
     def receive(self, frame, *, now):
         s = self.session
@@ -174,6 +180,7 @@ class Channel:
         unknown = Report(target, "unknown", captured_for=ticket)
         if (type(frame) is not Frame or frame.ticket is not ticket or not _valid(frame.route)
                 or frame.route != self.route or s.evidence_scope != self.scope
+                or s._native_scope != (self.scope, self.domain, self.route.unit)
                 or not _uint(frame.exit_status, 255)):
             return unknown
         at = frame.capture

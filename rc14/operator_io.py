@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import re
 
-from .console import safe_text
+from .console import safe_text, screen_lines
 from .evidence import _open_directory
 from .records import Intent, Preview, Resolution, Review
 
@@ -155,7 +155,9 @@ class Output:
                 if stream is None:
                     raise ValueError("unavailable output")
                 for line in lines(row, level, sequence, header=self.header):
-                    stream.write(safe_text(line, True) + "\n")
+                    parts = screen_lines(stream, line) if name == "screen" else (safe_text(line, True),)
+                    for part in parts:
+                        stream.write(part + "\n")
                 stream.flush()
             except (OSError, ValueError, UnicodeError):
                 self.lost.add(name)

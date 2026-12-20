@@ -19,7 +19,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from rc14.binding import guard
-from rc14.console import Display, panel
+from rc14.console import Display, panel, screen_lines, terminal_width
 from rc14.controls import Command, ControlRequest
 from rc14.disposable import disposable_file
 from rc14.file_provider import FileWorker
@@ -103,6 +103,23 @@ class ScriptedOutput:
         pass
 
 
+def say(*rows, file=None):
+    stream = sys.stdout if file is None else file
+    for row in rows:
+        for line in screen_lines(stream, row):
+            print(line, file=stream)
+
+
+def ask(prompt):
+    if terminal_width(sys.stdout) is None:
+        return input(prompt)
+    return input("\n".join(screen_lines(sys.stdout, prompt.rstrip(), reserve=2))+"  ")
+
+
+def show_panel(s, now):
+    print(panel(s, now, width=terminal_width(sys.stdout) or 80))
+
+
 def ask_order(prefix):
     if not sys.stdin.isatty():
         return edit_order(input("Quality Order  "), prefix)
@@ -143,20 +160,20 @@ def retry(s, command):
     if (len(request) > 2 or (request[0] == "retry" and method is None)
             or (request[0] == "reopen" and method is not None)
             or not control(s, Command.REOPEN, method)):
-        print("Choose reopen or retry followed by a skipped method.")
+        say("Choose reopen or retry followed by a skipped method.")
         return False
     try:
         preview = s.preview_reopen()
-        print(panel(s, s.clock))
-        print("Remaining sample allowance  %d blocks   Retry allowance  %d blocks" %
+        show_panel(s, s.clock)
+        say("Remaining sample allowance  %d blocks   Retry allowance  %d blocks" %
               (s.surface.write_budget, s.surface.retry_budget))
         if method:
-            print("Restore skipped method  " + method)
-        if input("Approve remaining work  [approve / no]  ").strip().lower() == "approve":
+            say("Restore skipped method  " + method)
+        if ask("Approve remaining work  [approve / no]  ").strip().lower() == "approve":
             s.approve_reopen(preview)
             return True
     except PermissionError as exc:
-        print("Reopen refused  " + str(exc))
+        say("Reopen refused  " + str(exc))
     if s.reopening:
         control(s, Command.DECLINE)
     return False
@@ -195,9 +212,9 @@ def run(ui, file, interactive, trial=None):
                     control(s, Command.END)
                     continue
                 control(s, Command.INTERRUPT)
-                print(panel(s, now))
+                show_panel(s, now)
                 while True:
-                    response = input("Resume, details, finish, end or eligible skip  ").strip().lower()
+                    response = ask("Resume, details, finish, end or eligible skip  ").strip().lower()
                     if response == "skip" and control(s, Command.SKIP, s.skippable()):
                         interrupted = False
                         break
@@ -205,7 +222,7 @@ def run(ui, file, interactive, trial=None):
                         control(s, Command(response))
                         interrupted = False
                         break
-                    print(panel(s, now))
+                    show_panel(s, now)
                 continue
             if action.method == "wait":
                 if action.wake is None:
@@ -237,8 +254,8 @@ def run(ui, file, interactive, trial=None):
 
 
 def exercise(scripted, report_to=None, *, fixture="hdd"):
-    print("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
-    print("Fictional identity, health, topology and firmware. All rehearsal files expire at exit.")
+    say("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
+    say("Fictional identity, health, topology and firmware. All rehearsal files expire at exit.")
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
         journal = stack.enter_context(new_journal(folder, segments=4))
@@ -249,13 +266,13 @@ def exercise(scripted, report_to=None, *, fixture="hdd"):
         view = replace(view, graph=graph)
         if fixture == "hpe-ssd":
             view = replace(view, target=replace(view.target, media="ssd", blocks=128))
-            print("HPE SSD trial   Simulated path and activity   Real temporary file")
+            say("HPE SSD trial   Simulated path and activity   Real temporary file")
         disk = view.target
         drive = Drive(disk, view.device, "/dev/mock-a", "SAS", "SAS", "Fixture", "EXAMPLE", view.namespace)
         picker = Picker()
         inventory = picker.refresh(view.graph, (drive,))
-        print(*inventory.lines(), sep="\n")
-        index = 1 if scripted else int(input("Select a fictional drive  "))
+        say(*inventory.lines())
+        index = 1 if scripted else int(ask("Select a fictional drive  "))
         selection = picker.select(inventory, index)
         file = stack.enter_context(disposable_file(disk.blocks*disk.logical))
         view = replace(view, handle=file)
@@ -269,27 +286,27 @@ def exercise(scripted, report_to=None, *, fixture="hdd"):
         received = inspect(file, disk.logical)
         initial = replace(GOOD, life_left=None, life_used=50, spare=91) if trial else GOOD
         ui.answer(initial, layout=LayoutObservation(disk, received.state))
-        print("Initial health  no simulated media errors   Layout  " + received.kind)
+        say("Initial health  no simulated media errors   Layout  " + received.kind)
         ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))
-        ui.answer(ORDER.brand if scripted else input("Brand on Quality Order  "))
+        ui.answer(ORDER.brand if scripted else ask("Brand on Quality Order  "))
         if ui.preview.transfer:
-            print("STOP  " + ui.preview.transfer, file=report_to or sys.stdout)
+            say("STOP  " + ui.preview.transfer, file=report_to or sys.stdout)
             return 4
-        level = defaults.recording if scripted else input("Recording  [none]  ").strip().lower() or defaults.recording
+        level = defaults.recording if scripted else ask("Recording  [none]  ").strip().lower() or defaults.recording
         if level not in LEVELS:
             raise ValueError("choose " + ", ".join(LEVELS))
         stream = None
         if level != "none":
             path, stream = stack.enter_context(activity_file(folder, ui.number, ui.preview.order.brand,
                                                               drive.model, drive.serial, session_id))
-            print("Temporary recording  " + path.name)
+            say("Temporary recording  " + path.name)
         ui.output = Output(defaults.display, sys.stdout, level, stream)
         ui.answer(level)
         if not scripted:
             while True:
                 if sys.stdin.isatty():
                     termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
-                answer = input("Start or change  [start / auto / read / write / verify / smart / exit]  ").strip().lower()
+                answer = ask("Start or change  [start / auto / read / write / verify / smart / exit]  ").strip().lower()
                 if answer == "start":
                     break
                 if answer == "exit":
@@ -298,7 +315,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd"):
                     try:
                         ui.edit(long_step=answer)
                     except PermissionError as exc:
-                        print("Change refused  " + str(exc))
+                        say("Change refused  " + str(exc))
         run(ui, file, not scripted, trial)
         s = ui.session
         state = replay(folder, s.journal_witness, collect=False)
@@ -306,7 +323,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd"):
             raise RuntimeError("inconsistent private review")
         if not scripted:
             while True:
-                command = input("Details, report, reopen, retry METHOD or exit  ").strip().lower()
+                command = ask("Details, report, reopen, retry METHOD or exit  ").strip().lower()
                 if command == "exit":
                     break
                 if command == "reopen" or command == "retry" or command.startswith("retry "):
@@ -315,12 +332,12 @@ def exercise(scripted, report_to=None, *, fixture="hdd"):
                 elif command == "report":
                     export_prefix(folder, s.journal_witness, sys.stdout)
                 else:
-                    print(panel(s, s.clock))
+                    show_panel(s, s.clock)
         if not control(s, Command.EXIT):
             raise RuntimeError("session not ready to exit")
         if report_to is not None:
             export_prefix(folder, s.journal_witness, report_to)
-        print("Rehearsal closed")
+        say("Rehearsal closed")
         return 0 if s.decision().grade == "PASS" else 3
 
 
@@ -355,5 +372,5 @@ if __name__ == "__main__":
                 sys.exit(code)
         sys.exit(exercise(None, fixture=options.fixture))
     except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
-        print("Rehearsal stopped  %s" % exc, file=sys.stderr)
+        say("Rehearsal stopped  %s" % exc, file=sys.stderr)
         sys.exit(3)

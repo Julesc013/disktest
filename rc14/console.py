@@ -32,6 +32,25 @@ def wrapped(value, width, unicode):
         yield "".join(line)
 
 
+def terminal_width(stream):
+    """Measure each new frame. A pipe or file has no terminal width."""
+    try:
+        if stream.isatty():
+            return os.get_terminal_size(stream.fileno()).columns or 80
+    except (AttributeError, ValueError, OSError):
+        pass
+    return None
+
+
+def screen_lines(stream, value, *, reserve=0):
+    width = terminal_width(stream)
+    if width is None:
+        yield safe_text(value, True)
+        return
+    unicode = (getattr(stream, "encoding", "") or "").lower().replace("-", "") == "utf8"
+    yield from wrapped(value, max(1, width-reserve), unicode)
+
+
 def _rate(n):
     unit = "B"
     for next_unit in ("KiB", "MiB", "GiB", "TiB", "PiB"):

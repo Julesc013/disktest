@@ -55,10 +55,14 @@ class Console(TestCase):
                     self.assertTrue(rendered.isascii())
                     self.assertLessEqual(max(map(len, rendered.splitlines())), 58)
                     self.assertIn("Result  " + (s.decision().grade or "No grade"), rendered)
-                    self.assertIn("Next  " + s.choose(actor.now).method, rendered)
+                    labels = {"verify":"Check final layout", "extended-self-test":"Extended SMART",
+                              "short-self-test":"Short SMART"}
+                    next_method = s.choose(actor.now).method
+                    self.assertIn("Next  " + labels.get(next_method, next_method), rendered)
                     self.assertIn("Why  ", rendered)
                     if s.active:
-                        self.assertIn("Worker  #%d %s" % (s.active.sequence, s.active.action.method), rendered)
+                        method = s.active.action.method
+                        self.assertIn("Worker  #%d %s" % (s.active.sequence, labels.get(method, method)), rendered)
                         self.assertIn(s.actor.value, rendered)
                     if s.possible:
                         self.assertIn("Uncertain  [%d, %d)" % s.possible, rendered)

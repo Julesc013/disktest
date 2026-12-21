@@ -1431,7 +1431,7 @@ class Session:
         self._diagnostic_result = response, now
         return response
 
-    def _observe_counters(self, reading):
+    def _observe_wear(self, reading):
         if reading.source is not None and reading.used_percent() is not None:
             prior = self.previous.get("wear")
             if prior and prior.source != reading.source:
@@ -1439,6 +1439,9 @@ class Session:
             if prior and reading.used_percent() < prior.used_percent():
                 self._retain("wear-regression", reading, prior)
             self.previous["wear"] = reading
+
+    def _observe_counters(self, reading):
+        self._observe_wear(reading)
         # Inspection belongs to ticket zero. Retain usable fields even if the
         # other counter is missing. No assumption about resets or wraparound.
         for name in ("media_errors", "non_medium"):
@@ -1460,13 +1463,14 @@ class Session:
             return
         if reading.advisory not in (None, "temperature"):
             self._retain("native-warning", reading)
+        self._observe_wear(reading)
+        self._early_wear(reading, "uncertain-health")
         for name in ("media_errors", "non_medium"):
             value = getattr(reading, name)
             prior = self.previous.get(name)
             if _counter(value) and value != getattr(prior, name, 0):
                 self._retain("uncertain-health", reading, prior)
                 return
-        self._early_wear(reading, "uncertain-health")
 
     def _early_wear(self, reading, reason="early-wear"):
         if self.plan.target.media != "ssd":

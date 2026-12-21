@@ -253,8 +253,14 @@ def disk_health(previous, pages, media, spare=None):
     if (len(pages) != 4 or tuple(n.page for n in observed) != expected
             or (media == "ssd" and (not wear or wear.status != "value" or not _uint(spare, 100)))
             or (media == "hdd" and spare is not None)):
-        if changed:
-            return Health(None, None, advisory="SCSI counter changed in a partial response"), False, None
+        # An unrelated damaged counter must not erase a readable gauge.
+        # Keep observations for contradiction checks only, never advance
+        # the complete vector or award a partial health ticket.
+        used = wear.value if wear and wear.status == "value" else None
+        available = spare if media == "ssd" and _uint(spare, 100) else None
+        if changed or used is not None or available is not None:
+            warning = "SCSI counter changed in a partial response" if changed else None
+            return Health(None, None, life_used=used, spare=available, advisory=warning), False, None
         raise ValueError("missing, malformed or frozen counter")
     vector = tuple(observed)
     path, *counts = vector

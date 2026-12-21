@@ -322,7 +322,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         else:
             session_id = secrets.token_hex(16)
             target = replace(HDD, identity="naa.5000000000000001", instance=4, extended_self_test_supported=True,
-                             short_self_test_supported=True)
+                             short_self_test_supported=True, model="Fixture", serial="EXAMPLE")
             nodes = (Block((8, 0), 4, target.identity, True), Block((8, 32), 7, "evidence", True))
             view = OpenView(target, (8, 0), "lun-1", None, Topology(nodes, (), (), True), ((8, 32),))
             if fixture == "hpe-ssd":

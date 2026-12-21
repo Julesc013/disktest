@@ -29,6 +29,8 @@ class Target:
     io_pi: int = 0
     discard_supported: bool = False
     short_self_test_supported: bool = False
+    model: Optional[str] = None
+    serial: Optional[str] = None
 
     def matches(self, other, *, returning=False):
         """Ordinary dataclass equality would treat integer 1 as True."""

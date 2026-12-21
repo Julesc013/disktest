@@ -161,6 +161,7 @@ class Review:
     content: Optional[Content] = None
     work: Optional[RevisedWork] = None
     read_hole: Optional[_Interval] = None
+    wear_warning: Optional[Tuple[int, int]] = None
 
 
 @dataclass(frozen=True)
@@ -189,6 +190,8 @@ class Preview:
     build: str = "DiskTest 0.9 RC14 offline"
     scratch: Optional[ScratchScope] = None
     tail_sample: bool = False
+    model: Optional[str] = None
+    serial: Optional[str] = None
 
     @classmethod
     def from_plan(cls, session, plan, health, *, scratch=None):
@@ -198,4 +201,4 @@ class Preview:
                    plan.order.long_step, plan.procedure.principal_bytes, plan.write_limit_blocks * target.logical,
                    plan.retry_write_blocks * target.logical, plan.procedure.required, plan.procedure.end_content,
                    target.blocks, target.logical, target.pi, target.discard_supported, scratch=scratch,
-                   tail_sample=plan.order.tail_sample)
+                   tail_sample=plan.order.tail_sample, model=target.model, serial=target.serial)

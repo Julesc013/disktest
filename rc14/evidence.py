@@ -149,6 +149,11 @@ class _History:
                     or not _interval(row.read_hole) or not row.span or not self.preview
                     or not row.span[0] <= row.read_hole[0] < row.read_hole[1] <= row.span[1] <= self.preview.blocks))
                 or (row.health is not None and type(row.health) is not Health)
+                or (row.wear_warning is not None and (
+                    row.method not in ("wear", "post") or row.result != "ok" or row.health is None
+                    or row.health.used_percent() is None or type(row.wear_warning) is not tuple
+                    or len(row.wear_warning) != 2 or any(type(v) is not int for v in row.wear_warning)
+                    or not 0 <= row.wear_warning[0] <= row.health.used_percent() < row.wear_warning[1] <= 100))
                 or (row.counter is not None and (type(row.counter) is not CounterLink
                      or not row.counter.matches(row.health, row.clock)))
                 or (row.content is not None and (type(row.content) is not Content
@@ -178,6 +183,9 @@ class _History:
                     or type(record.order) is not str or not re.fullmatch("QO[0-9]{6}", record.order)
                     or type(record.approval) is not str or not re.fullmatch("[0-9a-f]{64}", record.approval)
                     or type(record.health) is not Health or type(record.required) is not tuple
+                    or ((record.model is not None or record.serial is not None) and any(
+                        type(v) is not str or not v.strip() or not v.isprintable() or len(v) > 255
+                        for v in (record.model, record.serial)))
                     or not _positive(record.blocks) or type(record.logical) is not int
                     or record.logical not in (512, 4096) or record.blocks > (2**63 - 1)//record.logical
                     or type(record.pi) is not int or not 0 <= record.pi <= 3
@@ -276,8 +284,12 @@ def _body(record):
         value = {"kind": "intent", "value": asdict(record)}
     elif type(record) is Preview:
         value = {"kind": "preview", "value": asdict(record)}
+        if record.model is None and record.serial is None:
+            del value["value"]["model"], value["value"]["serial"]
     elif type(record) is Review:
         value = {"kind": "review", "value": asdict(record)}
+        if record.wear_warning is None:
+            del value["value"]["wear_warning"]
         if record.read_hole is None:
             del value["value"]["read_hole"]
         if record.work is None:
@@ -327,6 +339,10 @@ def _record(payload):
         for source in (value, action):
             if source["span"] is not None:
                 source["span"] = tuple(source["span"])
+        if "wear_warning" in value:
+            if type(value["wear_warning"]) is not list:
+                raise ValueError("invalid wear warning")
+            value["wear_warning"] = tuple(value["wear_warning"])
         if "read_hole" in value:
             if type(value["read_hole"]) is not list:
                 raise ValueError("invalid read interruption")

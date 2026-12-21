@@ -109,7 +109,8 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
     target = Target(identifier, host._scalar(node,"diskseq"), vendor, media, profile.blocks,
                     logical, 0, True, True, True,
                     short_self_test_supported=SHORT_SELF_TEST in profile.diagnostics,
-                    extended_self_test_supported=EXTENDED_SELF_TEST in profile.diagnostics)
+                    extended_self_test_supported=EXTENDED_SELF_TEST in profile.diagnostics,
+                    model=model, serial=serial)
     drive = Drive(target,number,"/dev/"+node.name,"SAS",driver,model,serial,"lun-"+address.split(":")[-1])
     return drive, profile, ports
 

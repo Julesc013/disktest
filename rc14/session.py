@@ -173,10 +173,14 @@ class Session:
             method, result, span, health, counter, content = "custody", "lost", None, None, None, None
         work = (RevisedWork.from_plan(self.plan, self.content_generation)
                 if method in ("reapprove", "approve-return") else None)
+        warning = None
+        if (method in ("wear", "post") and result == "ok" and type(health) is Health
+                and self.plan.wear_band(health) == "warning"):
+            warning = self.plan.used_warn_at, self.plan.used_fail_at
         row = Review(self.session_id, self.plan.scope_digest, self.approval_revision,
                      self.sequence, self.clock, method, result, span,
                      health if type(health) is Health else None,
-                     self.decision(), self.choose(self.clock), counter, content, work, read_hole)
+                     self.decision(), self.choose(self.clock), counter, content, work, read_hole, warning)
         self._commit_review(row)
 
     def _commit_review(self, row):

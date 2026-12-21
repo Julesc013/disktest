@@ -92,6 +92,8 @@ def lines(row, level, sequence, *, header=True, human=False):
         if header:
             yield "Quality Order  %s  %s" % (row.order, row.brand)
             yield "Drive  %s  %s  %s" % (row.identity, row.maker, row.media)
+            if row.model is not None:
+                yield "Model  %s  Serial  %s" % (row.model, row.serial)
             yield "Session  %s  %s" % (row.session, row.build)
             yield "Initial layout  %s  Health  %s" % (row.layout, row.health)
         yield "Geometry  %d blocks of %d bytes  PI type %d" % (row.blocks, row.logical, row.pi)
@@ -115,6 +117,9 @@ def lines(row, level, sequence, *, header=True, human=False):
             extent = " [%d, %d)" % row.span if row.span else ""
             label = method_name(row.method) if human else row.method
             yield "%s%s  %s" % (label, extent, row.result)
+        if row.wear_warning:
+            yield "SSD wear warning  %d%% used  Warning at %d%%  Reject at %d%%" % (
+                row.health.used_percent(), *row.wear_warning)
         if row.read_hole:
             yield "Read interruption  [%d, %d)  Confirmed before interruption  %d blocks" % (
                 row.read_hole[0], row.read_hole[1], row.read_hole[0]-row.span[0])

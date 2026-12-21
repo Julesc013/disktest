@@ -54,7 +54,6 @@ def measure():
             transitions.append((action, status))
             return result
 
-        trial = revision
         stage.mkdir()
         # Use the actual immutable historical application as predecessor.
         old = "f57a36cc15bc15c604267685e5ee5c15dfbd0603"
@@ -79,12 +78,22 @@ def measure():
         changed = manage("upgrade", "committed", *source, "--apply")
         current = ("disktest "+VERSION+"\n").encode()
         require(invoke([entry, "--version"]) == current, "installed version mismatch")
+        settings = home/".config"/"disktest"/"preferences.json"
+        defaults = invoke([entry, "--save-defaults", "--display", "normal", "--record", "none",
+                           "--report-directory", home/"custom reports"])
+        stored = settings.read_bytes()
         rollback = ("--transaction", changed["transaction"])
         manage("rollback", "preview", *rollback)
         manage("rollback", "rolled-back", *rollback, "--apply")
         require(invoke([entry, "--version"]) == previous, "rollback did not restore old version")
         manage("upgrade", "committed", *source, "--apply")
         manage("recover", "unchanged", "--apply")
+        require(invoke([entry, "--show-defaults"]) == defaults and settings.read_bytes() == stored,
+                "rollback or upgrade lost compatible preferences")
+        invoke([entry, "--scripted", "read", "--save-report"])
+        report, = (home/"custom reports").iterdir()
+        report_body = report.read_bytes()
+        require(b"Result  PASS" in report_body, "installed application ignored report location")
         archive.unlink()
         doctor = manage("doctor", "observed", "--smoke")
         require(doctor["executables_launched"], "the installed program was not checked")
@@ -130,9 +139,11 @@ def measure():
         manage("uninstall", "committed", "--apply")
         manage("uninstall", "unchanged", "--apply")
         require(not entry.exists() and all(p.read_bytes() == b for p,b in saved.items()), "uninstall residue")
+        require(settings.read_bytes() == stored and report.read_bytes() == report_body,
+                "uninstall changed operator preferences or report")
         require(all(p.read_bytes() == b"# preserve local settings\n" for p in profiles), "profile drift")
         clean_snapshot(ROOT, revision)
-        return dict(source=revision, temporary_tree=trial, archive_sha256=digest, transitions=transitions, direct=direct,
+        return dict(source=revision, preferences_preserved=True, archive_sha256=digest, transitions=transitions, direct=direct,
                     shells=shell_results+["dash"], results=[r for r,_ in results], operator_files=len(saved),
                     matched_reports=8, refused_cross_read=True, refused_wrong_archive=True, scope="Private prefix, fictional orders only")
 

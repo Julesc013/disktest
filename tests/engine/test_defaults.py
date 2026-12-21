@@ -23,6 +23,7 @@ class Defaults(TestCase):
                            env=dict(PATH=os.defpath,HOME=str(self.home)),capture_output=True,
                            input=b"",timeout=30)
         self.assertEqual(p.returncode,expected,(p.stderr[-400:],p.stdout[-250:]))
+        self.last_error = p.stderr
         return p.stdout
 
     def test_no_defaults_have_implicit_persistent_effects_in_scripted_mode(self):
@@ -69,3 +70,25 @@ class Defaults(TestCase):
         self.config.write_text('{"schema":9001}')
         self.invoke("--save-defaults", "--display", "normal",expected=2)
         self.assertEqual(self.config.read_text(),'{"schema":9001}')
+
+    def test_first_run_log_goes_to_private_directory_without_persisting_a_preference(self):
+        self.invoke("--scripted", "read", "--record", "normal")
+        root = self.home/"DiskTest"/"logs"
+        log, = root.iterdir()
+        self.assertEqual(root.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(log.stat().st_mode & 0o777, 0o600)
+        self.assertIn(b"PASS", log.read_bytes())
+        self.assertFalse(self.config.exists())
+
+    def test_unreadable_version_warns_and_preserves_settings_during_an_order(self):
+        self.config.parent.mkdir(mode=0o700, parents=True)
+        future = b'{"schema":9001,"recording":"debug"}'
+        self.config.write_bytes(future)
+        self.config.chmod(0o600)
+        body = self.invoke("--scripted", "read", "--report")
+        self.assertIn(b"Result  PASS", body)
+        self.assertIn(b"Using built-in defaults", self.last_error)
+        self.assertFalse((self.home/"DiskTest").exists())
+        self.assertEqual(self.config.read_bytes(), future)
+        self.invoke("--show-defaults", expected=2)
+        self.assertEqual(self.config.read_bytes(), future)

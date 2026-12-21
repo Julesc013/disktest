@@ -197,3 +197,24 @@ class GuidedApproval(TestCase):
                 self.assertEqual(screen.failed, missing != "no such output")
                 log, = Path(root).glob("*.log.txt")
                 self.assertEqual("Approved  revision" in log.read_text(), approve)
+
+
+class IdentityAndWear(TestCase):
+    def test_order_header_and_wear_warning_on_screen_in_recording_and_verified_report(self):
+        with TemporaryDirectory() as root:
+            args = ("--fixture", "sas-direct-ssd", "--scripted", "auto", "--record", "concise",
+                    "--log-directory", root)
+            screen = invoke(root, *args, "--display", "concise")
+            self.assertEqual(screen.returncode, 0, screen.stderr)
+            report = invoke(root, *args, "--report", "--keep-native", "--keep-evidence", "records")
+            self.assertEqual(report.returncode, 0, report.stderr)
+            self.assertEqual(invoke(root, "--verify-report", "records", data=report.stdout).returncode, 0)
+            logs = list(Path(root).glob("*.log.txt"))
+            self.assertEqual(len(logs), 2)
+            for name, data in [("screen", screen.stdout), ("report", report.stdout)] + [
+                    (p.name, p.read_bytes()) for p in logs]:
+                with self.subTest(output=name):
+                    self.assertIn(b"Model  Example SSD  Serial  FICTION-0001", data)
+                    self.assertIn(b"SSD wear warning  50% used  Warning at 50%  Reject at 100%", data)
+                    self.assertIn(b"Result  PASS", data)
+                    self.assertLess(data.index(b"Model  "), data.index(b"Approved  "))

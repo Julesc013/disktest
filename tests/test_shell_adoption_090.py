@@ -26,7 +26,7 @@ class ShellAdoptionTests(InstallFixture):
         (self.source / 'tools').mkdir(parents=True)
         (self.source / 'run.py').write_text("VERSION='0.9.0'\nimport sys,json\nprint('ENGINE:'+json.dumps(sys.argv[1:]),flush=True)\nsys.exit(7)\n")
         shutil.copyfile(ROOT / 'tools/disktest_launcher.py', self.source / 'tools/disktest_launcher.py')
-        shutil.copyfile(ROOT / "source/disktest/inventory_custody.py", self.source / "tools/inventory_custody.py")
+        shutil.copyfile(ROOT / "tools/inventory_custody.py", self.source / "tools/inventory_custody.py")
         self.startup = self.root / 'startup with spaces'
         self.python = str(Path(sys.executable).resolve())
         planner = installer.Planner(self.prefix)

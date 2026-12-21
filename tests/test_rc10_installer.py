@@ -31,7 +31,7 @@ class RC10InstallerTests(unittest.TestCase):
         self.source = self.root / "candidate"
         (self.source / "tools").mkdir(parents=True)
         shutil.copyfile(ROOT / "tools/disktest_launcher.py", self.source / "tools/disktest_launcher.py")
-        shutil.copyfile(ROOT / "source/disktest/inventory_custody.py", self.source / "tools/inventory_custody.py")
+        shutil.copyfile(ROOT / "tools/inventory_custody.py", self.source / "tools/inventory_custody.py")
         self.runtime("0.9.0-rc.10")
         shutil.copyfile(ROOT / "install.py", self.source / "install.py")
         self.unrelated = self.root / "unrelated.txt"

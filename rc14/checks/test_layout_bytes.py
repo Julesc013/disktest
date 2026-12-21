@@ -91,3 +91,31 @@ class LayoutBytes(TestCase):
         self.assertEqual(t.action.method, "post")
         s.settle(t, report(s, worker, t), 0)
         self.assertEqual(s.decision().grade, "PASS" if case == "clean" else None)
+
+    def test_erased_expected_bytes_after_readback_block_closure(self):
+        for mode in ("verify", "read", "write"):
+            for unit in (512, 4096):
+                for changed in (None, 0, 127 if mode == "read" else 8):
+                    with self.subTest(mode=mode, unit=unit, block=changed), \
+                            exercise(mode, unit, interior=mode == "read", tail=mode == "read") as (s, worker, root, file):
+                        for _ in range(24):
+                            action = s.choose(s.clock)
+                            if action.method == "verify":
+                                break
+                            t = s.launch(action, s.plan.target, s.clock)
+                            s.settle(t, report(s, worker, t), s.clock)
+                        self.assertEqual(action.method, "verify")
+                        if changed is not None:
+                            self.assertEqual(any(file.read(changed*unit, unit)), mode != "write")
+                            file.write(changed*unit, bytes(unit))
+                            file.barrier()
+                        before = file.path.read_bytes()
+                        for name in ("verify", "post"):
+                            t = s.launch(s.choose(s.clock), s.plan.target, s.clock)
+                            self.assertEqual(t.action.method, name)
+                            s.settle(t, report(s, worker, t), s.clock)
+                        self.assertEqual(before, file.path.read_bytes())
+                        self.assertEqual(replay(root, s.journal_witness).history.review.decision, s.decision())
+                        valid = changed is None or mode == "write"
+                        self.assertEqual("verify" in s.proofs, valid)
+                        self.assertEqual(s.decision().grade, "PASS" if valid else None)

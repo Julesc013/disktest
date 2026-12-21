@@ -17,7 +17,7 @@ from .geometry import SECTOR_BYTES, aligned_pair, valid_extent
 from . import linux_view as host
 from .evidence import _open_directory
 from .linux_owner import _endpoints, _visible, _retired, TASK_SETTLE_SECONDS
-from .model import Target
+from .model import Target, LONG_STEPS
 from .picker import Drive, Inventory
 from .procedure import EXTENDED_SELF_TEST, SHORT_SELF_TEST, FIRMWARE
 from .sas_wire import _ascii, _designators, _vpd
@@ -62,7 +62,7 @@ class Profile:
                 or not aligned_pair(self.logical, self.physical)
                 or not valid_extent(self.blocks, self.logical) or self.blocks < 3
                 or type(self.workloads) is not tuple or not self.workloads
-                or any(type(w) is not str or w not in ("auto", "write", "read", "verify", "smart") for w in self.workloads)
+                or any(type(w) is not str or w not in LONG_STEPS for w in self.workloads)
                 or type(self.diagnostics) is not tuple
                 or any(type(d) is not str or d not in FIRMWARE for d in self.diagnostics)
                 or len(set(self.diagnostics)) != len(self.diagnostics)

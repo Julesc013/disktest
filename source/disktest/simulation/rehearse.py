@@ -28,11 +28,11 @@ from ..file_provider import FileWorker
 from ..supervision import supervised_read, supervised_write
 from ..intake import Intake
 from ..layout import inspect
-from ..model import LayoutObservation
+from ..model import LayoutObservation, LONG_STEPS
 from ..operator_io import LEVELS, Output, activity_file, edit_order, export_prefix, exposure_lines
 from ..records import RevisedWork
 from ..picker import Drive, Picker
-from ..preferences import current, private, Preferences, STEPS
+from ..preferences import current, private, Preferences
 from ..procedure import FIRMWARE
 from ..evidence import new_journal, replay
 from .defaults import HDD, ORDER, RULES, DRIVES, DIRECT
@@ -387,7 +387,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         ui.output = Output(display or defaults.display, sys.stdout, level, stream)
         ui.answer(level)
         if not scripted:
-            choices = trial.owner.station.profile.workloads if file is None else STEPS
+            choices = trial.owner.station.profile.workloads if file is None else LONG_STEPS
             while True:
                 if "screen" in ui.output.lost or ui.output.sinks[0][1] == "none":
                     raise PermissionError("cannot approve an incomplete or hidden preview")
@@ -479,7 +479,7 @@ def main(argv=None):
     parser.add_argument("--log-directory", help="Existing private directory for new operator logs")
     parser.add_argument("--fixture", choices=("hdd", "hpe-ssd")+DIRECT,
                         help="Fictional HDD, SSD with scratch metadata or aligned SAS file with synthetic firmware")
-    parser.add_argument("--scripted", choices=STEPS, help="Use a complete fictional order with the selected workload")
+    parser.add_argument("--scripted", choices=LONG_STEPS, help="Use a complete fictional order with the selected workload")
     parser.add_argument("--short-test", action="store_true", help="Add a separate synthetic short test")
     parser.add_argument("--tail-sample", action="store_true", help="Request a funded opposite-end comparison")
     parser.add_argument("--keep-evidence", metavar="NEW_DIRECTORY",

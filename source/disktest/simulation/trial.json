@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "revision": "synthetic-4",
-  "transfer": ["3PAR", "SUN", "EMC"],
+  "transfer": [],
   "profiles": {
     "hdd": {"surface": "zero", "readback": false},
     "ssd": {

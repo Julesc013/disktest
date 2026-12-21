@@ -9,7 +9,7 @@ from typing import Optional
 from .geometry import (block_unit, valid_extent, aligned_pair, DIRECT_REQUEST_BYTES,
                        MAX_REQUEST_BYTES, SECTOR_BYTES)
 from .inventory import ARRAY_NAMES, array_reason
-from .model import LayoutObservation, LayoutState, Order, Target
+from .model import LayoutObservation, LayoutState, LONG_STEPS, Order, Target
 from .procedure import EXTENDED_SELF_TEST, Procedure, resolve
 
 
@@ -223,7 +223,7 @@ def plan(target, order, text, *, layout=None):
                    (order.scratch, order.discard, order.allow_writes, order.extended_self_test, order.tail_sample,
                     order.short_self_test))):
         raise ValueError("invalid order")
-    if type(order.long_step) is not str or order.long_step not in ("auto", "write", "read", "verify", "smart"):
+    if type(order.long_step) is not str or order.long_step not in LONG_STEPS:
         raise ValueError("unknown long step")
     restriction = _restriction(target, order, aliases)
     fingerprint = layout.fingerprint if layout is not None else None

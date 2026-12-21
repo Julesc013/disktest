@@ -20,7 +20,7 @@ from .binding import DirectOwner
 from .controls import Actor
 from .discovery import Profile, candidate
 from .disposable import BindingChanged
-from .evidence import check_storage, new_journal
+from .evidence import check_storage, new_journal, MAX_SEGMENTS
 from .health_provider import disk_health
 from .intake import Intake
 from .linux_owner import _Custody, _hold
@@ -30,6 +30,9 @@ from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture
 from .sas_record import MAX_POLLS, native_reservation, new_record
+
+
+MAX_CHECKPOINT_BYTES = 1 << 30
 
 
 @dataclass(frozen=True)
@@ -60,9 +63,9 @@ class Station:
                 or (rules["schema"] == 1 and "write_limit_blocks" not in limits)
                 or not callable(getattr(self.exclusion, "observe_activity", None))
                 or (p.media == "ssd" and not callable(getattr(self.exclusion, "observe_spare", None)))
-                or type(self.checkpoint) is not int or not 0 < self.checkpoint <= 1 << 30
+                or type(self.checkpoint) is not int or not 0 < self.checkpoint <= MAX_CHECKPOINT_BYTES
                 or self.checkpoint % p.logical or type(self.segments) is not int
-                or not 1 <= self.segments <= 256
+                or not 1 <= self.segments <= MAX_SEGMENTS
                 or type(self.diagnostic_polls) is not int or not 0 <= self.diagnostic_polls <= MAX_POLLS
                 or bool(p.diagnostics) != bool(self.diagnostic_polls)):
             raise PermissionError("need complete and exact station limits")
@@ -164,7 +167,7 @@ class _Owned(_Custody, DirectOwner):
         if not callable(observe):
             raise PermissionError("no independent activity observer")
         if self.station.profile.diagnostics and history is None:
-            history = sas_wire.observe(self, "diagnostics", timeout_ms=15000)
+            history = sas_wire.observe(self, "diagnostics", timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
         event = observe(session.evidence_scope, ticket.sequence, self.row.drive, ordinal)
         if history is not None:
             log = results(history.payload) if history.clean else None
@@ -284,7 +287,7 @@ class _Order:
         return sample
 
     def _read(self,name):
-        return sas_wire.observe(self.owner,name,timeout_ms=15000)
+        return sas_wire.observe(self.owner,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
 
     def _identity(self,sample):
         if (sample.identity.revision != self.owner.station.profile.revision

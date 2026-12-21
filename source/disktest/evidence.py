@@ -21,7 +21,7 @@ import zlib
 
 from .geometry import ALLOCATION_BYTES, SECTOR_BYTES, block_unit, valid_extent
 from .assessment import evaluate
-from .model import Action, Content, Decision, Health
+from .model import Action, Content, Decision, Health, LONG_STEPS
 from .procedure import METHODS
 from .records import (CounterLink, Intent, Preview, Resolution, Review, RevisedWork, ScratchScope, Settlement,
                       metadata_sizes, partial_prefix, principal_change)
@@ -36,7 +36,7 @@ _MAX_PREVIEW = 8 << 10
 _MAX_PAYLOAD = 1024
 _MAX_RECORD = _FRAME.size + _MAX_PAYLOAD
 _MAX_BYTES = 1024 * 1024
-_MAX_SEGMENTS = 256
+MAX_SEGMENTS = 256
 
 
 def _name(index):
@@ -140,7 +140,7 @@ class _History:
                     or (work.tail_sample and (self.preview is None or self.preview.blocks < 2
                                               or work.sample_limit < 2*self.preview.logical))
                     or not _positive(work.generation) or not _positive(work.attachment)
-                    or work.long_step not in ("auto", "write", "verify", "read", "smart")
+                    or work.long_step not in LONG_STEPS
                     or type(work.required) is not tuple or not work.required
                     or any(type(step) is not str or step not in METHODS for step in work.required)
                     or len(set(work.required)) != len(work.required)
@@ -428,7 +428,7 @@ def _open_directory(directory):
 
 def check_storage(directory, segments, auxiliary):
     """Reject a known deficit before opening the target. Never grant a reservation."""
-    if (type(segments) is not int or not 1 <= segments <= _MAX_SEGMENTS
+    if (type(segments) is not int or not 1 <= segments <= MAX_SEGMENTS
             or type(auxiliary) is not int or auxiliary < 0):
         raise ValueError("invalid private evidence budget")
     folder = _open_directory(directory)
@@ -800,7 +800,7 @@ def _create(root_fd, index):
 def new_journal(directory, *, limit=_MAX_BYTES, segments=1, reserve=False):
     """Create exclusive segments as required, under a fixed total allowance."""
     if (type(reserve) is not bool or type(limit) is not int or not 2 * _MAX_RECORD <= limit <= _MAX_BYTES
-            or type(segments) is not int or not 1 <= segments <= _MAX_SEGMENTS):
+            or type(segments) is not int or not 1 <= segments <= MAX_SEGMENTS):
         raise ValueError("Invalid test journal capacity")
     directory = Path(directory).absolute()
     with ExitStack() as cleanup:
@@ -866,7 +866,7 @@ def _scan(directory, witness, collect, copy=None, *, exact=False):
             for entry in entries:
                 if entry.name.startswith(EVIDENCE_NAME + "."):
                     suffix = entry.name[len(EVIDENCE_NAME)+1:]
-                    if not re.fullmatch("[0-9]{4}", suffix) or not 0 < int(suffix) < _MAX_SEGMENTS:
+                    if not re.fullmatch("[0-9]{4}", suffix) or not 0 < int(suffix) < MAX_SEGMENTS:
                         return finish("invalid-segment")
                     last = max(last, int(suffix))
         for index in range(last + 1):

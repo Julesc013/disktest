@@ -19,6 +19,12 @@ from .linux_owner import _Inspection
 from .topology import physical_key
 
 
+COMMAND_TIMEOUT_MS = 15_000
+MAX_COMMAND_TIMEOUT_MS = 60_000
+LOG_PAGE_BYTES = 4096
+SENSE_BYTES = 96
+
+
 def _commands():
     catalog = {"inquiry":(bytes.fromhex("12 00 00 00 ff 00"), 255),
                "capacity":(bytes.fromhex("9e 10")+bytes(8)+(32).to_bytes(4,"big")+bytes(2), 32)}
@@ -27,7 +33,7 @@ def _commands():
     for name, page in (("non-medium",6), ("write-errors",2), ("read-errors",3),
                        ("verify-errors",5), ("diagnostics",16), ("endurance",17)):
         # PC=01b selects current cumulative values. No parameter save or reset.
-        catalog[name] = bytes((0x4d, 0, 0x40 | page, 0, 0, 0, 0, 16, 0, 0)), 4096
+        catalog[name] = bytes((0x4d, 0, 0x40 | page, 0, 0, 0, 0)) + LOG_PAGE_BYTES.to_bytes(2,"big") + bytes(1), LOG_PAGE_BYTES
     return MappingProxyType(catalog)
 
 
@@ -82,7 +88,7 @@ def _dispatch(owner, header):
 
 def observe(owner, name, *, timeout_ms):
     """One data-in request. Short transfers retain the actual body length."""
-    if type(name) is not str or name not in COMMANDS or type(timeout_ms) is not int or not 1 <= timeout_ms <= 60000:
+    if type(name) is not str or name not in COMMANDS or type(timeout_ms) is not int or not 1 <= timeout_ms <= MAX_COMMAND_TIMEOUT_MS:
         raise ValueError("unsupported inspection or timeout")
     from .sas_order import _Owned
     if (type(owner) not in (_Inspection, _Owned) or sys.platform != "linux"
@@ -90,7 +96,7 @@ def observe(owner, name, *, timeout_ms):
         raise PermissionError("requires the inspection owner and a supported Linux SG_IO layout")
     command, size = COMMANDS[name]
     raw = C.create_string_buffer(command, len(command))
-    sense, payload = C.create_string_buffer(96), C.create_string_buffer(size)
+    sense, payload = C.create_string_buffer(SENSE_BYTES), C.create_string_buffer(size)
     header = _Header(interface_id=ord("S"), dxfer_direction=-3, cmd_len=len(command),
                      mx_sb_len=len(sense), dxfer_len=size, timeout=timeout_ms,
                      cmdp=C.addressof(raw), dxferp=C.addressof(payload), sbp=C.addressof(sense))
@@ -231,9 +237,9 @@ def start_diagnostic(owner, run):
         raise PermissionError("no new diagnostic claim")
     command = bytes((0x1d,0x20 if method == SHORT_SELF_TEST else 0x40,0,0,0,0))
     raw = C.create_string_buffer(command,len(command))
-    sense = C.create_string_buffer(96)
+    sense = C.create_string_buffer(SENSE_BYTES)
     header = _Header(interface_id=ord("S"),dxfer_direction=-1,cmd_len=len(command),
-                     mx_sb_len=len(sense),timeout=15000,cmdp=C.addressof(raw),sbp=C.addressof(sense))
+                     mx_sb_len=len(sense),timeout=COMMAND_TIMEOUT_MS,cmdp=C.addressof(raw),sbp=C.addressof(sense))
     s.check_pending_intent(t)
     owner.check_dispatch()
     if (s.actor is not Actor.RUNNING or not s.approved or s.lost or s.journal_failed

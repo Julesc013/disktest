@@ -21,6 +21,9 @@ from .model import Health, Report
 from .procedure import HEALTH
 from .sas_logs import non_medium_count, percentage_used, uncorrected_blocks
 
+MAX_ATA_RESPONSE_BYTES = 1 << 20
+NVME_HEALTH_LOG_BYTES = 512
+
 
 @dataclass(frozen=True)
 class Route:
@@ -101,7 +104,7 @@ def _invalid(value):
 
 def _ata_envelope(frame, fields):
     payload = frame.payload
-    if type(payload) is not bytes or not 0 < len(payload) <= 1 << 20:
+    if type(payload) is not bytes or not 0 < len(payload) <= MAX_ATA_RESPONSE_BYTES:
         raise ValueError("missing or oversize ATA capture")
     data = json.loads(payload.decode("utf-8"), object_pairs_hook=_pairs, parse_constant=_invalid)
     if (data["model_name"] != fields.model or data["firmware_version"] != fields.firmware
@@ -214,7 +217,7 @@ def _disk_attributes(frame, data, fields, domain):
 
 def _nvme(frame):
     raw = frame.payload
-    if type(raw) is not bytes or len(raw) != 512 or max(raw[3], raw[4]) > 100:
+    if type(raw) is not bytes or len(raw) != NVME_HEALTH_LOG_BYTES or max(raw[3], raw[4]) > 100:
         raise ValueError("invalid health page")
     flags = raw[0]
     # Bytes 176–191 are error-information entries, not transport errors.

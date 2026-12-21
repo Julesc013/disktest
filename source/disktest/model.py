@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from .session import Ticket
 
 Span = Tuple[int, int]
+LONG_STEPS = ("auto", "read", "write", "verify", "smart")
 
 
 @dataclass(frozen=True)

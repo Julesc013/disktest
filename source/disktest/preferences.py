@@ -10,6 +10,7 @@ from typing import Optional
 
 from .evidence import _check_file, _open_directory
 from .operator_io import LEVELS
+from .model import LONG_STEPS
 from .policy import _unique
 
 
@@ -20,7 +21,6 @@ _PATHS = tuple(role + "_directory" for role in DIRECTORIES)
 _FIELDS = _ORIGINAL.union(_PATHS)
 _SCHEMA = 2
 _LIMIT = 16 * 1024
-STEPS = ("auto", "read", "write", "verify", "smart")
 
 
 @dataclass(frozen=True)
@@ -39,7 +39,7 @@ class Preferences:
         if (type(self.version) is not int or self.version < 0
                 or self.display not in LEVELS or self.recording not in LEVELS
                 or self.prefix not in ("", "Q", "QO")
-                or self.long_step not in STEPS):
+                or self.long_step not in LONG_STEPS):
             raise ValueError("invalid preference")
         for name in _PATHS:
             value = getattr(self, name)
@@ -91,7 +91,7 @@ def configure(args):
     parser.add_argument("--display", choices=LEVELS)
     parser.add_argument("--record", dest="recording", choices=LEVELS)
     parser.add_argument("--prefix", choices=("", "Q", "QO"))
-    parser.add_argument("--long-step", choices=STEPS)
+    parser.add_argument("--long-step", choices=LONG_STEPS)
     for name in DIRECTORIES:
         parser.add_argument("--"+name+"-directory")
     values = vars(parser.parse_args(args))

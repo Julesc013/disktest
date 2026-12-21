@@ -68,7 +68,7 @@ python3 -IBS run.py --show-defaults
 python3 -IBS run.py --save-defaults --record normal --display concise --prefix QO --long-step auto
 python3 -IBS run.py --save-defaults --log-directory "$HOME/testing/logs" --debug-directory "$HOME/testing/debug"
 python3 -IBS run.py --save-defaults --report-directory "$HOME/testing/reports" --state-directory "$HOME/testing/state"
-python3 -IBS run.py --fixture sas-direct-pi2 --scripted verify --record debug --save-report --keep-state --keep-native
+python3 -IBS run.py --fixture sas-direct-pi2 --scripted verify --record verbose --save-report --keep-state --keep-native
 ```
 
 | Choice | Default location when requested |
@@ -110,7 +110,7 @@ The first command with `run.py` checks the planned space before approval. An ine
 
 ### Scrolling console and automatic diagnostics
 
-Normal is the default screen. Run `python3 -IBS run.py --display normal --record verbose` for normal scrollback and a separate verbose activity log. Select a single listed drive with Enter or type its number. Enter at Recording accepts the saved choice. The numbers 0 through 4 mean None, Concise, Normal, Verbose and Debug in that order. At the workload menu use a displayed number or name to revise the plan. A blank answer never starts an order. Type `start` after reviewing the actual plan and `approve` after reviewing any proposed continuation.
+Normal is the default screen. Run `python3 -IBS run.py --display normal --record verbose` for normal scrollback and a separate verbose activity log. Select a single listed drive with Enter or type its number. Enter at Recording accepts the saved choice. The visible levels are Concise, Normal and Verbose. Choose None to silence a destination. Old human Debug preferences load as Verbose without rewriting the saved file. At the workload menu use a displayed number or name to revise the plan. A blank answer never starts an order. Type `start` after reviewing the actual plan and `approve` after reviewing any proposed continuation.
 
 | In the terminal | Meaning |
 | --- | --- |
@@ -123,7 +123,7 @@ Normal is the default screen. Run `python3 -IBS run.py --display normal --record
 
 At the controls type `r`, `d`, `f`, `e` or `s` for resume, details, finish unit, end or an eligible skip. At review use `d`, `p` or `x` for details, report or exit. Full commands still work. A short navigation prompt may clear after input. Approval and permanent results remain in scrollback. Set `NO_COLOR=1` to disable colour. Use `TERM=dumb` or redirect output to avoid cursor moves. The application uses the current terminal width and falls back to ASCII where necessary.
 
-Automatic diagnostics begin before drive selection or metadata discovery, even with both human levels set to None. They can contain device metadata, errors, session references and counters. Treat these files as private. Each invocation has its own private source in the configured debug directory. Normal close retains one `session-….debug.jsonl.zst` at Zstandard level 3, or `.gz` at gzip level 6 if the system libzstd API is unavailable. Read all frames with `zstd -dc` or `gzip -dc`. The optional operator Debug file remains uncompressed UTF-8 text ending in `.log.txt`. No diagnostic or saved preference can approve work.
+Automatic diagnostics begin before drive selection or metadata discovery, even with both human levels set to None. They include device metadata, native SAS replies and accepted journal events, with frame numbers, counters, decisions, intents and effect settlements. An application diagnostic has no artificial file-size limit. Treat these files as private. Each invocation has its own private source in the configured debug directory. Normal close retains one `session-….debug.jsonl.zst` at Zstandard level 3, or `.gz` at gzip level 6 if the system libzstd API is unavailable. Read all frames with `zstd -dc` or `gzip -dc`. The optional operator file remains uncompressed UTF-8 text ending in `.log.txt`. No diagnostic or saved preference can approve work.
 
 If compression or verification fails, keep the raw `.debug.jsonl` source. A later order or inventory using the same directory attempts recovery at close. It ignores live owners. A recovered interrupted stream ends with an interruption event and preserves any partial final bytes in hex. Damaged complete records stay in their original file for inspection. Storage failure can prevent recording at all. An abrupt power loss can still lose recent events. Help, version, preference management and report verification do not start automatic recording.
 
@@ -137,7 +137,7 @@ The optional operator log and the private evidence have separate jobs. The opera
 umask 077
 trial=$(mktemp -d)
 mkdir "$trial/logs"
-python3 -IBS run.py --scripted smart --short-test --report --record debug --log-directory "$trial/logs" --keep-evidence "$trial/record" --keep-native > "$trial/report.txt"
+python3 -IBS run.py --scripted smart --short-test --report --record verbose --log-directory "$trial/logs" --keep-evidence "$trial/record" --keep-native > "$trial/report.txt"
 python3 -IBS run.py --verify-report "$trial/record" < "$trial/report.txt"
 ```
 
@@ -145,7 +145,7 @@ The `sas.jsonl` file contains command bytes, returned bodies, sense, transport s
 
 If a write or firmware command has an uncertain outcome, exclusive use is unconfirmed, an attachment disappears or the fixed fixture cannot compare newly changed counters, the command exits with status 3 and a witnessed incomplete report. Use `--verify-incomplete` in place of `--verify-report` only for that case. Each verifier rejects the opposite state. Neither can resume work. A storage failure can prevent a complete report. Preserve the earlier evidence for investigation.
 
-For the guided interface, run `python3 -IBS run.py` at a terminal. Ctrl+C opens the controls. Confirm a revised order after seeing its new preview. Pasted answers from an earlier prompt cannot approve the revision. Select `--display` and `--record` independently from `none`, `concise`, `normal`, `verbose` and `debug`. An explicit `--log-directory` must be a private existing directory. A silent screen requires scripted operation.
+For the guided interface, run `python3 -IBS run.py` at a terminal. Ctrl+C opens the controls. Confirm a revised order after seeing its new preview. Pasted answers from an earlier prompt cannot approve the revision. Select `--display` and `--record` independently from `none`, `concise`, `normal` and `verbose`. An explicit `--log-directory` must be a private existing directory. A silent screen requires scripted operation.
 
 ## Check the four delivery formats
 

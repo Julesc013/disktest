@@ -180,7 +180,7 @@ class GuidedApproval(TestCase):
                 return super().write(text)
 
         for missing, approve in (("Long step             Auto", False), ("Long step             Verify", False),
-                                 ("Baseline health", True), ("no such output", True)):
+                                 ("Baseline health       OK", True), ("no such output", True)):
             with self.subTest(missing=missing), TemporaryDirectory() as root:
                 screen = Screen()
                 answers = iter(("1", "HPE", "verify", "start", "exit"))

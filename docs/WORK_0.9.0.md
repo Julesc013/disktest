@@ -2,6 +2,12 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 22 December 2026 AEDT · Shared operator rows and machine diagnostics
+
+W14-05/06 A24–A29 revises the earlier five-level study. On [0a9ad287](https://github.com/Julesc013/disktest/commit/0a9ad2874c6d27f3f89f165487042157e6a4e6b0) a 1.6 MB observation disappeared, Debug was selectable and three projections exposed internal ticket numbers. [Tests](../tests/engine/test_output_contract.py) preserve a fault among 10,240 symbolic checkpoints, recover raw SAS input from a silent Verify order and decode every accepted frame. CPython 3.12.16 on Linux, disposable files and synthetic observations only.
+
+Run `python3 -B -m unittest tests.engine.test_output_contract tests.engine.test_operator_io tests.engine.test_capability_scope`. Twelve methods passed, including 16 combinations. The first broader run found two failures and one error in 61 methods. A leading empty row caused two writes to a short sink. A colour escape interrupted an assertion. A simulated lost screen keyed to the baseline label fired during preview. Remove the blank first row, compare printable values and inject the fault at the settled result. Retain all early approval refusals. No physical access or publication.
+
 ## 22 December 2026 AEDT · Scrolling console and verified archives
 
 **Input.** The [starting revision](https://github.com/Julesc013/disktest/commit/52a9c0e243a140c239bea0cf0a0418f9f4a2066a) provided neither a diagnostic for a silent order nor a warning for an unavailable debug path, and a colour terminal showed plain preview text. The [reproductions](https://github.com/Julesc013/disktest/commit/525cb5f314bafda296a9032d739eb24eb92c1cc4) precede the changes. Use [the console revision](https://github.com/Julesc013/disktest/commit/4b15ba216e1538f7cad4080ad15604f088e4a66c) and [the faster verified close](https://github.com/Julesc013/disktest/commit/2eed9741171c9d889d34d01cc7bb9d74530b28af). CPython 3.12.16, ordinary Linux user, no hardware access.

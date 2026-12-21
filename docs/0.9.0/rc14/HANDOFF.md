@@ -10,6 +10,7 @@ Start with [TODO.md](../../../TODO.md) and the [active guide](../../../source/di
 
 ```sh
 python3 -IBS run.py --version
+python3 -IBS run.py --fixture sas-direct-pi2 --scripted verify --tail-sample --report
 python3 -IBS run.py --fixture sas-direct-ssd --scripted read --report
 python3 -IB -m unittest discover -s tests/engine -t . -p 'test_workshop*.py' -v
 python3 -B -m tests.engine.measure_workshop
@@ -17,6 +18,12 @@ python3 -B -m tests.engine.measure_requests
 ```
 
 Do not infer physical capability from an inventory row or a fictional pass. The next integration must connect a held live attachment to complete observed protocol and health capabilities before review. Keep unhandled protections and unknown ownership explicit. Never substitute the simulated exclusion, idle or spare responses in a real route. Physical workshop acceptance follows a separately authorised RC and precedes stable release.
+
+### Provider boundaries
+
+Trace [observation](../../../source/disktest/inventory.py), [selection](../../../source/disktest/discovery.py), [holding the selected scope](../../../source/disktest/linux_owner.py) and [the order](../../../source/disktest/sas_order.py) separately. The profile freezes actual attributes for reinspection. Each direct rehearsal supplies its own regular file, command replies and host observations. No global station registry grants access. Do not remove the regular-file check to obtain a physical route. Implement a separately held native provider with verified ownership, live activity, protection and health observations, then run equivalent adverse cases before wiring it into the launcher.
+
+A live order that exhausts its approved health methods can reconsider them on the existing observation schedule. Keep unknown effects, changed attachments, explicit skips and active firmware separate. A fixed script can finish when it has exhausted its observations. The [overnight cases](../../../tests/engine/test_overnight_routes.py) and [nested order cases](../../../tests/engine/test_route_isolation.py) exercise these differences.
 
 ## Verify a slice
 
@@ -54,7 +61,7 @@ Follow the [remote checkpoint protocol](../rc10/CHECKPOINTS.md) with current wor
 W14-07 and W14-08 use the [release controls](../../../CONTRIBUTING.md#releases). These are technical references for those jobs.
 
 - [Predecessor policy](../../../tools/validation_lanes.py) now binds the RC13 comparison to `f57a36cc15bc15c604267685e5ee5c15dfbd0603`. The [archived tree](../rc13/receipts/archive-f57a36cc/check_archive.txt) SHA-256 was independently reproduced as `f6ca21b31de9905a65ad7ba48b4f3beedeb300a19d86a3424751474ce7994462`. Preserve prior input rejection checks. Distinguish the installed predecessor and verify the new lifecycle and settings schema before cutover. The failed archive supplies no qualification credit.
-- Review [discovery](../../../tools/source_metadata.py), [packaging](../../../tools/build_release.py), [receipt assembly](../../../tools/assemble_validation.py), [CI](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/ci.yml), version triggers, installer ownership, launcher and legacy layout assumptions. Remove displaced code and the temporary model root in one switch. Update help, examples, operator guides and the test entry points together. Require one installable engine, no old approvals and no duplicate decision paths.
+- Review [discovery](../../../tools/source_metadata.py), [packaging](../../../tools/build_release.py), [receipt assembly](../../../tools/assemble_validation.py), [CI](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/ci.yml), version triggers, installer ownership, launcher and legacy layout assumptions. The switch to `source/disktest` is complete on dev. Keep the [active verification](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/workshop.yml) distinct from archived acceptance and publication. Finish migrating the remaining release assertions before offering the candidate. Do not import the archived code to satisfy an old test.
 - Independently rebuild installer ZIP, portable pyz, wheel and source tar.zst. Verify actual PATH winners, clean and managed installations, upgrade, rollback and removal under both user and administrator scope. Exercise Bash, dash, Zsh and fish, supported interpreters and Linux userspaces. Keep booted platforms and physical results separate. Verify companion isolation and unchanged historical bytes.
 - [Readiness](../../../tools/release_readiness.py) uses the [existing register](../rc5/RELEASE-READINESS.json). Bind independent review records and hashes for G1–G9 to the frozen source. Recheck every adverse finding, seal only the register, then run exact-source verification and publication preflight. The [candidate workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/candidate.yml) is a publication path. No rehearsal on a release branch.
 - G10 checks the new tag and source, prerelease flag, unchanged latest stable and all seven downloads including delivery manifest, validation and checksums. Preserve public receipts. A material correction requires a new candidate. [A32 and G11](../STABLE-ACCEPTANCE.md) are separate from software publication. Use [the companion contract](../../../CONTRIBUTING.md#adaptive-lsblk-release-contract) for any future coordinated stable release.

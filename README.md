@@ -20,9 +20,10 @@ The guided order uses a disposable file and fictional hardware responses. To run
 python3 -IBS run.py --scripted verify --report
 python3 -IBS run.py --fixture sas-direct --scripted write --tail-sample --report
 python3 -IBS run.py --fixture sas-direct-ssd --scripted read --report
+python3 -IBS run.py --fixture sas-direct-pi2 --scripted verify --tail-sample --report
 ```
 
-The two direct examples issue real aligned I/O against a private file. Their controller, namespace, firmware and telemetry are simulated. The guided interface supports Ctrl+C for a live assessment and controls. A condition grade and procedure completion are separate. A sample-based PASS retains its omitted work and never certifies a zeroed disk.
+The direct examples issue real aligned I/O against a private file. Their controller, namespace, firmware and telemetry are simulated. The guided interface supports Ctrl+C for a live assessment and controls. A condition grade and procedure completion are separate. A sample-based PASS retains its omitted work and never certifies a zeroed disk.
 
 ## Inspect Linux metadata
 
@@ -31,7 +32,17 @@ python3 -IBS run.py --inventory
 python3 -IBS run.py --inventory --json
 ```
 
-Inventory reads the Linux block class. It preserves partial observations, reports incompatible geometry or protected identities, and grants no write permission. The application accepts no physical drive argument. These commands cannot be combined with a simulated order.
+Inventory reads Linux block and SCSI classes. A SCSI unit without a usable block queue remains visible with unknown geometry. Protocol, attachment transport and protection information are separate observations. It preserves partial observations, reports incompatible geometry or protected identities, and grants no write permission. The application accepts no physical drive argument. These commands cannot be combined with a simulated order.
+
+## Save settings or a report
+
+```sh
+python3 -IBS run.py --show-defaults
+python3 -IBS run.py --save-defaults --display concise --record normal --report-directory "$HOME/DiskTest/reports"
+python3 -IBS run.py --scripted read --save-report
+```
+
+Preferences default to `~/.config/disktest/preferences.json` and respect `XDG_CONFIG_HOME`. The application keeps compatible preferences through an upgrade. It never saves drive selection or consent. Use `--save-defaults --help` for the available destinations. A scripted order with no saved settings writes nothing persistent unless requested.
 
 ## Development
 

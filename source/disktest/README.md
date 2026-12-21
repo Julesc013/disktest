@@ -41,19 +41,45 @@ These profiles send real aligned transfers to newly created regular files. The h
 | Fixture | Auto | Other permitted long steps | Optional short test |
 |---|---|---|---|
 | `sas-direct` | Write | Read, Write, Verify, Extended SMART | Yes |
+| `sas-direct-pi2` | Write | Read, Write, Verify, Extended SMART | Yes |
 | `sas-direct-ssd` | Read | Read | No |
 | `sas-direct-ssd-extended` | Read | Read, Write, Verify, Extended SMART | Yes |
 
 ```sh
 python3 -IBS run.py --fixture sas-direct-ssd-extended --scripted verify --short-test --tail-sample --report
 python3 -IBS run.py --fixture sas-direct --scripted smart --short-test --report
+python3 -IBS run.py --fixture sas-direct-pi2 --scripted verify --tail-sample --report
 python3 -IB tests/engine/measure_direct.py
 python3 -IB tests/engine/measure_diagnostic.py
 ```
 
+The [drive examples](simulation/drives.json) supply independent simulated device and provider protection settings. The Type 2 example retains the archived model and firmware, uses a fictional identity and scales the drive to 128 logical blocks of 512 bytes on a 4096-byte physical queue. Verify transfers 131,072 principal bytes. The decoder cross-checks INQUIRY and READ CAPACITY(16) before awarding identity credit. File I/O does not generate protection tuples on an HBA.
+
 The expanded SSD example allows one 524,288-byte principal write, 8,192 bytes for samples and zero retry writes. Its Verify step transfers 1,048,576 bytes including readback. A Read or SMART order still writes and checks its approved samples. The 2-second recovery observation and these byte limits are test inputs. The narrower SSD example refuses Verify before creating an evidence directory.
 
 Choose a new directory and both `--keep-evidence` and `--keep-native` to retain a direct order. The initial or revised preview separates principal write allowance, sample allowance, retry allowance and recovery observation. A failed screen prevents guided approval. Missing acknowledgement after a write blocks further effects. An incomplete report names the operation and possible byte interval and retains any independently established failure.
+
+## Settings and private output
+
+Inspect the effective choices without creating a configuration, then save only the fields you want to change. The recording level is independent of the screen level. Use a private folder for each output type. A per-order `--log-directory` override requires an explicit recording level and an existing private folder.
+
+```sh
+python3 -IBS run.py --show-defaults
+python3 -IBS run.py --save-defaults --record normal --display concise --prefix QO --long-step auto
+python3 -IBS run.py --save-defaults --log-directory "$HOME/testing/logs" --debug-directory "$HOME/testing/debug"
+python3 -IBS run.py --save-defaults --report-directory "$HOME/testing/reports" --state-directory "$HOME/testing/state"
+python3 -IBS run.py --fixture sas-direct-pi2 --scripted verify --record debug --save-report --keep-state --keep-native
+```
+
+| Choice | Default location when requested |
+|---|---|
+| Settings | `$XDG_CONFIG_HOME/disktest/preferences.json` or `~/.config/disktest/preferences.json` |
+| Ordinary logs | `~/DiskTest/logs` |
+| Debug logs | `~/DiskTest/debug` |
+| Saved reports | `~/DiskTest/reports` |
+| Retained evidence | `$XDG_STATE_HOME/disktest` or `~/.local/state/disktest` |
+
+The defaults are normal display and no persistent recording. `--report` emits an independently verifiable transcript on standard output. `--save-report` creates a private copy. Keep the matching evidence to verify it later. Schema 1 settings upgrade on an explicit edit. An incompatible file stays untouched. A rehearsal warns and uses built-in defaults, while inspection and edits explain the error. Reinstallation and uninstall leave the operator files in place. No preferences can authorise a drive or confer a previous approval.
 
 ## Concurrent orders and optional challenges
 
@@ -80,7 +106,7 @@ python3 -IBS run.py --fixture hpe-ssd --scripted read --short-test --tail-sample
 python3 -IBS run.py --verify-report "$folder/record" < "$folder/report.txt"
 ```
 
-The first command with `rehearse.py` checks the planned space before approval. An ineligible order creates no retained directory. The second reads the closed journal and compares the report without appending or authorising work. A swapped report or truncated stream must fail. Keep an independent copy if you need to detect replacement of both files. Agreement checks consistency only. Protect the retained directory and exported text after the trial.
+The first command with `run.py` checks the planned space before approval. An ineligible order creates no retained directory. The second reads the closed journal and compares the report without appending or authorising work. A swapped report or truncated stream must fail. Keep an independent copy if you need to detect replacement of both files. Agreement checks consistency only. Protect the retained directory and exported text after the trial.
 
 ### Inspect the SAS responses and operator log
 

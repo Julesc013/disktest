@@ -72,7 +72,9 @@ class WriterGate(TestCase):
     def test_terminal_uses_a_fixed_helper_for_every_data_write_and_principal_read(self):
         from disktest.simulation.rehearse import exercise
         spawn = subprocess.Popen
-        for fixture, mode, writes, reads in (("hdd", "write", 9, 0), ("hdd", "verify", 9, 8),
+        for fixture, mode, writes, reads in (("hdd", "write", 2, 0), ("hdd", "verify", 2, 1),
+                                            ("hdd-segmented", "write", 9, 0),
+                                            ("hdd-segmented", "verify", 9, 8),
                                             ("hpe-ssd", "read", 1, 1)):
             seen = []
             def record(command, **options):
@@ -82,7 +84,7 @@ class WriterGate(TestCase):
                 seen.append((fcntl.fcntl(options["pass_fds"][0], fcntl.F_GETFL) & os.O_ACCMODE) == os.O_RDWR)
                 return spawn(command, **options)
             out = StringIO()
-            with self.subTest(mode=mode), patch("subprocess.Popen", record), redirect_stdout(out), redirect_stderr(out):
+            with self.subTest(fixture=fixture, mode=mode), patch("subprocess.Popen", record), redirect_stdout(out), redirect_stderr(out):
                 self.assertEqual(exercise(mode, fixture=fixture), 0)
                 self.assertIn("Result  PASS", out.getvalue())
                 self.assertEqual((seen.count(True), seen.count(False)), (writes, reads))

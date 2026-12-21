@@ -99,3 +99,43 @@ class Export(TestCase):
             with patch.object(evidence, "_scan", side_effect=alter), self.assertRaises(ValueError):
                 export_prefix(root, s.journal_witness, output)
             self.assertEqual(output.getvalue(), "")
+
+    def test_recovered_reads_count_only_witnessed_prefix_and_successful_retries(self):
+        from io import BytesIO
+        from .test_guarded_dispatch import DISK, scope
+        from .bench import Bench, GOOD, ORDER, RULES
+        from ..binding import guard
+        from ..controls import Command
+        from ..execution import control
+        from ..evidence import new_journal
+        from ..intake import Intake
+        from ..model import LayoutObservation, LayoutState
+        from ..operator_io import export_prefix, verify_saved_report
+        for unit in (512, 4096):
+            disk = replace(DISK, logical=unit, media="ssd")
+            opened = replace(scope(), target=disk)
+            for bad in (None, 0, 4, disk.blocks-1):
+                with self.subTest(unit=unit, bad=bad), TemporaryDirectory() as root, \
+                        new_journal(root) as journal, guard(root, lambda: opened) as held:
+                    ui = Intake(RULES, allow_writes=True, long_step="read", journal=journal,
+                                session_id="prefix", binding=held)
+                    ui.answer(disk)
+                    ui.answer(GOOD, layout=LayoutObservation(disk, LayoutState.BLANK))
+                    for value in (ORDER.number, ORDER.brand, "none", "approve"):
+                        ui.answer(value)
+                    b = Bench(disk)
+                    s = b.session = ui.session
+                    b.plan, b.order, b.allow = ui.preview, ui.preview.order, True
+                    if bad is not None:
+                        b.inject("read", Report(disk, "fault", hole=(bad, bad+1)))
+                    for _ in range(50):
+                        if b.step() == "review":
+                            break
+                    self.assertEqual(s.decision().grade, "PASS")
+                    self.assertTrue(control(s, Command.EXIT))
+                    out = StringIO()
+                    export_prefix(root, s.journal_witness, out)
+                    verify_saved_report(root, BytesIO(out.getvalue().encode()))
+                    self.assertIn("Successful reads  %d bytes" % (disk.blocks*unit), out.getvalue())
+                    if bad is not None:
+                        self.assertIn("Read interruption  [%d, %d)" % (bad, bad+1), out.getvalue())

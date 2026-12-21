@@ -116,6 +116,12 @@ def _rate(n):
     return ("%g" % round(n, 1)) + " " + unit + "/s"
 
 
+MIN_FILL_CELLS = 6
+MAX_FILL_CELLS = 48
+BAR_DECORATION = len(" []")
+SURFACE_RESERVE = 40
+
+
 def progress(session, now, width, *, unicode=False):
     if type(width) is not int or width < 1:
         raise ValueError("positive width required")
@@ -141,9 +147,11 @@ def progress(session, now, width, *, unicode=False):
     if len(values) > width:
         return next((text for text in (label+" "+eta, label) if len(text) <= width), "?")
     prefix = "compared " if comparing else surface.proof + " "
-    if len(prefix) + len(values) <= width:
+    # The active method is already visible. Spend scarce room on confirmed
+    # coverage before repeating the phase, even when rate or ETA gains a digit.
+    if len(prefix) + len(values) + BAR_DECORATION + MIN_FILL_CELLS <= width:
         values = prefix + values
-    space = min(48, width - len(values) - 3)
+    space = min(MAX_FILL_CELLS, width - len(values) - BAR_DECORATION)
     if space >= 3:
         filled = space * done // total
         bar = ("█" if unicode else "#") * filled + ("░" if unicode else "-") * (space-filled)
@@ -263,7 +271,7 @@ class Display:
                     label = method_name(session.choose(now).method)
                 suffix = "  |  Surface  " if session.plan.surface else "  |  "
                 label = safe_text(label, self.unicode)+suffix
-                if len(label) > width - 32:
+                if len(label) > width - SURFACE_RESERVE:
                     label = "Surface  " if session.plan.surface else ""
             text = label + progress(session, now, width-len(label), unicode=self.unicode)
             self._send(CLEAR + colour(self.stream, "progress", text, term=self.term))

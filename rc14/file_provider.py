@@ -81,10 +81,11 @@ class _ByteWorker:
         s = self.session
         if s.plan.surface == "pattern" and s.surface.coverage.covers("persisted", block, block+1):
             return self.pattern.matches(block, data)
-        marker = 0x5A if s.plan.order.tail_sample and block == s.plan.target.blocks-1 else 0xA5
-        return (data == bytes([marker])*s.plan.target.logical
-                and any(lo <= block < hi for lo, hi in s.surface.confirmed_samples)
-                and not s.surface.coverage.covers("written", block, block+1))
+        if (any(lo <= block < hi for lo, hi in s.surface.confirmed_samples)
+                and not s.surface.coverage.covers("written", block, block+1)):
+            marker = 0x5A if s.plan.order.tail_sample and block == s.plan.target.blocks-1 else 0xA5
+            return data == bytes([marker])*s.plan.target.logical
+        return not any(data)
 
     def _layout(self, ticket):
         s = self.session

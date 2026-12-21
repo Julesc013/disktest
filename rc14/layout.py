@@ -96,6 +96,9 @@ def boundaries(capacity, unit, read, *, expected=None):
     if signed:
         return Layout(LayoutState.LABELLED, "mbr-signature")
     for n, data in sample.items():
-        if any(data) and (expected is None or expected(n, data) is not True):
+        # Zero is valid only where the settled recipe permits it. A lost
+        # sample or pattern can otherwise look like an empty metadata block.
+        matches = not any(data) if expected is None else expected(n, data)
+        if matches is not True:
             return Layout(LayoutState.UNKNOWN, "unrecognised-content")
     return Layout(LayoutState.BLANK, "blank")

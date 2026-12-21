@@ -19,8 +19,6 @@ from .records import Preview, Review
 from .version import VERSION
 
 SCHEMA = 1
-RECORD_LIMIT = 16 * 1024
-SESSION_LIMIT = 64 * 1024 * 1024
 SYNC_BYTES = 1024 * 1024
 SYNC_SECONDS = 30
 RECOVERY_BATCH = 2
@@ -48,10 +46,10 @@ def _blocks(raw, identity):
     closed = False
     pending = bytearray()
     while True:
-        line = raw.readline(RECORD_LIMIT + 1)
+        line = raw.readline()
         if not line:
             break
-        if closed or len(line) > RECORD_LIMIT:
+        if closed:
             raise ValueError("unexpected diagnostic suffix")
         if not line.endswith(b"\n"):
             if not number:
@@ -70,12 +68,12 @@ def _blocks(raw, identity):
         number += 1
         digest.update(line)
         pending.extend(line)
-        if len(pending) >= archive.FRAME:
+        while len(pending) >= archive.FRAME:
             yield bytes(pending[:archive.FRAME])
             del pending[:archive.FRAME]
     if number and not closed and not interrupted:
         pending.extend(_line(dict(seq=number+1, event="interrupted", partial_hex="")))
-    if len(pending) >= archive.FRAME:
+    while len(pending) >= archive.FRAME:
         yield bytes(pending[:archive.FRAME])
         del pending[:archive.FRAME]
     if pending:
@@ -105,18 +103,15 @@ def _publish(root, folder, name, raw, witness=None):
 def _recover(root, folder, own):
     # Do not touch a live writer, device, link, arbitrary JSON file or approval.
     remaining = RECOVERY_BATCH
-    deadline = time.monotonic() + archive.CLOSE_SECONDS
     with os.scandir(root) as rows:
         for entry in rows:
             match = _RAW.fullmatch(entry.name)
             if entry.name == own or not match:
                 continue
-            if time.monotonic() >= deadline:
-                break
             try:
                 info = entry.stat(follow_symlinks=False)
                 _check_file(info)
-                if not 0 < info.st_size <= SESSION_LIMIT:
+                if not info.st_size:
                     continue
                 fd = os.open(entry.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=root)
                 with os.fdopen(fd, "rb") as raw:
@@ -124,7 +119,7 @@ def _recover(root, folder, own):
                     if not os.path.samestat(info, os.fstat(fd)):
                         continue
                     try:
-                        header = json.loads(raw.readline(RECORD_LIMIT))["data"]
+                        header = json.loads(raw.readline())["data"]
                         if header.get("id") != match.group(1) or header.get("event") != "open":
                             continue
                     except (KeyError, TypeError, ValueError, AttributeError):
@@ -155,11 +150,6 @@ class Trace:
             now = time.monotonic()
             line = _line(dict(seq=self.number+1, event=event, time_ns=time.time_ns(),
                               elapsed_ms=int((now-self.started)*1000), **values))
-            if len(line) > RECORD_LIMIT or (event != "close" and self.size + len(line) > SESSION_LIMIT - RECORD_LIMIT):
-                self.lost += 1
-                if self.lost == 1:
-                    _warning("Detail limit reached. Retaining summary in %s" % self.path)
-                return
             if self.raw.write(line) != len(line):
                 raise OSError("incomplete diagnostic append")
             self.digest.update(line)
@@ -215,7 +205,7 @@ def recording(defaults, mode, **settings):
         try:
             yield trace
         except BaseException as exc:
-            trace.event("exception", kind=type(exc).__name__, reason=str(exc)[:512])
+            trace.event("exception", kind=type(exc).__name__, reason=str(exc))
             raise
         finally:
             if trace.raw is not None:

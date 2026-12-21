@@ -3,14 +3,12 @@ import ctypes as c
 import gzip
 from hashlib import sha256
 import os
-import time
 
 from .evidence import _check_file
 
 FRAME = 512 * 1024
 ZSTD_LEVEL = 3
 GZIP_LEVEL = 6
-CLOSE_SECONDS = 30
 _SUFFIXES = (".zst", ".gz")
 _CREATE = os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
 
@@ -92,12 +90,10 @@ def preferred():
         return Gzip()
 
 
-def _fingerprint(chunks, deadline, write=None):
+def _fingerprint(chunks, write=None):
     size = 0
     digest = sha256()
     for block in chunks:
-        if time.monotonic() > deadline:
-            raise TimeoutError("diagnostic compression deadline")
         digest.update(block)
         size += len(block)
         if write:
@@ -130,7 +126,6 @@ def seal(root, name, raw, blocks, *, witness=None):
     """Caller holds the raw flock until both publication and cleanup finish."""
     start = os.fstat(raw.fileno())
     _same(root, name, start)
-    deadline = time.monotonic() + CLOSE_SECONDS
     final = [name + ext for ext in _SUFFIXES if _stat(root, name + ext) is not None]
     if len(final) > 1:
         raise FileExistsError("conflicting diagnostic archives")
@@ -157,14 +152,14 @@ def seal(root, name, raw, blocks, *, witness=None):
                 if output.write(packed) != len(packed):
                     raise OSError("short compressed write")
 
-            expected = _fingerprint(blocks(raw), deadline, None if final else encode)
+            expected = _fingerprint(blocks(raw), None if final else encode)
             if witness is not None and expected != witness:
                 raise ValueError("damaged diagnostic source")
             output.flush()
             os.fsync(fd)
             output.seek(0)
             sealed = os.fstat(fd)
-            if expected != _fingerprint(codec.read(output), deadline):
+            if expected != _fingerprint(codec.read(output)):
                 raise ValueError("diagnostic verification failed")
             if not final:
                 _same(root, stage, sealed)

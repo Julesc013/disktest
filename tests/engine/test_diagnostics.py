@@ -65,19 +65,20 @@ class Diagnostics(TestCase):
                 self.assertEqual(rows[-1]["dropped"], 0)
         self.assertEqual(self.errors.getvalue(), "")
 
-    def test_no_sync_per_event_and_explicit_loss(self):
+    def test_no_sync_per_event_and_no_artificial_loss(self):
         with patch.object(os, "fdatasync", wraps=os.fdatasync) as sync:
             with diagnostics.recording(self.defaults, "small") as log:
                 for i in range(100):
                     log.event("review", frame=i)
-                log.event("too-large", body="a"*diagnostics.RECORD_LIMIT)
+                log.event("large", body="a"*20000)
                 self.assertEqual(sync.call_count, 1)
                 log.last_sync -= diagnostics.SYNC_SECONDS
                 log.event("clock")
                 self.assertEqual(sync.call_count, 2)
             self.assertEqual(sync.call_count, 3)
-        self.assertEqual(entries(log.path)[-1]["dropped"], 1)
-        self.assertIn("Detail limit", self.errors.getvalue())
+        self.assertEqual(entries(log.path)[-1]["dropped"], 0)
+        self.assertEqual(len(entries(log.path)[-3]["body"]), 20000)
+        self.assertFalse(self.errors.getvalue())
 
     def test_corrupt_encoder_short_space_and_denied_publish_leave_sealed_input(self):
         for fault in ("corruption", "full", "link", "sync"):

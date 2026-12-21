@@ -121,7 +121,8 @@ def progress(session, now, width, *, unicode=False):
         raise ValueError("positive width required")
     surface, plan = session.surface, session.plan
     if plan.surface is None:
-        return "SMART  reported progress only"[:width]
+        return next((value for value in ("SMART  reported progress only", "SMART", "?")
+                     if len(value) <= width), "?")
     unit = plan.target.logical
     passes = 2 if plan.readback else 1
     total = plan.target.blocks * unit * passes
@@ -260,9 +261,10 @@ class Display:
                         label += " %d B reported" % session.last_progress
                 else:
                     label = method_name(session.choose(now).method)
-                label = safe_text(label, self.unicode)+"  |  "
-                if len(label) > width - 38:
-                    label = "Surface  "
+                suffix = "  |  Surface  " if session.plan.surface else "  |  "
+                label = safe_text(label, self.unicode)+suffix
+                if len(label) > width - 32:
+                    label = "Surface  " if session.plan.surface else ""
             text = label + progress(session, now, width-len(label), unicode=self.unicode)
             self._send(CLEAR + colour(self.stream, "progress", text, term=self.term))
             self.painted = True

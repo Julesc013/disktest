@@ -184,7 +184,7 @@ class GuidedApproval(TestCase):
             with self.subTest(missing=missing), TemporaryDirectory() as root:
                 screen = Screen()
                 answers = iter(("1", "HPE", "verify", "start", "exit"))
-                with patch.object(rehearse, "ask", side_effect=lambda _: next(answers)), \
+                with patch.object(rehearse, "ask", side_effect=lambda _, **options: next(answers)), \
                         patch.object(rehearse, "ask_order", return_value="QO000001"), \
                         patch.object(rehearse, "sleep"), redirect_stdout(screen):
                     def exercise():

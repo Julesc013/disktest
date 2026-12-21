@@ -43,6 +43,7 @@ def _blocks(raw, identity):
     """Verify the source too. Keep a torn last append losslessly as an explicit event."""
     raw.seek(0)
     number = 0
+    interrupted = False
     digest = sha256()
     closed = False
     pending = bytearray()
@@ -55,6 +56,7 @@ def _blocks(raw, identity):
         if not line.endswith(b"\n"):
             if not number:
                 raise ValueError("incomplete diagnostic header")
+            interrupted = True
             line = _line(dict(seq=number+1, event="interrupted", partial_hex=line.hex()))
         else:
             data = json.loads(line)["data"]
@@ -71,6 +73,11 @@ def _blocks(raw, identity):
         if len(pending) >= archive.FRAME:
             yield bytes(pending[:archive.FRAME])
             del pending[:archive.FRAME]
+    if number and not closed and not interrupted:
+        pending.extend(_line(dict(seq=number+1, event="interrupted", partial_hex="")))
+    if len(pending) >= archive.FRAME:
+        yield bytes(pending[:archive.FRAME])
+        del pending[:archive.FRAME]
     if pending:
         yield bytes(pending)
 

@@ -2,12 +2,14 @@
 from typing import NamedTuple
 
 from .console import method_name
+from .controls import Command
 from .records import Preview, Review
 
 LEVELS = ("none", "concise", "normal", "verbose", "debug")
 _SUCCESS = ("ok", "passed", "blank")
 _APPROVAL = ("approve", "reapprove", "approve-return")
 _LABEL = 20
+_CONTROLS = frozenset(item.value for item in Command)
 
 
 class Line(NamedTuple):
@@ -89,7 +91,7 @@ def _plan(row, detail):
             yield field("Metadata bytes", "[%d, %d)" % region)
     label = "Planned content" if row.sample_alternative else "Final content"
     yield field(label, "%s  Layout  blank" % row.end_content)
-    yield field("Policy", row.policy if detail >= 3 else row.policy[:12]+" (prefix)", "note")
+    yield field("Policy", row.policy, "note")
 
 
 def _preview(row, detail, header):
@@ -150,13 +152,15 @@ def _review(row, detail, group=None):
         if detail > 1 or not success or row.method not in ("monitor", "path"):
             role = "step" if success else ("error" if decision.failures else "warning")
             prefix = "  %04d   " % row.ticket
+            if row.method in _CONTROLS:
+                prefix, role = "  CTRL   ", "choice" if success else role
             if group:
                 ticket, start = group
                 prefix = "  %04d-%04d   " % (ticket, row.ticket)
                 extent = " [%d, %d)" % (start, row.span[1])
             yield Line(role, "%s%s  %s" % (label, extent, row.result), prefix)
     if row.health is not None:
-        if detail >= 2:
+        if detail >= 2 and row.method not in _APPROVAL:
             yield field("Health", health_text(row.health))
         if row.health.advisory:
             yield field("Advisory", row.health.advisory, "warning")

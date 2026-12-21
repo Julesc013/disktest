@@ -8,6 +8,7 @@ from time import monotonic
 import tty
 
 from .console import CLEAR, capable, colour, panel, render, screen_lines, terminal_width
+from .controls import Actor
 from .operator_io import edit_order
 
 
@@ -86,14 +87,16 @@ def say(*rows, file=None, role="value"):
             print(line, file=stream)
 
 
-def ask(prompt):
+def ask(prompt, *, transient=False):
     if terminal_width(sys.stdout) is None or not sys.stdin.isatty():
         return input(prompt)
     fd = sys.stdin.fileno()
-    if not termios.tcgetattr(fd)[3] & termios.ICANON:
+    attributes = termios.tcgetattr(fd)
+    if not attributes[3] & termios.ICANON:
         raise PermissionError("guided input requires a line-oriented terminal")
     # Read one canonical line without buffering the next prompt's answer.
     # The foreground signal handler owns interrupts even during prompt setup.
+    width = terminal_width(sys.stdout)
     text = "\n".join(screen_lines(sys.stdout, prompt.rstrip(), reserve=2))+"  "
     if prompt and len(text.rsplit("\n", 1)[-1])+10 > (terminal_width(sys.stdout) or 80):
         text = text.rstrip()+"\n> "
@@ -103,12 +106,25 @@ def ask(prompt):
         raise EOFError
     if len(raw) > 512 or not raw.endswith(b"\n"):
         return ""
-    return raw[:-1].decode(sys.stdin.encoding or "utf-8", "strict")
+    answer = raw[:-1].decode(sys.stdin.encoding or "utf-8", "strict")
+    # Only erase our own single echoed navigation line. Never erase consent,
+    # scroll back into a report, or move up after a resize or wrapped input.
+    if (transient and prompt and capable(sys.stdout) and width and width == terminal_width(sys.stdout)
+            and "\n" not in text and answer.isascii() and answer.isprintable()
+            and len(text)+len(answer) < width and attributes[3] & termios.ECHO
+            and attributes[1] & termios.OPOST and attributes[1] & termios.ONLCR):
+        print("\x1b[1A"+CLEAR, end="", flush=True)
+    return answer
 
 
 def show_panel(s, now):
-    active = s.active
-    state = ("Worker active" if active else "Paused") if s.control_status().panel_open else "Review"
+    status = s.control_status()
+    state = "Review"
+    if status.panel_open:
+        state = {Actor.PAUSED: "Worker paused", Actor.PAUSE_REQUESTED: "Pause requested",
+                 Actor.DRAINING: "Worker draining", Actor.RUNNING: "Worker active",
+                 Actor.RESUME_REQUESTED: "Resume requested", Actor.UNCERTAIN: "Worker unconfirmed",
+                 Actor.IDLE: "Paused between steps"}[status.actor]
     say("", "  "+state+"   /   Status if ended now", role="heading")
     utf = (getattr(sys.stdout, "encoding", "") or "").lower().replace("-", "") == "utf8"
     rows = panel(s, now, width=terminal_width(sys.stdout) or 80, unicode=utf)
@@ -123,7 +139,7 @@ def show_panel(s, now):
             role = "success"
         elif line.startswith(("Skipped ", "Missing ", "Draining ", "Result  No grade", "If ended now  No grade")):
             role = "warning"
-        elif line.startswith(("Warnings  ", "Errors  ")) and line.split()[1] != "0":
+        elif line.startswith(("Warnings  ", "Errors  ")) and len(line.split()) > 1 and line.split()[1] != "0":
             role = "warning"
         else:
             role = "field"

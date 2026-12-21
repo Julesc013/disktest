@@ -39,16 +39,16 @@ from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
 
 
-
 def choose_recording(default):
-    say("  0 None   1 Concise   2 Normal   3 Verbose   4 Debug", role="field")
+    shortcuts = {str(i): name for i, name in enumerate(LEVELS)}
+    say("  " + "   ".join(i+" "+name.title() for i, name in shortcuts.items()), role="field")
     while True:
         reply = ask("Recording  [%s]  " % default).strip().lower() or default
         if reply in LEVELS:
             return reply
-        if reply in tuple(map(str, range(len(LEVELS)))):
-            return LEVELS[int(reply)]
-        say("Choose 0 to 4 or a level name.", role="warning")
+        if reply in shortcuts:
+            return shortcuts[reply]
+        say("Choose a listed number or level name.", role="warning")
 
 
 def confirmation(prompt):
@@ -97,7 +97,7 @@ def retry(s, command):
 def review_command(s):
     choices = ["Details", "report"] + ["retry "+name if name else "reopen" for name in s.review_options()]
     try:
-        answer = ask(", ".join(choices)+" or exit  ").strip().lower()
+        answer = ask(", ".join(choices)+" or exit  ", transient=True).strip().lower()
         return {"d": "details", "p": "report", "x": "exit", "": "details"}.get(answer, answer)
     except KeyboardInterrupt:
         return "details"
@@ -152,11 +152,14 @@ def run(ui, file, interactive, provider, *, recorder=None):
         display.finish()
         show_panel(session, now)
 
+    def navigation(prompt):
+        return ask(prompt, transient=True)
+
     output = getattr(ui, "output", None)
     if output is not None:
         output.before_screen = display.finish
     try:
-        run_session(begin, submit=submit, transfer=transfer, show=show, prompt=ask,
+        run_session(begin, submit=submit, transfer=transfer, show=show, prompt=navigation,
                     repaint=repaint, pulse=display.pulse, interactive=interactive, suspend=suspend,
                     fixed_input=not interactive)
     finally:
@@ -175,6 +178,8 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                             tail_sample=tail_sample, keep=keep, display=display, record=record,
                             log_directory=log_directory, keep_native=keep_native,
                             save_report=save_report, defaults=defaults)
+    if trace.path and not trace.failed:
+        say("  Diagnostic file  " + str(trace.path), role="note")
     return trace.code
 
 
@@ -182,7 +187,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
            log_directory, keep_native, save_report, defaults):
     say("  DISKTEST   0.9 RC14     OFFLINE   /   Disposable file only", role="heading")
     say("  Fictional identity, health, topology and firmware.", role="note")
-    if not trace.failed:
+    if not trace.failed and not scripted:
         say("  Private diagnostics  " + str(trace.path.parent), role="note")
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
@@ -222,7 +227,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                     file=report_to or sys.stdout, role="error")
                 return 4
             records = evidence_directory()
-            say("SAS %s trial   Synthetic observations   Aligned temporary file" % ("SSD" if ssd else "HDD"))
+            say("  SAS %s trial   Aligned temporary file" % ("SSD" if ssd else "HDD"), role="field")
             trial = stack.enter_context(scripted_order(records, select_drive, drive_case))
             ui = trial.intake(long_step=scripted or defaults.long_step, tail_sample=tail_sample,
                               short_self_test=short_test)
@@ -303,14 +308,15 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
         ui.answer(level)
         if not scripted:
             choices = trial.owner.station.profile.workloads if file is None else LONG_STEPS
+            shortcuts = {str(i): name for i, name in enumerate(choices, 1)}
+            menu = "   ".join(i+" "+("SMART" if name == "smart" else name.title())
+                              for i, name in shortcuts.items())
             while True:
                 if "screen" in ui.output.lost or ui.output.sinks[0][1] == "none":
                     raise PermissionError("cannot approve an incomplete or hidden preview")
-                say("  Workload   " + "   ".join("%d %s" % (i, word.title())
-                                                      for i, word in enumerate(choices, 1)), role="field")
+                say("  Workload   " + menu, role="field")
                 answer = confirmation("Start or change  [type start / number / exit]  ")
-                if answer in tuple(map(str, range(1, len(choices)+1))):
-                    answer = choices[int(answer)-1]
+                answer = shortcuts.get(answer, answer)
                 if answer == "start":
                     break
                 if answer == "exit":
@@ -322,6 +328,8 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                     except PermissionError as exc:
                         trace.event("change-refused", reason=str(exc))
                         say("Change refused  " + str(exc), role="warning")
+                elif answer:
+                    say("Choose a listed workload, type start or exit.", role="warning")
         run(ui, file, not scripted, trial, recorder=trial.recorder)
         s = ui.session
         def incomplete():

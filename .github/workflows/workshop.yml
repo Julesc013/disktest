@@ -64,6 +64,7 @@ jobs:
         if: matrix.python == '3.12'
         run: python -B tools/qualify_companion.py --output "$RUNNER_TEMP/alsblk-validation.json"
       - name: Run committed application, hostile controls, private files and terminal journeys
+        if: ${{ !cancelled() && (steps.interpreter.outcome == 'success' || steps.source_interpreter.outcome == 'success') }}
         run: python -IB -m unittest discover -s tests/engine -t . -v
       - name: Interleave the eight archived drive specifications at full symbolic capacity
         if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}

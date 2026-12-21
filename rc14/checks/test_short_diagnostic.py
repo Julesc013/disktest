@@ -49,6 +49,12 @@ class ShortDiagnostic(TestCase):
                 if code == 2:
                     self.assertIs(s.active, t)
                     self.assertFalse(b.spans("write"))
+                    again = observation(s, 4, page(entry(0, code=code)), quiet=True)
+                    s.settle(t, owner.poll(again, now=4), 4)
+                    self.assertIsNone(s.active)
+                    self.assertTrue(s.possible)
+                    self.assertNotIn(SHORT, s.proofs)
+                    self.assertIsNone(s.decision().grade)
                     continue
                 b.now = 3
                 b.expect("write flush compare zero flush")

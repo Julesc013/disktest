@@ -65,6 +65,9 @@ class LiveInterrupt(TestCase):
             rehearse.run(SimpleNamespace(session=s), file, True, provider)
             self.assertTrue(seen)
             self.assertEqual(seen[0], (Actor.PAUSE_REQUESTED, 1, True))
+            # The original panel must refresh when the worker settles,
+            # before the menu can block waiting for the operator.
+            self.assertEqual(seen[-1], (Actor.IDLE, 5, False))
             self.assertEqual(s.actor, Actor.IDLE)
             self.assertEqual(len(turns), 5)
             self.assertIsNone(s.decision().grade)

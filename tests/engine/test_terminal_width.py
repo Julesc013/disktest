@@ -4,6 +4,7 @@ import fcntl
 from io import StringIO
 import os
 import pty
+import re
 import struct
 import termios
 from unittest import TestCase
@@ -47,7 +48,7 @@ class TerminalWidth(TestCase):
                     out.emit(row, seq)
                 text = collect()
                 self.assertTrue(text)
-                self.assertLessEqual(max(map(len, text.splitlines())), n)
+                self.assertLessEqual(max(map(len, re.sub(r"\x1b\[[0-9;]*m", "", text).splitlines())), n)
                 self.assertIn("Quality Order", text)
                 self.assertIn("Approved", text)
                 self.assertIn(s.plan.scope_digest, recording.getvalue())
@@ -70,5 +71,5 @@ class TerminalWidth(TestCase):
                 tty.flush()
                 shown = collect()
                 self.assertIn("Remaining sample allowance", shown)
-                self.assertLessEqual(max(map(len, shown.splitlines())), n)
+                self.assertLessEqual(max(map(len, re.sub(r"\x1b\[[0-9;]*m", "", shown).splitlines())), n)
                 self.assertEqual(s.approval_revision, 1)

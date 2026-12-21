@@ -1,6 +1,7 @@
 """Read-only operator views. Repaints never enter the evidence stream."""
 import os
 import textwrap
+from time import monotonic
 from unicodedata import category, combining, east_asian_width
 
 
@@ -57,6 +58,54 @@ def screen_lines(stream, value, *, reserve=0):
     yield from wrapped(value, max(1, width-reserve), unicode)
 
 
+# Style is applied only after text sanitisation and layout in visible cells.
+PALETTE = {
+    "heading": "1;97", "strong": "1;97", "field": "96", "note": "90",
+    "choice": "1;95", "success": "1;92", "warning": "1;93",
+    "error": "1;91", "step": "92", "progress": "1;96", "value": "0",
+}
+RESET = "\x1b[0m"
+CLEAR = "\r\x1b[2K"
+
+
+def capable(stream, term=None):
+    try:
+        return bool(stream and stream.isatty() and
+                    (term or os.environ.get("TERM")) not in ("", None, "dumb"))
+    except (AttributeError, OSError, ValueError):
+        return False
+
+
+def colour(stream, role, text, *, term=None):
+    if not text or role not in PALETTE or not capable(stream, term) or os.environ.get("NO_COLOR"):
+        return text
+    return "\x1b[" + PALETTE[role] + "m" + text + RESET
+
+
+def render(stream, text, role="value", key=""):
+    """Fit a hanging indent when useful. Preserve long values at every width."""
+    width = terminal_width(stream)
+    if width is None:
+        yield safe_text(key+text, True)
+        return
+    if not key and not text:
+        yield ""
+        return
+    unicode = (getattr(stream, "encoding", "") or "").lower().replace("-", "") == "utf8"
+    if key and width < len(key)+24:
+        text, key = key.lstrip()+text, ""
+    if not key:
+        for line in wrapped(text, width, unicode):
+            yield colour(stream, role, line)
+        return
+    main = "field" if role in ("strong", "note") else role
+    value = role if role not in ("step", "field") else None
+    prefix = colour(stream, main, key)
+    for line in wrapped(text, width - len(key), unicode):
+        yield prefix + colour(stream, value, line)
+        prefix = " " * len(key)
+
+
 def _rate(n):
     unit = "B"
     for next_unit in ("KiB", "MiB", "GiB", "TiB", "PiB"):
@@ -96,7 +145,7 @@ def progress(session, now, width, *, unicode=False):
     space = min(48, width - len(values) - 3)
     if space >= 3:
         filled = space * done // total
-        bar = ("█" if unicode else "#") * filled + "-" * (space-filled)
+        bar = ("█" if unicode else "#") * filled + ("░" if unicode else "-") * (space-filled)
         values += " [" + bar + "]"
     return values
 
@@ -169,6 +218,9 @@ def panel(session, now, *, width=80, unicode=False):
     return "\n".join(lines)
 
 
+REFRESH_SECONDS = 0.25
+
+
 class Display:
     """Optional one-line TTY. Caught output loss has no controller side effect."""
 
@@ -176,7 +228,9 @@ class Display:
         self.stream = stream
         self.painted = False
         self.lost = False
-        self.tty = bool(stream and stream.isatty() and (term or os.environ.get("TERM")) not in (None, "dumb"))
+        self.next_refresh = 0
+        self.term = term
+        self.tty = capable(stream, term)
         self.unicode = getattr(stream, "encoding", "").lower().replace("-", "") == "utf8" if self.tty else False
 
     def _send(self, text):
@@ -186,6 +240,10 @@ class Display:
         except (OSError, ValueError):
             self.lost = True
 
+    def pulse(self, session, now):
+        if self.tty and not self.lost and monotonic() >= self.next_refresh:
+            self.repaint(session, now)
+
     def repaint(self, session, now):
         if self.tty and not self.lost:
             try:
@@ -193,10 +251,23 @@ class Display:
             except (ValueError, OSError):
                 self.lost = True
                 return
-            self._send("\r\x1b[2K" + progress(session, now, width, unicode=self.unicode))
+            self.next_refresh = monotonic() + REFRESH_SECONDS
+            label = ""
+            if width >= 55:
+                if session.active:
+                    label = method_name(session.active.action.method)
+                    if session.last_progress is not None:
+                        label += " %d B reported" % session.last_progress
+                else:
+                    label = method_name(session.choose(now).method)
+                label = safe_text(label, self.unicode)+"  |  "
+                if len(label) > width - 38:
+                    label = "Surface  "
+            text = label + progress(session, now, width-len(label), unicode=self.unicode)
+            self._send(CLEAR + colour(self.stream, "progress", text, term=self.term))
             self.painted = True
 
     def finish(self):
         if self.painted and not self.lost:
-            self._send("\r\x1b[2K")
+            self._send(CLEAR)
         self.painted = False

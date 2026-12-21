@@ -1,6 +1,7 @@
 """A22/A24–A26/A28/A29. Compare all control stimuli to rendered session facts."""
 from contextlib import contextmanager
 import os
+import re
 from pathlib import Path
 import pty
 import fcntl
@@ -123,7 +124,7 @@ class Console(TestCase):
                     data = os.read(master, 4096)
                     self.assertIn(b"\r", data)
                     self.assertNotIn(b"\n", data)
-                    self.assertLessEqual(len(data.decode().split("\x1b[2K")[-1]), width)
+                    self.assertLessEqual(len(re.sub(r"\x1b\[[0-9;]*m", "", data.decode().split("\x1b[2K")[-1])), width)
                 display.finish()
                 self.assertTrue(select.select([master], [], [], 1)[0])
                 self.assertIn(b"\x1b[2K", os.read(master, 4096))

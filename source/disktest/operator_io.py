@@ -5,11 +5,10 @@ import os
 from pathlib import Path
 import re
 
-from .console import method_name, safe_text, screen_lines
+from .console import render, safe_text
+from .echo import Echo, LEVELS, exposure_lines, workload as _workload
 from .evidence import _open_directory
 from .records import Intent, Preview, Resolution, Review
-
-LEVELS = ("none", "concise", "normal", "verbose", "debug")
 
 
 def edit_order(keys, prefix="QO"):
@@ -63,41 +62,14 @@ def activity_file(directory, order, brand, model, serial, session, *, report=Fal
         os.close(folder)
 
 
-def exposure_lines(row):
-    if row.stability_seconds is None:
-        return
-    writes = "zero" in row.required or "pattern" in row.required
-    planned = row.principal_bytes//(1+int("readback" in row.required)) if writes else 0
-    limit = "not specified" if row.principal_write_limit is None else "%d bytes" % row.principal_write_limit
-    yield "Principal write  %d bytes  Limit  %s" % (planned, limit)
-    yield "Recovery observation  %d seconds" % row.stability_seconds
-
-
-def _workload(row, human):
-    if row.sample_alternative:
-        yield "Verified sample may support the drive grade if %s is left incomplete" % row.sample_alternative
-    yield "Discard  " + ("required" if "discard" in row.required else "off")
-    step = row.long_step
-    if human:
-        if step == "auto":
-            if "zero" in row.required:
-                step = "Auto selected Write for this HDD"
-            elif "read" in row.required:
-                step = "Auto selected Read for this SSD"
-            else:
-                raise ValueError("missing Auto workload")
-        else:
-            step = "Extended SMART" if step == "smart" else step.title()
-    yield "Long step  %s  Principal transfer  %d bytes" % (step, row.principal_bytes)
-    yield "Required  " + ", ".join(method_name(m) if human else m for m in row.required)
-    if row.tail_sample:
-        yield "Samples  first and last logical blocks"
-    yield "Sample limit  %d bytes  Retry limit  %d bytes" % (row.sample_limit, row.retry_limit)
-    yield from exposure_lines(row)
-
-
 def lines(row, level, sequence, *, header=True, human=False):
-    """Render the same typed event for screen, file and private export."""
+    """Stable private report projection. Operator text can evolve independently."""
+    if human:
+        echo = Echo(level)
+        echo.header = header
+        for entry in echo.rows(row, sequence):
+            yield entry.plain().lstrip()
+        return
     detail = LEVELS.index(level)
     if not detail:
         return
@@ -110,7 +82,7 @@ def lines(row, level, sequence, *, header=True, human=False):
             yield "Session  %s  %s" % (row.session, row.build)
             yield "Initial layout  %s  Health  %s" % (row.layout, row.health)
         yield "Geometry  %d blocks of %d bytes  PI type %d" % (row.blocks, row.logical, row.pi)
-        yield from _workload(row, human)
+        yield from _workload(row, False)
         if row.scratch is not None:
             yield "Scratch metadata  %d bytes for creation and removal" % row.scratch.limit
             yield "Reserved child  %d:%d" % row.scratch.child
@@ -123,14 +95,14 @@ def lines(row, level, sequence, *, header=True, human=False):
         if row.method in ("approve", "reapprove", "approve-return"):
             yield "Approved  revision %d" % row.revision
             if row.work is not None:
-                yield from _workload(row.work, human)
+                yield from _workload(row.work, False)
                 label = "Planned content" if row.work.sample_alternative else "Final content"
                 yield "%s  %s  Layout  blank" % (label, row.work.end_content)
                 yield "Content generation  %d  Attachment  %d" % (row.work.generation, row.work.attachment)
                 yield "Policy  %s" % row.work.policy
         elif detail >= 2 or row.method not in ("monitor", "path"):
             extent = " [%d, %d)" % row.span if row.span else ""
-            label = method_name(row.method) if human else row.method
+            label = row.method
             yield "%s%s  %s" % (label, extent, row.result)
         if row.wear_warning:
             yield "SSD wear warning  %d%% used  Warning at %d%%  Reject at %d%%" % (
@@ -144,7 +116,7 @@ def lines(row, level, sequence, *, header=True, human=False):
             yield row.decision.procedure_status()
         if detail >= 2 or row.decision.grade or row.next_action.method == "wait":
             name = row.next_action.method
-            yield "Next  %s  %s" % (method_name(name) if human else name, row.next_action.reason)
+            yield "Next  %s  %s" % (name, row.next_action.reason)
         if detail >= 3:
             yield "Ticket  %d  Elapsed  %ds  Route  %s" % (row.ticket, row.clock, row.next_action.route)
             if row.health is not None:
@@ -168,7 +140,7 @@ def lines(row, level, sequence, *, header=True, human=False):
                     yield "Expected SHA-256  %s  %s" % (data.expected, data.verifier)
                     yield "Path checked  %s  Target fault  %s" % (data.path_checked, data.target_fault)
     elif type(row) is Intent:
-        label = method_name(row.method) if human else row.method
+        label = row.method
         yield "Intent  #%d %s  bytes [%d, %d)  %s" % (row.ticket, label, *row.span, row.route)
     else:
         yield "Effect  #%d %s  %s" % (row.intent.ticket, row.effect, row.span)
@@ -186,7 +158,8 @@ class Output:
         self.level = level
         self.sinks = (("screen", display, screen), ("recording", level, recording))
         self.lost = set()
-        self.header = True
+        self.views = {name: Echo(level) for name, level, _ in self.sinks}
+        self.before_screen = None
 
     def emit(self, row, sequence):
         if self.trace is not None:
@@ -197,8 +170,11 @@ class Output:
             try:
                 if stream is None:
                     raise ValueError("unavailable output")
-                for line in lines(row, level, sequence, header=self.header, human=True):
-                    parts = screen_lines(stream, line) if name == "screen" else (safe_text(line, True),)
+                if name == "screen" and self.before_screen:
+                    self.before_screen()
+                for line in self.views[name].rows(row, sequence):
+                    parts = (render(stream, line.text, line.role, line.key) if name == "screen"
+                             else (safe_text(line.plain(), True),))
                     for part in parts:
                         if stream.write(part + "\n") != len(part)+1:
                             raise OSError("incomplete operator output")
@@ -211,14 +187,12 @@ class Output:
                     screen = self.sinks[0][2]
                     if screen is not None and self.sinks[0][1] != "none":
                         try:
-                            for line in screen_lines(screen, "Recording incomplete. Check the private evidence."):
+                            for line in render(screen, "Recording incomplete. Check the private evidence.", "warning"):
                                 if screen.write(line+"\n") != len(line)+1:
                                     raise OSError("short warning")
                             screen.flush()
                         except (OSError, ValueError, UnicodeError):
                             self.lost.add("screen")
-        if type(row) is Preview:
-            self.header = False
 
 
 def export(snapshot, stream):

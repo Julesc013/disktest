@@ -88,6 +88,8 @@ class Terminal:
         self.send(b"report\n")
         text = self.expect(b"Details, report").replace(b"\r", b"")
         raw = text[text.index(b"DiskTest 0.9 RC14   OFFLINE"):]
+        # Consume only the following prompt's opening colour, outside the report.
+        raw = re.sub(rb"\x1b\[[0-9;]+m$", b"", raw)
         report, sep, digest = raw.rpartition(b"Report SHA-256  ")
         if not sep or digest != sha256(report).hexdigest().encode()+b"\n":
             raise ValueError("incomplete terminal report")

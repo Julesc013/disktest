@@ -28,7 +28,7 @@ def _ready():
 
 
 def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive, suspend=None,
-                fixed_input=False):
+                fixed_input=False, pulse=None):
     """Keep selection, active custody and UI requests on the owning thread."""
     interrupted = waiting_at_menu = False
 
@@ -53,12 +53,14 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             control(s, Command.INTERRUPT)
             show(s, current())
         if not s.panel_open:
+            if interactive and live and pulse is not None:
+                pulse(s, current())
             return False
         if live and not _ready():
             return False
         try:
             waiting_at_menu = not live
-            reply = prompt("" if live else "Resume, details, finish, end or eligible skip  ").strip().lower()
+            reply = prompt("" if live else "Resume, details, finish, end or eligible skip  [r / d / f / e / s]  ").strip().lower()
         except KeyboardInterrupt:
             interrupted = True
             return True
@@ -66,7 +68,8 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             reply = "end"
         finally:
             waiting_at_menu = False
-        reply = {"finish unit": "finish", "end run": "end"}.get(reply, reply)
+        reply = {"finish unit": "finish", "end run": "end", "r": "resume",
+                 "d": "details", "f": "finish", "e": "end", "s": "skip"}.get(reply, reply)
         if reply == "skip" or reply.startswith("skip "):
             method = s.skippable() if reply == "skip" else reply[5:].strip()
             if method and control(s, Command.SKIP, method):

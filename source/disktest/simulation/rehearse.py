@@ -32,7 +32,7 @@ from ..model import LayoutObservation
 from ..operator_io import LEVELS, Output, activity_file, edit_order, export_prefix, exposure_lines
 from ..records import RevisedWork
 from ..picker import Drive, Picker
-from ..preferences import current, private, STEPS
+from ..preferences import current, private, Preferences, STEPS
 from ..procedure import FIRMWARE
 from ..evidence import new_journal, replay
 from .defaults import HDD, ORDER, RULES
@@ -282,7 +282,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
     defaults = defaults or current()
     say("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
     say("Fictional identity, health, topology and firmware. " +
-        ("Keeping the requested records." if keep or log_directory or save_report or defaults.recording != "none" else "All rehearsal files expire at exit."))
+        ("Keeping the requested records." if keep or log_directory or save_report or (record or defaults.recording) != "none" else "All rehearsal files expire at exit."))
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
         def select_drive(inventory):
@@ -498,7 +498,7 @@ def main(argv=None):
         options = parser.parse_args(argv)
         choice = options.scripted
         if options.keep_native and not (options.keep_evidence or options.keep_state):
-            parser.error("--keep-native requires --keep-evidence")
+            parser.error("--keep-native requires --keep-evidence or --keep-state")
         views = dict(display=options.display, record=options.record, log_directory=options.log_directory)
         if options.log_directory and options.record in (None, "none"):
             parser.error("--log-directory requires --record LEVEL")
@@ -515,9 +515,15 @@ def main(argv=None):
             print("Saved report matches the incomplete offline journal." if incomplete else
                   "Saved report matches the closed offline journal.")
             sys.exit(0)
-        defaults = current()
-        if options.record not in (None, "none") and not options.log_directory and not defaults.version:
-            parser.error("set --log-directory or save operator defaults first")
+        try:
+            defaults = current()
+        except (ValueError, OSError) as exc:
+            say("Using built-in defaults. Saved settings left unchanged. " + str(exc), file=sys.stderr)
+            defaults = Preferences()
+        if options.display is None:
+            # A saved quiet mode must never conceal a guided order or its approval.
+            options.display = defaults.display if choice or defaults.display != "none" else "normal"
+            views["display"] = options.display
         if options.keep_state:
             if options.keep_evidence or not choice or not (options.save_report or options.report):
                 parser.error("--keep-state needs a scripted report and no explicit evidence path")

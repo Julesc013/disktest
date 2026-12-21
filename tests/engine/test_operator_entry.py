@@ -68,7 +68,7 @@ class Entry(TestCase):
 
     def test_no_silent_drop_or_hidden_consent(self):
         with TemporaryDirectory() as tmp:
-            for args in (("--record", "normal"), ("--log-directory", tmp),
+            for args in (("--log-directory", tmp),
                          ("--log-directory", tmp, "--record", "none")):
                 self.assertEqual(invoke(tmp, "--scripted", "write", *args).returncode, 2)
                 self.assertFalse(list(Path(tmp).iterdir()))

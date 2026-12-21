@@ -20,7 +20,7 @@ from .binding import DirectOwner
 from .controls import Actor
 from .discovery import Profile, candidate
 from .disposable import BindingChanged
-from .evidence import check_storage, new_journal, MAX_SEGMENTS
+from .evidence import check_storage, new_journal, MAX_SEGMENTS, observer
 from .health_provider import disk_health
 from .intake import Intake
 from .linux_owner import _Custody, _hold
@@ -28,7 +28,7 @@ from .model import LayoutObservation, LayoutState, Report
 from .policy import _read, allowances
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
-from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture
+from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, encode_reply
 from .sas_record import MAX_POLLS, batch, native_reservation, new_record
 
 
@@ -167,9 +167,15 @@ class _Owned(_Custody, DirectOwner):
         observe = getattr(self.station.exclusion, "observe_activity", None)
         if not callable(observe):
             raise PermissionError("no independent activity observer")
-        if self.station.profile.diagnostics and history is None:
+        sampled = self.station.profile.diagnostics and history is None
+        if sampled:
             history = sas_wire.observe(self, "diagnostics", timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
         event = observe(session.evidence_scope, ticket.sequence, self.row.drive, ordinal)
+        trace = observer.get()
+        if trace is not None and type(event) is ActivityEvent and type(event.ordinal) is int:
+            if sampled:
+                trace.commands.observe((history,))
+            trace.activity(asdict(event), encode_reply(history) if sampled else None)
         if history is not None:
             log = results(history.payload) if history.clean else None
             if (log is None or (log and log[0].result == 15)

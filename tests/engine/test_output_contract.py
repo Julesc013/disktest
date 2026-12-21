@@ -188,3 +188,18 @@ class Contract(TestCase):
                       if "Order and drive" in line or "Health  " in line or "Compare surface " in line]
             self.assertTrue(common)
             self.assertTrue(all(line in text.splitlines() for line in common))
+
+    def test_idle_repeats_keep_ordinal_boundaries_and_do_not_hide_a_changed_reply(self):
+        from hashlib import sha256
+        from .test_diagnostics import decoded
+        with TemporaryDirectory() as d:
+            with recording(Preferences(debug_directory=d), "idle") as trace:
+                for n, payload in enumerate(("AA","AA","BB","BB","BB"), 1):
+                    trace.activity(dict(ordinal=n, idle=True, ticket=2), [payload])
+            path, = Path(d).iterdir()
+            events = entries(path)
+            self.assertEqual([(r["source"],r["additional"],r["last_ordinal"]) for r in events
+                              if r["event"] == "activity-repeat"], [(2,1,2),(4,2,5)])
+            self.assertEqual([r["reply"] for r in events if r["event"]=="activity"], [["AA"],["BB"]])
+            body = b"".join(decoded(path).splitlines(keepends=True)[:-1])
+            self.assertEqual(events[-1]["prefix_sha256"], sha256(body).hexdigest())

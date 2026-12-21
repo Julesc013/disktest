@@ -136,6 +136,8 @@ class Trace:
     def __init__(self):
         self.raw = self.directory_fd = None
         self.commands = CommandStats()
+        self.activity_key = None
+        self.repeated = self.ordinal = 0
         self.number = self.lost = self.size = self.unsynced = 0
         self.started = self.last_sync = time.monotonic()
         self.digest = sha256()
@@ -143,12 +145,33 @@ class Trace:
         self.failed = False
         self.path = None
 
+    def activity(self, witness, reply):
+        # Reference only consecutive identical observations, including duration
+        # and station evidence. Never elide a new or conflicting response.
+        ordinal = witness["ordinal"]
+        key = ({k:v for k,v in witness.items() if k != "ordinal"}, reply)
+        if (witness["idle"] is True and self.activity_key == key and ordinal == self.ordinal+1):
+            self.ordinal = ordinal
+            self.repeated += 1
+            return
+        self.event("activity", witness=witness, reply=reply)
+        self.activity_key, self.ordinal = key, ordinal
+
     def event(self, event, **values):
+        if self.repeated:
+            self._append("activity-repeat", source=self.number, additional=self.repeated,
+                         last_ordinal=self.ordinal)
+        self.activity_key, self.repeated = None, 0
+        self._append(event, **values)
+
+    def _append(self, event, **values):
         if self.raw is None or self.failed:
             self.lost += 1
             return
         try:
             now = time.monotonic()
+            if event == "close":
+                values["prefix_sha256"] = self.digest.hexdigest()
             line = _line(dict(seq=self.number+1, event=event, time_ns=time.time_ns(),
                               elapsed_ms=int((now-self.started)*1000), **values))
             if self.raw.write(line) != len(line):
@@ -211,7 +234,7 @@ def recording(defaults, mode, **settings):
             observer.reset(token)
             trace.directory_fd = None
             if trace.raw is not None:
-                trace.event("close", code=trace.code, dropped=trace.lost, prefix_sha256=trace.digest.hexdigest())
+                trace.event("close", code=trace.code, dropped=trace.lost)
                 if not trace.failed:
                     target = _publish(root, folder, name, raw, (trace.size, trace.digest.digest()))
                     if target:

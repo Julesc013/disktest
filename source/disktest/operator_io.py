@@ -76,7 +76,7 @@ class Output:
         self.before_screen = None
 
     def emit(self, row, sequence):
-        commands = self.trace.commands.take() if self.trace is not None else ()
+        commands = self.trace.commands if self.trace is not None else None
         self.publish(tuple(self.view.rows(row, commands)), sequence)
 
     def snapshot(self, session, now, *, phase=None, rows=()):
@@ -84,7 +84,8 @@ class Output:
         screen = self.sinks[0][2]
         width = max(1, (terminal_width(screen) or 80) - TTY_MARGIN)
         utf = (getattr(screen, "encoding", "") or "").lower().replace("-", "") == "utf8"
-        bar = progress(session, now, width, unicode=utf, phase=phase)
+        indent = "  " if width >= 40 else ""
+        bar = indent + progress(session, now, width-len(indent), unicode=utf, phase=phase)
         frozen = Line("progress", bar)
         self.publish((*self.view.flush(), frozen, *rows))
         if self.trace is not None:

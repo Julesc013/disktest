@@ -45,6 +45,17 @@ class CommandStats:
                     reply.driver_status, reply.info, reply.sb_len_wr, reply.sense)):
                 self.errors += 1
 
+    def merge(self, other):
+        self.names.update(other.names)
+        self.size += other.size
+        self.duration += other.duration
+        self.errors += other.errors
+        other.clear()
+
+    def clear(self):
+        self.names.clear()
+        self.size = self.duration = self.errors = 0
+
     def take(self):
         if not self.names:
             return ()
@@ -53,8 +64,7 @@ class CommandStats:
         if self.errors:
             result += "   %d with status or sense" % self.errors
         role = "warning" if self.errors else "note"
-        self.names.clear()
-        self.size = self.duration = self.errors = 0
+        self.clear()
         return (field("SCSI commands", description, "note", VERBOSE),
                 field("SCSI result", result, role, VERBOSE))
 
@@ -119,7 +129,7 @@ def plan_rows(row):
     yield field("Policy", row.policy, "note", VERBOSE)
 
 
-def _preview(row, initial):
+def _preview(row, initial, commands):
     if initial:
         yield Line("heading", "  Order and drive")
         yield field("Quality Order", row.order+"  "+row.brand, "strong")
@@ -128,6 +138,7 @@ def _preview(row, initial):
         yield field("Drive", "%s   %s   %s" % (row.identity, row.maker, row.media.upper()))
         yield field("Geometry", "%d blocks of %d bytes  PI type %d" % (row.blocks, row.logical, row.pi))
         yield field("Initial layout", row.layout)
+        yield from commands.take()
         yield field("Health", health_text(row.health), "warning" if row.health.media_errors else "field")
         if row.health.advisory:
             yield field("Advisory", row.health.advisory, "warning")
@@ -198,6 +209,7 @@ class Echo:
     """Group settled, consecutive sweeps once. A gap or adverse observation splits a run."""
     def __init__(self):
         self.initial = True
+        self.window = CommandStats()
         self.logical = self.last_health = None
         self.pending = self.condition = self.assessment = self.warning = None
 
@@ -205,15 +217,17 @@ class Echo:
         if self.pending:
             start, last = self.pending
             self.pending = None
+            yield from self.window.take()
             yield from _step(last, (start, last.span[1]), self.logical)
 
-    def rows(self, row, commands=()):
+    def rows(self, row, commands=None):
+        if commands is None:
+            commands = CommandStats()
         if isinstance(row, Preview):
             yield from self.flush()
             self.logical = row.logical
             self.last_health = row.health
-            yield from _preview(row, self.initial)
-            yield from commands
+            yield from _preview(row, self.initial, commands)
             self.initial = False
             return
         if not isinstance(row, Review):
@@ -222,7 +236,7 @@ class Echo:
         condition = decision.grade, decision.failures
         changed = condition != self.condition
         self.condition = condition
-        sweep = (row.method in _SWEEP and row.span and row.result == "ok"
+        sweep = (not commands.errors and row.method in _SWEEP and row.span and row.result == "ok"
                  and not (row.wear_warning or row.read_hole or row.health or row.counter or row.work
                           or (row.content and row.content.target_fault) or (changed and any(condition))))
         if self.pending:
@@ -231,7 +245,10 @@ class Echo:
                     and row.ticket == last.ticket+1 and row.revision == last.revision
                     and row.session == last.session and row.approval == last.approval):
                 yield from self.flush()
-        yield from commands
+        if sweep:
+            self.window.merge(commands)
+        else:
+            yield from commands.take()
         if sweep:
             self.pending = (self.pending[0] if self.pending else row.span[0], row)
             if row.next_action.method == row.method:

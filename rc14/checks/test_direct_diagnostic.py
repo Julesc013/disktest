@@ -304,3 +304,67 @@ class LaterHistory(TestCase):
                     report = StringIO()
                     export_prefix(root,s.journal_witness,report,native=order.recorder)
                     verify_saved_report(root,BytesIO(report.getvalue().encode()),incomplete=not valid)
+
+
+class IdleBoundary(TestCase):
+    def test_an_ordinary_order_still_needs_quiet_firmware(self):
+        from .test_direct_order import run
+        for issue in (None, "busy", "active", "foreign", "missing"):
+            station = Station(issue)
+            with self.subTest(issue=issue), trial(firmware=station) as (order, image, root, *_):
+                ui = prepare(order, "read")
+                s = run(order, ui)
+                self.assertEqual(s.decision().grade, "PASS" if not issue else None)
+                self.assertEqual(bool(any(image.read_bytes())), not issue)
+                self.assertFalse(station.commands)
+                self.assertTrue(station.events)
+                if issue:
+                    self.assertTrue(s.lost)
+                    self.assertFalse(s.possible)
+                    body = StringIO()
+                    export_prefix(root, s.journal_witness, body, native=order.recorder)
+                    verify_saved_report(root, BytesIO(body.getvalue().encode()), incomplete=True)
+
+    def test_activity_changes_between_write_claim_and_first_poll(self):
+        from unittest.mock import patch
+        for issue in ("busy", "active", "missing", "foreign"):
+            station = Station()
+            with self.subTest(issue=issue), trial(firmware=station) as (order, image, root, *_):
+                ui = prepare(order, "write")
+                s = order.start(ui, ui.preview)
+                self.assertEqual(step(order, s), "baseline")
+                t = launch(s)
+                with order.transfer(t, lambda: False) as job, patch("os.pwritev") as write:
+                    station.issue = issue
+                    job.poll(s.clock)
+                    write.assert_not_called()
+                    self.assertTrue(job.settled)
+                self.assertTrue(s.lost)
+                self.assertEqual(replay(root, s.journal_witness).history.sample_bytes, 0)
+                self.assertFalse(any(image.read_bytes()))
+
+    def test_new_terminal_log_before_any_active_poll_never_spins_or_earns_credit(self):
+        class Fast(Station):
+            def submit(self, raw, header):
+                result = super().submit(raw, header)
+                if raw[0] == 0x1d:
+                    self.history.insert(0, self.issue)
+                    self.running = None
+                return result
+
+        for record in (entry(0, code=1), entry(0, code=2), entry(7, code=1, address=7, sense=(3,17,0))):
+            station = Fast(record)
+            with self.subTest(result=record), trial(firmware=station) as (order, image, root, *_):
+                s = start(order, station)
+                step(order, s)
+                t = launch(s)
+                poll = order.submit(t, s.clock)
+                poll(1)
+                self.assertIsNone(s.active)
+                self.assertTrue(s.possible)
+                self.assertIsNone(s.decision().grade)
+                self.assertEqual(station.commands, ["1d2000000000"])
+                self.assertFalse(any(image.read_bytes()))
+                out = StringIO()
+                export_prefix(root, s.journal_witness, out, native=order.recorder)
+                verify_saved_report(root, BytesIO(out.getvalue().encode()), incomplete=True)

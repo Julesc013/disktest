@@ -83,17 +83,20 @@ def _integer(value, low, high):
 
 def _read(text):
     rules = json.loads(text, object_pairs_hook=_unique)
-    names = "schema revision transfer profiles stability_seconds retry_write_blocks"
+    by_class = type(rules) is dict and rules.get("schema") == 2
+    names = "schema revision transfer profiles"
+    if not by_class:
+        names += " stability_seconds retry_write_blocks"
     if type(rules) is dict and "providers" in rules:
         names += " providers"
     _fields(rules, names)
-    if not _integer(rules["schema"], 1, 1):
+    if not _integer(rules["schema"], 1, 2):
         raise ValueError("unknown schema")
     if type(rules["revision"]) is not str or not rules["revision"].strip():
         raise ValueError("revision required")
-    if not _integer(rules["stability_seconds"], 1, 86400):
+    if not by_class and not _integer(rules["stability_seconds"], 1, 86400):
         raise ValueError("stability_seconds")
-    if not _integer(rules["retry_write_blocks"], 0, 2**63 - 1):
+    if not by_class and not _integer(rules["retry_write_blocks"], 0, 2**63 - 1):
         raise ValueError("retry_write_blocks")
     names = rules["transfer"]
     if type(names) is not list or any(type(x) is not str or not x.strip() for x in names):
@@ -110,14 +113,24 @@ def _read(text):
         raise ValueError("write_limit_blocks")
     firmware_option = "allow_firmware_long_step"
     for profile, fields in ((hdd, "surface readback"),
-                            (ssd, "surface used_warn_at used_fail_at spare_min write_limit_blocks full_write_blocks")):
-        if profile is hdd and type(hdd) is dict and "write_limit_blocks" in hdd:
+                            (ssd, "surface used_warn_at used_fail_at spare_min")):
+        if by_class:
+            fields += " sample_bytes retry_bytes principal_write_bytes stability_seconds"
+        elif profile is ssd:
+            fields += " write_limit_blocks full_write_blocks"
+        elif type(hdd) is dict and "write_limit_blocks" in hdd:
             fields += " write_limit_blocks"
         if type(profile) is dict and firmware_option in profile:
             if type(profile[firmware_option]) is not bool:
                 raise ValueError(firmware_option)
             fields += " " + firmware_option
         _fields(profile, fields)
+        if by_class:
+            for key in ("sample_bytes", "retry_bytes", "principal_write_bytes"):
+                if not _integer(profile[key], 1 if key == "sample_bytes" else 0, 2**63-1):
+                    raise ValueError(key)
+            if not _integer(profile["stability_seconds"], 1, 86400):
+                raise ValueError("stability_seconds")
     if hdd["surface"] != "zero" or type(hdd["readback"]) is not bool or ssd["surface"] != "read":
         raise ValueError("unsupported surface profile")
     for key in ("used_warn_at", "used_fail_at", "spare_min"):
@@ -125,11 +138,24 @@ def _read(text):
             raise ValueError(key)
     if ssd["used_warn_at"] >= ssd["used_fail_at"]:
         raise ValueError("wear threshold order")
-    if not _integer(ssd["write_limit_blocks"], 1, 2**63 - 1):
+    if not by_class and not _integer(ssd["write_limit_blocks"], 1, 2**63 - 1):
         raise ValueError("write_limit_blocks")
-    if not _integer(ssd["full_write_blocks"], 0, 2**63 - 1):
+    if not by_class and not _integer(ssd["full_write_blocks"], 0, 2**63 - 1):
         raise ValueError("full_write_blocks")
     return rules, aliases | {"EMC", "3PAR", "SUN"}
+
+
+def allowances(rules, media, logical):
+    """Return exact block ceilings for this attachment, plus its observation window."""
+    row = rules["profiles"][media]
+    if rules["schema"] == 1:
+        return (row.get("write_limit_blocks", 1), rules["retry_write_blocks"],
+                row.get("full_write_blocks"), rules["stability_seconds"])
+    amounts = row["sample_bytes"], row["retry_bytes"], row["principal_write_bytes"]
+    if type(logical) is not int or logical not in (512, 4096) or any(n % logical for n in amounts):
+        raise ValueError("Write allowances must be exact multiples of the logical block size")
+    sample, retry, principal = (n//logical for n in amounts)
+    return sample, retry, principal, row["stability_seconds"]
 
 
 def _restriction(target, order, aliases):
@@ -184,8 +210,14 @@ def plan(target, order, text, *, layout=None):
     digest = hashlib.sha256(json.dumps(rules, sort_keys=True).encode()).hexdigest()
     surface = {"auto": profile.get("surface", ""), "read": "read",
                "write": "zero", "verify": "pattern", "smart": None}[order.long_step]
+    sample, retry, principal, stability = 0, 0, 0, 0
+    if target.media in ("hdd", "ssd"):
+        try:
+            sample, retry, principal, stability = allowances(rules, target.media, target.logical)
+        except ValueError as exc:
+            restriction = restriction or str(exc)
     if restriction is None:
-        if order.tail_sample and (target.blocks < 2 or profile.get("write_limit_blocks", 1) < 2):
+        if order.tail_sample and (target.blocks < 2 or sample < 2):
             restriction = "Opposite-end sampling needs two distinct blocks and two approved writes"
         elif profile.get("readback") and surface != "zero":
             restriction = "This profile requires an independently compared zero"
@@ -195,9 +227,9 @@ def plan(target, order, text, *, layout=None):
             restriction = "This profile requires a full host workload"
         elif surface in ("read", None) and received_layout is not LayoutState.BLANK and not order.scratch:
             restriction = "Read or SMART cannot produce the required blank final layout without an approved change"
-        elif target.media == "ssd" and surface in ("zero", "pattern"):
-            if target.blocks > profile["full_write_blocks"]:
-                restriction = "Principal SSD write exceeds the approved full-write scope"
+        elif surface in ("zero", "pattern") and principal is not None:
+            if target.blocks > principal:
+                restriction = "Principal %s write exceeds the approved full-write scope" % target.media.upper()
             elif order.scratch or order.discard:
                 restriction = "Review the conflicting temporary or final layout first"
     readback = surface == "pattern" or profile.get("readback", False)
@@ -206,7 +238,7 @@ def plan(target, order, text, *, layout=None):
     if restriction is None and missing:
         restriction = "Missing required provider for " + ", ".join(missing)
     return Plan(target, order, rules["revision"], digest, surface,
-                readback, rules["stability_seconds"],
+                readback, stability,
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
-                profile.get("write_limit_blocks", 1), rules["retry_write_blocks"], profile.get("full_write_blocks"),
+                sample, retry, principal,
                 restriction, procedure, received_layout, text)

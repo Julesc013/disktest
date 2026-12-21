@@ -24,7 +24,7 @@ from .health_provider import disk_health
 from .intake import Intake
 from .linux_owner import _Custody, _hold, _open_node
 from .model import LayoutObservation, LayoutState, Report
-from .policy import _read
+from .policy import _read, allowances
 from .procedure import HEALTH, FIRMWARE
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture
@@ -45,8 +45,9 @@ class Station:
         p.validate()
         rules, _ = _read(self.rules)
         limits = rules["profiles"][p.media]
+        allowances(rules, p.media, p.logical)
         if (not any(self is item for item in STATIONS) or rules["revision"] != p.policy
-                or "write_limit_blocks" not in limits
+                or (rules["schema"] == 1 and "write_limit_blocks" not in limits)
                 or (p.media == "ssd" and not callable(getattr(self.exclusion, "observe_spare", None)))
                 or type(self.checkpoint) is not int or not 0 < self.checkpoint <= 1 << 30
                 or self.checkpoint % p.logical or type(self.segments) is not int

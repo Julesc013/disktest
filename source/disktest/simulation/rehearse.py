@@ -269,7 +269,10 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
             ui.answer(initial, layout=LayoutObservation(disk, received.state))
         trace.event("inspection", session=session_id, media_errors=initial.media_errors,
                     non_medium=initial.non_medium, layout=received.kind)
-        if not scripted:
+        if initial.media_errors:
+            say("  Initial health  media errors %d   Non-medium %d   Layout %s" %
+                (initial.media_errors, initial.non_medium, received.kind), role="warning")
+        elif not scripted:
             say("  Health   Media errors %d   Non-medium %d   Layout %s" %
                 (initial.media_errors, initial.non_medium, received.kind), role="field")
         ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))

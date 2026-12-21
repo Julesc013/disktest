@@ -115,3 +115,42 @@ class Discovery(TestCase):
                             for row in scalar.call_args_list)
                 self.assertEqual(peers,2*width)
                 self.assertLessEqual(key.call_count,6*(width+3))
+
+    def test_other_orders_starting_mid_scan_get_reinspected_before_numbering(self):
+        from unittest.mock import patch
+        from disktest import discovery
+        from disktest.simulation.host_fixture import task
+        visible = discovery._visible
+        for mounted in (False, True):
+            with self.subTest(mounted=mounted), rig() as (scan, picker, profile, root, *_):
+                def appearing(*args, **kwargs):
+                    state = visible(*args, **kwargs)
+                    if not (root/"proc"/"102").exists():
+                        peer = task(root/"proc",102,root/"ns")
+                        if mounted:
+                            (peer/"mountinfo").write_text(ROOT+"65 31 8:0 / /foreign rw - ext4 /dev/sda rw\n")
+                    return state
+                with patch.object(discovery, "_visible", side_effect=appearing) as query:
+                    result = scan()
+                self.assertEqual(len(result.rows), int(not mounted))
+                self.assertGreaterEqual(query.call_count,4)
+
+    def test_retired_task_in_a_partial_scan_never_exempts_a_live_peer(self):
+        from unittest.mock import patch
+        from disktest import linux_view
+        from disktest.simulation.host_fixture import task
+        read = linux_view._read
+        with rig() as (scan, picker, profile, root, *rest):
+            peer = task(root/"proc",102,root/"ns")
+            def retire(path, *args):
+                if path == peer/"mountinfo":
+                    (root/"proc"/"102").rename(root/"done")
+                return read(path,*args)
+            with patch.object(linux_view,"_read",side_effect=retire):
+                snapshot = scan()
+            self.assertEqual(len(snapshot.rows),1)
+            (rest[-1]/"mountinfo").unlink()
+            with self.assertRaises(OSError):
+                scan()
+            with self.assertRaises(PermissionError):
+                picker.select(snapshot,1)

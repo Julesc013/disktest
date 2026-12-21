@@ -31,6 +31,10 @@ class Contract(TestCase):
                 Output(screen, StringIO(), log, StringIO())
 
     def test_all_human_levels_preserve_a_fault_among_thousands_of_checkpoints(self):
+        from types import SimpleNamespace
+        from disktest.echo import CommandStats
+        from disktest.simulation.direct_fixture import reply
+        sample = reply("diagnostics", bytes(404))
         with exercise("read") as (session, _, _, _):
             start = session.journal.history.review
             action = replace(start.next_action, method="read")
@@ -38,9 +42,11 @@ class Contract(TestCase):
             for level in ("concise", "normal", "verbose"):
                 with self.subTest(level=level):
                     screen, log = StringIO(), StringIO()
-                    output = Output(level, screen, level, log)
+                    commands = CommandStats()
+                    output = Output(level, screen, level, log, trace=SimpleNamespace(commands=commands))
                     output.emit(session.journal.history.preview, 1)
                     for n in range(10240):
+                        commands.observe((sample,))
                         output.emit(replace(ordinary, ticket=n+1, span=(n, n+1),
                                             result="fault" if n==5021 else "ok"), n+2)
                     output.emit(replace(start, method="post", ticket=10241), 10242)
@@ -51,6 +57,9 @@ class Contract(TestCase):
                     self.assertNotIn("0001-", body)
                     self.assertIn("5021", body)
                     self.assertIn("10240", body)
+                    if level == "verbose":
+                        self.assertIn("5021 replies", body)
+                        self.assertIn("5218 replies", body)
                     self.assertLess(len(body.splitlines()), 60)
 
     def test_silent_verify_rebuilds_intake_and_decodes_every_committed_frame(self):

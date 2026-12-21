@@ -42,6 +42,11 @@ class OutputStorage(TestCase):
                 path, = Path(paths["debug"]).iterdir()
                 events = entries(path)
                 self.assertEqual(any(x["event"] == "intent" for x in events), role is None)
+                if role is None:
+                    activity = [e for e in events if e["event"] == "activity"]
+                    self.assertTrue(activity)
+                    self.assertTrue(all(e["witness"]["idle"] for e in activity))
+                    self.assertTrue(any(e["reply"] and e["reply"][0].startswith("4d") for e in activity))
                 self.assertEqual(any(x["event"] == "sas" and x["batch"]["phase"] == "recheck"
                                      for x in events), role is None)
 

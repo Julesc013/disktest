@@ -154,3 +154,21 @@ class Discovery(TestCase):
                 scan()
             with self.assertRaises(PermissionError):
                 picker.select(snapshot,1)
+
+    def test_unsettled_population_has_no_stale_picker_after_the_deadline(self):
+        from unittest.mock import patch
+        from disktest import discovery
+        from disktest.simulation.host_fixture import task
+        visible = discovery._visible
+        with rig() as (scan, picker, profile, root, *_):
+            snapshot = scan()
+            def changing(*args, **kwargs):
+                state = visible(*args, **kwargs)
+                task(root/"proc",200+len(state[1]),root/"ns")
+                return state
+            with patch.object(discovery,"_visible",side_effect=changing), \
+                    patch.object(discovery,"monotonic",side_effect=[0,discovery.TASK_SETTLE_SECONDS]), \
+                    self.assertRaisesRegex(PermissionError,"consistent task"):
+                scan()
+            with self.assertRaises(PermissionError):
+                picker.select(snapshot,1)

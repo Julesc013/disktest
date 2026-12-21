@@ -10,12 +10,13 @@ import os
 from pathlib import Path
 import re
 from typing import Tuple
+from time import monotonic
 
 from .inventory import array_reason, DISK_TYPES
 from .geometry import SECTOR_BYTES, aligned_pair, valid_extent
 from . import linux_view as host
 from .evidence import _open_directory
-from .linux_owner import _endpoints, _visible
+from .linux_owner import _endpoints, _visible, _retired, TASK_SETTLE_SECONDS
 from .model import Target
 from .picker import Drive, Inventory
 from .procedure import EXTENDED_SELF_TEST, SHORT_SELF_TEST, FIRMWARE
@@ -125,47 +126,66 @@ def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys")):
     picker.current = None
     fd = _open_directory(records)
     try:
-        records_dev = host.backing_device(fd)
-        busy = set()
-        visible = _visible(proc, (), (), observed=busy)
-        nodes = host._devices(sysfs)
-        # A first pass identifies possible whole disks. Revalidate the
-        # selected partition numbers and geometry on the opened descriptor.
-        blocks, edges = host._blocks(nodes)
-        uses = host._uses(visible[1], proc/"swaps", records_dev, set(nodes.values()))
-        host._backing(records_dev, blocks, edges)
-        graph = Topology(blocks, edges, uses, True)
-        lookup = admissions(graph)
-        drives, excluded = [], []
-        try:
-            routes = _routes(sysfs)
-        except (ValueError, OSError) as exc:
-            # Never infer isolation from a partial peer survey.
-            routes, route_error = None, str(exc)
-        for node, number in nodes.items():
-            if not re.fullmatch(r"sd[a-z]+",node.name):
-                continue
+        deadline = monotonic() + TASK_SETTLE_SECONDS
+        while True:
             try:
-                scope = lookup(number)
-                if routes is None:
-                    raise PermissionError(route_error)
-                drive, _, _ = candidate(sysfs, node, number, profiles, routes=routes)
-                endpoints, _ = _endpoints(sysfs,scope,drive.namespace)
-                if endpoints & busy or scope.dependants:
-                    raise PermissionError("open endpoint or outstanding child layout")
-                drives.append(drive)
-            except (ValueError, OSError) as exc:
-                excluded.append(("/dev/"+node.name, str(exc)))
-        if routes is not None and routes != _routes(sysfs):
-            raise PermissionError("SCSI routing changed during discovery")
-        seen = set()
-        if (visible != _visible(proc, (), (), observed=seen) or seen != busy
-                or nodes != host._devices(sysfs) or host._blocks(nodes) != (blocks, edges)
-                or records_dev != host.backing_device(fd)
-                or host._uses(visible[1], proc/"swaps", records_dev, set(nodes.values())) != uses):
-            raise PermissionError("host inventory changed during discovery")
-        result = picker.refresh(graph, drives)
-        picker.current = Inventory(result.rows, tuple(sorted(result.excluded+tuple(excluded))))
-        return picker.current
+                result = _survey(picker, fd, profiles, proc, sysfs)
+                if result is not None:
+                    return result
+            except FileNotFoundError as exc:
+                if not _retired(proc, exc):
+                    raise
+            if monotonic() >= deadline:
+                raise PermissionError("cannot obtain a consistent task observation")
     finally:
         os.close(fd)
+
+
+def _survey(picker, fd, profiles, proc, sysfs):
+    records_dev = host.backing_device(fd)
+    busy = set()
+    visible = _visible(proc, (), (), observed=busy)
+    nodes = host._devices(sysfs)
+    # A first pass identifies possible whole disks. Revalidate the
+    # selected partition numbers and geometry on the opened descriptor.
+    blocks, edges = host._blocks(nodes)
+    uses = host._uses(visible[1], proc/"swaps", records_dev, set(nodes.values()))
+    host._backing(records_dev, blocks, edges)
+    graph = Topology(blocks, edges, uses, True)
+    lookup = admissions(graph)
+    drives, excluded = [], []
+    try:
+        routes = _routes(sysfs)
+    except (ValueError, OSError) as exc:
+        # Never infer isolation from a partial peer survey.
+        routes, route_error = None, str(exc)
+    for node, number in nodes.items():
+        if not re.fullmatch(r"sd[a-z]+",node.name):
+            continue
+        try:
+            scope = lookup(number)
+            if routes is None:
+                raise PermissionError(route_error)
+            drive, _, _ = candidate(sysfs, node, number, profiles, routes=routes)
+            endpoints, _ = _endpoints(sysfs,scope,drive.namespace)
+            if endpoints & busy or scope.dependants:
+                raise PermissionError("open endpoint or outstanding child layout")
+            drives.append(drive)
+        except (ValueError, OSError) as exc:
+            excluded.append(("/dev/"+node.name, str(exc)))
+    if routes is not None and routes != _routes(sysfs):
+        raise PermissionError("SCSI routing changed during discovery")
+    seen = set()
+    final = _visible(proc, (), (), observed=seen)
+    if (nodes != host._devices(sysfs) or host._blocks(nodes) != (blocks, edges)
+            or records_dev != host.backing_device(fd)):
+        raise PermissionError("device inventory changed during discovery")
+    if visible != final or seen != busy:
+        # No drive or approval exists yet. Drop every provisional row and
+        # inspect the whole new population, including any late raw opens.
+        return None
+    if host._uses(final[1], proc/"swaps", records_dev, set(nodes.values())) != uses:
+        raise PermissionError("host inventory changed during discovery")
+    result = picker.refresh(graph, drives)
+    picker.current = Inventory(result.rows, tuple(sorted(result.excluded+tuple(excluded))))
+    return picker.current

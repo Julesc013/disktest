@@ -142,3 +142,44 @@ class Reservation(TestCase):
                 store.check_intent(INTENT, witness)
             store.settlement(evidence.Settlement(INTENT,"unknown"))
             self.assertEqual(foreign.read_bytes(), b"foreign")
+
+
+class DirectReservation(TestCase):
+    def test_combined_admission_precedes_disk_open_and_file_creation(self):
+        from types import SimpleNamespace
+        from .. import sas_order
+        from .direct_fixture import trial, Station
+        for tests, polls in ((0, 0), (2, 8), (2, 4096)):
+            for unit in (4096, 65536):
+                # Two independent one MiB segments, one eight MiB native
+                # stream, plus twenty KiB per poll per approved diagnostic.
+                amount = (2 << 20) + (8 << 20) + tests*polls*(20 << 10)
+                fragments = (amount+unit-1)//unit
+                for available in (fragments-1, fragments):
+                    with self.subTest(tests=tests, polls=polls, unit=unit, available=available), \
+                            TemporaryDirectory() as directory:
+                        root = Path(directory)
+                        stats = SimpleNamespace(f_frsize=unit, f_bavail=available, f_bfree=fragments*4)
+                        firmware = Station() if tests else None
+                        with patch.object(os, "fstatvfs", return_value=stats), \
+                                patch.object(sas_order, "_hold", wraps=sas_order._hold) as held:
+                            context = trial(records=root, firmware=firmware, polls=polls)
+                            if available < fragments:
+                                with self.assertRaisesRegex(PermissionError, "private evidence"), context:
+                                    self.fail("admitted an underfunded evidence store")
+                                held.assert_not_called()
+                                self.assertEqual(list(root.iterdir()), [])
+                            else:
+                                with context as (order, image, *rest):
+                                    held.assert_called_once()
+                                    self.assertFalse(any(image.read_bytes()))
+                                    self.assertEqual(order.recorder.limit, amount-(2 << 20))
+                                    order.owner.journal.require_reservation(root)
+
+    def test_a_free_space_estimate_never_substitutes_for_actual_allocation(self):
+        from .direct_fixture import trial
+        from .. import sas_record
+        with patch.object(sas_record, "_allocate", side_effect=OSError(errno.ENOSPC, "racing allocation")), \
+                patch.object(os, "pwritev") as write, self.assertRaises(OSError), trial():
+            self.fail("accepted failed native allocation")
+        write.assert_not_called()

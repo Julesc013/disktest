@@ -174,3 +174,36 @@ class SolidOrder(TestCase):
                 body = StringIO()
                 export_prefix(root, s.journal_witness, body, native=order.recorder)
                 verify_saved_report(root, BytesIO(body.getvalue().encode()))
+
+    def test_later_path_event_cannot_clear_an_earlier_unexplained_increment(self):
+        from .direct_fixture import reply
+        from ..sas_order import PathEvent
+        for first in (False, True):
+            gauge = Gauge()
+            def path(scope, ticket, drive, before, after):
+                if before == 10 and not first:
+                    return None
+                return PathEvent(scope, ticket, drive.target.identity, drive.target.instance,
+                                 drive.namespace, before, after, "host-link-recovered", "c"*64)
+            gauge.observe_path = path
+            with self.subTest(first=first), trial(ssd=True, external=gauge) as row:
+                order, _, _, _, pages, *_ = row
+                ui = prepare(order, "auto")
+                s = order.start(ui, ui.preview)
+                prefix = pages["non-medium"].payload[:-1]
+                for _ in range(24):
+                    action = s.choose(s.clock)
+                    if action.method == "wait":
+                        if action.wake is None or s.clock > 2:
+                            break
+                        s.clock = action.wake
+                        continue
+                    if action.method == "review":
+                        break
+                    if action.method in ("wear", "post"):
+                        count = 11 if action.method == "wear" else 12
+                        pages["non-medium"] = reply("non-medium", prefix+bytes([count]))
+                    step(order, s)
+                self.assertEqual(s.decision().grade, "PASS" if first else None)
+                self.assertEqual(s.unresolved_path, not first)
+                self.assertEqual(s.counter_change, (11, 12) if first else (10, 12))

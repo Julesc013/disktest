@@ -1,0 +1,71 @@
+"""W14-03/06. Exercise physical backing checks entirely on private images."""
+from dataclasses import replace
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from disktest.simulation.direct_fixture import trial
+from disktest.simulation.host_fixture import ImageHost
+from disktest.simulation.rehearse import exercise
+from disktest.preferences import Preferences
+from .test_direct_order import prepare
+from .test_diagnostics import entries
+
+
+class OutputStorage(TestCase):
+    def test_each_output_volume_is_checked_against_the_same_approved_drive(self):
+        for role in ("debug", "logs", "reports", None):
+            with self.subTest(role=role), TemporaryDirectory() as home:
+                paths = {name: str(Path(home)/name) for name in ("debug", "logs", "reports")}
+                defaults = Preferences(log_directory=paths["logs"], report_directory=paths["reports"],
+                                       debug_directory=paths["debug"])
+                seen = set()
+                def backing(host, fd):
+                    try:
+                        name = Path(os.readlink("/proc/self/fd/%d" % fd)).name
+                    except FileNotFoundError:  # inventory uses a synthetic directory handle
+                        return (253,0)
+                    seen.add(name)
+                    return (8,0) if name == role else (253,0)
+                with patch.object(ImageHost, "backing_device", backing):
+                    def start():
+                        return exercise("read", fixture="sas-direct", display="none",
+                                        record="normal", save_report=True, defaults=defaults)
+                    if role:
+                        with self.assertRaises(PermissionError):
+                            start()
+                    else:
+                        self.assertEqual(start(), 0)
+                        self.assertTrue(set(paths) <= seen)
+                path, = Path(paths["debug"]).iterdir()
+                events = entries(path)
+                self.assertEqual(any(x["event"] == "intent" for x in events), role is None)
+                self.assertEqual(any(x["event"] == "sas" and x["batch"]["phase"] == "recheck"
+                                     for x in events), role is None)
+
+    def test_changed_or_recycled_directory_after_preview_cannot_start_a_write(self):
+        for fault in ("backing", "recycled", "clean"):
+            with self.subTest(fault=fault), trial() as (order, image, records, *_), TemporaryDirectory() as d:
+                state = [(253,0)]
+                fd = os.open(d, os.O_DIRECTORY | os.O_RDONLY)
+                try:
+                    access = order.owner.host_access
+                    order.owner.host_access = replace(access, backing_device=lambda n:
+                            state[0] if n == fd else access.backing_device(n))
+                    order.pin_outputs((fd,))
+                    ui = prepare(order)
+                    if fault == "backing":
+                        state[0] = (8,0)
+                    elif fault == "recycled":
+                        os.dup2(order.owner._folder, fd, inheritable=False)
+                    if fault == "clean":
+                        self.assertIsNotNone(order.start(ui, ui.preview))
+                    else:
+                        with self.assertRaises(PermissionError):
+                            order.start(ui, ui.preview)
+                        self.assertIsNone(ui.session)
+                    self.assertFalse(any(image.read_bytes()))
+                finally:
+                    os.close(fd)

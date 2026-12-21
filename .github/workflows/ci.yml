@@ -134,6 +134,9 @@ jobs:
       - name: Exercise the offline RC14 decision model
         if: ${{ !cancelled() && (steps.interpreter.outcome == 'success' || steps.source_interpreter.outcome == 'success') }}
         run: python -IB -m unittest discover -s rc14/checks -t . -v
+      - name: Check the eight interleaved symbolic orders and exact final extents
+        if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
+        run: python -B -m rc14.checks.measure_workshop
       - name: Record the actual lane disposition
         if: always()
         env:

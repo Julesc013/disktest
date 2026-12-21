@@ -5,9 +5,9 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .bench import HDD, ORDER, RULES
-from .direct_fixture import trial
+from disktest.simulation.direct_fixture import trial
 from .test_direct_order import run, prepare
-from ..policy import plan
+from disktest.policy import plan
 
 MIB = 1024 * 1024
 

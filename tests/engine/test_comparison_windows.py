@@ -4,7 +4,7 @@ from unittest import TestCase
 
 from .bench import Bench, HDD, ORDER, Report
 from .test_decisions import profile
-from ..controls import Command, ControlRequest
+from disktest.controls import Command, ControlRequest
 
 
 class ComparisonWindows(TestCase):

@@ -3,9 +3,9 @@ from dataclasses import replace
 import unittest
 
 from .bench import Bench, HDD, ORDER, RULES, SSD
-from ..intake import Intake
-from ..model import Report
-from ..policy import plan
+from disktest.intake import Intake
+from disktest.model import Report
+from disktest.policy import plan
 
 METHOD = "extended-self-test"
 
@@ -26,7 +26,7 @@ class ExtendedSelfTest(unittest.TestCase):
         return s.launch(a, bench.target, bench.now)
 
     def witness(self, b, ticket, outcome):
-        from ..model import SelfTestOutcome, SelfTestReceipt
+        from disktest.model import SelfTestOutcome, SelfTestReceipt
         return Report(b.target, "ok", self_test=SelfTestReceipt(ticket, SelfTestOutcome[outcome]))
 
     def test_confirmed_capability_binds_the_approved_choice(self):
@@ -114,8 +114,8 @@ class ExtendedSelfTest(unittest.TestCase):
         self.assertFalse(b.spans("discard"))
 
     def test_firmware_can_be_the_explicit_principal_when_policy_allows(self):
-        from ..model import LayoutObservation, LayoutState
-        from ..session import Session
+        from disktest.model import LayoutObservation, LayoutState
+        from disktest.session import Session
         from .test_decisions import profile
 
         disk = replace(HDD, extended_self_test_supported=True)

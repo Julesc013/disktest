@@ -8,7 +8,7 @@ from unittest import TestCase
 from .bench import Bench, HDD, ORDER
 from .test_continuity import revise
 from .test_sas_activity import observation, page, entry
-from ..model import Report, SelfTestReceipt, SelfTestOutcome
+from disktest.model import Report, SelfTestReceipt, SelfTestOutcome
 
 
 SHORT, LONG = "short-self-test", "extended-self-test"
@@ -28,7 +28,7 @@ class ShortDiagnostic(TestCase):
         self.assertNotIn(SHORT, revise(ready).procedure.required)
 
     def test_short_needs_its_own_new_record_and_quiescence(self):
-        from ..sas_activity import DiagnosticRun
+        from disktest.sas_activity import DiagnosticRun
         for code in (1, 2):
             with self.subTest(code=code):
                 disk = replace(HDD, short_self_test_supported=True, extended_self_test_supported=True)
@@ -64,7 +64,7 @@ class ShortDiagnostic(TestCase):
                 self.assertIs(s.active, extended)
 
     def test_both_firmware_claims_and_explicit_tail_from_the_terminal(self):
-        script = Path(__file__).with_name("rehearse.py")
+        script = Path(__file__).resolve().parents[2]/"run.py"
         for name, mode, switches, expected in (
                 ("hdd", "smart", ["--short-test"], 0),
                 ("hpe-ssd", "read", ["--short-test", "--tail-sample"], 0),

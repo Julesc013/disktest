@@ -17,7 +17,7 @@ class EffectResolution(unittest.TestCase):
         return b, ticket
 
     def test_partial_effect_credits_only_the_confirmed_prefix(self):
-        from ..controls import Effect, EffectReceipt
+        from disktest.controls import Effect, EffectReceipt
         b, ticket = self.interrupted()
         s = b.session
         # Independent observer establishes the settled prefix. Its bytes
@@ -32,7 +32,7 @@ class EffectResolution(unittest.TestCase):
         self.assertEqual(b.spans("zero"), [(0, 32), (12, 32)])
 
     def test_ambiguous_worker_never_earns_absence_from_a_stale_receipt(self):
-        from ..controls import Effect, EffectReceipt
+        from disktest.controls import Effect, EffectReceipt
         b, ticket = self.interrupted()
         s = b.session
         for receipt in (EffectReceipt(replace(ticket), HDD, True, Effect.ABSENT, "stale"),
@@ -48,8 +48,8 @@ class EffectResolution(unittest.TestCase):
         self.assertIsNone(s.decision().grade)
 
     def test_return_after_lost_custody_requires_receipt_and_a_fresh_preview(self):
-        from ..controls import Effect, EffectReceipt
-        from ..policy import plan
+        from disktest.controls import Effect, EffectReceipt
+        from disktest.policy import plan
         b, ticket = self.interrupted(lost=True)
         s = b.session
         original = s.plan

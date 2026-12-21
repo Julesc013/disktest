@@ -5,9 +5,9 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from ..binding import guard
-from ..picker import Picker
-from .host_fixture import SWAPS, ROOT, TARGET, DRIVE, node, depend, host
+from disktest.binding import guard
+from disktest.picker import Picker
+from disktest.simulation.host_fixture import SWAPS, ROOT, TARGET, DRIVE, node, depend, host
 
 
 class Host(TestCase):
@@ -29,7 +29,7 @@ class Host(TestCase):
     def test_mount_swap_holder_and_evidence_exclude_the_same_physical_target(self):
         for kind in ("swap", "file", "holder", "records", "same-id", "alias"):
             with self.subTest(kind=kind), host() as (observe, root, disk, part, dm, opened, backing):
-                with patch("rc14.linux_view.swap_device", return_value=(8, 1)):
+                with patch("disktest.linux_view.swap_device", return_value=(8, 1)):
                     if kind in ("swap", "file"):
                         typ = "partition" if kind == "swap" else "file"
                         (root/"swaps").write_text(SWAPS + "/tmp/alias "+typ+" 8 0 -2\n")
@@ -74,7 +74,7 @@ class Host(TestCase):
                         lease.check(TARGET)
 
     def test_actual_descriptor_reader_refuses_a_regular_file(self):
-        from ..linux_view import opened_disk
+        from disktest.linux_view import opened_disk
         with TemporaryDirectory() as d:
             path = Path(d, "fixture")
             with path.open("wb") as ordinary:

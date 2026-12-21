@@ -5,12 +5,12 @@ from io import StringIO
 from unittest import TestCase
 from unittest.mock import patch
 
-from . import rehearse
+from disktest.simulation import rehearse
 from .bench import Bench, HDD
 from .test_sas_logs import page, parameter
-from ..assessment import Capture
-from ..health_provider import Channel, Frame, Route
-from ..sas_activity import DiagnosticRun
+from disktest.assessment import Capture
+from disktest.health_provider import Channel, Frame, Route
+from disktest.sas_activity import DiagnosticRun
 
 
 def pages(counts, width=4):
@@ -93,7 +93,7 @@ class SasDisk(TestCase):
                 self.assertLess(lines.index("post  ok"), lines.index("Result  PASS"))
 
     def test_protocol_chronology_includes_active_and_terminal_diagnostic_captures(self):
-        from ..sas_activity import DiagnosticRun
+        from disktest.sas_activity import DiagnosticRun
         from .test_sas_activity import observation, page, ACTIVE, DONE
         from .bench import ORDER
         target = replace(HDD, extended_self_test_supported=True)
@@ -147,7 +147,7 @@ class SasDisk(TestCase):
                     self.assertEqual(s.decision().grade, None if changed else "PASS")
 
     def test_delayed_quiescence_gets_a_new_capture_on_every_poll(self):
-        from ..sas_capture import HealthStream
+        from disktest.sas_capture import HealthStream
         original = HealthStream.diagnostic
         seen = []
         def delayed(owner, ticket, read, point, *, quiescent):
@@ -159,13 +159,13 @@ class SasDisk(TestCase):
                 self.fail("reused captured completion never settled")
             return sample, batch
         with patch.object(HealthStream, "diagnostic", delayed), redirect_stdout(StringIO()), \
-                patch("rc14.execution.monotonic", side_effect=range(1000)):
+                patch("disktest.execution.monotonic", side_effect=range(1000)):
             self.assertEqual(rehearse.exercise("smart"), 0)
         self.assertEqual(len(seen), 4)
         self.assertEqual(len(set(seen)), len(seen))
 
     def test_no_frozen_increment_disappears_on_a_clean_retry(self):
-        from ..health_provider import disk_health
+        from disktest.health_provider import disk_health
         initial = pages((2, 3, 4))
         _, valid, vector = disk_health(None, initial, "hdd")
         self.assertTrue(valid)

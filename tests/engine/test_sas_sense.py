@@ -2,7 +2,7 @@
 from dataclasses import replace
 import unittest
 
-from ..sas_sense import CommandScope, decode_sense, read_error_address
+from disktest.sas_sense import CommandScope, decode_sense, read_error_address
 
 
 def fixed(code=0xF0, key=3, asc=0x11, ascq=0, info=7, flags=0, progress=None):

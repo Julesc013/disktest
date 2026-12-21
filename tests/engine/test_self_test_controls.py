@@ -3,8 +3,8 @@ from dataclasses import replace
 import unittest
 
 from .bench import Bench, HDD, ORDER, Report
-from ..controls import Actor, Command, ControlRequest
-from ..model import SelfTestOutcome, SelfTestReceipt
+from disktest.controls import Actor, Command, ControlRequest
+from disktest.model import SelfTestOutcome, SelfTestReceipt
 
 
 class SelfTestControls(unittest.TestCase):

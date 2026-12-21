@@ -8,12 +8,12 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .test_linux_view import ROOT
-from .host_fixture import task, station
+from disktest.simulation.host_fixture import task, station
 
 
 class ReadCustody(TestCase):
     def test_open_flags_and_non_block_refusal(self):
-        from ..linux_owner import _open_selected
+        from disktest.linux_owner import _open_selected
         from .test_linux_view import DRIVE
         with self.assertRaises(PermissionError):
             _open_selected(replace(DRIVE, path="/tmp/any"))
@@ -45,7 +45,7 @@ class ReadCustody(TestCase):
                 self.assertIsNot(later, lease)
 
     def test_peer_namespaces_and_raw_aliases_are_rechecked_even_on_other_threads(self):
-        from .. import linux_owner
+        from disktest import linux_owner
         for kind in ("mount", "new-namespace", "hidden", "whole", "child", "sg", "bsg", "thread"):
             with self.subTest(kind=kind), station() as (acquire, root, first, second, disk, opened, image):
                 with acquire() as lease:
@@ -109,7 +109,7 @@ class ReadCustody(TestCase):
                         lease.check()
 
     def test_other_thread_cannot_hide_its_alias_behind_our_descriptor_number(self):
-        from .. import linux_owner
+        from disktest import linux_owner
         with station() as (acquire, root, first, second, disk, opened, image):
             proc = root/"proc"
             group = first.parent.parent.rename(proc/str(os.getpid()))
@@ -155,12 +155,12 @@ class ReadCustody(TestCase):
                 (root/"proc"/"102").rename(root/"retired")
                 lease.check()
                 (second/"fd"/"2").touch()
-                with patch("rc14.linux_owner._raw_device", return_value=("char", (21, 0))):
+                with patch("disktest.linux_owner._raw_device", return_value=("char", (21, 0))):
                     with self.assertRaises(PermissionError):
                         lease.check()
 
     def test_peer_terminated_while_reading_mounts_triggers_fresh_scan(self):
-        from .. import linux_view
+        from disktest import linux_view
         with station() as (acquire, root, *_), acquire() as lease:
             peer = task(root/"proc", 102, root/"ns")
             read = linux_view._read
@@ -180,7 +180,7 @@ class ReadCustody(TestCase):
                 task(root/"proc", 102, root/"ns")
                 return prior
             with patch.object(lease, "_inventory", side_effect=[change(), observe()]), \
-                    patch("rc14.linux_owner.monotonic", side_effect=[0.0, 10.0]):
+                    patch("disktest.linux_owner.monotonic", side_effect=[0.0, 10.0]):
                 with self.assertRaisesRegex(PermissionError, "consistent task"):
                     lease.check()
             with self.assertRaises(PermissionError):

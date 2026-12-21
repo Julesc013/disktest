@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
 
-SCRIPT = Path(__file__).with_name("rehearse.py").resolve()
+SCRIPT = (Path(__file__).resolve().parents[2]/"run.py")
 
 
 class Terminal:

@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from ..evidence import EVIDENCE_NAME, JournalFull, JournalUncertain, new_journal, replay
-from ..records import Resolution, Settlement
+from disktest.evidence import EVIDENCE_NAME, JournalFull, JournalUncertain, new_journal, replay
+from disktest.records import Resolution, Settlement
 from .test_evidence import INTENT
 
 
@@ -83,7 +83,7 @@ class Segments(TestCase):
             finally:
                 os.close(read_end)
             self.assertEqual(os.waitpid(pid, 0)[1], 0)
-            from ..evidence import PrefixWitness
+            from disktest.evidence import PrefixWitness
             sequence, end, digest = payload.decode().split()
             snapshot = replay(d, PrefixWitness(int(sequence), int(end), digest), collect=False)
             self.assertEqual(snapshot.history.last.ticket, 2)

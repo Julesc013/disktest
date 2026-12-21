@@ -7,8 +7,8 @@ from .bench import Bench, HDD, SSD, ORDER, Report
 from .test_continuity import finish, revise
 from .test_decisions import profile
 from .test_file_workloads import exercise, report
-from ..evidence import replay
-from ..operator_io import export_prefix
+from disktest.evidence import replay
+from disktest.operator_io import export_prefix
 
 
 class EndSamples(TestCase):
@@ -69,7 +69,7 @@ class EndSamples(TestCase):
 
     def test_tail_amendment_neither_erases_a_known_effect_nor_repeats_the_surface(self):
         from .test_continuity import request
-        from ..controls import Command
+        from disktest.controls import Command
         for initial in (True, False):
             with self.subTest(tail=initial), exercise("read", tail=initial) as (s, worker, root, file):
                 def complete():

@@ -16,7 +16,7 @@ class Replay:
     """Keep stimuli, actual launches and expected outcomes in separate places."""
 
     def __init__(self, family):
-        from rc14.intake import Intake
+        from disktest.intake import Intake
         scratch = family == "A02"
         target = SSD if scratch else replace(HDD, blocks=BLOCKS) if family == "A03" else HDD
         self.b = Bench(target)
@@ -145,7 +145,7 @@ class TimedJourneys(unittest.TestCase):
                     self.assertFalse(replay.b.discarded)
 
     def test_untrusted_order_cannot_approve_a_preview(self):
-        from rc14.intake import Intake
+        from disktest.intake import Intake
         intake = Intake(RULES, simulation=True, allow_writes=True)
         for item in (HDD, GOOD):
             intake.answer(item)

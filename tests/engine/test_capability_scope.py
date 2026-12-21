@@ -3,10 +3,10 @@ from dataclasses import replace
 from unittest import TestCase
 
 from .bench import Bench, GOOD, HDD, ORDER, RULES, SSD
-from ..model import LayoutObservation, LayoutState
-from ..operator_io import lines
-from ..policy import plan
-from ..records import Preview
+from disktest.model import LayoutObservation, LayoutState
+from disktest.operator_io import lines
+from disktest.policy import plan
+from disktest.records import Preview
 
 
 def prepare(target, *, discard=False):

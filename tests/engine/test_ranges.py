@@ -10,7 +10,7 @@ reference = runpy.run_path(str(CASES / "check_ranges.py"))
 
 
 def actual(case):
-    from rc14.coverage import Coverage
+    from disktest.coverage import Coverage
     facts = Coverage(case["blocks"])
     for event in case["events"]:
         facts.record(*event)
@@ -28,7 +28,7 @@ class CoverageAccounting(unittest.TestCase):
                     self.assertEqual(actual(case), case["gaps"])
 
     def test_seeded_overlaps_and_invalidations(self):
-        from rc14.coverage import Coverage
+        from disktest.coverage import Coverage
         rng = random.Random(1401)
         for size in (1, 2, 17, 63):
             facts = Coverage(size)
@@ -50,7 +50,7 @@ class CoverageAccounting(unittest.TestCase):
                     self.assertEqual(facts.covers(proof, lo, hi), covered, (size, index, proof))
 
     def test_one_sparse_hole_in_fourteen_terabytes(self):
-        from rc14.coverage import Coverage
+        from disktest.coverage import Coverage
         end = 14_000_000_000_000 // 512
         bad = 11_000_000_000_000 // 512
         facts = Coverage(end)

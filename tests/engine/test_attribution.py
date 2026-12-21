@@ -5,7 +5,7 @@ from unittest import TestCase
 from .bench import Bench, GOOD, HDD, Report
 from .test_assessment import INCIDENT, GOOD as RECOVERED, counts
 from .test_control_traces import ObservableActor, CASES, compare, pair
-from ..assessment import assess_remap
+from disktest.assessment import assess_remap
 
 
 class Attribution(TestCase):

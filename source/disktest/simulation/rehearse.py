@@ -17,7 +17,7 @@ import tty
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    __package__ = "rc14.checks"
+    __package__ = "disktest.simulation"
 
 from ..binding import guard, OpenView
 from ..console import Display, panel, screen_lines, terminal_width
@@ -35,7 +35,7 @@ from ..picker import Drive, Picker
 from ..preferences import load
 from ..procedure import FIRMWARE
 from ..evidence import new_journal, replay
-from .bench import HDD, ORDER, RULES
+from .defaults import HDD, ORDER, RULES
 from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
 
@@ -463,8 +463,8 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         return 0 if s.decision().grade == "PASS" else 3
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--display", choices=LEVELS, help="Operator screen level")
     parser.add_argument("--record", choices=LEVELS, help="Separate operator file level")
     parser.add_argument("--log-directory", help="Existing private directory for new operator logs")
@@ -484,7 +484,7 @@ if __name__ == "__main__":
                         help="Read a saved report on stdin and compare it with a closed journal only")
     parser.add_argument("--report", action="store_true", help="Emit only the witnessed plain-text report on stdout")
     try:
-        options = parser.parse_args()
+        options = parser.parse_args(argv)
         choice = options.scripted
         if options.keep_native and not options.keep_evidence:
             parser.error("--keep-native requires --keep-evidence")
@@ -544,3 +544,7 @@ if __name__ == "__main__":
     except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
         say("Rehearsal stopped  %s" % exc, file=sys.stderr)
         sys.exit(3)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

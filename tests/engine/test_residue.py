@@ -6,10 +6,10 @@ from unittest import TestCase
 from .bench import GOOD, ORDER, RULES
 from .test_guarded_dispatch import scope
 from .test_decisions import profile
-from ..binding import guard
-from ..evidence import new_journal, replay
-from ..intake import Intake
-from ..model import LayoutObservation, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
+from disktest.binding import guard
+from disktest.evidence import new_journal, replay
+from disktest.intake import Intake
+from disktest.model import LayoutObservation, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
 
 
 class Residue(TestCase):

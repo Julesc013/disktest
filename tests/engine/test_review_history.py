@@ -6,9 +6,9 @@ from unittest.mock import patch
 
 from .bench import Bench, GOOD, Report
 from .test_guarded_dispatch import DISK, intake, scope
-from ..binding import guard
-from ..controls import Command, ControlRequest
-from ..evidence import JournalUncertain, new_journal, replay
+from disktest.binding import guard
+from disktest.controls import Command, ControlRequest
+from disktest.evidence import JournalUncertain, new_journal, replay
 
 
 class ReviewHistory(TestCase):

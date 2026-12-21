@@ -3,13 +3,13 @@ from dataclasses import replace
 from unittest import TestCase
 
 from .bench import HDD, ORDER, RULES
-from .host_fixture import rig, SELECTED, PAGES
-from .direct_fixture import trial
+from disktest.simulation.host_fixture import rig, SELECTED, PAGES
+from disktest.simulation.direct_fixture import trial
 from .test_direct_order import prepare, run
-from ..evidence import replay
-from ..model import LayoutState, LayoutObservation
-from ..policy import plan
-from ..sas_wire import identify
+from disktest.evidence import replay
+from disktest.model import LayoutState, LayoutObservation
+from disktest.policy import plan
+from disktest.sas_wire import identify
 
 
 class Geometry(TestCase):

@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 import zlib
 
-from ..evidence import (
+from disktest.evidence import (
     EVIDENCE_NAME, Intent, JournalFull, JournalUncertain, Settlement, new_journal, replay,
 )
 
@@ -242,7 +242,7 @@ class FullPreview(unittest.TestCase):
     def test_large_drive_and_maximum_printable_vpd_serial_round_trip(self):
         from .bench import SSD, GOOD
         from .test_class_limits import limits, resolve
-        from ..records import Preview
+        from disktest.records import Preview
         for serial in ("S"*16, "S"*128, '"'*251):
             with self.subTest(length=len(serial)), TemporaryDirectory() as root:
                 disk = replace(SSD, identity="naa.5000aabbcc223344", model="D"*16, serial=serial,
@@ -260,7 +260,7 @@ class FullPreview(unittest.TestCase):
                 self.assertEqual(preview.principal_bytes, 28000000000000)
 
     def test_larger_preview_does_not_relax_other_frame_limits(self):
-        from ..evidence import _body
+        from disktest.evidence import _body
         with TemporaryDirectory() as root, new_journal(root) as journal:
             first = journal.intent(INTENT)
             path = Path(root, EVIDENCE_NAME)
@@ -274,7 +274,7 @@ class FullPreview(unittest.TestCase):
 
     def test_invalid_envelopes_never_discard_the_verified_prefix(self):
         import json
-        from ..evidence import _body
+        from disktest.evidence import _body
         with TemporaryDirectory() as root, new_journal(root) as journal:
             witness = journal.intent(INTENT)
             path = Path(root, EVIDENCE_NAME)

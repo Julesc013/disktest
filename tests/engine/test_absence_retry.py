@@ -2,7 +2,7 @@
 from unittest import TestCase
 from .bench import Bench, HDD, Report
 from .test_journeys import HDD_START
-from ..controls import Effect, EffectReceipt
+from disktest.controls import Effect, EffectReceipt
 
 
 class AbsenceRetry(TestCase):

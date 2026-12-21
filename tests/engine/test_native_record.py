@@ -69,7 +69,7 @@ class NativeBodies(TestCase):
         from dataclasses import replace
         from io import StringIO
         from unittest.mock import patch
-        from . import rehearse, sas_trial
+        from disktest.simulation import rehearse, sas_trial
         factory = sas_trial._replies
         batches = []
         def transport(drive, count):
@@ -104,8 +104,8 @@ class NativeBodies(TestCase):
         from contextlib import redirect_stdout
         from io import StringIO
         from unittest.mock import patch
-        from . import rehearse, sas_trial
-        from .. import sas_record
+        from disktest.simulation import rehearse, sas_trial
+        from disktest import sas_record
         original = sas_record.Recorder.record
         for case in ("short", "full", "cap", "rename"):
             with self.subTest(case=case), TemporaryDirectory() as root:
@@ -164,8 +164,8 @@ class NativeBodies(TestCase):
         from dataclasses import replace
         from io import StringIO
         from unittest.mock import patch
-        from . import rehearse
-        from ..sas_capture import HealthStream
+        from disktest.simulation import rehearse
+        from disktest.sas_capture import HealthStream
         observe = HealthStream.diagnostic
         cases = ("malformed", "active", "empty", "port", "activity-port", "late-port", "opening-port",
                  "preexisting-activity", "preexisting-unknown")
@@ -206,7 +206,7 @@ class NativeBodies(TestCase):
                     return observe(owner,t,read,point,quiescent=quiescent)
                 report = StringIO()
                 with patch.object(HealthStream,"diagnostic",injected), redirect_stdout(StringIO()), \
-                        patch("rc14.execution.monotonic",side_effect=range(1000)):
+                        patch("disktest.execution.monotonic",side_effect=range(1000)):
                     ssd = case == "activity-port"
                     code = rehearse.exercise("read" if ssd else "smart",fixture="hpe-ssd" if ssd else "hdd",
                                               keep=directory, keep_native=True, report_to=report,

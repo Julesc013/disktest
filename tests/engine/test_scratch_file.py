@@ -7,19 +7,19 @@ from unittest.mock import patch
 
 from .bench import GOOD, RULES, ORDER, Report
 from .test_guarded_dispatch import scope
-from ..binding import guard
-from ..disposable import disposable_file
-from ..evidence import new_journal, replay
-from ..file_provider import FileWorker
-from ..intake import Intake
-from ..layout import inspect
-from ..model import LayoutObservation, LayoutState
-from ..topology import Block, Edge, Use
+from disktest.binding import guard
+from disktest.disposable import disposable_file
+from disktest.evidence import new_journal, replay
+from disktest.file_provider import FileWorker
+from disktest.intake import Intake
+from disktest.layout import inspect
+from disktest.model import LayoutObservation, LayoutState
+from disktest.topology import Block, Edge, Use
 
 
 @contextmanager
 def ready(unit=512, *, fault=""):
-    from ..scratch import ScratchFile, Reservation
+    from disktest.scratch import ScratchFile, Reservation
     view = scope()
     disk = replace(view.target, media="ssd", blocks=128, logical=unit)
     graph = replace(view.graph, edges=(), blocks=tuple(n for n in view.graph.blocks if n.physical))
@@ -125,8 +125,8 @@ class ScratchFileTrial(TestCase):
                 self.assertNotEqual(s.choose(10).method, "clear")
 
     def test_cut_between_copies_keeps_the_known_write_and_refuses_absence(self):
-        from ..controls import Effect, EffectReceipt
-        from ..records import Resolution
+        from disktest.controls import Effect, EffectReceipt
+        from disktest.records import Resolution
         for stage in ("label", "clear"):
             with self.subTest(stage=stage), ready() as (s, scratch, worker, file, changes, live, root):
                 step(s, scratch, worker, "baseline")
@@ -153,7 +153,7 @@ class ScratchFileTrial(TestCase):
                 self.assertEqual(s.choose(100).method, "reconcile")
 
     def test_a_lagging_view_can_be_reobserved_without_repeating_any_metadata_write(self):
-        from ..controls import Effect, EffectReceipt
+        from disktest.controls import Effect, EffectReceipt
         with ready(fault="late-removal") as (s, scratch, worker, file, changes, live, root):
             blank = live[0]
             for op in "baseline label activity health read clear".split():
@@ -189,7 +189,7 @@ class ScratchFileTrial(TestCase):
 
     def test_preview_records_exact_both_end_ranges_and_approved_envelope(self):
         from io import StringIO
-        from ..operator_io import export_prefix
+        from disktest.operator_io import export_prefix
         for unit in (512, 4096):
             with ready(unit) as (s, scratch, worker, file, changes, live, root):
                 preview = replay(root, s.journal_witness).history.preview
@@ -204,7 +204,7 @@ class ScratchFileTrial(TestCase):
                 self.assertEqual(changes, [])
 
     def test_reservation_is_mandatory_and_the_inspected_bytes_must_still_be_blank(self):
-        from ..scratch import Reservation
+        from disktest.scratch import Reservation
         for case in ("missing", "changed", "wrong-geometry", "already-occupied"):
             with self.subTest(case=case), TemporaryDirectory() as root, disposable_file(128*512) as file:
                 source = scope()
@@ -231,8 +231,8 @@ class ScratchFileTrial(TestCase):
                 self.assertEqual(file.read(0, 512), bytes(512))
 
     def test_equivalent_reopen_preserves_cost_and_a_new_trial_cannot_refill_it(self):
-        from ..controls import Command, ControlRequest
-        from ..policy import plan
+        from disktest.controls import Command, ControlRequest
+        from disktest.policy import plan
         with ready() as (s, scratch, worker, file, changes, live, root):
             for op in "baseline label activity health read clear write flush compare wear verify post".split():
                 step(s, scratch, worker, op)

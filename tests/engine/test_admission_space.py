@@ -6,9 +6,9 @@ from unittest.mock import patch
 
 from .bench import GOOD, ORDER, RULES
 from .test_guarded_dispatch import scope
-from ..binding import guard
-from ..evidence import new_journal, replay
-from ..intake import Intake
+from disktest.binding import guard
+from disktest.evidence import new_journal, replay
+from disktest.intake import Intake
 
 
 class EvidenceAdmission(TestCase):
@@ -56,9 +56,9 @@ class EvidenceAdmission(TestCase):
     def test_shorter_pattern_and_readback_must_fit_the_remaining_journal(self):
         from dataclasses import replace
         from .test_file_workloads import report, NONCE
-        from ..disposable import disposable_file
-        from ..file_provider import FileWorker
-        from ..model import LayoutObservation, LayoutState
+        from disktest.disposable import disposable_file
+        from disktest.file_provider import FileWorker
+        from disktest.model import LayoutObservation, LayoutState
         for method, window in (("pattern", None), ("readback", None), ("readback", 64), (None, None)):
             live = scope()
             target = replace(live.target, blocks=64)

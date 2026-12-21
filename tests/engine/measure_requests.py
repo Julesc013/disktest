@@ -5,11 +5,11 @@ import os
 import time
 from unittest.mock import patch
 from collections import Counter
-from .direct_fixture import trial
-from .host_fixture import task
+from disktest.simulation.direct_fixture import trial
+from disktest.simulation.host_fixture import task
 from .test_direct_order import prepare, run
-from ..execution import control
-from ..controls import Command
+from disktest.execution import control
+from disktest.controls import Command
 M = 1 << 20
 def sample(mib, extra=0, action="write", request_mib=8):
     with trial(unit=4096, blocks=mib*M//4096,window=mib*M,request_bytes=request_mib*M) as row:

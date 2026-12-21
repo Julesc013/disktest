@@ -14,21 +14,22 @@ from unittest.mock import patch
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"source"))
 
-from rc14.binding import guard
-from rc14.console import panel
-from rc14.controls import Command, ControlRequest
-from rc14.disposable import disposable_file
-from rc14.evidence import JournalUncertain, new_journal, replay
-from rc14.file_provider import FileWorker
-from rc14.intake import Intake
-from rc14.layout import inspect
-from rc14.model import LayoutObservation
-from rc14.supervision import supervised_write
-from rc14.topology import Block, Topology
-from rc14.checks.bench import GOOD, ORDER, RULES, HDD
-from rc14.checks.test_guarded_dispatch import scope
-from rc14.checks.test_file_workloads import report
+from disktest.binding import guard
+from disktest.console import panel
+from disktest.controls import Command, ControlRequest
+from disktest.disposable import disposable_file
+from disktest.evidence import JournalUncertain, new_journal, replay
+from disktest.file_provider import FileWorker
+from disktest.intake import Intake
+from disktest.layout import inspect
+from disktest.model import LayoutObservation
+from disktest.supervision import supervised_write
+from disktest.topology import Block, Topology
+from tests.engine.bench import GOOD, ORDER, RULES, HDD
+from tests.engine.test_guarded_dispatch import scope
+from tests.engine.test_file_workloads import report
 
 
 def counters(name):

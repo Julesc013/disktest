@@ -7,9 +7,9 @@ import sys
 
 from .bench import GOOD, Report
 from .test_file_workloads import exercise
-from ..binding import guard
-from ..controls import Actor, Command, ControlRequest
-from ..evidence import replay
+from disktest.binding import guard
+from disktest.controls import Actor, Command, ControlRequest
+from disktest.evidence import replay
 
 
 @contextmanager
@@ -33,7 +33,7 @@ def observe(job, predicate):
 @skipUnless(sys.platform.startswith("linux"), "Linux child subreaper trial")
 class Supervision(TestCase):
     def test_leader_exit_and_closed_streams_do_not_release_an_owned_descendant(self):
-        from ..supervision import supervised_read
+        from disktest.supervision import supervised_read
         with ready() as (s, t, root, worker, file):
             with supervised_read(s, t, file, hold=True, noise=2**20) as job:
                 observe(job, lambda: job.leader_exited)
@@ -62,7 +62,7 @@ class Supervision(TestCase):
                 self.assertEqual(replay(root, s.journal_witness).history.review.decision, s.decision())
 
     def test_bad_descendant_or_early_context_exit_never_grants_coverage(self):
-        from ..supervision import supervised_read
+        from disktest.supervision import supervised_read
         for early in (False, True):
             with self.subTest(early=early), ready() as (s, t, root, worker, file):
                 with supervised_read(s, t, file, hold=True) as job:
@@ -78,7 +78,7 @@ class Supervision(TestCase):
                 self.assertEqual(s.attempts["read"], 1)
 
     def test_reject_other_storage_mutation_and_equal_but_uncorrelated_ticket(self):
-        from ..supervision import supervised_read
+        from disktest.supervision import supervised_read
         for mode in ("read", "write"):
             with ready(mode) as (s, t, root, worker, file):
                 for supplied, resource in ((replace(t), file), (t, object())):
@@ -95,7 +95,7 @@ class Supervision(TestCase):
                     self.assertEqual(s.choose(1).method, "write")
 
     def test_independent_owner_progresses_and_changed_object_stays_uncredited(self):
-        from ..supervision import supervised_read
+        from disktest.supervision import supervised_read
         with ready() as (s, t, root, worker, file), ready() as (other, ticket, _, _, source):
             with supervised_read(s, t, file, hold=True) as a, supervised_read(other, ticket, source) as b:
                 observe(a, lambda: a.leader_exited)
@@ -110,7 +110,7 @@ class Supervision(TestCase):
                 self.assertFalse(s.approved)
 
     def test_lost_gate_before_worker_start_is_a_refused_read_without_a_stranded_actor(self):
-        from ..supervision import supervised_read
+        from disktest.supervision import supervised_read
         from unittest.mock import patch
         import subprocess
         spawn = subprocess.Popen
@@ -129,7 +129,7 @@ class Supervision(TestCase):
             self.assertEqual(replay(root, s.journal_witness).history.review.method, "custody")
 
     def test_file_name_replaced_at_drain_cannot_claim_read_on_the_new_object(self):
-        from ..supervision import supervised_read
+        from disktest.supervision import supervised_read
         with ready() as (s, t, root, worker, file):
             with supervised_read(s, t, file, hold=True) as job:
                 observe(job, lambda: job.leader_exited)
@@ -147,7 +147,7 @@ class Supervision(TestCase):
                     old.rename(file.path)
 
     def test_damaged_guardian_reply_keeps_the_ticket(self):
-        from ..supervision import supervised_read
+        from disktest.supervision import supervised_read
         with ready() as (s, t, root, worker, file):
             with supervised_read(s, t, file, hold=True) as job:
                 observe(job, lambda: job.leader_exited)

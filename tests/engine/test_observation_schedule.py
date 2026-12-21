@@ -3,8 +3,8 @@ from collections import Counter
 from unittest import TestCase
 
 from .bench import COUNTER, GOOD, ORDER, RULES, SSD, Bench, Report
-from ..policy import plan
-from ..session import Session
+from disktest.policy import plan
+from disktest.session import Session
 
 
 class ObservationScheduling(TestCase):

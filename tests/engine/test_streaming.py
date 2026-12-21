@@ -7,9 +7,9 @@ import subprocess
 
 from .test_file_workloads import report
 from .test_checkpoints import checkpoint_work
-from ..supervision import supervised_write, supervised_read
-from ..console import progress, panel
-from ..evidence import replay
+from disktest.supervision import supervised_write, supervised_read
+from disktest.console import progress, panel
+from disktest.evidence import replay
 
 
 class Streaming(TestCase):

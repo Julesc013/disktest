@@ -4,13 +4,13 @@ from io import BytesIO, StringIO
 from unittest import TestCase
 
 from .bench import Bench, RULES
-from .direct_fixture import trial
+from disktest.simulation.direct_fixture import trial
 from .test_direct_order import prepare, step
-from ..console import panel
-from ..controls import Command
-from ..execution import control
-from ..evidence import replay
-from ..operator_io import export_prefix, verify_saved_report
+from disktest.console import panel
+from disktest.controls import Command
+from disktest.execution import control
+from disktest.evidence import replay
+from disktest.operator_io import export_prefix, verify_saved_report
 
 
 def alternate():

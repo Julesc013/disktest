@@ -3,13 +3,13 @@ from dataclasses import replace
 import unittest
 
 from .bench import Bench, GOOD, HDD, ORDER, RULES
-from ..intake import Intake
-from ..policy import plan
+from disktest.intake import Intake
+from disktest.policy import plan
 
 
 class LayoutIntake(unittest.TestCase):
     def witness(self, target, state):
-        from ..model import LayoutObservation, LayoutState
+        from disktest.model import LayoutObservation, LayoutState
         return LayoutObservation(target, LayoutState[state])
 
     def enter(self, disk, witness, choice="read"):

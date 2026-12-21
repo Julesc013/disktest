@@ -43,8 +43,8 @@ class Intake(unittest.TestCase):
                 Bench().admit(policy=policy)
 
     def test_approval_binds_one_preview(self):
-        from rc14.policy import plan
-        from rc14.session import Session
+        from disktest.policy import plan
+        from disktest.session import Session
         first = plan(HDD, ORDER, RULES)
         revised = plan(HDD, ORDER, profile("hdd", readback=True))
         s = Session(revised)

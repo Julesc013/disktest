@@ -5,7 +5,7 @@ from unittest import TestCase
 
 class Topology(TestCase):
     def graph(self):
-        from ..topology import Block, Edge, Topology
+        from disktest.topology import Block, Edge, Topology
         primary, dependent, other = (8, 0), (8, 1), (8, 16)
         return Topology(
             (Block(primary, 4, "SAS-A", True), Block(dependent, 4, "SAS-A-part1", False),
@@ -14,7 +14,7 @@ class Topology(TestCase):
         )
 
     def test_mountinfo_deduplicates_kernel_identity_and_requires_complete_rows(self):
-        from ..topology import mounted_objects
+        from disktest.topology import mounted_objects
         body = ("31 20 8:1 / /jobs\\040test rw shared:7 - ext4 /dev/alias rw\n"
                 "32 31 8:1 /part /nested rw newtag:value - ext4 /dev/sda1 rw\n"
                 "33 20 0:9 / /proc rw - proc proc rw\n")
@@ -25,7 +25,7 @@ class Topology(TestCase):
                 mounted_objects(invalid)
 
     def test_independent_unmounted_partition_layout_is_eligible(self):
-        from ..topology import admit
+        from disktest.topology import admit
         graph = self.graph()
         scope = admit(graph, (8, 0))
         self.assertEqual(scope.device, (8, 0))
@@ -35,7 +35,7 @@ class Topology(TestCase):
             admit(graph, (8, 1))
 
     def test_holder_mount_swap_and_log_backing_are_separate_reasons(self):
-        from ..topology import Block, Edge, Use, admit
+        from disktest.topology import Block, Edge, Use, admit
         graph = self.graph()
         mapper = (253, 2)
         child = (8, 1)
@@ -50,7 +50,7 @@ class Topology(TestCase):
             self.assertEqual(admit(busy, (8, 16)).instance, 8)
 
     def test_incomplete_and_conflicting_graphs_never_admit(self):
-        from ..topology import Block, Edge, admit
+        from disktest.topology import Block, Edge, admit
         graph = self.graph()
         for unsafe in (
                 replace(graph, complete=False),
@@ -64,7 +64,7 @@ class Topology(TestCase):
                 admit(unsafe, (8, 0))
 
     def test_mounted_replacement_or_stale_instance_cannot_inherit_admission(self):
-        from ..topology import Use, admit, recheck
+        from disktest.topology import Use, admit, recheck
         graph = self.graph()
         approved = admit(graph, (8, 0))
         self.assertEqual(recheck(graph, approved), approved)
@@ -76,7 +76,7 @@ class Topology(TestCase):
                 recheck(new, approved)
 
     def test_shared_holder_propagates_every_use_to_both_roots_in_either_edge_order(self):
-        from ..topology import Block, Edge, Use, admissions
+        from disktest.topology import Block, Edge, Use, admissions
         graph = self.graph()
         left, right, sibling = (8,0), (8,16), (8,32)
         shared, top = (253,0), (253,1)

@@ -6,11 +6,11 @@ from unittest import TestCase
 
 from .test_direct_order import trial, prepare, step, launch
 from .test_sas_activity import entry, page
-from ..controls import Command
-from ..evidence import replay
-from ..execution import control
-from ..operator_io import export_prefix, verify_saved_report
-from .direct_fixture import Station
+from disktest.controls import Command
+from disktest.evidence import replay
+from disktest.execution import control
+from disktest.operator_io import export_prefix, verify_saved_report
+from disktest.simulation.direct_fixture import Station
 
 
 def start(order, station):
@@ -242,7 +242,7 @@ class NativeStoreLoss(TestCase):
     def test_lost_append_cannot_leave_a_retryable_callback_or_commit_a_ghost_reading(self):
         import os
         from unittest.mock import patch
-        from ..sas_record import Recorder
+        from disktest.sas_record import Recorder
         for phase in ("before","accepted","active","terminal"):
             for kind in ("exception","zero"):
                 station = Station()

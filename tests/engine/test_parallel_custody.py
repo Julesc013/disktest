@@ -8,11 +8,11 @@ from unittest import TestCase
 
 from .test_guarded_dispatch import DISK, intake, scope
 from .test_supervision import ready, observe
-from ..binding import guard
-from ..disposable import disposable_file
-from ..evidence import new_journal
-from ..supervision import supervised_write
-from ..topology import Edge, Use
+from disktest.binding import guard
+from disktest.disposable import disposable_file
+from disktest.evidence import new_journal
+from disktest.supervision import supervised_write
+from disktest.topology import Edge, Use
 
 
 class ParallelCustody(TestCase):

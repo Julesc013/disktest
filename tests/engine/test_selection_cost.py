@@ -4,7 +4,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .bench import Bench, SSD, HDD
-from ..model import Action
+from disktest.model import Action
 
 
 class Count(dict):

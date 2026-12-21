@@ -4,9 +4,9 @@ from pathlib import Path
 from runpy import run_path
 import unittest
 
-from ..assessment import Capture, SurfaceEvidence
-from ..controls import Actor, Command, ControlRequest, Effect, EffectReceipt
-from ..policy import plan
+from disktest.assessment import Capture, SurfaceEvidence
+from disktest.controls import Actor, Command, ControlRequest, Effect, EffectReceipt
+from disktest.policy import plan
 from .bench import Bench, GOOD, HDD, ORDER, RULES, Report
 
 

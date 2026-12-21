@@ -5,7 +5,7 @@ import unittest
 
 from .bench import Bench, HDD, GOOD, ORDER, Report
 from .test_decisions import profile
-from ..controls import Command, ControlRequest
+from disktest.controls import Command, ControlRequest
 
 
 def delayed(retries, disk=HDD, mode="verify"):

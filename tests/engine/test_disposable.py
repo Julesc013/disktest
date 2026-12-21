@@ -8,7 +8,7 @@ import os
 import stat
 import unittest
 
-from ..disposable import BindingChanged, UncertainWrite, disposable_file
+from disktest.disposable import BindingChanged, UncertainWrite, disposable_file
 
 
 @contextmanager

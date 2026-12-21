@@ -5,10 +5,10 @@ from unittest import TestCase
 from .test_health_provider import begin, acquire, log
 from . import test_sas_activity as sas
 from .bench import SSD, Report
-from ..assessment import Capture
-from ..health_provider import Channel, Frame
-from ..model import SelfTestOutcome, SelfTestReceipt
-from ..sas_activity import DiagnosticRun, activity
+from disktest.assessment import Capture
+from disktest.health_provider import Channel, Frame
+from disktest.model import SelfTestOutcome, SelfTestReceipt
+from disktest.sas_activity import DiagnosticRun, activity
 
 
 def post(used=50):
@@ -85,7 +85,7 @@ class AcquisitionOwner(TestCase):
     def test_native_evidence_cannot_mix_protocols_or_supply_a_bare_diagnostic(self):
         from .bench import Bench, ORDER
         from .test_health_provider import scsi
-        from ..health_provider import Route
+        from disktest.health_provider import Route
         for protocol, operation in (("sas", "unregistered"), ("nvme", "activity"),
                                     ("nvme", "start"), ("sas", "start")):
             with self.subTest(protocol=protocol, operation=operation):

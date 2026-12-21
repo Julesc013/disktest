@@ -4,10 +4,10 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from ..evidence import JournalUncertain, new_journal, replay
-from ..model import Report
-from ..policy import plan
-from ..session import Session
+from disktest.evidence import JournalUncertain, new_journal, replay
+from disktest.model import Report
+from disktest.policy import plan
+from disktest.session import Session
 from .bench import Bench, HDD, ORDER, RULES
 
 
@@ -25,7 +25,7 @@ class RecordedDispatch(unittest.TestCase):
             b = self.fixture(journal)
             s = b.session
             step = s.choose(0)
-            with patch("rc14.evidence.os.fsync", side_effect=OSError("injected intent sync error")):
+            with patch("disktest.evidence.os.fsync", side_effect=OSError("injected intent sync error")):
                 with self.assertRaises(JournalUncertain):
                     s.launch(step, b.target, 0)
             self.assertIsNone(s.active)
@@ -43,7 +43,7 @@ class RecordedDispatch(unittest.TestCase):
             scope = ticket.action.span
             witness = s.journal_witness
             receipt = b.perform(ticket.action)
-            with patch("rc14.evidence.os.fsync", side_effect=OSError("injected settlement sync error")):
+            with patch("disktest.evidence.os.fsync", side_effect=OSError("injected settlement sync error")):
                 with self.assertRaises(JournalUncertain):
                     s.settle(ticket, receipt, 0)
             self.assertIs(s.active, ticket)
@@ -76,7 +76,7 @@ class RecordedDispatch(unittest.TestCase):
                 s = b.session
                 ticket = s.launch(s.choose(0), b.target, 0)
                 receipt = b.perform(ticket.action)
-                with patch("rc14.evidence.os.fsync", side_effect=OSError("injected settlement sync error")):
+                with patch("disktest.evidence.os.fsync", side_effect=OSError("injected settlement sync error")):
                     with self.assertRaises(JournalUncertain):
                         s.settle(ticket, receipt, 0)
                 old_records = replay(Path(old), s.journal_witness)
@@ -98,7 +98,7 @@ class RecordedDispatch(unittest.TestCase):
                 b = self.fixture(first)
                 s = b.session
                 ticket = s.launch(s.choose(0), b.target, 0)
-                with patch("rc14.evidence.os.fsync", side_effect=OSError("injected settlement sync error")):
+                with patch("disktest.evidence.os.fsync", side_effect=OSError("injected settlement sync error")):
                     with self.assertRaises(JournalUncertain):
                         s.settle(ticket, b.perform(ticket.action), 0)
                 values = replay(Path(old), s.journal_witness)
@@ -117,7 +117,7 @@ class RecordedDispatch(unittest.TestCase):
             with new_journal(Path(old)) as first, new_journal(Path(new)) as replacement:
                 b = self.fixture(first)
                 s = b.session
-                with patch("rc14.evidence.os.fsync", side_effect=OSError("injected intent sync error")):
+                with patch("disktest.evidence.os.fsync", side_effect=OSError("injected intent sync error")):
                     with self.assertRaises(JournalUncertain):
                         s.launch(s.choose(0), b.target, 0)
                 s.recover_journal(replacement, (), b.target, 15)

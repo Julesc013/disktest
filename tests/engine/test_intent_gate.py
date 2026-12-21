@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 from .test_scratch_file import ready as scratch_order, step
 from .test_supervision import ready
-from ..evidence import EVIDENCE_NAME, new_journal, replay
-from ..supervision import supervised_write
+from disktest.evidence import EVIDENCE_NAME, new_journal, replay
+from disktest.supervision import supervised_write
 
 
 def damage(root, fault):

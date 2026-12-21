@@ -4,9 +4,9 @@ import json
 from unittest import TestCase
 
 from .bench import Bench, HDD, SSD, ORDER, RULES
-from ..controls import Command, ControlRequest
-from ..model import LayoutObservation, LayoutState
-from ..policy import plan
+from disktest.controls import Command, ControlRequest
+from disktest.model import LayoutObservation, LayoutState
+from disktest.policy import plan
 
 
 def bindings(**providers):

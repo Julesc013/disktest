@@ -8,11 +8,11 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from . import rehearse
+from disktest.simulation import rehearse
 from .test_file_workloads import exercise, report
-from ..controls import Actor
-from ..evidence import replay
-from ..supervision import Transfer, supervised_write
+from disktest.controls import Actor
+from disktest.evidence import replay
+from disktest.supervision import Transfer, supervised_write
 
 
 class LiveInterrupt(TestCase):
@@ -74,7 +74,7 @@ class LiveInterrupt(TestCase):
             self.assertFalse(history.outstanding or history.unresolved)
 
     def test_panel_accepts_its_displayed_commands_and_rejects_an_unrelated_skip(self):
-        from ..execution import run_session
+        from disktest.execution import run_session
         from .bench import Bench
         for response in ("End run", "Finish unit", "Skip write", "skip"):
             with self.subTest(command=response):

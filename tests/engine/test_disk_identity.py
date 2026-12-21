@@ -3,8 +3,8 @@ from dataclasses import replace
 from unittest import TestCase
 
 from .test_linux_view import host, node, TARGET
-from ..binding import guard
-from ..topology import admit
+from disktest.binding import guard
+from disktest.topology import admit
 
 
 class OpenedIdentity(TestCase):

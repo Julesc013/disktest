@@ -9,8 +9,8 @@ from unittest import TestCase
 
 from .bench import Bench
 from .test_rehearsal import SCRIPT
-from ..controls import Command, ControlRequest
-from ..console import panel
+from disktest.controls import Command, ControlRequest
+from disktest.console import panel
 
 
 class ReviewControls(TestCase):

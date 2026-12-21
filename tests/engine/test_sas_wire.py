@@ -5,12 +5,12 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .test_linux_owner import station
-from .host_fixture import page, descriptor, NAA, PORT, SELECTED, INQUIRY, PAGES
+from disktest.simulation.host_fixture import page, descriptor, NAA, PORT, SELECTED, INQUIRY, PAGES
 
 
 class Identity(TestCase):
     def test_cross_check_lun_not_port_and_actual_capacity(self):
-        from ..sas_wire import identify
+        from disktest.sas_wire import identify
         answer = identify(SELECTED, PAGES)
         self.assertEqual((answer.unit_id,answer.ports,answer.revision), ("naa."+NAA, ("naa."+PORT,), "E007"))
         self.assertEqual((answer.blocks,answer.logical,answer.rotation), (32,512,7200))
@@ -23,7 +23,7 @@ class Identity(TestCase):
                 identify(replace(SELECTED, target=replace(SELECTED.target, **{name:value})), PAGES)
 
     def test_truncated_extra_or_conflicting_field_cannot_establish_a_route(self):
-        from ..sas_wire import identify
+        from disktest.sas_wire import identify
         for i, original in enumerate(PAGES):
             for value in (original[:-1], original+b"\x00", b"", None):
                 with self.subTest(field=i, length=value and len(value)), self.assertRaises(ValueError):
@@ -44,7 +44,7 @@ class Identity(TestCase):
                 identify(SELECTED, PAGES[:-1]+(bytes(value),))
 
     def test_4kn_ssd_and_extended_naa(self):
-        from ..sas_wire import identify
+        from disktest.sas_wire import identify
         extended = "6000aabbcc1122330000000000000031"
         drive = replace(SELECTED, target=replace(SELECTED.target, media="ssd", logical=4096,
                                                 identity="naa."+extended))
@@ -56,7 +56,7 @@ class Identity(TestCase):
 
 class Transport(TestCase):
     def test_fixed_commands_exact_residual_and_no_output_request(self):
-        from .. import sas_wire as wire
+        from disktest import sas_wire as wire
         expected = {"inquiry":"12000000ff00", "serial":"12018000ff00", "identity":"12018300ff00",
                     "characteristics":"1201b100ff00", "capacity":"9e100000000000000000000000200000",
                     "non-medium":"4d004600000000100000", "write-errors":"4d004200000000100000",
@@ -86,7 +86,7 @@ class Transport(TestCase):
                 submit.assert_not_called()
 
     def test_failure_evidence_is_retained_without_credit_or_blind_retry(self):
-        from .. import sas_wire as wire
+        from disktest import sas_wire as wire
         with station() as (acquire, *_), acquire() as lease:
             for key,n in (("status",2),("host_status",1),("driver_status",8),("info",1),
                           ("resid",-1),("resid",4097),("sb_len_wr",255)):
@@ -102,7 +102,7 @@ class Transport(TestCase):
 
 class PhysicalGeometry(TestCase):
     def test_exact_native_alignment_protection_and_provisioning_bits(self):
-        from ..sas_wire import identify
+        from disktest.sas_wire import identify
         for index, mask in ((12, 0xff), (13, 0xff), (14, 0x3f), (15, 0xff)):
             for bit in range(8):
                 data = bytearray(PAGES[-1])
@@ -116,7 +116,7 @@ class PhysicalGeometry(TestCase):
                         self.assertEqual(identify(SELECTED, replies), identify(SELECTED, PAGES))
 
     def test_live_geometry_changed_after_preview_blocks_first_effect(self):
-        from .direct_fixture import trial, reply, SolidStation
+        from disktest.simulation.direct_fixture import trial, reply, SolidStation
         from .test_direct_order import prepare
         for ssd in (False, True):
             with self.subTest(ssd=ssd), trial(ssd=ssd, external=SolidStation()) as row:

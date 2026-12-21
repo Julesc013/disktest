@@ -5,12 +5,12 @@ import json
 from time import monotonic_ns
 from unittest import TestCase
 
-from .direct_fixture import External, trial
+from disktest.simulation.direct_fixture import External, trial
 from .test_direct_order import prepare, run, step
-from ..controls import Command
-from ..evidence import replay
-from ..execution import control
-from ..operator_io import export_prefix, verify_saved_report
+from disktest.controls import Command
+from disktest.evidence import replay
+from disktest.execution import control
+from disktest.operator_io import export_prefix, verify_saved_report
 
 
 class Gauge(External):
@@ -20,7 +20,7 @@ class Gauge(External):
         self.samples = []
 
     def observe_spare(self, session, ticket, drive):
-        from ..sas_capture import SpareEvent
+        from disktest.sas_capture import SpareEvent
         current = SpareEvent(session, ticket, drive.target.identity, drive.target.instance,
                              drive.namespace, monotonic_ns(), 91, "f"*64)
         if len(self.samples) == 3 and self.change:
@@ -88,8 +88,8 @@ class SolidOrder(TestCase):
                 verify_saved_report(root, BytesIO(body.getvalue().encode()), incomplete=expected is None)
 
     def test_link_recovery_does_not_clear_an_adverse_spare_or_endurance_sample(self):
-        from .direct_fixture import reply
-        from ..sas_order import PathEvent
+        from disktest.simulation.direct_fixture import reply
+        from disktest.sas_order import PathEvent
         for issue in ("clean", "spare", "wear", "fall-at-path", "fall-at-post"):
             gauge = Gauge({"percentage":9} if issue == "spare" else None)
             with self.subTest(issue=issue), trial(ssd=True, external=gauge) as row:
@@ -122,7 +122,7 @@ class SolidOrder(TestCase):
                 self.assertIn("Result  "+("PASS" if issue == "clean" else "No grade"), text.getvalue())
 
     def test_exhaustion_trend_starts_with_the_inspected_bytes_once(self):
-        from .direct_fixture import reply
+        from disktest.simulation.direct_fixture import reply
         for baseline, later in ((50,50), (51,51), (49,49), (49,50)):
             with self.subTest(baseline=baseline, later=later), trial(ssd=True, external=Gauge()) as row:
                 order, _, root, _, pages, *_ = row
@@ -144,7 +144,7 @@ class SolidOrder(TestCase):
                 verify_saved_report(root, BytesIO(body.getvalue().encode()))
 
     def test_partial_health_preserves_independent_endurance_and_spare_through_retry(self):
-        from .direct_fixture import reply
+        from disktest.simulation.direct_fixture import reply
         for used, spare, reason in ((50, 91, None), (100, 91, "uncertain-health"),
                                     (50, 9, "uncertain-health"), (49, 91, "wear-regression"),
                                     (99, 91, "wear-regression")):
@@ -176,8 +176,8 @@ class SolidOrder(TestCase):
                 verify_saved_report(root, BytesIO(body.getvalue().encode()))
 
     def test_later_path_event_cannot_clear_an_earlier_unexplained_increment(self):
-        from .direct_fixture import reply
-        from ..sas_order import PathEvent
+        from disktest.simulation.direct_fixture import reply
+        from disktest.sas_order import PathEvent
         for first in (False, True):
             gauge = Gauge()
             def path(scope, ticket, drive, before, after):

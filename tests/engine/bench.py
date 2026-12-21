@@ -1,16 +1,11 @@
 """Independent device and clock. There is no path or subprocess interface."""
 from collections import defaultdict, deque
 from dataclasses import replace
-from pkgutil import get_data
+from disktest.model import Health, LayoutObservation, LayoutState, Order, Report, Target
+from disktest.simulation.defaults import RULES, HDD, ORDER
 
-from ..model import Health, LayoutObservation, LayoutState, Order, Report, Target
-
-# Legacy zipimport can leave __package__ unset until module code returns.
-RULES = get_data(__name__.rpartition(".")[0], "trial.json").decode("utf-8")
-HDD = Target("fixture-A", 1, "HPE", "hdd", 32, 512, 0, True, True, True)
 # The fictional native path supplies PI2 and deallocation separately.
 SSD = replace(HDD, media="ssd", pi=2, io_pi=2, discard_supported=True)
-ORDER = Order("QO000007", "HPE", True)
 GOOD = Health(10, 0, 90, 93)
 COUNTER = replace(GOOD, non_medium=11)
 TOTAL = 27_343_750_000
@@ -47,8 +42,8 @@ class Bench:
         self.program[method].extend(responses)
 
     def admit(self, order=ORDER, policy=RULES, *, transfer_blocks=None):
-        from ..policy import plan
-        from ..session import Session
+        from disktest.policy import plan
+        from disktest.session import Session
         self.events.extend(["inspect", order.number, order.brand, "log"])
         observed = LayoutState.LABELLED if self.layout else LayoutState.BLANK
         self.plan = plan(self.target, order, policy, layout=LayoutObservation(self.target, observed))

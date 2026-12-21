@@ -4,9 +4,9 @@ import json
 from unittest import TestCase
 
 from .bench import HDD, SSD, ORDER, RULES
-from ..policy import plan
-from ..model import LayoutObservation, LayoutState
-from ..session import Session
+from disktest.policy import plan
+from disktest.model import LayoutObservation, LayoutState
+from disktest.session import Session
 
 
 def limits():
@@ -110,9 +110,9 @@ class DirectClassOrders(TestCase):
                                  ["intake", "baseline", "wear", "post"])
 
     def test_no_implicit_ssd_authority_from_a_workload_name(self):
-        from .direct_fixture import trial, SolidStation
+        from disktest.simulation.direct_fixture import trial, SolidStation
         from unittest.mock import patch
-        from .. import sas_order
+        from disktest import sas_order
         for use_legacy, principal, remove in ((True, 65536, None), (False, 65024, None),
                                                (False, 65536, "observe_activity"),
                                                (False, 65536, "observe_spare")):
@@ -136,9 +136,9 @@ class DirectClassOrders(TestCase):
 class VisibleExposure(TestCase):
     def test_amounts_and_time_survive_preview_reapproval_and_serialisation(self):
         from .bench import GOOD
-        from ..evidence import _body, _History, _record
-        from ..operator_io import lines, _workload
-        from ..records import Preview, RevisedWork
+        from disktest.evidence import _body, _History, _record
+        from disktest.operator_io import lines, _workload
+        from disktest.records import Preview, RevisedWork
 
         disk = replace(SSD, blocks=129, logical=512)
         for ceiling, interval, mode in ((66048, 30, "verify"), (132096, 7200, "verify"), (0, 2, "read")):
@@ -164,9 +164,9 @@ class VisibleExposure(TestCase):
 
     def test_old_evidence_keeps_its_original_projection(self):
         from .bench import GOOD
-        from ..evidence import _body, _record
-        from ..operator_io import lines
-        from ..records import Preview
+        from disktest.evidence import _body, _record
+        from disktest.operator_io import lines
+        from disktest.records import Preview
         original = Preview.from_plan("a"*32, resolve(HDD, limits()), GOOD)
         fields = json.loads(_body(original))
         for key in ("principal_write_limit", "stability_seconds"):

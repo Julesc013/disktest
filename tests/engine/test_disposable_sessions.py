@@ -10,10 +10,10 @@ import os
 from struct import iter_unpack
 from unittest import TestCase
 
-from ..disposable import disposable_file
-from ..model import Report, LayoutObservation, LayoutState
-from ..policy import plan
-from ..session import Session
+from disktest.disposable import disposable_file
+from disktest.model import Report, LayoutObservation, LayoutState
+from disktest.policy import plan
+from disktest.session import Session
 from .bench import GOOD, HDD, ORDER, RULES, SSD
 
 

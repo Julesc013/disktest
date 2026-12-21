@@ -6,11 +6,11 @@ from unittest.mock import patch
 
 from .bench import Bench, GOOD, HDD, ORDER, RULES, Report
 from . import test_topology
-from ..evidence import JournalUncertain, new_journal, replay
-from ..intake import Intake
-from ..records import Preview, Review
-from ..model import SelfTestOutcome, SelfTestReceipt
-from ..topology import Block, Use
+from disktest.evidence import JournalUncertain, new_journal, replay
+from disktest.intake import Intake
+from disktest.records import Preview, Review
+from disktest.model import SelfTestOutcome, SelfTestReceipt
+from disktest.topology import Block, Use
 
 
 DISK = replace(HDD, identity="SAS-A", instance=4, extended_self_test_supported=True)
@@ -24,7 +24,7 @@ def intake(level="none", **options):
 
 
 def scope():
-    from ..binding import OpenView
+    from disktest.binding import OpenView
     graph = test_topology.Topology().graph()
     graph = replace(graph, blocks=graph.blocks + (Block((8, 32), 7, "evidence", True),))
     return OpenView(DISK, (8, 0), "lun-1", object(), graph, ((8, 32),))
@@ -40,7 +40,7 @@ class GuardedDispatch(TestCase):
                 self.assertIsNone(ui.session)
 
     def test_lock_contention_release_order_and_sibling(self):
-        from ..binding import guard
+        from disktest.binding import guard
         live = scope()
         sibling = replace(live, target=replace(DISK, identity="SATA-B", instance=8),
                           device=(8, 16))
@@ -65,7 +65,7 @@ class GuardedDispatch(TestCase):
                 first.check(DISK)
 
     def test_post_sync_substitution_denies_every_launch(self):
-        from ..binding import guard
+        from disktest.binding import guard
         before = scope()
         mounted = replace(before.graph, uses=(Use((8, 1), "mount"),))
         for change in (dict(handle=object()), dict(namespace="lun-2"), dict(device=(8, 16)),
@@ -96,7 +96,7 @@ class GuardedDispatch(TestCase):
                     self.assertIsNone(s.decision().grade)
 
     def test_independent_recording_includes_owned_firmware(self):
-        from ..binding import guard
+        from disktest.binding import guard
         live = scope()
         with TemporaryDirectory() as root, new_journal(root) as journal, guard(root, lambda: live) as held:
             ui = intake(journal=journal, session_id="guarded", binding=held, extended_self_test=True)
@@ -121,7 +121,7 @@ class GuardedDispatch(TestCase):
             self.assertEqual(history[-1].effect, "complete")
 
     def test_failed_denial_sync_recovers_without_issuing_the_denied_operation(self):
-        from ..binding import guard
+        from disktest.binding import guard
         live = scope()
         with TemporaryDirectory() as root, new_journal(root) as journal:
             with guard(root, lambda: live) as held:

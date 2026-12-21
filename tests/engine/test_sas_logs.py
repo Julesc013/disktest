@@ -1,7 +1,7 @@
 """W14-04. Independent LOG SENSE fixtures using two documented SAS pages."""
 import unittest
 
-from ..sas_logs import non_medium_count, percentage_used
+from disktest.sas_logs import non_medium_count, percentage_used
 
 
 def parameter(code, control, payload):

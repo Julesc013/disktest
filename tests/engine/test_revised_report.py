@@ -7,10 +7,10 @@ from unittest.mock import patch
 
 from .bench import RULES
 from .test_file_workloads import exercise, report
-from ..controls import Command, ControlRequest
-from ..evidence import JournalUncertain, new_journal, replay
-from ..operator_io import export_prefix
-from ..policy import plan
+from disktest.controls import Command, ControlRequest
+from disktest.evidence import JournalUncertain, new_journal, replay
+from disktest.operator_io import export_prefix
+from disktest.policy import plan
 
 
 def finish(s, worker):

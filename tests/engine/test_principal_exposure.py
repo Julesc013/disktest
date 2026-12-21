@@ -5,10 +5,10 @@ from unittest import TestCase
 
 from .bench import Bench, SSD, ORDER, RULES, Report
 from .test_decisions import profile
-from ..controls import Command, ControlRequest, Effect, EffectReceipt
-from ..evidence import new_journal, replay
-from ..policy import plan
-from ..session import Session
+from disktest.controls import Command, ControlRequest, Effect, EffectReceipt
+from disktest.evidence import new_journal, replay
+from disktest.policy import plan
+from disktest.session import Session
 
 
 class PrincipalExposure(TestCase):

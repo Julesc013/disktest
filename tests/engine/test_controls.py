@@ -22,7 +22,7 @@ class Controls(unittest.TestCase):
         return b, ticket
 
     def control(self, s, command, method=None):
-        from ..controls import Command, ControlRequest
+        from disktest.controls import Command, ControlRequest
         view = s.control_status()
         return s.control(ControlRequest(view.revision, view.ticket, Command(command), method))
 
@@ -44,7 +44,7 @@ class Controls(unittest.TestCase):
         b.expect("flush verify post review")
 
     def test_finish_can_be_shortened_but_a_stale_control_cannot_extend_it(self):
-        from ..controls import Command, ControlRequest
+        from disktest.controls import Command, ControlRequest
         b, ticket = self.principal()
         s = b.session
         self.control(s, "interrupt")
@@ -120,7 +120,7 @@ class Controls(unittest.TestCase):
         self.assertEqual(s.choose(b.now).method, "zero")
 
     def test_stale_approval_fails_after_plan_edit_or_new_target(self):
-        from ..policy import plan
+        from disktest.policy import plan
         b = self.ready()
         s = b.session
         self.control(s, "end")
@@ -157,7 +157,7 @@ class Controls(unittest.TestCase):
         self.assertEqual(b.session.decision().grade, "FAIL")
 
     def test_decline_reopen_retains_evidence_and_a_new_process_has_no_credit(self):
-        from ..session import Session
+        from disktest.session import Session
         b, ticket = self.principal()
         s = b.session
         s.settle(ticket, b.perform(ticket.action), 0)
@@ -185,8 +185,8 @@ class Controls(unittest.TestCase):
         self.assertIs(s.active, ticket)
 
     def test_end_or_finish_a_preview_can_close_without_approval(self):
-        from ..policy import plan
-        from ..session import Session
+        from disktest.policy import plan
+        from disktest.session import Session
         for command in ("end", "finish"):
             with self.subTest(command=command):
                 s = Session(plan(HDD, ORDER, RULES))

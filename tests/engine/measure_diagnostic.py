@@ -14,15 +14,16 @@ from unittest.mock import patch
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"source"))
 
-from rc14.checks.test_direct_diagnostic import Station
-from rc14.checks.test_direct_order import trial, prepare, step, launch
-from rc14.checks.test_sas_capture import reply
-from rc14.checks.test_sas_activity import page, entry
-from rc14.controls import Command
-from rc14.execution import control
-from rc14.operator_io import export_prefix, verify_saved_report
-from rc14.scheduling import deferred
+from tests.engine.test_direct_diagnostic import Station
+from tests.engine.test_direct_order import trial, prepare, step, launch
+from tests.engine.test_sas_capture import reply
+from tests.engine.test_sas_activity import page, entry
+from disktest.controls import Command
+from disktest.execution import control
+from disktest.operator_io import export_prefix, verify_saved_report
+from disktest.scheduling import deferred
 
 
 def experiment():

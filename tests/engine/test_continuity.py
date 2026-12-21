@@ -5,9 +5,9 @@ from unittest import TestCase
 from .bench import Bench, GOOD, HDD, ORDER, RULES, SSD, Report
 from .test_counter_links import bind, counts, report
 from .test_scratch_file import ready, step
-from ..controls import Command, ControlRequest
-from ..model import LayoutObservation, LayoutState
-from ..policy import plan
+from disktest.controls import Command, ControlRequest
+from disktest.model import LayoutObservation, LayoutState
+from disktest.policy import plan
 
 
 def request(session, command, method=None):

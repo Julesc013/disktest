@@ -6,12 +6,12 @@ from unittest.mock import patch
 
 from .bench import GOOD, ORDER, RULES, Bench
 from .test_guarded_dispatch import scope, intake, DISK
-from ..binding import guard
-from ..controls import EffectReceipt, Effect
-from ..evidence import JournalUncertain, new_journal, replay
-from ..model import Report
-from ..policy import plan
-from ..topology import Use
+from disktest.binding import guard
+from disktest.controls import EffectReceipt, Effect
+from disktest.evidence import JournalUncertain, new_journal, replay
+from disktest.model import Report
+from disktest.policy import plan
+from disktest.topology import Use
 
 
 class Rebinding(TestCase):

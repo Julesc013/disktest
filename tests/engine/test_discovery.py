@@ -4,7 +4,7 @@ from unittest import TestCase
 
 from .test_linux_view import ROOT
 from .test_sas_wire import PAGES, SELECTED
-from .host_fixture import rig
+from disktest.simulation.host_fixture import rig
 
 
 class Discovery(TestCase):
@@ -52,7 +52,7 @@ class Discovery(TestCase):
                     from unittest.mock import patch
                     with (root/"proc"/"swaps").open("a") as output:
                         output.write("/dev/sda partition 4 0 -2\n")
-                    with patch("rc14.linux_view.swap_device", return_value=(8,0)):
+                    with patch("disktest.linux_view.swap_device", return_value=(8,0)):
                         self.assertFalse(scan().rows)
                     continue
                 if error == "mounted":
@@ -60,7 +60,7 @@ class Discovery(TestCase):
                 elif error == "raw":
                     from unittest.mock import patch
                     (other/"fd"/"4").touch()
-                    with patch("rc14.linux_owner._raw_device", return_value=("char",(244,3))):
+                    with patch("disktest.linux_owner._raw_device", return_value=("char",(244,3))):
                         self.assertFalse(scan().rows)
                     continue
                 elif error in ("alias","unknown"):
@@ -83,7 +83,7 @@ class Discovery(TestCase):
 
     def test_unnumbered_route_appearing_during_scan_invalidates_the_selection(self):
         from unittest.mock import patch
-        from .. import discovery
+        from disktest import discovery
         endpoints = discovery._endpoints
         with rig() as (scan,picker,profile,root,*_):
             snapshot = scan()
@@ -103,7 +103,7 @@ class Discovery(TestCase):
     def test_numbering_does_not_enumerate_all_peers_or_rebuild_the_graph_for_every_disk(self):
         from unittest.mock import patch
         from .measure_direct import _add
-        from .. import linux_view, topology
+        from disktest import linux_view, topology
         for width in (4, 16):
             with self.subTest(width=width), rig() as (scan,picker,profile,root,disk,*_):
                 for i in range(1,width):

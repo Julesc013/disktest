@@ -14,8 +14,8 @@ from unittest.mock import patch
 from .bench import Bench, HDD
 from .test_additional_control_traces import JournalActor, OperatorActor, finish_idle, read_review, failed_review
 from .test_control_traces import CASES, ObservableActor, compare
-from ..evidence import new_journal
-from ..session import Session
+from disktest.evidence import new_journal
+from disktest.session import Session
 
 
 @contextmanager
@@ -32,7 +32,7 @@ def scenario(name):
 
 class Console(TestCase):
     def test_all_control_rows_keep_actual_ticket_and_visible_explanation(self):
-        from ..console import panel
+        from disktest.console import panel
         launch = Session.launch
         observed = []
         frames = 0
@@ -80,7 +80,7 @@ class Console(TestCase):
         self.assertEqual(frames, 68)
 
     def test_progress_is_credited_only_on_settlement_and_resize_preserves_rate(self):
-        from ..console import progress, panel
+        from disktest.console import progress, panel
         b = Bench()
         b.admit()
         b.expect("baseline write flush compare")
@@ -108,7 +108,7 @@ class Console(TestCase):
         self.assertNotIn("Retry", panel(s, 2))
 
     def test_actual_pty_replaces_only_one_line_and_plain_output_stays_clean(self):
-        from ..console import Display
+        from disktest.console import Display
         b = Bench()
         b.admit()
         b.expect("baseline")

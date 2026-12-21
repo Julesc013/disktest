@@ -9,14 +9,14 @@ from unittest.mock import patch
 from .bench import RULES, GOOD, ORDER
 from .test_file_workloads import report, NONCE
 from .test_guarded_dispatch import scope
-from ..binding import guard
-from ..controls import Command, ControlRequest
-from ..disposable import disposable_file
-from ..evidence import new_journal, replay
-from ..file_provider import FileWorker
-from ..intake import Intake
-from ..model import LayoutObservation, LayoutState
-from ..policy import plan
+from disktest.binding import guard
+from disktest.controls import Command, ControlRequest
+from disktest.disposable import disposable_file
+from disktest.evidence import new_journal, replay
+from disktest.file_provider import FileWorker
+from disktest.intake import Intake
+from disktest.model import LayoutObservation, LayoutState
+from disktest.policy import plan
 
 
 @contextmanager

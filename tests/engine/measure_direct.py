@@ -19,19 +19,20 @@ from unittest.mock import patch
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"source"))
 
-from rc14 import linux_view, sas_order, sas_wire
-from rc14.checks.bench import RULES
-from rc14.checks.measure_sessions import counters
-from rc14.checks.test_direct_order import External, prepare
-from rc14.checks.test_discovery import rig
-from rc14.checks.test_linux_view import ROOT
-from rc14.checks.test_sas_capture import fixture, reply
-from rc14.checks.test_sas_wire import descriptor, page
-from rc14.controls import Command
-from rc14.evidence import replay
-from rc14.execution import control, run_session
-from rc14.operator_io import export_prefix, verify_saved_report
+from disktest import linux_view, sas_order, sas_wire
+from tests.engine.bench import RULES
+from tests.engine.measure_sessions import counters
+from tests.engine.test_direct_order import External, prepare
+from tests.engine.test_discovery import rig
+from tests.engine.test_linux_view import ROOT
+from tests.engine.test_sas_capture import fixture, reply
+from tests.engine.test_sas_wire import descriptor, page
+from disktest.controls import Command
+from disktest.evidence import replay
+from disktest.execution import control, run_session
+from disktest.operator_io import export_prefix, verify_saved_report
 
 UNIT, BLOCKS = 4096, 128
 

@@ -5,11 +5,11 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from ..controls import Actor, Command, ControlRequest
-from ..evidence import JournalUncertain, new_journal, replay
-from ..model import LayoutObservation, LayoutState
-from ..policy import plan
-from ..session import Session
+from disktest.controls import Actor, Command, ControlRequest
+from disktest.evidence import JournalUncertain, new_journal, replay
+from disktest.model import LayoutObservation, LayoutState
+from disktest.policy import plan
+from disktest.session import Session
 from .bench import GOOD, HDD, ORDER, RULES, Report
 from .test_control_traces import CASES, ObservableActor, bounds, compare
 
@@ -204,7 +204,7 @@ class JournalActor(ObservableActor):
     def run(self, event):
         s = self.session
         if event == "intent-sync-failed":
-            with patch("rc14.evidence.os.fsync", side_effect=OSError("intent sync failure")):
+            with patch("disktest.evidence.os.fsync", side_effect=OSError("intent sync failure")):
                 try:
                     self.dispatch()
                 except JournalUncertain:

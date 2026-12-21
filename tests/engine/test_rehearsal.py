@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import time
 from unittest import TestCase
 
-SCRIPT = Path(__file__).with_name("rehearse.py").resolve()
+SCRIPT = (Path(__file__).resolve().parents[2]/"run.py")
 
 
 class Rehearsal(TestCase):

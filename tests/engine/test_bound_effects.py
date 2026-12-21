@@ -7,9 +7,9 @@ from unittest.mock import patch
 from .bench import HDD, ORDER, RULES, Report
 from .test_journeys import HDD_START
 from .test_resolution_history import recorded
-from ..controls import Command, ControlRequest, Effect, EffectReceipt
-from ..evidence import new_journal, replay, JournalUncertain
-from ..policy import plan
+from disktest.controls import Command, ControlRequest, Effect, EffectReceipt
+from disktest.evidence import new_journal, replay, JournalUncertain
+from disktest.policy import plan
 
 
 class BoundEffects(TestCase):

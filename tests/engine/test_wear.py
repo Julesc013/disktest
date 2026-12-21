@@ -3,9 +3,9 @@ import unittest
 from dataclasses import replace
 
 from .bench import Bench, GOOD, ORDER, RULES, SSD
-from ..model import LayoutObservation, LayoutState
-from ..policy import plan
-from ..session import Session
+from disktest.model import LayoutObservation, LayoutState
+from disktest.policy import plan
+from disktest.session import Session
 from .test_decisions import profile
 
 

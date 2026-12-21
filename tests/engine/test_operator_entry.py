@@ -168,7 +168,7 @@ class GuidedApproval(TestCase):
         from contextlib import redirect_stdout
         from io import StringIO
         from unittest.mock import patch
-        from . import rehearse
+        from disktest.simulation import rehearse
 
         class Screen(StringIO):
             failed = False

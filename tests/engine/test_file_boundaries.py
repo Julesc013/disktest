@@ -5,10 +5,10 @@ from unittest.mock import patch
 
 from .bench import RULES
 from .test_file_workloads import exercise, report
-from ..controls import Command, ControlRequest
-from ..evidence import replay
-from ..file_provider import FileWorker
-from ..policy import plan
+from disktest.controls import Command, ControlRequest
+from disktest.evidence import replay
+from disktest.file_provider import FileWorker
+from disktest.policy import plan
 
 
 class FileBoundaries(TestCase):
@@ -81,7 +81,7 @@ class FileBoundaries(TestCase):
                 result = write(offset, data)
                 s.binding.observe = lambda: replace(s.binding.opened, handle=object())
                 return result
-            with patch("rc14.file_provider._MAX_CHUNK", 1024), patch.object(file, "write", side_effect=first):
+            with patch("disktest.file_provider._MAX_CHUNK", 1024), patch.object(file, "write", side_effect=first):
                 receipt = worker.execute(t)
             self.assertEqual(submitted, [0])
             s.settle(t, receipt, 0)

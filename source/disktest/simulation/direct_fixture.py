@@ -6,7 +6,7 @@ import json
 import os
 from unittest.mock import patch
 
-from .bench import RULES
+from .defaults import RULES
 from .host_fixture import PAGES, rig
 from .sas_trial import _counter
 from .. import sas_wire

@@ -5,9 +5,9 @@ import unittest
 
 from .bench import Bench, HDD, SSD, ORDER, RULES, Report
 from .test_decisions import profile
-from ..model import LayoutObservation, LayoutState, SelfTestReceipt, SelfTestOutcome
-from ..controls import Command, ControlRequest, Effect, EffectReceipt
-from ..policy import plan
+from disktest.model import LayoutObservation, LayoutState, SelfTestReceipt, SelfTestOutcome
+from disktest.controls import Command, ControlRequest, Effect, EffectReceipt
+from disktest.policy import plan
 
 
 class Feasibility(unittest.TestCase):

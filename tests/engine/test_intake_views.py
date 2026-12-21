@@ -6,12 +6,12 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .bench import HDD
-from ..topology import Block, Topology, Use
+from disktest.topology import Block, Topology, Use
 
 
 class IntakeViews(TestCase):
     def test_group_aliases_exclude_busy_and_expire_numbers(self):
-        from ..picker import Drive, Picker
+        from disktest.picker import Drive, Picker
         blocks, drives = [], []
         for number in range(16):
             key = (8, number*16)
@@ -49,7 +49,7 @@ class IntakeViews(TestCase):
             picker.select(newer, 1)
 
     def test_preferences_are_conditional_atomic_and_never_approval(self):
-        from ..preferences import load, save
+        from disktest.preferences import load, save
         with TemporaryDirectory() as root:
             initial = load(root)
             self.assertEqual((initial.version, initial.display, initial.recording), (0, "normal", "none"))
@@ -71,7 +71,7 @@ class IntakeViews(TestCase):
             self.assertEqual(len(list(Path(root).iterdir())), 2)
 
     def test_preferences_refuse_links_duplicate_fields_and_future_schema(self):
-        from ..preferences import load, save
+        from disktest.preferences import load, save
         with TemporaryDirectory() as root:
             save(root, load(root), display="debug")
             path, = list(Path(root).glob("*.json"))

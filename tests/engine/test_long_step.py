@@ -4,7 +4,7 @@ import unittest
 from dataclasses import replace
 
 from .bench import Bench, HDD, ORDER, RULES, SSD, Report
-from ..policy import plan
+from disktest.policy import plan
 
 
 class LongStep(unittest.TestCase):

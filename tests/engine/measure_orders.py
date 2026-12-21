@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from threading import Barrier
 from time import monotonic
 
-SCRIPT = str(Path(__file__).with_name("rehearse.py").resolve())
+SCRIPT = str((Path(__file__).resolve().parents[2]/"run.py"))
 ORDERS = (("hdd", "verify"), ("hpe-ssd", "read"), ("hdd", "write"), ("hdd", "smart"),
           ("hdd", "read"), ("hpe-ssd", "auto"), ("hdd", "auto"), ("hpe-ssd", "verify"))
 
@@ -25,8 +25,8 @@ from pathlib import Path
 import runpy, socket, sys
 con = socket.socket(fileno=int(sys.argv[1]))
 sys.argv = sys.argv[2:]
-sys.path.insert(0, str(Path(sys.argv[0]).parents[2]))
-from rc14.intake import Intake
+sys.path.insert(0, str(Path(sys.argv[0]).parent/"source"))
+from disktest.intake import Intake
 start = Intake.start
 def hold(ui, preview):
     start(ui, preview)

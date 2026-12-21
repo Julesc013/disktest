@@ -7,12 +7,12 @@ from unittest import TestCase
 
 from .bench import Bench, HDD, ORDER, RULES
 from .test_guarded_dispatch import scope
-from ..assessment import Capture
-from ..binding import guard
-from ..evidence import new_journal, replay
-from ..health_provider import Channel, Frame, Route
-from ..intake import Intake
-from ..model import Health
+from disktest.assessment import Capture
+from disktest.binding import guard
+from disktest.evidence import new_journal, replay
+from disktest.health_provider import Channel, Frame, Route
+from disktest.intake import Intake
+from disktest.model import Health
 
 ROOT = Path(__file__).resolve().parents[2]/"tests"/"fixtures"/"field_06"
 FIELDS = ((5, "Reallocated_Sector_Ct"), (197, "Current_Pending_Sector"),
@@ -37,7 +37,7 @@ def acquire(s, channel, raw, now):
 
 
 def fields(route):
-    from ..health_provider import DiskAttributes
+    from disktest.health_provider import DiskAttributes
     return DiskAttributes(route.model, route.firmware, FIELDS, "logical-blocks")
 
 

@@ -6,7 +6,7 @@ from unittest import TestCase
 from .bench import Bench, ORDER, SSD, Report
 from .test_sas_activity import observation, page as tests
 from .test_sas_logs import page, parameter
-from ..assessment import Capture
+from disktest.assessment import Capture
 
 
 def log(used=50, error=0, flags=0, spare=91):
@@ -32,7 +32,7 @@ def ata(status=0, **changes):
 
 
 def begin(protocol, **changes):
-    from ..health_provider import Channel, Route, Attributes
+    from disktest.health_provider import Channel, Route, Attributes
     b = Bench(SSD)
     b.admit(replace(ORDER, scratch=protocol in ("sas", "scsi", "fc")))
     route = Route(protocol, "path-A", 3, "power-epoch-1", "Fixture", "0-A")
@@ -44,7 +44,7 @@ def begin(protocol, **changes):
 
 
 def acquire(b, channel, raw, **changes):
-    from ..health_provider import Frame
+    from disktest.health_provider import Frame
     s = b.session
     t = s.launch(s.choose(b.now), SSD, b.now)
     n = t.sequence
@@ -59,7 +59,7 @@ def acquire(b, channel, raw, **changes):
 
 class HealthProvider(TestCase):
     def test_hpe_counter_increase_does_not_grant_or_cancel_coverage(self):
-        from ..sas_activity import activity
+        from disktest.sas_activity import activity
         for protocol in ("sas", "scsi", "fc"):
             with self.subTest(route=protocol):
                 b, channel = begin(protocol)
@@ -194,9 +194,9 @@ class HealthProvider(TestCase):
     def test_scope_and_advisory_survive_a_guarded_export(self):
         from io import StringIO
         from .test_file_workloads import exercise
-        from ..operator_io import export_prefix
-        from ..health_provider import Channel, Frame, Route
-        from ..evidence import replay
+        from disktest.operator_io import export_prefix
+        from disktest.health_provider import Channel, Frame, Route
+        from disktest.evidence import replay
         with exercise("read") as (s, worker, root, file):
             route = Route("nvme", "scoped-device", 3, "epoch", "Fixture", "0-A")
             channel = Channel(s, route, per_namespace=True)

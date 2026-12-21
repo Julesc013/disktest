@@ -2,7 +2,7 @@
 from dataclasses import replace
 import unittest
 
-from rc14.assessment import (Capture, CounterSample, RecoveryRule, RemapIncident,
+from disktest.assessment import (Capture, CounterSample, RecoveryRule, RemapIncident,
                              SurfaceEvidence, assess_remap)
 from .bench import HDD
 

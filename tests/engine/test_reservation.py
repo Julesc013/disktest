@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from .. import evidence
+from disktest import evidence
 from .test_segments import dispatch
 from .test_evidence import INTENT
 
@@ -147,8 +147,8 @@ class Reservation(TestCase):
 class DirectReservation(TestCase):
     def test_combined_admission_precedes_disk_open_and_file_creation(self):
         from types import SimpleNamespace
-        from .. import sas_order
-        from .direct_fixture import trial, Station
+        from disktest import sas_order
+        from disktest.simulation.direct_fixture import trial, Station
         for tests, polls in ((0, 0), (2, 8), (2, 4096)):
             for unit in (4096, 65536):
                 # Two independent one MiB segments, one eight MiB native
@@ -177,8 +177,8 @@ class DirectReservation(TestCase):
                                     order.owner.journal.require_reservation(root)
 
     def test_a_free_space_estimate_never_substitutes_for_actual_allocation(self):
-        from .direct_fixture import trial
-        from .. import sas_record
+        from disktest.simulation.direct_fixture import trial
+        from disktest import sas_record
         with patch.object(sas_record, "_allocate", side_effect=OSError(errno.ENOSPC, "racing allocation")), \
                 patch.object(os, "pwritev") as write, self.assertRaises(OSError), trial():
             self.fail("accepted failed native allocation")

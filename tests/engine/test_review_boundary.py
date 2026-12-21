@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from . import rehearse
+from disktest.simulation import rehearse
 from .measure_terminals import Terminal
 from .test_file_workloads import exercise
 from .test_revised_report import finish

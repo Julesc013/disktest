@@ -5,13 +5,13 @@ from unittest import TestCase
 from .bench import Bench, HDD, SSD, Report
 from .test_control_traces import pair
 from .test_sas_sense import fixed, descriptor, information
-from ..assessment import Capture
-from ..controls import Command, ControlRequest
-from ..sas_sense import CommandScope
+from disktest.assessment import Capture
+from disktest.controls import Command, ControlRequest
+from disktest.sas_sense import CommandScope
 
 
 def fault(s, number, address, *, frame=None, lun=3, returned=None, status=True):
-    from ..sas_sense import read_observation
+    from disktest.sas_sense import read_observation
     target = s.plan.target
     observed = Capture(target, s.evidence_scope, number, "raw-%d" % number, s.clock, s.clock)
     issued = CommandScope(target.identity, lun, target.instance, number, 0, 0x88, (0, target.blocks))
@@ -75,7 +75,7 @@ class NativeAttribution(TestCase):
         self.assertEqual(s.decision().grade, "FAIL")
 
     def test_unconfirmed_write_can_be_disproved_only_by_its_own_receipt(self):
-        from ..controls import Effect, EffectReceipt
+        from disktest.controls import Effect, EffectReceipt
         b = Bench()
         b.admit()
         b.expect("baseline write flush compare")

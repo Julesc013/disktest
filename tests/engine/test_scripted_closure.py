@@ -6,9 +6,9 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from . import direct_fixture, rehearse
-from .. import execution
-from ..operator_io import verify_saved_report
+from disktest.simulation import direct_fixture, rehearse
+from disktest import execution
+from disktest.operator_io import verify_saved_report
 
 
 class Outcome(direct_fixture.Station):

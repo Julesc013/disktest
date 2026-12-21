@@ -4,9 +4,9 @@ from unittest import TestCase
 
 from .test_supervision import ready
 from .test_file_workloads import exercise, report
-from ..controls import Effect, EffectReceipt
-from ..evidence import replay
-from ..model import Report
+from disktest.controls import Effect, EffectReceipt
+from disktest.evidence import replay
+from disktest.model import Report
 
 
 class ReceiptCustody(TestCase):

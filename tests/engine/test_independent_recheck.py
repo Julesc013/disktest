@@ -6,14 +6,14 @@ import signal
 from unittest import TestCase
 from unittest.mock import patch
 
-from . import rehearse
+from disktest.simulation import rehearse
 from .bench import Bench, ORDER, SSD, Report
 from .test_continuity import finish, revise, request
 from .test_file_workloads import exercise, report
 from .test_health_provider import begin
-from ..controls import Command, EffectReceipt, Effect
-from ..evidence import _Journal, replay
-from ..operator_io import Output
+from disktest.controls import Command, EffectReceipt, Effect
+from disktest.evidence import _Journal, replay
+from disktest.operator_io import Output
 
 
 class Recheck(TestCase):
@@ -155,7 +155,7 @@ class Recheck(TestCase):
     def test_an_epoch_change_cannot_normalise_a_wear_reset(self):
         from .bench import RULES
         from .test_health_provider import acquire, log
-        from ..health_provider import Channel
+        from disktest.health_provider import Channel
         b, ch = begin("nvme")
         s = b.session
         acquire(b, ch, log(90))
@@ -173,7 +173,7 @@ class Recheck(TestCase):
     def test_activity_cannot_use_another_lun_or_an_edited_idle_receipt(self):
         from .test_health_provider import acquire, scsi
         from .test_sas_activity import ACTIVE, observation, page
-        from ..sas_activity import activity
+        from disktest.sas_activity import activity
         for fault in ("edited", "other", "bare", None):
             with self.subTest(fault=fault):
                 b, ch = begin("sas")

@@ -5,8 +5,8 @@ from unittest import TestCase
 
 from .bench import HDD, Report
 from .test_resolution_history import recorded
-from ..controls import Command, ControlRequest, Effect, EffectReceipt
-from ..evidence import new_journal, replay
+from disktest.controls import Command, ControlRequest, Effect, EffectReceipt
+from disktest.evidence import new_journal, replay
 
 
 class RecordedCosts(TestCase):

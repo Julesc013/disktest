@@ -11,9 +11,9 @@ from unittest.mock import patch
 
 from .test_file_workloads import exercise, report
 from .test_rehearsal import SCRIPT
-from ..controls import EffectReceipt, Effect
-from ..evidence import JournalUncertain
-from ..model import Report
+from disktest.controls import EffectReceipt, Effect
+from disktest.evidence import JournalUncertain
+from disktest.model import Report
 
 
 class Export(TestCase):
@@ -43,7 +43,7 @@ class Export(TestCase):
             self.assertFalse(list(Path(cwd).iterdir()))
 
     def test_verified_prefix_only_after_final_sync_failure(self):
-        from ..operator_io import export_prefix
+        from disktest.operator_io import export_prefix
         with exercise("verify") as (s, worker, root, file):
             while s.choose(0).method != "post":
                 t = s.launch(s.choose(0), s.plan.target, 0)
@@ -66,7 +66,7 @@ class Export(TestCase):
                 self.assertEqual(rejected.getvalue(), "")
 
     def test_uncertain_and_resolved_effects_have_distinct_reported_costs(self):
-        from ..operator_io import export_prefix
+        from disktest.operator_io import export_prefix
         with exercise("write") as (s, worker, root, file):
             t = s.launch(s.choose(0), s.plan.target, 0)
             s.settle(t, report(s, worker, t), 0)
@@ -85,8 +85,8 @@ class Export(TestCase):
                 self.assertNotIn("PASS", out.getvalue())
 
     def test_changed_source_between_scans_never_prints_provisional_bytes(self):
-        from .. import evidence
-        from ..operator_io import export_prefix
+        from disktest import evidence
+        from disktest.operator_io import export_prefix
         with exercise("write") as (s, worker, root, file):
             read = evidence._scan
             def alter(folder, witness, collect, copy=None):
@@ -104,13 +104,13 @@ class Export(TestCase):
         from io import BytesIO
         from .test_guarded_dispatch import DISK, scope
         from .bench import Bench, GOOD, ORDER, RULES
-        from ..binding import guard
-        from ..controls import Command
-        from ..execution import control
-        from ..evidence import new_journal
-        from ..intake import Intake
-        from ..model import LayoutObservation, LayoutState
-        from ..operator_io import export_prefix, verify_saved_report
+        from disktest.binding import guard
+        from disktest.controls import Command
+        from disktest.execution import control
+        from disktest.evidence import new_journal
+        from disktest.intake import Intake
+        from disktest.model import LayoutObservation, LayoutState
+        from disktest.operator_io import export_prefix, verify_saved_report
         for unit in (512, 4096):
             disk = replace(DISK, logical=unit, media="ssd")
             opened = replace(scope(), target=disk)

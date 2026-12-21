@@ -3,7 +3,7 @@ import unittest
 from dataclasses import replace
 
 from .bench import Bench, HDD, SSD, GOOD, ORDER, RULES, Report
-from ..intake import Intake
+from disktest.intake import Intake
 
 
 class Uncertainty(unittest.TestCase):

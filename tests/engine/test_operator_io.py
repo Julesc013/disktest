@@ -6,9 +6,9 @@ from unittest import TestCase
 
 from .bench import Bench, GOOD, RULES, ORDER
 from .test_guarded_dispatch import DISK, scope
-from ..binding import guard
-from ..evidence import new_journal, replay
-from ..intake import Intake
+from disktest.binding import guard
+from disktest.evidence import new_journal, replay
+from disktest.intake import Intake
 
 LEVELS = ("none", "concise", "normal", "verbose", "debug")
 
@@ -20,7 +20,7 @@ class Broken:
 
 class OperatorIO(TestCase):
     def test_all_25_views_and_closed_pipes_keep_private_evidence(self):
-        from ..operator_io import Output, export
+        from disktest.operator_io import Output, export
         live = scope()
         for display in LEVELS:
             for level in LEVELS:
@@ -73,7 +73,7 @@ class OperatorIO(TestCase):
             self.assertEqual(replay(d, b.session.journal_witness).history.review.decision.grade, "PASS")
 
     def test_edit_paste_and_preview_revision(self):
-        from ..operator_io import edit_order
+        from disktest.operator_io import edit_order
         for typed in ("000007", "QO000007", "qo000007", "\x7f\x7fQO000007", "000008\b7"):
             self.assertEqual(edit_order(typed), ORDER.number)
         for invalid in ("", "QO", "0000000", "QO０１２３４５", "000008\napprove", "../000007"):
@@ -100,7 +100,7 @@ class OperatorIO(TestCase):
                 ui.edit(long_step="write")
 
     def test_filename_collisions_and_preexisting_links(self):
-        from ..operator_io import activity_file
+        from disktest.operator_io import activity_file
         with TemporaryDirectory() as d:
             root = Path(d)
             untouched = root / "unchanged"

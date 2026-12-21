@@ -9,13 +9,13 @@ from unittest.mock import patch
 from .bench import GOOD, ORDER, RULES
 from .test_decisions import profile
 from .test_guarded_dispatch import scope
-from ..binding import guard
-from ..controls import Command, ControlRequest, Effect, EffectReceipt
-from ..disposable import disposable_file
-from ..evidence import JournalUncertain, new_journal, replay
-from ..intake import Intake
-from ..layout import inspect
-from ..model import LayoutObservation, Report, SelfTestOutcome, SelfTestReceipt
+from disktest.binding import guard
+from disktest.controls import Command, ControlRequest, Effect, EffectReceipt
+from disktest.disposable import disposable_file
+from disktest.evidence import JournalUncertain, new_journal, replay
+from disktest.intake import Intake
+from disktest.layout import inspect
+from disktest.model import LayoutObservation, Report, SelfTestOutcome, SelfTestReceipt
 
 NONCE = bytes(range(16))
 STEPS = ("auto", "read", "write", "verify", "smart")
@@ -23,7 +23,7 @@ STEPS = ("auto", "read", "write", "verify", "smart")
 
 @contextmanager
 def exercise(method, size=512, *, children=False, interior=False, tail=False):
-    from ..file_provider import FileWorker
+    from disktest.file_provider import FileWorker
     view = scope()
     if not children:
         graph = replace(view.graph, edges=(), blocks=tuple(b for b in view.graph.blocks if b.physical))
@@ -59,7 +59,7 @@ def report(s, worker, ticket):
 
 class FileWorkloads(TestCase):
     def test_pattern_has_an_independent_high_address_oracle(self):
-        from ..file_provider import Pattern
+        from disktest.file_provider import Pattern
         target = "fixture"
         address = 2**32 + 3
         for size in (512, 4096):

@@ -8,8 +8,8 @@ from unittest.mock import patch
 from . import test_review_history
 from .bench import GOOD, Report
 from .test_guarded_dispatch import DISK, scope
-from ..binding import guard
-from ..evidence import JournalUncertain, new_journal, replay
+from disktest.binding import guard
+from disktest.evidence import JournalUncertain, new_journal, replay
 
 
 @contextmanager

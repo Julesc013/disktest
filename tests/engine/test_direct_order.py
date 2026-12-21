@@ -8,12 +8,12 @@ from unittest.mock import patch
 
 from .bench import ORDER
 from .test_sas_capture import reply
-from ..evidence import replay
-from ..execution import control, run_session
-from ..controls import Command
-from ..model import Report
-from ..operator_io import export_prefix, verify_saved_report
-from .direct_fixture import External, trial
+from disktest.evidence import replay
+from disktest.execution import control, run_session
+from disktest.controls import Command
+from disktest.model import Report
+from disktest.operator_io import export_prefix, verify_saved_report
+from disktest.simulation.direct_fixture import External, trial
 
 
 def prepare(order, mode="write", brand=ORDER.brand, tail=False):
@@ -216,7 +216,7 @@ class DirectFaults(TestCase):
 
 class Submission(TestCase):
     def test_native_response_reread_cannot_outlive_the_checked_mount_or_journal(self):
-        from ..evidence import EVIDENCE_NAME
+        from disktest.evidence import EVIDENCE_NAME
         for event in ("none", "mount", "journal", "zone"):
             with self.subTest(event=event), trial() as (order,image,root,*_):
                 ui = prepare(order)
@@ -258,7 +258,7 @@ class Submission(TestCase):
                 self.assertIsNone(s.decision().grade)
 
     def test_changed_scope_during_last_intent_read_blocks_first_write(self):
-        from ..evidence import EVIDENCE_NAME
+        from disktest.evidence import EVIDENCE_NAME
         for event in ("none", "host-managed", "mount"):
             with self.subTest(event=event), trial(unit=4096) as (order,image,root,*_):
                 ui = prepare(order, "verify")
@@ -388,7 +388,7 @@ class Submission(TestCase):
 
     def test_first_and_later_submissions_recheck_mount_cancel_end_and_pause(self):
         from .test_linux_view import ROOT
-        from ..controls import Actor
+        from disktest.controls import Actor
         for after in (False, True):
             for change in ("mount","cancel","end","pause","station"):
                 with self.subTest(after=after, change=change), trial(blocks=4097,window=4097*512,request_bytes=1 << 20) as row:
@@ -435,8 +435,8 @@ class Submission(TestCase):
                         self.assertIsNone(s.decision().grade)
 
     def test_reopen_preserves_the_current_station_and_rebinds_acquisition(self):
-        from ..policy import plan
-        from ..model import LayoutObservation, LayoutState
+        from disktest.policy import plan
+        from disktest.model import LayoutObservation, LayoutState
         with trial() as (order, image, root, external, pages, issued, acquire):
             ui = prepare(order)
             s = order.start(ui,ui.preview)
@@ -507,7 +507,7 @@ class PathCorrelation(TestCase):
                     step(order,s)
                 self.assertEqual(s.counter_change,(10,11))
                 if condition != "unknown":
-                    from ..sas_order import PathEvent
+                    from disktest.sas_order import PathEvent
                     def observe(scope, ticket, drive, before, after):
                         return PathEvent(scope, ticket, "wrong" if condition=="wrong" else drive.target.identity,
                                          drive.target.instance, drive.namespace, 10, 11, "host-link-recovered",

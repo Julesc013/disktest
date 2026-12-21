@@ -3,12 +3,12 @@ from contextlib import contextmanager
 import unittest
 from unittest.mock import patch
 
-from . import direct_fixture as f
+from disktest.simulation import direct_fixture as f
 from .test_direct_order import prepare, run
-from .host_fixture import task
+from disktest.simulation.host_fixture import task
 from .test_linux_view import ROOT
-from ..execution import control, run_session
-from ..controls import Command
+from disktest.execution import control, run_session
+from disktest.controls import Command
 
 
 class Workshop(unittest.TestCase):
@@ -97,8 +97,8 @@ class Workshop(unittest.TestCase):
 
     def test_unknown_foreign_and_damaged_patterns_never_become_test_output(self):
         from dataclasses import replace
-        from ..direct_io import _previous_output
-        from ..file_provider import Pattern
+        from disktest.direct_io import _previous_output
+        from disktest.file_provider import Pattern
         from .bench import HDD
         target = replace(HDD, logical=512, blocks=128)
         pattern = Pattern(bytes(16), target.identity, 1, 512)

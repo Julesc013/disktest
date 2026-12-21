@@ -8,10 +8,10 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .test_supervision import ready
-from ..controls import Command, ControlRequest
-from ..disposable import BindingChanged
-from ..evidence import replay
-from ..supervision import supervised_write
+from disktest.controls import Command, ControlRequest
+from disktest.disposable import BindingChanged
+from disktest.evidence import replay
+from disktest.supervision import supervised_write
 
 
 class WriterGate(TestCase):
@@ -27,7 +27,7 @@ class WriterGate(TestCase):
 
     def test_staging_or_stream_failure_reaps_the_unstarted_helper_and_refunds(self):
         spawn = subprocess.Popen
-        for point in ("rc14.supervision.TemporaryFile", "os.set_blocking"):
+        for point in ("disktest.supervision.TemporaryFile", "os.set_blocking"):
             with self.subTest(point=point), ready("write") as (s, t, root, worker, file):
                 children = []
                 def record(*args, **kwargs):
@@ -70,7 +70,7 @@ class WriterGate(TestCase):
             self.assertEqual(file.read(0, file.capacity), b"z"*file.capacity)
 
     def test_terminal_uses_a_fixed_helper_for_every_data_write_and_principal_read(self):
-        from .rehearse import exercise
+        from disktest.simulation.rehearse import exercise
         spawn = subprocess.Popen
         for fixture, mode, writes, reads in (("hdd", "write", 9, 0), ("hdd", "verify", 9, 8),
                                             ("hpe-ssd", "read", 1, 1)):

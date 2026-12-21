@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from .test_workshop_drives import CASES
 from .bench import ORDER, HDD, RULES
-from ..inventory import inventory, describe
+from disktest.inventory import inventory, describe
 
 
 def simulate(root, row, *, transport, subsystem="scsi"):
@@ -85,8 +85,8 @@ class Inventory(TestCase):
 
     def test_exclusions_have_one_floor_for_discovery_and_policy(self):
         from dataclasses import replace
-        from ..policy import plan
-        from ..inventory import array_reason
+        from disktest.policy import plan
+        from disktest.inventory import array_reason
         rules = json.dumps(dict(json.loads(RULES),transfer=[]))
         for mark in ("3PAR", "SUN", "EMC", "DACstore"):
             self.assertTrue(array_reason(mark, None))

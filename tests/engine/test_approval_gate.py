@@ -6,10 +6,10 @@ from unittest import TestCase
 from .bench import GOOD, ORDER, RULES
 from .test_guarded_dispatch import DISK, intake, scope
 from .test_intent_gate import damage
-from ..binding import guard
-from ..evidence import new_journal, replay
-from ..policy import plan
-from ..session import Session
+from disktest.binding import guard
+from disktest.evidence import new_journal, replay
+from disktest.policy import plan
+from disktest.session import Session
 
 
 class ApprovalGate(TestCase):

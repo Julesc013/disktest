@@ -7,9 +7,9 @@ import sys
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from ..evidence import EVIDENCE_NAME
+from disktest.evidence import EVIDENCE_NAME
 
-CLI = [sys.executable, "-IB", str(Path(__file__).with_name("rehearse.py"))]
+CLI = [sys.executable, "-IB", str(Path(__file__).resolve().parents[2]/"run.py")]
 
 
 def replay(root, folder, body, *extra):
@@ -65,8 +65,8 @@ class Retention(TestCase):
         from io import BytesIO, StringIO
         from unittest.mock import patch
         from contextlib import redirect_stdout
-        from .rehearse import exercise
-        from ..operator_io import verify_saved_report
+        from disktest.simulation.rehearse import exercise
+        from disktest.operator_io import verify_saved_report
         with TemporaryDirectory() as root, redirect_stdout(StringIO()):
             folder = Path(root, "evidence")
             out = StringIO()
@@ -107,8 +107,8 @@ class Retention(TestCase):
         from contextlib import redirect_stdout
         from io import BytesIO, StringIO
         from unittest.mock import patch
-        from . import direct_fixture, rehearse
-        from ..operator_io import verify_saved_report
+        from disktest.simulation import direct_fixture, rehearse
+        from disktest.operator_io import verify_saved_report
 
         original = os.pwritev
         for target, fault in (("write","ack"), ("write","lost"), ("pattern","short"),

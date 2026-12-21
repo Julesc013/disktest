@@ -18,7 +18,7 @@ def header(identifier):
 
 class Ext4File(TestCase):
     def test_superblock_cannot_substitute_for_extent_identity_or_clean_state(self):
-        from ..ext4 import validate
+        from disktest.ext4 import validate
         run = bytes(range(16))
         raw = header(run)
         validate(raw, run, 16 << 20)
@@ -29,7 +29,7 @@ class Ext4File(TestCase):
             validate(raw[:1023], run, 16 << 20)
 
     def test_checker_must_agree_without_mutating_even_uninspected_data(self):
-        from .. import ext4
+        from disktest import ext4
         for failure in ("none", "format", "check", "changed", "short"):
             commands = []
             def trial(tool, fd, identity):
@@ -57,7 +57,7 @@ class Ext4File(TestCase):
 
     @skipUnless(all(os.access(tool, os.X_OK) for tool in TOOLS), "native e2fsprogs unavailable")
     def test_real_tools_check_one_private_image_without_mounting_it(self):
-        from ..ext4 import exercise
+        from disktest.ext4 import exercise
         result = exercise()
         self.assertEqual(result.size, 16777216)
         self.assertEqual(len(result.digest), 64)

@@ -13,8 +13,8 @@ from threading import Barrier
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from rc14.checks.measure_delivery import VERSION, _prepare, check_direct, check_solid, clean_snapshot
-from rc14.checks.measure_orders import check
+from tests.engine.measure_delivery import VERSION, check_direct, check_solid, clean_snapshot
+from tests.engine.measure_orders import check
 from build_release import build_release
 
 
@@ -54,16 +54,21 @@ def measure():
             transitions.append((action, status))
             return result
 
-        trial = _prepare(stage, revision)
-        archive, _ = build_release(stage, root/"output", VERSION)
+        trial = revision
+        stage.mkdir()
+        # Use the actual immutable historical application as predecessor.
+        old = "f57a36cc15bc15c604267685e5ee5c15dfbd0603"
+        listing = subprocess.check_output(["git","archive",old,"--","source/disktest","run.py",
+                                         "install.py","tools/disktest_launcher.py"],cwd=ROOT)
+        subprocess.run(["tar","-xf","-","-C",stage],input=listing,check=True)
+        archive, _ = build_release(ROOT, root/"output", VERSION)
         digest = sha256(archive.read_bytes()).hexdigest()
-        shutil.rmtree(stage)
         source = ("--source", archive, "--expected-sha256", digest)
         options = ("--no-inventory", "--native-inventory", "--disktest-shell", "both",
                    "--bashrc", profiles[0], "--zshrc", profiles[1])
-        manage("install", "preview", "--source", ROOT, *options)
+        manage("install", "preview", "--source", stage, *options)
         require(not entry.exists(), "installation preview changed the active command")
-        manage("install", "committed", "--source", ROOT, *options, "--apply")
+        manage("install", "committed", "--source", stage, *options, "--apply")
         previous = invoke([entry, "--version"])
         require(previous == b"disktest 0.9.0-rc.13\n", "unexpected predecessor")
         invoke(manager+["upgrade", "--scope", "custom", "--prefix", prefix, "--source", archive,

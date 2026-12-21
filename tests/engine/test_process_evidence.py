@@ -8,10 +8,10 @@ from unittest import TestCase
 from . import test_review_history
 from .bench import Report
 from .test_guarded_dispatch import DISK, scope
-from ..binding import guard
-from ..controls import EffectReceipt, Effect
-from ..evidence import new_journal, PrefixWitness, replay
-from ..records import Intent, Resolution, Settlement
+from disktest.binding import guard
+from disktest.controls import EffectReceipt, Effect
+from disktest.evidence import new_journal, PrefixWitness, replay
+from disktest.records import Intent, Resolution, Settlement
 
 
 def stop_at(root, number, pipe):

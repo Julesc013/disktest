@@ -4,9 +4,9 @@ from unittest import TestCase
 
 from .bench import Bench, HDD, SSD, ORDER
 from .test_sas_sense import fixed
-from ..assessment import Capture
-from ..model import SelfTestOutcome
-from .direct_fixture import entry, page
+from disktest.assessment import Capture
+from disktest.model import SelfTestOutcome
+from disktest.simulation.direct_fixture import entry, page
 
 
 OLD = entry(0, code=1, hours=33)
@@ -16,7 +16,7 @@ PROGRESS = fixed(code=0x70, key=2, asc=4, ascq=9, progress=0)
 
 
 def observation(s, sequence, data, *, at=None, quiet=True, sense=None):
-    from ..sas_activity import Snapshot
+    from disktest.sas_activity import Snapshot
     instant = sequence if at is None else at
     capture = Capture(s.plan.target, s.evidence_scope, sequence, "input-%d" % sequence, instant, instant)
     return Snapshot(capture, 3, data, sense, quiet)
@@ -24,7 +24,7 @@ def observation(s, sequence, data, *, at=None, quiet=True, sense=None):
 
 class SasActivity(TestCase):
     def test_decode_complete_page_and_reject_bad_history(self):
-        from ..sas_activity import results
+        from disktest.sas_activity import results
         good = page(DONE, OLD)
         self.assertEqual([v.code for v in results(good)], [2, 1])
         self.assertEqual(results(page()), ())
@@ -38,7 +38,7 @@ class SasActivity(TestCase):
                 self.assertIsNone(results(bad))
 
     def test_idle_needs_a_separate_current_observation_and_no_active_disagreement(self):
-        from ..sas_activity import activity
+        from disktest.sas_activity import activity
         for log, signal, quiet, answer in (
             (page(OLD), None, True, "ok"), (page(OLD), None, False, "unknown"),
             (page(OLD), PROGRESS, True, "active"), (page(ACTIVE, OLD), None, True, "active"),
@@ -57,7 +57,7 @@ class SasActivity(TestCase):
             self.assertFalse(s.failures)
 
     def begin(self):
-        from ..sas_activity import DiagnosticRun
+        from disktest.sas_activity import DiagnosticRun
         b = Bench(replace(HDD, extended_self_test_supported=True))
         b.admit(replace(ORDER, extended_self_test=True))
         b.expect("baseline write flush compare zero flush")
@@ -111,7 +111,7 @@ class SasActivity(TestCase):
             self.assertIsNone(s.decision().grade)
 
     def test_foreign_or_unconfirmed_start_does_not_inherit_a_completion(self):
-        from ..sas_activity import DiagnosticRun
+        from disktest.sas_activity import DiagnosticRun
         b, t, _ = self.begin()
         s = b.session
         before = observation(s, 1, page(OLD), at=0)

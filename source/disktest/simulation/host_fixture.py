@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from .bench import HDD
+from .defaults import HDD
 from .. import linux_view
 from ..picker import Drive, Picker
 

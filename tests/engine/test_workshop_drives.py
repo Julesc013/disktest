@@ -9,10 +9,10 @@ from pathlib import Path
 from unittest import TestCase
 
 from .bench import Bench, GOOD, HDD, ORDER, RULES, Report
-from ..assessment import Capture, SurfaceEvidence
-from ..controls import Command
-from ..execution import control
-from ..policy import plan
+from disktest.assessment import Capture, SurfaceEvidence
+from disktest.controls import Command
+from disktest.execution import control
+from disktest.policy import plan
 
 
 CASES = json.loads(Path(__file__).with_name("workshop.json").read_text())

@@ -5,9 +5,9 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .test_file_workloads import exercise, report
-from ..disposable import disposable_file
-from ..evidence import replay
-from ..model import LayoutState
+from disktest.disposable import disposable_file
+from disktest.evidence import replay
+from disktest.model import LayoutState
 
 
 def fixture(unit, *, last=127, entry_last=90, alternate=None):
@@ -31,7 +31,7 @@ def fixture(unit, *, last=127, entry_last=90, alternate=None):
 
 class LayoutBytes(TestCase):
     def test_intact_pair_validates_both_arrays_and_never_grants_blank(self):
-        from ..layout import inspect
+        from disktest.layout import inspect
         for unit in (512, 4096):
             with self.subTest(unit=unit), disposable_file(128*unit) as storage:
                 clean = fixture(unit)
@@ -50,7 +50,7 @@ class LayoutBytes(TestCase):
                     self.assertEqual(inspect(storage, unit).state, LayoutState.UNKNOWN)
 
     def test_blank_requires_complete_known_metadata_windows_and_no_orphan(self):
-        from ..layout import inspect
+        from disktest.layout import inspect
         for unit in (512, 4096):
             with disposable_file(128*unit) as storage:
                 self.assertEqual(inspect(storage, unit).state, LayoutState.BLANK)

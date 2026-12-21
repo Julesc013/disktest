@@ -5,7 +5,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .test_file_workloads import exercise, report
-from ..evidence import replay
+from disktest.evidence import replay
 
 
 def digest(data):

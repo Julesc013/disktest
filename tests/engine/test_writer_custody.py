@@ -8,17 +8,17 @@ from unittest.mock import patch
 
 from .test_supervision import ready, observe
 from .test_file_workloads import exercise, report
-from ..binding import guard
-from ..controls import Actor, Command, ControlRequest
-from ..disposable import UncertainWrite
-from ..evidence import replay
-from ..model import Report
+from disktest.binding import guard
+from disktest.controls import Actor, Command, ControlRequest
+from disktest.disposable import UncertainWrite
+from disktest.evidence import replay
+from disktest.model import Report
 
 
 @skipUnless(sys.platform.startswith("linux"), "Linux subreaper trial")
 class WriterCustody(TestCase):
     def test_exited_leader_does_not_complete_a_mutation_or_release_a_lease(self):
-        from ..supervision import supervised_write
+        from disktest.supervision import supervised_write
         with ready("write") as (s, t, root, worker, file):
             with supervised_write(s, t, file, hold=True, noise=131072) as job:
                 observe(job, lambda: job.leader_exited)
@@ -47,7 +47,7 @@ class WriterCustody(TestCase):
             self.assertEqual(s.surface.write_budget, 0)
 
     def test_unsettled_or_failed_descendant_cannot_issue_another_write(self):
-        from ..supervision import supervised_write
+        from disktest.supervision import supervised_write
         for damaged in (False, True):
             with self.subTest(damaged=damaged), ready("write") as (s, t, root, worker, file):
                 with supervised_write(s, t, file, hold=True) as job:
@@ -74,7 +74,7 @@ class WriterCustody(TestCase):
                 self.assertEqual(file.read(0, 1), b"\xa5")
 
     def test_pre_gate_identity_loss_and_no_spawn_preserve_the_sample(self):
-        from ..supervision import supervised_write
+        from disktest.supervision import supervised_write
         launch = subprocess.Popen
         for changed in (False, True):
             with self.subTest(changed=changed), ready("write") as (s, t, root, worker, file):
@@ -97,7 +97,7 @@ class WriterCustody(TestCase):
                 self.assertIsNone(s.decision().grade)
 
     def test_only_the_live_byte_mutation_can_enter_the_writer(self):
-        from ..supervision import supervised_write
+        from disktest.supervision import supervised_write
         for mode in ("read", "write"):
             with ready(mode) as (s, t, root, worker, file):
                 initial = file.path.read_bytes()
@@ -110,7 +110,7 @@ class WriterCustody(TestCase):
                 self.assertEqual(file.read(0, file.capacity), initial)
 
     def test_supervised_sample_and_principal_with_independent_readback(self):
-        from ..supervision import supervised_write
+        from disktest.supervision import supervised_write
         for mode in ("write", "verify"):
             for size in (512, 4096):
                 with self.subTest(mode=mode, size=size), exercise(mode, size) as (s, worker, root, file):

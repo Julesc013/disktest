@@ -16,7 +16,7 @@ class ParallelOrders(TestCase):
 
     def test_a_valid_checksum_cannot_excuse_overlaps_gaps_or_double_charges(self):
         from .measure_orders import check
-        script = Path(__file__).with_name("rehearse.py")
+        script = Path(__file__).resolve().parents[2]/"run.py"
         out = subprocess.check_output([sys.executable, "-IB", str(script), "--scripted", "verify", "--report"],
                                       timeout=15)
         self.assertEqual(check("hdd", "verify", 0, out)["result"], "PASS")
@@ -44,7 +44,7 @@ class ParallelOrders(TestCase):
 
     def test_contradictions_cannot_be_repaired_by_recomputing_the_footer(self):
         from .measure_orders import check
-        script = Path(__file__).with_name("rehearse.py")
+        script = Path(__file__).resolve().parents[2]/"run.py"
         output = subprocess.check_output([sys.executable, "-IB", str(script), "--scripted", "verify", "--report"],
                                          timeout=15)
         body = output.rsplit(b"Report SHA-256  ", 1)[0]
@@ -61,7 +61,7 @@ class ParallelOrders(TestCase):
 
     def test_every_reported_observation_follows_consent_and_has_one_outcome(self):
         from .measure_orders import check
-        script = Path(__file__).with_name("rehearse.py")
+        script = Path(__file__).resolve().parents[2]/"run.py"
         out = subprocess.check_output([sys.executable, "-IB", str(script), "--scripted", "read", "--report"],
                                       timeout=15)
         body = out.rsplit(b"Report SHA-256  ", 1)[0]

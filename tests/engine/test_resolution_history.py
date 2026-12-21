@@ -6,9 +6,9 @@ from unittest.mock import patch
 
 from .bench import Bench, ORDER, HDD, SSD, Report
 from .test_journeys import HDD_START
-from ..controls import Effect, EffectReceipt
-from ..evidence import new_journal, replay, JournalUncertain
-from ..session import Session
+from disktest.controls import Effect, EffectReceipt
+from disktest.evidence import new_journal, replay, JournalUncertain
+from disktest.session import Session
 
 
 def recorded(journal, disk=HDD):

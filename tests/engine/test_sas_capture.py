@@ -6,14 +6,14 @@ from unittest.mock import patch
 from .test_sas_wire import PAGES, SELECTED
 from .test_sas_disk import pages
 from .bench import Bench
-from ..assessment import Capture
-from ..sas_wire import COMMANDS
-from .direct_fixture import reply, fixture
+from disktest.assessment import Capture
+from disktest.sas_wire import COMMANDS
+from disktest.simulation.direct_fixture import reply, fixture
 
 
 class Acquisition(TestCase):
     def test_independent_attachment_cross_check_encloses_the_health_commands(self):
-        from ..sas_capture import capture
+        from disktest.sas_capture import capture
         items = fixture()
         for change in ("clean", "serial", "firmware", "foreign", "status", "short"):
             history = []
@@ -45,7 +45,7 @@ class Acquisition(TestCase):
                         capture(SELECTED, sample)
 
     def test_partial_error_and_firmware_change_cannot_grant_final_credit(self):
-        from ..sas_capture import capture, HealthStream
+        from disktest.sas_capture import capture, HealthStream
         for condition in ("stable","growth","failed-neighbour","firmware","port"):
             with self.subTest(condition=condition):
                 items = fixture()
@@ -82,7 +82,7 @@ class Acquisition(TestCase):
                         self.assertTrue(s.concerns)
 
     def test_route_must_bind_the_selected_lun(self):
-        from ..sas_capture import capture, HealthStream
+        from disktest.sas_capture import capture, HealthStream
         first = capture(SELECTED, fixture().__getitem__)
         b = Bench(SELECTED.target)
         b.admit()
@@ -91,8 +91,8 @@ class Acquisition(TestCase):
                 HealthStream(b.session, first, address, "epoch")
 
     def test_cli_both_models_must_use_the_same_capture_and_status_path(self):
-        from . import rehearse
-        from .. import sas_capture
+        from disktest.simulation import rehearse
+        from disktest import sas_capture
         from contextlib import redirect_stdout
         from io import StringIO
         for fixture_name in ("hdd","hpe-ssd"):
@@ -101,7 +101,7 @@ class Acquisition(TestCase):
                 self.assertGreaterEqual(seen.call_count, 3)
 
     def test_an_earlier_observation_cannot_be_relabelled_as_post_work(self):
-        from ..sas_capture import capture, HealthStream
+        from disktest.sas_capture import capture, HealthStream
         for kind in ("pre-work", "pre-baseline", "restart-port", "truncated", "relabelled-port"):
             with self.subTest(kind=kind):
                 items = fixture()
@@ -141,8 +141,8 @@ class Acquisition(TestCase):
                 self.assertIn(result.result, ("stale", "lost"))
 
     def test_collection_is_one_shot_across_decoder_instances(self):
-        from ..sas_capture import capture, HealthStream
-        from ..health_provider import Channel, Frame
+        from disktest.sas_capture import capture, HealthStream
+        from disktest.health_provider import Channel, Frame
         items = fixture()
         first = capture(SELECTED, items.__getitem__)
         b = Bench(SELECTED.target)
@@ -162,7 +162,7 @@ class Acquisition(TestCase):
         self.assertEqual(other.receive(t, sample, point, now=0).result, "stale")
 
     def test_initial_health_and_transport_fields_are_also_verified(self):
-        from ..sas_capture import capture
+        from disktest.sas_capture import capture
         items = fixture()
         clean = capture(SELECTED, items.__getitem__)
         for change in (dict(observations=clean.observations[:-1]), dict(started=True),
@@ -177,10 +177,10 @@ class Acquisition(TestCase):
 
     def test_scsi_route_and_identity_drift_revoke_the_entire_inspection(self):
         import ctypes
-        from . import host_fixture as host
+        from disktest.simulation import host_fixture as host
         from .test_linux_owner import station
-        from ..sas_capture import read_inspection
-        from .. import sas_wire
+        from disktest.sas_capture import read_inspection
+        from disktest import sas_wire
 
         for change in ("none", "address", "serial", "port", "generic", "device"):
             with self.subTest(change=change), patch.object(host, "DRIVE", SELECTED), \
@@ -225,7 +225,7 @@ class Acquisition(TestCase):
     def test_changed_port_or_failed_counter_has_a_witnessed_ungraded_report(self):
         from contextlib import redirect_stdout
         from io import StringIO
-        from . import rehearse, sas_trial
+        from disktest.simulation import rehearse, sas_trial
         original = sas_trial._replies
         for case in ("clean", "port", "failed-counter", "short-identity", "mid-port"):
             with self.subTest(case=case):
@@ -273,7 +273,7 @@ class Acquisition(TestCase):
         from io import StringIO
         from tempfile import TemporaryDirectory
         from pathlib import Path
-        from . import rehearse, sas_trial
+        from disktest.simulation import rehearse, sas_trial
         from .test_retained_report import CLI, replay
         from subprocess import run
         factory = sas_trial._replies
@@ -318,8 +318,8 @@ class Acquisition(TestCase):
                     self.assertIn("Initial health  media errors 1",screen.getvalue())
 
     def test_prior_diagnostic_must_belong_to_the_bound_current_stream(self):
-        from ..sas_capture import capture, HealthStream
-        from ..sas_activity import DiagnosticRun
+        from disktest.sas_capture import capture, HealthStream
+        from disktest.sas_activity import DiagnosticRun
         from .test_sas_activity import observation, page, ACTIVE, DONE
         from .bench import ORDER
         drive = replace(SELECTED, target=replace(SELECTED.target, extended_self_test_supported=True))

@@ -6,8 +6,8 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .test_file_workloads import exercise, report
-from .. import evidence
-from ..operator_io import Output
+from disktest import evidence
+from disktest.operator_io import Output
 
 
 class FinalEvidence(TestCase):
@@ -60,7 +60,7 @@ class FinalEvidence(TestCase):
                 self.assertEqual(s.decision().grade, "PASS")
 
     def test_unwritable_custody_loss_never_publishes_the_provisional_pass(self):
-        from ..operator_io import export_prefix
+        from disktest.operator_io import export_prefix
         for failure in ("write", "fsync"):
             with self.subTest(failure=failure), exercise("write") as (s, worker, root, file):
                 for _ in range(20):

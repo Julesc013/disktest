@@ -7,8 +7,8 @@ from .bench import Bench, GOOD, HDD, Report
 from .test_assessment import GOOD as TRIAL, INCIDENT, counts, surface
 from .test_guarded_dispatch import scope
 from . import test_review_history
-from ..binding import guard
-from ..evidence import new_journal, replay
+from disktest.binding import guard
+from disktest.evidence import new_journal, replay
 
 
 def bind(session, item):

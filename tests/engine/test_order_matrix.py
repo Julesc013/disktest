@@ -6,7 +6,7 @@ from unittest import TestCase
 
 from .bench import Bench, HDD, SSD, ORDER, Report
 from .test_decisions import profile
-from ..model import SelfTestOutcome, SelfTestReceipt
+from disktest.model import SelfTestOutcome, SelfTestReceipt
 
 
 def expected(media, order, labelled):

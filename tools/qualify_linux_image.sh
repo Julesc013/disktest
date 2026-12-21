@@ -4,6 +4,13 @@ set -euo pipefail
 lane=$1
 assets=$(realpath "$2")
 receipt=$3
+check=qualify_linux.py
+user_args=()
+case "${4:-}" in
+  "") ;;
+  --workshop) check=qualify_workshop.py; user_args=(--user 65534:65534) ;;
+  *) exit 2 ;;
+esac
 image=$(python3 -B tools/validation_lanes.py --image "$lane")
 interpreter=/usr/bin/python3
 case "$lane" in
@@ -48,7 +55,7 @@ for item in "$assets"/*; do
 done
 chmod 0755 "$scratch/downloads"
 docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
-  --volume "$scratch/downloads:/assets:ro" --volume "$PWD/tools/qualify_linux.py:/qualify.py:ro" \
+  --volume "$scratch/downloads:/assets:ro" "${user_args[@]}" --volume "$PWD/tools/$check:/qualify.py:ro" \
   --volume "$PWD/tools/validation_lanes.py:/validation_lanes.py:ro" \
   --entrypoint "$interpreter" "$prepared" -I -S -B /qualify.py \
   --assets /assets --lane "$lane" --image-identity "$identity" > "$receipt"

@@ -1,0 +1,124 @@
+name: Verify RC14 application
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rc14-application-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lanes:
+    name: Reviewed qualification matrix
+    runs-on: ubuntu-24.04
+    outputs:
+      python: ${{ steps.catalog.outputs.python }}
+      linux: ${{ steps.catalog.outputs.linux }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check independence of qualification steps
+        run: python3 -B .github/check_qualification.py
+      - id: catalog
+        run: python3 -B tools/validation_lanes.py --github-output "$GITHUB_OUTPUT"
+  offline:
+    needs: lanes
+    name: Python ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.lanes.outputs.python) }}
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHON_COLORS: '0'
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: interpreter
+        continue-on-error: ${{ matrix.version == '3.8.20' }}
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.version }}
+          allow-prereleases: ${{ matrix.preview }}
+      - name: Build the exact source-only Python when no hosted binary exists
+        id: source_interpreter
+        if: matrix.version == '3.8.20' && steps.interpreter.outcome != 'success'
+        run: bash tools/provision_python.sh "${{ matrix.version }}" "$RUNNER_TEMP/cpython-${{ matrix.version }}"
+      - name: Install native test utilities
+        id: native_tools
+        run: bash .github/ubuntu_packages.sh native
+      - name: Source archive encoder
+        id: source_encoder
+        run: command -v zstd || bash .github/ubuntu_packages.sh encoder
+      - name: Verify independent Adaptive LSBLK distribution and installer
+        if: matrix.python == '3.12'
+        run: python -B tools/qualify_companion.py --output "$RUNNER_TEMP/alsblk-validation.json"
+      - name: Run committed application, hostile controls, private files and terminal journeys
+        run: python -IB -m unittest discover -s tests/engine -t . -v
+      - name: Interleave the eight archived drive specifications at full symbolic capacity
+        if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
+        run: python -B -m tests.engine.measure_workshop
+      - name: Rebuild and exercise all four authored formats outside the checkout
+        if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
+        run: python -B -m tests.engine.measure_delivery
+      - name: Exercise actual RC13 upgrade, rollback, re-upgrade and uninstall
+        if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
+        run: python -B -m tests.engine.measure_install
+  linux-userspace:
+    needs: lanes
+    name: Linux userspace · ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: ${{ fromJSON(needs.lanes.outputs.linux) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Source archive encoder
+        run: command -v zstd || bash .github/ubuntu_packages.sh encoder
+      - name: Build the committed delivery assets
+        run: python3 -B tools/build_formats.py --output-dir dist
+      - name: Install ISO readers for the verified rescue userspace
+        if: matrix.lane == 'systemrescue'
+        run: bash .github/ubuntu_packages.sh rescue
+      - name: Check the source, pyz and managed RC14 entry as a non-root user
+        env:
+          LANE: ${{ matrix.lane }}
+        run: bash tools/qualify_linux_image.sh "$LANE" dist "$RUNNER_TEMP/$LANE.json" --workshop
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: workshop-linux-${{ matrix.lane }}
+          path: ${{ runner.temp }}/${{ matrix.lane }}.json
+          if-no-files-found: error
+          retention-days: 7
+  history:
+    name: Archived controller regression witnesses only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 96324e1034fe9fab13fee9b3ad503ff78c84dd06
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: bash .github/ubuntu_packages.sh native
+      - run: command -v zstd || bash .github/ubuntu_packages.sh encoder
+      - name: Run the pre-cutover suite only against the archived checkout
+        run: python -B tests/run_suite_08.py --report-json "$RUNNER_TEMP/archived-suite.json"

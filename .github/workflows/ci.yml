@@ -1,8 +1,6 @@
 name: Verify
 
 on:
-  push:
-    branches: [dev]
   pull_request:
     branches: [main]
   workflow_call:
@@ -131,12 +129,12 @@ jobs:
             --root "$RUNNER_TEMP/disktest-package/DiskTest-${version}-python" \
             --suite-report evidence/suite-${{ matrix.python }}.json \
             --output evidence/package-verification-${{ matrix.python }}.json
-      - name: Exercise the offline RC14 decision model
+      - name: Exercise the current application and all offline providers
         if: ${{ !cancelled() && (steps.interpreter.outcome == 'success' || steps.source_interpreter.outcome == 'success') }}
-        run: python -IB -m unittest discover -s rc14/checks -t . -v
+        run: python -IB -m unittest discover -s tests/engine -t . -v
       - name: Check the eight interleaved symbolic orders and exact final extents
         if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
-        run: python -B -m rc14.checks.measure_workshop
+        run: python -B -m tests.engine.measure_workshop
       - name: Record the actual lane disposition
         if: always()
         env:

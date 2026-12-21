@@ -39,9 +39,9 @@ jobs:
           import sys
           sys.path.insert(0, str(Path.cwd() / "tools"))
           from publish_historical import GitHubCLI, release_record, verify_release_access
-          from validate_cli08 import runtime_metadata
+          from validation_lanes import current_version
           repository = os.environ["GH_REPO"]
-          version, _ = runtime_metadata(Path("run.py"))
+          version = current_version(Path.cwd())
           tag = "v" + version
           client = GitHubCLI()
           repo = client.api("repos/" + repository)

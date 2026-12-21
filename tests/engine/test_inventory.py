@@ -92,3 +92,50 @@ class Inventory(TestCase):
             self.assertTrue(array_reason(mark, None))
             self.assertTrue(plan(replace(HDD, model=mark), ORDER, rules).transfer)
         self.assertFalse(array_reason("Dell EMC","Generic disk"))
+
+    def test_real_host_lineage_and_scsi_disk_class_without_invented_transport_file(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from disktest import engine
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            for i, (kind, pi) in enumerate((("fc_host", 2), ("sas_host", 0), ("sas_host", 1))):
+                host = "host%d" % i
+                address = "%d:0:1:0" % i
+                ancestor = root/"devices"/"pci"/host
+                unit = ancestor/("target%d:0:1" % i)/address
+                unit.mkdir(parents=True)
+                (unit/"subsystem").symlink_to(root/"bus"/"scsi")
+                (unit/"type").write_text("0")
+                (unit/"model").write_text("Generic %d" % i)
+                (unit/"vendor").write_text("HPE")
+                (unit/"rev").write_text("Q3")
+                (root/"class"/kind/host).mkdir(parents=True)
+                entry = root/"class"/"scsi_device"/address
+                entry.mkdir(parents=True)
+                (entry/"device").symlink_to(unit)
+                details = root/"class"/"scsi_disk"/address
+                details.mkdir(parents=True)
+                (details/"protection_type").write_text(str(pi))
+                if i == 2:
+                    continue
+                node = simulate(root,dict(CASES[0],case=i),transport="unused")
+                (node/"device").rename(node/"old")
+                (node/"device").symlink_to(unit)
+            out = StringIO()
+            with patch("disktest.inventory.inventory", side_effect=lambda:inventory(root)), redirect_stdout(out):
+                self.assertEqual(engine.main(["--inventory","--json"]),0)
+            data = json.loads(out.getvalue())
+            self.assertEqual(data["mode"], "metadata-only")
+            self.assertEqual([(row["model"],row["transport"],row["pi"]) for row in data["devices"]],
+                             [("Generic 0","fc",2), ("Generic 1","sas",0), ("Generic 2","sas",1)])
+            unbound = data["devices"][-1]
+            self.assertIsNone(unbound["logical"])
+            self.assertIsNone(unbound["size"])
+            self.assertTrue(any("block device" in issue for issue in unbound["issues"]))
+            self.assertIsNone(unbound["instance"])
+            # A second host class contradicts the first. Do not choose by order.
+            (root/"class"/"fc_host"/"host1").mkdir()
+            self.assertIsNone(inventory(root)[1].transport)
+            (unit/"type").write_text("5")
+            self.assertEqual(len(inventory(root)), 2)

@@ -213,6 +213,39 @@ class DirectFaults(TestCase):
 
 
 class Submission(TestCase):
+    def test_changed_scope_during_last_intent_read_blocks_first_write(self):
+        from ..evidence import EVIDENCE_NAME
+        for event in ("none", "host-managed", "mount"):
+            with self.subTest(event=event), trial(unit=4096) as (order,image,root,*_):
+                ui = prepare(order, "verify")
+                s = order.start(ui, ui.preview)
+                self.assertEqual(step(order,s), "baseline")
+                t = launch(s)
+                intent_reads = []
+                read = os.pread
+                def observe(fd, length, offset):
+                    data = read(fd, length, offset)
+                    if os.path.samestat(os.fstat(fd), (root/EVIDENCE_NAME).stat()) and b'"kind":"intent"' in data:
+                        intent_reads.append(offset)
+                        if len(intent_reads) == 2:
+                            if event == "mount":
+                                with (root.parent/"proc/101/task/101/mountinfo").open("a") as f:
+                                    f.write("67 31 8:0 / /changed rw - ext4 /dev/sda rw\n")
+                            else:
+                                (root.parent/"devices/sda/queue/zoned").write_text(event+"\n")
+                    return data
+                with order.transfer(t,lambda:False) as job, patch("os.pread",observe), \
+                        patch("os.pwritev",wraps=os.pwritev) as write:
+                    for _ in range(4):
+                        if not job.settled:
+                            job.poll(s.clock)
+                    self.assertTrue(job.settled)
+                    self.assertGreaterEqual(len(intent_reads), 2)
+                    self.assertEqual(write.call_count, int(event == "none"))
+                self.assertEqual(s.lost, event != "none")
+                self.assertEqual(any(image.read_bytes()), event == "none")
+                self.assertEqual(replay(root,s.journal_witness).history.sample_bytes, 4096 if event == "none" else 0)
+
     def test_recheck_between_the_two_layout_reads_before_start(self):
         for change in (False, True):
             with self.subTest(change=change), trial() as (order, image, root, *_):

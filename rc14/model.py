@@ -59,6 +59,7 @@ class LayoutObservation:
 
     target: Target
     state: LayoutState
+    fingerprint: Optional[str] = None
 
 
 @dataclass(frozen=True)

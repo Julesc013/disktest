@@ -447,7 +447,8 @@ class Session:
             return self.surface.restart(plan)
         if self.discard_completed and (not plan.order.discard or "discard" not in self.proofs):
             raise PermissionError("a completed discard cannot be removed or repeated")
-        same_layout = plan.received_layout == current.received_layout or (
+        same_layout = (plan.received_layout == current.received_layout and
+                       plan.received_fingerprint == current.received_fingerprint) or (
             current.received_layout is LayoutState.LABELLED and current.surface == "zero"
             and plan.received_layout is LayoutState.BLANK and "verify" in self.proofs
             and self.surface.coverage.covers("persisted", *self.surface.whole))

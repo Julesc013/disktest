@@ -218,7 +218,8 @@ class _Owned(_Custody, DirectOwner):
 
     def validate_revision(self, plan):
         if (plan.source != self.station.rules or plan.order.long_step not in self.station.profile.workloads
-                or plan.received_layout is not self.layout.state or plan.order.scratch or plan.order.discard):
+                or plan.received_layout is not self.layout.state
+                or plan.received_fingerprint != self.layout.fingerprint or plan.order.scratch or plan.order.discard):
             raise PermissionError("different station rules or unsupported revised work")
 
     def validate_session(self, session):
@@ -281,7 +282,7 @@ class _Order:
                     session_id=self.recorder.session,binding=owner.binding,
                     transfer_blocks=owner.station.checkpoint//self.drive.target.logical)
         ui.answer(self.drive.target)
-        ui.answer(self.initial,layout=LayoutObservation(self.drive.target,self.layout.state))
+        ui.answer(self.initial,layout=LayoutObservation(self.drive.target,self.layout.state,self.layout.fingerprint))
         self.prepared = ui
         return ui
 

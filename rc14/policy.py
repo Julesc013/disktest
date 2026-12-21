@@ -34,6 +34,7 @@ class Plan:
     source: str = field(default="", repr=False, compare=False)
     request_bytes: int = DIRECT_REQUEST_BYTES
     sample_alternative: Optional[str] = None
+    received_fingerprint: Optional[str] = None
 
     @property
     def principal_write_limit(self):
@@ -41,7 +42,7 @@ class Plan:
 
     def validate(self):
         resolved = plan(self.target, self.order, self.source,
-                        layout=LayoutObservation(self.target, self.received_layout))
+                        layout=LayoutObservation(self.target, self.received_layout, self.received_fingerprint))
         if resolved.transfer or resolved.scope_digest != self.scope_digest:
             raise PermissionError(resolved.transfer or "plan differs from reviewed definition")
 
@@ -223,6 +224,12 @@ def plan(target, order, text, *, layout=None):
     if type(order.long_step) is not str or order.long_step not in ("auto", "write", "read", "verify", "smart"):
         raise ValueError("unknown long step")
     restriction = _restriction(target, order, aliases)
+    fingerprint = layout.fingerprint if layout is not None else None
+    if received_layout is LayoutState.TEST_DATA:
+        if type(fingerprint) is not str or not re.fullmatch("[0-9a-f]{64}", fingerprint):
+            restriction = restriction or "Prior test output needs an endpoint observation"
+    elif fingerprint is not None:
+        raise ValueError("Unexpected endpoint observation")
     profile = rules["profiles"].get(target.media, {})
     digest = hashlib.sha256(json.dumps(rules, sort_keys=True).encode()).hexdigest()
     surface = {"auto": profile.get("surface", ""), "read": "read",
@@ -265,4 +272,4 @@ def plan(target, order, text, *, layout=None):
                 readback, stability,
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
                 sample, retry, principal,
-                restriction, procedure, received_layout, text, request, alternative)
+                restriction, procedure, received_layout, text, request, alternative, fingerprint)

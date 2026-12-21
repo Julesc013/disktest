@@ -7,6 +7,7 @@ metadata and partial pairs remain unknown. Blank describes these inspected
 locations in a known trial image, never the absence of all ownership markers.
 """
 from dataclasses import dataclass
+import hashlib
 import struct
 from typing import Tuple
 import zlib
@@ -22,6 +23,16 @@ class Layout:
     kind: str
     partitions: Tuple[Span, ...] = ()
     fingerprints: Tuple[Tuple[int, bytes], ...] = ()
+
+    @property
+    def fingerprint(self):
+        if not self.fingerprints:
+            return None
+        digest = hashlib.sha256()
+        for number, data in self.fingerprints:
+            digest.update(number.to_bytes(8,"big"))
+            digest.update(data)
+        return digest.hexdigest()
 
 
 def _header(raw, own, other, start, first, last, table):

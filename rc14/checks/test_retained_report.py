@@ -84,3 +84,20 @@ class Retention(TestCase):
                            "--keep-evidence", str(folder)], cwd=root, capture_output=True, timeout=6)
             self.assertEqual(bad.returncode, 4)
             self.assertFalse(folder.exists())
+
+    def test_refused_direct_orders_do_not_reserve_or_leave_records(self):
+        with TemporaryDirectory() as root:
+            args = CLI+["--fixture", "sas-direct-ssd", "--report", "--keep-native",
+                        "--keep-evidence"]
+            for option in (["write"], ["verify"], ["smart"], ["auto", "--short-test"]):
+                with self.subTest(option=option):
+                    folder = Path(root, option[0])
+                    denied = run(args+[str(folder), "--scripted"]+option, cwd=root, capture_output=True, timeout=10)
+                    self.assertFalse(folder.exists(), (option, denied.stderr))
+                    self.assertEqual(denied.returncode, 4)
+                    self.assertIn(b"STOP", denied.stdout)
+                    self.assertNotIn(b"Approved", denied.stdout)
+            folder = Path(root, "read")
+            accepted = run(args+[str(folder), "--scripted", "read"], cwd=root, capture_output=True, timeout=25)
+            self.assertEqual(accepted.returncode, 0, accepted.stderr)
+            self.assertEqual(replay(root, folder, accepted.stdout).returncode, 0)

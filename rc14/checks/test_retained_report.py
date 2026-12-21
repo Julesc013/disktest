@@ -101,3 +101,55 @@ class Retention(TestCase):
             accepted = run(args+[str(folder), "--scripted", "read"], cwd=root, capture_output=True, timeout=25)
             self.assertEqual(accepted.returncode, 0, accepted.stderr)
             self.assertEqual(replay(root, folder, accepted.stdout).returncode, 0)
+
+    def test_unconfirmed_direct_write_is_exportable_and_never_reissued(self):
+        import os
+        from contextlib import redirect_stdout
+        from io import BytesIO, StringIO
+        from unittest.mock import patch
+        from . import direct_fixture, rehearse
+        from ..operator_io import verify_saved_report
+
+        original = os.pwritev
+        for target, fault in (("write","ack"), ("write","lost"), ("pattern","short"),
+                              ("zero","error"), ("pattern","clean")):
+            with self.subTest(target=target, fault=fault), TemporaryDirectory() as tmp:
+                external = direct_fixture.SolidDiagnostic()
+                calls = []
+                folder = Path(tmp, "record")
+                out, screen = StringIO(), StringIO()
+
+                def write(fd, buffers, offset):
+                    method = external.read_session().active.action.method
+                    calls.append((method, offset))
+                    if method == target and fault == "error":
+                        raise OSError("submission outcome unknown")
+                    if method == target and fault == "short":
+                        return original(fd, [memoryview(buffers[0])[:4096]], offset)
+                    n = original(fd, buffers, offset)
+                    if method == target and fault == "ack":
+                        raise OSError("acknowledgement lost")
+                    if method == target and fault == "lost":
+                        external.live = False
+                    return n
+
+                with patch.object(direct_fixture, "SolidDiagnostic", return_value=external), \
+                        patch.object(os, "pwritev", side_effect=write), redirect_stdout(screen):
+                    result = rehearse.exercise("write" if target == "zero" else "verify", out,
+                                               fixture="sas-direct-ssd-extended", keep=folder, keep_native=True)
+                failed = fault != "clean"
+                data = out.getvalue().encode()
+                self.assertEqual(result, 3 if failed else 0)
+                verify_saved_report(folder, BytesIO(data), incomplete=failed)
+                with self.assertRaises(ValueError):
+                    verify_saved_report(folder, BytesIO(data), incomplete=not failed)
+                if failed:
+                    span = "%s  bytes [0, %d)" % (target, 4096 if target == "write" else 262144)
+                    self.assertEqual(calls, [("write", 0)]+([(target, 0)] if target != "write" else []))
+                    self.assertIn("Outstanding effect", out.getvalue())
+                    self.assertIn(span, out.getvalue())
+                    self.assertIn(span, screen.getvalue())
+                    self.assertNotIn("Firmware activity", screen.getvalue())
+                    self.assertIn("Result  No grade", out.getvalue())
+                else:
+                    self.assertIn("Result  PASS", out.getvalue())

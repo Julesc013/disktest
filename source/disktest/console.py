@@ -142,6 +142,8 @@ def progress(session, now, width, *, unicode=False, phase=None):
         rate = _rate(done / now)
         seconds = ((total - done) * now + done - 1) // done
         eta = "ETA " + ("%ds" % seconds if seconds < 3600 else "%gh" % round(seconds / 3600, 1))
+    if done == total:
+        eta = "ETA 0s"
     label = "%d%%" % percent
     values = "%d/%d %s  %s  %s" % (2 if comparing else 1, passes, label, rate, eta)
     if len(values) > width:

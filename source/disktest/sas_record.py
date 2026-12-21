@@ -39,6 +39,7 @@ def batch(schema, session, ticket, replies, sample, result=None, *, phase=None, 
         row["event"] = event
     trace = observer.get()
     if trace is not None:
+        trace.commands.observe(replies)
         trace.event("sas", batch=row)
     return row
 

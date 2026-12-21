@@ -1,4 +1,5 @@
 """One ordered stream of permanent operator rows. Sinks only select detail."""
+from collections import Counter
 from typing import NamedTuple
 
 from .console import method_name
@@ -22,6 +23,40 @@ _NAMES = {
     "activity": "Check activity", "verify": "Check final layout",
 }
 _OUTCOMES = {"ok": "OK", "passed": "PASS", "blank": "blank"}
+
+
+# Group at the observation boundary. Even a long firmware poll occupies one
+# set of counters in the human view. The trace retains every individual reply.
+_SCSI = {0x12:"INQUIRY", 0x9e:"READ CAPACITY", 0x4d:"LOG SENSE", 0x1d:"SEND DIAGNOSTIC"}
+
+
+class CommandStats:
+    def __init__(self):
+        self.names = Counter()
+        self.size = self.duration = self.errors = 0
+
+    def observe(self, replies):
+        for reply in replies:
+            opcode = reply.command[0] if reply.command else None
+            self.names[_SCSI.get(opcode, "SCSI")] += 1
+            self.size += len(reply.payload)
+            self.duration += reply.duration_ms
+            if any((reply.status, reply.masked_status, reply.msg_status, reply.host_status,
+                    reply.driver_status, reply.info, reply.sb_len_wr, reply.sense)):
+                self.errors += 1
+
+    def take(self):
+        if not self.names:
+            return ()
+        description = "   ".join("%s x%d" % item for item in self.names.items())
+        result = "%d replies   %d B   %d ms" % (sum(self.names.values()), self.size, self.duration)
+        if self.errors:
+            result += "   %d with status or sense" % self.errors
+        role = "warning" if self.errors else "note"
+        self.names.clear()
+        self.size = self.duration = self.errors = 0
+        return (field("SCSI commands", description, "note", VERBOSE),
+                field("SCSI result", result, role, VERBOSE))
 
 
 class Line(NamedTuple):
@@ -117,7 +152,7 @@ def _assessment(decision):
         yield field("Pass basis", "Sample + health   Incomplete " + decision.sample_for, "warning")
 
 
-def _step(row, span, logical):
+def _step(row, span, logical, *, unchanged=False):
     success = row.result in _OUTCOMES
     detail = CONCISE
     role = "step" if success else ("error" if row.decision.failures else "warning")
@@ -134,13 +169,16 @@ def _step(row, span, logical):
         status = status.ljust(OUTCOME_WIDTH) + "LBA " + bounds
         if success and logical:
             status += "   %d B" % ((span[1]-span[0])*logical)
+    if unchanged and success:
+        status += "   Counters unchanged"
     yield field(name_of(row.method), status, role, detail)
     if row.read_hole:
         yield field("Read interruption", "LBA [%d, %d)   Confirmed %d blocks" % (
             *row.read_hole, row.read_hole[0]-row.span[0]), "warning")
     if row.health is not None:
-        yield field("Health", health_text(row.health), detail=NORMAL)
-        if row.health.source:
+        if not unchanged:
+            yield field("Health", health_text(row.health), detail=NORMAL)
+        if not unchanged and row.health.source:
             yield field("Health source", row.health.source, "note", VERBOSE)
         if row.health.advisory:
             yield field("Advisory", row.health.advisory, "warning")
@@ -160,7 +198,7 @@ class Echo:
     """Group settled, consecutive sweeps once. A gap or adverse observation splits a run."""
     def __init__(self):
         self.initial = True
-        self.logical = None
+        self.logical = self.last_health = None
         self.pending = self.condition = self.assessment = self.warning = None
 
     def flush(self):
@@ -169,11 +207,13 @@ class Echo:
             self.pending = None
             yield from _step(last, (start, last.span[1]), self.logical)
 
-    def rows(self, row):
+    def rows(self, row, commands=()):
         if isinstance(row, Preview):
             yield from self.flush()
             self.logical = row.logical
+            self.last_health = row.health
             yield from _preview(row, self.initial)
+            yield from commands
             self.initial = False
             return
         if not isinstance(row, Review):
@@ -191,6 +231,7 @@ class Echo:
                     and row.ticket == last.ticket+1 and row.revision == last.revision
                     and row.session == last.session and row.approval == last.approval):
                 yield from self.flush()
+        yield from commands
         if sweep:
             self.pending = (self.pending[0] if self.pending else row.span[0], row)
             if row.next_action.method == row.method:
@@ -203,7 +244,12 @@ class Echo:
             if row.work:
                 yield from plan_rows(row.work)
         elif row.method != "exit":
-            yield from _step(row, row.span, self.logical)
+            same = (row.health is not None and self.last_health is not None
+                    and health_text(self.last_health) == health_text(row.health)
+                    and not row.counter and not row.health.advisory)
+            yield from _step(row, row.span, self.logical, unchanged=same)
+            if row.health is not None:
+                self.last_health = row.health
         if row.wear_warning:
             warning = (row.health.used_percent(), *row.wear_warning)
             if warning != self.warning:

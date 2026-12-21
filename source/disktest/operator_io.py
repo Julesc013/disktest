@@ -74,7 +74,8 @@ class Output:
         self.before_screen = None
 
     def emit(self, row, sequence):
-        self.publish(tuple(self.view.rows(row)), sequence)
+        commands = self.trace.commands.take() if self.trace is not None else ()
+        self.publish(tuple(self.view.rows(row, commands)), sequence)
 
     def snapshot(self, session, now, *, phase=None, rows=()):
         """Freeze confirmed coverage only on a control boundary or a settled phase."""

@@ -12,6 +12,7 @@ from zlib import crc32
 
 from . import archive
 from .console import safe_text
+from .echo import CommandStats
 from .evidence import _check_file, _open_directory
 from .preferences import private
 from .evidence import observer
@@ -134,6 +135,7 @@ def _recover(root, folder, own):
 class Trace:
     def __init__(self):
         self.raw = None
+        self.commands = CommandStats()
         self.number = self.lost = self.size = self.unsynced = 0
         self.started = self.last_sync = time.monotonic()
         self.digest = sha256()

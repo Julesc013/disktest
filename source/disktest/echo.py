@@ -136,7 +136,7 @@ def _details(row, detail):
                 yield field("Path checked", "%s  Target fault  %s" % (data.path_checked, data.target_fault))
 
 
-def _review(row, detail, group=None):
+def _review(row, detail, group, condition_changed, at_review):
     decision, following = row.decision, row.next_action
     name = following.method
     if row.method in _APPROVAL:
@@ -171,13 +171,16 @@ def _review(row, detail, group=None):
         yield field("Read interruption", "[%d, %d)  Confirmed before interruption  %d blocks" % (
             row.read_hole[0], row.read_hole[1], row.read_hole[0]-row.span[0]), "warning")
     yield from _details(row, detail)
-    if row.method != "exit" and (name == "review" or decision.grade):
+    role = {"PASS": "success", "FAIL": "error"}.get(decision.grade, "warning")
+    if at_review:
         yield from heading("04   Assessment")
-        role = {"PASS": "success", "FAIL": "error"}.get(decision.grade, "warning")
         yield Line(role, "Result".rjust(_LABEL)+"  " + (decision.grade or "No grade"))
         yield field("Why", decision.explanation())
         yield field("Procedure", "complete" if decision.complete else "incomplete", "field" if decision.complete else "warning")
-    if detail >= 3 or name == "wait" or (not decision.complete and (decision.grade or name == "review")):
+    elif condition_changed and decision.grade and name != "review":
+        reason = ", ".join(decision.failures) or decision.explanation()
+        yield field("Drive condition", "%s  %s" % (decision.grade, reason), role)
+    if detail >= 3 or name == "wait" or (not decision.complete and (at_review or condition_changed)):
         yield field("Next", "%s  %s" % (method_name(name), following.reason), "note")
 
 
@@ -187,6 +190,8 @@ class Echo:
         self.detail = LEVELS.index(level)
         self.header = True
         self.pending = None
+        self.condition = None
+        self.assessment = None
 
     def rows(self, row, sequence):
         if not self.detail:
@@ -212,6 +217,13 @@ class Echo:
                 first, start = group or (row.ticket, row.span[0])
                 self.pending = (row.method, start, row.span[1], first, row.ticket)
                 return
-            yield from _review(row, self.detail, group)
+            condition = (row.decision.grade, row.decision.failures)
+            changed = bool(row.decision.grade) and condition != self.condition
+            # A proven failure can precede mandatory closeout by many tickets.
+            # Retain the first finding and every effect, then summarise at review.
+            assessment = row.decision if row.next_action.method == "review" else None
+            at_review = assessment is not None and assessment != self.assessment
+            self.condition, self.assessment = condition, assessment
+            yield from _review(row, self.detail, group, changed, at_review)
         if self.detail >= 4:
             yield Line("note", "  Evidence frame %d  %s" % (sequence, type(row).__name__))

@@ -32,7 +32,7 @@ from ..model import LayoutObservation
 from ..operator_io import LEVELS, Output, activity_file, edit_order, export_prefix, exposure_lines
 from ..records import RevisedWork
 from ..picker import Drive, Picker
-from ..preferences import load
+from ..preferences import current, private, STEPS
 from ..procedure import FIRMWARE
 from ..evidence import new_journal, replay
 from .defaults import HDD, ORDER, RULES
@@ -40,7 +40,6 @@ from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
 
 DIRECT = ("sas-direct", "sas-direct-ssd", "sas-direct-ssd-extended")
-STEPS = ("auto", "read", "write", "verify", "smart")
 
 
 class ScriptedOutput:
@@ -279,13 +278,13 @@ def run(ui, file, interactive, provider, *, recorder=None):
 
 
 def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_sample=False, keep=None,
-             display=None, record=None, log_directory=None, keep_native=False):
+             display=None, record=None, log_directory=None, keep_native=False, save_report=False, defaults=None):
+    defaults = defaults or current()
     say("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
     say("Fictional identity, health, topology and firmware. " +
-        ("Keeping the requested records." if keep or log_directory else "All rehearsal files expire at exit."))
+        ("Keeping the requested records." if keep or log_directory or save_report or defaults.recording != "none" else "All rehearsal files expire at exit."))
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
-        defaults = load(folder)
         def select_drive(inventory):
             say(*inventory.lines())
             return 1 if scripted else int(ask("Select a fictional drive  "))
@@ -293,7 +292,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         def evidence_directory():
             records = folder
             if keep is not None:
-                if not scripted or report_to is None:
+                if not scripted or (report_to is None and not save_report):
                     raise ValueError("retention needs an independent scripted report")
                 records = Path(keep).absolute()
                 records.mkdir(mode=0o700)
@@ -374,15 +373,17 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
             ui.journal = journal
         level = record
         if level is None:
-            level = defaults.recording if scripted else ask("Recording  [none]  ").strip().lower() or defaults.recording
+            level = defaults.recording if scripted else ask("Recording  [%s]  " % defaults.recording).strip().lower() or defaults.recording
         if level not in LEVELS:
             raise ValueError("choose " + ", ".join(LEVELS))
         stream = None
         if level != "none":
-            path, stream = stack.enter_context(activity_file(log_directory or folder, ui.number,
+            if not log_directory:
+                log_directory = private(defaults.directory("debug" if level=="debug" else "log"))
+            path, stream = stack.enter_context(activity_file(log_directory, ui.number,
                                                               ui.preview.order.brand, drive.model,
                                                               drive.serial, session_id))
-            say(("Recording  " + str(path)) if log_directory else "Temporary recording  " + path.name)
+            say("Recording  " + str(path))
         ui.output = Output(display or defaults.display, sys.stdout, level, stream)
         ui.answer(level)
         if not scripted:
@@ -457,6 +458,14 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
             raise RuntimeError("session not ready to exit")
         if report_to is not None:
             export_prefix(records, s.journal_witness, report_to, native=trial.recorder)
+        if save_report:
+            directory = private(defaults.directory("report"))
+            with activity_file(directory, ui.number, ui.preview.order.brand, drive.model,
+                               drive.serial, session_id, report=True) as (path, stream):
+                export_prefix(records, s.journal_witness, stream, native=trial.recorder)
+            say("Saved report  " + str(path))
+            if keep:
+                say("Private evidence  " + str(records))
         if "recording" in ui.output.lost and (report_to or display == "none" or "screen" in ui.output.lost):
             say("Recording incomplete. Check the private evidence.", file=sys.stderr)
         say("Rehearsal closed")
@@ -475,6 +484,8 @@ def main(argv=None):
     parser.add_argument("--tail-sample", action="store_true", help="Request a funded opposite-end comparison")
     parser.add_argument("--keep-evidence", metavar="NEW_DIRECTORY",
                         help="Keep this scripted trial's private journal for independent report comparison")
+    parser.add_argument("--save-report", action="store_true", help="Save a report in the configured private folder")
+    parser.add_argument("--keep-state", action="store_true", help="Retain scripted evidence in the configured state folder")
     parser.add_argument("--keep-native", action="store_true",
                         help="Save private SAS command replies beside retained evidence")
     verification = parser.add_mutually_exclusive_group()
@@ -486,16 +497,16 @@ def main(argv=None):
     try:
         options = parser.parse_args(argv)
         choice = options.scripted
-        if options.keep_native and not options.keep_evidence:
+        if options.keep_native and not (options.keep_evidence or options.keep_state):
             parser.error("--keep-native requires --keep-evidence")
         views = dict(display=options.display, record=options.record, log_directory=options.log_directory)
-        if bool(options.log_directory) != (options.record not in (None, "none")):
-            parser.error("a persistent recording requires both --record LEVEL and --log-directory")
+        if options.log_directory and options.record in (None, "none"):
+            parser.error("--log-directory requires --record LEVEL")
         if options.log_directory == "":
             parser.error("empty log directory")
         incomplete = options.verify_incomplete is not None
         if incomplete or options.verify_report is not None:
-            if (choice or options.keep_evidence is not None or options.short_test or options.tail_sample
+            if (choice or options.save_report or options.keep_state or options.keep_evidence is not None or options.short_test or options.tail_sample
                     or options.report or options.fixture is not None or any(v is not None for v in views.values())):
                 parser.error("verification accepts no execution options")
             from ..operator_io import verify_saved_report
@@ -504,10 +515,20 @@ def main(argv=None):
             print("Saved report matches the incomplete offline journal." if incomplete else
                   "Saved report matches the closed offline journal.")
             sys.exit(0)
+        defaults = current()
+        if options.record not in (None, "none") and not options.log_directory and not defaults.version:
+            parser.error("set --log-directory or save operator defaults first")
+        if options.keep_state:
+            if options.keep_evidence or not choice or not (options.save_report or options.report):
+                parser.error("--keep-state needs a scripted report and no explicit evidence path")
+            if options.fixture in DIRECT and not options.keep_native:
+                parser.error("retaining a direct order requires --keep-native")
+            options.keep_evidence = private(defaults.directory("state"))/secrets.token_hex(16)
+        views.update(defaults=defaults, save_report=options.save_report)
         options.fixture = options.fixture or "hdd"
         if options.fixture in DIRECT and options.keep_evidence is not None and not options.keep_native:
             parser.error("retaining a direct order requires --keep-native")
-        if options.keep_evidence is not None and not options.report:
+        if options.keep_evidence is not None and not (options.report or options.save_report):
             parser.error("--keep-evidence requires --scripted and --report")
         if options.report and not choice:
             parser.error("--report requires --scripted")

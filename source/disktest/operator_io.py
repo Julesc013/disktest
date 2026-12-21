@@ -40,7 +40,7 @@ def _component(value):
 
 
 @contextmanager
-def activity_file(directory, order, brand, model, serial, session):
+def activity_file(directory, order, brand, model, serial, session, *, report=False):
     """Exclusive output beneath a private caller-approved off-target folder."""
     stem = "_".join((edit_order(order), _component(brand), _component(model), _component(serial)))
     suffix = "-" + _component(session)[:12]
@@ -50,7 +50,7 @@ def activity_file(directory, order, brand, model, serial, session):
         index = 0
         while True:
             extra = "" if not index else suffix + ("-%d" % index if index > 1 else "")
-            name = stem + extra + ".log.txt"
+            name = stem + extra + (".report.txt" if report else ".log.txt")
             try:
                 fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
                              0o600, dir_fd=folder)

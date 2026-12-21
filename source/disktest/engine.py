@@ -12,6 +12,18 @@ def main(argv=None):
     if args == ["--version"]:
         print("disktest " + VERSION)
         return 0
+    if args == ["--show-defaults"] or "--save-defaults" in args:
+        from .preferences import current, configure, DIRECTORIES
+        try:
+            defaults = current() if args == ["--show-defaults"] else configure(args)
+        except (OSError, ValueError) as exc:
+            print("Cannot read saved settings. " + str(exc), file=sys.stderr)
+            return 2
+        values = asdict(defaults)
+        for role in DIRECTORIES:
+            values[role+"_directory"] = str(defaults.directory(role))
+        print(json.dumps(values, sort_keys=True))
+        return 0
     if "--inventory" in args or "--json" in args:
         # Reject conflicting modes before collecting any host observations.
         parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)
@@ -35,6 +47,7 @@ def main(argv=None):
     if "--help" in args or "-h" in args:
         print("DiskTest " + VERSION + " development build. OFFLINE orders only.")
         print("Use --inventory [--json] for Linux metadata. No physical drive testing.")
+        print("Use --show-defaults or --save-defaults --help for persistent choices and folders.")
         print("Use --version for the authored version. The options below run fictional orders.")
     from .simulation import rehearse
     return rehearse.main(args)

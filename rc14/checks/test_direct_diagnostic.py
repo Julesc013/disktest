@@ -370,3 +370,38 @@ class IdleBoundary(TestCase):
                 out = StringIO()
                 export_prefix(root, s.journal_witness, out, native=order.recorder)
                 verify_saved_report(root, BytesIO(out.getvalue().encode()), incomplete=True)
+
+    def test_repeated_quiet_with_inconsistent_or_stale_history_is_finite(self):
+        class Idle(Station):
+            def submit(self, raw, header):
+                if self.running and raw[0] == 0x4d and (self.polls == 1 or self.issue == "unchanged"):
+                    if self.issue == "foreign":
+                        self.history.insert(0, entry(0, code=2))
+                    elif self.issue == "failure":
+                        self.history.insert(0, entry(7, code=2, address=12, sense=(3,17,0)))
+                    elif self.issue == "clean":
+                        self.history.insert(0, entry(0, code=self.running))
+                    self.running = None
+                return super().submit(raw, header)
+
+        for issue in ("clean", "empty", "foreign", "failure", "unchanged"):
+            station = Idle(issue)
+            with self.subTest(issue=issue), trial(firmware=station, polls=4) as (order, image, root, *_):
+                s = start(order, station)
+                step(order, s)
+                t = launch(s)
+                poll = order.submit(t, s.clock)
+                for clock in range(1, 5):
+                    if not s.active:
+                        break
+                    poll(clock)
+                self.assertIsNone(s.active)
+                self.assertEqual(station.commands, ["1d2000000000"])
+                self.assertFalse(any(image.read_bytes()))
+                self.assertEqual(t.action.method in s.diagnostics, issue == "clean")
+                if issue != "clean":
+                    self.assertTrue(s.possible)
+                    self.assertFalse(s.decision().grade)
+                    out = StringIO()
+                    export_prefix(root, s.journal_witness, out, native=order.recorder)
+                    verify_saved_report(root, BytesIO(out.getvalue().encode()), incomplete=True)

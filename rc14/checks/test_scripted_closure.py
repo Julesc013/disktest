@@ -50,3 +50,35 @@ class ScriptedClosure(TestCase):
                 if grade == "No grade":
                     self.assertIn(("short" if affected == 1 else "extended")+"-self-test  aborted", text)
                 verify_saved_report(root, BytesIO(text.encode()))
+
+    def test_late_loss_does_not_erase_a_confirmed_failure_or_create_one(self):
+        for failed in (False, True):
+            for when in ("before", "after"):
+                class Lost(Outcome):
+                    def observe_activity(self, scope, sequence, drive, ordinal):
+                        if when == "before" and len(self.commands) == 1 and ordinal == 1:
+                            return None
+                        if when == "after" and len(self.commands) == 2 and ordinal == 2:
+                            self.live = False
+                            return None
+                        return super().observe_activity(scope, sequence, drive, ordinal)
+
+                with self.subTest(when=when, failed=failed), TemporaryDirectory() as tmp:
+                    station = Lost((int(failed), True))
+                    folder = Path(tmp)/"evidence"
+                    report, screen = StringIO(), StringIO()
+                    with patch.object(direct_fixture, "Station", return_value=station), redirect_stdout(screen):
+                        code = rehearse.exercise("smart", fixture="sas-direct", short_test=True,
+                                                  keep=folder, keep_native=True, report_to=report)
+                    self.assertEqual(code, 3)
+                    self.assertEqual(len(station.commands), 2 if when == "after" else 1)
+                    raw = report.getvalue().encode()
+                    grade = b"FAIL" if failed else b"No grade"
+                    self.assertIn(b"Result  "+grade+b"\n", raw)
+                    self.assertIn(grade.decode(), screen.getvalue().split("unconfirmed.")[-1])
+                    self.assertEqual(b"Outstanding effect" in raw, when == "after")
+                    verify_saved_report(folder, BytesIO(raw), incomplete=True)
+                    with self.assertRaises(ValueError):
+                        verify_saved_report(folder, BytesIO(raw))
+                    with self.assertRaises(ValueError):
+                        verify_saved_report(folder, BytesIO(raw.replace(grade, b"PASS")), incomplete=True)

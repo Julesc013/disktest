@@ -171,8 +171,12 @@ def identify(drive, replies):
     rotation = int.from_bytes(info[:2],"big")
     if rotation != 1 and not 0x401 <= rotation <= 0xfffe:
         raise ValueError("unknown or reserved rotation rate")
-    if type(capacity) is not bytes or len(capacity) != 32 or capacity[12] & 15:
-        raise ValueError("unconfirmed capacity or unsupported protection type")
+    # Seagate 100293068J tables 124–125. This profile requires the whole
+    # native, unprotected address space with one logical block per physical
+    # block. LBPME and LBPRZ are provisioning flags, not alignment bits.
+    if (type(capacity) is not bytes or len(capacity) != 32 or capacity[12] or capacity[13]
+            or (capacity[14] & 0x3f) or capacity[15]):
+        raise ValueError("unconfirmed native capacity, alignment or protection")
     blocks = int.from_bytes(capacity[:8], "big")+1
     logical = int.from_bytes(capacity[8:12], "big")
     if logical not in (512,4096) or blocks*logical >= 1 << 63:

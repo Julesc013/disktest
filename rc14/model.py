@@ -171,3 +171,16 @@ class Decision:
     grade: Optional[str]
     missing: Tuple[str, ...]
     failures: Tuple[str, ...]
+    sample_for: Optional[str] = None
+
+    @property
+    def complete(self):
+        return not self.missing and not self.failures and self.grade == "PASS"
+
+    def explanation(self):
+        if self.sample_for:
+            return "Verified sample and current health, %s incomplete" % self.sample_for
+        return ", ".join(self.failures + self.missing) or "all required claims confirmed"
+
+    def procedure_status(self):
+        return "Procedure  " + ("complete" if self.complete else "incomplete")

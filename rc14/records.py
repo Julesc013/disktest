@@ -141,6 +141,7 @@ class RevisedWork:
     tail_sample: bool = False
     principal_write_limit: Optional[int] = None
     stability_seconds: Optional[int] = None
+    sample_alternative: Optional[str] = None
 
     @classmethod
     def from_plan(cls, plan, generation):
@@ -148,7 +149,7 @@ class RevisedWork:
         return cls(plan.order.long_step, plan.procedure.principal_bytes, plan.procedure.required,
                    plan.procedure.end_content, plan.write_limit_blocks*unit, plan.retry_write_blocks*unit,
                    generation, plan.target.instance, plan.digest, plan.order.tail_sample,
-                   plan.principal_write_limit, plan.stability_seconds)
+                   plan.principal_write_limit, plan.stability_seconds, plan.sample_alternative)
 
 
 @dataclass(frozen=True)
@@ -203,6 +204,7 @@ class Preview:
     serial: Optional[str] = None
     principal_write_limit: Optional[int] = None
     stability_seconds: Optional[int] = None
+    sample_alternative: Optional[str] = None
 
     @classmethod
     def from_plan(cls, session, plan, health, *, scratch=None):
@@ -213,4 +215,5 @@ class Preview:
                    plan.retry_write_blocks * target.logical, plan.procedure.required, plan.procedure.end_content,
                    target.blocks, target.logical, target.pi, target.discard_supported, scratch=scratch,
                    tail_sample=plan.order.tail_sample, model=target.model, serial=target.serial,
-                   principal_write_limit=plan.principal_write_limit, stability_seconds=plan.stability_seconds)
+                   principal_write_limit=plan.principal_write_limit, stability_seconds=plan.stability_seconds,
+                   sample_alternative=plan.sample_alternative)

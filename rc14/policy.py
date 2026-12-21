@@ -33,6 +33,7 @@ class Plan:
 
     source: str = field(default="", repr=False, compare=False)
     request_bytes: int = DIRECT_REQUEST_BYTES
+    sample_alternative: Optional[str] = None
 
     @property
     def principal_write_limit(self):
@@ -131,6 +132,10 @@ def _read(text):
             if type(profile[firmware_option]) is not bool:
                 raise ValueError(firmware_option)
             fields += " " + firmware_option
+        if type(profile) is dict and "allow_sample_pass" in profile:
+            if type(profile["allow_sample_pass"]) is not bool:
+                raise ValueError("allow_sample_pass")
+            fields += " allow_sample_pass"
         if type(profile) is dict and "request_bytes" in profile:
             size = profile["request_bytes"]
             if not _integer(size, SECTOR_BYTES, MAX_REQUEST_BYTES) or size % SECTOR_BYTES:
@@ -252,8 +257,12 @@ def plan(target, order, text, *, layout=None):
     missing = procedure.blocked(())
     if restriction is None and missing:
         restriction = "Missing required provider for " + ", ".join(missing)
+    alternative = None
+    if (profile.get("allow_sample_pass") and surface in ("read", "zero") and not readback
+            and not order.discard):
+        alternative = surface
     return Plan(target, order, rules["revision"], digest, surface,
                 readback, stability,
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
                 sample, retry, principal,
-                restriction, procedure, received_layout, text, request)
+                restriction, procedure, received_layout, text, request, alternative)

@@ -99,3 +99,34 @@ class Condition(TestCase):
             self.assertIn("zero incomplete", text)
             self.assertNotIn("Final content  zero", text)
             verify_saved_report(root, BytesIO(text.encode()))
+
+    def test_skipped_read_keeps_both_samples_and_ssd_health(self):
+        from dataclasses import replace
+        from .bench import ORDER, SSD
+        data = json.loads(alternate())
+        data["profiles"]["ssd"]["allow_sample_pass"] = True
+        b = Bench(SSD)
+        b.admit(order=replace(ORDER, long_step="read", tail_sample=True), policy=json.dumps(data))
+        b.expect("baseline")
+        s = b.session
+        skip(s, "read")
+        b.expect("write flush compare write flush compare wear verify post review")
+        self.assertEqual(b.spans("read"), [])
+        self.assertEqual(b.spans("compare"), [(0, 1), (31, 32)])
+        self.assertEqual(s.decision().sample_for, "read")
+        self.assertEqual(s.review_options(), ("read",))
+
+    def test_no_equivalence_for_pattern_and_required_readback(self):
+        from dataclasses import replace
+        from .bench import ORDER
+        for selected in ("verify", "write"):
+            data = json.loads(alternate())
+            data["profiles"]["hdd"]["readback"] = selected == "write"
+            b = Bench()
+            b.layout = False
+            b.admit(order=replace(ORDER, long_step=selected), policy=json.dumps(data))
+            s = b.session
+            b.expect("baseline write flush compare")
+            skip(s, s.plan.surface)
+            b.expect("verify post review")
+            self.assertIsNone(s.decision().grade)

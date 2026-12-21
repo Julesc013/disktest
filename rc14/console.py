@@ -104,8 +104,8 @@ def progress(session, now, width, *, unicode=False):
 def panel(session, now, *, width=80, unicode=False):
     status, result = session.control_status(), session.decision()
     step, work = session.choose(now), session.surface
-    why = result.failures or result.missing or ("all required claims confirmed",)
-    rows = ["Result  " + (result.grade or "No grade"), "Why  " + ", ".join(why),
+    rows = ["Result  " + (result.grade or "No grade"), "Why  " + result.explanation(),
+            result.procedure_status(),
             "Next  " + method_name(step.method) + "  " + step.reason]
     if step.wake is not None:
         rows.append("Wake  %ds from start" % step.wake)

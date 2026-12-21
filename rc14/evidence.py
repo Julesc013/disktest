@@ -84,6 +84,11 @@ def _positive(value):
 
 
 def _valid_limits(row, unit):
+    alternative = row.sample_alternative
+    if alternative is not None and (alternative not in ("zero", "read")
+            or alternative not in row.required or "compare" not in row.required
+            or "discard" in row.required or "readback" in row.required):
+        return False
     limit, delay = row.principal_write_limit, row.stability_seconds
     if delay is None:
         return limit is None  # earlier evidence had neither field
@@ -123,6 +128,7 @@ class _History:
     # A new intent clears the settled row, never an attributable failure.
     # Do not carry a previous PASS or treat outstanding work as complete.
     confirmed_failures: Tuple[str, ...] = ()
+    sample_alternative: Optional[str] = None
 
     def _review(self, row):
         previous = self.review or self.last
@@ -151,6 +157,7 @@ class _History:
         if self.preview and not previous and (row.session != self.preview.session
                                               or row.approval != self.preview.approval):
             raise ValueError("review differs from prepared scope")
+        alternative = row.work.sample_alternative if row.work else self.sample_alternative
         if (self.outstanding or self.unresolved or not _token(row.session, 80)
                 or type(row.approval) is not str or not re.fullmatch(r"[0-9a-f]{64}", row.approval)
                 or not _positive(row.revision) or type(row.ticket) is not int or row.ticket < 0
@@ -177,7 +184,10 @@ class _History:
                 or (row.next_action.span is not None and not _interval(row.next_action.span))
                 or (row.next_action.wake is not None and type(row.next_action.wake) is not int)
                 or any(type(v) is not str for v in row.decision.missing + row.decision.failures)
-                or row.decision != evaluate(row.decision.missing, row.decision.failures)):
+                or (row.decision.sample_for is not None and
+                    (row.decision.sample_for != alternative or not self.sample_bytes))
+                or row.decision != evaluate(row.decision.missing, row.decision.failures,
+                                            alternative=row.decision.sample_for)):
             raise ValueError("invalid settled review")
         if previous and (previous.session != row.session or previous.ticket > row.ticket
                          or previous.revision > row.revision or (previous.revision == row.revision
@@ -185,7 +195,8 @@ class _History:
             raise ValueError("review does not follow the witnessed session")
         if self.review and row.clock < self.review.clock:
             raise ValueError("review time moved backwards")
-        return replace(self, review=row, confirmed_failures=row.decision.failures)
+        return replace(self, review=row, confirmed_failures=row.decision.failures,
+                       sample_alternative=alternative)
 
     def accept(self, record):
         if self.conflict:
@@ -210,7 +221,7 @@ class _History:
                     or (record.scratch is not None and (type(record.scratch) is not ScratchScope
                         or not record.scratch.valid()))):
                 raise ValueError("invalid private preview")
-            return replace(self, preview=record)
+            return replace(self, preview=record, sample_alternative=record.sample_alternative)
         if type(record) is Review:
             return self._review(record)
         if type(record) is Intent:

@@ -381,7 +381,7 @@ class Session:
         """
         if (self.review_only or self.reopening or self.closed or self.lost or self.journal_failed
                 or self.active or self.possible or self.choose(self.clock).method != "review"
-                or self.decision().grade == "PASS"):
+                or self.decision().complete):
             return ()
         try:
             self._revised_work(self.plan)
@@ -606,7 +606,12 @@ class Session:
             yield "final health"
 
     def decision(self):
-        return evaluate(self._missing(), self.failures)
+        alternate = self.plan.sample_alternative
+        if (not alternate or (alternate not in self.skipped and self.stop is None)
+                or not self.surface.confirmed_samples or self.surface.deferred
+                or any(self.surface.pending_persistence())):
+            alternate = None
+        return evaluate(self._missing(), self.failures, alternative=alternate)
 
     def _work(self):
         done, media = self.proofs, self.surface
@@ -693,7 +698,11 @@ class Session:
                 yield Action("read", "diagnose unavailable zero", media.whole)
             if monitoring:
                 yield Action("monitor", "recheck health while retry write scope is exhausted")
-            if self.plan.surface == "read" and media.frontier == media.whole[1]:
+            if self.plan.surface == "read" and "read" in self.skipped and self.plan.sample_alternative:
+                # The operator excluded the sweep, not independent approved
+                # samples. Respect dependencies before attempting a fallback.
+                yield from self._follow_up(pending=False)
+            elif self.plan.surface == "read" and media.frontier == media.whole[1]:
                 # The forward sweep has reached the end, with at least one
                 # outstanding gap. Only independent, already-read extents qualify.
                 yield from self._follow_up(pending=True)
@@ -752,7 +761,7 @@ class Session:
             yield Action("verify", "verify blank layout and geometry")
         if not self._current_post() or (not (manual or pending) and (self.failures or self.concerns)):
             yield Action("post", "fresh final health")
-        elif manual or (not pending and self.decision().grade == "PASS"):
+        elif manual or (not pending and self.decision().complete):
             yield Action("review", "review settled evidence and outstanding work")
 
     def _follow_up(self, *, pending):

@@ -253,12 +253,20 @@ def repeated_failure(before, after, target, scope, now):
             and _text(before.generation) and before.generation == after.generation)
 
 
-def evaluate(missing, rejections):
+# Eligibility is explicit. Preserve the original coverage gaps verbatim.
+_SAMPLE_GAPS = {"read": ("surface",), "zero": ("surface", "persistence")}
+
+
+def evaluate(missing, rejections, *, alternative=None):
     """Grade only established findings. Unresolved evidence remains explicit."""
     from .model import Decision
     gaps = tuple(dict.fromkeys(missing))
     reasons = tuple(rejections)
-    return Decision("FAIL" if reasons else None if gaps else "PASS", gaps, reasons)
+    if reasons:
+        return Decision("FAIL", gaps, reasons)
+    if alternative and _SAMPLE_GAPS.get(alternative) == gaps:
+        return Decision("PASS", gaps, (), alternative)
+    return Decision(None if gaps else "PASS", gaps, ())
 
 
 class CounterTrend:

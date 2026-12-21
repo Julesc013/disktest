@@ -74,6 +74,8 @@ def exposure_lines(row):
 
 
 def _workload(row, human):
+    if row.sample_alternative:
+        yield "Verified sample may support the drive grade if %s is left incomplete" % row.sample_alternative
     yield "Discard  " + ("required" if "discard" in row.required else "off")
     step = row.long_step
     if human:
@@ -114,14 +116,16 @@ def lines(row, level, sequence, *, header=True, human=False):
             yield "Reserved child  %d:%d" % row.scratch.child
             for region in row.scratch.regions:
                 yield "Metadata bytes  [%d, %d)" % region
-        yield "Final content  %s  Layout  blank" % row.end_content
+        label = "Planned content" if row.sample_alternative else "Final content"
+        yield "%s  %s  Layout  blank" % (label, row.end_content)
         yield "Policy  %s  Approval required" % row.policy
     elif type(row) is Review:
         if row.method in ("approve", "reapprove", "approve-return"):
             yield "Approved  revision %d" % row.revision
             if row.work is not None:
                 yield from _workload(row.work, human)
-                yield "Final content  %s  Layout  blank" % row.work.end_content
+                label = "Planned content" if row.work.sample_alternative else "Final content"
+                yield "%s  %s  Layout  blank" % (label, row.work.end_content)
                 yield "Content generation  %d  Attachment  %d" % (row.work.generation, row.work.attachment)
                 yield "Policy  %s" % row.work.policy
         elif detail >= 2 or row.method not in ("monitor", "path"):
@@ -136,7 +140,8 @@ def lines(row, level, sequence, *, header=True, human=False):
                 row.read_hole[0], row.read_hole[1], row.read_hole[0]-row.span[0])
         if row.method != "exit" and (row.next_action.method == "review" or row.decision.grade):
             yield "Result  " + (row.decision.grade or "No grade")
-            yield "Why  " + ", ".join(row.decision.failures or row.decision.missing or ("all required claims confirmed",))
+            yield "Why  " + row.decision.explanation()
+            yield row.decision.procedure_status()
         if detail >= 2 or row.decision.grade or row.next_action.method == "wait":
             name = row.next_action.method
             yield "Next  %s  %s" % (method_name(name) if human else name, row.next_action.reason)
@@ -296,6 +301,9 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
         if history.confirmed_failures:
             emit("Previously confirmed failures  " + ", ".join(history.confirmed_failures))
     elif decision:
+        emit(decision.procedure_status())
+        if decision.sample_for:
+            emit(decision.explanation())
         if decision.missing:
             emit("Still required  " + ", ".join(decision.missing))
         if decision.failures:

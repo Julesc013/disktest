@@ -236,3 +236,38 @@ class AppendEvidence(unittest.TestCase):
                     journal.settlement(COMPLETE)
                 self.assertEqual(path.read_bytes(), b"new")
                 self.assertEqual(aside.stat().st_size, first.end)
+
+
+class FullPreview(unittest.TestCase):
+    def test_large_drive_and_maximum_printable_vpd_serial_round_trip(self):
+        from .bench import SSD, GOOD
+        from .test_class_limits import limits, resolve
+        from ..records import Preview
+        for serial in ("S"*16, "S"*128, '"'*251):
+            with self.subTest(length=len(serial)), TemporaryDirectory() as root:
+                disk = replace(SSD, identity="naa.5000aabbcc223344", model="D"*16, serial=serial,
+                               blocks=3417968750, logical=4096, pi=0, io_pi=0, short_self_test_supported=True)
+                budget = limits()
+                budget["profiles"]["ssd"].update(principal_write_bytes=14000000000000,
+                                                   stability_seconds=86400, sample_bytes=8192)
+                plan = resolve(disk, budget, long_step="verify", short_self_test=True, tail_sample=True)
+                plan.validate()
+                preview = Preview.from_plan("a"*32, plan, GOOD)
+                with new_journal(root) as journal:
+                    stamp = journal.preview(preview)
+                    journal.check_preview(preview)
+                    self.assertEqual(replay(root, stamp).synced, (preview,))
+                self.assertEqual(preview.principal_bytes, 28000000000000)
+
+    def test_larger_preview_does_not_relax_other_frame_limits(self):
+        from ..evidence import _body
+        with TemporaryDirectory() as root, new_journal(root) as journal:
+            first = journal.intent(INTENT)
+            path = Path(root, EVIDENCE_NAME)
+            payload = _body(COMPLETE).ljust(1025)
+            header = struct.pack(">4sQI", b"DTJ1", 2, len(payload))
+            with path.open("ab") as stream:
+                stream.write(header+struct.pack(">I", zlib.crc32(header+payload))+payload)
+            result = replay(root, first)
+            self.assertEqual(result.observed, (INTENT,))
+            self.assertTrue(result.problem)

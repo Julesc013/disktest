@@ -121,7 +121,7 @@ class SasDisk(TestCase):
                 self.assertEqual(s.decision().grade, "PASS" if fault == "fresh" else None)
 
     def test_damage_to_one_page_never_erases_a_change_on_another(self):
-        for damage in ("frozen", "short", "missing", "null", "oversize", "shifted"):
+        for damage in ("saturated", "frozen", "frozen-change", "short", "missing", "null", "oversize", "shifted"):
             for count in (2, 8):
                 with self.subTest(damage=damage, count=count):
                     b = Bench()
@@ -132,13 +132,19 @@ class SasDisk(TestCase):
                     b.expect("write flush compare zero flush verify")
                     raw = pages((count, 3, 4))
                     bad = raw[-1][:-1] if damage == "short" else pages((2, 3, 2**32-1))[-1]
+                    if damage in ("frozen", "frozen-change"):
+                        # Control with DU and the original number, then a new
+                        # frozen number. The old "frozen" input was 0xffffffff.
+                        value = 4 if damage == "frozen" else 5
+                        bad = page(5, parameter(6, 0x80, value.to_bytes(4, "big")))
                     body = {"missing": raw[:-1], "null": raw[:-1]+(None,),
                             "oversize": raw[:-1]+(bytes(65540),), "shifted": raw[1:]}.get(damage, raw[:-1]+(bad,))
                     first = take(b, ch, body)
                     self.assertNotEqual(first.result, "ok")
                     b.expect("wait")
                     take(b, ch, pages((2, 3, 4)))
-                    self.assertEqual(s.decision().grade, None if count == 8 else "PASS")
+                    changed = count == 8 or damage in ("saturated", "frozen-change")
+                    self.assertEqual(s.decision().grade, None if changed else "PASS")
 
     def test_delayed_quiescence_gets_a_new_capture_on_every_poll(self):
         from ..sas_capture import HealthStream
@@ -157,3 +163,29 @@ class SasDisk(TestCase):
             self.assertEqual(rehearse.exercise("smart"), 0)
         self.assertEqual(len(seen), 4)
         self.assertEqual(len(set(seen)), len(seen))
+
+    def test_no_frozen_increment_disappears_on_a_clean_retry(self):
+        from ..health_provider import disk_health
+        initial = pages((2, 3, 4))
+        _, valid, vector = disk_health(None, initial, "hdd")
+        self.assertTrue(valid)
+        for i, code in enumerate((6, 2, 3, 5)):
+            for damage in ("identical", "increment", "saturated", "reset"):
+                with self.subTest(code=code, damage=damage):
+                    raw = bytearray(initial[i])
+                    raw[6] |= 0x80
+                    if damage == "saturated":
+                        raw[8:] = b"\xff"*raw[7]
+                    if damage == "increment":
+                        raw[-1] += 1
+                    if damage == "reset":
+                        raw[-1] = 0
+                    body = initial[:i]+(bytes(raw),)+initial[i+1:]
+                    if damage == "identical":
+                        with self.assertRaises(ValueError):
+                            disk_health(vector, body, "hdd")
+                    else:
+                        reading, valid, fresh = disk_health(vector, body, "hdd")
+                        self.assertFalse(valid)
+                        self.assertIsNone(fresh)
+                        self.assertTrue(reading.advisory)

@@ -152,3 +152,30 @@ class Contract(TestCase):
             sweeps = [(e["value"]["method"], e["value"]["span"]) for e in events
                       if e["event"] == "review" and e["value"]["method"] in ("pattern","readback")]
             self.assertEqual(sweeps, [("pattern", [0,32]), ("readback", [0,32])])
+
+    def test_technical_rows_use_real_reply_counts_without_dumping_the_wire_into_text(self):
+        import contextlib
+        from disktest.simulation.rehearse import exercise as run
+        with TemporaryDirectory() as d, contextlib.redirect_stdout(StringIO()) as display:
+            defaults = Preferences(debug_directory=d+"/debug", log_directory=d+"/logs")
+            self.assertEqual(run("verify", record="verbose", display="normal", defaults=defaults), 0)
+            trace, = (Path(d)/"debug").iterdir()
+            log, = (Path(d)/"logs").iterdir()
+            text = log.read_text()
+            self.assertIn("INQUIRY", text)
+            self.assertIn("READ CAPACITY", text)
+            self.assertIn("LOG SENSE", text)
+            self.assertNotIn("LOG SENSE", display.getvalue())
+            counts = [len(e["batch"]["replies"]) for e in entries(trace) if e["event"] == "sas"]
+            self.assertGreaterEqual(len(counts), 3)
+            self.assertEqual(text.count("SCSI result"), len(counts))
+            for n in counts:
+                self.assertIn("%d replies" % n, text)
+            self.assertNotIn("12000000ff00", text)
+            self.assertEqual(text.count("Media errors 0"), 1)
+            self.assertIn("Final health", text)
+            self.assertIn("unchanged", text)
+            common = [line for line in display.getvalue().splitlines()
+                      if "Order and drive" in line or "Health  " in line or "Compare surface " in line]
+            self.assertTrue(common)
+            self.assertTrue(all(line in text.splitlines() for line in common))

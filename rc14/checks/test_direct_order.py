@@ -213,6 +213,48 @@ class DirectFaults(TestCase):
 
 
 class Submission(TestCase):
+    def test_native_response_reread_cannot_outlive_the_checked_mount_or_journal(self):
+        from ..evidence import EVIDENCE_NAME
+        for event in ("none", "mount", "journal", "zone"):
+            with self.subTest(event=event), trial() as (order,image,root,*_):
+                ui = prepare(order)
+                s = order.start(ui, ui.preview)
+                self.assertEqual(step(order,s), "baseline")
+                t = launch(s)
+                recorded = []
+                read = os.pread
+                journal = root/EVIDENCE_NAME
+                def observe(fd, length, offset):
+                    data = read(fd, length, offset)
+                    if len(recorded) < 2 and os.path.samestat(os.fstat(fd),journal.stat()):
+                        self.assertIn(b'"kind":"intent"', data)
+                        recorded.append("intent")
+                    elif len(recorded) == 2 and fd == order.recorder.fd:
+                        recorded.append("native")
+                        if event == "mount":
+                            with (root.parent/"proc/101/task/101/mountinfo").open("a") as f:
+                                f.write("67 31 8:0 / /changed rw - ext4 /dev/sda rw\n")
+                        elif event == "zone":
+                            (root.parent/"devices/sda/queue/zoned").unlink()
+                        elif event == "journal":
+                            journal.rename(root/"displaced")
+                    return data
+                with patch("os.pwritev",wraps=os.pwritev) as write:
+                    try:
+                        with order.transfer(t,lambda:False) as job, patch("os.pread",observe):
+                            for _ in range(4):
+                                if not job.settled:
+                                    job.poll(s.clock)
+                            self.assertTrue(job.settled)
+                    except OSError:
+                        if event != "journal":
+                            raise
+                        self.assertTrue(s.journal_failed)
+                    self.assertEqual(recorded, ["intent", "intent", "native"])
+                    self.assertEqual(write.call_count, int(event == "none"))
+                self.assertEqual(any(image.read_bytes()), event == "none")
+                self.assertIsNone(s.decision().grade)
+
     def test_changed_scope_during_last_intent_read_blocks_first_write(self):
         from ..evidence import EVIDENCE_NAME
         for event in ("none", "host-managed", "mount"):

@@ -115,6 +115,9 @@ def lines(row, level, sequence, *, header=True, human=False):
             extent = " [%d, %d)" % row.span if row.span else ""
             label = method_name(row.method) if human else row.method
             yield "%s%s  %s" % (label, extent, row.result)
+        if row.read_hole:
+            yield "Read interruption  [%d, %d)  Confirmed before interruption  %d blocks" % (
+                row.read_hole[0], row.read_hole[1], row.read_hole[0]-row.span[0])
         if row.method != "exit" and (row.next_action.method == "review" or row.decision.grade):
             yield "Result  " + (row.decision.grade or "No grade")
             yield "Why  " + ", ".join(row.decision.failures or row.decision.missing or ("all required claims confirmed",))
@@ -229,11 +232,12 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
         nonlocal seq
         if bodies:
             bodies[0](row)
-        if type(row) is Review and row.method in reads and row.result == "ok" and row.span:
+        if type(row) is Review and row.method in reads and row.span and (row.result == "ok" or row.read_hole):
             first, end = row.span
             if end > checked.history.preview.blocks:
                 raise ValueError("read extent outside approved geometry")
-            reads[row.method] += (end-first)*checked.history.preview.logical
+            confirmed = row.read_hole[0] if row.read_hole else end
+            reads[row.method] += (confirmed-first)*checked.history.preview.logical
         seq += 1
         if seq == 1 and type(row) is not Preview:
             raise ValueError("missing initial order")

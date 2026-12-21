@@ -162,20 +162,21 @@ class Session:
             self.pending_review = None
             raise
 
-    def _review(self, method, result="ok", *, span=None, health=None, counter=None, content=None):
+    def _review(self, method, result="ok", *, span=None, health=None, counter=None, content=None, read_hole=None):
         # Only the guarded path promises a settled decision transcript. The
         # in-memory examples and effect-store cut point tests stay independent.
         if (self.binding is None or self.active or self.possible or self.journal_failed
                 or self.effect_conflict):
             return
         if self.lost:
+            read_hole = None
             method, result, span, health, counter, content = "custody", "lost", None, None, None, None
         work = (RevisedWork.from_plan(self.plan, self.content_generation)
                 if method in ("reapprove", "approve-return") else None)
         row = Review(self.session_id, self.plan.scope_digest, self.approval_revision,
                      self.sequence, self.clock, method, result, span,
                      health if type(health) is Health else None,
-                     self.decision(), self.choose(self.clock), counter, content, work)
+                     self.decision(), self.choose(self.clock), counter, content, work, read_hole)
         self._commit_review(row)
 
     def _commit_review(self, row):
@@ -1608,7 +1609,8 @@ class Session:
             if settled is not None and settled.ticket is ticket:
                 result = settled.outcome.value
             self._review(ticket.action.method, result, span=ticket.action.span, health=report.health,
-                         counter=self.counter_link, content=report.content)
+                         counter=self.counter_link, content=report.content,
+                         read_hole=report.hole if method == "read" and result in ("fault", "medium") else None)
 
     def _settle(self, ticket, report, now):
         self._check_time(now)

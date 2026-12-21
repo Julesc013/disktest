@@ -160,6 +160,7 @@ class Review:
     counter: Optional[CounterLink] = None
     content: Optional[Content] = None
     work: Optional[RevisedWork] = None
+    read_hole: Optional[_Interval] = None
 
 
 @dataclass(frozen=True)

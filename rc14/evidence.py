@@ -144,6 +144,10 @@ class _History:
                 or type(row.clock) is not int or row.clock < 0
                 or not _token(row.method, 48) or not _token(row.result, 64)
                 or (row.span is not None and not _interval(row.span))
+                or (row.read_hole is not None and (
+                    row.method != "read" or row.result not in ("fault", "medium")
+                    or not _interval(row.read_hole) or not row.span or not self.preview
+                    or not row.span[0] <= row.read_hole[0] < row.read_hole[1] <= row.span[1] <= self.preview.blocks))
                 or (row.health is not None and type(row.health) is not Health)
                 or (row.counter is not None and (type(row.counter) is not CounterLink
                      or not row.counter.matches(row.health, row.clock)))
@@ -274,6 +278,8 @@ def _body(record):
         value = {"kind": "preview", "value": asdict(record)}
     elif type(record) is Review:
         value = {"kind": "review", "value": asdict(record)}
+        if record.read_hole is None:
+            del value["value"]["read_hole"]
         if record.work is None:
             del value["value"]["work"]
     elif type(record) is Resolution:
@@ -321,6 +327,10 @@ def _record(payload):
         for source in (value, action):
             if source["span"] is not None:
                 source["span"] = tuple(source["span"])
+        if "read_hole" in value:
+            if type(value["read_hole"]) is not list:
+                raise ValueError("invalid read interruption")
+            value["read_hole"] = tuple(value["read_hole"])
         health = value["health"]
         if value.get("work") is not None:
             work = value["work"]

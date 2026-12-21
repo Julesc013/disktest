@@ -13,7 +13,7 @@ from .procedure import FIRMWARE, HEALTH, MUTATIONS
 from .surface import Surface
 from .records import (CounterLink, Intent, Preview, Resolution, Review, RevisedWork, Settlement, charge,
                       partial_prefix, principal_change)
-from .scheduling import deferred
+from .scheduling import deferred, OBSERVATION_PERIOD
 
 CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed", "refresh-identity-and-use"))
 
@@ -52,7 +52,7 @@ class Session:
         self.denied = None
         self.pending_review = None
         if observation_slot is not None and (type(observation_slot) is not int
-                                             or not 0 <= observation_slot < 60):
+                                             or not 0 <= observation_slot < OBSERVATION_PERIOD):
             raise ValueError("observation phase must be an integer second of the minute")
         self.observation_slot = observation_slot
         if plan.transfer:
@@ -586,6 +586,14 @@ class Session:
         """A scoped capability-change notification, never a retry counter."""
         self.unavailable.clear()
 
+    def retry_routes(self):
+        """Revisit exhausted approved methods only at a settled idle boundary."""
+        if (not self.approved or self.active or self.stop is not None or self.lost or self.possible
+                or self.journal_failed or self.panel_open or self.effect_conflict):
+            return
+        blocked = set(self.plan.procedure.blocked(self.unavailable)) - self.skipped
+        self.unavailable = {key for key in self.unavailable if key[0] not in blocked}
+
     def choose(self, now):
         return self._select(now, include_panel=True)
 
@@ -602,7 +610,7 @@ class Session:
         if include_panel and self.panel_open and self.stop is None:
             return Action("paused", "await operator control")
         if self.journal_failed:
-            return Action("wait", "recover the off-target evidence store", wake=now + 60)
+            return Action("wait", "recover the off-target evidence store", wake=now + OBSERVATION_PERIOD)
         # Fallback review is eligible only when the normal agenda has
         # neither a launch nor a scheduled wake. Both use one selector.
         agendas = [schedule.work(self)]
@@ -636,9 +644,9 @@ class Session:
             reason = "sample write budget short by %d blocks" % self.surface.sample_deficit()
         else:
             reason = "no authorised effect, await control or new evidence"
-        # The periodic refresh is for an external change. There is no
-        # scheduled work whose eligibility can improve by advancing time.
-        return Action("wait", reason, wake=now + 60, needs_input=True)
+        # A fixed transcript cannot supply a new capability. Live owners
+        # retain this absolute deadline across short UI sleeps.
+        return Action("wait", reason, wake=now + OBSERVATION_PERIOD, needs_input=True)
 
     def _defer(self, action, now, *, absent=False):
         key = self._key(action)

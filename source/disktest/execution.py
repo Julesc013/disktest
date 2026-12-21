@@ -81,6 +81,7 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
         # Install before approval becomes visible on the foreground TTY.
         s = open_session()
         start = monotonic() - s.clock
+        revisit = None
         while True:
             now = current()
             if service():
@@ -103,8 +104,18 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
                     continue
                 if action.wake is None:
                     raise RuntimeError(action.reason)
-                sleep(min(1, max(0, action.wake-current())))
+                if action.needs_input and s.unavailable and s.stop is None:
+                    if revisit is None:
+                        revisit = action.wake
+                    if now >= revisit:
+                        s.retry_routes()
+                        revisit = None
+                        continue
+                else:
+                    revisit = None
+                sleep(min(1, max(0, (revisit or action.wake)-current())))
                 continue
+            revisit = None
             if action.method in ("approve", "reconcile", "paused", "settle", "closed"):
                 raise RuntimeError(action.reason)
             ticket = s.launch(action, s.plan.target, now, cancelled=lambda: interrupted)

@@ -92,8 +92,8 @@ class Console(TestCase):
         self.assertIn("Reported  8192", panel(s, 1, width=56))
         s.settle(t, b.perform(t.action), 2)
         self.assertIn("50%", progress(s, 2, 56))
-        # 60 columns minus a guard cell and the active Readback label.
-        for available in (37, 57, 77, 97):
+        # Include the old 37-cell failure and the extra space for interrupt echo.
+        for available in (35, 37, 55, 75, 95):
             for utf in (True, False):
                 text = progress(s, 13, available, unicode=utf)
                 self.assertIn("50%", text)

@@ -228,6 +228,8 @@ def panel(session, now, *, width=80, unicode=False):
 
 
 REFRESH_SECONDS = 0.25
+# Leave space for the line discipline to echo an interrupt before repaint.
+TTY_MARGIN = len("^C") + 1
 
 
 class Display:
@@ -256,7 +258,7 @@ class Display:
     def repaint(self, session, now):
         if self.tty and not self.lost:
             try:
-                width = max(1, os.get_terminal_size(self.stream.fileno()).columns - 1)
+                width = max(1, os.get_terminal_size(self.stream.fileno()).columns - TTY_MARGIN)
             except (ValueError, OSError):
                 self.lost = True
                 return

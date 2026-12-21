@@ -48,7 +48,6 @@ class Profile:
                 or type(self.diagnostics) is not tuple
                 or any(type(d) is not str or d not in FIRMWARE for d in self.diagnostics)
                 or len(set(self.diagnostics)) != len(self.diagnostics)
-                or (self.media == "ssd" and (self.diagnostics or set(self.workloads) - {"read","auto"}))
                 or ("smart" in self.workloads and EXTENDED_SELF_TEST not in self.diagnostics)
                 or len(set(self.workloads)) != len(self.workloads)):
             raise PermissionError("unqualified SAS disk profile")

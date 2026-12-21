@@ -37,7 +37,7 @@ from .bench import HDD, ORDER, RULES
 from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
 
-DIRECT = ("sas-direct", "sas-direct-ssd")
+DIRECT = ("sas-direct", "sas-direct-ssd", "sas-direct-ssd-extended")
 STEPS = ("auto", "read", "write", "verify", "smart")
 
 
@@ -306,14 +306,15 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
             if keep is not None and not keep_native:
                 raise ValueError("keeping a direct order requires its native evidence")
             from .host_fixture import SSD_WORKLOADS
-            ssd = fixture == "sas-direct-ssd"
-            if ssd and (short_test or (scripted or defaults.long_step) not in SSD_WORKLOADS):
+            extended = fixture == "sas-direct-ssd-extended"
+            ssd = extended or fixture == "sas-direct-ssd"
+            if ssd and not extended and (short_test or (scripted or defaults.long_step) not in SSD_WORKLOADS):
                 say("STOP  This SAS SSD trial supports Auto or Read without a short test.",
                     file=report_to or sys.stdout)
                 return 4
             records = evidence_directory()
             say("SAS %s trial   Synthetic observations   Aligned temporary file" % ("SSD" if ssd else "HDD"))
-            trial = stack.enter_context(scripted_order(records, select_drive, ssd=ssd))
+            trial = stack.enter_context(scripted_order(records, select_drive, ssd=ssd, extended=extended))
             ui = trial.intake(long_step=scripted or defaults.long_step, tail_sample=tail_sample,
                               short_self_test=short_test)
             file = None

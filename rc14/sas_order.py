@@ -25,7 +25,7 @@ from .intake import Intake
 from .linux_owner import _Custody, _hold, _open_node
 from .model import LayoutObservation, LayoutState, Report
 from .policy import _read, allowances
-from .procedure import HEALTH, FIRMWARE
+from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture
 from .sas_record import MAX_POLLS, new_record
@@ -45,9 +45,19 @@ class Station:
         p.validate()
         rules, _ = _read(self.rules)
         limits = rules["profiles"][p.media]
-        allowances(rules, p.media, p.logical)
+        _, _, principal, _ = allowances(rules, p.media, p.logical)
+        if p.media == "ssd" and (p.diagnostics or set(p.workloads) - {"read", "auto"}):
+            if rules["schema"] != 2:
+                raise PermissionError("expanded SSD work needs explicit class byte allowances")
+        if (set(p.workloads) & {"write", "verify"} or ("auto" in p.workloads and p.media == "hdd")):
+            if principal is not None and principal < p.blocks:
+                raise PermissionError("principal write is not funded for this drive")
+        if ("smart" in p.workloads and (EXTENDED_SELF_TEST not in p.diagnostics
+                                       or not limits.get("allow_firmware_long_step", False))):
+            raise PermissionError("unapproved principal firmware diagnostic")
         if (not any(self is item for item in STATIONS) or rules["revision"] != p.policy
                 or (rules["schema"] == 1 and "write_limit_blocks" not in limits)
+                or not callable(getattr(self.exclusion, "observe_activity", None))
                 or (p.media == "ssd" and not callable(getattr(self.exclusion, "observe_spare", None)))
                 or type(self.checkpoint) is not int or not 0 < self.checkpoint <= 1 << 30
                 or self.checkpoint % p.logical or type(self.segments) is not int

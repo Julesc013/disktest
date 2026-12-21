@@ -57,6 +57,8 @@ def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None, recor
     from .. import sas_order
     with rig(logical=unit, blocks=blocks, ssd=ssd) as (scan, picker, profile, root, node, image, peer):
         if firmware is not None:
+            if ssd:
+                profile = replace(profile, workloads=profile.workloads+("write", "verify"))
             profile = replace(profile, diagnostics=("short-self-test","extended-self-test"),
                               workloads=profile.workloads+("smart",))
         if records is None:
@@ -90,7 +92,18 @@ def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None, recor
         rules["revision"] = profile.policy
         rules["profiles"]["hdd"]["write_limit_blocks"] = 2
         if firmware is not None:
-            rules["profiles"]["hdd"]["allow_firmware_long_step"] = True
+            rules["profiles"][profile.media]["allow_firmware_long_step"] = True
+            if ssd:
+                # Independent synthetic limits for a one-pass extended order.
+                # No retry writes. Neither the real registry nor the narrow
+                # read-only principal profile inherits this fixture.
+                rules["schema"] = 2
+                del rules["retry_write_blocks"], rules["stability_seconds"]
+                for media, settings in rules["profiles"].items():
+                    del settings["write_limit_blocks"]
+                    settings.pop("full_write_blocks", None)
+                    settings.update(sample_bytes=2*unit, retry_bytes=0,
+                                    principal_write_bytes=blocks*unit, stability_seconds=2)
         route = sas_order.Station(profile,json.dumps(rules), window or unit*64, 2, external)
         if firmware is not None:
             route = replace(route,diagnostic_polls=8 if polls is None else polls)
@@ -180,13 +193,18 @@ class SolidStation(External):
                           drive.namespace, monotonic_ns(), 91, evidence)
 
 
+class SolidDiagnostic(Station, SolidStation):
+    """Simulated self-test ownership plus independent SSD spare observations."""
+
+
 @contextmanager
-def scripted_order(records, select, *, ssd=False):
+def scripted_order(records, select, *, ssd=False, extended=False):
     """Feed the command simulator the live session only after real approval."""
-    station = SolidStation() if ssd else Station()
-    with trial(unit=4096, firmware=None if ssd else station, external=station,
+    station = SolidDiagnostic() if extended else SolidStation() if ssd else Station()
+    firmware = station if extended or not ssd else None
+    with trial(unit=4096, firmware=firmware, external=station,
                ssd=ssd, records=records, select=select) as acquired:
         order = acquired[0]
-        if not ssd:
+        if firmware is not None:
             station.read_session = lambda: order.session
         yield order

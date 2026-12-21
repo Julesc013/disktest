@@ -6,10 +6,12 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-Start with [3fd4a3b6](https://github.com/Julesc013/disktest/commit/3fd4a3b6b6d93e43edfa3fb5171d7fbd50e2933e) or newer verified `dev`. Read the [order boundary](ENGINE.md#profiled-sas-hdd-orders) and [original operations](ENGINE.md#what-happened-to-the-fourteen-inherited-operations). Run the following on an ordinary Linux account with a private temporary filesystem that supports reservations and the alignment under test. These cases substitute new regular files and synthetic host and protocol observations.
+Start with [5c991a49](https://github.com/Julesc013/disktest/commit/5c991a49167c0a778dede8e9f5a8140837643718) or a newer verified `dev`. Read the [order boundary](ENGINE.md#profiled-sas-hdd-orders), [original operations](ENGINE.md#what-happened-to-the-fourteen-inherited-operations) and [review findings](../../WORK_0.9.0.md#21-december-2026-aedt--direct-order-qualification). Use an ordinary Linux account with a private temporary filesystem that supports reservations and aligned I/O. The trials substitute new regular files and synthetic host and protocol observations.
 
 ```sh
-python3 -IB -m unittest -v rc14.checks.test_discovery rc14.checks.test_direct_order
+python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_discovery.py' -v
+python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_direct*.py' -v
+python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_class_limits.py' -v
 python3 -IB -m unittest discover -s rc14/checks -t . -v
 ```
 
@@ -19,17 +21,17 @@ Reproduce the [retained evidence and four-format trial](https://github.com/Jules
 
 The repaired file runner at [62473661](https://github.com/Julesc013/disktest/commit/624736617dff74d9673ffa7417d72067562065bd) passed 398 tests on Python 3.12.16 and 3.13.5. Read `rc14/execution.py` alongside the session and the provider under test. Run `python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_independent_recheck.py' -v` to exercise the second review. See the [engineering record](../../WORK_0.9.0.md) for prior findings and limits.
 
-The recovered commits are integrated. The [engineering record](../../WORK_0.9.0.md) includes the verified inputs. [4680aabe](https://github.com/Julesc013/disktest/commit/4680aabe5e05ff3f8f62ddd87063ef95fd290e43) passed 371 model methods on both local interpreters. Start from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
+The 17 changes after `5579dbbf` through [09b560ad](https://github.com/Julesc013/disktest/commit/09b560ad1727a3db0435f9ed8d8c79fd7365d913) on `work/rc14/sas-owner` are included in `work/rc14/qualification`. Compare current refs before resuming. Use the newer verified input or reconcile divergent commits. The [restart observations](REVIEW.md) refer to pre-repair snapshots.
 
 ```sh
 git status --short --branch
 git fetch origin 'refs/heads/dev:refs/remotes/origin/dev' 'refs/heads/work/rc14/*:refs/remotes/origin/work/rc14/*'
-git log --left-right --oneline origin/dev...origin/work/rc14/sas-owner
-git diff --stat origin/dev...origin/work/rc14/sas-owner
+git log --left-right --oneline origin/dev...origin/work/rc14/qualification
+git diff --stat origin/dev...origin/work/rc14/qualification
 python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_file_workloads.py' -v
 ```
 
-The model now has two end-to-end rehearsal fixtures. Compare the [HPE example](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#hpe-sas-ssd-example) against A02 and F12. The next integration boundary is the distinction between fixture assertions and live provider capabilities. The ordinary-file helpers now own each submitted transfer through descendant exit. Check `rc14/checks/test_writer_gate.py`, `test_intent_gate.py` and `test_receipt_custody.py` before changing the dispatch path. Preserve independent checks for uncertain effects and private-store loss. Use the measurements below to review launch cost before choosing a production work unit. Trace the order from `rc14/procedure.py` through `rc14/session.py`, `rc14/health_provider.py` and `rc14/binding.py`. Verify the remaining provider and custody requirements in the [root queue](../../../TODO.md#implementation-and-verification) before cutover. Do not substitute a rehearsal result for a qualified device path.
+Compare the [direct SAS profiles](../../../rc14/README.md#direct-sas-examples) with the two supervised file fixtures. Compare the [HPE example](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#hpe-sas-ssd-example) against A02 and F12. The next integration boundary is the distinction between fixture assertions and live provider capabilities. The ordinary-file helpers now own each submitted transfer through descendant exit. Check `rc14/checks/test_writer_gate.py`, `test_intent_gate.py` and `test_receipt_custody.py` before changing the dispatch path. Preserve independent checks for uncertain effects and private-store loss. Use the measurements below to review launch cost before choosing a production work unit. Trace the order from `rc14/procedure.py` through `rc14/session.py`, `rc14/health_provider.py` and `rc14/binding.py`. Verify the remaining provider and custody requirements in the [root queue](../../../TODO.md#implementation-and-verification) before cutover. Do not substitute a rehearsal result for a qualified device path.
 
 The [workshop questions](DECISIONS.md#what-the-open-workshop-settings-mean) separate ordinary work, extra writes, compatible paths and the private record. Continue independent software checks with the labelled fixtures. Do not apply their limits to production.
 
@@ -47,12 +49,15 @@ python3 -IB docs/0.9.0/rc14/cases/compare_journals.py
 python3 -IB rc14/checks/measure_sessions.py
 python3 -IB rc14/checks/measure_sessions.py --supervised
 python3 -IB rc14/checks/measure_orders.py
+python3 -IB rc14/checks/measure_direct.py
+python3 -IB rc14/checks/measure_diagnostic.py
 python3 -IB rc14/checks/measure_terminals.py
 python3 -IB rc14/checks/measure_install.py
 python3 -IB rc14/checks/measure_delivery.py
 python3 -IB rc14/checks/rehearse.py --scripted verify
 python3 -IB rc14/checks/rehearse.py --scripted verify --report
 python3 -IB rc14/checks/rehearse.py --fixture hpe-ssd --scripted read --report
+python3 -IB rc14/checks/rehearse.py --fixture sas-direct-ssd-extended --scripted verify --short-test --tail-sample --report
 python3 -IB tools/check_rc14_lineage.py
 PYTHONPATH=source:tools:tests python3 -B -m unittest test_rc10_delivery test_rc11_delivery test_rc5_validation_lanes
 ```

@@ -1,6 +1,6 @@
 # Offline RC14 development
 
-These are synthetic engineering cases for [W14-01 and W14-02](../TODO.md). There is no device executor, product launcher, production policy or permission to run on hardware. The [four traces](checks/test_journeys.py) describe externally observable choices. The bench models tiny durable samples in memory and larger transfers symbolically. The synthetic [trial data](checks/trial.json) exercises the confirmed 50% used warning and 100% rejection. Recovery exposure remains editable. The fixture spare value, write allowances and mocked provider identities remain specific to the tests.
+These [engineering cases](../TODO.md) cover a single procedure and multiple test providers. The launcher still selects RC13. No station is enabled for physical work. The rehearsal accepts only fictional inputs. The [four traces](checks/test_journeys.py) describe externally observable choices. The bench models tiny durable samples in memory and larger transfers symbolically. The synthetic [trial data](checks/trial.json) exercises the confirmed 50% used warning and 100% rejection. Recovery exposure remains editable. The fixture spare value, write allowances and mocked provider identities remain specific to the tests.
 
 From the repository root run the following command with a standard Python interpreter.
 
@@ -33,6 +33,27 @@ python3 -IB rc14/checks/rehearse.py --fixture hpe-ssd --scripted read --report
 This checks the reported post-label sequence in one session. The example reserves a fictional child, creates a paired GPT in a private 65,536-byte file, injects confirmed idle and a non-medium count change from 10 to 11, investigates the path, reads the whole file under child supervision and removes only the witnessed metadata. The final steps exercise a 512-byte sample, wear, independent layout and fresh health. The hardware identity, child notifications, counter values and path explanation are simulated. The 68,608 metadata bytes include creation and removal. No sample or metadata allowance from this example applies to a real SSD.
 
 Use `--fixture hpe-ssd` on its own for the terminal. Auto and Read are eligible on this test profile. SMART, Verify and Write conflict with the fixture's permitted scope. A blocked optional screen can degrade independently of the session. If a requested report cannot be delivered, the scripted interface reports incomplete output and exits with status 3.
+
+### Direct SAS examples
+
+These profiles send real aligned transfers to newly created regular files. The host inventory, command responses, controller observations and drive are fictional. None of the commands takes a device path.
+
+| Fixture | Auto | Other permitted long steps | Optional short test |
+|---|---|---|---|
+| `sas-direct` | Write | Read, Write, Verify, Extended SMART | Yes |
+| `sas-direct-ssd` | Read | Read | No |
+| `sas-direct-ssd-extended` | Read | Read, Write, Verify, Extended SMART | Yes |
+
+```sh
+python3 -IB rc14/checks/rehearse.py --fixture sas-direct-ssd-extended --scripted verify --short-test --tail-sample --report
+python3 -IB rc14/checks/rehearse.py --fixture sas-direct --scripted smart --short-test --report
+python3 -IB rc14/checks/measure_direct.py
+python3 -IB rc14/checks/measure_diagnostic.py
+```
+
+The expanded SSD example allows one 524,288-byte principal write, 8,192 bytes for samples and zero retry writes. Its Verify step transfers 1,048,576 bytes including readback. A Read or SMART order still writes and checks its approved samples. The 2-second recovery observation and these byte limits are test inputs. The narrower SSD example refuses Verify before creating an evidence directory.
+
+Choose a new directory and both `--keep-evidence` and `--keep-native` to retain a direct order. The initial or revised preview separates principal write allowance, sample allowance, retry allowance and recovery observation. A failed screen prevents guided approval. Missing acknowledgement after a write blocks further effects. An incomplete report names the operation and possible byte interval and retains any independently established failure.
 
 ## Concurrent orders and optional challenges
 
@@ -73,9 +94,9 @@ python3 -IB rc14/checks/rehearse.py --scripted smart --short-test --report --rec
 python3 -IB rc14/checks/rehearse.py --verify-report "$trial/record" < "$trial/report.txt"
 ```
 
-The `sas.jsonl` file contains command bytes, returned bodies, sense, transport status and timing. Each hex field is encoded in the order declared by [Reply](sas_wire.py). A separate digest in the report covers the file. Keep that report independently. Consistency checking cannot detect coordinated replacement of every copy. The trial caps each response group at 64 KiB and the entire file at 8 MiB. Those limits are experimental. A live site still needs to decide which bodies to keep, how much storage to reserve and when to dispose of them.
+The `sas.jsonl` file contains command bytes, returned bodies, sense, transport status and timing. Each hex field is encoded in the order declared by [Reply](sas_wire.py). A separate digest in the report covers the file. Keep that report independently. Consistency checking cannot detect coordinated replacement of every copy. The base native reservation is 8 MiB. Each permitted diagnostic adds 20 KiB per budgeted poll. An ordinary response group is bounded at 64 KiB. Before opening the target, the direct owner checks available space for the combined journal segments and native responses, rounded by file. It then requires actual allocations. Allow separate room for temporary report staging, optional logs and filesystem overhead. The estimate provides no retention guarantee. A live site still needs to decide which bodies to keep, how much storage to reserve and when to dispose of them.
 
-If exclusive use is unconfirmed, an attachment disappears or the fixed fixture cannot compare newly changed counters, the command exits with status 3 and a witnessed incomplete report. Use `--verify-incomplete` in place of `--verify-report` only for that case. Each verifier rejects the opposite state. Neither can resume work. A storage failure can prevent a complete report. Preserve the earlier evidence for investigation.
+If a write or firmware command has an uncertain outcome, exclusive use is unconfirmed, an attachment disappears or the fixed fixture cannot compare newly changed counters, the command exits with status 3 and a witnessed incomplete report. Use `--verify-incomplete` in place of `--verify-report` only for that case. Each verifier rejects the opposite state. Neither can resume work. A storage failure can prevent a complete report. Preserve the earlier evidence for investigation.
 
 For the guided interface, run `python3 -IB rc14/checks/rehearse.py` at a terminal. Ctrl+C opens the controls. Confirm a revised order after seeing its new preview. Pasted answers from an earlier prompt cannot approve the revision. Select `--display` and `--record` independently from `none`, `concise`, `normal`, `verbose` and `debug`. A persistent recording requires an existing private `--log-directory`. A silent screen requires scripted operation.
 

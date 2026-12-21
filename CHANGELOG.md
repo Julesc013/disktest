@@ -4,6 +4,12 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Direct SAS rehearsals now include separate narrow and expanded SSD profiles. The approval shows the drive model, serial, principal write allowance, sample and retry limits and recovery duration. The simulations do not enable physical work.
+
+- The engine checks live geometry and diagnostic activity, preserves adverse SSD readings from partial responses and rejects missing final samples or patterns. Interrupted reads count confirmed bytes once. Unconfirmed writes retain their exact potential range and any earlier established failure in the incomplete report.
+
+- Private storage checks cover journal segments and native responses before opening the target. Replay accepts long typed identities while keeping the original effect record limit and reports malformed envelopes without losing the verified prefix.
+
 - The SAS HDD trial now connects Linux inventory, approval, aligned transfers and report verification. It checks the selected path again before each write, retains partial effects, continues independent reads after an inconclusive error and requires separate evidence for a changed path.
 
 - The trial reserves private journal and native record space before work. Unused journal segments stay anonymous until rotation. A changed or replaced record prevents new work.

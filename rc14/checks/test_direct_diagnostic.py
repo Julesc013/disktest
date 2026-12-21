@@ -21,6 +21,38 @@ def start(order, station):
 
 
 class DirectDiagnostic(TestCase):
+    def test_recheck_zone_after_the_final_diagnostic_intent(self):
+        from unittest.mock import patch
+        for change in (False, True):
+            station = Station()
+            with self.subTest(change=change), trial(firmware=station) as (order,image,root,*_):
+                s = start(order,station)
+                self.assertEqual(step(order,s), "baseline")
+                t = launch(s)
+                original = s.check_pending_intent
+                observed = []
+                def check(ticket):
+                    original(ticket)
+                    if s._diagnostic is not None and not s._diagnostic.submitted:
+                        observed.append(ticket)
+                        if change:
+                            (root.parent/"devices/sda/queue/zoned").write_text("host-aware\n")
+                with patch.object(s,"check_pending_intent",check):
+                    poll = order.submit(t,s.clock)
+                self.assertIn(t, observed)
+                self.assertEqual(station.commands, [] if change else ["1d2000000000"])
+                if change:
+                    self.assertTrue(s.lost)
+                    self.assertIsNone(poll)
+                    self.assertFalse(replay(root,s.journal_witness).history.outstanding)
+                    self.assertIsNone(s.decision().grade)
+                else:
+                    for _ in range(4):
+                        if s.active:
+                            poll(s.clock+1)
+                    self.assertIsNone(s.active)
+                    self.assertFalse(s.lost)
+
     def test_support_needs_a_matching_profile(self):
         with trial() as (order,*_):
             ui = prepare(order)

@@ -85,6 +85,7 @@ class Recheck(TestCase):
                             s.settle(t, report(s, worker, t), 0)
                     self.assertEqual(s.lost, bool(point))
                     self.assertEqual(s.decision().grade, None if point else "PASS")
+                    s.output.finish()
                     self.assertEqual("Result  PASS" in screen.getvalue(), not point)
                     record = replay(root, s.journal_witness)
                     self.assertTrue(record.verified)

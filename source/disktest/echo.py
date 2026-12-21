@@ -60,7 +60,9 @@ class CommandStats:
         if not self.names:
             return ()
         description = "   ".join("%s x%d" % item for item in self.names.items())
-        result = "%d replies   %d B   %d ms" % (sum(self.names.values()), self.size, self.duration)
+        count = sum(self.names.values())
+        result = "%d %s   %d B   %d ms" % (count, "reply" if count == 1 else "replies",
+                                           self.size, self.duration)
         if self.errors:
             result += "   %d with status or sense" % self.errors
         role = "warning" if self.errors else "note"
@@ -125,7 +127,18 @@ def plan_rows(row):
             yield field("Metadata bytes", "[%d, %d)" % region, "note", NORMAL)
     yield field("Final content" if not row.sample_alternative else "Planned content",
                 "%s   Layout blank" % row.end_content)
-    yield field("Required checks", " / ".join(name_of(m) for m in row.required), detail=NORMAL)
+    methods = set(row.required)
+    for label, group in (("Health checks", ("baseline", "short-self-test", "health", "wear")),
+                         ("Layout checks", ("label", "activity", "clear")),
+                         ("Sample checks", ("write", "flush", "compare")),
+                         ("Surface checks", ("read", "pattern", "zero", "readback", "extended-self-test")),
+                         ("Finish checks", ("discard", "verify", "post"))):
+        selected = [name_of(m) for m in group if m in methods]
+        if selected:
+            yield field(label, " / ".join(selected), detail=NORMAL)
+            methods.difference_update(group)
+    if methods:
+        yield field("Additional checks", " / ".join(map(name_of, sorted(methods))), detail=NORMAL)
     yield field("Policy", row.policy, "note", VERBOSE)
 
 
@@ -211,7 +224,7 @@ class Echo:
         self.initial = True
         self.window = CommandStats()
         self.logical = self.last_health = None
-        self.pending = self.condition = self.assessment = self.warning = None
+        self.pending = self.condition = self.last_review = self.warning = None
 
     def flush(self):
         if self.pending:
@@ -219,6 +232,14 @@ class Echo:
             self.pending = None
             yield from self.window.take()
             yield from _step(last, (start, last.span[1]), self.logical)
+
+    def finish(self):
+        """The foreground loop, not a forecast on a previous row, enters review."""
+        yield from self.flush()
+        if self.last_review is not None:
+            row, self.last_review = self.last_review, None
+            yield from _assessment(row.decision)
+            yield field("Elapsed", "%d s" % row.clock, "note", NORMAL)
 
     def rows(self, row, commands=None):
         if commands is None:
@@ -232,6 +253,7 @@ class Echo:
             return
         if not isinstance(row, Review):
             return
+        self.last_review = row
         decision = row.decision
         condition = decision.grade, decision.failures
         changed = condition != self.condition
@@ -274,13 +296,6 @@ class Echo:
             self.warning = warning
         elif row.health and row.health.used_percent() is not None:
             self.warning = None
-        if row.next_action.method == "review":
-            if self.assessment != decision:
-                self.assessment = decision
-                yield from _assessment(decision)
-                yield field("Elapsed", "%d s" % row.clock, "note", NORMAL)
-        else:
-            self.assessment = None
-            if changed and decision.grade:
-                yield field("Drive condition", decision.grade+"   "+decision.explanation(),
-                            "error" if decision.failures else "success")
+        if row.next_action.method != "review" and changed and decision.grade:
+            yield field("Drive condition", decision.grade+"   "+decision.explanation(),
+                        "error" if decision.failures else "success")

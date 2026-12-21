@@ -54,6 +54,7 @@ class FinalEvidence(TestCase):
                     with TemporaryDirectory() as directory, evidence.new_journal(directory) as replacement:
                         s.recover_journal(replacement, saved, s.plan.target, 1)
                         self.assertTrue(evidence.replay(directory, s.journal_witness).verified)
+                s.output.finish()
                 self.assertEqual(out.getvalue().count("Result  PASS"), 1)
                 self.assertEqual(s.attempts["zero"], 1)
                 self.assertEqual(s.attempts["write"], 1)

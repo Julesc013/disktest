@@ -79,6 +79,9 @@ class Output:
         commands = self.trace.commands if self.trace is not None else None
         self.publish(tuple(self.view.rows(row, commands)), sequence)
 
+    def finish(self):
+        self.publish(tuple(self.view.finish()))
+
     def snapshot(self, session, now, *, phase=None, rows=()):
         """Freeze confirmed coverage only on a control boundary or a settled phase."""
         screen = self.sinks[0][2]

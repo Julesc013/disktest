@@ -105,6 +105,8 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
                 return
             action = s.choose(now)
             if action.method == "review":
+                if s.output is not None:
+                    s.output.finish()
                 return
             if interactive:
                 repaint(s, now)

@@ -154,6 +154,9 @@ class Order(TestCase):
                     if fault and tick == 3:
                         self.assertTrue(control(s, Command.END))
                 self.assertEqual(action.method, "review")
+                self.assertNotIn("  Assessment", concise.getvalue())
+                s.output.finish()
+                s.output.finish()  # Repainting an unchanged view adds no second grade.
                 self.assertEqual("recurrent-medium-fault" in early, fault)
                 self.assertNotIn("  Assessment", early)
                 for stream in (concise, debug):

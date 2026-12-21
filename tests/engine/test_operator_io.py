@@ -42,6 +42,7 @@ class OperatorIO(TestCase):
                         b.plan, b.allow, b.session, b.order = ui.preview, True, ui.session, ORDER
                         b.expect("baseline write flush compare zero flush verify post review")
                         s = ui.session
+                        views.finish()
                         self.assertEqual(s.decision().grade, "PASS")
                         history = replay(d, s.journal_witness)
                         for selected, stream in ((display, screen), (level, activity)):

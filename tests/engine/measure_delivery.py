@@ -122,10 +122,18 @@ def check_direct(cmd, cwd, *, env=None):
         run(["--verify-report", other], data=solid)
         run(verify, 3, solid)
         run(["--verify-report", other], 3, report)
+        protected = Path(tmp)/"protected"
+        pi = run(["--fixture","sas-direct-pi2","--scripted","verify","--report",
+                  "--tail-sample","--keep-native","--keep-evidence",protected])
+        if not all(t in pi for t in (b"MG06SCA800EY", b"PI type 2", b"Result  PASS",
+                                     b"Principal transfer  131072 bytes")):
+            raise ValueError("packaged protected order did not cover both sweeps")
+        run(["--verify-report",protected], data=pi)
+        run(["--verify-report",protected], 3, solid)
         native.write_bytes(raw[:-1])
         run(verify, 3, report)
         return {"result":"PASS", "native_rows":len(rows), "report_bytes":len(report),
-                "native_bytes":len(raw), "log_bytes":len(log), "refusals":6, "ssd":checked}
+                "native_bytes":len(raw), "log_bytes":len(log), "refusals":7, "ssd":checked, "pi2":"PASS"}
 
 
 def measure():

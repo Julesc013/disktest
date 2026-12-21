@@ -218,3 +218,16 @@ class IdentityAndWear(TestCase):
                     self.assertIn(b"SSD wear warning  50% used  Warning at 50%  Reject at 100%", data)
                     self.assertIn(b"Result  PASS", data)
                     self.assertLess(data.index(b"Model  "), data.index(b"Approved  "))
+
+    def test_archived_pi2_rehearsal_uses_the_same_offline_cli_and_verifier(self):
+        with TemporaryDirectory() as root:
+            evidence = Path(root)/"evidence"
+            response = invoke(root,"--fixture","sas-direct-pi2","--scripted","verify","--report",
+                              "--tail-sample","--keep-native","--keep-evidence",str(evidence))
+            self.assertEqual(response.returncode,0,response.stderr)
+            for token in (b"MG06SCA800EY", b"128 blocks of 512 bytes  PI type 2",
+                          b"Principal transfer  131072 bytes", b"Result  PASS"):
+                self.assertIn(token,response.stdout)
+            self.assertEqual(invoke(root,"--verify-report",str(evidence),data=response.stdout).returncode,0)
+            altered = response.stdout.replace(b"PI type 2",b"PI type 0")
+            self.assertEqual(invoke(root,"--verify-report",str(evidence),data=altered).returncode,3)

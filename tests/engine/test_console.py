@@ -92,6 +92,14 @@ class Console(TestCase):
         self.assertIn("Reported  8192", panel(s, 1, width=56))
         s.settle(t, b.perform(t.action), 2)
         self.assertIn("50%", progress(s, 2, 56))
+        # 60 columns minus a guard cell and the active Readback label.
+        for available in (37, 57, 77, 97):
+            for utf in (True, False):
+                text = progress(s, 13, available, unicode=utf)
+                self.assertIn("50%", text)
+                self.assertIn("ETA 13s", text)
+                self.assertIn("█" if utf else "#", text)
+                self.assertLessEqual(len(text), available)
         with patch.object(s.surface.coverage, "gaps", side_effect=AssertionError("replayed gaps")):
             for width in (12, 24, 40, 56, 57, 58, 59, 79, 118):
                 for unicode in (True, False):

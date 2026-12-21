@@ -97,3 +97,60 @@ class Contract(TestCase):
             self.assertEqual(current.debug_directory, "/example/debug")
             self.assertEqual(current.log_directory, "/example/normal")
             self.assertEqual(json.loads(path.read_text()), old)
+
+    def test_arrow_choices_and_zero_never_approve_and_both_destinations_freeze_progress(self):
+        import os
+        from pathlib import Path
+        from unittest.mock import patch
+        from .measure_terminals import Terminal
+        with TemporaryDirectory() as home, patch.dict(os.environ, HOME=home, TERM="xterm", NO_COLOR="",
+                                                        XDG_CONFIG_HOME=home+"/cfg"):
+            term = Terminal(home, 5)
+            self.addCleanup(term.close)
+            term.resize(80)
+            for expected, reply in ((b"Select a fictional drive", b"\n"),
+                                    (b"Quality Order", term.order.encode()+b"\n"),
+                                    (b"Brand on Quality Order", b"HPE\n"),
+                                    (b"Recording  [", b"\x1b[C\x1b[B\n")):
+                term.expect(expected)
+                term.send(reply)
+            term.expect(b"Start or change")
+            term.send(b"0\n")
+            self.assertNotIn(b"Approved", term.expect(b"Start or change"))
+            term.send(b"\x1b[D\x1b[A\n")
+            preview = term.expect(b"Start or change")
+            self.assertIn(b"Verify", preview)
+            self.assertNotIn(b"Approved", preview)
+            term.send(b"start\n")
+            term.expect(b"Approved  revision 1")
+            term.send(b"\x03")
+            screen = term.expect(b"Resume, details")
+            term.send(b"r\n")
+            screen += term.expect(b"Result  PASS")
+            term.finish("resume")
+            logfile, = (Path(home)/"DiskTest"/"logs").glob("*.log.txt")
+            log = logfile.read_text()
+            self.assertNotIn("\x1b", log)
+            self.assertNotIn("Approval SHA-256", log)
+            self.assertIn("Paused between steps", log)
+            self.assertIn("If ended now", log)
+            bars = [line for line in log.splitlines() if "ETA " in line and "[" in line]
+            self.assertEqual(len(bars), 3, bars)
+            for line in bars:
+                self.assertIn(line.strip().encode(), screen)
+            self.assertIn("100%", bars[-1])
+
+    def test_one_supervised_helper_per_sweep_plus_the_independent_sample(self):
+        import subprocess
+        from unittest.mock import patch
+        from contextlib import redirect_stdout
+        from disktest.simulation.rehearse import exercise as run
+        with TemporaryDirectory() as d, redirect_stdout(StringIO()), \
+                patch.object(subprocess, "Popen", wraps=subprocess.Popen) as spawn:
+            self.assertEqual(run("verify", defaults=Preferences(debug_directory=d)), 0)
+            self.assertEqual(spawn.call_count, 3)
+            path, = Path(d).iterdir()
+            events = entries(path)
+            sweeps = [(e["value"]["method"], e["value"]["span"]) for e in events
+                      if e["event"] == "review" and e["value"]["method"] in ("pattern","readback")]
+            self.assertEqual(sweeps, [("pattern", [0,32]), ("readback", [0,32])])

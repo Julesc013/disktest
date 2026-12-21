@@ -39,13 +39,15 @@ def _component(value):
 
 
 @contextmanager
-def activity_file(directory, order, brand, model, serial, session, *, report=False):
+def activity_file(directory, order, brand, model, serial, session, *, report=False, directory_fd=None):
     """Exclusive output beneath a private caller-approved off-target folder."""
     stem = "_".join((edit_order(order), _component(brand), _component(model), _component(serial)))
     suffix = "-" + _component(session)[:12]
     root = Path(directory).absolute()
-    folder = _open_directory(root)
+    folder = _open_directory(root) if directory_fd is None else os.dup(directory_fd)
     try:
+        if directory_fd is not None and not os.path.samestat(root.lstat(), os.fstat(folder)):
+            raise PermissionError("output path changed since selection")
         index = 0
         while True:
             extra = "" if not index else suffix + ("-%d" % index if index > 1 else "")

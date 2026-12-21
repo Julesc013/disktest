@@ -29,7 +29,7 @@ from .policy import _read, allowances
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture
-from .sas_record import MAX_POLLS, native_reservation, new_record
+from .sas_record import MAX_POLLS, batch, native_reservation, new_record
 
 
 MAX_CHECKPOINT_BYTES = 1 << 30
@@ -159,6 +159,7 @@ class _Owned(_Custody, DirectOwner):
         self.station, self.ports = station, ports
         self.host_access = transport
         self.quiet_log = None
+        self.destinations = None
 
     def require_idle(self, session, ticket, ordinal, *, history=None):
         """Require a fresh external observation and any qualified device log."""
@@ -199,7 +200,13 @@ class _Owned(_Custody, DirectOwner):
                 raise
         # A full native reread can take considerably longer than the final
         # descriptor check. Observe topology and use after that reread.
-        return super()._view()
+        snapshot = super()._view()
+        if self.destinations:
+            for fd, original in self.destinations:
+                if linux_view.output_backing(snapshot, fd, self.host_access.backing_device) != original:
+                    self.revoke()
+                    raise PermissionError("output backing changed after review")
+        return snapshot
 
     def _inventory(self):
         ports = _match(self.row,self._sysfs,self.station)
@@ -270,6 +277,17 @@ class _Order:
         if self.layout.state not in (LayoutState.BLANK, LayoutState.TEST_DATA):
             raise PermissionError("unknown or existing layout needs a separate ownership review")
 
+    def pin_outputs(self, directories):
+        """Borrow pinned descriptors for the lifetime of the order, before preview."""
+        owner = self.owner
+        if (owner.destinations is not None or self.session is not None
+                or (self.prepared is not None and self.prepared.preview_witness is not None)):
+            raise PermissionError("output destinations must be fixed before preview")
+        owner.check()
+        snapshot = owner._view()
+        owner.destinations = tuple((fd, linux_view.output_backing(snapshot, fd, owner.host_access.backing_device))
+                                   for fd in directories)
+
     def _spare(self, sequence):
         if self.drive.target.media != "ssd":
             return None
@@ -316,6 +334,7 @@ class _Order:
         # VPD files may still be cached. Verify the command replies before
         # consuming approval, then acquire the normal fresh baseline ticket.
         supplied = tuple(self._read(name) for name in ("inquiry","serial","identity","characteristics","capacity"))
+        batch(3, self.recorder.session, None, supplied, None, phase="recheck")
         if (not all(r.clean for r in supplied)
                 or sas_wire.identify(self.drive,tuple(r.payload for r in supplied)) != owner.initial.identity
                 or direct_io.initial_layout(owner) != self.layout):

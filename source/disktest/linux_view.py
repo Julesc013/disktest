@@ -4,7 +4,7 @@ The holder supplies a reviewed physical identity, exclusive descriptor, record
 directory descriptor and complete set of relevant mountinfo paths. Nothing
 here opens a device or grants exclusivity. Unsupported backing stays closed.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import fcntl
 import os
 from pathlib import Path
@@ -16,7 +16,7 @@ import sys
 from typing import Tuple
 
 from .geometry import SECTOR_BYTES, block_unit
-from .binding import ObservationOnly, OpenView
+from .binding import ObservationOnly, OpenView, _scope
 from .picker import Drive
 from .topology import Block, DeviceNumber, Edge, Topology, Use, _devnum, mounted_objects, physical_key
 
@@ -244,6 +244,22 @@ def _backing(records, blocks, edges):
     chain = (records, tuple(block for block in blocks if block.device in seen),
              tuple(link for link in edges if link.dependent in seen))
     return tuple(sorted(backing)), chain
+
+
+def output_backing(snapshot, fd, backing=backing_device):
+    """Bind an open output directory to a mounted chain outside the target."""
+    graph = snapshot.graph
+    info = os.fstat(fd)
+    device = backing(fd)
+    if (not stat.S_ISDIR(info.st_mode) or os.get_inheritable(fd)
+            or Use(device, "mount") not in graph.uses):
+        raise PermissionError("output directory lacks a known mounted volume")
+    roots, chain = _backing(device, graph.blocks, graph.edges)
+    # Share physical alias, descendant and identity checks with the journal.
+    _, identities = _scope(replace(snapshot, backing=roots))
+    if backing(fd) != device or not os.path.samestat(info, os.fstat(fd)):
+        raise PermissionError("output location changed during observation")
+    return info.st_dev, info.st_ino, device, identities, chain
 
 
 @dataclass(frozen=True, eq=False)

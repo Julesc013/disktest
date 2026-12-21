@@ -34,7 +34,7 @@ from ..records import RevisedWork
 from ..picker import Drive, Picker
 from ..preferences import current, private, Preferences
 from ..procedure import FIRMWARE
-from ..evidence import new_journal, replay
+from ..evidence import _open_directory, new_journal, replay
 from .defaults import HDD, ORDER, RULES, DRIVES, DIRECT, FILE_CHECKPOINTS
 from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
@@ -316,13 +316,29 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
             level = defaults.recording if scripted else choose_recording(defaults.recording)
         if level not in LEVELS:
             raise ValueError("choose " + ", ".join(LEVELS))
+        directories = []
+        if trace.directory_fd is not None:
+            directories.append(trace.directory_fd)
+
+        def pin(directory):
+            fd = _open_directory(directory)
+            stack.callback(os.close, fd)
+            directories.append(fd)
+            return fd
+
+        if save_report:
+            reports = private(defaults.directory("report"))
+            report_fd = pin(reports)
+        if level != "none":
+            log_directory = log_directory or private(defaults.directory("log"))
+            log_fd = pin(log_directory)
+        if file is None:
+            trial.pin_outputs(directories)
         stream = None
         if level != "none":
-            if not log_directory:
-                log_directory = private(defaults.directory("log"))
             path, stream = stack.enter_context(activity_file(log_directory, ui.number,
                                                               ui.preview.order.brand, drive.model,
-                                                              drive.serial, session_id))
+                                                              drive.serial, session_id, directory_fd=log_fd))
             say("  Recording  " + str(path), role="note")
         trace.event("recording", level=level)
         ui.output = Output(display or defaults.display, sys.stdout, level, stream, trace=trace)
@@ -413,9 +429,8 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
         if report_to is not None:
             export_prefix(records, s.journal_witness, report_to, native=trial.recorder)
         if save_report:
-            directory = private(defaults.directory("report"))
-            with activity_file(directory, ui.number, ui.preview.order.brand, drive.model,
-                               drive.serial, session_id, report=True) as (path, stream):
+            with activity_file(reports, ui.number, ui.preview.order.brand, drive.model,
+                               drive.serial, session_id, report=True, directory_fd=report_fd) as (path, stream):
                 export_prefix(records, s.journal_witness, stream, native=trial.recorder)
             trace.event("saved-report")
             say("  Saved report  " + str(path), role="note")

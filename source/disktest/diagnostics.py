@@ -134,7 +134,7 @@ def _recover(root, folder, own):
 
 class Trace:
     def __init__(self):
-        self.raw = None
+        self.raw = self.directory_fd = None
         self.commands = CommandStats()
         self.number = self.lost = self.size = self.unsynced = 0
         self.started = self.last_sync = time.monotonic()
@@ -195,7 +195,7 @@ def recording(defaults, mode, **settings):
             raw = cleanup.enter_context(os.fdopen(fd, "a+b", buffering=0))
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             _check_file(os.fstat(fd))
-            trace.raw = raw
+            trace.raw, trace.directory_fd = raw, root
             trace.event("open", schema=SCHEMA, id=identity, build=VERSION, mode=mode, settings=settings)
             os.fsync(root)
         except Exception as exc:
@@ -209,6 +209,7 @@ def recording(defaults, mode, **settings):
             raise
         finally:
             observer.reset(token)
+            trace.directory_fd = None
             if trace.raw is not None:
                 trace.event("close", code=trace.code, dropped=trace.lost, prefix_sha256=trace.digest.hexdigest())
                 if not trace.failed:

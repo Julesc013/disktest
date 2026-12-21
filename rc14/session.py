@@ -1516,7 +1516,10 @@ class Session:
             self._retain("media-growth", reading, self.baseline)
         before = self.counter_change[1] if self.counter_change else self.baseline.non_medium
         if valid_other and reading.non_medium != before:
-            self.counter_change = before, reading.non_medium
+            # Backoff can allow another health observation before a path
+            # investigation succeeds. Never discard the unexplained prefix.
+            start = self.counter_change[0] if self.unresolved_path else before
+            self.counter_change = start, reading.non_medium
             self.unresolved_path = True
         if method in ("wear", "post") and "wear" in self.plan.procedure.required:
             self.wear_level = self.plan.wear_band(reading)

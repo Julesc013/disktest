@@ -98,3 +98,34 @@ class Transport(TestCase):
                     self.assertFalse(result.clean)
                     self.assertEqual(submit.call_count,1)
                     self.assertEqual(getattr(result,key),n)
+
+
+class PhysicalGeometry(TestCase):
+    def test_exact_native_alignment_protection_and_provisioning_bits(self):
+        from ..sas_wire import identify
+        for index, mask in ((12, 0xff), (13, 0xff), (14, 0x3f), (15, 0xff)):
+            for bit in range(8):
+                data = bytearray(PAGES[-1])
+                data[index] = 1 << bit
+                replies = PAGES[:-1]+(bytes(data),)
+                with self.subTest(index=index, bit=bit):
+                    if mask & (1 << bit):
+                        with self.assertRaises(ValueError):
+                            identify(SELECTED, replies)
+                    else:
+                        self.assertEqual(identify(SELECTED, replies), identify(SELECTED, PAGES))
+
+    def test_live_geometry_changed_after_preview_blocks_first_effect(self):
+        from .direct_fixture import trial, reply, SolidStation
+        from .test_direct_order import prepare
+        for ssd in (False, True):
+            with self.subTest(ssd=ssd), trial(ssd=ssd, external=SolidStation()) as row:
+                order, image, _, _, pages, *_ = row
+                ui = prepare(order, "auto")
+                geometry = bytearray(pages["capacity"].payload)
+                geometry[13] = 3
+                pages["capacity"] = reply("capacity", bytes(geometry))
+                with self.assertRaises((ValueError, PermissionError)):
+                    order.start(ui, ui.preview)
+                self.assertIsNone(ui.session)
+                self.assertFalse(any(image.read_bytes()))

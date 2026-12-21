@@ -32,6 +32,7 @@ from ..model import LayoutObservation
 from ..operator_io import LEVELS, Output, activity_file, edit_order, export_prefix
 from ..picker import Drive, Picker
 from ..preferences import load
+from ..procedure import FIRMWARE
 from ..evidence import new_journal, replay
 from .bench import HDD, ORDER, RULES
 from .sas_trial import HpeSSD, SasDisk
@@ -249,7 +250,7 @@ def run(ui, file, interactive, provider, *, recorder=None):
             recorder.check()
         # A fixed fictional source cannot rediscover a lost drive or
         # establish a new counter domain. Preserve the settled prefix.
-        if session.lost or "native-warning" in session.concerns:
+        if session.lost or session.effect_ticket is not None or "native-warning" in session.concerns:
             return True
         if (not interactive and session.stop is None and session._current_post()
                 and (session.concerns or session.failures)):
@@ -399,23 +400,42 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                         say("Change refused  " + str(exc))
         run(ui, file, not scripted, trial, recorder=trial.recorder)
         s = ui.session
-        state = replay(records, s.journal_witness, collect=False)
-        if not state.verified or state.problem:
-            raise RuntimeError("unverified private review")
-        if s.lost and s.effect_ticket:
-            if (not state.history.unresolved or state.history.last.ticket != s.effect_ticket.sequence
-                    or state.history.last.method != s.effect_ticket.action.method
-                    or s.decision().grade == "PASS" or s.decision().failures != state.history.confirmed_failures):
-                raise RuntimeError("missing unresolved firmware evidence")
-        elif not state.history.review or state.history.review.decision != s.decision():
-            raise RuntimeError("inconsistent private review")
-        if s.lost or "native-warning" in s.concerns:
-            reason = "Drive identity or exclusive use unconfirmed" if s.lost else "Health readings cannot be compared"
+        def incomplete():
+            state = replay(records, s.journal_witness, collect=False)
+            if not state.verified or state.problem:
+                raise RuntimeError("unverified private review")
+            history, ticket = state.history, s.effect_ticket
+            if ticket is not None:
+                expected = tuple(n*s.plan.target.logical for n in (ticket.action.span or s.surface.whole))
+                if (not history.unresolved or history.conflict or history.outstanding
+                        or history.last is None or history.last.ticket != ticket.sequence
+                        or history.last.method != ticket.action.method or history.last.span != expected
+                        or history.last.session != s.session_id or s.decision().grade == "PASS"
+                        or s.decision().failures != history.confirmed_failures):
+                    raise RuntimeError("missing unresolved operation evidence")
+            elif not history.review or history.review.decision != s.decision():
+                raise RuntimeError("inconsistent private review")
+            if s.lost:
+                reason = "Drive identity or exclusive use unconfirmed"
+            elif ticket is not None:
+                reason = "Operation outcome unconfirmed"
+            elif "native-warning" in s.concerns:
+                reason = "Health readings cannot be compared"
+            else:
+                return False
             say(reason + ". " + (s.decision().grade or "No grade") + ". The session remains incomplete.")
-            if s.effect_ticket:
-                say("Firmware activity is unresolved. No further operations are authorised.")
+            if ticket is not None:
+                if history.last.method in FIRMWARE:
+                    say("Firmware activity is unresolved. No further operations are authorised.")
+                else:
+                    say("Outstanding effect  #%d  %s  bytes [%d, %d)" % (
+                        history.last.ticket, history.last.method, *history.last.span))
+                    say("Inspect possible changes before further operations.")
             if report_to is not None:
                 export_prefix(records, s.journal_witness, report_to, native=trial.recorder)
+            return True
+
+        if incomplete():
             return 3
         if not scripted:
             while True:
@@ -425,6 +445,8 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                 if command == "reopen" or command == "retry" or command.startswith("retry "):
                     if retry(s, command):
                         run(ui, file, True, trial, recorder=trial.recorder)
+                        if incomplete():
+                            return 3
                 elif command == "report":
                     export_prefix(records, s.journal_witness, sys.stdout, native=trial.recorder)
                 else:

@@ -273,6 +273,8 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
             history.last.ticket, history.last.method, *history.last.span))
         if history.conflict:
             emit("Conflicting settlement evidence")
+        if history.confirmed_failures:
+            emit("Previously confirmed failures  " + ", ".join(history.confirmed_failures))
     elif decision:
         if decision.missing:
             emit("Still required  " + ", ".join(decision.missing))
@@ -280,7 +282,10 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
             emit("Confirmed failures  " + ", ".join(decision.failures))
     else:
         emit("No settled review in this prefix")
-    emit("Result  " + (decision.grade if decision and decision.grade else "No grade"))
+    result = decision.grade if decision else None
+    if history.confirmed_failures and (history.outstanding or history.unresolved):
+        result = "FAIL"
+    emit("Result  " + (result or "No grade"))
     staged.write("Report SHA-256  " + checksum.hexdigest() + "\n")
 
 
@@ -333,8 +338,8 @@ def verify_saved_report(directory, source, *, incomplete=False):
             custody = (last.method == "custody" and last.result == "lost" and "custody" in last.decision.missing)
             counters = (last.method in HEALTH and last.result == "unknown"
                         and "native-warning" in last.decision.missing)
-            if last.decision.grade is not None or not (custody or counters):
-                raise ValueError("expected ungraded custody loss or incomparable measurements")
+            if last.decision.grade == "PASS" or not (custody or counters):
+                raise ValueError("expected custody loss or incomparable measurements without a pass")
         elif last.method != "exit":
             raise ValueError("journal does not match one closed session")
 

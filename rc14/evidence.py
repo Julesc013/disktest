@@ -108,6 +108,9 @@ class _History:
     retry_bytes: int = 0
     review: Optional[Review] = None
     preview: Optional[Preview] = None
+    # A new intent clears the settled row, never an attributable failure.
+    # Do not carry a previous PASS or treat outstanding work as complete.
+    confirmed_failures: Tuple[str, ...] = ()
 
     def _review(self, row):
         previous = self.review or self.last
@@ -160,7 +163,7 @@ class _History:
             raise ValueError("review does not follow the witnessed session")
         if self.review and row.clock < self.review.clock:
             raise ValueError("review time moved backwards")
-        return replace(self, review=row)
+        return replace(self, review=row, confirmed_failures=row.decision.failures)
 
     def accept(self, record):
         if self.conflict:

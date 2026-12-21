@@ -403,13 +403,14 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
             raise RuntimeError("unverified private review")
         if s.lost and s.effect_ticket:
             if (not state.history.unresolved or state.history.last.ticket != s.effect_ticket.sequence
-                    or state.history.last.method != s.effect_ticket.action.method or s.decision().grade is not None):
+                    or state.history.last.method != s.effect_ticket.action.method
+                    or s.decision().grade == "PASS" or s.decision().failures != state.history.confirmed_failures):
                 raise RuntimeError("missing unresolved firmware evidence")
         elif not state.history.review or state.history.review.decision != s.decision():
             raise RuntimeError("inconsistent private review")
         if s.lost or "native-warning" in s.concerns:
             reason = "Drive identity or exclusive use unconfirmed" if s.lost else "Health readings cannot be compared"
-            say(reason + ". No grade. The session remains incomplete.")
+            say(reason + ". " + (s.decision().grade or "No grade") + ". The session remains incomplete.")
             if s.effect_ticket:
                 say("Firmware activity is unresolved. No further operations are authorised.")
             if report_to is not None:
@@ -453,7 +454,7 @@ if __name__ == "__main__":
                         help="Save private SAS command replies beside retained evidence")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-incomplete", metavar="DIRECTORY",
-                              help="Check an incomplete, ungraded report on stdin without resuming work")
+                              help="Check an incomplete report on stdin without resuming work")
     verification.add_argument("--verify-report", metavar="DIRECTORY",
                         help="Read a saved report on stdin and compare it with a closed journal only")
     parser.add_argument("--report", action="store_true", help="Emit only the witnessed plain-text report on stdout")
@@ -475,7 +476,7 @@ if __name__ == "__main__":
             from ..operator_io import verify_saved_report
             directory = options.verify_incomplete if incomplete else options.verify_report
             verify_saved_report(directory, sys.stdin.buffer, incomplete=incomplete)
-            print("Saved report matches the incomplete offline journal. No grade." if incomplete else
+            print("Saved report matches the incomplete offline journal." if incomplete else
                   "Saved report matches the closed offline journal.")
             sys.exit(0)
         options.fixture = options.fixture or "hdd"

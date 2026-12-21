@@ -271,3 +271,26 @@ class FullPreview(unittest.TestCase):
             result = replay(root, first)
             self.assertEqual(result.observed, (INTENT,))
             self.assertTrue(result.problem)
+
+    def test_invalid_envelopes_never_discard_the_verified_prefix(self):
+        import json
+        from ..evidence import _body
+        with TemporaryDirectory() as root, new_journal(root) as journal:
+            witness = journal.intent(INTENT)
+            path = Path(root, EVIDENCE_NAME)
+            first = path.read_bytes()
+            for kind in ("preview", "review", "intent", "settlement", "resolution"):
+                for value in (None, False, [], "damaged", 12):
+                    for width in (128, 1025):
+                        with self.subTest(kind=kind, value=value, width=width):
+                            raw = json.dumps(dict(kind=kind, value=value)).encode().ljust(width)
+                            head = struct.pack(">4sQI", b"DTJ1", 2, len(raw))
+                            path.write_bytes(first+head+struct.pack(">I", zlib.crc32(head+raw))+raw)
+                            state = replay(root, witness)
+                            self.assertEqual(state.synced, (INTENT,))
+                            self.assertEqual(state.observed, (INTENT,))
+                            self.assertEqual(state.problem, ("invalid-record", len(first)))
+            raw = _body(COMPLETE)
+            head = struct.pack(">4sQI", b"DTJ1", 2, len(raw))
+            path.write_bytes(first+head+struct.pack(">I", zlib.crc32(head+raw))+raw)
+            self.assertEqual(replay(root, witness).observed, (INTENT, COMPLETE))

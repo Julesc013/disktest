@@ -39,6 +39,12 @@ These are implementation targets for the next work branch. [Evidence R1–R7](RE
 | D22 | Resolve claims, methods and effect limits once per approved revision. Share the [procedure catalogue](ENGINE.md#one-procedure-for-every-route) across normal work, fallback, control and review. | The alternate label can be treated as both absent and uncertain. A provider cannot grade its own result or independently choose the next operation. |
 | D23 | Control the [cost of each decision](ENGINE.md#cost-of-one-decision) with direct span lookup, incremental coverage and one eligibility scan. Check cumulative feasibility before using up the remaining allowance. | The recorded fallback, sample deficit and repeated scans have [paired examples](REVIEW.md#additional-paired-checks). Preserve independent checks and identical scope while removing duplicate decisions. |
 
+### Operator study · 21 December 2026
+
+- **D24 · Workshop direction.** Separate observation, technical capability, policy and qualification. Preserve safe discovery even on unknown or unusual media. Extend the [single resolver](PROCEDURE.md#one-policy-resolver) for typed order, OEM and device facts. The syntax and example HP choices are proposals. No new DACstore handling for RC14.
+- **D25 · Workshop direction.** Normal scrolling display by default. Keep independent activity recording and a separate automatic machine-readable diagnostic beginning at launch. Preserve plain operator files. Explore [verified compression](WORKSHOP.md#automatic-diagnostics-and-compression) on close. The preferred codec remains an engineering proposal pending measurements on full diagnostic data.
+- **D26 · Open design choice.** Evaluate a [full-screen projection](WORKSHOP.md#shared-text-optional-live-view) against ordinary terminal behaviour. Share methods, event formatting, snapshot and controls. Do not gate RC14 on a live screen, keyboard remapping or mouse support. Revisit after comparing small terminals, scrollback, control latency and eight concurrent orders.
+
 ## Remaining decisions and scope
 
 The first change in a normal journey is the editable Long step in the preview. On a normal HPE HDD, default Write can complete after the settled zero, separate sample proof and required closing observations. An explicit Verify requires the pattern comparison. A bare zero followed by an ordinary read cannot satisfy it. D10 does not permit skipping functional samples or independently ordered proof. Change the same order to EMC and there must be no test dispatch. See A01, A07, A09, A10, A16–A22 and A24.

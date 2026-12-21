@@ -384,6 +384,8 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         if not scripted:
             choices = trial.owner.station.profile.workloads if file is None else STEPS
             while True:
+                if "screen" in ui.output.lost or ui.output.sinks[0][1] == "none":
+                    raise PermissionError("cannot approve an incomplete or hidden preview")
                 answer = confirmation("Start or change  [start / " + " / ".join(choices) + " / exit]  ")
                 if answer == "start":
                     break

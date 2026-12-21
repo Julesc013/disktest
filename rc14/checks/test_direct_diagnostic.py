@@ -375,7 +375,7 @@ class IdleBoundary(TestCase):
         class Idle(Station):
             def submit(self, raw, header):
                 if self.running and raw[0] == 0x4d and (self.polls == 1 or self.issue == "unchanged"):
-                    if self.issue == "foreign":
+                    if self.issue == "wrong-code":
                         self.history.insert(0, entry(0, code=2))
                     elif self.issue == "failure":
                         self.history.insert(0, entry(7, code=2, address=12, sense=(3,17,0)))
@@ -384,7 +384,7 @@ class IdleBoundary(TestCase):
                     self.running = None
                 return super().submit(raw, header)
 
-        for issue in ("clean", "empty", "foreign", "failure", "unchanged"):
+        for issue in ("clean", "empty", "wrong-code", "failure", "unchanged"):
             station = Idle(issue)
             with self.subTest(issue=issue), trial(firmware=station, polls=4) as (order, image, root, *_):
                 s = start(order, station)

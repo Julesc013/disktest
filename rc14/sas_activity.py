@@ -138,6 +138,7 @@ class DiagnosticRun:
         self.started = False
         self.finished = False
         self.conflict = False
+        self.idle_without_match = False
         session._register_diagnostic(ticket, self)
 
     @staticmethod
@@ -165,7 +166,19 @@ class DiagnosticRun:
         log = results(sample.log)
         # A malformed transfer says nothing. A complete, empty page is
         # positive evidence of a regression once activity has been observed.
-        if log is None or (not self.started and log == self.previous):
+        if log is None:
+            return unknown
+        idle = _state(sample, log) == "ok"
+        corroborated = self.idle_without_match and idle
+        self.idle_without_match = False
+        if not self.started and log == self.previous:
+            # A single stale pre-command copy may precede real activity.
+            # Only distinct current, independently quiet observations can
+            # corroborate this state. Elapsed time supplies no such proof.
+            self.idle_without_match = idle
+            if corroborated:
+                self.finished = True
+                return Report(None, "lost", captured_for=t)
             return unknown
         expected = 1 if t.action.method == SHORT_SELF_TEST else 2
         if (not log or log[0].code != expected or log[1:] != self.previous[:19]
@@ -173,7 +186,8 @@ class DiagnosticRun:
             # A different new result cannot be a harmless stale copy of
             # the pre-command log. A later matching pair cannot repair it.
             self.conflict = True
-            if not self.started and _state(sample, log) == "ok":
+            self.idle_without_match = idle
+            if idle and (not self.started or corroborated):
                 # The history already advanced and the independent actor is
                 # quiet. No future observation can supply the missed start.
                 self.finished = True

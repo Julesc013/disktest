@@ -158,3 +158,30 @@ class ReadCustody(TestCase):
                 with patch("rc14.linux_owner._raw_device", return_value=("char", (21, 0))):
                     with self.assertRaises(PermissionError):
                         lease.check()
+
+    def test_peer_terminated_while_reading_mounts_triggers_fresh_scan(self):
+        from .. import linux_view
+        with station() as (acquire, root, *_), acquire() as lease:
+            peer = task(root/"proc", 102, root/"ns")
+            read = linux_view._read
+            def retire(path, *args):
+                if path == peer/"mountinfo":
+                    (root/"proc"/"102").rename(root/"done")
+                return read(path, *args)
+            with patch.object(linux_view, "_read", side_effect=retire):
+                lease.check()
+            self.assertTrue((root/"done").is_dir())
+
+    def test_continuous_churn_never_reuses_last_good_observation(self):
+        with station() as (acquire, root, *_), acquire() as lease:
+            observe = lease._inventory
+            def change():
+                prior = observe()
+                task(root/"proc", 102, root/"ns")
+                return prior
+            with patch.object(lease, "_inventory", side_effect=[change(), observe()]), \
+                    patch("rc14.linux_owner.monotonic", side_effect=[0.0, 10.0]):
+                with self.assertRaisesRegex(PermissionError, "consistent task"):
+                    lease.check()
+            with self.assertRaises(PermissionError):
+                lease.check()

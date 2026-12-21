@@ -18,12 +18,45 @@ from pathlib import Path
 import re
 import stat
 import threading
+from time import monotonic
 
 from .binding import guard, ObservationOnly
 from .evidence import _open_directory, _identity, _private
 from .linux_view import LinuxView, _dev, _number, _read
 from .picker import Row
 from .topology import admit
+
+
+# Bound one attempt to get a consistent process view. Never reuse an older
+# clearance when a busy host cannot supply one.
+TASK_SETTLE_SECONDS = 2.0
+
+
+def _retired(proc, exc):
+    """Only the loss of a named task or fd can invalidate a partial scan."""
+    if not exc.filename:
+        return False
+    try:
+        parts = Path(exc.filename).relative_to(proc).parts
+    except ValueError:
+        return False
+    if len(parts) < 2 or not parts[0].isdecimal() or parts[1] != "task":
+        return False
+    if len(parts) > 2 and not parts[2].isdecimal():
+        return False
+    path = proc.joinpath(*parts[:3]) if len(parts) > 2 else proc/parts[0]
+    if len(parts) == 5 and parts[3] == "fd" and parts[4].isdecimal():
+        path = path/"fd"/parts[4]
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return True
+    return False
+
+
+def _scope_of(collection):
+    address, endpoints, (own, tasks) = collection
+    return address, endpoints, (own, frozenset(ns for ns, _ in tasks))
 
 
 def _open_selected(drive):
@@ -191,21 +224,35 @@ class _Custody:
 
     def _view(self):
         try:
-            self._verify()
-            collection, inputs = self._inventory()
-            address, endpoints, (own, tasks) = collection
-            scope = address, endpoints, (own, frozenset(ns for ns, _ in tasks))
-            if self._scope is not None and self._scope != scope:
-                raise PermissionError("visible namespace or endpoint changed")
             row = self.row
-            snapshot = LinuxView(row.drive, self.disk_fd, self._folder, inputs,
-                                 self._sysfs, self._proc/"swaps")()
-            if (admit(snapshot.graph, row.drive.device) != row.scope
-                    or self._inventory() != (collection, inputs)):
-                raise PermissionError("selected inventory changed while acquiring the disk")
-            self._verify()
-            self._scope = scope
-            return replace(snapshot, handle=self, observation_only=self.observation_only)
+            scope = self._scope
+            deadline = monotonic() + TASK_SETTLE_SECONDS
+            while True:
+                self._verify()
+                try:
+                    collection, inputs = self._inventory()
+                    observed = _scope_of(collection)
+                    if scope is not None and scope != observed:
+                        raise PermissionError("visible namespace or endpoint changed")
+                    scope = observed
+                    snapshot = LinuxView(row.drive, self.disk_fd, self._folder, inputs,
+                                         self._sysfs, self._proc/"swaps")()
+                    if admit(snapshot.graph, row.drive.device) != row.scope:
+                        raise PermissionError("selected inventory changed while acquiring the disk")
+                    final, paths = self._inventory()
+                    if _scope_of(final) != scope:
+                        raise PermissionError("visible namespace or endpoint changed during inspection")
+                    if (final, paths) == (collection, inputs):
+                        self._verify()
+                        self._scope = scope
+                        return replace(snapshot, handle=self, observation_only=self.observation_only)
+                except FileNotFoundError as exc:
+                    if not _retired(self._proc, exc):
+                        raise
+                # A task appeared or retired. Discard the whole sample and
+                # inspect every mount and descriptor in the new population.
+                if monotonic() >= deadline:
+                    raise PermissionError("cannot obtain a consistent task observation")
         except BaseException:
             self._active = False
             raise

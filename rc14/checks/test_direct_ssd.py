@@ -142,3 +142,35 @@ class SolidOrder(TestCase):
                 body = StringIO()
                 export_prefix(root, s.journal_witness, body, native=order.recorder)
                 verify_saved_report(root, BytesIO(body.getvalue().encode()))
+
+    def test_partial_health_preserves_independent_endurance_and_spare_through_retry(self):
+        from .direct_fixture import reply
+        for used, spare, reason in ((50, 91, None), (100, 91, "uncertain-health"),
+                                    (50, 9, "uncertain-health"), (49, 91, "wear-regression"),
+                                    (99, 91, "wear-regression")):
+            with self.subTest(used=used, spare=spare), trial(ssd=True, external=Gauge({"percentage":spare})) as row:
+                order, _, root, _, pages, *_ = row
+                ui = prepare(order, "auto")
+                s = order.start(ui, ui.preview)
+                for method in ("baseline", "read", "read", "write", "flush", "compare", "wear", "verify"):
+                    self.assertEqual(step(order, s), method)
+                originals = pages.copy()
+                pages["verify-errors"] = reply("verify-errors", pages["verify-errors"].payload[:-1])
+                pages["endurance"] = reply("endurance", pages["endurance"].payload[:-1]+bytes([used]))
+                self.assertEqual(step(order, s), "post")
+                self.assertIsNone(s.decision().grade)
+                pages.update(originals)
+                waiting = s.choose(s.clock)
+                self.assertEqual(waiting.method, "wait")
+                s.clock = waiting.wake
+                self.assertEqual(step(order, s), "post")
+                if reason:
+                    self.assertIn(reason, s.decision().missing)
+                    self.assertIsNone(s.decision().grade)
+                    self.assertTrue(control(s, Command.END))
+                else:
+                    self.assertEqual(s.decision().grade, "PASS")
+                self.assertTrue(control(s, Command.EXIT))
+                body = StringIO()
+                export_prefix(root, s.journal_witness, body, native=order.recorder)
+                verify_saved_report(root, BytesIO(body.getvalue().encode()))

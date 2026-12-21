@@ -213,6 +213,63 @@ class DirectFaults(TestCase):
 
 
 class Submission(TestCase):
+    def test_recheck_between_the_two_layout_reads_before_start(self):
+        for change in (False, True):
+            with self.subTest(change=change), trial() as (order, image, root, *_):
+                ui = prepare(order)
+                original = os.preadv
+                def first(fd, buffers, offset):
+                    count = original(fd, buffers, offset)
+                    if change and offset == 0:
+                        (root.parent/"devices/sda/queue/zoned").write_text("host-aware\n")
+                    return count
+                with patch("os.preadv", side_effect=first) as read:
+                    if change:
+                        with self.assertRaises(PermissionError):
+                            order.start(ui, ui.preview)
+                    else:
+                        order.start(ui, ui.preview)
+                    self.assertEqual(read.call_count, 1 if change else 2)
+                    self.assertFalse(any(image.read_bytes()))
+
+    def test_read_and_barrier_recheck_custody_after_idle_observation(self):
+        for method in ("read", "flush"):
+            for event in ("none", "host-aware", "mount"):
+                with self.subTest(method=method,event=event), trial() as (order,image,root,external,*_):
+                    ui = prepare(order, "read")
+                    s = order.start(ui, ui.preview)
+                    for _ in range(10):
+                        if s.choose(s.clock).method == method:
+                            break
+                        step(order, s)
+                    t = launch(s)
+                    self.assertEqual(t.action.method, method)
+                    original = external.observe_activity
+                    def change(*args):
+                        result = original(*args)
+                        if event == "mount":
+                            with (root.parent/"proc/101/task/101/mountinfo").open("a") as f:
+                                f.write("67 31 8:0 / /changed rw - ext4 /dev/sda rw\n")
+                        else:
+                            (root.parent/"devices/sda/queue/zoned").write_text(event+"\n")
+                        return result
+                    function = "preadv" if method == "read" else "fsync"
+                    submit = getattr(os, function)
+                    calls = []
+                    def count(fd, *args):
+                        if os.path.samestat(os.fstat(fd), image.stat()):
+                            calls.append(fd)
+                        return submit(fd, *args)
+                    with order.transfer(t,lambda:False) as job, patch.object(os,function,count), \
+                            patch.object(external,"observe_activity",change):
+                        for _ in range(5):
+                            if not job.settled:
+                                job.poll(s.clock)
+                        self.assertTrue(job.settled)
+                    self.assertEqual(len(calls), int(event == "none"))
+                    self.assertEqual(s.lost, event != "none")
+                    self.assertIsNone(s.decision().grade)
+
     def test_zone_change_after_claim_blocks_first_and_later_submissions(self):
         # A06/A13/F06. Neither the approved row nor an earlier successful
         # request authorises a transfer against a changed queue.

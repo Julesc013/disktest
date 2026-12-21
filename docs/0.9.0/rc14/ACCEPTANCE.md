@@ -2,7 +2,7 @@
 
 [Queue](../../../TODO.md) · [Procedure](PROCEDURE.md) · [Engine](ENGINE.md) · [Bench](WORKSHOP.md) · [Open decisions](DECISIONS.md)
 
-**Partial evidence only.** The [isolated model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) exercises the first four journeys and selected adverse cases below. Each row describes a broader product obligation. The [range examples](cases/ranges.json) and [independent reference](cases/check_ranges.py) remain separate from the candidate.
+**Partial evidence only.** The [isolated model](../../../source/disktest/README.md) exercises the first four journeys and selected adverse cases below. Each row describes a broader product obligation. The [range examples](cases/ranges.json) and [independent reference](cases/check_ranges.py) remain separate from the candidate.
 
 ## How to use the cases
 
@@ -14,11 +14,11 @@ For each row define a fixture with the initial identity, geometry, permissions, 
 python3 -IB docs/0.9.0/rc14/cases/check_ranges.py
 ```
 
-Use deliberately tiny media to enumerate each logical block as an independent oracle. Replay the same input into the [interval implementation](https://github.com/Julesc013/disktest/blob/dev/rc14/coverage.py). Then compare both on generated overlaps, reorderings, shorter prefixes, invalid endpoints, multiple passes and byte conversions. Do not use this slow set representation for a physical drive. Include an analytical 14 TB case and a memory profile without allocating disk-sized storage.
+Use deliberately tiny media to enumerate each logical block as an independent oracle. Replay the same input into the [interval implementation](../../../source/disktest/coverage.py). Then compare both on generated overlaps, reorderings, shorter prefixes, invalid endpoints, multiple passes and byte conversions. Do not use this slow set representation for a physical drive. Include an analytical 14 TB case and a memory profile without allocating disk-sized storage.
 
 ### Four first end-to-end examples
 
-Run `python3 -IB docs/0.9.0/rc14/cases/check_journeys.py` from the root. The [twelve paper journeys](cases/check_journeys.py) provide hand-authored time, stimulus and next-action rows for A01–A04. Their audit checks selected invariants and deliberately corrupts each response. The [separate replay](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_timed.py) now drives each input into the model and checks the resulting actions against every row. Approval, status and review are model events. No real terminal, file logger or device participates.
+Run `python3 -IB docs/0.9.0/rc14/cases/check_journeys.py` from the root. The [twelve paper journeys](cases/check_journeys.py) provide hand-authored time, stimulus and next-action rows for A01–A04. Their audit checks selected invariants and deliberately corrupts each response. The [separate replay](../../../tests/engine/test_timed.py) now drives each input into the model and checks the resulting actions against every row. Approval, status and review are model events. No real terminal, file logger or device participates.
 
 Use an isolated target model with one current identity, one possible actor, reported and persisted extents and an independently observed dispatch list. Project the candidate's actions into these rows at the fixed input ticks. Suppress only display changes and internal bookkeeping. Keep every launch, refusal, effect, decision and unexpected extra operation. Check actual arguments, ranges and target independently before naming an action. Compare with `compare(example, observed)` and stop the comparison at the first mismatch. Waiting prefixes must remain controllable. The 14-hour jump permits observational polling between stimuli, never a hidden mutation.
 
@@ -43,10 +43,25 @@ Use an isolated target model with one current identity, one possible actor, repo
 | A05 | Root on a device mapper stack, swap, hidden parent, log backing, removable USB automount | All backing devices protected. Picker and explicit path agree. A mount race revokes the old preview. An unmounted disposable ordinary disk with old GPT is eligible for review. |
 | A06 | SATA on SAS HBA beside SAS, FC, PATA, USB, NVMe and aliased LUNs | Native SAS first, SATA correctly identified, aliases grouped, system disk unnumbered, more than eight rows supported, refresh cannot retarget input. |
 | A07 | OEM aliases and contradictory evidence | EMC, Sun and 3PAR transfer even at 512. Unknown proprietary risk stays read-only. Distinguish FAT BPB from a confirmed array marker. No wildcard Dell ban or cleared risk from generic inquiry. |
-| A08 | 512e, 4Kn, 520, 528, 8192 and incompatible PI paths | Compatible profiles keep data length and PI separate before and after. Unsupported geometries transfer. A synthetic compatible PI2 path stays PI2. A changed protection mode cannot pass. No format or reset. |
+| A08 | 512e, 4Kn, 520, 528, 8192 and incompatible PI paths | Compatible profiles keep data length and PI separate before and after. All unsupported geometries retain metadata and any independent safe inspections. Disable only unavailable effects. A synthetic compatible PI2 path stays PI2. A changed protection mode cannot pass. No format or reset. |
 | A09 | Profile edits, invalid JSON, no provider, hard cycle, contradictory defaults, unknown field, duplicate rule and expired approval | Explain the offending input before launch. Show rule IDs and changed effects for a valid revision. History and saved preferences convey no approval. |
 | A10 | Read-only order and a failing block on HPE or SSD | Preserve data when required. No write from failure alone. On an explicitly approved ordinary target perform an aligned local challenge and independent comparison within scope. |
 | A11 | Blank input disk, old partition layout, required OEM layout, damaged paired GPT | Log received structure. Verify the selected final layout and geometry. A stray backup header, stale child or unresolved ownership prevents unsupported claims. |
+
+### Additional intake controls for A05–A10
+
+Apply the [discovery and policy contract](PROCEDURE.md#discovery-survives-an-unavailable-test) to the same observed drive throughout each pair. Check the **first divergence**, the retained observation and the absence of forbidden effects independently of the displayed reason.
+
+| Pair | First difference and expected consequence | Contrary control |
+| --- | --- | --- |
+| A05/A06 | A report directory resolves to a mounted child. The row remains visible in exclusions and cannot start. | An unrelated process starts on another target. Refresh without changing this order. |
+| A06/A08 | No block queue, unusable length, missing field or unsupported protection. Preserve identity, explain each unavailable method and keep the next disk visible. | A supported provider with matching units and protection may proceed to review. A missing queue never supplies a guessed size. |
+| A07 | Same 512-byte device. Only the entered brand changes to an explicit specialist alias. Retain the original facts and remove conflicting effects. | A Dell order with a Dell EMC manufacturer string stays ordinary unless independent positive evidence restricts it. |
+| A07/A08 | A protected signature on a normally sized device restricts effects. | An unfamiliar logical size with no signature leaves ownership undecided. A 512-byte data unit and separate protection bytes must never be conflated with a 520-byte logical unit. |
+| A09/A10 | The illustrative order preference selects Read and omits optional scratch. Review still lists sample and potential corrective writes. | Deliberately select Verify when allowed. Enable preservation instead and prove no mutation can be launched, including a fallback after a failed read. |
+| A09 | Reorder overlapping rules, introduce an unknown fact, contradictory defaults or duplicate IDs. Verify deterministic resolution or an actionable pre-start explanation. | An unrelated display preference leaves the approval untouched. An effect change invalidates it. Invalid policy preserves passive inventory. |
+
+The [earlier models](../../../tests/engine/field_models.json) represent one anonymised specification per model, not a stock count. Cases 101–119 supply known geometry for symbolic admission. Case 120 lacks physical geometry and exercises metadata only. A missing PI observation remains null in inventory. A fictional, explicitly supplied path in the [bench](../../../tests/engine/test_workshop_drives.py) is test data only. Repeat clean service, nine busy returns, confirmed recurrence, growth and late final health. Use [mixed inventory](../../../tests/engine/test_inventory.py) to challenge arbitrary unusual sizes, missing fields and the nearest usable controls. These tests do not execute the proposed site-rule syntax or prove native protocol support.
 
 ### Recovery and attribution
 

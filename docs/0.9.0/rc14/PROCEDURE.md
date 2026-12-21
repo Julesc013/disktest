@@ -14,11 +14,55 @@ This is the design for the rewrite. **Workshop direction** records the requested
 | --- | --- | --- |
 | STOP before admission | Local qualification is prohibited or no approved path can deliver a required result or end state. No drive grade. | Record facts, specific constraint and destination. Collect permitted information only. |
 | Running, recovering, waiting for device or paused | Live session. Show what changed, what is waiting, current evidence, what can run next and when. | Continue automatically when possible. Preserve the same target and session. |
-| PASS | All mandatory claims are satisfied, every material incident resolved, custody settled, final state and fresh final health verified. | Cease work. Keep the result accessible. No routine retry. |
+| PASS | The applicable grade requirements are met. Show the actual supporting proof, gaps and exclusions. | Continue authorised work while the procedure is incomplete. Finish automatically only on a settled PASS with no remaining requested work. |
 | FAIL | The named policy rejects the target on attributable evidence. | Show the reason and attempted counts immediately. Continue useful authorised work and challenges unless ending. Preserve evidence for a second technician. |
 | Ended by operator or execution interrupted, with insufficient evidence | Administrative fact about the run. A missing drive, dead controller, failed logger or software bug alone supports neither drive verdict. | Record exact remaining work and why. Keep retry choices available while open. Close only on explicit exit or actual process loss. |
 
-There are two drive verdicts. There is no HOLD, BLOCKED, FAST, SIMPLE, provisional PASS, or late STOP. Do not turn an ordinary recoverable condition into a third verdict under a new name. Before an explicit end, manual intervention is unnecessary for all recovery covered by the approved plan. A permanent physical disconnect cannot produce a reliable grade on a healthy drive. An implementation error gets an incident ID and a regression witness, never a media-failure code.
+There are two drive verdicts. A hold or transfer describes eligibility. An assessment if ended now is a snapshot. Neither creates an additional grade or a late STOP. Do not turn an ordinary recoverable condition into a third verdict under a new name. Before an explicit end, manual intervention is unnecessary for all recovery covered by the approved plan. A permanent physical disconnect cannot produce a reliable grade on a healthy drive. An implementation error gets an incident ID and a regression witness, never a media-failure code.
+
+## Discovery survives an unavailable test
+
+**W14-01/03/04 · D05, D11, D20, D22 · A04–A12.** Give an operator three independent answers. What do we know about this device? Which operations are safe and available through this attachment? Which outcomes could those operations prove for this order? Keep every safely observable disk in inventory. System, in-use and protected devices remain unselectable for destructive work. A restriction belongs to the affected operation and carries its reason. It must never erase the inventory entry or become a media verdict.
+
+1. Read passive host metadata first. Preserve raw units, source and observation time for model, manufacturer, firmware, protocol, bus, block geometry, capacity, protection, ownership and layout. Show missing or contradictory facts explicitly. A missing block queue need not erase a SCSI unit. A rescan replaces an inconsistent observation without rebinding an old selection.
+2. Offer narrower read-only identification or health queries only if their endpoint, isolation, safety and support are established independently. No speculative commands to unknown targets, active tests, raw scans, array members or unbound paths. Passive inventory requires neither a Quality Order nor approval to modify a device. Never infer that all commands named “read” are harmless.
+3. Evaluate each operation against observations and the available provider. Represent transferred data bytes, protection or metadata bytes and physical alignment separately. Preserve an observed 114, 520, 528, 4104, 4160 or any other length exactly. Keep unavailable values unknown. Never round, subtract guessed metadata, convert formats or guess the next smaller size. An unsupported format alone proves neither a proprietary array nor a faulty disk. A valid block size alone proves neither ordinary ownership nor provider capability.
+4. Show each method as available, unavailable with a reason, awaiting a named observation, or excluded by policy. Display what can still be learned. Explain any unprovable claim and offer a compatible change before Start. If only inspection is possible, finish inspection and retain its findings. A specialist referral has no drive grade. Never issue a late policy refusal for a fact already available at review.
+5. After approval, continue independent authorised work. A new mount, substitution, ambiguous previous effect or lost custody blocks conflicting effects immediately. Keep safe observation, evidence, control and reconciliation alive. A transient provider failure gets scheduled re-observation. Explicit omissions stay omitted unless the operator restores them. Separate the assessment if ended now from remaining work and verified coverage.
+
+### One policy resolver
+
+**Proposed data contract, not accepted by today's parser.** Extend the existing versioned policy at its single load boundary. Do not introduce a scripting language. Keep a small registry of typed facts with provenance and explicit units. Start with the order brand, detected manufacturer, model, firmware, media, protocol, transport, logical and physical sizes, protection, layout, evidence of proprietary use, provider capabilities and selected workload. Normalise known aliases once. Retain the original strings. Equality within a list is OR, distinct fields within a rule are AND. An absent or conflicting fact is unknown, never a wildcard. Defer only effects that depend on an unresolved restriction. A missing preference leaves the ordinary default alone.
+
+The example illustrates two independent site choices. Neither is a shipped HP restriction. The second rule is intentionally disabled. The spelling on the order and the maker reported by the device are separate inputs.
+
+```json
+{
+  "revision": "example-1",
+  "rules": [
+    {
+      "id": "hp-order-prefers-read",
+      "enabled": true,
+      "when": {"order.brand": ["HP", "HPE"], "drive.media": ["hdd"]},
+      "defaults": {"long_step": "read", "scratch": false}
+    },
+    {
+      "id": "preserve-hp-media",
+      "enabled": false,
+      "when": {"drive.maker": ["HP", "HPE"]},
+      "forbid": ["media_change"]
+    }
+  ]
+}
+```
+
+Resolve from one immutable snapshot. Validate schema, unique IDs, units, known keys, alias collisions and supported effects. Intersect provider capabilities with non-negotiable identity, custody and protection checks, then site restrictions and the approved scope. Combine prohibitions by union and ceilings by minimum. A method declares its effects once, including possible fallback effects. A media-change ban covers samples, correction, partition writes, discard and restoration as well as the principal workload. No profile can create a provider, remove an ownership restriction or grant approval.
+
+Preferences set defaults only. A deliberate operator choice can replace a default within the permitted set. Distinguish default omission, explicit skip and prohibition. Conflicting defaults for an unset field require a visible selection. A contradictory requirement needs a corrected plan before approval. Reject invalid policy for test admission while retaining passive inventory. Do not select by file order. Do not silently turn a full qualification into a read-only PASS. Where mandatory write proof is prohibited, offer independent non-mutating inspection and identify the missing claim.
+
+Expose the matching rule IDs, facts, changed defaults, allowed effects, required proof, alternatives and outstanding uncertainties in preview, evidence and replay. Pin the resolved policy digest, target binding and approved effects for that revision. Edits show a difference and require fresh approval for changed authority. Never hot-load looser permissions into a running order. A rendering preference cannot change the plan. A dry comparison on the same observations must explain any added or removed operation before a new policy ships.
+
+**Specialised formats.** Keep the existing explicit EMC, SUN and 3PAR routes and protection of suspected proprietary metadata. “Dell EMC” alone is not a match for the exact order alias EMC. Preserve a possible DACstore observation and its provenance. Do not infer a signature from sector size, incidental user data or a part number. New detection, interpretation and destructive handling of such layouts are deferred beyond RC14 pending a documented format and labelled positive and negative examples. No reformat, protection change or forced clear is a fallback.
 
 ## One normal journey
 

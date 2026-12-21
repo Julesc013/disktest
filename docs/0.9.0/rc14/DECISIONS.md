@@ -42,8 +42,8 @@ These are implementation targets for the next work branch. [Evidence R1–R7](RE
 ### Operator study · 21 December 2026
 
 - **D24 · Workshop direction.** Separate observation, technical capability, policy and qualification. Preserve safe discovery even on unknown or unusual media. Extend the [single resolver](PROCEDURE.md#one-policy-resolver) for typed order, OEM and device facts. The syntax and example HP choices are proposals. No new DACstore handling for RC14.
-- **D25 · Workshop direction.** Normal scrolling display by default. Keep independent activity recording and a separate automatic machine-readable diagnostic beginning at launch. Preserve plain operator files. Explore [verified compression](WORKSHOP.md#automatic-diagnostics-and-compression) on close. The preferred codec remains an engineering proposal pending measurements on full diagnostic data.
-- **D26 · Open design choice.** Evaluate a [full-screen projection](WORKSHOP.md#shared-text-optional-live-view) against ordinary terminal behaviour. Share methods, event formatting, snapshot and controls. Do not gate RC14 on a live screen, keyboard remapping or mouse support. Revisit after comparing small terminals, scrollback, control latency and eight concurrent orders.
+- **D25 · Adopted 22 December.** Use [scrolling text](../../../source/disktest/README.md#scrolling-console-and-automatic-diagnostics), normal by default, and a separately selectable plain activity file. Start private JSON Lines diagnostics before discovery. Prefer checksummed Zstandard level 3, use gzip level 6 if unavailable and retain the source until [publication checks](WORKSHOP.md#automatic-diagnostics-and-compression) pass. Recover interrupted streams without importing work or approval.
+- **D26 · Deferred 22 December.** Keep the [full-screen study](WORKSHOP.md#shared-text-optional-live-view) for later. RC14 uses scrolling output and one transient progress row. No alternate screen, daemon or mouse dependency. Reuse the same typed events, snapshot and control requests in any future renderer.
 
 ## Remaining decisions and scope
 
@@ -64,7 +64,7 @@ The first change in a normal journey is the editable Long step in the preview. O
 
 - **Extra writing (Q2).** A planned full write is separate from the small write used to prove that a drive can store and return data. If a problem appears, additional writes to the affected area need their own allowance. Record the approved limit in bytes for each drive class, which writes it includes and the observation period after recovery. The tiny counts in the rehearsal exist to exercise both sides of the limit.
 - **Drives and connections.** Record which drive model, firmware and controller or adapter have actually been checked together. Name the health readings that must be present, what their units mean and which readings would rule out a pass. A connection that permits a read might not expose the required health information, support protected transfers or permit discard.
-- **Private record (Q7).** Record the storage location outside the drive under test, who can read the record, which diagnostic responses have to be kept, available space and retention time. Optional operator logging can be off while the session still needs evidence to resolve a failed or interrupted write. The rehearsal uses temporary files that expire at exit.
+- **Private record (Q7).** Record the storage location outside the drive under test, who can read the record, which diagnostic responses have to be kept, available space and retention time. Optional operator logging can be off while the session still needs evidence to resolve a failed or interrupted write. The rehearsal retains private diagnostics by default. The disposable medium and unrequested journal expire at exit.
 
 These decisions can be supplied separately. They do not authorise a physical operation or deployment.
 

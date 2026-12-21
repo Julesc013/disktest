@@ -6,6 +6,8 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**22 December, W14-05/06.** The [scrolling console and private debug archive](../../../source/disktest/README.md#scrolling-console-and-automatic-diagnostics) are in the application. See [capture, crash and timing checks](../../WORK_0.9.0.md#22-december-2026-aedt--scrolling-console-and-verified-archives). Use a disposable home for automated runs. Exercise both a colour TTY and redirected output. Help, version and report verification remain read-only. The full-screen idea is deferred. Keep the next production-provider work focused on one verified path through discovery, preview, ownership, effects and final evidence.
+
 Start with [TODO.md](../../../TODO.md) and the [active guide](../../../source/disktest/README.md). Review [the current tests](../../../tests/engine), [the engine](ENGINE.md) and [the measurements](../../WORK_0.9.0.md). The operator entry and managed formats now share one authored package. Verify both the negative inventory boundary and disposable end-to-end execution after changes.
 
 ```sh

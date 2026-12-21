@@ -25,6 +25,8 @@ python3 -IBS run.py --fixture sas-direct-pi2 --scripted verify --tail-sample --r
 
 The direct examples issue real aligned I/O against a private file. Their controller, namespace, firmware and telemetry are simulated. The guided interface supports Ctrl+C for a live assessment and controls. A condition grade and procedure completion are separate. A sample-based PASS retains its omitted work and never certifies a zeroed disk.
 
+Orders and metadata inventory automatically retain a private diagnostic under `~/DiskTest/debug` unless configured elsewhere. Zstandard level 3 is preferred, with gzip fallback. Operator text logging remains an independent option. See [controls, colours and recovery](source/disktest/README.md#scrolling-console-and-automatic-diagnostics).
+
 ## Inspect Linux metadata
 
 ```sh
@@ -42,7 +44,7 @@ python3 -IBS run.py --save-defaults --display concise --record normal --report-d
 python3 -IBS run.py --scripted read --save-report
 ```
 
-Preferences default to `~/.config/disktest/preferences.json` and respect `XDG_CONFIG_HOME`. The application keeps compatible preferences through an upgrade. It never saves drive selection or consent. Use `--save-defaults --help` for the available destinations. A scripted order with no saved settings writes nothing persistent unless requested.
+Preferences default to `~/.config/disktest/preferences.json` and respect `XDG_CONFIG_HOME`. The application keeps compatible preferences through an upgrade. It never saves drive selection or consent. Use `--save-defaults --help` for the available destinations. A default scripted order keeps only its private diagnostic archive after a successful close.
 
 ## Development
 

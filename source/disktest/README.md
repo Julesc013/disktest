@@ -12,7 +12,7 @@ The [earlier design examples](../../docs/0.9.0/rc14/ACCEPTANCE.md) remain indepe
 
 ## Try the disposable rehearsal
 
-From a Linux checkout run `python3 -IBS run.py` for the guided terminal or `python3 -IBS run.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. By default the private test files expire at exit. Only an explicit request retains the journal. Health, firmware and inventory are injected. Intake and closure inspect bytes in the temporary file. A simulated PASS has no hardware meaning.
+From a Linux checkout run `python3 -IBS run.py` for the guided terminal or `python3 -IBS run.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. By default the disposable medium and journal expire at exit. A separate private diagnostic is retained. Only an explicit request retains the journal. Health, firmware and inventory are injected. Intake and closure inspect bytes in the temporary file. A simulated PASS has no hardware meaning.
 
 For a guided example select 1, enter a fictional six-digit order and its brand, choose a recording level, change the long step if desired and type `start` at the current preview. Ctrl+C opens the control panel between steps and while a supervised helper is active. An unsubmitted elective effect can be cancelled. A running helper stays owned until settlement. The panel distinguishes a pause request from a confirmed pause. Resume continues the current order. Finish or End preserves outstanding claims and enters review after safe settlement. If the panel offers a method, `skip` defers that method. At review use `details`, `report`, `retry METHOD`, `reopen` or `exit`. For example, after deferring the write sample, type `retry write` and review the remaining allowance. Only `approve` accepts the retry. Declining leaves the prior review intact. The installed launcher is unchanged.
 
@@ -79,7 +79,7 @@ python3 -IBS run.py --fixture sas-direct-pi2 --scripted verify --record debug --
 | Saved reports | `~/DiskTest/reports` |
 | Retained evidence | `$XDG_STATE_HOME/disktest` or `~/.local/state/disktest` |
 
-The defaults are normal display and no persistent recording. `--report` emits an independently verifiable transcript on standard output. `--save-report` creates a private copy. Keep the matching evidence to verify it later. Schema 1 settings upgrade on an explicit edit. An incompatible file stays untouched. A rehearsal warns and uses built-in defaults, while inspection and edits explain the error. Reinstallation and uninstall leave the operator files in place. No preferences can authorise a drive or confer a previous approval.
+The defaults are normal display, automatic private diagnostics and no optional activity file. `--report` emits an independently verifiable transcript on standard output. `--save-report` creates a private copy. Keep the matching evidence to verify it later. Schema 1 settings upgrade on an explicit edit. An incompatible file stays untouched. A rehearsal warns and uses built-in defaults, while inspection and edits explain the error. Reinstallation and uninstall leave the operator files in place. No preferences can authorise a drive or confer a previous approval.
 
 ## Concurrent orders and optional challenges
 
@@ -108,6 +108,27 @@ python3 -IBS run.py --verify-report "$folder/record" < "$folder/report.txt"
 
 The first command with `run.py` checks the planned space before approval. An ineligible order creates no retained directory. The second reads the closed journal and compares the report without appending or authorising work. A swapped report or truncated stream must fail. Keep an independent copy if you need to detect replacement of both files. Agreement checks consistency only. Protect the retained directory and exported text after the trial.
 
+### Scrolling console and automatic diagnostics
+
+Normal is the default screen. Run `python3 -IBS run.py --display normal --record verbose` for normal scrollback and a separate verbose activity log. Select a single listed drive with Enter or type its number. Enter at Recording accepts the saved choice. The numbers 0 through 4 mean None, Concise, Normal, Verbose and Debug in that order. At the workload menu use a displayed number or name to revise the plan. A blank answer never starts an order. Type `start` after reviewing the actual plan and `approve` after reviewing any proposed continuation.
+
+| In the terminal | Meaning |
+| --- | --- |
+| Bright white headings and values | Order, test plan, execution, assessment and the selected workload |
+| Cyan labels and progress | Aligned facts and one replaceable row. The bar counts confirmed surface bytes. A worker report and an estimate confer no credit. |
+| Magenta | Input choices and control events. Ctrl+C requests status. Read the actor state before treating a worker as paused. |
+| Green | Successful operations and PASS. Read Procedure separately to see any remaining work. |
+| Amber and red | Warnings, required approval and missing evidence appear in amber. Failures and stopped orders use red and include words explaining the cause. |
+| Grey | Session detail, policy references, routes, timing and retained paths |
+
+At the controls type `r`, `d`, `f`, `e` or `s` for resume, details, finish unit, end or an eligible skip. At review use `d`, `p` or `x` for details, report or exit. Full commands still work. A short navigation prompt may clear after input. Approval and permanent results remain in scrollback. Set `NO_COLOR=1` to disable colour. Use `TERM=dumb` or redirect output to avoid cursor moves. The application uses the current terminal width and falls back to ASCII where necessary.
+
+Automatic diagnostics begin before drive selection or metadata discovery, even with both human levels set to None. They can contain device metadata, errors, session references and counters. Treat these files as private. Each invocation has its own private source in the configured debug directory. Normal close retains one `session-….debug.jsonl.zst` at Zstandard level 3, or `.gz` at gzip level 6 if the system libzstd API is unavailable. Read all frames with `zstd -dc` or `gzip -dc`. The optional operator Debug file remains uncompressed UTF-8 text ending in `.log.txt`. No diagnostic or saved preference can approve work.
+
+If compression or verification fails, keep the raw `.debug.jsonl` source. A later order or inventory using the same directory attempts recovery at close. It ignores live owners. A recovered interrupted stream ends with an interruption event and preserves any partial final bytes in hex. Damaged complete records stay in their original file for inspection. Storage failure can prevent recording at all. An abrupt power loss can still lose recent events. Help, version, preference management and report verification do not start automatic recording.
+
+Check the [fault model and limits](../../docs/0.9.0/rc14/WORKSHOP.md#automatic-diagnostics-and-compression) before relying on diagnostics. Independent report verification still needs the retained private evidence.
+
 ### Inspect the SAS responses and operator log
 
 The optional operator log and the private evidence have separate jobs. The operator log follows the selected detail level. The report checks each retained acquisition against the journal. Use a fresh directory. These commands use a private regular file and fictional drive replies.
@@ -124,7 +145,7 @@ The `sas.jsonl` file contains command bytes, returned bodies, sense, transport s
 
 If a write or firmware command has an uncertain outcome, exclusive use is unconfirmed, an attachment disappears or the fixed fixture cannot compare newly changed counters, the command exits with status 3 and a witnessed incomplete report. Use `--verify-incomplete` in place of `--verify-report` only for that case. Each verifier rejects the opposite state. Neither can resume work. A storage failure can prevent a complete report. Preserve the earlier evidence for investigation.
 
-For the guided interface, run `python3 -IBS run.py` at a terminal. Ctrl+C opens the controls. Confirm a revised order after seeing its new preview. Pasted answers from an earlier prompt cannot approve the revision. Select `--display` and `--record` independently from `none`, `concise`, `normal`, `verbose` and `debug`. A persistent recording requires an existing private `--log-directory`. A silent screen requires scripted operation.
+For the guided interface, run `python3 -IBS run.py` at a terminal. Ctrl+C opens the controls. Confirm a revised order after seeing its new preview. Pasted answers from an earlier prompt cannot approve the revision. Select `--display` and `--record` independently from `none`, `concise`, `normal`, `verbose` and `debug`. An explicit `--log-directory` must be a private existing directory. A silent screen requires scripted operation.
 
 ## Check the four delivery formats
 

@@ -136,6 +136,7 @@ class DiagnosticRun:
         self.terminal = None
         self.disputed = False
         self.started = False
+        self.observed_activity = False
         self.finished = False
         self.conflict = False
         self.idle_without_match = False
@@ -168,7 +169,11 @@ class DiagnosticRun:
         # positive evidence of a regression once activity has been observed.
         if log is None:
             return unknown
-        idle = _state(sample, log) == "ok"
+        state = _state(sample, log)
+        # Any observed actor needs a corroborated end on conflicting
+        # history. Only activity for this command can earn start credit.
+        self.observed_activity |= state == "active"
+        idle = state == "ok"
         corroborated = self.idle_without_match and idle
         self.idle_without_match = False
         if not self.started and log == self.previous:
@@ -187,7 +192,7 @@ class DiagnosticRun:
             # the pre-command log. A later matching pair cannot repair it.
             self.conflict = True
             self.idle_without_match = idle
-            if idle and (not self.started or corroborated):
+            if idle and (not self.observed_activity or corroborated):
                 # The history already advanced and the independent actor is
                 # quiet. No future observation can supply the missed start.
                 self.finished = True

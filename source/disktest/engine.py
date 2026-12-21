@@ -46,8 +46,7 @@ def main(argv=None):
                 trace.code = 2
                 return 2
             for row in rows:
-                trace.event("metadata", name=row.name, transport=row.transport, model=row.model,
-                            logical=row.logical, physical=row.physical, size=row.size, pi=row.pi)
+                trace.event("metadata", **asdict(row))
             trace.code = 0
         if options.json:
             print(json.dumps(dict(mode="metadata-only", devices=[asdict(row) for row in rows]),

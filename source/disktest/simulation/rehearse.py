@@ -2,7 +2,7 @@
 import argparse
 import json
 from contextlib import ExitStack, redirect_stdout
-from dataclasses import replace
+from dataclasses import asdict, replace
 import os
 from pathlib import Path
 import secrets
@@ -192,7 +192,8 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
         def select_drive(inventory):
-            trace.event("picker", candidates=len(inventory.rows))
+            trace.event("picker", candidates=len(inventory.rows), excluded=inventory.excluded,
+                        drives=[asdict(row.drive) for row in inventory.rows])
             say("", "  Drive selection", role="heading")
             say(*("  "+line for line in inventory.lines()), role="field")
             if scripted:
@@ -223,6 +224,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
             drive_case = DRIVES[fixture]
             ssd = drive_case["media"] == "ssd"
             if ssd and not drive_case["diagnostics"] and (short_test or (scripted or defaults.long_step) not in SSD_WORKLOADS):
+                trace.event("transfer", reason="unsupported SSD workload")
                 say("STOP  This SAS SSD trial supports Auto or Read without a short test.",
                     file=report_to or sys.stdout, role="error")
                 return 4
@@ -266,8 +268,11 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
             ui.answer(selection.drive.target)
             received = inspect(file, disk.logical)
             initial = trial.inspect()
+            if not keep_native:
+                from ..sas_record import batch
+                batch(2, session_id, None, trial.initial.observations, trial.initial)
             ui.answer(initial, layout=LayoutObservation(disk, received.state))
-        trace.event("inspection", session=session_id, media_errors=initial.media_errors,
+        trace.event("inspection", session=session_id, drive=asdict(drive), health=asdict(initial),
                     non_medium=initial.non_medium, layout=received.kind)
         if initial.media_errors:
             say("  Initial health  media errors %d   Non-medium %d   Layout %s" %

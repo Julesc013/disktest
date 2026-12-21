@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 from ..assessment import Capture
-from .. import sas_capture
+from .. import sas_capture, sas_record
 from ..sas_wire import COMMANDS, Reply
 from ..model import Report
 from ..sas_activity import activity, DiagnosticRun, idle_history
@@ -63,6 +63,12 @@ class SasDisk:
         self.session = session
         self.health = sas_capture.HealthStream(session, self.initial, "0:0:0:1", "epoch-1")
 
+    def record(self, ticket, replies, sample, result=None, **details):
+        if self.recorder:
+            self.recorder.record(ticket, replies, sample, result, **details)
+        else:
+            sas_record.batch(2, self.session.session_id, ticket, replies, sample, result, **details)
+
     def measurement(self, ticket, now, count=10):
         replies = []
         fetch = _replies(self.drive, count)
@@ -79,8 +85,7 @@ class SasDisk:
         except (PermissionError, ValueError):
             # No independent topology scan can recover a fictional fixture.
             result = Report(None, "lost")
-        if self.recorder:
-            self.recorder.record(ticket, replies, sample, result)
+        self.record(ticket, replies, sample, result)
         return result
 
     def log_page(self, ticket, now, index):
@@ -104,8 +109,7 @@ class SasDisk:
             snap, batch = self.health.diagnostic(ticket, read, _point(self.session, ticket, now, index),
                                                  quiescent=index != 1)
         except sas_capture.DiagnosticLoss as error:
-            if self.recorder:
-                self.recorder.record(ticket, error.observations, None, phase="lost")
+            self.record(ticket, error.observations, None, phase="lost")
             if index == 0 and ticket.action.method in FIRMWARE:
                 self.session.refuse_diagnostic_start(ticket, now)
             else:
@@ -114,9 +118,8 @@ class SasDisk:
         return snap, batch, entries
 
     def record_log(self, ticket, data, phase):
-        if self.recorder:
-            sample, batch, _ = data
-            self.recorder.record(ticket, batch.observations, batch, phase=phase, quiet=sample.quiescent)
+        sample, batch, _ = data
+        self.record(ticket, batch.observations, batch, phase=phase, quiet=sample.quiescent)
 
     def dispatch(self, worker, ticket, now):
         s = self.session

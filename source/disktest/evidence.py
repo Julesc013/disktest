@@ -5,6 +5,7 @@ retained independently. A valid frame can remain visible after a failed sync.
 Replay reports observations and has no ability to authorise an effect.
 """
 from contextlib import ExitStack, contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass, replace
 import ctypes
 import errno
@@ -26,6 +27,9 @@ from .procedure import METHODS
 from .records import (CounterLink, Intent, Preview, Resolution, Review, RevisedWork, ScratchScope, Settlement,
                       metadata_sizes, partial_prefix, principal_change)
 
+
+# Scoped to the foreground order. Observation grants no access to the journal.
+observer = ContextVar("diagnostic_observer", default=None)
 
 EVIDENCE_NAME = "rc14-evidence.dtf"
 _MAGIC = b"DTJ1"
@@ -707,6 +711,9 @@ class _Journal:
             self._tail = PrefixWitness(sequence, end, self._hash.hexdigest())
             self._history = next_history
             self._poisoned = False
+            trace = observer.get()
+            if trace is not None:
+                trace.committed(sequence, frame[_FRAME.size:])
             return self._tail
 
     def restore_prefix(self, records, witness):

@@ -162,8 +162,6 @@ class Output:
         self.before_screen = None
 
     def emit(self, row, sequence):
-        if self.trace is not None:
-            self.trace.observe(row, sequence)
         for name, level, stream in self.sinks:
             if level == "none" or name in self.lost:
                 continue

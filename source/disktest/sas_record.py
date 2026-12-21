@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 from .geometry import ALLOCATION_BYTES
-from .evidence import _allocate, _open_directory, _check_file, _identity
+from .evidence import observer, _allocate, _open_directory, _check_file, _identity
 from .procedure import FIRMWARE, HEALTH
 from .records import Preview, Review, Settlement
 from .sas_capture import encode_reply
@@ -20,6 +20,27 @@ _LIMIT = 8 << 20
 _POLL = 20 << 10
 MAX_POLLS = 65536
 _MAX_LIMIT = _LIMIT + len(FIRMWARE)*MAX_POLLS*_POLL
+
+
+def batch(schema, session, ticket, replies, sample, result=None, *, phase=None, quiet=None, event=None):
+    """One wire representation for diagnostics and the independent retained evidence."""
+    health = result.health if result is not None else None
+    row = dict(schema=schema, phase=phase, quiescent=quiet, session=session,
+               ticket=ticket.sequence if ticket else 0,
+               method=ticket.action.method if ticket else "intake",
+               reading=sample.fingerprint if sample else None,
+               interval=[sample.started, sample.ended] if sample else None,
+               acquisition=health.observation if health else None,
+               replies=[encode_reply(r) for r in replies])
+    if sample is not None and sample.spare is not None:
+        sample.spare.check(sample.drive, session, row["ticket"], sample.started, sample.ended)
+        row["spare"] = asdict(sample.spare)
+    if phase == "path" or event is not None:
+        row["event"] = event
+    trace = observer.get()
+    if trace is not None:
+        trace.event("sas", batch=row)
+    return row
 
 
 class Recorder:
@@ -63,19 +84,8 @@ class Recorder:
 
     def record(self, ticket, replies, sample, result=None, *, phase=None, quiet=None, event=None):
         self.check()
-        health = result.health if result is not None else None
-        row = dict(schema=self.schema, phase=phase, quiescent=quiet, session=self.session,
-                   ticket=ticket.sequence if ticket else 0,
-                   method=ticket.action.method if ticket else "intake",
-                   reading=sample.fingerprint if sample else None,
-                   interval=[sample.started, sample.ended] if sample else None,
-                   acquisition=health.observation if health else None,
-                   replies=[encode_reply(r) for r in replies])
-        if sample is not None and sample.spare is not None:
-            sample.spare.check(sample.drive, self.session, row["ticket"], sample.started, sample.ended)
-            row["spare"] = asdict(sample.spare)
-        if phase == "path" or event is not None:
-            row["event"] = event
+        row = batch(self.schema, self.session, ticket, replies, sample, result,
+                    phase=phase, quiet=quiet, event=event)
         line = json.dumps(row, separators=(",", ":"), sort_keys=True).encode("ascii")+b"\n"
         bound = _POLL if self.schema == 3 and phase in ("active","pending","terminal") else _LINE
         limit = self.limit if self.schema == 3 else _LIMIT

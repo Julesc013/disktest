@@ -1,6 +1,5 @@
 """Optional private diagnostics. Never a source of decisions or permissions."""
 from contextlib import contextmanager, ExitStack
-from dataclasses import asdict
 import fcntl
 from hashlib import sha256
 import json
@@ -15,7 +14,7 @@ from . import archive
 from .console import safe_text
 from .evidence import _check_file, _open_directory
 from .preferences import private
-from .records import Preview, Review
+from .evidence import observer
 from .version import VERSION
 
 SCHEMA = 1
@@ -165,19 +164,17 @@ class Trace:
             self.failed = True
             _warning("Write incomplete in %s (%s)" % (self.path, exc))
 
-    def observe(self, row, frame):
-        if isinstance(row, Preview):
-            self.event("preview", frame=frame, session=row.session, policy=row.policy,
-                       approval=row.approval, model=row.model, workload=row.long_step,
-                       required=row.required, blocks=row.blocks, logical=row.logical, pi=row.pi,
-                       health=asdict(row.health))
-        elif isinstance(row, Review):
-            self.event("review", frame=frame, ticket=row.ticket, revision=row.revision,
-                       method=row.method, span=row.span, result=row.result, clock=row.clock,
-                       approval=row.approval, decision=asdict(row.decision), next=asdict(row.next_action),
-                       health=asdict(row.health) if row.health else None,
-                       counters=asdict(row.counter) if row.counter else None,
-                       hole=row.read_hole, wear_warning=row.wear_warning)
+    def committed(self, frame, payload):
+        # Mirror the exact encoded fields, including optional fields, only once.
+        # Never grant a failed side channel control of mandatory evidence.
+        if not self.failed:
+            try:
+                item = json.loads(payload)
+                self.event(item["kind"], frame=frame, value=item["value"])
+            except Exception as exc:
+                self.failed = True
+                self.lost += 1
+                _warning("Diagnostic event unavailable (%s)" % exc)
 
 
 @contextmanager
@@ -202,12 +199,14 @@ def recording(defaults, mode, **settings):
         except Exception as exc:
             trace.failed = True
             _warning("Cannot start private log (%s)" % exc)
+        token = observer.set(trace)
         try:
             yield trace
         except BaseException as exc:
             trace.event("exception", kind=type(exc).__name__, reason=str(exc))
             raise
         finally:
+            observer.reset(token)
             if trace.raw is not None:
                 trace.event("close", code=trace.code, dropped=trace.lost, prefix_sha256=trace.digest.hexdigest())
                 if not trace.failed:

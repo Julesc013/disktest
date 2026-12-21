@@ -110,8 +110,8 @@ class Order(TestCase):
         packed, = self.debug.iterdir()
         history = entries(packed)
         self.assertEqual(history[0]["event"], "open")
-        self.assertEqual([r["workload"] for r in history if r["event"] == "preview"], ["auto", "verify"])
-        self.assertEqual(sum(r.get("method") == "approve" for r in history), 1)
+        self.assertEqual([r["value"]["long_step"] for r in history if r["event"] == "preview"], ["auto", "verify"])
+        self.assertEqual(sum(r.get("value", {}).get("method") == "approve" for r in history), 1)
         self.assertEqual(history[-1]["code"], 0)
 
     def test_cancel_before_selection_has_no_approval_and_does_have_diagnostics(self):

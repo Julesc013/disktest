@@ -76,6 +76,8 @@ Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.
 
 ## Completed work
 
+- [x] W14-03–06 · [22 December recheck](docs/WORK_0.9.0.md#22-december-2026-aedt--terminal-and-storage-recheck) · Exercise named controls, phase summaries, default continuous file sweeps, direct image output backing, machine replay inputs and interrupted archives. Remaining physical integration, overnight pressure and independent release checks stay open above.
+
 - [x] W14-05/06 · [Human output](https://github.com/Julesc013/disktest/commit/ddaf82d3caa6dbf71a2a4d2ddb137655c6da4006) · The four settings replace the earlier five. Group contiguous successful transfers in every human view. Automatic diagnostics now include machine-readable SAS batches and committed evidence without the previous file ceilings. Keep the production-provider and storage-pressure checks open.
 
 - [x] W14-05/06 · [22 December](docs/WORK_0.9.0.md#22-december-2026-aedt--scrolling-console-and-verified-archives) · Shared permanent text, colour roles, real terminal controls, independent operator logs and automatic private diagnostic archives on the offline paths. D25 adopted, D26 deferred. Checked 25 level pairs, crash recovery, blocked publication and byte-for-byte decoding. No physical testing or release.

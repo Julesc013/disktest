@@ -2,6 +2,18 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 22 December 2026 AEDT · Terminal and storage recheck
+
+At [bef51e19](https://github.com/Julesc013/disktest/commit/bef51e1973427213fdc1dfad4a207fa510ab1992) the CLI has four selectable settings for each destination. All 16 CLI pairs completed a segmented Verify. Separate colour PTYs completed Verify after Ctrl+C and resume in Concise, Normal and Verbose at 60×50, 80×25, 80×50, 100×50 and 120×50. A captured adverse case exposed assessment before a subsequent layout retry. Publish the final grade at the actual review handoff and keep adverse evidence visible when received. The corrected 52-method selection passed. The [output tests](../tests/engine/test_output_contract.py) reconstruct the intake and typed journal events from a silent session. A failure at checkpoint 5,022 among 10,240 separates 5,021 and 5,218 successful command replies.
+
+The 16 KiB HDD Verify previously spawned 17 helpers. The [updated worker gate](../tests/engine/test_writer_gate.py) checks two writable helpers and one read-only helper, plus both old counts on the segmented stress fixture. Five alternating local launches of each variant including interpreter startup and report generation took a median 3.622 s segmented and 0.879 s continuous. These short runs measure setup costs. Do not extrapolate them to disk throughput.
+
+The first local 663-method run had two obsolete helper expectations and one unavailable e2fsprogs control. The [updated gate tests](../tests/engine/test_writer_gate.py) passed with 12 launch, parallel-order and interrupt tests. A separate output fault double initially missed the new pinned descriptor. It now verifies the directory identity and passed with 24 operator and control checks. The [direct storage tests](../tests/engine/test_output_storage.py) reproduce each destination mapped to the selected disk, a changed backing volume and a reused descriptor. All 41 checks in that group passed after folding the recheck into the existing custody observation.
+
+Run `python3 -B -m tests.engine.measure_archives` from a checkout. The 1, 8, 12 and 16 process batches independently recovered all 151,552 complete synthetic events plus 18 exact partial tails from SIGKILL or a child-only file size fault. The 16-writer group stored 3,605,193 bytes for 13,752,328 bytes of recovered JSON Lines. A separate repetitive stream of 73,409,857 bytes round-tripped by digest. This is a short concurrency check. It gives no overnight, power-loss, device-throughput or real controller guarantee.
+
+Keep the [release work](../TODO.md) open. Only ordinary disposable files and injected host observations ran. The image route cannot acquire a workshop device. A passing application suite alone cannot authorise publication.
+
 ## 22 December 2026 AEDT · Shared operator rows and machine diagnostics
 
 W14-05/06 A24–A29 revises the earlier five-level study. On [0a9ad287](https://github.com/Julesc013/disktest/commit/0a9ad2874c6d27f3f89f165487042157e6a4e6b0) a 1.6 MB observation disappeared, Debug was selectable and three projections exposed internal ticket numbers. [Tests](../tests/engine/test_output_contract.py) preserve a fault among 10,240 symbolic checkpoints, recover raw SAS input from a silent Verify order and decode every accepted frame. CPython 3.12.16 on Linux, disposable files and synthetic observations only.

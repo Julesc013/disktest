@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Screen and plain activity file now share aligned rows with three detail levels and independent silence. Debug runs automatically as verified, compressed JSON Lines. Arrow keys select named options. Ctrl+C shows the worker state and retains progress. A final assessment follows the last attempted check.
+- Continuous rehearsal sweeps avoid relaunching helpers at every small window. The direct SAS rehearsal rechecks output storage against the simulated host graph. The hardware transport remains unavailable.
+
 - Direct SAS rehearsals now include separate narrow and expanded SSD profiles. The approval shows the drive model, serial, principal write allowance, sample and retry limits and recovery duration. The simulations do not enable physical work.
 
 - The engine checks live geometry and diagnostic activity, preserves adverse SSD readings from partial responses and rejects missing final samples or patterns. Interrupted reads count confirmed bytes once. Unconfirmed writes retain their exact potential range and any earlier established failure in the incomplete report.

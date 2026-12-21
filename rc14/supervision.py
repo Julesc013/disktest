@@ -119,7 +119,7 @@ def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, r
 def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source, digest):
     opened = os.fstat(fd)
     access = fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE
-    if (not stat.S_ISREG(opened.st_mode) or unit not in (512, 4096)
+    if (not stat.S_ISREG(opened.st_mode) or unit <= 0 or _MAX_IO % unit
             or not 0 <= offset < offset+length <= opened.st_size == capacity
             or offset % unit or length % unit or capacity % unit
             or held not in (0, 1) or not 0 <= noise <= _MAX_DIAGNOSTICS):
@@ -306,6 +306,7 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
     """No path or caller payload. Only fixture controls can delay a descendant."""
     from .disposable import BindingChanged, _DisposableFile
     from .file_provider import FileWorker
+    from .geometry import block_unit
     session._check_ticket(ticket)
     methods = ("write", "pattern", "zero") if writing else ("read", "readback")
     if (type(storage) is not _DisposableFile or session.binding is None
@@ -316,7 +317,7 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
     start, stop = ticket.action.span
     offset = start*target.logical
     length = (stop-start)*target.logical
-    if (storage.capacity != target.blocks*target.logical or not 0 <= offset < offset+length <= storage.capacity
+    if (not block_unit(target.logical) or storage.capacity != target.blocks*target.logical or not 0 <= offset < offset+length <= storage.capacity
             or type(hold) is not bool or type(noise) is not int or not 0 <= noise <= _MAX_DIAGNOSTICS):
         raise ValueError("invalid file trial window")
     with ExitStack() as stack:

@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 from typing import Tuple
 
+from .geometry import SECTOR_BYTES, aligned_pair, valid_extent
 from . import linux_view as host
 from .evidence import _open_directory
 from .linux_owner import _endpoints, _visible
@@ -40,9 +41,8 @@ class Profile:
                 for text in (self.policy, self.vendor, self.model, self.revision, self.driver))
                 or self.vendor.upper() in ("EMC", "SUN", "3PAR", "ATA")
                 or type(self.media) is not str or self.media not in ("hdd","ssd")
-                or type(self.logical) is not int or self.logical not in (512, 4096)
-                or type(self.physical) is not int or self.physical != self.logical
-                or type(self.blocks) is not int or not 68 <= self.blocks < (1 << 63)//self.logical
+                or not aligned_pair(self.logical, self.physical)
+                or not valid_extent(self.blocks, self.logical) or self.blocks < 3
                 or type(self.workloads) is not tuple or not self.workloads
                 or any(type(w) is not str or w not in ("auto", "write", "read", "verify", "smart") for w in self.workloads)
                 or type(self.diagnostics) is not tuple
@@ -101,7 +101,7 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
     vendor, model, revision = (host._read(source/key).strip() for key in ("vendor", "model", "rev"))
     driver = host._read(sysfs/"class"/"scsi_host"/("host"+address.split(":")[0])/"proc_name").strip()
     logical, physical = (host._scalar(node/"queue", key+"_block_size") for key in ("logical","physical"))
-    size = 512*host._scalar(node,"size")
+    size = SECTOR_BYTES*host._scalar(node,"size")
     media = "hdd" if rotation else "ssd"
     matches = [p for p in profiles if type(p) is Profile and p.media == media and
                (p.vendor,p.model,p.revision,p.driver,p.logical,p.physical,p.blocks*p.logical)
@@ -114,7 +114,7 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
                     logical, 0, True, True, True,
                     short_self_test_supported=SHORT_SELF_TEST in profile.diagnostics,
                     extended_self_test_supported=EXTENDED_SELF_TEST in profile.diagnostics,
-                    model=model, serial=serial)
+                    model=model, serial=serial, physical=physical)
     drive = Drive(target,number,"/dev/"+node.name,"SAS",driver,model,serial,"lun-"+address.split(":")[-1])
     return drive, profile, ports
 

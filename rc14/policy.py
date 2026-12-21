@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass, field
 from functools import cached_property
 from typing import Optional
 
+from .geometry import block_unit, valid_extent, aligned_pair
 from .model import LayoutObservation, LayoutState, Order, Target
 from .procedure import EXTENDED_SELF_TEST, Procedure, resolve
 
@@ -156,7 +157,7 @@ def allowances(rules, media, logical):
         return (row.get("write_limit_blocks", 1), rules["retry_write_blocks"],
                 row.get("full_write_blocks"), rules["stability_seconds"])
     amounts = row["sample_bytes"], row["retry_bytes"], row["principal_write_bytes"]
-    if type(logical) is not int or logical not in (512, 4096) or any(n % logical for n in amounts):
+    if not block_unit(logical) or any(n % logical for n in amounts):
         raise ValueError("Write allowances must be exact multiples of the logical block size")
     sample, retry, principal = (n//logical for n in amounts)
     return sample, retry, principal, row["stability_seconds"]
@@ -175,9 +176,9 @@ def _restriction(target, order, aliases):
         return "Use, ownership or access path unverified"
     if target.media not in ("hdd", "ssd"):
         return "Unknown medium"
-    if (type(target.logical) is not int or target.logical not in (512, 4096)
+    if (not valid_extent(target.blocks, target.logical)
             or not _integer(target.pi, 0, 3)
-            or not _integer(target.blocks, 1, (2**63 - 1) // target.logical)):
+            or (target.physical is not None and not aligned_pair(target.logical, target.physical))):
         return "Unsupported geometry or protection"
     if not _integer(target.io_pi, 0, 3) or target.io_pi != target.pi:
         return "I/O path does not confirm this protection type"

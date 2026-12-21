@@ -14,6 +14,7 @@ import sys
 from types import MappingProxyType
 from typing import Tuple
 
+from .geometry import valid_extent, aligned_pair
 from .linux_owner import _Inspection
 from .topology import physical_key
 
@@ -171,16 +172,22 @@ def identify(drive, replies):
     rotation = int.from_bytes(info[:2],"big")
     if rotation != 1 and not 0x401 <= rotation <= 0xfffe:
         raise ValueError("unknown or reserved rotation rate")
-    # Seagate 100293068J tables 124–125. This profile requires the whole
-    # native, unprotected address space with one logical block per physical
-    # block. LBPME and LBPRZ are provisioning flags, not alignment bits.
-    if (type(capacity) is not bytes or len(capacity) != 32 or capacity[12] or capacity[13]
+    # READ CAPACITY(16), Seagate 100293068J tables 124–125.
+    # Low nibble of byte 13 is the exponent of logical blocks per physical.
+    # Protection, nonzero transfer interval and misaligned first LBA need
+    # separate providers. Provisioning bits in byte 14 are independent.
+    if (type(capacity) is not bytes or len(capacity) != 32 or capacity[12] or capacity[13] & 0xf0
             or (capacity[14] & 0x3f) or capacity[15]):
         raise ValueError("unconfirmed native capacity, alignment or protection")
     blocks = int.from_bytes(capacity[:8], "big")+1
     logical = int.from_bytes(capacity[8:12], "big")
-    if logical not in (512,4096) or blocks*logical >= 1 << 63:
+    if not valid_extent(blocks, logical):
         raise ValueError("unsupported logical size or extent")
+    physical = logical << (capacity[13] & 0x0f)
+    observed = drive.target.physical
+    if (not aligned_pair(logical, physical) or
+            physical != (logical if observed is None else observed)):
+        raise ValueError("physical geometry differs from the selected queue")
     identity = Identity(_ascii(inquiry[8:16]), _ascii(inquiry[16:32]), _ascii(inquiry[32:36]),
                         _ascii(_vpd(serial, 0x80)), unit, ports, rotation, blocks, logical)
     disk = drive.target

@@ -19,6 +19,7 @@ from threading import Lock
 from typing import Optional, Tuple, Union
 import zlib
 
+from .geometry import ALLOCATION_BYTES, SECTOR_BYTES, block_unit, valid_extent
 from .assessment import evaluate
 from .model import Action, Content, Decision, Health
 from .procedure import METHODS
@@ -96,7 +97,7 @@ def _check_intent(intent):
             or not _token(intent.target, 128) or not _token(intent.method, 40)
             or not _positive(intent.generation) or not _positive(intent.ticket)
             or not _interval(intent.span) or not _positive(intent.revision)
-            or type(intent.logical) is not int or intent.logical not in (1, 512, 4096)
+            or type(intent.logical) is not int or (intent.logical != 1 and not block_unit(intent.logical))
             or any(end % intent.logical for end in intent.span)
             or type(intent.route) is not str or intent.route not in ("primary", "alternate")
             or type(intent.retry) is not bool or (intent.retry and intent.method not in ("zero", "pattern"))):
@@ -128,7 +129,7 @@ class _History:
         if row.method in ("reapprove", "approve-return"):
             work = row.work
             if (not previous or type(work) is not RevisedWork or row.revision != previous.revision + 1
-                    or not _valid_limits(work, self.preview.logical if self.preview else 512)
+                    or not _valid_limits(work, self.preview.logical if self.preview else SECTOR_BYTES)
                     or type(work.tail_sample) is not bool
                     or (work.tail_sample and (self.preview is None or self.preview.blocks < 2
                                               or work.sample_limit < 2*self.preview.logical))
@@ -198,8 +199,7 @@ class _History:
                     or ((record.model is not None or record.serial is not None) and any(
                         type(v) is not str or not v.strip() or not v.isprintable() or len(v) > 255
                         for v in (record.model, record.serial)))
-                    or not _positive(record.blocks) or type(record.logical) is not int
-                    or record.logical not in (512, 4096) or record.blocks > (2**63 - 1)//record.logical
+                    or not valid_extent(record.blocks, record.logical)
                     or type(record.pi) is not int or not 0 <= record.pi <= 3
                     or not _valid_limits(record, record.logical)
                     or type(record.tail_sample) is not bool
@@ -250,7 +250,7 @@ class _History:
                 record.effect != "absent" or record.intent.method not in ("zero", "pattern")))):
             raise ValueError("invalid attempt charge")
         metadata = record.metadata_bytes if type(record) is Settlement else 0
-        front, backup = metadata_sizes(record.intent.logical)
+        front, backup = metadata_sizes(record.intent.logical) if record.intent.logical != 1 else (0, 0)
         pair = front + backup
         if type(metadata) is int and metadata and self.preview and (
                 not self.preview.scratch or self.metadata_bytes + metadata > self.preview.scratch.limit
@@ -450,7 +450,7 @@ def _allocate(fd, size):
         code = ctypes.get_errno()
         raise OSError(code, os.strerror(code))
     os.fsync(fd)
-    if os.fstat(fd).st_blocks * 512 < size:
+    if os.fstat(fd).st_blocks * ALLOCATION_BYTES < size:
         raise PermissionError("incomplete private allocation")
 
 
@@ -496,7 +496,7 @@ class _Journal:
         fd, expected = self._future[index]
         info = os.fstat(fd)
         if (not _private(info, stat.S_ISREG, 0o600) or info.st_nlink or info.st_size
-                or _identity(info) != expected or info.st_blocks*512 < self._limit):
+                or _identity(info) != expected or info.st_blocks*ALLOCATION_BYTES < self._limit):
             raise PermissionError("future segment changed or lost its reservation")
         return fd
 
@@ -539,7 +539,7 @@ class _Journal:
         _check_file(opened)
         if (not _private(folder, stat.S_ISDIR, 0o700) or _identity(folder) != self._folder_id
                 or _identity(named) != self._file_id or _identity(opened) != self._file_id
-                or (self._reserved and opened.st_blocks*512 < self._limit)
+                or (self._reserved and opened.st_blocks*ALLOCATION_BYTES < self._limit)
                 or opened.st_size != length - self._start):
             raise PermissionError("Test journal path, binding or length changed")
 

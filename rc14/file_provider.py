@@ -3,11 +3,12 @@ from dataclasses import dataclass
 import hashlib
 import struct
 
+from .geometry import block_unit, IO_BUFFER_BYTES
 from .disposable import BindingChanged, _DisposableFile
 from .layout import boundaries
 from .model import Content, LayoutState, Report
 
-_MAX_CHUNK = 1 << 20
+_MAX_CHUNK = IO_BUFFER_BYTES
 
 
 @dataclass(frozen=True)
@@ -22,7 +23,7 @@ class Pattern:
         if (type(self.nonce) is not bytes or len(self.nonce) != 16
                 or type(self.identity) is not str or not self.identity.strip()
                 or type(self.number) is not int or not 0 < self.number < 2**64
-                or type(self.logical) is not int or self.logical not in (512, 4096)):
+                or not block_unit(self.logical)):
             raise ValueError("invalid v1 generation")
 
     def _check(self, first, count):

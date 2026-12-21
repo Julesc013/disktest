@@ -31,6 +31,13 @@ class Geometry(TestCase):
             with self.subTest(index=index, value=value), self.assertRaises(ValueError):
                 identify(drive, PAGES[:-1]+(bytes(bad),))
 
+    def test_512e_direct_session_leaves_alignment_visible(self):
+        with trial(unit=512, physical=4096, blocks=128) as (order, image, root, *_):
+            s = run(order, prepare(order, "verify", tail=True))
+            self.assertEqual(s.decision().grade, "PASS")
+            self.assertEqual(s.plan.target.physical, 4096)
+            self.assertEqual(replay(root, s.journal_witness).history.principal_bytes, 65536)
+
     def test_native_units_cross_the_direct_worker_and_replay(self):
         for unit in (512, 1024, 2048, 4096, 8192, 16384, 32768, 65536):
             with self.subTest(unit=unit), trial(unit=unit, blocks=129) as row:

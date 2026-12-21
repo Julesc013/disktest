@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
+from .geometry import array_blocks, block_unit
 from .model import Action, Content, Decision, Health
 
 _Interval = Tuple[int, int]
@@ -9,7 +10,10 @@ _Interval = Tuple[int, int]
 
 def metadata_sizes(unit):
     """Exact front and backup bytes in the one supported scratch profile."""
-    return 16384 + 2*unit, 16384 + unit
+    if not block_unit(unit):
+        raise ValueError("invalid metadata unit")
+    table = array_blocks(unit)*unit
+    return table + 2*unit, table + unit
 
 
 @dataclass(frozen=True)
@@ -21,7 +25,7 @@ class ScratchScope:
     @classmethod
     def for_image(cls, child, logical, capacity):
         first, last = metadata_sizes(logical)
-        if (type(logical) is not int or logical not in (512, 4096) or type(capacity) is not int
+        if (not block_unit(logical) or type(capacity) is not int
                 or capacity % logical or capacity <= first + last or type(child) is not tuple
                 or len(child) != 2 or not all(type(n) is int and 0 <= n < 2**32 for n in child)):
             raise ValueError("invalid metadata scope")
@@ -32,7 +36,9 @@ class ScratchScope:
                 or any(type(span) is not tuple or len(span) != 2 or not all(type(k) is int for k in span)
                        for span in self.regions)):
             return False
-        unit = (self.regions[0][1]-16384)//2
+        unit = self.regions[0][1] - (self.regions[1][1] - self.regions[1][0])
+        if not block_unit(unit):
+            return False
         return self == self.for_image(self.child, unit, self.regions[1][1])
 
 

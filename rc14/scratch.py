@@ -9,6 +9,7 @@ import hashlib
 import struct
 import zlib
 
+from .geometry import ARRAY_BYTES, ENTRY_COUNT, ENTRY_BYTES, MBR_BYTES, array_blocks, block_unit
 from .disposable import _DisposableFile, BindingChanged
 from .layout import inspect
 from .model import LayoutState, Report, Span
@@ -26,9 +27,9 @@ class Reservation:
                 or type(child.instance) is not int or child.instance <= 0 or not _devnum(child.device)
                 or type(child.identity) is not str or not child.identity.strip()
                 or type(self.span) is not tuple or len(self.span) != 2
-                or any(type(n) is not int for n in self.span) or target.logical not in (512, 4096)):
+                or any(type(n) is not int for n in self.span) or not block_unit(target.logical)):
             raise PermissionError("invalid reserved partition")
-        count = 16384 // target.logical
+        count = array_blocks(target.logical)
         if self.span != (2+count, target.blocks-1-count) or self.span[0] >= self.span[1]:
             raise PermissionError("unsupported scratch geometry")
 
@@ -38,20 +39,21 @@ def _windows(target, reservation, session_id):
     last = target.blocks-1
     low, end = reservation.span
     key = hashlib.sha512(b"DiskTest fixture GPT\0"+session_id.encode()+b"\0"+target.identity.encode()).digest()
-    entries = bytearray(16384)
+    entries = bytearray(ARRAY_BYTES)
     entries[:48] = struct.pack("<16s16sQQ", key[:16], key[16:32], low, end-1)
     def header(own, peer, location):
         raw = bytearray(unit)
         struct.pack_into("<8sIIIIQQQQ16sQIII", raw, 0, b"EFI PART", 65536, 92, 0, 0, own, peer,
-                         low, end-1, key[32:48], location, 128, 128, zlib.crc32(entries))
+                         low, end-1, key[32:48], location, ENTRY_COUNT, ENTRY_BYTES, zlib.crc32(entries))
         struct.pack_into("<I", raw, 16, zlib.crc32(raw[:92]))
         return bytes(raw)
     boot = bytearray(unit)
     boot[447:454] = bytes([0, 2, 0, 238, 255, 255, 255])
     boot[454:462] = struct.pack("<II", 1, last)
-    boot[510:512] = b"\x55\xaa"
-    return ((end*unit, bytes(entries)+header(last, 1, end)),
-            (0, bytes(boot)+header(1, last, 2)+bytes(entries)))
+    boot[MBR_BYTES-2:MBR_BYTES] = b"\x55\xaa"
+    packed = bytes(entries).ljust(array_blocks(unit)*unit, b"\0")
+    return ((end*unit, packed+header(last, 1, end)),
+            (0, bytes(boot)+header(1, last, 2)+packed))
 
 
 def matches(storage, unit, windows, labelled, span):

@@ -134,7 +134,8 @@ SSD_WORKLOADS = ("auto", "read")
 
 
 @contextmanager
-def rig(*, logical=512, blocks=128, ssd=False):
+def rig(*, logical=512, blocks=128, ssd=False, physical=None):
+    physical = logical if physical is None else physical
     from .. import discovery
     with station() as (_, root, first, second, disk, opened, image):
         (root/"dev"/"block"/"8:1").unlink()
@@ -152,7 +153,7 @@ def rig(*, logical=512, blocks=128, ssd=False):
         for page, data in zip(("vpd_pg80","vpd_pg83"), PAGES[1:3]):
             (disk/"device"/page).write_bytes(data)
         for field, text in (("wwid",SELECTED.target.identity), ("size",blocks*logical//512),
-                            ("queue/logical_block_size",logical), ("queue/physical_block_size",logical),
+                            ("queue/logical_block_size",logical), ("queue/physical_block_size",physical),
                             ("queue/rotational",int(not ssd)), ("queue/zoned","none"),
                             ("ro",0), ("removable",0)):
             (disk/field).write_text(str(text)+"\n")
@@ -166,7 +167,7 @@ def rig(*, logical=512, blocks=128, ssd=False):
             return opened.return_value
         opened.side_effect = opened_file
         profile = discovery.Profile("test-policy", "HPE", model, "E007", "mpt3sas", logical,
-                                    logical, blocks, ("write","read","verify","auto"))
+                                    physical, blocks, ("write","read","verify","auto"))
         if ssd:
             profile = replace(profile, media="ssd", workloads=SSD_WORKLOADS)
         picker = Picker()

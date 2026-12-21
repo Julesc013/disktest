@@ -15,6 +15,7 @@ import struct
 import sys
 from typing import Tuple
 
+from .geometry import SECTOR_BYTES, block_unit
 from .binding import ObservationOnly, OpenView
 from .picker import Drive
 from .topology import Block, DeviceNumber, Edge, Topology, Use, _devnum, mounted_objects, physical_key
@@ -147,8 +148,8 @@ def _blocks(nodes, opened=None):
             if opened is not None and nodes[path.parent] == opened.device:
                 # Linux partition attributes use 512-byte sectors, even
                 # when the logical block size is larger.
-                if (partition in selected_numbers or not start or (start+size)*512 > opened.size
-                        or start*512 % opened.logical or size*512 % opened.logical):
+                if (partition in selected_numbers or not start or (start+size)*SECTOR_BYTES > opened.size
+                        or start*SECTOR_BYTES % opened.logical or size*SECTOR_BYTES % opened.logical):
                     raise PermissionError("ambiguous or out-of-bounds child partition")
                 selected_spans.append((start, start+size))
                 selected_numbers.add(partition)
@@ -259,7 +260,7 @@ class LinuxView(ObservationOnly):
         if type(self.mountinfo) is not tuple or not self.mountinfo:
             raise PermissionError("no mount namespaces supplied")
         current = opened_disk(self.disk_fd, drive.path)
-        if (not _devnum(drive.device) or type(target.logical) is not int or target.logical not in (512, 4096)
+        if (not _devnum(drive.device) or not block_unit(target.logical)
                 or type(target.blocks) is not int or target.blocks <= 0 or type(target.instance) is not int
                 or current.device != drive.device or current.sequence != target.instance
                 or current.logical != target.logical or current.size != target.logical * target.blocks

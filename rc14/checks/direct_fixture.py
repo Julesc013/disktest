@@ -52,10 +52,10 @@ class External:
 
 
 @contextmanager
-def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None, records=None, select=None,
+def trial(*, unit=512, physical=None, blocks=128, window=None, firmware=None, polls=None, records=None, select=None,
           ssd=False, external=None, wrong_rotation=False):
     from .. import sas_order
-    with rig(logical=unit, blocks=blocks, ssd=ssd) as (scan, picker, profile, root, node, image, peer):
+    with rig(logical=unit, physical=physical, blocks=blocks, ssd=ssd) as (scan, picker, profile, root, node, image, peer):
         if firmware is not None:
             if ssd:
                 profile = replace(profile, workloads=profile.workloads+("write", "verify"))
@@ -71,7 +71,9 @@ def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None, recor
             if not wrong_rotation:
                 pages["characteristics"] = reply("characteristics", bytes.fromhex("00b1003c0001")+bytes(58))
             pages["endurance"] = reply("endurance", _counter(17, 50, 1, 3))
-        pages["capacity"] = reply("capacity",(blocks-1).to_bytes(8,"big")+unit.to_bytes(4,"big")+bytes(20))
+        exponent = (profile.physical // unit).bit_length() - 1
+        capacity = (blocks-1).to_bytes(8, "big") + unit.to_bytes(4, "big")
+        pages["capacity"] = reply("capacity", capacity + bytes([0, exponent]) + bytes(18))
         commands = {v.command:k for k,v in pages.items()}
         issued = []
         def submit(fd, header):

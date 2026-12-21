@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 
+from .geometry import ALLOCATION_BYTES
 from .evidence import _allocate, _open_directory, _check_file, _identity
 from .procedure import FIRMWARE, HEALTH
 from .records import Preview, Review, Settlement
@@ -42,7 +43,7 @@ class Recorder:
             _check_file(opened)
             if (_identity(os.fstat(root)) != self.folder or _identity(os.fstat(self.root)) != self.folder
                     or _identity(named) != self.file or _identity(opened) != self.file
-                    or (self.schema == 3 and opened.st_blocks*512 < self.limit)
+                    or (self.schema == 3 and opened.st_blocks*ALLOCATION_BYTES < self.limit)
                     or self.stamp != opened.st_ctime_ns
                     or named.st_size != self.size or opened.st_size != self.size):
                 raise PermissionError("private SAS response file changed")

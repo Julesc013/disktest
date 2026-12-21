@@ -24,7 +24,7 @@ def ready(unit=512, *, fault=""):
     disk = replace(view.target, media="ssd", blocks=128, logical=unit)
     graph = replace(view.graph, edges=(), blocks=tuple(n for n in view.graph.blocks if n.physical))
     child = Block((8, 1), 11, "synthetic-part", False)
-    count = 16384//unit
+    count = max(1, 16384//unit)
     claim = Reservation(child, (2+count, 127-count))
     with TemporaryDirectory() as root, disposable_file(disk.blocks*unit) as file, new_journal(root) as store:
         blank = replace(view, target=disk, graph=graph, handle=file)
@@ -71,7 +71,7 @@ def step(s, scratch, worker, name):
 
 class ScratchFileTrial(TestCase):
     def test_paired_layout_creation_and_removal_preserve_intervening_bytes(self):
-        for unit in (512, 4096):
+        for unit in (512, 1024, 2048, 4096, 8192, 16384, 32768, 65536):
             with self.subTest(unit=unit), ready(unit) as (s, scratch, worker, file, changes, live, root):
                 sentinel = bytes([0x5a])*unit
                 file.write(50*unit, sentinel)
@@ -93,7 +93,7 @@ class ScratchFileTrial(TestCase):
                 self.assertEqual(file.read(51*unit, 77*unit), bytes(77*unit))
                 synced = replay(root, s.journal_witness)
                 self.assertEqual(synced.history.review.decision, s.decision())
-                self.assertEqual(synced.history.metadata_bytes, 2*(3*unit+32768))
+                self.assertEqual(synced.history.metadata_bytes, 2*(3*unit+2*max(unit, 16384)))
 
     def test_foreign_child_missing_view_mount_or_mapping_never_grants_creation(self):
         for kind in ("replacement", "missing", "mounted", "geometry"):

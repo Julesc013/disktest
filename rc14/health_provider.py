@@ -15,6 +15,7 @@ import hashlib
 import json
 from typing import Optional, Tuple
 
+from .geometry import block_unit
 from .assessment import Capture, CounterSample, _capture_valid
 from .model import Health, Report
 from .procedure import HEALTH
@@ -183,7 +184,7 @@ def _disk_attributes(frame, data, fields, domain):
     t = frame.capture.target
     unit, capacity = data["logical_block_size"], data["user_capacity"]
     if (data["device"]["protocol"] != "ATA" or data["device"]["type"] != frame.route.protocol
-            or not _uint(unit, 4096) or unit != t.logical or not _uint(capacity["blocks"], 2**63-1)
+            or not block_unit(unit) or unit != t.logical or not _uint(capacity["blocks"], 2**63-1)
             or capacity["blocks"] != t.blocks or not _uint(capacity["bytes"], 2**63-1)
             or capacity["bytes"] != t.blocks*t.logical
             or not _uint(data["rotation_rate"], 65534) or data["rotation_rate"] <= 1

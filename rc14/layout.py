@@ -11,6 +11,7 @@ import struct
 from typing import Tuple
 import zlib
 
+from .geometry import ARRAY_BYTES, ENTRY_COUNT, ENTRY_BYTES, MBR_BYTES, array_blocks, block_unit
 from .disposable import _DisposableFile
 from .model import LayoutState, Span
 
@@ -27,7 +28,7 @@ def _header(raw, own, other, start, first, last, table):
         struct.unpack_from("<8sIIIIQQQQ16sQIII", raw))
     if (signature != b"EFI PART" or revision != 0x10000 or size != 92 or reserved or any(raw[92:])
             or (here, peer, base) != (own, other, start) or not first <= low <= high <= last
-            or not any(guid) or count != 128 or width != 128
+            or not any(guid) or count != ENTRY_COUNT or width != ENTRY_BYTES
             or zlib.crc32(raw[:16]+bytes(4)+raw[20:92]) != crc or zlib.crc32(table) != entries):
         return None
     return low, high, guid
@@ -36,8 +37,8 @@ def _header(raw, own, other, start, first, last, table):
 def _entries(table, low, high, disk):
     spans = []
     identifiers = {disk}
-    for offset in range(0, 16384, 128):
-        item = table[offset:offset+128]
+    for offset in range(0, ARRAY_BYTES, ENTRY_BYTES):
+        item = table[offset:offset+ENTRY_BYTES]
         if not any(item):
             continue
         kind, guid, start, end = struct.unpack_from("<16s16sQQ", item)
@@ -52,7 +53,7 @@ def _entries(table, low, high, disk):
 
 
 def inspect(storage, unit, *, expected=None):
-    if (type(storage) is not _DisposableFile or type(unit) is not int or unit not in (512, 4096)
+    if (type(storage) is not _DisposableFile or not block_unit(unit)
             or storage.capacity % unit or storage.capacity < 3*unit):
         raise ValueError("unsupported ordinary-file geometry")
     return boundaries(storage.capacity, unit, storage.read, expected=expected)
@@ -60,11 +61,11 @@ def inspect(storage, unit, *, expected=None):
 
 def boundaries(capacity, unit, read, *, expected=None):
     """Decode bounded endpoint windows on the held provider's read channel."""
-    if (type(capacity) is not int or type(unit) is not int or unit not in (512,4096)
+    if (type(capacity) is not int or not block_unit(unit)
             or capacity % unit or capacity < 3*unit):
         raise ValueError("unsupported layout geometry")
     blocks = capacity // unit
-    count = 16384 // unit
+    count = array_blocks(unit)
     end = blocks-1
     front, back = min(blocks, 2+count), max(0, end-count)
     windows = ((0, front), (back, blocks)) if front <= back else ((0, blocks),)
@@ -77,14 +78,17 @@ def boundaries(capacity, unit, read, *, expected=None):
             offset = (n-start)*unit
             sample[n] = raw[offset:offset+unit]
     boot = sample[0]
-    signed = boot[510:512] == b"\x55\xaa"
+    signed = boot[MBR_BYTES-2:MBR_BYTES] == b"\x55\xaa"
     protective = any(boot[450+16*n] == 238 for n in range(4))
     if sample[1][:8] == b"EFI PART" or sample[end][:8] == b"EFI PART" or (signed and protective):
-        if (not signed or boot[446] or boot[450] != 238 or any(boot[462:510]) or any(boot[512:])
+        if (not signed or boot[446] or boot[450] != 238 or any(boot[462:510]) or any(boot[MBR_BYTES:])
                 or struct.unpack_from("<II", boot, 454) != (1, min(end, 0xffffffff)) or front >= back):
             return Layout(LayoutState.UNKNOWN, "incomplete-gpt")
         a = b"".join(sample[i] for i in range(2, front))
         b = b"".join(sample[i] for i in range(back, end))
+        if any(a[ARRAY_BYTES:]) or any(b[ARRAY_BYTES:]):
+            return Layout(LayoutState.UNKNOWN, "gpt-padding")
+        a, b = a[:ARRAY_BYTES], b[:ARRAY_BYTES]
         primary = _header(sample[1], 1, end, 2, front, back-1, a)
         backup = _header(sample[end], end, 1, back, front, back-1, b)
         if primary is None or primary != backup or a != b:

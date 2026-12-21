@@ -36,6 +36,11 @@ class Workshop(unittest.TestCase):
                             # A fresh review must not inherit prior authority.
                             self.assertIsNone(next_order.session)
                             self.assertEqual(next_file.read_bytes(),prior)
+                            second = run(next_order, prepare(next_order, "read", tail=True))
+                            self.assertEqual(second.decision().grade, "PASS")
+                            self.assertNotEqual(s.session_id, second.session_id)
+                            self.assertEqual(next_file.read_bytes()[unit:-unit], prior[unit:-unit])
+                            self.assertTrue(control(second, Command.EXIT))
                     except PermissionError as e:
                         self.fail("New review inaccessible after successful "+mode+": "+str(e))
 
@@ -89,3 +94,40 @@ class Workshop(unittest.TestCase):
     def test_actual_mount_prevents_first_write(self): self.activity("mounted")
 
     def test_late_mount_prevents_first_write(self): self.activity("new-mount")
+
+    def test_unknown_foreign_and_damaged_patterns_never_become_test_output(self):
+        from dataclasses import replace
+        from ..direct_io import _previous_output
+        from ..file_provider import Pattern
+        from .bench import HDD
+        target = replace(HDD, logical=512, blocks=128)
+        pattern = Pattern(bytes(16), target.identity, 1, 512)
+        sample = {i: pattern.generate(i, 1) for i in range(target.blocks)}
+        self.assertEqual(_previous_output(target, sample).kind, "verify")
+        self.assertIsNone(_previous_output(replace(target, identity="other"), sample))
+        for i in (0, 1, 2, 126, 127):
+            damaged = dict(sample)
+            damaged[i] = damaged[i][:-1]+bytes([damaged[i][-1]^1])
+            self.assertIsNone(_previous_output(target, damaged))
+        sample = {i: bytes(512) for i in sample}
+        sample[0] = b"\xa5"*512
+        self.assertEqual(_previous_output(target, sample).kind, "sample")
+        sample[2] = b"DACstore"+bytes(504)
+        self.assertIsNone(_previous_output(target, sample))
+
+    def test_recognised_data_changed_during_review_never_starts(self):
+        original = f.rig
+        @contextmanager
+        def repeated(**kw):
+            with original(**kw) as row:
+                with row[5].open("r+b") as image:
+                    image.write(b"\xa5"*512)
+                yield row
+        with patch.object(f, "rig", repeated), f.trial() as (order, image, *_):
+            ui = prepare(order, "read")
+            with image.open("r+b") as data:
+                data.seek(-512, 2)
+                data.write(b"\x5a"*512)
+            with self.assertRaises(PermissionError):
+                order.start(ui, ui.preview)
+            self.assertIsNone(order.session)

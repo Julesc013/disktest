@@ -2,6 +2,12 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 21 December 2026 AEDT · Second orders and concurrent host activity
+
+At 057b15e2 the nine new workshop checks reproduced seven failures in 10.545 s. A peer starting between scans invalidated the claim and six successful Read, Auto SSD and Verify images were rejected on re-entry at 512 and 4096 bytes. Zero was the passing control. A changed process list now requires a fresh complete scan. A new mount still blocks the first submission and sustained instability grants no permission. The two-second observation window is local to the inventory check.
+
+The v2 pattern uses a non-authoritative recipe locator at LBA 1. LBA 0 cannot accidentally advertise a DOS signature. The reader regenerates every inspected endpoint block against the selected identity and checks unchanged windows again before approval. It recognises exact sample remnants separately. Neither the locator nor a sample grants ownership. This recogniser does not detect arbitrary array metadata or support old unmarked patterns. Foreign, damaged, changed and structured inputs still need independent treatment. A new Read must preserve untouched endpoints and starts with a fresh session. The working set of 42 direct, geometry, repeat, file and supervision cases passed in 60.036 s. Two additional changed-content controls and eleven Linux owner checks passed. This measures synthetic processes and disposable files only.
+
 ## 21 December 2026 AEDT · Direct order qualification
 
 **Software scope.** Recovery started at [dev 5579dbbf](https://github.com/Julesc013/disktest/commit/5579dbbfe1446a5f7cfae20bc99c12025c2f8ade). The [17 later owner commits](https://github.com/Julesc013/disktest/compare/5579dbbf...09b560ad) include the direct SAS SSD and private package paths. [Changes after recovery](https://github.com/Julesc013/disktest/compare/09b560ad...5c991a49) preserve that history. The [software input](https://github.com/Julesc013/disktest/tree/5c991a49167c0a778dede8e9f5a8140837643718) has no enabled station. All drive data below are fictional. The Linux transfers, file barriers, resource allocations and subprocesses ran on disposable files as an ordinary user.

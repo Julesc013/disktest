@@ -218,7 +218,7 @@ class _Owned(_Custody, DirectOwner):
 
     def validate_revision(self, plan):
         if (plan.source != self.station.rules or plan.order.long_step not in self.station.profile.workloads
-                or plan.received_layout is not LayoutState.BLANK or plan.order.scratch or plan.order.discard):
+                or plan.received_layout is not self.layout.state or plan.order.scratch or plan.order.discard):
             raise PermissionError("different station rules or unsupported revised work")
 
     def validate_session(self, session):
@@ -244,8 +244,8 @@ class _Order:
         self._identity(owner.initial)
         self.initial = owner.initial.inspection()
         self.recorder.record(None, owner.initial.observations, owner.initial)
-        self.layout = direct_io.initial_layout(owner)
-        if self.layout.state is not LayoutState.BLANK:
+        self.layout = owner.layout = direct_io.initial_layout(owner)
+        if self.layout.state not in (LayoutState.BLANK, LayoutState.TEST_DATA):
             raise PermissionError("unknown or existing layout needs a separate ownership review")
 
     def _spare(self, sequence):

@@ -8,15 +8,17 @@ https://man7.org/linux/man-pages/man2/write.2.html
 https://docs.kernel.org/block/writeback_cache_control.html
 """
 from contextlib import contextmanager
+import hashlib
 import mmap
 import os
 from time import sleep
 
 from .controls import Actor
 from .disposable import BindingChanged
-from .file_provider import _ByteWorker, _MAX_CHUNK
-from .layout import boundaries
-from .model import Report
+from .file_provider import _ByteWorker, _MAX_CHUNK, Pattern
+from .layout import Layout, boundaries
+from .supervision import LOCATOR, LOCATOR_BLOCK, NONCE_BYTES, GENERATION_BYTES
+from .model import Report, LayoutState
 from .procedure import METHODS
 
 
@@ -28,11 +30,48 @@ def _read(owner, offset, length):
         return buffer[:]
 
 
+def _previous_output(target, sample):
+    """Recognise only exact sample windows or the current drive's pattern.
+
+    The locator identifies a recipe, never an approval. Rebuild every
+    inspected block independently. A label or partial GPT takes priority.
+    """
+    unit = target.logical
+    stamp = sample[LOCATOR_BLOCK]
+    pattern = None
+    if stamp.startswith(LOCATOR):
+        begin = len(LOCATOR)
+        end = begin + NONCE_BYTES
+        generation = int.from_bytes(stamp[end:end+GENERATION_BYTES], "big")
+        if generation == 0:
+            return None
+        pattern = Pattern(stamp[begin:end], target.identity, generation, unit)
+    fingerprints = []
+    for number, raw in sample.items():
+        marker = ((number == 0 and raw == b"\xa5"*unit)
+                  or (number == target.blocks-1 and raw == b"\x5a"*unit))
+        if not marker and not (pattern.matches(number, raw) if pattern else not any(raw)):
+            return None
+        fingerprints.append((number, hashlib.sha256(raw).digest()))
+    if not pattern and sample[0] != b"\xa5"*unit:
+        return None
+    return Layout(LayoutState.TEST_DATA, "verify" if pattern else "sample",
+                  fingerprints=tuple(fingerprints))
+
+
 def initial_layout(owner):
     target = owner.row.drive.target
+    unit = target.logical
+    sample = {}
+    def capture(pos, n):
+        raw = _read(owner, pos, n)
+        for offset in range(0, n, unit):
+            sample[(pos+offset)//unit] = raw[offset:offset+unit]
+        return raw
     try:
-        result = boundaries(target.logical*target.blocks, target.logical,
-                            lambda pos, n: _read(owner, pos, n))
+        result = boundaries(unit*target.blocks, unit, capture)
+        if result.kind == "unrecognised-content":
+            result = _previous_output(target, sample) or result
     except BindingChanged as exc:
         raise PermissionError("scope changed during layout inspection") from exc
     owner.check()
@@ -54,6 +93,7 @@ class _Transfer(_ByteWorker):
         self.owner, self.session, self.ticket = owner, session, ticket
         self.nonce = bytes.fromhex(session.session_id)
         self.storage = self
+        self.received = dict(owner.layout.fingerprints)
         target = session.plan.target
         self.capacity = target.logical*target.blocks
         self.unit = target.logical

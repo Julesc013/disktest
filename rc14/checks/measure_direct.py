@@ -67,10 +67,12 @@ def _add(root, disk, i):
 
 
 def _expected(session):
-    seed = b"DiskTest/verify/v1\0"+bytes.fromhex(session.session_id)
+    seed = b"DiskTest/verify/v2\0"+bytes.fromhex(session.session_id)
     seed += hashlib.sha256(session.plan.target.identity.encode()).digest()
     seed += (1).to_bytes(8,"big")+UNIT.to_bytes(4,"big")
-    return b"".join(hashlib.shake_256(seed+i.to_bytes(8,"big")).digest(UNIT) for i in range(BLOCKS))
+    data = b"".join(hashlib.shake_256(seed+i.to_bytes(8,"big")).digest(UNIT) for i in range(BLOCKS))
+    stamp = b"DiskTest-v2\0" + bytes.fromhex(session.session_id) + (1).to_bytes(8,"big")
+    return data[:510]+bytes(2)+data[512:UNIT]+stamp+data[UNIT+len(stamp):]
 
 
 def _worker(root, index, row, station, gate, fault, output):

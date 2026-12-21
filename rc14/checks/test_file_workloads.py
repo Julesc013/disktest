@@ -63,7 +63,7 @@ class FileWorkloads(TestCase):
         target = "fixture"
         address = 2**32 + 3
         for size in (512, 4096):
-            domain = b"DiskTest/verify/v1\0" + NONCE + hashlib.sha256(target.encode()).digest()
+            domain = b"DiskTest/verify/v2\0" + NONCE + hashlib.sha256(target.encode()).digest()
             header = domain + bytes(7) + b"\x01" + size.to_bytes(4, "big")
             expected = b"".join(hashlib.shake_256(header + i.to_bytes(8, "big")).digest(size)
                                 for i in (address, address+1))

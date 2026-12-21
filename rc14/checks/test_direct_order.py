@@ -52,11 +52,13 @@ class DirectOrder(TestCase):
                     if mode == "read":
                         self.assertEqual(data,b"\xa5"*unit+bytes(126*unit)+b"\x5a"*unit)
                     elif mode == "verify":
-                        seed = b"DiskTest/verify/v1\0"+bytes.fromhex(s.session_id)
+                        seed = b"DiskTest/verify/v2\0"+bytes.fromhex(s.session_id)
                         seed += hashlib.sha256(s.plan.target.identity.encode()).digest()
                         seed += (1).to_bytes(8,"big")+unit.to_bytes(4,"big")
                         expected = b"".join(hashlib.shake_256(seed+i.to_bytes(8,"big")).digest(unit)
                                             for i in range(128))
+                        stamp = b"DiskTest-v2\0" + bytes.fromhex(s.session_id) + (1).to_bytes(8,"big")
+                        expected = expected[:510]+bytes(2)+expected[512:unit]+stamp+expected[unit+len(stamp):]
                         self.assertEqual(data,expected)
                         self.assertEqual(s.surface.coverage.count("compared"),128)
                     else:

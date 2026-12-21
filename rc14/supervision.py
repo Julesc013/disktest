@@ -19,6 +19,14 @@ import subprocess
 import sys
 from tempfile import TemporaryFile
 
+# The isolated worker runs as a file. Keep its on-media format here so the
+# in-process reader and the isolated writer consume the same version.
+DOMAIN = b"DiskTest/verify/v2\0"
+LOCATOR = b"DiskTest-v2\0"
+LOCATOR_BLOCK = 1
+NONCE_BYTES = 16
+GENERATION_BYTES = 8
+BOOT_SIGNATURE = 510
 _MAX_IO = 1 << 20
 _MAX_DIAGNOSTICS = 1 << 22
 
@@ -35,13 +43,28 @@ def _matches(fd, folder, capacity):
 
 def generate_pattern(seed, first, count, unit):
     """Produce absolute-LBA pattern bytes. The reader uses separate packing."""
-    return b"".join(hashlib.shake_256(seed + struct.pack(">Q", i)).digest(unit)
-                    for i in range(first, first+count))
+    payload = b"".join(hashlib.shake_256(seed + struct.pack(">Q", i)).digest(unit)
+                       for i in range(first, first+count))
+    if first == 0:
+        payload = payload[:BOOT_SIGNATURE] + bytes(2) + payload[BOOT_SIGNATURE+2:]
+    if first <= LOCATOR_BLOCK < first+count:
+        at = (LOCATOR_BLOCK-first)*unit
+        stamp = LOCATOR + seed[len(DOMAIN):len(DOMAIN)+NONCE_BYTES] + seed[-12:-4]
+        payload = payload[:at] + stamp + payload[at+len(stamp):]
+    return payload
 
 
 def reference_pattern(seed, first, count, unit):
-    return b"".join(hashlib.shake_256(seed + i.to_bytes(8, "big")).digest(unit)
-                    for i in range(first, first+count))
+    def reference(i):
+        raw = hashlib.shake_256(seed + i.to_bytes(8, "big")).digest(unit)
+        if i == 0:
+            return raw[:BOOT_SIGNATURE] + b"\x00\x00" + raw[BOOT_SIGNATURE+2:]
+        if i == LOCATOR_BLOCK:
+            nonce, _, generation, _ = struct.unpack(">16s32sQI", seed[len(DOMAIN):])
+            stamp = LOCATOR + nonce + generation.to_bytes(GENERATION_BYTES, "big")
+            return stamp + raw[len(stamp):]
+        return raw
+    return b"".join(reference(i) for i in range(first, first+count))
 
 
 def _recipe(worker, method, start, stop):
@@ -137,8 +160,8 @@ def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source,
             return 2
         recipe = record[28:]
         if recipe[:1] in (b"P", b"C"):
-            if (not recipe[1:].startswith(b"DiskTest/verify/v1\0")
-                    or len(recipe[1:]) != len(b"DiskTest/verify/v1\0")+60
+            if (not recipe[1:].startswith(DOMAIN)
+                    or len(recipe[1:]) != len(DOMAIN)+60
                     or int.from_bytes(recipe[-4:], "big") != unit):
                 return 2
         elif recipe not in (b"A", b"T", b"Z", b"R"):

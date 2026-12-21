@@ -21,6 +21,7 @@ class Layout:
     state: LayoutState
     kind: str
     partitions: Tuple[Span, ...] = ()
+    fingerprints: Tuple[Tuple[int, bytes], ...] = ()
 
 
 def _header(raw, own, other, start, first, last, table):

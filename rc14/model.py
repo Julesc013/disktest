@@ -50,6 +50,7 @@ class LayoutState(str, Enum):
     UNKNOWN = "unknown"
     BLANK = "blank"
     LABELLED = "labelled"
+    TEST_DATA = "test-data"
 
 
 @dataclass(frozen=True)

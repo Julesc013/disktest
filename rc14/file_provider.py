@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import hashlib
 import struct
 
+from .supervision import DOMAIN
 from .geometry import block_unit, IO_BUFFER_BYTES
 from .disposable import BindingChanged, _DisposableFile
 from .layout import boundaries
@@ -13,7 +14,7 @@ _MAX_CHUNK = IO_BUFFER_BYTES
 
 @dataclass(frozen=True)
 class Pattern:
-    """v1 keys every logical block by run, target, pass, unit and absolute LBA."""
+    """v2 keys every logical block by run, target, pass, unit and absolute LBA."""
     nonce: bytes
     identity: str
     number: int
@@ -24,7 +25,7 @@ class Pattern:
                 or type(self.identity) is not str or not self.identity.strip()
                 or type(self.number) is not int or not 0 < self.number < 2**64
                 or not block_unit(self.logical)):
-            raise ValueError("invalid v1 generation")
+            raise ValueError("invalid v2 generation")
 
     def _check(self, first, count):
         if (type(first) is not int or first < 0 or type(count) is not int or count <= 0
@@ -33,10 +34,10 @@ class Pattern:
 
     def producer_seed(self):
         key = hashlib.sha256(self.identity.encode()).digest()
-        return b"DiskTest/verify/v1\0" + struct.pack(">16s32sQI", self.nonce, key, self.number, self.logical)
+        return DOMAIN + struct.pack(">16s32sQI", self.nonce, key, self.number, self.logical)
 
     def checker_seed(self):
-        seed = b"DiskTest/verify/v1\0" + self.nonce + hashlib.sha256(self.identity.encode()).digest()
+        seed = DOMAIN + self.nonce + hashlib.sha256(self.identity.encode()).digest()
         return seed + self.number.to_bytes(8, "big") + self.logical.to_bytes(4, "big")
 
     def generate(self, first, count):
@@ -86,6 +87,10 @@ class _ByteWorker:
                 and not s.surface.coverage.covers("written", block, block+1)):
             marker = 0x5A if s.plan.order.tail_sample and block == s.plan.target.blocks-1 else 0xA5
             return data == bytes([marker])*s.plan.target.logical
+        if not s.surface.coverage.covers("written", block, block+1):
+            previous = getattr(self, "received", None)
+            if previous:
+                return previous.get(block) == hashlib.sha256(data).digest()
         return not any(data)
 
     def _layout(self, ticket):

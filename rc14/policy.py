@@ -230,7 +230,7 @@ def plan(target, order, text, *, layout=None):
             restriction = "Extended self-test support is unverified"
         elif surface is None and not profile.get("allow_firmware_long_step", False):
             restriction = "This profile requires a full host workload"
-        elif surface in ("read", None) and received_layout is not LayoutState.BLANK and not order.scratch:
+        elif surface in ("read", None) and received_layout not in (LayoutState.BLANK, LayoutState.TEST_DATA) and not order.scratch:
             restriction = "Read or SMART cannot produce the required blank final layout without an approved change"
         elif surface in ("zero", "pattern") and principal is not None:
             if target.blocks > principal:

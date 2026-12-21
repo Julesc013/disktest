@@ -305,8 +305,13 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
             from .direct_fixture import scripted_order
             if keep is not None and not keep_native:
                 raise ValueError("keeping a direct order requires its native evidence")
-            records = evidence_directory()
+            from .host_fixture import SSD_WORKLOADS
             ssd = fixture == "sas-direct-ssd"
+            if ssd and (short_test or (scripted or defaults.long_step) not in SSD_WORKLOADS):
+                say("STOP  This SAS SSD trial supports Auto or Read without a short test.",
+                    file=report_to or sys.stdout)
+                return 4
+            records = evidence_directory()
             say("SAS %s trial   Synthetic observations   Aligned temporary file" % ("SSD" if ssd else "HDD"))
             trial = stack.enter_context(scripted_order(records, select_drive, ssd=ssd))
             ui = trial.intake(long_step=scripted or defaults.long_step, tail_sample=tail_sample,

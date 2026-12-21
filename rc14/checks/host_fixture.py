@@ -130,6 +130,9 @@ PAGES = (INQUIRY, page(0x80, b"FICTION-0001  "), page(0x83, descriptor(NAA)+desc
          page(0xb1, bytes.fromhex("1c20")+bytes(58)), bytes.fromhex("000000000000001f00000200")+bytes(20))
 
 
+SSD_WORKLOADS = ("auto", "read")
+
+
 @contextmanager
 def rig(*, logical=512, blocks=128, ssd=False):
     from .. import discovery
@@ -164,7 +167,7 @@ def rig(*, logical=512, blocks=128, ssd=False):
         profile = discovery.Profile("test-policy", "HPE", model, "E007", "mpt3sas", logical,
                                     logical, blocks, ("write","read","verify","auto"))
         if ssd:
-            profile = replace(profile, media="ssd", workloads=("auto","read"))
+            profile = replace(profile, media="ssd", workloads=SSD_WORKLOADS)
         picker = Picker()
         def scan(profiles=(profile,), *, records=None):
             return discovery.scan(picker, records or root/"records", profiles, proc=root/"proc", sysfs=root)

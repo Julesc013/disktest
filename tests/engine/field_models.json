@@ -1,0 +1,22 @@
+[
+  {"case": 101, "model": "VO000960JWZJF", "firmware": "HPD4", "protocol": "scsi", "media": "ssd", "size": 960197124096, "logical": 512, "physical": 4096, "pi_type": 0},
+  {"case": 102, "model": "ST1800MM0008", "firmware": "B5AB", "protocol": "scsi", "media": "hdd", "size": 1800360124416, "logical": 4096, "physical": 4096, "pi_type": 2},
+  {"case": 103, "model": "MG04SCA40ENY", "firmware": "EG03", "protocol": "scsi", "media": "hdd", "size": 4000787030016, "logical": 512, "physical": 512, "pi_type": 2},
+  {"case": 104, "model": "ST1800MM0018", "firmware": "TE2C", "protocol": "scsi", "media": "hdd", "size": 1800360124416, "logical": 512, "physical": 4096, "pi_type": 0},
+  {"case": 105, "model": "ST300MM0048", "firmware": "L5A8", "protocol": "scsi", "media": "hdd", "size": 300000000000, "logical": 512, "physical": 512, "pi_type": 0},
+  {"case": 106, "model": "ST16000NM002J-2TW133", "firmware": "PAL9", "protocol": "ata", "media": "hdd", "size": 16000900661248, "logical": 512, "physical": 4096, "pi_type": null},
+  {"case": 107, "model": "MZ7KM1T9HMJP0D3", "firmware": "GD57", "protocol": "ata", "media": "ssd", "size": 1920383410176, "logical": 512, "physical": 512, "pi_type": null},
+  {"case": 108, "model": "HUH721212AL4200", "firmware": "J6T4", "protocol": "scsi", "media": "hdd", "size": 11916386762752, "logical": 4096, "physical": 4096, "pi_type": 2},
+  {"case": 109, "model": "INTEL SSDPEDME020T4D HHHL NVMe 2000GB", "firmware": "8DV10110", "protocol": "nvme", "media": "ssd", "size": 2000398934016, "logical": 512, "physical": 512, "pi_type": null},
+  {"case": 110, "model": "KPM51VUG3T20", "firmware": "0108", "protocol": "scsi", "media": "ssd", "size": 3200631791616, "logical": 512, "physical": 4096, "pi_type": 0},
+  {"case": 111, "model": "Micron_5200_MTFDDAK3T8TDC_SED", "firmware": "D1CH431", "protocol": "ata", "media": "ssd", "size": 3840755982336, "logical": 512, "physical": 8192, "pi_type": null},
+  {"case": 112, "model": "ST4000NM0023", "firmware": "BC5P", "protocol": "scsi", "media": "hdd", "size": 4000787030016, "logical": 512, "physical": 512, "pi_type": 0},
+  {"case": 113, "model": "SV9SLM6B120GLM22D", "firmware": "FW1145", "protocol": "ata", "media": "ssd", "size": 120034123776, "logical": 512, "physical": 512, "pi_type": null},
+  {"case": 114, "model": "ST16000NM005G-2KH133", "firmware": "EAL9", "protocol": "ata", "media": "hdd", "size": 16000900661248, "logical": 512, "physical": 4096, "pi_type": null},
+  {"case": 115, "model": "MM2000JEFRC", "firmware": "HPDA", "protocol": "scsi", "media": "hdd", "size": 2000398934016, "logical": 512, "physical": 4096, "pi_type": null},
+  {"case": 116, "model": "KPM5XRUG3T84", "firmware": "B02A", "protocol": "scsi", "media": "ssd", "size": 3840755982336, "logical": 512, "physical": 4096, "pi_type": null},
+  {"case": 117, "model": "SSDSC2KG480G7R", "firmware": "SCV1DL5C", "protocol": "ata", "media": "ssd", "size": 480103981056, "logical": 512, "physical": 4096, "pi_type": null},
+  {"case": 118, "model": "MK000960GWCFA", "firmware": "HPG3", "protocol": "ata", "media": "ssd", "size": 960197124096, "logical": 512, "physical": 512, "pi_type": null},
+  {"case": 119, "model": "EG1200JETKC", "firmware": "HPD8", "protocol": "scsi", "media": "hdd", "size": 1200243695616, "logical": 512, "physical": 512, "pi_type": 0},
+  {"case": 120, "model": "Dell Ent NVMe P5600 MU U.2 3.2TB", "firmware": "1.0.0", "protocol": "nvme", "media": "ssd", "size": 3200631791616, "logical": 512, "physical": null, "pi_type": null}
+]

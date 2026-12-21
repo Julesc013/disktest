@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from .test_workshop_drives import CASES
+from .test_workshop_drives import CASES, FIELD_MODELS
 from .bench import ORDER, HDD, RULES
 from disktest.inventory import inventory, describe
 
@@ -49,6 +49,54 @@ class Inventory(TestCase):
                 self.assertIn("metadata", describe(fact).lower())
                 self.assertIn("protection", describe(fact).lower())
                 self.assertFalse(hasattr(fact, "approved"))
+
+    def test_older_model_observations_do_not_imply_a_live_route(self):
+        # The transport and vendor attributes here are test inputs. One model
+        # lacks a physical block size. Do not fill that in from the LBA.
+        self.assertEqual(len({r["model"] for r in FIELD_MODELS}), 20)
+        self.assertEqual([r["case"] for r in FIELD_MODELS if r["physical"] is None], [120])
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            for row in FIELD_MODELS:
+                nvme = row["protocol"] == "nvme"
+                node = simulate(root, row, transport="pcie" if nvme else "sas",
+                                subsystem="nvme" if nvme else "scsi")
+                if row["physical"] is None:
+                    (node/"queue/physical_block_size").unlink()
+            facts = {r.model:r for r in inventory(root)}
+            for row in FIELD_MODELS:
+                fact = facts[row["model"]]
+                with self.subTest(case=row["case"]):
+                    self.assertEqual((fact.protocol, fact.firmware, fact.size, fact.logical, fact.physical, fact.pi),
+                                     tuple(row[k] for k in ("protocol","firmware","size","logical","physical","pi_type")))
+                    self.assertEqual("geometry" in describe(fact), row["physical"] is None)
+                    self.assertIn("Metadata only", describe(fact))
+
+    def test_arbitrary_unusable_formats_preserve_every_metadata_row(self):
+        # Exact independent expectations, including off-by-one and padded LBAs.
+        usable = (512, 1024, 2048, 4096, 8192, 16384, 32768, 65536)
+        unusual = (0, 1, 114, 256, 511, 513, 520, 524, 528, 532, 768, 1000,
+                   1023, 2049, 4095, 4104, 4160, 4224, 8193, 65537, 131072)
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            values = usable + unusual + (None, "broken", "9"*21)
+            for n, unit in enumerate(values):
+                row = dict(CASES[0], case=n, logical=unit, physical=65536,
+                           size=1 << 30, pi_type=0, model="Probe-%02d" % n)
+                node = simulate(root, row, transport="sas")
+                if unit is None:
+                    (node/"queue/logical_block_size").unlink()
+            with patch("os.open", side_effect=AssertionError("device open")), \
+                    patch("subprocess.Popen", side_effect=AssertionError("subprocess")):
+                facts = sorted(inventory(root), key=lambda f:f.model)
+            self.assertEqual(len(facts), len(values))
+            for index, (fact, unit) in enumerate(zip(facts, values)):
+                with self.subTest(unit=unit):
+                    self.assertEqual(fact.logical, unit if isinstance(unit,int) else None)
+                    self.assertEqual((fact.model, fact.firmware, fact.size), ("Probe-%02d" % index, CASES[0]["firmware"], 1 << 30))
+                    self.assertEqual("geometry" in describe(fact), unit not in usable)
+                    self.assertNotIn("array", describe(fact).lower())
+                    self.assertIn("Metadata only", describe(fact))
 
     def test_transport_is_separate_from_command_protocol_and_queue(self):
         transports = ("usb", "fc", "pata", "sata", "pcie", "sas", "other")

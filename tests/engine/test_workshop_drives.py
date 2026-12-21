@@ -1,4 +1,4 @@
-"""Eight anonymised RC13 specifications. Historical outcomes are inputs only.
+"""Eight anonymised RC13 orders and a separate set of earlier model observations. Historical outcomes are inputs only.
 
 No synthetic observation below claims that the real controller can transfer
 PI, that the SSD supplied a spare metric or that an old drive should pass.
@@ -16,6 +16,12 @@ from disktest.policy import plan
 
 
 CASES = json.loads(Path(__file__).with_name("workshop.json").read_text())
+
+
+# Historical per-model observations have no order or grade. Only rows with
+# known geometry enter the symbolic bench. Its health and PI path are injected.
+FIELD_MODELS = json.loads(Path(__file__).with_name("field_models.json").read_text())
+SIMULATED = CASES + [row for row in FIELD_MODELS if row["physical"] is not None]
 
 
 def example(row, *, checkpoint=None, allow_pi=True):
@@ -53,7 +59,7 @@ class DriveReplays(TestCase):
                          ["COMPLETE"]*6+["STOPPED"]*2)
 
     def test_clean_delayed_and_rejected_all_pursue_independent_work(self):
-        for row in CASES:
+        for row in SIMULATED:
             for scenario in ("clean", "delayed", "recurrent", "growth", "missing-post"):
                 with self.subTest(case=row["case"], scenario=scenario):
                     b = example(row)
@@ -92,7 +98,7 @@ class DriveReplays(TestCase):
                         self.assertNotEqual(s.decision().grade,"PASS")
 
     def test_unconfirmed_pi_and_protected_order_never_dispatch(self):
-        for row in CASES:
+        for row in SIMULATED:
             b = example(row, allow_pi=False)
             if row["pi_type"]:
                 self.assertIn("protection", b.plan.transfer)

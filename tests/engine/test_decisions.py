@@ -34,13 +34,20 @@ class Intake(unittest.TestCase):
     def test_closed_data_and_exact_scalars(self):
         for policy in ("{", RULES.replace('"schema": 1', '"schema": 1, "schema": 1'),
                        RULES.replace('"schema": 1', '"schema": true'),
-                       RULES.replace('"SUN"', '"emc"'),
+                       json.dumps(dict(json.loads(RULES), transfer=["EXAMPLE", " example "])),
                        profile("ssd", life_min=-1), profile("ssd", spare_min=101),
                        profile("ssd", write_limit_blocks=True),
                        profile("hdd", readback=1), profile("hdd", surface="format"),
                        profile("ssd", command="custom"), profile("ssd", surface="zero")):
             with self.subTest(policy=policy), self.assertRaises(ValueError):
                 Bench().admit(policy=policy)
+
+    def test_local_aliases_extend_the_hardware_data_without_replacing_it(self):
+        from disktest.policy import plan
+        extras = json.dumps(dict(json.loads(RULES), transfer=["EXAMPLE"]))
+        for label in ("example"," EXAMPLE ","SUN","EMC","3PAR","DACstore"):
+            self.assertIn("Array required",plan(replace(HDD, brand=label), ORDER, extras).transfer)
+        self.assertFalse(plan(replace(HDD,brand="example"), ORDER, RULES).transfer)
 
     def test_approval_binds_one_preview(self):
         from disktest.policy import plan

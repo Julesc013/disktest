@@ -2,6 +2,39 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 21 December 2026 AEDT · Terminal and diagnostic study
+
+**Input.** [0c8ac8bd](https://github.com/Julesc013/disktest/commit/0c8ac8bdd7662b2ec9862ba007c8e1dea35ff46a) from dev. No application changes in this study. Python 3.12.16 on Linux. Every CLI run used a pseudo-terminal, fictional provider, separate home and private temporary directory. The aligned file providers operated only on new regular files. [Twenty additional model observations](https://github.com/Julesc013/disktest/commit/8c982426153661fcfb9bae00d531f1ae78fe0808) are separate from the earlier eight orders. No private logs, serial numbers or customer order data were copied into Git.
+
+| Exercise | Observed | Limits |
+| --- | --- | --- |
+| 24 guided Verify runs | Four visible levels at 80 × 50, 120 × 50, 80 × 25, 160 × 80, 43 × 50 and 40 × 25. Each turned on verbose recording, changed the preview, started, interrupted twice, requested details, resumed, reviewed and printed the report. All passed. | The application wraps lines and redraws one Unicode bar. No permanent colour or full-screen mode. Rendering a raw report on a narrow terminal still relies on terminal wrapping. |
+| 9 guided branches | Cancel, invalid selection, edit all workloads, end, finish, reopen, skip, retry skipped and resize. End and Finish at the early pause produced no grade. Declining then approving remaining work produced revision 2 once. | A settled sample plus fresh health yielded PASS and incomplete after an explicit zero exclusion. Restoring it required approval. The word PASS alone would conceal this distinction. |
+| 25 level pairs | All scripted PI2 Verify runs passed and all reports matched the retained evidence. Replayed each witnessed preview and review through the operator formatter and checked activity bytes and the permanent screen portion. Each None setting silenced its own output. | For one 28-frame session the projections contained 0, 37, 52, 72 and 127 lines. Operator debug includes 18 preview/review rows, not every journal frame. It starts after order entry. |
+| 120 scripted workload choices | All six packaged fixtures × five long steps × independent short and opposite-end options. 82 complete with verified reports. 38 stopped before approval. | 10 unsupported second-sample requests on the small HDD, 8 principal SSD writes outside scope, 4 missing full host sweeps on the scratch SSD profile and 16 workload or short-test restrictions on the limited direct SSD. These are synthetic policy and capability boundaries. |
+| Additional model coverage | 11 SCSI, 7 ATA and 2 NVMe observations. Twenty metadata cases, 19 with known physical geometry. Combine the latter with eight earlier orders for 135 symbolic scenarios across the five outcomes. | Native health, protocol and control are simulated. One NVMe observation with missing physical size stays inventory only. A 512/8192 ATA example and two 4096/4096 protected SCSI examples exercise different fields. |
+| Mixed discovery | 8 supported representations, 21 unsupported numeric units and 3 absent or malformed values. All 32 records visible. | Synthetic host metadata. No device opened. A separate SCSI example has no Linux block device. No new hardware route. |
+
+Across 178 sessions the PTYs captured 835,221 bytes including 922 clear-line sequences. There were 134 activity files (383,525 bytes) and 138 reports (1,156,414 bytes). The 107 settled scripted sessions retained 1,512,742 logical journal bytes plus 1,507,560 native JSON Lines bytes. Logical sizes exclude allocated reserve, write amplification and filesystem overhead. Time in the interactive fixture includes deliberate rehearsal delays. None of these rates measures drive throughput.
+
+**Compression experiment.** Compare each file independently, no shared dictionary or cross-session concatenation. Read files in memory and time compression alone with process CPU time. Three passes, median CPU milliseconds per corpus. Compare decoded bytes for each file each pass. Separate processes per codec and corpus. Historical input comprises 17 earlier human-readable drive logs, 8,186,179 bytes. Current input comprises 107 small synthetic native SAS JSON Lines files, 1,507,560 bytes. The future start-to-close trace has no representative corpus yet. Different workload mix, data entropy and buffering may change the ranking.
+
+| Encoder | Current bytes | CPU ms | Historical bytes | CPU ms |
+| --- | ---: | ---: | ---: | ---: |
+| gzip-6 | 128,484 | 35.87 | 1,038,473 | 143.90 |
+| gzip-9 | 126,064 | 78.11 | 1,016,035 | 1724.17 |
+| bz2-9 | 158,640 | 151.00 | 454,281 | 1956.18 |
+| xz-3 | 135,752 | 161.41 | 330,844 | 185.70 |
+| xz-6 | 124,816 | 491.40 | 304,480 | 1831.59 |
+| zstd-3 | 118,963 | 4.31 | 374,828 | 13.81 |
+| zstd-9 | 114,055 | 27.19 | 337,143 | 152.69 |
+| zstd-15 | 112,606 | 94.05 | 330,269 | 384.77 |
+| zstd-19 | 112,380 | 365.81 | 318,601 | 2635.23 |
+
+Peak process RSS including inputs and round-trip verification ranged from 13.4 to 55.8 MiB across the trials. This is neither incremental streaming memory nor a bound for concurrent compression. Zstandard 3 was fastest here. Gzip 6 requires no additional Python package on the tested interpreter. XZ 6 produced the smallest historical aggregate and Zstandard 19 the smallest current aggregate. Check the [closeout and failure requirements](0.9.0/rc14/WORKSHOP.md#automatic-diagnostics-and-compression) before treating a codec as a production default.
+
+**Remaining visibility defects.** Normal output exposes internal health object notation, raw digests, bare method names and repeated control information. The first screen, preview, pause, transient bar and final report use different presentation paths. Configured Debug still means a text projection. The automatic diagnostic from process start, compression, imported rule example and optional live view are design work only. The [work queue](../TODO.md) separates release obligations from the optional interface.
+
 ## 21 December 2026 AEDT · One application and per-order transport
 
 The [starting branch](https://github.com/Julesc013/disktest/commit/591c7906d6c85d5d9d8b7e18365bba57c2040172) carried two implementations. The [application switch](https://github.com/Julesc013/disktest/commit/315de91c) retired the old controller from dev. The [previous runtime](https://github.com/Julesc013/disktest/tree/archive/rc13-runtime) remains available separately. The public launcher, installer, pyz and wheel now use the same package. The version identifies development source. Physical testing and prerelease publication are still unavailable.

@@ -19,7 +19,7 @@ from .binding import DirectOwner
 from .controls import Actor
 from .discovery import Profile, candidate
 from .disposable import BindingChanged
-from .evidence import new_journal
+from .evidence import check_storage, new_journal
 from .health_provider import disk_health
 from .intake import Intake
 from .linux_owner import _Custody, _hold, _open_node
@@ -28,7 +28,7 @@ from .policy import _read, allowances
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture
-from .sas_record import MAX_POLLS, new_record
+from .sas_record import MAX_POLLS, native_reservation, new_record
 
 
 @dataclass(frozen=True)
@@ -513,12 +513,13 @@ def acquire(row, leases, records, *, proc=Path("/proc"), sysfs=Path("/sys")):
     if not STATIONS:
         raise PermissionError("no approved SAS station")
     station, ports = _match(row,sysfs,STATIONS)
+    polls = station.diagnostic_polls*len(station.profile.diagnostics)
+    check_storage(records, station.segments, native_reservation(polls))
     def factory(*args):
         return _Owned(station,ports,*args)
     with _hold(row,leases,records,proc,sysfs,_open_direct,factory) as owner:
         with new_journal(records,segments=station.segments,reserve=True) as journal, \
-                new_record(records,token_hex(16),reserve=True,
-                           polls=station.diagnostic_polls*len(station.profile.diagnostics)) as recorder:
+                new_record(records,token_hex(16),reserve=True,polls=polls) as recorder:
             owner.journal, owner.recorder = journal, recorder
             journal.require_reservation(records)
             yield _Order(owner)

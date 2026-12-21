@@ -91,12 +91,17 @@ class Recorder:
         self.check()
 
 
+def native_reservation(polls):
+    if type(polls) is not int or not 0 <= polls <= len(FIRMWARE)*MAX_POLLS:
+        raise PermissionError("need a bounded native poll reservation")
+    return _LIMIT + polls*_POLL
+
+
 @contextmanager
 def new_record(directory, session, *, reserve=False, polls=0):
-    if (type(polls) is not int or not 0 <= polls <= len(FIRMWARE)*MAX_POLLS
-            or (polls and not reserve)):
+    limit = native_reservation(polls)
+    if polls and not reserve:
         raise PermissionError("need a bounded native poll reservation")
-    limit = _LIMIT + polls*_POLL
     with ExitStack() as cleanup:
         root = _open_directory(directory)
         cleanup.callback(os.close, root)

@@ -414,6 +414,26 @@ def _open_directory(directory):
         raise
 
 
+def check_storage(directory, segments, auxiliary):
+    """Reject a known deficit before opening the target. Never grant a reservation."""
+    if (type(segments) is not int or not 1 <= segments <= _MAX_SEGMENTS
+            or type(auxiliary) is not int or auxiliary < 0):
+        raise ValueError("invalid private evidence budget")
+    folder = _open_directory(directory)
+    try:
+        space = os.fstatvfs(folder)
+    finally:
+        os.close(folder)
+    unit = space.f_frsize
+    if type(unit) is not int or unit <= 0 or type(space.f_bavail) is not int or space.f_bavail < 0:
+        raise PermissionError("unknown private evidence capacity")
+    # Round each file separately. Privileged or reserved blocks are excluded.
+    count = segments*((_MAX_BYTES+unit-1)//unit) + (auxiliary+unit-1)//unit
+    if space.f_bavail < count:
+        raise PermissionError("insufficient private evidence storage, need %d bytes and have %d bytes" %
+                              (count*unit, space.f_bavail*unit))
+
+
 def _allocate(fd, size):
     """Linux fallocate(FALLOC_FL_KEEP_SIZE). Zero-length files contain no events."""
     # https://man7.org/linux/man-pages/man2/fallocate.2.html

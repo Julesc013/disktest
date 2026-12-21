@@ -4,7 +4,8 @@ from unittest import TestCase
 
 from .bench import Bench, GOOD, HDD, ORDER, RULES, SSD
 from disktest.model import LayoutObservation, LayoutState
-from disktest.operator_io import lines
+from disktest.report import lines
+from disktest.echo import Echo, CONCISE
 from disktest.policy import plan
 from disktest.records import Preview
 
@@ -50,8 +51,9 @@ class CapabilityScope(TestCase):
         for requested in (False, True):
             p = prepare(SSD, discard=requested)
             preview = Preview.from_plan("test", p, GOOD)
-            for level in ("concise", "debug"):
-                shown = "\n".join(lines(preview, level, 1))
+            human = [line.plain() for line in Echo().rows(preview) if line.detail == CONCISE]
+            for content in (human, lines(preview, 1)):
+                shown = " ".join(" ".join(content).split())
                 self.assertIn("32 blocks of 512 bytes", shown)
                 self.assertIn("PI type 2", shown)
-                self.assertIn("Discard  " + ("required" if requested else "off"), shown)
+                self.assertIn("Discard " + ("required" if requested else "off"), shown)

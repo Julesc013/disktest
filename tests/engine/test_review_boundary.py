@@ -21,7 +21,7 @@ def interactive(*, inherited_ignore=False):
             t.prepare()
             t.resize(100)
             t.send(b"start\n")
-            t.expect(b"baseline  ok")
+            t.expect(b"Baseline health")
             t.send(b"\x03")
             t.expect(b"Resume, details")
             yield t
@@ -86,7 +86,7 @@ class Foreground(TestCase):
                 yield Path("example.log"), Sink()
 
             screen = StringIO()
-            inputs = ["1", "000007", "HPE", "debug", "start", "exit"]
+            inputs = ["1", "000007", "HPE", "verbose", "start", "exit"]
             with patch.object(rehearse, "activity_file", fake), patch.object(rehearse, "sleep"), \
                     patch("builtins.input", side_effect=inputs), redirect_stdout(screen):
                 self.assertEqual(rehearse.exercise(None), 0)

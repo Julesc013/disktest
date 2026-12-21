@@ -117,12 +117,12 @@ def measure():
             gate.wait()
             if index in (2, 6):
                 body = invoke([entry, "--fixture", "sas-direct-ssd", "--scripted", "auto", "--report",
-                               "--tail-sample", "--record", "debug", "--log-directory", logs,
+                               "--tail-sample", "--record", "verbose", "--log-directory", logs,
                                "--keep-evidence", directory, "--keep-native"])
                 require(b"matches" in invoke([entry, "--verify-report", directory], data=body), "solid replay")
                 return check_solid(body, directory), body
             body = invoke([entry, "--scripted", mode, "--fixture", fixture, "--report",
-                           "--record", "debug", "--log-directory", logs, "--keep-evidence", directory])
+                           "--record", "verbose", "--log-directory", logs, "--keep-evidence", directory])
             row = check(fixture, mode, 0, body)
             require(b"matches" in invoke([entry, "--verify-report", directory], data=body), "replay")
             return row["result"], body

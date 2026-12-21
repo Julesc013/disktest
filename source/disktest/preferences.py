@@ -138,6 +138,11 @@ def _read(root):
     if set(row) != expected | {"schema", "version"}:
         raise ValueError("unknown or missing preference")
     del row["schema"]
+    # Old Debug was a human level. Decode it only on disk, never as a CLI
+    # choice, and keep the technical and elected directories independent.
+    for key in ("display", "recording"):
+        if row[key] == "debug":
+            row[key] = "verbose"
     return Preferences(**row)
 
 

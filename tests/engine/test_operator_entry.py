@@ -28,8 +28,8 @@ class Entry(TestCase):
             self.assertEqual(invoke(root, "--scripted", "read").returncode, 0)
 
     def test_preview_distinguishes_the_order_and_layout_and_explains_auto(self):
-        for drive, method, words in (("hdd", "auto", b"Auto selected Write"),
-                                     ("hpe-ssd", "auto", b"Auto selected Read"),
+        for drive, method, words in (("hdd", "auto", b"Auto / Write"),
+                                     ("hpe-ssd", "auto", b"Auto / Read"),
                                      ("hdd", "smart", b"Extended SMART"),
                                      ("hdd", "verify", b"Verify")):
             with self.subTest(fixture=drive, method=method), TemporaryDirectory() as root:
@@ -38,14 +38,14 @@ class Entry(TestCase):
                 before = r.stdout.split(b"Approved  revision 1")[0]
                 self.assertIn(words, before)
                 self.assertIn(b"Check final layout", before)
-                self.assertIn(b"Check final layout  blank", r.stdout)
+                self.assertIn(b"Check final layout    blank", r.stdout)
                 self.assertNotIn(b"verify  blank", r.stdout)
 
-    def test_simultaneous_debug_recordings_keep_individual_sessions_and_separate_reports(self):
+    def test_simultaneous_verbose_recordings_keep_individual_sessions_and_separate_reports(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             def start(i):
-                return invoke(root, "--scripted", "read", "--display", "none", "--record", "debug",
+                return invoke(root, "--scripted", "read", "--display", "none", "--record", "verbose",
                               "--log-directory", tmp, "--keep-evidence", "case%d" % i, "--report")
             with ThreadPoolExecutor(max_workers=4) as pool:
                 runs = list(pool.map(start, range(4)))
@@ -61,7 +61,7 @@ class Entry(TestCase):
                 self.assertEqual(S_IMODE(file.stat().st_mode), 0o600)
                 data = file.read_bytes()
                 self.assertEqual(data.count(b"Approved  revision 1"), 1)
-                self.assertIn(b"Evidence frame", data)
+                self.assertIn(b"Approval SHA-256", data)
                 self.assertIn(b"Result  PASS", data)
                 self.assertNotIn(b"\x1b", data)
                 self.assertEqual(sum(out.stdout.split(b"Session  ")[1][:32] in data for out in runs), 1)
@@ -84,7 +84,7 @@ class Entry(TestCase):
             logs, records = Path(tmp,"logs"), Path(tmp,"records")
             logs.mkdir(mode=0o700)
             result = invoke(tmp,"--fixture","sas-direct","--scripted","smart","--short-test",
-                            "--tail-sample","--record","debug","--log-directory",str(logs),
+                            "--tail-sample","--record","verbose","--log-directory",str(logs),
                             "--report","--keep-native","--keep-evidence",str(records))
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertIn(b"Result  PASS",result.stdout)
@@ -179,8 +179,8 @@ class GuidedApproval(TestCase):
                     raise OSError("temporary output loss")
                 return super().write(text)
 
-        for missing, approve in (("Long step  Auto", False), ("Long step  Verify", False),
-                                 ("baseline  ok", True), ("no such output", True)):
+        for missing, approve in (("Long step             Auto", False), ("Long step             Verify", False),
+                                 ("Baseline health", True), ("no such output", True)):
             with self.subTest(missing=missing), TemporaryDirectory() as root:
                 screen = Screen()
                 answers = iter(("1", "HPE", "verify", "start", "exit"))
@@ -214,8 +214,8 @@ class IdentityAndWear(TestCase):
             for name, data in [("screen", screen.stdout), ("report", report.stdout)] + [
                     (p.name, p.read_bytes()) for p in logs]:
                 with self.subTest(output=name):
-                    self.assertIn(b"Model  Example SSD  Serial  FICTION-0001", data)
-                    self.assertIn(b"SSD wear warning  50% used  Warning at 50%  Reject at 100%", data)
+                    self.assertIn(b"Model Example SSD Serial FICTION-0001", b" ".join(data.split()))
+                    self.assertIn(b"SSD wear warning 50% used Warning at 50% Reject at 100%", b" ".join(data.split()))
                     self.assertIn(b"Result  PASS", data)
                     self.assertLess(data.index(b"Model  "), data.index(b"Approved  "))
 

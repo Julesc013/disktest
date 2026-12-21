@@ -32,7 +32,7 @@ def scope():
 
 class GuardedDispatch(TestCase):
     def test_private_store_required_at_every_recording_level(self):
-        for level in ("none", "concise", "normal", "verbose", "debug"):
+        for level in ("none", "concise", "normal", "verbose"):
             ui = intake(level)
             with self.subTest(level=level):
                 with self.assertRaises(PermissionError):

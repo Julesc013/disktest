@@ -28,7 +28,8 @@ from ..supervision import supervised_read, supervised_write
 from ..intake import Intake
 from ..layout import inspect
 from ..model import LayoutObservation, LONG_STEPS
-from ..operator_io import LEVELS, Output, activity_file, export_prefix, exposure_lines
+from ..operator_io import LEVELS, Output, activity_file, export_prefix
+from ..report import exposure_lines
 from ..records import RevisedWork
 from ..picker import Drive, Picker
 from ..preferences import current, private, Preferences
@@ -304,7 +305,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
         stream = None
         if level != "none":
             if not log_directory:
-                log_directory = private(defaults.directory("debug" if level=="debug" else "log"))
+                log_directory = private(defaults.directory("log"))
             path, stream = stack.enter_context(activity_file(log_directory, ui.number,
                                                               ui.preview.order.brand, drive.model,
                                                               drive.serial, session_id))

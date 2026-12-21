@@ -135,7 +135,8 @@ class VisibleExposure(TestCase):
     def test_amounts_and_time_survive_preview_reapproval_and_serialisation(self):
         from .bench import GOOD
         from disktest.evidence import _body, _History, _record
-        from disktest.operator_io import lines, _workload
+        from disktest.report import lines, workload
+        from disktest.echo import plan_rows
         from disktest.records import Preview, RevisedWork
 
         disk = replace(SSD, blocks=129, logical=512)
@@ -150,11 +151,12 @@ class VisibleExposure(TestCase):
                 restored = _record(_body(preview))
                 _History().accept(restored)
                 self.assertEqual(restored, preview)
-                for human in (True, False):
-                    for rows in (list(lines(restored, "debug", 1, human=human)), list(_workload(revised, human))):
-                        amount = 66048 if mode == "verify" else 0
-                        self.assertIn("Principal write  %d bytes  Limit  %d bytes" % (amount, ceiling), rows)
-                        self.assertIn("Recovery observation  %d seconds" % interval, rows)
+                for values in (lines(restored, 1), workload(revised),
+                               (v.plain() for v in plan_rows(restored)), (v.plain() for v in plan_rows(revised))):
+                    amount = 66048 if mode == "verify" else 0
+                    rows = [" ".join(v.split()) for v in values]
+                    self.assertIn("Principal write %d bytes Limit %d bytes" % (amount, ceiling), rows)
+                    self.assertIn("Recovery observation %d seconds" % interval, rows)
                 for edits in (dict(principal_write_limit=-1), dict(principal_write_limit=511),
                               dict(stability_seconds=True), dict(stability_seconds=86401)):
                     with self.assertRaises(ValueError):
@@ -163,7 +165,7 @@ class VisibleExposure(TestCase):
     def test_old_evidence_keeps_its_original_projection(self):
         from .bench import GOOD
         from disktest.evidence import _body, _record
-        from disktest.operator_io import lines
+        from disktest.report import lines
         from disktest.records import Preview
         original = Preview.from_plan("a"*32, resolve(HDD, limits()), GOOD)
         fields = json.loads(_body(original))
@@ -172,4 +174,4 @@ class VisibleExposure(TestCase):
         payload = json.dumps(fields, separators=(",", ":"), sort_keys=True).encode()
         old = _record(payload)
         self.assertEqual(_body(old), payload)
-        self.assertFalse(any("Recovery observation" in line for line in lines(old, "debug", 1)))
+        self.assertFalse(any("Recovery observation" in line for line in lines(old, 1)))

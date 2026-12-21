@@ -10,7 +10,7 @@ from disktest.binding import guard
 from disktest.evidence import new_journal, replay
 from disktest.intake import Intake
 
-LEVELS = ("none", "concise", "normal", "verbose", "debug")
+LEVELS = ("none", "concise", "normal", "verbose")
 
 
 class Broken:
@@ -19,7 +19,7 @@ class Broken:
 
 
 class OperatorIO(TestCase):
-    def test_all_25_views_and_closed_pipes_keep_private_evidence(self):
+    def test_all_16_views_and_closed_pipes_keep_private_evidence(self):
         from disktest.operator_io import Output, export
         live = scope()
         for display in LEVELS:
@@ -53,7 +53,8 @@ class OperatorIO(TestCase):
                             self.assertEqual(data.count("QO000007"), 1)
                             self.assertTrue(data.index("Long step") < data.index("Approved"))
                             self.assertIn("Result  PASS", data)
-                            self.assertEqual("Evidence frame" in data, selected == "debug")
+                            self.assertNotIn("Evidence frame", data)
+                            self.assertEqual("Approval SHA-256" in data, selected == "verbose")
                         output = StringIO()
                         export(history, output)
                         self.assertIn("QO000007", output.getvalue())
@@ -62,9 +63,9 @@ class OperatorIO(TestCase):
                         with self.assertRaises(ValueError):
                             export(replay(d), StringIO())
         with TemporaryDirectory() as d, new_journal(d) as store, guard(d, lambda: live) as held:
-            views = Output("normal", Broken(), "debug", Broken())
+            views = Output("normal", Broken(), "verbose", Broken())
             ui = Intake(RULES, allow_writes=True, journal=store, session_id="broken", binding=held, output=views)
-            for value in (DISK, GOOD, ORDER.number, ORDER.brand, "debug", "approve"):
+            for value in (DISK, GOOD, ORDER.number, ORDER.brand, "verbose", "approve"):
                 ui.answer(value)
             b = Bench(DISK)
             b.session, b.order, b.allow, b.plan = ui.session, ORDER, True, ui.preview

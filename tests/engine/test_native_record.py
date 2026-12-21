@@ -210,7 +210,7 @@ class NativeBodies(TestCase):
                     ssd = case == "activity-port"
                     code = rehearse.exercise("read" if ssd else "smart",fixture="hpe-ssd" if ssd else "hdd",
                                               keep=directory, keep_native=True, report_to=report,
-                                              record="debug", log_directory=logs)
+                                              record="verbose", log_directory=logs)
                 operator = next(logs.iterdir()).read_bytes()
                 data = report.getvalue().encode()
                 phases = [json.loads(r)["phase"] for r in (directory/"sas.jsonl").read_bytes().splitlines()

@@ -47,27 +47,28 @@ class Defaults(TestCase):
         self.assertEqual(json.loads(self.invoke("--show-defaults"))["long_step"], "read")
         with ThreadPoolExecutor(2) as pool:
             runs = list(pool.map(lambda level:self.invoke("--scripted","verify","--record",level,
-                               "--save-report","--keep-state"), ("normal","debug")))
+                               "--save-report","--keep-state"), ("normal","verbose")))
         self.assertTrue(all(b"Result  PASS" in body for body in runs))
-        self.assertEqual([len(list(p.iterdir())) for p in roots], [1,3,2,2])
-        self.assertEqual(len(list(roots[1].glob("*.log.txt"))), 1)
+        self.assertEqual([len(list(p.iterdir())) for p in roots], [2,2,2,2])
+        self.assertEqual(len(list(roots[1].glob("*.log.txt"))), 0)
         self.assertEqual(len(list(roots[1].glob("*.debug.jsonl.*"))), 2)
         for report in roots[2].iterdir():
             self.assertEqual(report.stat().st_mode & 0o777,0o600)
             self.assertIn(b"Report SHA-256",report.read_bytes())
         self.assertEqual(self.config.read_bytes(),before)
         self.invoke("--scripted","read","--record","none")
-        self.assertEqual(len(list(roots[0].iterdir())),1)
+        self.assertEqual(len(list(roots[0].iterdir())),2)
 
     def test_original_preferences_migrate_on_edit_and_never_save_authority(self):
         self.config.parent.mkdir(mode=0o700,parents=True)
         self.config.write_text(json.dumps(dict(schema=1,version=7,display="verbose",recording="none",
                                                prefix="QO",long_step="read")))
         self.config.chmod(0o600)
-        self.invoke("--save-defaults","--record","debug")
+        self.invoke("--save-defaults","--record","debug",expected=2)
+        self.invoke("--save-defaults","--record","verbose")
         active = json.loads(self.config.read_text())
         self.assertEqual([active[k] for k in ("version","display","long_step","recording")],
-                         [8,"verbose","read","debug"])
+                         [8,"verbose","read","verbose"])
         old = self.config.read_bytes()
         for extra in (["--device","example"],["--scripted","write"],["--state-directory","relative"]):
             self.invoke("--save-defaults", *extra, expected=2)

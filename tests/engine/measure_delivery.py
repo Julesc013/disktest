@@ -74,7 +74,7 @@ def check_direct(cmd, cwd, *, env=None):
         logs, evidence = Path(tmp)/"logs", Path(tmp)/"private"
         logs.mkdir(mode=0o700)
         args = ["--fixture", "sas-direct", "--scripted", "smart", "--short-test", "--tail-sample",
-                "--report", "--record", "debug", "--log-directory", logs, "--keep-evidence", evidence]
+                "--report", "--record", "verbose", "--log-directory", logs, "--keep-evidence", evidence]
         run(args, 2)
         if evidence.exists() or list(logs.iterdir()):
             raise ValueError("retained private bytes before consent")

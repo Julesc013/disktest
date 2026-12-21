@@ -105,7 +105,7 @@ class Order(TestCase):
         log, = (self.home/"DiskTest"/"logs").glob("*.log.txt")
         self.assertNotIn(b"\x1b", log.read_bytes())
         self.assertNotIn(b"Start or change", log.read_bytes())
-        self.assertIn(b"Ticket", log.read_bytes())
+        self.assertIn(b"Approval SHA-256", log.read_bytes())
         self.assertFalse(live.exists())
         packed, = self.debug.iterdir()
         history = entries(packed)
@@ -137,7 +137,7 @@ class Order(TestCase):
         for fault in (True, False):
             with self.subTest(fault=fault), exercise("write") as (s, worker, _, _):
                 concise, debug = StringIO(), StringIO()
-                s.output = Output("concise", concise, "debug", debug)
+                s.output = Output("concise", concise, "verbose", debug)
                 for tick in range(16):
                     action = s.choose(tick)
                     if action.method == "review":
@@ -155,10 +155,10 @@ class Order(TestCase):
                         self.assertTrue(control(s, Command.END))
                 self.assertEqual(action.method, "review")
                 self.assertEqual("recurrent-medium-fault" in early, fault)
-                self.assertNotIn("04   Assessment", early)
+                self.assertNotIn("  Assessment", early)
                 for stream in (concise, debug):
                     text = stream.getvalue()
-                    self.assertEqual(text.count("04   Assessment"), 1)
+                    self.assertEqual(text.count("  Assessment"), 1)
                     self.assertEqual(text.count("Result  "+("FAIL" if fault else "PASS")), 1)
-                    self.assertIn("post  ok", text)
-                self.assertIn("Evidence frame", debug.getvalue())
+                    self.assertIn("Final health", text)
+                self.assertNotIn("Evidence frame", debug.getvalue())

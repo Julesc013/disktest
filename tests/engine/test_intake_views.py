@@ -57,7 +57,7 @@ class IntakeViews(TestCase):
             self.assertEqual(load(root), current)
             self.assertEqual(current.version, 1)
             with self.assertRaisesRegex(ValueError, "changed"):
-                save(root, initial, display="debug")
+                save(root, initial, display="concise")
             for key in ("target", "approval", "remaining", "pid", "version", "allow_writes"):
                 with self.assertRaises(ValueError):
                     save(root, current, **{key: True})
@@ -66,14 +66,14 @@ class IntakeViews(TestCase):
                 with self.assertRaises(ValueError):
                     save(root, current, **changed)
             with patch("os.replace", side_effect=OSError("interrupted")), self.assertRaises(OSError):
-                save(root, current, recording="debug")
+                save(root, current, recording="normal")
             self.assertEqual(load(root), current)
             self.assertEqual(len(list(Path(root).iterdir())), 2)
 
     def test_preferences_refuse_links_duplicate_fields_and_future_schema(self):
         from disktest.preferences import load, save
         with TemporaryDirectory() as root:
-            save(root, load(root), display="debug")
+            save(root, load(root), display="concise")
             path, = list(Path(root).glob("*.json"))
             old = path.read_text()
             for bad in ('{"version":9,'+old[1:], '{"schema":2}', old[:-2]+',"approved":true}'):

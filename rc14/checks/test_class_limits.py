@@ -81,3 +81,53 @@ class ClassAllowances(TestCase):
             rules[key] = 1
             with self.assertRaises(ValueError):
                 resolve(HDD, rules)
+
+
+class DirectClassOrders(TestCase):
+    def test_explicit_solid_state_modes_require_their_own_allowances_and_evidence(self):
+        from .test_operator_entry import invoke
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        for mode in ("auto", "read", "write", "verify", "smart"):
+            with self.subTest(mode=mode), TemporaryDirectory() as root:
+                args = ("--fixture", "sas-direct-ssd-extended", "--scripted", mode, "--report",
+                        "--tail-sample", "--short-test", "--keep-native", "--keep-evidence", "records")
+                proc = invoke(root, *args)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertIn(b"Result  PASS", proc.stdout)
+                self.assertIn(b"Sample limit  8192 bytes  Retry limit  0 bytes", proc.stdout)
+                self.assertIn(b"Charged samples  8192 bytes  Charged retries  0 bytes", proc.stdout)
+                self.assertIn(b"Written principal  %d bytes" % (524288 if mode in ("write", "verify") else 0),
+                              proc.stdout)
+                self.assertIn(b"Successful reads  %d bytes  Successful readback  %d bytes" % (
+                    524288 if mode in ("read", "auto") else 0, 524288 if mode == "verify" else 0), proc.stdout)
+                self.assertIn(b"SSD wear warning  50% used", proc.stdout)
+                self.assertEqual(invoke(root, "--verify-report", "records", data=proc.stdout).returncode, 0)
+                rows = [json.loads(line) for line in Path(root, "records", "sas.jsonl").read_bytes().splitlines()]
+                self.assertEqual([r["method"] for r in rows if r["phase"] == "accepted"],
+                                 ["short-self-test"]+["extended-self-test"]*(mode == "smart"))
+                self.assertEqual([r["method"] for r in rows if "spare" in r],
+                                 ["intake", "baseline", "wear", "post"])
+
+    def test_no_implicit_ssd_authority_from_a_workload_name(self):
+        from .direct_fixture import trial, SolidStation
+        from unittest.mock import patch
+        from .. import sas_order
+        for use_legacy, principal, remove in ((True, 65536, None), (False, 65024, None),
+                                               (False, 65536, "observe_activity"),
+                                               (False, 65536, "observe_spare")):
+            with self.subTest(legacy=use_legacy, amount=principal, missing=remove), \
+                    trial(ssd=True, external=SolidStation()) as (order, image, _, _, _, _, acquire):
+                station = order.owner.station
+                configuration = limits()
+                configuration["revision"] = station.profile.policy
+                configuration["profiles"]["ssd"]["principal_write_bytes"] = principal
+                expanded = replace(station.profile, workloads=("auto", "write", "verify"))
+                external = SolidStation()
+                if remove:
+                    setattr(external, remove, None)
+                proposed = replace(station, profile=expanded, exclusion=external,
+                                   rules=station.rules if use_legacy else json.dumps(configuration))
+                with patch.object(sas_order, "STATIONS", (proposed,)), self.assertRaises(PermissionError):
+                    proposed.check(order.drive)
+                self.assertFalse(any(image.read_bytes()))

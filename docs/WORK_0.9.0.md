@@ -2,17 +2,55 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 21 December 2026 AEDT · One application and per-order transport
+
+The [starting branch](https://github.com/Julesc013/disktest/commit/591c7906d6c85d5d9d8b7e18365bba57c2040172) carried two implementations. The [application switch](https://github.com/Julesc013/disktest/commit/315de91c) retired the old controller from dev. The [previous runtime](https://github.com/Julesc013/disktest/tree/archive/rc13-runtime) remains available separately. The public launcher, installer, pyz and wheel now use the same package. The version identifies development source. Physical testing and prerelease publication are still unavailable.
+
+| Tracked Python at the stated revision | Files | Lines | Bytes |
+|---|---:|---:|---:|
+| 591c7906, former application under source/disktest | 73 | 36,085 | 2,099,335 |
+| 591c7906, replacement under rc14 excluding checks | 38 | 10,037 | 456,078 |
+| 199df04f, authored application including simulation | 50 | 12,018 | 543,956 |
+| Of which simulation | 6 | 1,203 | 55,830 |
+
+The counts come from tracked Python blobs with blank and comment lines included. They exclude launchers outside the package and the test tree. The largest application file is now session.py at 1,596 lines. Agenda selection and condition assessment are separate pure computations. The next split should be driven by independently reproducible ownership problems. Relative size cannot establish feature parity.
+
+### Reproductions and controls
+
+- The [hosted companion failure](https://github.com/Julesc013/disktest/actions/runs/50754246976) followed a shared installer helper move. Three fixture builders still copied the old path. All 142 companion checks passed after correction. The [subsequent run](https://github.com/Julesc013/disktest/actions/runs/50755778704) passed 23 jobs at 3bce7db0. One job exercises only a pinned historical checkout. Publication preflight and application checks grant no authority to publish.
+- On one isolated interpreter the application at 010c5613 passed 633 checks and skipped the native ext4 exercise because the host lacked its utilities. The later constants pass exposed an ineffective string substitution in the alias rejection witness. [199df04f](https://github.com/Julesc013/disktest/commit/199df04f6527e0a5530acd71e6926fd5fd0eece0) constructs its duplicate explicitly. The targeted policy and inventory set then passed all 18 checks.
+- The first single-process overlap test omitted a simulated spare observer. With it present the preceding implementation still failed on the first order while the second held a global station. The current [nested orders](../tests/engine/test_route_isolation.py) exercise different block sizes and media, separate files and distinct command streams. The [idle wakeup](../tests/engine/test_overnight_routes.py) rechecks exhausted methods after 60 seconds. It never reissues an uncertain write or substitutes an unapproved method.
+- The [protected case](../tests/engine/test_sas_protection.py) compares INQUIRY, READ CAPACITY(16), the kernel view and provider support. The public simulated PI2 Verify and independent saved report recheck ran in all four built formats at 79a1963e. Observe the [kernel capacity decoder](https://github.com/torvalds/linux/blob/master/drivers/scsi/sd.c) and [Linux integrity interface](https://docs.kernel.org/block/data-integrity.html) when building real provider support. This experiment carries no physical protection tuples.
+
+### Throughput and concurrent work
+
+Run `python3 -B -m tests.engine.measure_requests` in a checkout. The 199df04f retest covered 42 timings on one busy virtual host. Each cell below is the median of three observations in milliseconds, for one principal ticket. Verify times cover its write ticket only. This exercise does not measure udev traffic, physical bandwidth, a complete order or a 64-hour soak.
+
+| Ticket | Extra tasks | 1 MiB requests | 8 MiB requests |
+|---|---:|---:|---:|
+| 1 MiB zero | 0 | 15.16 | 18.34 |
+| 16 MiB zero | 0 | 140.39 | 58.61 |
+| 64 MiB zero | 0 | 594.53 | 170.11 |
+| 16 MiB zero | 16 | 177.30 | 47.78 |
+| 16 MiB zero | 64 | 312.01 | 70.92 |
+| 16 MiB read | 0 | 157.20 | 39.37 |
+| 16 MiB Verify write | 0 | 192.08 | 106.62 |
+
+The 64 MiB ticket used 64 then 8 data submissions on the opened descriptor and 130 then 18 inventory checks. Choosing a larger request can increase memory use and delay interruption inside one call. Keep the durability checkpoint independent of request size. During transfer the operator still needs a scoped identity, use and cancellation check.
+
+At a01d0bef, `tests.engine.measure_orders` produced 140 completed passes and eight expected blocked starts across 148 cases. `tests.engine.measure_terminals` produced 54 passes and 18 deliberate early endings with no grade in 72 foreground terminals. `tests.engine.measure_diagnostic` simulated 226,803 seconds, issued one start and observed 3,785 active polls. At 570e1055 the eight-drive continuity exercise counted 64,612 checkpoints and 69,371,338,006,528 symbolic principal bytes. `tests.engine.measure_direct` ran 74 disposable orders at widths 1, 8, 12 and 16. Four deliberately mounted targets were stopped and the other 70 completed. The [work queue](../TODO.md) records missing live ownership, transport, recovery, layout, delivery and release work.
+
 ## 21 December 2026 AEDT · Drive grade, unfinished tasks and archived specifications
 
 An approved media profile can allow a verified sample to support a condition grade after an operator leaves Read or Zero incomplete. The procedure retains every gap. It still requires baseline, sample persistence, comparison, applicable wear, final layout and fresh final health. No equivalent is granted for required readback, Verify, discard, unresolved effects or adverse evidence. The review offers the skipped work again. A Ctrl+C snapshot is observational. The byte-level and status cases cover scope, late changes, grade, confirmation and replay. A full-suite check exposed a missing endpoint proof for a bare test-data label. The plan now binds the actual fingerprint and the held owner rechecks it. The original negative check was retained. The corrected workshop, feasibility and repeated-order group passed 24 checks.
 
 The field corpus is eight anonymised specifications from RC13. It preserves the original stage outcomes separately from synthetic control responses. The native media, controller and firmware were never exercised. Each drive ran clean, nine-busy, recurring attributed medium fault, growth and missing-final-reading variants. Three PI2 examples ran with and without an explicitly simulated compatible path. Both SSDs ran with missing spare and changed non-medium count. The five previously skipped zero operations, one shortened zero and two SSD setup stops remain historical observations.
 
-Run `python3 -B -m rc14.checks.measure_workshop` for the interleaved symbolic model. The first run caught a simulator overrun. The simulator had executed the planner's whole range even when the issued ticket was shorter. After correction, the independent continuity check counted 64,612 principal requests across 69,371,338,006,528 simulated bytes with 1 GiB checkpoints and exact tails. Eight clean simulations finished in 9.369 s elapsed and 9.336 s process CPU, with peak process RSS 29,368 KiB. Simulated order durations were 50,085 to 234,709 seconds using imposed service times. This is a deterministic ordering and coverage exercise, with neither parallel hardware traffic nor measured disk throughput.
+Run `python3 -B -m tests.engine.measure_workshop` for the interleaved symbolic model. The first run caught a simulator overrun. The simulator had executed the planner's whole range even when the issued ticket was shorter. After correction, the independent continuity check counted 64,612 principal requests across 69,371,338,006,528 simulated bytes with 1 GiB checkpoints and exact tails. Eight clean simulations finished in 9.369 s elapsed and 9.336 s process CPU, with peak process RSS 29,368 KiB. Simulated order durations were 50,085 to 234,709 seconds using imposed service times. This is a deterministic ordering and coverage exercise, with neither parallel hardware traffic nor measured disk throughput.
 
 ## 21 December 2026 AEDT · Streaming costs
 
-Reproduce with `python3 -B -m rc14.checks.measure_requests`. One already-open disposable descriptor, 4096-byte logical blocks and a synthetic task tree. The timing surrounds the principal ticket alone, including settlement, excluding initial inventory, sampling, readback and the later target barrier. Median elapsed milliseconds of three runs on each side of the buffer change follow. No physical throughput, udev traffic or controller latency was measured.
+Reproduce with `python3 -B -m tests.engine.measure_requests`. One already-open disposable descriptor, 4096-byte logical blocks and a synthetic task tree. The timing surrounds the principal ticket alone, including settlement, excluding initial inventory, sampling, readback and the later target barrier. Median elapsed milliseconds of three runs on each side of the buffer change follow. No physical throughput, udev traffic or controller latency was measured.
 
 | Work | Extra tasks | 1 MiB | 8 MiB |
 | --- | ---: | ---: | ---: |

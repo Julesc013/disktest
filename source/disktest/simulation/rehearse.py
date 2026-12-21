@@ -18,7 +18,7 @@ if not __package__:
 
 from ..binding import guard, OpenView
 from ..console import Display
-from ..terminal import ScriptedOutput, ask, ask_order, say, show_panel
+from ..terminal import ScriptedOutput, ask, ask_order, choices_line, say, show_panel
 from ..controls import Command
 from ..execution import control, run_session
 from ..disposable import disposable_file
@@ -41,22 +41,28 @@ from ..topology import Block, Topology
 
 
 def choose_recording(default):
-    shortcuts = {str(i): name for i, name in enumerate(LEVELS)}
-    say("  " + "   ".join(i+" "+name.title() for i, name in shortcuts.items()), role="field")
+    say("  "+choices_line(LEVELS), role="choice")
     while True:
-        reply = ask("Recording  [%s]  " % default).strip().lower() or default
+        reply = ask("Recording  [%s]  " % default, choices=LEVELS, default=default).strip().lower()
+        reply = shortcut(reply, LEVELS, default)
         if reply in LEVELS:
             return reply
-        if reply in shortcuts:
-            return shortcuts[reply]
         say("Choose a listed number or level name.", role="warning")
 
 
-def confirmation(prompt):
+def shortcut(reply, choices, default):
+    if reply in ("", "0"):
+        return default
+    if reply in "123456789" and len(reply) == 1 and int(reply) <= len(choices):
+        return choices[int(reply)-1]
+    return reply
+
+
+def confirmation(prompt, **options):
     if sys.stdin.isatty():
         sys.stdout.flush()
         termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
-    return ask(prompt).strip().lower()
+    return ask(prompt, **options).strip().lower()
 
 
 def retry(s, command):
@@ -201,7 +207,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                 return 1
             default = len(inventory.rows) == 1
             answer = ask("Select a fictional drive" + ("  [1]  " if default else "  ")).strip()
-            return 1 if not answer and default else int(answer)
+            return 1 if default and answer in ("", "0") else int(answer)
 
         def evidence_directory():
             records = folder
@@ -317,15 +323,16 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
         ui.answer(level)
         if not scripted:
             choices = trial.owner.station.profile.workloads if file is None else LONG_STEPS
-            shortcuts = {str(i): name for i, name in enumerate(choices, 1)}
-            menu = "   ".join(i+" "+("SMART" if name == "smart" else name.title())
-                              for i, name in shortcuts.items())
             while True:
                 if "screen" in ui.output.lost or ui.output.sinks[0][1] == "none":
                     raise PermissionError("cannot approve an incomplete or hidden preview")
-                say("  Workload   " + menu, role="field")
-                answer = confirmation("Start or change  [type start / number / exit]  ")
-                answer = shortcuts.get(answer, answer)
+                selected = ui.preview.order.long_step
+                say("  Workload   " + choices_line(choices), role="choice")
+                answer = confirmation("Start or change  [type start / choice / exit]  ",
+                                      choices=choices, default=selected)
+                answer = shortcut(answer, choices, selected)
+                if answer == selected:
+                    continue
                 if answer == "start":
                     break
                 if answer == "exit":

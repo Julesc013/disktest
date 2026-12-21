@@ -79,7 +79,7 @@ class Order(TestCase):
         t.expect(b"Brand on Quality Order")
         t.send(b"HPE\n")
         t.expect(b"Recording  [")
-        t.send(b"3\n")
+        t.send(b"4\n")
         original = t.expect(b"Start or change")
         self.assertIn(b"\x1b[1;93m", original)
         t.send(b"\n")

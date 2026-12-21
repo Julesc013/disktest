@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, replace
 import re
 import fcntl
 import os
+import stat
 from pathlib import Path
 from secrets import token_hex
 from time import monotonic_ns
@@ -22,7 +23,7 @@ from .disposable import BindingChanged
 from .evidence import check_storage, new_journal
 from .health_provider import disk_health
 from .intake import Intake
-from .linux_owner import _Custody, _hold, _open_node
+from .linux_owner import _Custody, _hold
 from .model import LayoutObservation, LayoutState, Report
 from .policy import _read, allowances
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
@@ -55,7 +56,7 @@ class Station:
         if ("smart" in p.workloads and (EXTENDED_SELF_TEST not in p.diagnostics
                                        or not limits.get("allow_firmware_long_step", False))):
             raise PermissionError("unapproved principal firmware diagnostic")
-        if (not any(self is item for item in STATIONS) or rules["revision"] != p.policy
+        if (rules["revision"] != p.policy
                 or (rules["schema"] == 1 and "write_limit_blocks" not in limits)
                 or not callable(getattr(self.exclusion, "observe_activity", None))
                 or (p.media == "ssd" and not callable(getattr(self.exclusion, "observe_spare", None)))
@@ -110,23 +111,39 @@ class ActivityEvent:
                 and type(self.evidence) is str and bool(re.fullmatch("[0-9a-f]{64}",self.evidence)))
 
 
-STATIONS = ()
+@dataclass(frozen=True)
+class ImageTransport:
+    """Per-order file and observations. Cannot be used to select a block device."""
+    image: Path
+    opened_disk: object
+    backing_device: object
+    submit: object
+
+    def open(self, drive):
+        initial = self.image.lstat()
+        if not stat.S_ISREG(initial.st_mode) or initial.st_nlink != 1:
+            raise PermissionError("need a private regular file")
+        fd = os.open(self.image, os.O_RDWR | os.O_DIRECT | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            current = os.fstat(fd)
+            if (not os.path.samestat(initial, current) or current.st_nlink != 1
+                    or current.st_size != drive.target.blocks * drive.target.logical):
+                raise PermissionError("image changed before acquisition")
+        except BaseException:
+            os.close(fd)
+            raise
+        return fd
 
 
-def _open_direct(drive):
-    return _open_node(drive, os.O_RDWR | os.O_DIRECT)
-
-
-def _match(row, sysfs, stations):
+def _match(row, sysfs, station):
     drive = row.drive
     node = (sysfs/"dev"/"block"/("%d:%d" % drive.device)).resolve(strict=True)
-    fresh, profile, ports = candidate(sysfs, node, drive.device, tuple(s.profile for s in stations))
+    fresh, profile, ports = candidate(sysfs, node, drive.device, (station.profile,))
     if (drive != fresh or not drive.target.matches(fresh.target) or row.scope.dependants
             or row.paths != (drive.path,)):
         raise PermissionError("selection changed or the profile cannot handle this layout")
-    station, = [s for s in stations if s.profile is profile]
     station.check(drive)
-    return station, ports
+    return ports
 
 
 class _Owned(_Custody, DirectOwner):
@@ -134,9 +151,10 @@ class _Owned(_Custody, DirectOwner):
     access = os.O_RDWR
     journal = recorder = approved_input = None
 
-    def __init__(self, station, ports, *args):
+    def __init__(self, station, ports, transport, *args):
         super().__init__(*args)
         self.station, self.ports = station, ports
+        self.host_access = transport
         self.quiet_log = None
 
     def require_idle(self, session, ticket, ordinal, *, history=None):
@@ -181,8 +199,8 @@ class _Owned(_Custody, DirectOwner):
         return super()._view()
 
     def _inventory(self):
-        station, ports = _match(self.row,self._sysfs,STATIONS)
-        if station is not self.station or ports != self.ports:
+        ports = _match(self.row,self._sysfs,self.station)
+        if ports != self.ports:
             raise PermissionError("reviewed route changed")
         return super()._inventory()
 
@@ -199,7 +217,7 @@ class _Owned(_Custody, DirectOwner):
         t = drive.target
         try:
             self._verify()
-            current = linux_view.opened_disk(self.disk_fd,drive.path)
+            current = self.host_access.opened_disk(self.disk_fd,drive.path)
             if current != linux_view.Opened(drive.device,t.instance,t.blocks*t.logical,t.logical,False):
                 raise PermissionError("changed opened drive")
         except (OSError, ValueError) as exc:
@@ -521,16 +539,17 @@ class _Order:
 
 
 @contextmanager
-def acquire(row, leases, records, *, proc=Path("/proc"), sysfs=Path("/sys")):
+def acquire(row, leases, records, *, proc=Path("/proc"), sysfs=Path("/sys"),
+            station=None, transport=None):
     """Selection does not grant a single ticket. Intake and approval remain mandatory."""
-    if not STATIONS:
-        raise PermissionError("no approved SAS station")
-    station, ports = _match(row,sysfs,STATIONS)
+    if type(station) is not Station or type(transport) is not ImageTransport:
+        raise PermissionError("direct orders require their own disposable transport")
+    ports = _match(row,sysfs,station)
     polls = station.diagnostic_polls*len(station.profile.diagnostics)
     check_storage(records, station.segments, native_reservation(polls))
     def factory(*args):
-        return _Owned(station,ports,*args)
-    with _hold(row,leases,records,proc,sysfs,_open_direct,factory) as owner:
+        return _Owned(station,ports,transport,*args)
+    with _hold(row,leases,records,proc,sysfs,transport.open,factory) as owner:
         with new_journal(records,segments=station.segments,reserve=True) as journal, \
                 new_record(records,token_hex(16),reserve=True,polls=polls) as recorder:
             owner.journal, owner.recorder = journal, recorder

@@ -4,7 +4,6 @@ from dataclasses import replace
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
 
 from .defaults import HDD
 from .. import linux_view
@@ -39,8 +38,22 @@ def depend(layer, base):
     (layer/"slaves"/base.name).symlink_to(base)
 
 
+class ImageHost:
+    """One execution owns one descriptor observation. No call history is retained."""
+    image = None
+
+    def opened_disk(self, fd, path):
+        if self.image is not None and (path != "/dev/sda"
+                or not os.path.samestat(os.fstat(fd), self.image.stat())):
+            raise PermissionError("selected path differs from opened image")
+        return self.geometry
+
+    def backing_device(self, fd):
+        return (253, 0)
+
+
 @contextmanager
-def host():
+def host(access=None):
     from ..linux_view import LinuxView, Opened
     with TemporaryDirectory() as d:
         root = Path(d)
@@ -57,6 +70,12 @@ def host():
         swaps = root/"swaps"
         swaps.write_text(SWAPS)
         opened = Opened((8, 0), 42, 16384, 512, False)
+        if access is not None:
+            access.geometry = opened
+            view = LinuxView(DRIVE, 67, 68, (mnt, other), sysfs=root, swaps=swaps, access=access)
+            yield view, root, selected, part, dm, access, access.backing_device
+            return
+        from unittest.mock import patch
         with patch.object(linux_view, "opened_disk", return_value=opened) as inspect, \
                 patch.object(linux_view, "backing_device", return_value=(253, 0)) as backing:
             view = LinuxView(DRIVE, 67, 68, (mnt, other), sysfs=root, swaps=swaps)
@@ -73,9 +92,9 @@ def task(proc, pid, ns):
 
 
 @contextmanager
-def station():
+def station(access=None):
     from .. import linux_owner as owner
-    with host() as (view, root, disk, part, dm, opened, backing):
+    with host(access) as (view, root, disk, part, dm, opened, backing):
         proc = root/"proc"
         (proc/"self").mkdir(parents=True)
         (proc/"swaps").write_text((root/"swaps").read_text())
@@ -108,6 +127,10 @@ def station():
         image.write_bytes(bytes(16384))
         def acquire():
             return owner.inspect_sas(row, leases, records, proc=proc, sysfs=root)
+        if access is not None:
+            yield None, root, first, second, disk, opened, image
+            return
+        from unittest.mock import patch
         with patch.object(owner, "_open_selected", side_effect=lambda d: os.open(image, os.O_RDONLY)):
             yield acquire, root, first, second, disk, opened, image
 
@@ -134,10 +157,10 @@ SSD_WORKLOADS = ("auto", "read")
 
 
 @contextmanager
-def rig(*, logical=512, blocks=128, ssd=False, physical=None):
+def rig(*, logical=512, blocks=128, ssd=False, physical=None, access=None):
     physical = logical if physical is None else physical
     from .. import discovery
-    with station() as (_, root, first, second, disk, opened, image):
+    with station(access) as (_, root, first, second, disk, opened, image):
         (root/"dev"/"block"/"8:1").unlink()
         child = disk/"sda1"
         for path in child.iterdir():
@@ -157,20 +180,22 @@ def rig(*, logical=512, blocks=128, ssd=False, physical=None):
                             ("queue/rotational",int(not ssd)), ("queue/zoned","none"),
                             ("ro",0), ("removable",0)):
             (disk/field).write_text(str(text)+"\n")
-        opened.return_value = replace(opened.return_value, size=blocks*logical, logical=logical)
         image.write_bytes(bytes(blocks*logical))
-        # Substitute the block ioctls, but preserve the real name/open-fd
-        # relationship which the host observer checks before the ioctl.
-        def opened_file(fd, path):
-            if path != "/dev/sda" or not os.path.samestat(os.fstat(fd), image.stat()):
-                raise PermissionError("selected path differs from opened image")
-            return opened.return_value
-        opened.side_effect = opened_file
+        # Keep the real descriptor-to-file relationship even in the simulator.
+        if access is None:
+            mock_access = ImageHost()
+            mock_access.geometry = opened.return_value = replace(opened.return_value, size=blocks*logical, logical=logical)
+            mock_access.image = image
+            opened.side_effect = mock_access.opened_disk
+        else:
+            access.geometry = replace(access.geometry, size=blocks*logical, logical=logical)
+            access.image = image
         profile = discovery.Profile("test-policy", "HPE", model, "E007", "mpt3sas", logical,
                                     physical, blocks, ("write","read","verify","auto"))
         if ssd:
             profile = replace(profile, media="ssd", workloads=SSD_WORKLOADS)
         picker = Picker()
         def scan(profiles=(profile,), *, records=None):
-            return discovery.scan(picker, records or root/"records", profiles, proc=root/"proc", sysfs=root)
+            return discovery.scan(picker, records or root/"records", profiles, proc=root/"proc", sysfs=root,
+                                  backing=access.backing_device if access else None)
         yield scan, picker, profile, root, disk, image, second

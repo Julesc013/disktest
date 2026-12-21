@@ -111,8 +111,6 @@ class DirectClassOrders(TestCase):
 
     def test_no_implicit_ssd_authority_from_a_workload_name(self):
         from disktest.simulation.direct_fixture import trial, SolidStation
-        from unittest.mock import patch
-        from disktest import sas_order
         for use_legacy, principal, remove in ((True, 65536, None), (False, 65024, None),
                                                (False, 65536, "observe_activity"),
                                                (False, 65536, "observe_spare")):
@@ -128,7 +126,7 @@ class DirectClassOrders(TestCase):
                     setattr(external, remove, None)
                 proposed = replace(station, profile=expanded, exclusion=external,
                                    rules=station.rules if use_legacy else json.dumps(configuration))
-                with patch.object(sas_order, "STATIONS", (proposed,)), self.assertRaises(PermissionError):
+                with self.assertRaises(PermissionError):
                     proposed.check(order.drive)
                 self.assertFalse(any(image.read_bytes()))
 

@@ -21,7 +21,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"source"))
 
-from disktest import linux_view, sas_order, sas_wire
+from disktest import linux_view, sas_order
 from tests.engine.bench import RULES
 from tests.engine.measure_sessions import counters
 from tests.engine.test_direct_order import External, prepare
@@ -106,11 +106,6 @@ def _worker(root, index, row, station, gate, fault, output):
         descriptor_checks += 1
         return linux_view.Opened(drive.device,drive.target.instance,UNIT*BLOCKS,UNIT,False)
 
-    def open_file(selected):
-        if selected != drive:
-            raise AssertionError("foreign selection")
-        return os.open(image,os.O_RDWR | os.O_DIRECT | os.O_NOFOLLOW)
-
     def submit(fd, header):
         nonlocal commands
         if not os.path.samestat(os.fstat(fd),image.stat()):
@@ -123,12 +118,10 @@ def _worker(root, index, row, station, gate, fault, output):
         commands += 1
         return 0
 
-    def acquire():
-        return sas_order.acquire(row,root/"leases",records,sysfs=root,proc=root/"proc")
-
-    with patch.object(os,"pwritev",counted), patch.object(sas_order,"_open_direct",open_file), patch.object(sas_wire,"_submit",submit), \
-            patch.object(linux_view,"opened_disk",opened), patch.object(sas_order,"STATIONS",(station,)), \
-            acquire() as order:
+    transport = sas_order.ImageTransport(image, opened, linux_view.backing_device, submit)
+    access = sas_order.acquire(row,root/"leases",records,sysfs=root,proc=root/"proc",
+                               station=station, transport=transport)
+    with patch.object(os,"pwritev",counted), access as order:
         ui = prepare(order,"verify",tail=True)
         claimed = None
 
@@ -205,16 +198,16 @@ def batch(width, fault):
             # the same selection while every first ticket is outstanding.
             for i,node in enumerate(nodes):
                 selected = picker.select(snapshot,"/dev/"+node.name)
-                def duplicate(drive):
-                    if drive != selected.drive:
-                        raise AssertionError("different selection")
-                    return os.open(root/("image%d" % i),os.O_RDWR | os.O_DIRECT | os.O_NOFOLLOW)
-                with patch.object(sas_order,"STATIONS",(station,)), patch.object(sas_order,"_open_direct",duplicate):
-                    try:
-                        with sas_order.acquire(selected,root/"leases",root/"records"/str(i),sysfs=root,proc=root/"proc"):
-                            raise AssertionError("duplicate from another process")
-                    except BlockingIOError:
-                        pass
+                def unreachable(*args):
+                    raise AssertionError("duplicate open reached the provider")
+                duplicate = sas_order.ImageTransport(root/("image%d" % i), unreachable,
+                                                     linux_view.backing_device, unreachable)
+                try:
+                    with sas_order.acquire(selected,root/"leases",root/"records"/str(i),sysfs=root,
+                                           proc=root/"proc", station=station, transport=duplicate):
+                        raise AssertionError("duplicate from another process")
+                except BlockingIOError:
+                    pass
             gate.wait()
             for child, reader in workers:
                 child.join(180)

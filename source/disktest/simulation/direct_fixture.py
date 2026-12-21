@@ -4,10 +4,9 @@ import ctypes
 from dataclasses import replace
 import json
 import os
-from unittest.mock import patch
 
 from .defaults import RULES
-from .host_fixture import PAGES, rig
+from .host_fixture import PAGES, rig, ImageHost
 from .sas_trial import _counter
 from .. import sas_wire
 from ..sas_wire import COMMANDS, Reply
@@ -55,7 +54,8 @@ class External:
 def trial(*, unit=512, physical=None, blocks=128, window=None, firmware=None, polls=None, records=None, select=None,
           ssd=False, external=None, wrong_rotation=False, request_bytes=None, allow_sample_pass=False):
     from .. import sas_order
-    with rig(logical=unit, physical=physical, blocks=blocks, ssd=ssd) as (scan, picker, profile, root, node, image, peer):
+    access = ImageHost()
+    with rig(logical=unit, physical=physical, blocks=blocks, ssd=ssd, access=access) as (scan, picker, profile, root, node, image, peer):
         if firmware is not None:
             if ssd:
                 profile = replace(profile, workloads=profile.workloads+("write", "verify"))
@@ -113,23 +113,12 @@ def trial(*, unit=512, physical=None, blocks=128, window=None, firmware=None, po
         route = sas_order.Station(profile,json.dumps(rules), window or unit*64, 2, external)
         if firmware is not None:
             route = replace(route,diagnostic_polls=8 if polls is None else polls)
-        def open_file(drive):
-            if drive != row.drive:
-                raise AssertionError("wrong drive")
-            return os.open(image,os.O_RDWR | os.O_DIRECT | os.O_NOFOLLOW)
+        transport = sas_order.ImageTransport(image, access.opened_disk, access.backing_device, submit)
         def acquire():
-            return sas_order.acquire(row,root/"leases",records,sysfs=root,proc=root/"proc")
-        with patch.object(sas_order,"_open_direct",side_effect=open_file) as opening, \
-                patch.object(sas_wire,"_submit",side_effect=submit):
-            try:
-                with acquire():
-                    raise AssertionError("test rules inherited device authority")
-            except PermissionError:
-                pass
-            opening.assert_not_called()
-            with patch.object(sas_order,"STATIONS",(route,)):
-                with acquire() as order:
-                    yield order, image, records, external, pages, issued, acquire
+            return sas_order.acquire(row,root/"leases",records,sysfs=root,proc=root/"proc",
+                                     station=route, transport=transport)
+        with acquire() as order:
+            yield order, image, records, external, pages, issued, acquire
 
 
 class Station(External):

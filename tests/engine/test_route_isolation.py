@@ -40,3 +40,20 @@ class RouteIsolation(TestCase):
                 self.assertTrue(any(file_b.read_bytes()))
                 self.assertEqual(content, file_a.read_bytes())
                 self.assertNotEqual(first.session.session_id,second.session.session_id)
+
+    def test_aliases_and_non_regular_paths_are_rejected_before_open(self):
+        from dataclasses import replace
+        import os
+        from unittest.mock import patch
+        with trial() as (order, image, *_):
+            transport = order.owner.host_access
+            link = image.with_name("alias")
+            link.symlink_to(image)
+            pipe = image.with_name("pipe")
+            os.mkfifo(pipe)
+            alias = image.with_name("second")
+            os.link(image, alias)
+            with patch.object(os, "open", side_effect=AssertionError("unexpected open")):
+                for path in (link, pipe, image, alias, image.parent):
+                    with self.subTest(path=path), self.assertRaises(PermissionError):
+                        replace(transport, image=path).open(order.drive)

@@ -121,7 +121,7 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
     return drive, profile, ports
 
 
-def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys")):
+def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys"), backing=None):
     """Use one visible file-table and mount scan across all picker candidates."""
     picker.current = None
     fd = _open_directory(records)
@@ -129,7 +129,7 @@ def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys")):
         deadline = monotonic() + TASK_SETTLE_SECONDS
         while True:
             try:
-                result = _survey(picker, fd, profiles, proc, sysfs)
+                result = _survey(picker, fd, profiles, proc, sysfs, backing)
                 if result is not None:
                     return result
             except FileNotFoundError as exc:
@@ -141,8 +141,10 @@ def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys")):
         os.close(fd)
 
 
-def _survey(picker, fd, profiles, proc, sysfs):
-    records_dev = host.backing_device(fd)
+def _survey(picker, fd, profiles, proc, sysfs, backing):
+    if backing is None:
+        backing = host.backing_device
+    records_dev = backing(fd)
     busy = set()
     visible = _visible(proc, (), (), observed=busy)
     nodes = host._devices(sysfs)
@@ -178,7 +180,7 @@ def _survey(picker, fd, profiles, proc, sysfs):
     seen = set()
     final = _visible(proc, (), (), observed=seen)
     if (nodes != host._devices(sysfs) or host._blocks(nodes) != (blocks, edges)
-            or records_dev != host.backing_device(fd)):
+            or records_dev != backing(fd)):
         raise PermissionError("device inventory changed during discovery")
     if visible != final or seen != busy:
         # No drive or approval exists yet. Drop every provisional row and

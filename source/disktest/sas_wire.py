@@ -75,6 +75,11 @@ def _submit(fd, header):
     return submit(fd, 0x2285, C.byref(header))
 
 
+def _dispatch(owner, header):
+    submit = _submit if owner.host_access is None else owner.host_access.submit
+    return submit(owner.disk_fd, header)
+
+
 def observe(owner, name, *, timeout_ms):
     """One data-in request. Short transfers retain the actual body length."""
     if type(name) is not str or name not in COMMANDS or type(timeout_ms) is not int or not 1 <= timeout_ms <= 60000:
@@ -91,7 +96,7 @@ def observe(owner, name, *, timeout_ms):
                      cmdp=C.addressof(raw), dxferp=C.addressof(payload), sbp=C.addressof(sense))
     owner.check()
     try:
-        code = _submit(owner.disk_fd, header)
+        code = _dispatch(owner, header)
         if code != 0:
             error = C.get_errno()
             raise OSError(error, os.strerror(error))
@@ -227,7 +232,7 @@ def start_diagnostic(owner, run):
         raise PermissionError("diagnostic start withdrawn")
     run.submitted = True
     try:
-        if _submit(owner.disk_fd,header) != 0:
+        if _dispatch(owner, header) != 0:
             raise OSError("unconfirmed diagnostic submission")
         if (raw.raw != command or header.cmd_len != len(command) or header.dxfer_direction != -1
                 or header.dxfer_len or header.dxferp or header.mx_sb_len != len(sense)

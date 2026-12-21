@@ -254,19 +254,22 @@ class LinuxView(ObservationOnly):
     mountinfo: Tuple[Path, ...]
     sysfs: Path = Path("/sys")
     swaps: Path = Path("/proc/swaps")
+    access: object = None
 
     def __call__(self):
         drive, target = self.drive, self.drive.target
         if type(self.mountinfo) is not tuple or not self.mountinfo:
             raise PermissionError("no mount namespaces supplied")
-        current = opened_disk(self.disk_fd, drive.path)
+        inspect = opened_disk if self.access is None else self.access.opened_disk
+        backing = backing_device if self.access is None else self.access.backing_device
+        current = inspect(self.disk_fd, drive.path)
         if (not _devnum(drive.device) or not block_unit(target.logical)
                 or type(target.blocks) is not int or target.blocks <= 0 or type(target.instance) is not int
                 or current.device != drive.device or current.sequence != target.instance
                 or current.logical != target.logical or current.size != target.logical * target.blocks
                 or current.readonly is not False or target.exclusive is not True):
             raise PermissionError("changed disk, geometry or write scope")
-        records = backing_device(self.evidence_fd)
+        records = backing(self.evidence_fd)
         nodes = _devices(self.sysfs)
         blocks, edges = _blocks(nodes, current)
         selected = next((b for b in blocks if b.device == current.device), None)
@@ -276,10 +279,10 @@ class LinuxView(ObservationOnly):
         uses = _uses(self.mountinfo, self.swaps, records, set(nodes.values()))
         # Double collection detects a changed observation, not a kernel
         # transaction. Never translate a matching pair into execution rights.
-        if (backing_device(self.evidence_fd) != records or _devices(self.sysfs) != nodes
+        if (backing(self.evidence_fd) != records or _devices(self.sysfs) != nodes
                 or _blocks(nodes, current) != (blocks, edges)
                 or _uses(self.mountinfo, self.swaps, records, set(nodes.values())) != uses
-                or opened_disk(self.disk_fd, drive.path) != current):
+                or inspect(self.disk_fd, drive.path) != current):
             raise PermissionError("identity or use changed during host observation")
         roots, chain = _backing(records, blocks, edges)
         return OpenView(target, current.device, drive.namespace, self, Topology(blocks, edges, uses, True),

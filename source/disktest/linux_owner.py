@@ -184,6 +184,7 @@ def _has_lock(fd):
 
 
 class _Custody:
+    host_access = None
     access = os.O_RDONLY
     observation_only = True
 
@@ -236,7 +237,7 @@ class _Custody:
                         raise PermissionError("visible namespace or endpoint changed")
                     scope = observed
                     snapshot = LinuxView(row.drive, self.disk_fd, self._folder, inputs,
-                                         self._sysfs, self._proc/"swaps")()
+                                         self._sysfs, self._proc/"swaps", self.host_access)()
                     if admit(snapshot.graph, row.drive.device) != row.scope:
                         raise PermissionError("selected inventory changed while acquiring the disk")
                     final, paths = self._inventory()

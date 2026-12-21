@@ -15,7 +15,7 @@ from time import sleep
 
 from .controls import Actor
 from .disposable import BindingChanged
-from .file_provider import _ByteWorker, _MAX_CHUNK, Pattern
+from .file_provider import _ByteWorker, Pattern
 from .layout import Layout, boundaries
 from .supervision import LOCATOR, LOCATOR_BLOCK, NONCE_BYTES, GENERATION_BYTES
 from .model import Report, LayoutState
@@ -97,6 +97,7 @@ class _Transfer(_ByteWorker):
         target = session.plan.target
         self.capacity = target.logical*target.blocks
         self.unit = target.logical
+        self.request_bytes = session.plan.request_bytes
         self.settled = self.uncertain = False
         self.stream = self._stream(ticket)
         self.next = ticket.action.span[0]*self.unit if ticket.action.span else None
@@ -109,7 +110,7 @@ class _Transfer(_ByteWorker):
         ticket, s = self.ticket, self.session
         self._recheck(ticket)
         if (s.binding is not self.owner.binding or s.worker_sequence != ticket.sequence
-                or not 0 < length <= _MAX_CHUNK or offset % self.unit or length % self.unit
+                or not 0 < length <= self.request_bytes or offset % self.unit or length % self.unit
                 or not 0 <= offset < offset+length <= self.capacity):
             raise BindingChanged("request outside the issued byte scope")
         if ticket.action.method == "verify" and not writing:

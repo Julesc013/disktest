@@ -17,6 +17,9 @@ ENTRY_BYTES = 128
 ARRAY_BYTES = ENTRY_COUNT * ENTRY_BYTES
 MBR_BYTES = 512
 IO_BUFFER_BYTES = 1 << 20
+# Scheduling latency and memory choices, independent of durable checkpoints.
+DIRECT_REQUEST_BYTES = 8 << 20
+MAX_REQUEST_BYTES = 16 << 20
 
 
 def block_unit(n):

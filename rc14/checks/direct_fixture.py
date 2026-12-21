@@ -53,7 +53,7 @@ class External:
 
 @contextmanager
 def trial(*, unit=512, physical=None, blocks=128, window=None, firmware=None, polls=None, records=None, select=None,
-          ssd=False, external=None, wrong_rotation=False):
+          ssd=False, external=None, wrong_rotation=False, request_bytes=None):
     from .. import sas_order
     with rig(logical=unit, physical=physical, blocks=blocks, ssd=ssd) as (scan, picker, profile, root, node, image, peer):
         if firmware is not None:
@@ -92,6 +92,8 @@ def trial(*, unit=512, physical=None, blocks=128, window=None, firmware=None, po
             external = External() if firmware is None else firmware
         rules = json.loads(RULES)
         rules["revision"] = profile.policy
+        if request_bytes is not None:
+            rules["profiles"][profile.media]["request_bytes"] = request_bytes
         rules["profiles"]["hdd"]["write_limit_blocks"] = 2
         if firmware is not None:
             rules["profiles"][profile.media]["allow_firmware_long_step"] = True

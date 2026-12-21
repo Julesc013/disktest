@@ -352,7 +352,7 @@ class Submission(TestCase):
         # request authorises a transfer against a changed queue.
         for after in (False, True):
             for model in ("none", "host-managed", "host-aware", None):
-                with self.subTest(after=after, model=model), trial(blocks=4097,window=4097*512) as row:
+                with self.subTest(after=after, model=model), trial(blocks=4097,window=4097*512,request_bytes=1 << 20) as row:
                     order, image, root = row[:3]
                     ui = prepare(order)
                     s = order.start(ui,ui.preview)
@@ -391,7 +391,7 @@ class Submission(TestCase):
         from ..controls import Actor
         for after in (False, True):
             for change in ("mount","cancel","end","pause","station"):
-                with self.subTest(after=after, change=change), trial(blocks=4097,window=4097*512) as row:
+                with self.subTest(after=after, change=change), trial(blocks=4097,window=4097*512,request_bytes=1 << 20) as row:
                     order, image, root, external, pages, issued, acquire = row
                     ui = prepare(order)
                     s = order.start(ui,ui.preview)

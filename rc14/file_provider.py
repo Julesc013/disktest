@@ -4,7 +4,7 @@ import hashlib
 import struct
 
 from .supervision import DOMAIN
-from .geometry import block_unit, IO_BUFFER_BYTES
+from .geometry import block_unit, IO_BUFFER_BYTES, MAX_REQUEST_BYTES
 from .disposable import BindingChanged, _DisposableFile
 from .layout import boundaries
 from .model import Content, LayoutState, Report
@@ -29,7 +29,7 @@ class Pattern:
 
     def _check(self, first, count):
         if (type(first) is not int or first < 0 or type(count) is not int or count <= 0
-                or first + count > 2**64 or count * self.logical > _MAX_CHUNK):
+                or first + count > 2**64 or count * self.logical > MAX_REQUEST_BYTES):
             raise ValueError("invalid pattern window")
 
     def producer_seed(self):
@@ -123,7 +123,7 @@ class _ByteWorker:
             if method == "flush":
                 self.storage.barrier()
             else:
-                blocks = _MAX_CHUNK // unit
+                blocks = getattr(self, "request_bytes", _MAX_CHUNK) // unit
                 for first in range(lo, hi, blocks):
                     if first != lo:
                         try:

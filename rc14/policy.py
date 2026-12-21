@@ -6,7 +6,8 @@ from dataclasses import asdict, dataclass, field
 from functools import cached_property
 from typing import Optional
 
-from .geometry import block_unit, valid_extent, aligned_pair
+from .geometry import (block_unit, valid_extent, aligned_pair, DIRECT_REQUEST_BYTES,
+                       MAX_REQUEST_BYTES, SECTOR_BYTES)
 from .model import LayoutObservation, LayoutState, Order, Target
 from .procedure import EXTENDED_SELF_TEST, Procedure, resolve
 
@@ -31,6 +32,7 @@ class Plan:
     received_layout: LayoutState = LayoutState.UNKNOWN
 
     source: str = field(default="", repr=False, compare=False)
+    request_bytes: int = DIRECT_REQUEST_BYTES
 
     @property
     def principal_write_limit(self):
@@ -129,6 +131,11 @@ def _read(text):
             if type(profile[firmware_option]) is not bool:
                 raise ValueError(firmware_option)
             fields += " " + firmware_option
+        if type(profile) is dict and "request_bytes" in profile:
+            size = profile["request_bytes"]
+            if not _integer(size, SECTOR_BYTES, MAX_REQUEST_BYTES) or size % SECTOR_BYTES:
+                raise ValueError("request_bytes")
+            fields += " request_bytes"
         _fields(profile, fields)
         if by_class:
             for key in ("sample_bytes", "retry_bytes", "principal_write_bytes"):
@@ -215,6 +222,9 @@ def plan(target, order, text, *, layout=None):
     digest = hashlib.sha256(json.dumps(rules, sort_keys=True).encode()).hexdigest()
     surface = {"auto": profile.get("surface", ""), "read": "read",
                "write": "zero", "verify": "pattern", "smart": None}[order.long_step]
+    request = profile.get("request_bytes", DIRECT_REQUEST_BYTES)
+    if block_unit(target.logical) and request % target.logical:
+        raise ValueError("request_bytes must contain whole logical blocks")
     sample, retry, principal, stability = 0, 0, 0, 0
     if target.media in ("hdd", "ssd"):
         try:
@@ -246,4 +256,4 @@ def plan(target, order, text, *, layout=None):
                 readback, stability,
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
                 sample, retry, principal,
-                restriction, procedure, received_layout, text)
+                restriction, procedure, received_layout, text, request)

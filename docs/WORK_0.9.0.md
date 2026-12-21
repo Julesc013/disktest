@@ -2,6 +2,22 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 21 December 2026 AEDT · Streaming costs
+
+Reproduce with `python3 -B -m rc14.checks.measure_requests`. One already-open disposable descriptor, 4096-byte logical blocks and a synthetic task tree. The timing surrounds the principal ticket alone, including settlement, excluding initial inventory, sampling, readback and the later target barrier. Median elapsed milliseconds of three runs on each side of the buffer change follow. No physical throughput, udev traffic or controller latency was measured.
+
+| Work | Extra tasks | 1 MiB | 8 MiB |
+| --- | ---: | ---: | ---: |
+| Zero 1 MiB | 0 | 15.52 | 15.45 |
+| Zero 16 MiB | 0 | 141.45 | 49.20 |
+| Zero 64 MiB | 0 | 548.13 | 191.15 |
+| Zero 16 MiB | 16 | 184.56 | 62.24 |
+| Zero 16 MiB | 64 | 269.95 | 88.72 |
+| Read 16 MiB | 0 | 103.84 | 35.72 |
+| Verify write 16 MiB | 0 | 202.03 | 124.69 |
+
+The 64 MiB ticket used 64 then 8 submissions, 130 then 18 inventories and median 548.05 then 191.14 ms of process CPU. Each new submission still checks the pending intent, activity, mounts, identity, evidence and cancellation as applicable. The larger request raises per-worker memory and can delay pause acknowledgement by the duration of an in-flight call. Tune `request_bytes` independently per media class up to 16 MiB and use a multiple of the logical block. A checkpoint can span many requests. The isolated file helper retains its separate 1 MiB bound. The invalid-settings, exact-tail, interrupted-worker, mount and zoning group passed 28 cases in 36.650 s. Continuous scans remain a scaling risk on a large host.
+
 ## 21 December 2026 AEDT · Second orders and concurrent host activity
 
 At 057b15e2 the nine new workshop checks reproduced seven failures in 10.545 s. A peer starting between scans invalidated the claim and six successful Read, Auto SSD and Verify images were rejected on re-entry at 512 and 4096 bytes. Zero was the passing control. A changed process list now requires a fresh complete scan. A new mount still blocks the first submission and sustained instability grants no permission. The two-second observation window is local to the inventory check.

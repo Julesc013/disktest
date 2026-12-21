@@ -63,6 +63,16 @@ def activity_file(directory, order, brand, model, serial, session):
         os.close(folder)
 
 
+def exposure_lines(row):
+    if row.stability_seconds is None:
+        return
+    writes = "zero" in row.required or "pattern" in row.required
+    planned = row.principal_bytes//(1+int("readback" in row.required)) if writes else 0
+    limit = "not specified" if row.principal_write_limit is None else "%d bytes" % row.principal_write_limit
+    yield "Principal write  %d bytes  Limit  %s" % (planned, limit)
+    yield "Recovery observation  %d seconds" % row.stability_seconds
+
+
 def _workload(row, human):
     yield "Discard  " + ("required" if "discard" in row.required else "off")
     step = row.long_step
@@ -81,6 +91,7 @@ def _workload(row, human):
     if row.tail_sample:
         yield "Samples  first and last logical blocks"
     yield "Sample limit  %d bytes  Retry limit  %d bytes" % (row.sample_limit, row.retry_limit)
+    yield from exposure_lines(row)
 
 
 def lines(row, level, sequence, *, header=True, human=False):

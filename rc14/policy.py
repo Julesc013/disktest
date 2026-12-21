@@ -31,6 +31,10 @@ class Plan:
 
     source: str = field(default="", repr=False, compare=False)
 
+    @property
+    def principal_write_limit(self):
+        return None if self.full_write_blocks is None else self.full_write_blocks*self.target.logical
+
     def validate(self):
         resolved = plan(self.target, self.order, self.source,
                         layout=LayoutObservation(self.target, self.received_layout))

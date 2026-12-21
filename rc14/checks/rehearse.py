@@ -29,7 +29,8 @@ from ..supervision import supervised_read, supervised_write
 from ..intake import Intake
 from ..layout import inspect
 from ..model import LayoutObservation
-from ..operator_io import LEVELS, Output, activity_file, edit_order, export_prefix
+from ..operator_io import LEVELS, Output, activity_file, edit_order, export_prefix, exposure_lines
+from ..records import RevisedWork
 from ..picker import Drive, Picker
 from ..preferences import load
 from ..procedure import FIRMWARE
@@ -196,6 +197,7 @@ def retry(s, command):
     try:
         preview = s.preview_reopen()
         show_panel(s, s.clock)
+        say(*exposure_lines(RevisedWork.from_plan(preview.plan, s.content_generation)))
         say("Remaining sample allowance  %d blocks   Retry allowance  %d blocks" %
             (s.surface.write_budget, s.surface.retry_budget))
         if method:

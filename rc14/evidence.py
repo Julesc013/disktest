@@ -79,6 +79,14 @@ def _positive(value):
     return type(value) is int and 0 < value <= 2**63 - 1
 
 
+def _valid_limits(row, unit):
+    limit, delay = row.principal_write_limit, row.stability_seconds
+    if delay is None:
+        return limit is None  # earlier evidence had neither field
+    return (type(delay) is int and 1 <= delay <= 86400
+            and (limit is None or (type(limit) is int and 0 <= limit <= (2**63 - 1)*unit and not limit % unit)))
+
+
 def _check_intent(intent):
     if (type(intent) is not Intent or not _token(intent.session, 80)
             or type(intent.approval) is not str or not re.fullmatch(r"[0-9a-f]{64}", intent.approval)
@@ -117,6 +125,7 @@ class _History:
         if row.method in ("reapprove", "approve-return"):
             work = row.work
             if (not previous or type(work) is not RevisedWork or row.revision != previous.revision + 1
+                    or not _valid_limits(work, self.preview.logical if self.preview else 512)
                     or type(work.tail_sample) is not bool
                     or (work.tail_sample and (self.preview is None or self.preview.blocks < 2
                                               or work.sample_limit < 2*self.preview.logical))
@@ -189,6 +198,7 @@ class _History:
                     or not _positive(record.blocks) or type(record.logical) is not int
                     or record.logical not in (512, 4096) or record.blocks > (2**63 - 1)//record.logical
                     or type(record.pi) is not int or not 0 <= record.pi <= 3
+                    or not _valid_limits(record, record.logical)
                     or type(record.tail_sample) is not bool
                     or (record.tail_sample and (record.blocks < 2 or record.sample_limit < 2*record.logical))
                     or type(record.discard_supported) is not bool
@@ -300,6 +310,9 @@ def _body(record):
         value = {"kind": "settlement", "value": asdict(record)}
         if not record.metadata_bytes:
             del value["value"]["metadata_bytes"]
+    exposure = value["value"] if type(record) is Preview else value["value"].get("work")
+    if exposure is not None and exposure["stability_seconds"] is None and exposure["principal_write_limit"] is None:
+        del exposure["stability_seconds"], exposure["principal_write_limit"]
     return json.dumps(value, ensure_ascii=True, separators=(",", ":"), sort_keys=True).encode("ascii")
 
 

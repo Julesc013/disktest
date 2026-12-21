@@ -44,8 +44,8 @@ def heading(title):
 
 
 def name_of(method):
-    return _NAMES.get(method, method_name(method).replace("-", " ").capitalize()
-                      if "SMART" not in method_name(method) else method_name(method))
+    label = method_name(method)
+    return _NAMES.get(method, label if "SMART" in label else label.replace("-", " ").capitalize())
 
 
 def health_text(health):

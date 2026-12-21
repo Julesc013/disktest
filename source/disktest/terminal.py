@@ -7,9 +7,10 @@ import termios
 from time import monotonic
 import tty
 
-from .console import CLEAR, capable, colour, panel, render, screen_lines, terminal_width
+from .console import CLEAR, capable, colour, render, status_rows, screen_lines, terminal_width
 from .controls import Actor
-from .operator_io import edit_order
+from .echo import Line, field, heading
+from .operator_io import Output, edit_order
 
 
 class ScriptedOutput:
@@ -193,25 +194,29 @@ def show_panel(s, now):
                  Actor.DRAINING: "Worker draining", Actor.RUNNING: "Worker active",
                  Actor.RESUME_REQUESTED: "Resume requested", Actor.UNCERTAIN: "Worker unconfirmed",
                  Actor.IDLE: "Paused between steps"}[status.actor]
-    say("", "  "+state+"   /   Status if ended now", role="heading")
-    utf = (getattr(sys.stdout, "encoding", "") or "").lower().replace("-", "") == "utf8"
-    rows = panel(s, now, width=terminal_width(sys.stdout) or 80, unicode=utf)
-    for i, line in enumerate(rows.splitlines()):
-        if not i:
-            role = "progress"
-        elif line.startswith(("Resume", "Skip ", "Retry ", "Reopen", "Exit")):
-            role = "choice"
-        elif line.startswith(("Result  FAIL", "If ended now  FAIL", "Uncertain")):
+    output = getattr(s, "output", None) or Output("normal", sys.stdout, "none", None)
+    details, choices = [], []
+    for line in status_rows(s, now):
+        if line.startswith(("Resume", "Skip ", "Retry ", "Reopen", "Exit")):
+            choices.append(line)
+            continue
+        name, _, value = line.partition("  ")
+        if name == "Result" and status.panel_open:
+            continue
+        role = "field"
+        if name in ("Result", "If ended now"):
+            role = {"PASS":"success", "FAIL":"error"}.get(value, "warning")
+        elif name in ("Skipped", "Missing", "Missing comparison", "Draining"):
+            role = "warning"
+        elif name == "Uncertain":
             role = "error"
-        elif line.startswith(("Result  PASS", "If ended now  PASS")):
-            role = "success"
-        elif line.startswith(("Skipped ", "Missing ", "Draining ", "Result  No grade", "If ended now  No grade")):
+        elif name in ("Warnings", "Errors") and value.split()[0] != "0":
             role = "warning"
-        elif line.startswith(("Warnings  ", "Errors  ")) and len(line.split()) > 1 and line.split()[1] != "0":
-            role = "warning"
-        else:
-            role = "field"
-        print(colour(sys.stdout, role, line))
+        details.append(field(name, value, role) if value else Line(role, "  "+line))
+    output.publish(tuple(heading(state)))
+    output.snapshot(s, now, rows=details)
+    if choices:
+        say("  " + "   ".join(choices), role="choice")
 
 
 def ask_order(prefix):

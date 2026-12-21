@@ -10,8 +10,13 @@ from .scheduling import deferred
 
 def control(session, command, method=None):
     active = session.active
-    return session.control(ControlRequest(session.control_revision, active.sequence if active else None,
-                                          command, method))
+    request = ControlRequest(session.control_revision, active.sequence if active else None, command, method)
+    accepted = session.control(request)
+    trace = getattr(getattr(session, "output", None), "trace", None)
+    if trace is not None:
+        trace.event("control", command=command.value, method=method, accepted=bool(accepted),
+                    actor=session.actor.value, ticket=active.sequence if active else None)
+    return accepted
 
 
 def _ready():
@@ -28,7 +33,7 @@ def _ready():
 
 
 def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive, suspend=None,
-                fixed_input=False, pulse=None):
+                fixed_input=False, pulse=None, settled=None):
     """Keep selection, active custody and UI requests on the owning thread."""
     interrupted = waiting_at_menu = False
 
@@ -53,7 +58,7 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             control(s, Command.INTERRUPT)
             show(s, current())
         if not s.panel_open:
-            if interactive and live and pulse is not None:
+            if live and pulse is not None:
                 pulse(s, current())
             return False
         if live and not _ready():
@@ -131,6 +136,8 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
                         job.poll(current(), timeout=0.05)
                     if job.uncertain:
                         raise RuntimeError("transfer custody remains uncertain")
+                if settled is not None and action.method in (s.plan.surface, "readback"):
+                    settled(s, ticket, current())
             else:
                 observe = submit(ticket, now)
                 retry = None

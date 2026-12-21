@@ -98,8 +98,8 @@ def render(stream, text, role="value", key=""):
         for line in wrapped(text, width, unicode):
             yield colour(stream, role, line)
         return
-    main = "field" if role in ("strong", "note") else role
-    value = role if role not in ("step", "field") else None
+    main = "field"
+    value = None if role == "field" else role
     prefix = colour(stream, main, key)
     for line in wrapped(text, width - len(key), unicode):
         yield prefix + colour(stream, value, line)
@@ -122,7 +122,7 @@ BAR_DECORATION = len(" []")
 SURFACE_RESERVE = 40
 
 
-def progress(session, now, width, *, unicode=False):
+def progress(session, now, width, *, unicode=False, phase=None):
     if type(width) is not int or width < 1:
         raise ValueError("positive width required")
     surface, plan = session.surface, session.plan
@@ -133,7 +133,7 @@ def progress(session, now, width, *, unicode=False):
     passes = 2 if plan.readback else 1
     total = plan.target.blocks * unit * passes
     done = surface.coverage.count(surface.proof) * unit
-    comparing = plan.readback and done == total//2
+    comparing = plan.readback and done == total//2 and phase != plan.surface
     if plan.readback:
         done += surface.coverage.count("compared") * unit
     percent = done * 100 // total
@@ -159,7 +159,7 @@ def progress(session, now, width, *, unicode=False):
     return values
 
 
-def panel(session, now, *, width=80, unicode=False):
+def status_rows(session, now):
     status, result = session.control_status(), session.decision()
     step, work = session.choose(now), session.surface
     rows = ["Result  " + (result.grade or "No grade"), "Why  " + result.explanation(),
@@ -221,8 +221,12 @@ def panel(session, now, *, width=80, unicode=False):
         elif available:
             rows.extend("Retry " + name for name in available)
         rows.append("Exit")
+    return rows
+
+
+def panel(session, now, *, width=80, unicode=False):
     lines = [progress(session, now, width, unicode=unicode)]
-    for row in rows:
+    for row in status_rows(session, now):
         lines.extend(wrapped(row, width, unicode))
     return "\n".join(lines)
 
@@ -258,7 +262,7 @@ class Display:
     def repaint(self, session, now):
         if self.tty and not self.lost:
             try:
-                width = max(1, os.get_terminal_size(self.stream.fileno()).columns - TTY_MARGIN)
+                width = max(1, (os.get_terminal_size(self.stream.fileno()).columns or 80) - TTY_MARGIN)
             except (ValueError, OSError):
                 self.lost = True
                 return

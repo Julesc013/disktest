@@ -5,8 +5,8 @@ import os
 from pathlib import Path
 import re
 
-from .console import render, safe_text
-from .echo import Echo, LEVELS
+from .console import TTY_MARGIN, progress, render, safe_text, terminal_width
+from .echo import Echo, LEVELS, Line
 from .evidence import _open_directory
 from .report import export, export_prefix, verify_saved_report
 
@@ -76,11 +76,24 @@ class Output:
     def emit(self, row, sequence):
         self.publish(tuple(self.view.rows(row)), sequence)
 
+    def snapshot(self, session, now, *, phase=None, rows=()):
+        """Freeze confirmed coverage only on a control boundary or a settled phase."""
+        screen = self.sinks[0][2]
+        width = max(1, (terminal_width(screen) or 80) - TTY_MARGIN)
+        utf = (getattr(screen, "encoding", "") or "").lower().replace("-", "") == "utf8"
+        bar = progress(session, now, width, unicode=utf, phase=phase)
+        frozen = Line("progress", bar)
+        self.publish((*self.view.flush(), frozen, *rows))
+        if self.trace is not None:
+            self.trace.event("snapshot", phase=phase, seconds=now, actor=session.actor.value,
+                             reported=session.last_progress, coverage=session.surface.coverage.count(
+                                 session.surface.proof), compared=session.surface.coverage.count("compared"))
+
     def publish(self, rows, sequence=None):
         if not rows:
             return
         for name, level, stream in self.sinks:
-            if level == "none" or name in self.lost:
+            if name in self.lost or not any(line.detail <= LEVELS.index(level) for line in rows):
                 continue
             try:
                 if stream is None:

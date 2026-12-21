@@ -162,13 +162,21 @@ def run(ui, file, interactive, provider, *, recorder=None):
     def navigation(prompt):
         return ask(prompt, transient=True)
 
+    def settled(session, ticket, now):
+        if output is None:
+            return
+        row = session.journal.history.review
+        if (row and row.ticket == ticket.sequence and row.method == ticket.action.method
+                and (row.result != "ok" or row.next_action.method != row.method)):
+            output.snapshot(session, now, phase=row.method)
+
     output = getattr(ui, "output", None)
     if output is not None:
         output.before_screen = display.finish
     try:
         run_session(begin, submit=submit, transfer=transfer, show=show, prompt=navigation,
                     repaint=repaint, pulse=display.pulse, interactive=interactive, suspend=suspend,
-                    fixed_input=not interactive)
+                    fixed_input=not interactive, settled=settled)
     finally:
         display.finish()
         if output is not None:

@@ -1,5 +1,7 @@
 # Install DiskTest and Adaptive LSBLK
 
+**Historical installation reference.** For current RC14 development commands see the [application guide](../README.md). Physical testing is unavailable on this development input. The commands below describe earlier releases.
+
 The installer offers independent DiskTest and Adaptive LSBLK actions. Its default is a read-only preview. Review the selected prefix, interpreter, owned files, external provider and startup-file edits before adding `--apply`. Installation does not select a drive or approve a test.
 
 [Start here / quick start](QUICKSTART.md) explains how to choose, run and install a format. This page describes the accompanying source, portable archive and managed application, including read-only installer status, configuration and bounded startup inventory. Use the exact release's assets and [qualification record](0.9.0/QUALIFICATION-STATUS.md).

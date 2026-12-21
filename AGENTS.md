@@ -2,7 +2,7 @@
 
 **Start with [TODO.md](TODO.md).** It is the only active plan for DiskTest 0.9 and the independent Adaptive LSBLK work. Read the [recovery commands](docs/0.9.0/rc14/HANDOFF.md) on current `dev` and inspect remote refs before editing. Follow the [planning rules](CONTRIBUTING.md#one-work-queue). Update existing records in place. No new per-candidate planning folders, competing lists or chat-only instructions. Use product and version names throughout.
 
-**RC14 offline development.** Run `python3 -IB -m unittest discover -s rc14/checks -t .` from the root. Keep the [offline model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) independent of the launcher and devices until cutover. The installed RC13 path failed qualification. Its behaviour supplies historical witnesses only. Preserve concurrent work.
+**RC14 application development.** Run `python3 -IB -m unittest discover -s tests/engine -t .` from the root. Use the single [authored application](source/disktest/README.md). Keep every test on fake hosts, scripted observations and disposable files. The prior controller is preserved in [Git](https://github.com/Julesc013/disktest/tree/archive/rc13-runtime). Its behaviour supplies historical witnesses only. Preserve concurrent work.
 
 ## How to change a decision
 

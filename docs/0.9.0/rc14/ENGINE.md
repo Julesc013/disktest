@@ -2,6 +2,8 @@
 
 [Work queue](../../../TODO.md) · [Procedure](PROCEDURE.md) · [Bench and logs](WORKSHOP.md) · [Tests](ACCEPTANCE.md) · [Decision register](DECISIONS.md)
 
+**Current application, 21 December 2026.** The single active package is [source/disktest](../../../source/disktest). The [launcher](../../../run.py) enters the new engine. [The work agenda](../../../source/disktest/agenda.py) proposes safe actions and [the assessor](../../../source/disktest/assessment.py) derives condition separately. A verified sample can support a grade under an expressly approved profile for an omitted Read or Zero. The gap still appears and can be retried. [Current tests](../../../tests/engine) exercise the authored application. The older comparisons below describe their named inputs. No hardware writer is enabled.
+
 ## The smallest design that handles this workshop
 
 Use a small deterministic Python state machine for session lifecycle and a short ordered table of objectives, prerequisites and alternatives within it. Scan the table after a meaningful event. Recovery can revisit any useful objective. Keep the hard dependency graph acyclic. Time, changed facts and explicit operator instructions enable retries. There is no recursive interpreter, AI decision maker, generated command language, general graph database or global drive daemon.
@@ -171,7 +173,7 @@ A port is complete only once its replacement tests pass, its obsolete path is ab
 
 ### What happened to the fourteen inherited operations
 
-The [historical catalogue](../../../source/disktest/operation_catalog.py) is the comparison input. The table describes the development engine at [610dfbce](https://github.com/Julesc013/disktest/commit/610dfbcee4c5b71df5944174d6b1df6d4563abf7). Its execution boundary is a new private file. A passing software trial does not qualify a device family. See [the queue](../../../TODO.md#implementation-and-verification) for status.
+The [historical catalogue](https://github.com/Julesc013/disktest/blob/2b4c1d0379d2501dde83652e4e8967f623e258f6/source/disktest/operation_catalog.py) is the comparison input. The table describes the development engine at [610dfbce](https://github.com/Julesc013/disktest/commit/610dfbcee4c5b71df5944174d6b1df6d4563abf7). Its execution boundary is a new private file. A passing software trial does not qualify a device family. See [the queue](../../../TODO.md#implementation-and-verification) for status.
 
 | Original operation | New owner and retained requirement | Remaining difference |
 | --- | --- | --- |

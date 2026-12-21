@@ -31,6 +31,7 @@ class DeliveryLinks(TestCase):
     def test_every_current_guide_links_to_included_members(self):
         documents = list(ROOT.glob("*.md")) + list((ROOT / "docs").glob("*.md"))
         documents.extend((ROOT / "docs/0.9.0/rc14").glob("*.md"))
+        documents.append(ROOT/"source"/"disktest"/"README.md")
         missing = []
         for source in sorted(documents):
             path = source.relative_to(ROOT).as_posix()

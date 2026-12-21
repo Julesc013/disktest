@@ -1,5 +1,7 @@
 # Try, install and use DiskTest
 
+**Historical installation reference.** For current RC14 development commands see the [application guide](../README.md). Physical testing is unavailable on this development input. The commands below describe earlier releases.
+
 Start with a fictional drive on Linux. The demonstration takes you through drive identification, review and results without issuing device commands. A real procedure can erase data even when its longest step is a read.
 
 **In a source folder**, run `python3 -I -S run.py --simulate sata-hdd --interactive --no-log`. **With an installed command**, run `disktest --simulate sata-hdd --interactive --no-log`. Check for **SIMULATION** before continuing. If you downloaded a single file, use the portable instructions below.

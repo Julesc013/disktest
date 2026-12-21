@@ -157,7 +157,9 @@ SSD_WORKLOADS = ("auto", "read")
 
 
 @contextmanager
-def rig(*, logical=512, blocks=128, ssd=False, physical=None, access=None):
+def rig(*, logical=512, blocks=128, ssd=False, physical=None, access=None,
+        pi=0, io_pi=0, model=None, revision="E007", vendor="HPE"):
+
     physical = logical if physical is None else physical
     from .. import discovery
     with station(access) as (_, root, first, second, disk, opened, image):
@@ -169,9 +171,9 @@ def rig(*, logical=512, blocks=128, ssd=False, physical=None, access=None):
         (disk/"queue").mkdir()
         (root/"class"/"scsi_host"/"host0").mkdir(parents=True)
         (root/"class"/"scsi_host"/"host0"/"proc_name").write_text("mpt3sas\n")
-        model = "Example SSD" if ssd else SELECTED.model
-        for field, text in (("type", 0), ("model", model), ("rev", "E007"),
-                            ("vendor","HPE"), ("state","running"), ("wwid", SELECTED.target.identity)):
+        model = model or ("Example SSD" if ssd else SELECTED.model)
+        for field, text in (("type", 0), ("model", model), ("rev", revision),
+                            ("protection_type", pi), ("vendor",vendor), ("state","running"), ("wwid", SELECTED.target.identity)):
             (disk/"device"/field).write_text(str(text)+"\n")
         for page, data in zip(("vpd_pg80","vpd_pg83"), PAGES[1:3]):
             (disk/"device"/page).write_bytes(data)
@@ -190,10 +192,8 @@ def rig(*, logical=512, blocks=128, ssd=False, physical=None, access=None):
         else:
             access.geometry = replace(access.geometry, size=blocks*logical, logical=logical)
             access.image = image
-        profile = discovery.Profile("test-policy", "HPE", model, "E007", "mpt3sas", logical,
-                                    physical, blocks, ("write","read","verify","auto"))
-        if ssd:
-            profile = replace(profile, media="ssd", workloads=SSD_WORKLOADS)
+        profile = discovery.Profile.observed(root, disk, policy="test-policy", io_pi=io_pi,
+                    workloads=SSD_WORKLOADS if ssd else ("write","read","verify","auto"))
         picker = Picker()
         def scan(profiles=(profile,), *, records=None):
             return discovery.scan(picker, records or root/"records", profiles, proc=root/"proc", sysfs=root,

@@ -118,7 +118,7 @@ def _real_device(node):
         return None
 
 
-def _protection(device, root, path):
+def protection_type(device, root, path):
     direct = _number(device/"protection_type")
     if path is None or _bus(device) != "scsi":
         return direct
@@ -140,7 +140,7 @@ def _observe(node, root, path, *, attached=True):
     physical = _number(queue/"physical_block_size")
     sectors = _number(node/"size")
     size = None if sectors is None else sectors*SECTOR_BYTES
-    pi = _protection(device, root, path)
+    pi = protection_type(device, root, path)
     readonly, rotation = _number(node/"ro"), _number(queue/"rotational")
     zoned = _attr(queue/"zoned")
     issues = []

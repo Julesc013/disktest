@@ -52,10 +52,12 @@ class External:
 
 @contextmanager
 def trial(*, unit=512, physical=None, blocks=128, window=None, firmware=None, polls=None, records=None, select=None,
-          ssd=False, external=None, wrong_rotation=False, request_bytes=None, allow_sample_pass=False):
+          ssd=False, external=None, wrong_rotation=False, request_bytes=None, allow_sample_pass=False,
+          pi=0, io_pi=0, model=None, revision="E007", vendor="HPE"):
     from .. import sas_order
     access = ImageHost()
-    with rig(logical=unit, physical=physical, blocks=blocks, ssd=ssd, access=access) as (scan, picker, profile, root, node, image, peer):
+    with rig(logical=unit, physical=physical, blocks=blocks, ssd=ssd, access=access, pi=pi,
+             io_pi=io_pi, model=model, revision=revision, vendor=vendor) as (scan, picker, profile, root, node, image, peer):
         if firmware is not None:
             if ssd:
                 profile = replace(profile, workloads=profile.workloads+("write", "verify"))
@@ -66,14 +68,18 @@ def trial(*, unit=512, physical=None, blocks=128, window=None, firmware=None, po
         snapshot = scan((profile,), records=records)
         row = picker.select(snapshot, select(snapshot) if select else 1)
         pages = fixture()
+        inquiry = bytearray(PAGES[0])
+        inquiry[8:36] = ("%-8s%-16s%-4s" % (vendor,profile.model,revision)).encode("ascii")
+        if pi:
+            inquiry[5] |= 1
+        pages["inquiry"] = reply("inquiry", bytes(inquiry))
         if ssd:
-            pages["inquiry"] = reply("inquiry", PAGES[0].replace(b"Example HDD", b"Example SSD"))
             if not wrong_rotation:
                 pages["characteristics"] = reply("characteristics", bytes.fromhex("00b1003c0001")+bytes(58))
             pages["endurance"] = reply("endurance", _counter(17, 50, 1, 3))
         exponent = (profile.physical // unit).bit_length() - 1
         capacity = (blocks-1).to_bytes(8, "big") + unit.to_bytes(4, "big")
-        pages["capacity"] = reply("capacity", capacity + bytes([0, exponent]) + bytes(18))
+        pages["capacity"] = reply("capacity", capacity + bytes([2*pi-1 if pi else 0, exponent]) + bytes(18))
         commands = {v.command:k for k,v in pages.items()}
         issued = []
         def submit(fd, header):

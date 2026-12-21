@@ -12,7 +12,7 @@ import re
 from typing import Tuple
 from time import monotonic
 
-from .inventory import array_reason, DISK_TYPES
+from .inventory import array_reason, DISK_TYPES, protection_type
 from .geometry import SECTOR_BYTES, aligned_pair, valid_extent
 from . import linux_view as host
 from .evidence import _open_directory
@@ -37,12 +37,28 @@ class Profile:
     workloads: Tuple[str, ...]
     diagnostics: Tuple[str, ...] = ()
     media: str = "hdd"
+    io_pi: int = 0
+
+    @classmethod
+    def observed(cls, sysfs, node, *, policy, workloads, io_pi, diagnostics=()):
+        """Freeze this attachment for rechecks. A hardware catalogue is unnecessary.
+
+        The provider independently supplies the protection it can transfer.
+        Geometry, model, revision and controller are observed, never defaults.
+        """
+        observed = _attributes(sysfs, node, (node/"device").resolve(strict=True))
+        if observed.pop("pi") != io_pi:
+            raise PermissionError("provider cannot confirm the observed protection")
+        result = cls(policy=policy, workloads=workloads, diagnostics=diagnostics, io_pi=io_pi, **observed)
+        result.validate()
+        return result
 
     def validate(self):
         if (any(type(text) is not str or not text or not text.isprintable() or text != text.strip()
                 for text in (self.policy, self.vendor, self.model, self.revision, self.driver))
                 or self.vendor.upper() == "ATA" or array_reason(self.vendor,self.model)
                 or type(self.media) is not str or self.media not in ("hdd","ssd")
+                or type(self.io_pi) is not int or not 0 <= self.io_pi <= 3
                 or not aligned_pair(self.logical, self.physical)
                 or not valid_extent(self.blocks, self.logical) or self.blocks < 3
                 or type(self.workloads) is not tuple or not self.workloads
@@ -77,15 +93,26 @@ def _routes(sysfs, *, only=None):
     return routes
 
 
+def _attributes(sysfs, node, source):
+    vendor, model, revision = (host._read(source/key).strip() for key in ("vendor", "model", "rev"))
+    driver = host._read(sysfs/"class"/"scsi_host"/("host"+source.name.split(":")[0])/"proc_name").strip()
+    logical, physical = (host._scalar(node/"queue", key+"_block_size") for key in ("logical","physical"))
+    size = SECTOR_BYTES * host._scalar(node,"size")
+    rotation = host._scalar(node/"queue","rotational")
+    if not aligned_pair(logical, physical) or not size or size % logical or rotation not in (0, 1):
+        raise PermissionError("inconsistent size, queue geometry or media class")
+    return dict(vendor=vendor, model=model, revision=revision, driver=driver, logical=logical,
+                physical=physical, blocks=size//logical, media="hdd" if rotation else "ssd",
+                pi=protection_type(node/"device", sysfs, source))
+
+
 def candidate(sysfs, node, number, profiles, *, routes=None):
     source = (node/"device").resolve(strict=True)
     address = source.name
-    rotation = host._scalar(node/"queue", "rotational")
     if (not re.fullmatch(r"sd[a-z]+", node.name)
             or not re.fullmatch(r"(?:0|[1-9][0-9]{0,9})(?::(?:0|[1-9][0-9]{0,9})){3}", address)
             or host._scalar(source, "type") or host._read(source/"state") != "running\n"
-            or host._scalar(node, "ro") or host._scalar(node,"removable")
-            or rotation not in (0, 1)):
+            or host._scalar(node, "ro") or host._scalar(node,"removable")):
         raise PermissionError("need a fixed online direct-access disk")
     # Linux ABI stable/sysfs-block, queue/zoned. This profile can issue
     # arbitrary writes. Require the same affirmative observation at every
@@ -100,24 +127,20 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
     peers = (_routes(sysfs, only=unit) if routes is None else routes).get(unit)
     if peers != {address:(source, source.stat().st_ino)}:
         raise PermissionError("ambiguous SCSI logical unit")
-    vendor, model, revision = (host._read(source/key).strip() for key in ("vendor", "model", "rev"))
-    driver = host._read(sysfs/"class"/"scsi_host"/("host"+address.split(":")[0])/"proc_name").strip()
-    logical, physical = (host._scalar(node/"queue", key+"_block_size") for key in ("logical","physical"))
-    size = SECTOR_BYTES*host._scalar(node,"size")
-    media = "hdd" if rotation else "ssd"
-    matches = [p for p in profiles if type(p) is Profile and p.media == media and
-               (p.vendor,p.model,p.revision,p.driver,p.logical,p.physical,p.blocks*p.logical)
-               == (vendor,model,revision,driver,logical,physical,size)]
+    observed = _attributes(sysfs, node, source)
+    pi = observed.pop("pi")
+    matches = [p for p in profiles if type(p) is Profile and p.io_pi == pi
+               and all(getattr(p,k) == v for k,v in observed.items())]
     if len(matches) != 1:
-        raise PermissionError("need one exact SAS model, firmware, controller and geometry profile")
+        raise PermissionError("need one matching SAS attachment and verified protection path")
     profile, = matches
     profile.validate()
-    target = Target(identifier, host._scalar(node,"diskseq"), vendor, media, profile.blocks,
-                    logical, 0, True, True, True,
+    target = Target(identifier, host._scalar(node,"diskseq"), profile.vendor, profile.media, profile.blocks,
+                    profile.logical, pi, True, True, True, io_pi=profile.io_pi,
                     short_self_test_supported=SHORT_SELF_TEST in profile.diagnostics,
                     extended_self_test_supported=EXTENDED_SELF_TEST in profile.diagnostics,
-                    model=model, serial=serial, physical=physical)
-    drive = Drive(target,number,"/dev/"+node.name,"SAS",driver,model,serial,"lun-"+address.split(":")[-1])
+                    model=profile.model, serial=serial, physical=profile.physical)
+    drive = Drive(target,number,"/dev/"+node.name,"SAS",profile.driver,profile.model,serial,"lun-"+address.split(":")[-1])
     return drive, profile, ports
 
 

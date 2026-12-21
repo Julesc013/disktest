@@ -124,6 +124,13 @@ class Identity:
     rotation: int
     blocks: int
     logical: int
+    protection: int
+
+
+# SBC READ CAPACITY(16), byte 12. Values encode PROT_EN and P_TYPE.
+# https://github.com/torvalds/linux/blob/master/drivers/scsi/sd.c
+PROTECTION_CODES = {0: 0, 1: 1, 3: 2, 5: 3}
+INQUIRY_PROTECT = 0x01
 
 
 def _ascii(raw):
@@ -163,7 +170,7 @@ def _designators(raw):
 
 
 def identify(drive, replies):
-    """Cross-check a narrow, directly attached unprotected SAS device profile."""
+    """Cross-check the live SAS identity against an independently observed data path."""
     if type(replies) is not tuple or len(replies) != 5:
         raise ValueError("incomplete identity response set")
     inquiry, serial, device, characteristics, capacity = replies
@@ -179,9 +186,10 @@ def identify(drive, replies):
         raise ValueError("unknown or reserved rotation rate")
     # READ CAPACITY(16), Seagate 100293068J tables 124–125.
     # Low nibble of byte 13 is the exponent of logical blocks per physical.
-    # Protection, nonzero transfer interval and misaligned first LBA need
-    # separate providers. Provisioning bits in byte 14 are independent.
-    if (type(capacity) is not bytes or len(capacity) != 32 or capacity[12] or capacity[13] & 0xf0
+    # Do not silently flatten nonzero protection intervals or other
+    # capacity bases. Provisioning bits in byte 14 are independent.
+    if (type(capacity) is not bytes or len(capacity) != 32 or capacity[12] not in PROTECTION_CODES
+            or (capacity[12] and not inquiry[5] & INQUIRY_PROTECT) or capacity[13] & 0xf0
             or (capacity[14] & 0x3f) or capacity[15]):
         raise ValueError("unconfirmed native capacity, alignment or protection")
     blocks = int.from_bytes(capacity[:8], "big")+1
@@ -194,9 +202,10 @@ def identify(drive, replies):
             physical != (logical if observed is None else observed)):
         raise ValueError("physical geometry differs from the selected queue")
     identity = Identity(_ascii(inquiry[8:16]), _ascii(inquiry[16:32]), _ascii(inquiry[32:36]),
-                        _ascii(_vpd(serial, 0x80)), unit, ports, rotation, blocks, logical)
+                        _ascii(_vpd(serial, 0x80)), unit, ports, rotation, blocks, logical, PROTECTION_CODES[capacity[12]])
     disk = drive.target
-    if (drive.transport != "SAS" or disk.pi != 0 or disk.io_pi != 0
+    if (drive.transport != "SAS" or type(disk.pi) is not int or type(disk.io_pi) is not int
+            or disk.pi != identity.protection or disk.io_pi != identity.protection
             or physical_key(disk.identity) != unit or disk.brand != identity.vendor
             or drive.model != identity.model or drive.serial != identity.serial
             or disk.media != ("ssd" if rotation == 1 else "hdd")

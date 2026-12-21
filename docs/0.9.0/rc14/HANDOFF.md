@@ -6,7 +6,7 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-Start with [5c991a49](https://github.com/Julesc013/disktest/commit/5c991a49167c0a778dede8e9f5a8140837643718) or a newer verified `dev`. Read the [order boundary](ENGINE.md#profiled-sas-hdd-orders), [original operations](ENGINE.md#what-happened-to-the-fourteen-inherited-operations) and [review findings](../../WORK_0.9.0.md#21-december-2026-aedt--direct-order-qualification). Use an ordinary Linux account with a private temporary filesystem that supports reservations and aligned I/O. The trials substitute new regular files and synthetic host and protocol observations.
+Start with [b2ac8c98](https://github.com/Julesc013/disktest/commit/b2ac8c98b35acb081ba6d1f0ab4f886ee03f9e5e) or a newer verified `dev`. Read the [order boundary](ENGINE.md#profiled-sas-hdd-orders), [original operations](ENGINE.md#what-happened-to-the-fourteen-inherited-operations) and [review findings](../../WORK_0.9.0.md#21-december-2026-aedt--direct-order-qualification). Use an ordinary Linux account with a private temporary filesystem that supports reservations and aligned I/O. The trials substitute new regular files and synthetic host and protocol observations.
 
 ```sh
 python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_discovery.py' -v
@@ -15,7 +15,7 @@ python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_class_limits.py' -
 python3 -IB -m unittest discover -s rc14/checks -t . -v
 ```
 
-Keep the station registry empty until the site can prove independent exclusion, current use and complete profile data. Recheck loss between durable claim and each transfer. Retain partial and uncertain effects on interruption. Measure shared inventory contention independently of the regular-file session and terminal experiments. Verify the native ext4 disposition separately.
+Keep the station registry empty until the site can prove independent exclusion, current use and complete profile data. Recheck late changes after intent and native evidence reads, between layout windows and before each request. The synthetic host must positively report `none` for `queue/zoned`. Missing observations cannot authorise the ordinary route. Retain partial and uncertain effects on interruption. Measure shared inventory contention independently of the regular-file session and terminal experiments. Verify the native ext4 disposition separately.
 
 Reproduce the [retained evidence and four-format trial](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#keep-and-verify-an-offline-record) in a clean checkout. Compare a fresh journal to its own report and to the report from a different session. The second check must fail. Test the capacity refusal before dispatch and the unchanged partial reading alongside each changed field. The [engineering record](../../WORK_0.9.0.md) separates these observations from actual installer behaviour. The Linux view observes a supplied descriptor. A live provider still needs independent proof of the exclusion scope beyond visible processes and an actual path-event source.
 

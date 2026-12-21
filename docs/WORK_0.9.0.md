@@ -6,6 +6,26 @@ Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff
 
 **Software scope.** Recovery started at [dev 5579dbbf](https://github.com/Julesc013/disktest/commit/5579dbbfe1446a5f7cfae20bc99c12025c2f8ade). The [17 later owner commits](https://github.com/Julesc013/disktest/compare/5579dbbf...09b560ad) include the direct SAS SSD and private package paths. [Changes after recovery](https://github.com/Julesc013/disktest/compare/09b560ad...5c991a49) preserve that history. The [software input](https://github.com/Julesc013/disktest/tree/5c991a49167c0a778dede8e9f5a8140837643718) has no enabled station. All drive data below are fictional. The Linux transfers, file barriers, resource allocations and subprocesses ran on disposable files as an ordinary user.
 
+### F04/F06 · Dispatch after slow evidence reads
+
+The first direct provider accepted unsupported queue models. The [first regressions](https://github.com/Julesc013/disktest/commit/440b63357e5df9170d4b8af118729bbc2843bee1) reproduced 12 incorrect selections and six writes on private files. The first repair rejected the affected selections and stopped the original writes. Independent timing checks then found that reads, barriers and a write or diagnostic after the last intent check still needed a fresh scope check. [3abe9945](https://github.com/Julesc013/disktest/commit/3abe99452d090bfd862648ab983302a099c1a20d) corrected those cases but still read the entire native response file after checking visible use. A change during that reread could permit one sample or command. No affected order earned PASS.
+
+[The final correction](https://github.com/Julesc013/disktest/commit/b2ac8c98b35acb081ba6d1f0ab4f886ee03f9e5e) checks the slow evidence first, repeats the inventory, checks the private reservation and confirms the descriptor. The [regressions](https://github.com/Julesc013/disktest/blob/b2ac8c98/rc14/checks/test_direct_order.py) count the target system calls, verify the bytes and distinguish a known absence from a request already submitted. Missing or inconsistent zoning, changed mounts and a displaced journal prevent further work. The current profile requires a conventional queue. These observations cannot guarantee exclusive access after the last check.
+
+| Frozen input | Passed per interpreter | Python 3.12.16 / 3.13.5 wall seconds |
+|---|---:|---:|
+| [14a8f192](https://github.com/Julesc013/disktest/commit/14a8f192) | 573 of 574 | 218.560 / 212.288 |
+| [3abe9945](https://github.com/Julesc013/disktest/commit/3abe9945) | 577 of 578 | 226.080 / 218.843 |
+| [b2ac8c98](https://github.com/Julesc013/disktest/commit/b2ac8c98) | 578 of 579 | 235.166 / 229.405 |
+
+Each full run used the handoff discovery command and skipped the local ext4 tool test. On b2ac8c98 the independent SAS reviewer checked all 161 files, reran 171 observations per interpreter and found exactly the twelve expected corrections. Six samples and six diagnostic starts were withheld before submission. Eight more checks covered loss of a reserved segment and the adjacent controls. The seven transcript pairs agreed. Review SHA-256 `6817a8cd2e83befaacdf54b8f5b2975912e62262b3cafc69b25feb9df85e137a`. This was a scoped software review with simulated station signals.
+
+### Full schedule with simulated target and real journal
+
+On [f47c3d46](https://github.com/Julesc013/disktest/commit/f47c3d46acf32154f47f1ea86c820854051d7106), each simulated 14 TB Verify issued 26,085 tickets. The journal held 52,167 records after preview, 52,168 including the preview. Both sector sizes produced 13,039 ranges per sweep. On a final mismatch only 13,999,445,901,312 bytes counted as compared. An abrupt process exit at the intent spanning 11 TB left 1 GiB unresolved and the final report check refused the open prefix. A separately completed 14,888,772-byte report verified. Removing, altering or truncating a segment, appending a journal byte or changing the report caused rejection. Restoring the intact pair restored successful verification.
+
+One, eight, twelve and sixteen processes wrote 31,773,428, 253,898,398, 380,848,368 and 507,798,338 journal bytes on tmpfs. The largest sampled proportional set size in those runs was 24,684 KiB for one worker. In each multi-process run, the injected final mismatch affected only its own order. The separate clean workspace trial accounted for 245,346,304 bytes of host writes. These symbolic target receipts do not measure media I/O, physical persistence or a shared controller. A separate real file trial wrote and compared 1 GiB plus one logical unit on each of two new files. Independent reconstruction matched both complete images. Exact commands, probes and raw records are in the private evidence archive.
+
 ### W14-01–06 · First differences and paired controls
 
 | Cases | Observed failure | Corrected behaviour and control |

@@ -10,7 +10,7 @@ Published release assets and validation receipts identify the exact delivered so
 
 - Private storage checks cover journal segments and native responses before opening the target. Replay accepts long typed identities while keeping the original effect record limit and reports malformed envelopes without losing the verified prefix.
 
-- The SAS HDD trial now connects Linux inventory, approval, aligned transfers and report verification. It checks the selected path again before each write, retains partial effects, continues independent reads after an inconclusive error and requires separate evidence for a changed path.
+- The SAS HDD trial now connects Linux inventory, approval, aligned transfers and report verification. It requires an ordinary non-zoned Linux queue and rechecks the held scope before each read, write, flush and diagnostic start. It retains partial effects, continues independent reads after an inconclusive error and requires separate evidence for a changed path.
 
 - The trial reserves private journal and native record space before work. Unused journal segments stay anonymous until rotation. A changed or replaced record prevents new work.
 

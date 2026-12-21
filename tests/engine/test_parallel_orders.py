@@ -17,9 +17,9 @@ class ParallelOrders(TestCase):
     def test_a_valid_checksum_cannot_excuse_overlaps_gaps_or_double_charges(self):
         from .measure_orders import check
         script = Path(__file__).resolve().parents[2]/"run.py"
-        out = subprocess.check_output([sys.executable, "-IB", str(script), "--scripted", "verify", "--report"],
+        out = subprocess.check_output([sys.executable, "-IB", str(script), "--fixture", "hdd-segmented", "--scripted", "verify", "--report"],
                                       timeout=15)
-        self.assertEqual(check("hdd", "verify", 0, out)["result"], "PASS")
+        self.assertEqual(check("hdd-segmented", "verify", 0, out)["result"], "PASS")
         body, digest = out.rsplit(b"Report SHA-256  ", 1)
         for before, after in ((b"pattern [4, 8)", b"pattern [3, 8)"), (b"pattern [4, 8)", b"pattern [5, 8)"),
                               (b"Charged samples  512", b"Charged samples  1024"),
@@ -29,11 +29,11 @@ class ParallelOrders(TestCase):
             edited = body.replace(before, after)
             self.assertNotEqual(body, edited)
             with self.subTest(after=after), self.assertRaises(ValueError):
-                check("hdd", "verify", 0, edited + b"Report SHA-256  " + sha256(edited).hexdigest().encode() + b"\n")
+                check("hdd-segmented", "verify", 0, edited + b"Report SHA-256  " + sha256(edited).hexdigest().encode() + b"\n")
         with self.assertRaises(ValueError):
-            check("hdd", "verify", 0, out[:-9])
+            check("hdd-segmented", "verify", 0, out[:-9])
         with self.assertRaises(ValueError):
-            check("hdd", "read", 0, out)
+            check("hdd-segmented", "read", 0, out)
 
     def test_stop_is_never_counted_as_an_active_order(self):
         from .measure_orders import batch
@@ -45,7 +45,7 @@ class ParallelOrders(TestCase):
     def test_contradictions_cannot_be_repaired_by_recomputing_the_footer(self):
         from .measure_orders import check
         script = Path(__file__).resolve().parents[2]/"run.py"
-        output = subprocess.check_output([sys.executable, "-IB", str(script), "--scripted", "verify", "--report"],
+        output = subprocess.check_output([sys.executable, "-IB", str(script), "--fixture", "hdd-segmented", "--scripted", "verify", "--report"],
                                          timeout=15)
         body = output.rsplit(b"Report SHA-256  ", 1)[0]
         sample = b"pattern [0, 4)  ok\n"
@@ -57,12 +57,12 @@ class ParallelOrders(TestCase):
         for i, data in enumerate(changes):
             self.assertNotEqual(data, body)
             with self.subTest(change=i), self.assertRaises(ValueError):
-                check("hdd", "verify", 0, data+b"Report SHA-256  "+sha256(data).hexdigest().encode()+b"\n")
+                check("hdd-segmented", "verify", 0, data+b"Report SHA-256  "+sha256(data).hexdigest().encode()+b"\n")
 
     def test_every_reported_observation_follows_consent_and_has_one_outcome(self):
         from .measure_orders import check
         script = Path(__file__).resolve().parents[2]/"run.py"
-        out = subprocess.check_output([sys.executable, "-IB", str(script), "--scripted", "read", "--report"],
+        out = subprocess.check_output([sys.executable, "-IB", str(script), "--fixture", "hdd-segmented", "--scripted", "read", "--report"],
                                       timeout=15)
         body = out.rsplit(b"Report SHA-256  ", 1)[0]
         first = b"read [0, 4)  ok\n"
@@ -70,4 +70,4 @@ class ParallelOrders(TestCase):
         for edit in (body.replace(b"post  ok", b"post  stale\npost  ok"),
                      body.replace(first, b"").replace(b"Approved  revision", first+b"Approved  revision")):
             with self.subTest(edit=sha256(edit).hexdigest()), self.assertRaises(ValueError):
-                check("hdd", "read", 0, edit+b"Report SHA-256  "+sha256(edit).hexdigest().encode()+b"\n")
+                check("hdd-segmented", "read", 0, edit+b"Report SHA-256  "+sha256(edit).hexdigest().encode()+b"\n")

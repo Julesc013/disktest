@@ -1,6 +1,7 @@
 """W14-05/06 A24–A29. Private detail must survive a quiet operator view."""
 from dataclasses import replace
 from io import StringIO
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
@@ -54,7 +55,6 @@ class Contract(TestCase):
 
     def test_silent_verify_rebuilds_intake_and_decodes_every_committed_frame(self):
         import json
-        from pathlib import Path
         from disktest.evidence import _record
         from disktest.sas_capture import capture
         from disktest.sas_wire import Reply
@@ -83,7 +83,6 @@ class Contract(TestCase):
             self.assertEqual(initial.inspection().media_errors, frames[0]["value"]["health"]["media_errors"])
 
     def test_previous_debug_preferences_keep_their_paths_without_adding_a_debug_choice(self):
-        from pathlib import Path
         import json
         from disktest.preferences import load, save
         with TemporaryDirectory() as d:
@@ -100,7 +99,6 @@ class Contract(TestCase):
 
     def test_arrow_choices_and_zero_never_approve_and_both_destinations_freeze_progress(self):
         import os
-        from pathlib import Path
         from unittest.mock import patch
         from .measure_terminals import Terminal
         with TemporaryDirectory() as home, patch.dict(os.environ, HOME=home, TERM="xterm", NO_COLOR="",

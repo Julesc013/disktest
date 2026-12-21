@@ -35,7 +35,7 @@ from ..picker import Drive, Picker
 from ..preferences import current, private, Preferences
 from ..procedure import FIRMWARE
 from ..evidence import new_journal, replay
-from .defaults import HDD, ORDER, RULES, DRIVES, DIRECT
+from .defaults import HDD, ORDER, RULES, DRIVES, DIRECT, FILE_CHECKPOINTS
 from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
 
@@ -264,7 +264,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
             ui = Intake(json.dumps(policy), allow_writes=True, binding=held,
                         session_id=session_id, scratch=scratch,
                         short_self_test=short_test, tail_sample=tail_sample,
-                        transfer_blocks=None if scratch else 4,
+                        transfer_blocks=FILE_CHECKPOINTS[fixture],
                         long_step=scripted or defaults.long_step)
             ui.answer(selection.drive.target)
             received = inspect(file, disk.logical)
@@ -417,7 +417,7 @@ def main(argv=None):
     parser.add_argument("--display", choices=LEVELS, help="Operator screen level")
     parser.add_argument("--record", choices=LEVELS, help="Separate operator file level")
     parser.add_argument("--log-directory", help="Existing private directory for new operator logs")
-    parser.add_argument("--fixture", choices=("hdd", "hpe-ssd")+DIRECT,
+    parser.add_argument("--fixture", choices=tuple(FILE_CHECKPOINTS)+DIRECT,
                         help="Fictional HDD, SSD with scratch metadata or aligned SAS file with synthetic firmware")
     parser.add_argument("--scripted", choices=LONG_STEPS, help="Use a complete fictional order with the selected workload")
     parser.add_argument("--short-test", action="store_true", help="Add a separate synthetic short test")

@@ -32,7 +32,7 @@ class LiveInterrupt(TestCase):
                 self.assertEqual(rehearse.exercise("write", report_to=out), 3 if interrupt else 0)
                 self.assertIs(signal.getsignal(signal.SIGINT), old)
                 self.assertTrue(all(p.poll() is not None for p in seen))
-                self.assertEqual(len(seen), 1 if interrupt else 9)
+                self.assertEqual(len(seen), 1 if interrupt else 2)
                 records = out.getvalue()
                 self.assertIn("Charged samples  %d bytes" % (0 if interrupt else 512), records)
                 self.assertEqual("Effect  #2 complete" in records, not interrupt)

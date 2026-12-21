@@ -70,6 +70,9 @@ def _effects(lines, blocks):
 
 def check(fixture, mode, code, raw):
     """Verify order-specific invariants without calling the engine or renderer."""
+    segmented = fixture == "hdd-segmented"
+    if segmented:
+        fixture = "hdd"
     if (fixture, mode) not in ORDERS:
         raise ValueError("unknown trial")
     if (fixture, mode) == ("hpe-ssd", "verify"):
@@ -121,7 +124,7 @@ def check(fixture, mode, code, raw):
     for index, op, start, end in scans:
         if op == "readback":
             if (mode != "verify" or cursor != blocks or start != compared
-                    or end != min(blocks, start+4) or end <= start
+                    or end != (min(blocks, start+4) if segmented else blocks) or end <= start
                     or not lines.index("flush [0, 32)  ok") < index < lines.index("verify  blank")):
                 raise ValueError("missing, out-of-order or unbounded comparison")
             compared = end

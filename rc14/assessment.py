@@ -1,9 +1,10 @@
-"""Recoverability of one addressable remap from already-attributed evidence."""
+"""Read-only drive condition and attribution of observed media faults."""
 from dataclasses import dataclass
 from itertools import chain
 from typing import Optional, Tuple
 
 from .coverage import Coverage
+from .procedure import FIRMWARE
 from .model import Span, Target
 
 
@@ -267,6 +268,60 @@ def evaluate(missing, rejections, *, alternative=None):
     if alternative and _SAMPLE_GAPS.get(alternative) == gaps:
         return Decision("PASS", gaps, (), alternative)
     return Decision(None if gaps else "PASS", gaps, ())
+
+
+def _missing(session):
+    yield from session.concerns
+    for key, (_, _, result) in session.incidents.items():
+        if result.disposition == "unresolved":
+            yield "remap " + key
+    if session.effect_conflict:
+        yield "contradictory effect"
+    if session.journal_failed:
+        yield "durable evidence"
+    if not session.approved or session.reopening:
+        yield "approval"
+    held = session.active or session.effect_ticket
+    reserved = held.action.span if held and held.action.method == "write" else None
+    if session.surface.budget_short(reserved):
+        yield "sample write budget"
+    if session.active:
+        yield "worker"
+    if session.lost:
+        yield "custody"
+    if session.possible:
+        yield "uncertain effect"
+    if not session.baseline:
+        yield "baseline"
+    if session.unresolved_path:
+        yield "path"
+    if "label" in session.plan.procedure.required and not {"label", "clear"} <= session.proofs.keys():
+        yield "scratch layout"
+    if "label" in session.plan.procedure.required and "health" not in session.proofs:
+        yield "setup health"
+    if "comparison" in session.concerns:
+        yield "functional sample"
+    yield from session.surface.missing()
+    for method in session.plan.procedure.required:
+        if method in FIRMWARE and method not in session.proofs:
+            yield method
+    if "wear" in session.plan.procedure.required and "wear" not in session.proofs:
+        yield "wear"
+    if "discard" in session.plan.procedure.required and "discard" not in session.proofs:
+        yield "discard"
+    if "verify" not in session.proofs:
+        yield "end layout"
+    if not session._current_post():
+        yield "final health"
+
+
+def condition(session):
+    alternate = session.plan.sample_alternative
+    if (not alternate or (alternate not in session.skipped and session.stop is None)
+            or not session.surface.confirmed_samples or session.surface.deferred
+            or any(session.surface.pending_persistence())):
+        alternate = None
+    return evaluate(_missing(session), session.failures, alternative=alternate)
 
 
 class CounterTrend:

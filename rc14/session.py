@@ -5,10 +5,11 @@ from dataclasses import dataclass, replace
 import hashlib
 from typing import Optional
 
-from .assessment import ComparisonTrial, CounterTrend, assess_remap, evaluate, repeated_failure, RemapIncident
+from . import agenda as schedule
+from .assessment import ComparisonTrial, CounterTrend, assess_remap, condition, repeated_failure, RemapIncident
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
 from .model import Action, Content, Health, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
-from .procedure import EXTENDED_SELF_TEST, FIRMWARE, HEALTH, MUTATIONS, SHORT_SELF_TEST
+from .procedure import FIRMWARE, HEALTH, MUTATIONS
 from .surface import Surface
 from .records import (CounterLink, Intent, Preview, Resolution, Review, RevisedWork, Settlement, charge,
                       partial_prefix, principal_change)
@@ -561,220 +562,12 @@ class Session:
     def _current_post(self):
         return self.proofs.get("post", 0) > self.final_after
 
-    def _missing(self):
-        yield from self.concerns
-        for key, (_, _, result) in self.incidents.items():
-            if result.disposition == "unresolved":
-                yield "remap " + key
-        if self.effect_conflict:
-            yield "contradictory effect"
-        if self.journal_failed:
-            yield "durable evidence"
-        if not self.approved or self.reopening:
-            yield "approval"
-        held = self.active or self.effect_ticket
-        reserved = held.action.span if held and held.action.method == "write" else None
-        if self.surface.budget_short(reserved):
-            yield "sample write budget"
-        if self.active:
-            yield "worker"
-        if self.lost:
-            yield "custody"
-        if self.possible:
-            yield "uncertain effect"
-        if not self.baseline:
-            yield "baseline"
-        if self.unresolved_path:
-            yield "path"
-        if "label" in self.plan.procedure.required and not {"label", "clear"} <= self.proofs.keys():
-            yield "scratch layout"
-        if "label" in self.plan.procedure.required and "health" not in self.proofs:
-            yield "setup health"
-        if "comparison" in self.concerns:
-            yield "functional sample"
-        yield from self.surface.missing()
-        for method in self.plan.procedure.required:
-            if method in FIRMWARE and method not in self.proofs:
-                yield method
-        if "wear" in self.plan.procedure.required and "wear" not in self.proofs:
-            yield "wear"
-        if "discard" in self.plan.procedure.required and "discard" not in self.proofs:
-            yield "discard"
-        if "verify" not in self.proofs:
-            yield "end layout"
-        if not self._current_post():
-            yield "final health"
-
     def decision(self):
-        alternate = self.plan.sample_alternative
-        if (not alternate or (alternate not in self.skipped and self.stop is None)
-                or not self.surface.confirmed_samples or self.surface.deferred
-                or any(self.surface.pending_persistence())):
-            alternate = None
-        return evaluate(self._missing(), self.failures, alternative=alternate)
+        return condition(self)
 
-    def _work(self):
-        done, media = self.proofs, self.surface
-        if self.effect_conflict:
-            yield Action("reconcile", "contradictory effect evidence", self.effect_conflict)
-            return
-        if self.lost and self.actor_settled:
-            if self.possible:
-                yield Action("reconcile", "settle possible effects on the original binding", self.possible)
-            else:
-                yield Action("approve", "new binding needs a fresh preview and approval")
-            return
-        if self.lost:
-            yield (Action("reconcile", "return observed, renew custody and approval")
-                   if self.returned else Action("identify", "look for original binding"))
-            return
-        if self.possible:
-            yield Action("reconcile", "prove the worker settled and inspect possible changes",
-                         self.possible)
-            return
-        if not self.approved:
-            if self.stop is not None:
-                yield Action("review", "no work was authorised")
-            else:
-                yield Action("approve", "review current plan")
-            return
-        if self.stop is not None:
-            if self.probe:
-                yield self.probe
-            else:
-                yield from self._closing(manual=True)
-            return
-        if self.baseline is None:
-            yield Action("baseline", "health before any change")
-            return
-        if self.probe:
-            yield self.probe
-            return
-        if (SHORT_SELF_TEST in self.plan.procedure.required and SHORT_SELF_TEST not in self.diagnostics
-                and SHORT_SELF_TEST not in self.skipped):
-            yield Action(SHORT_SELF_TEST, "ordered short firmware diagnostic")
-            return
-        if "label" in self.plan.procedure.required:
-            if "label" not in done:
-                if ("label" not in self.skipped
-                        and self.plan.procedure.route("label", self.unavailable) is not None):
-                    yield Action("label", "approved scratch exercise")
-                    return
-            else:
-                if "activity" not in done:
-                    yield Action("activity", "exclude conflicting actor")
-                    return
-                if "health" not in done:
-                    yield Action("health", "check after label")
-        if self.unresolved_path:
-            yield Action("path", "correlate non-medium change")
-        if media.proof == "written" and media.samples:
-            samples = media.sample_work(skip=self.skipped)
-            first = next(samples, None)
-            if first:
-                yield first
-                yield from samples
-                return
-        if media.unsettled():
-            # A pending sample must settle before another local mutation.
-            if any(stage != "write" and stage not in self.skipped for stage in media.samples.values()):
-                yield from media.sample_work(skip=self.skipped)
-                return
-            diagnose = monitoring = False
-            for span in media.spans():
-                if media.incidents.get(span, 0) > 1 and span in media.samples:
-                    yield from media.sample_work(only=span, skip=self.skipped)
-                    continue
-                if (media.proof == "written" and span[0] in media.deferred
-                        and span[1] - span[0] > media.retry_budget):
-                    monitoring = True
-                    continue
-                action = Action(self.plan.surface, "missing surface coverage", span)
-                yield action
-                retry = self.backoff.get(self._key(action))
-                if action.method == "zero" and retry and not retry.absent:
-                    diagnose = True
-            if diagnose and "read" not in done:
-                yield Action("read", "diagnose unavailable zero", media.whole)
-            if monitoring:
-                yield Action("monitor", "recheck health while retry write scope is exhausted")
-            if self.plan.surface == "read" and "read" in self.skipped and self.plan.sample_alternative:
-                # The operator excluded the sweep, not independent approved
-                # samples. Respect dependencies before attempting a fallback.
-                yield from self._follow_up(pending=False)
-            elif self.plan.surface == "read" and media.frontier == media.whole[1]:
-                # The forward sweep has reached the end, with at least one
-                # outstanding gap. Only independent, already-read extents qualify.
-                yield from self._follow_up(pending=True)
-            return
-        closing = media.finish_sweep()
-        if closing:
-            yield closing
-            if closing.method == "readback":
-                # A failed or deferred comparison leaves verified coverage
-                # missing. Health can still be observed on this settled path.
-                yield from self._closing(pending=True)
-            return
-        if "label" in done and "clear" not in done:
-            yield Action("clear", "reconcile temporary label")
-            return
-        yield from self._follow_up(pending=False)
-        if any(media.missing()):
-            if media.budget_short():
-                yield from self._closing(pending=True)
-            elif self.skipped:
-                yield from self._closing(manual=True)
-            return
-        if (self.plan.requires_self_test and EXTENDED_SELF_TEST not in self.diagnostics
-                and EXTENDED_SELF_TEST not in self.skipped):
-            yield Action(EXTENDED_SELF_TEST, "ordered firmware diagnostic")
-            return
-        if self.discard_completed and "discard" not in done:
-            yield from self._closing(manual=True)
-            return
-        if ("discard" in self.plan.procedure.required and "discard" not in done and "wear" in done
-                and all(name in done for name in self.plan.procedure.required if name in FIRMWARE)
-                and not self.failures and not self.concerns and not self.unresolved_path
-                and all(row[2].disposition == "recovered" for row in self.incidents.values())
-                and ("label" not in self.plan.procedure.required or "health" in done)):
-            yield Action("discard", "approved final discard", media.whole)
-            return
-        yield from self._closing()
-
-    def _closing(self, *, manual=False, pending=False):
-        done = self.proofs
-        if manual:
-            for span in self.surface.pending_persistence():
-                yield Action("flush", "persist settled write before review", span)
-                return
-            for span, stage in self.surface.samples.items():
-                if stage == "flush":
-                    yield Action("flush", "persist settled sample before review", span)
-                    return
-            if "label" in done and "clear" not in done:
-                if "activity" not in done:
-                    yield Action("activity", "observe ownership before cleanup")
-                else:
-                    yield Action("clear", "reconcile temporary label")
-                return
-        if "verify" not in done:
-            yield Action("verify", "verify blank layout and geometry")
-        if not self._current_post() or (not (manual or pending) and (self.failures or self.concerns)):
-            yield Action("post", "fresh final health")
-        elif manual or (not pending and self.decision().complete):
-            yield Action("review", "review settled evidence and outstanding work")
-
-    def _follow_up(self, *, pending):
-        media = self.surface
-        if "label" not in self.proofs or "clear" in self.proofs:
-            for action in media.sample_work(skip=self.skipped):
-                if not pending or media.coverage.covers("read", *action.span):
-                    yield action
-        if "wear" in self.plan.procedure.required and "wear" not in self.proofs:
-            yield Action("wear", "check endurance and reliability")
-        for span, due in media.stability.items():
-            if due is not None and (not pending or media.coverage.covers("read", *span)):
-                yield Action("stability", "later read of repaired range", span, due)
+    def on_resume(self, now):
+        """Inspect the scheduler without closing the operator panel."""
+        return self._select(now, include_panel=False)
 
     @staticmethod
     def _key(action):
@@ -811,10 +604,10 @@ class Session:
             return Action("wait", "recover the off-target evidence store", wake=now + 60)
         # Fallback review is eligible only when the normal agenda has
         # neither a launch nor a scheduled wake. Both use one selector.
-        agendas = [self._work()]
+        agendas = [schedule.work(self)]
         if (self.skipped and self.approved and not self.lost
                 and not self.possible and self.stop is None):
-            agendas.append(self._closing(manual=True))
+            agendas.append(schedule.closing(self, manual=True))
         wait = None
         for agenda in agendas:
             for candidate in agenda:

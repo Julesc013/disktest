@@ -107,6 +107,21 @@ def panel(session, now, *, width=80, unicode=False):
     rows = ["Result  " + (result.grade or "No grade"), "Why  " + result.explanation(),
             result.procedure_status(),
             "Next  " + method_name(step.method) + "  " + step.reason]
+    if status.panel_open:
+        resumed = session.on_resume(now)
+        rows.extend(("If ended now  " + (result.grade or "No grade"),
+                     "On resume  " + method_name(resumed.method),
+                     "Samples verified  %d/%d" % (len(work.confirmed_samples.intersection(
+                         session.plan.procedure.samples)), len(session.plan.procedure.samples)),
+                     "Errors  %d  Open issues  %d" % (len(result.failures), len(session.concerns))))
+        warnings = []
+        latest = session.previous.get("media_errors")
+        if latest and latest.advisory == "temperature":
+            warnings.append("temperature")
+        wear = session.previous.get("wear") or latest
+        if wear and session.plan.wear_band(wear) == "warning":
+            warnings.append("SSD wear %d%% used" % wear.used_percent())
+        rows.append(("Warnings  %d  " % len(warnings) + ", ".join(warnings)).rstrip())
     if step.wake is not None:
         rows.append("Wake  %ds from start" % step.wake)
     if session.active:

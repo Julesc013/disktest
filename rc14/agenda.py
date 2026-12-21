@@ -1,0 +1,173 @@
+"""List authorised work in dependency order, including independent follow-up.
+
+These generators never launch, settle, debit, advance time or set a grade.
+Session owns state and selects the first eligible action using retry deadlines.
+"""
+from .model import Action
+from .procedure import EXTENDED_SELF_TEST, FIRMWARE, SHORT_SELF_TEST
+
+
+def work(session):
+    done, media = session.proofs, session.surface
+    if session.effect_conflict:
+        yield Action("reconcile", "contradictory effect evidence", session.effect_conflict)
+        return
+    if session.lost and session.actor_settled:
+        if session.possible:
+            yield Action("reconcile", "settle possible effects on the original binding", session.possible)
+        else:
+            yield Action("approve", "new binding needs a fresh preview and approval")
+        return
+    if session.lost:
+        yield (Action("reconcile", "return observed, renew custody and approval")
+               if session.returned else Action("identify", "look for original binding"))
+        return
+    if session.possible:
+        yield Action("reconcile", "prove the worker settled and inspect possible changes",
+                     session.possible)
+        return
+    if not session.approved:
+        if session.stop is not None:
+            yield Action("review", "no work was authorised")
+        else:
+            yield Action("approve", "review current plan")
+        return
+    if session.stop is not None:
+        if session.probe:
+            yield session.probe
+        else:
+            yield from closing(session, manual=True)
+        return
+    if session.baseline is None:
+        yield Action("baseline", "health before any change")
+        return
+    if session.probe:
+        yield session.probe
+        return
+    if (SHORT_SELF_TEST in session.plan.procedure.required and SHORT_SELF_TEST not in session.diagnostics
+            and SHORT_SELF_TEST not in session.skipped):
+        yield Action(SHORT_SELF_TEST, "ordered short firmware diagnostic")
+        return
+    if "label" in session.plan.procedure.required:
+        if "label" not in done:
+            if ("label" not in session.skipped
+                    and session.plan.procedure.route("label", session.unavailable) is not None):
+                yield Action("label", "approved scratch exercise")
+                return
+        else:
+            if "activity" not in done:
+                yield Action("activity", "exclude conflicting actor")
+                return
+            if "health" not in done:
+                yield Action("health", "check after label")
+    if session.unresolved_path:
+        yield Action("path", "correlate non-medium change")
+    if media.proof == "written" and media.samples:
+        samples = media.sample_work(skip=session.skipped)
+        first = next(samples, None)
+        if first:
+            yield first
+            yield from samples
+            return
+    if media.unsettled():
+        # A pending sample must settle before another local mutation.
+        if any(stage != "write" and stage not in session.skipped for stage in media.samples.values()):
+            yield from media.sample_work(skip=session.skipped)
+            return
+        diagnose = monitoring = False
+        for span in media.spans():
+            if media.incidents.get(span, 0) > 1 and span in media.samples:
+                yield from media.sample_work(only=span, skip=session.skipped)
+                continue
+            if (media.proof == "written" and span[0] in media.deferred
+                    and span[1] - span[0] > media.retry_budget):
+                monitoring = True
+                continue
+            action = Action(session.plan.surface, "missing surface coverage", span)
+            yield action
+            retry = session.backoff.get(session._key(action))
+            if action.method == "zero" and retry and not retry.absent:
+                diagnose = True
+        if diagnose and "read" not in done:
+            yield Action("read", "diagnose unavailable zero", media.whole)
+        if monitoring:
+            yield Action("monitor", "recheck health while retry write scope is exhausted")
+        if session.plan.surface == "read" and "read" in session.skipped and session.plan.sample_alternative:
+            # The operator excluded the sweep, not independent approved
+            # samples. Respect dependencies before attempting a fallback.
+            yield from _follow_up(session, pending=False)
+        elif session.plan.surface == "read" and media.frontier == media.whole[1]:
+            # The forward sweep has reached the end, with at least one
+            # outstanding gap. Only independent, already-read extents qualify.
+            yield from _follow_up(session, pending=True)
+        return
+    finish = media.finish_sweep()
+    if finish:
+        yield finish
+        if finish.method == "readback":
+            # A failed or deferred comparison leaves verified coverage
+            # missing. Health can still be observed on this settled path.
+            yield from closing(session, pending=True)
+        return
+    if "label" in done and "clear" not in done:
+        yield Action("clear", "reconcile temporary label")
+        return
+    yield from _follow_up(session, pending=False)
+    if any(media.missing()):
+        if media.budget_short():
+            yield from closing(session, pending=True)
+        elif session.skipped:
+            yield from closing(session, manual=True)
+        return
+    if (session.plan.requires_self_test and EXTENDED_SELF_TEST not in session.diagnostics
+            and EXTENDED_SELF_TEST not in session.skipped):
+        yield Action(EXTENDED_SELF_TEST, "ordered firmware diagnostic")
+        return
+    if session.discard_completed and "discard" not in done:
+        yield from closing(session, manual=True)
+        return
+    if ("discard" in session.plan.procedure.required and "discard" not in done and "wear" in done
+            and all(name in done for name in session.plan.procedure.required if name in FIRMWARE)
+            and not session.failures and not session.concerns and not session.unresolved_path
+            and all(row[2].disposition == "recovered" for row in session.incidents.values())
+            and ("label" not in session.plan.procedure.required or "health" in done)):
+        yield Action("discard", "approved final discard", media.whole)
+        return
+    yield from closing(session)
+
+
+def closing(session, *, manual=False, pending=False):
+    done = session.proofs
+    if manual:
+        for span in session.surface.pending_persistence():
+            yield Action("flush", "persist settled write before review", span)
+            return
+        for span, stage in session.surface.samples.items():
+            if stage == "flush":
+                yield Action("flush", "persist settled sample before review", span)
+                return
+        if "label" in done and "clear" not in done:
+            if "activity" not in done:
+                yield Action("activity", "observe ownership before cleanup")
+            else:
+                yield Action("clear", "reconcile temporary label")
+            return
+    if "verify" not in done:
+        yield Action("verify", "verify blank layout and geometry")
+    if not session._current_post() or (not (manual or pending) and (session.failures or session.concerns)):
+        yield Action("post", "fresh final health")
+    elif manual or (not pending and session.decision().complete):
+        yield Action("review", "review settled evidence and outstanding work")
+
+
+def _follow_up(session, *, pending):
+    media = session.surface
+    if "label" not in session.proofs or "clear" in session.proofs:
+        for action in media.sample_work(skip=session.skipped):
+            if not pending or media.coverage.covers("read", *action.span):
+                yield action
+    if "wear" in session.plan.procedure.required and "wear" not in session.proofs:
+        yield Action("wear", "check endurance and reliability")
+    for span, due in media.stability.items():
+        if due is not None and (not pending or media.coverage.covers("read", *span)):
+            yield Action("stability", "later read of repaired range", span, due)

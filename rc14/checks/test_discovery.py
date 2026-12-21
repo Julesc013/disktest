@@ -25,6 +25,26 @@ class Discovery(TestCase):
                 self.assertFalse(scan((replace(profile, physical=unit*2),)).rows)
                 self.assertFalse(scan((replace(profile, driver="other"),)).rows)
 
+    def test_unqualified_zone_models_and_incomplete_observations_are_not_numbered(self):
+        # A06/F06. The profiled byte provider requires unrestricted addressing.
+        for unit in (512, 4096):
+            with rig(logical=unit) as (scan, picker, profile, root, disk, image, other):
+                path = disk/"queue"/"zoned"
+                for value in (b"none\n", b"host-managed\n", b"host-aware\n", b"other\n",
+                              b"none", b"none\nnone\n", None, b"none\n"):
+                    with self.subTest(unit=unit, value=value):
+                        if value is None:
+                            path.unlink()
+                        else:
+                            path.write_bytes(value)
+                        inventory = scan()
+                        if value == b"none\n":
+                            self.assertEqual(len(inventory.rows), 1)
+                        else:
+                            self.assertFalse(inventory.rows)
+                            self.assertIn("/dev/sda", dict(inventory.excluded))
+                self.assertFalse(any(image.read_bytes()))
+
     def test_scope_activity_uncertain_identity_and_unsupported_geometry_never_numbered(self):
         for error in ("swap", "mounted", "raw", "alias", "serial", "size", "exotic", "readonly", "unknown"):
             with self.subTest(error=error), rig() as (scan, picker, profile, root, disk, image, other):

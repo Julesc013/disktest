@@ -213,6 +213,45 @@ class DirectFaults(TestCase):
 
 
 class Submission(TestCase):
+    def test_zone_change_after_claim_blocks_first_and_later_submissions(self):
+        # A06/A13/F06. Neither the approved row nor an earlier successful
+        # request authorises a transfer against a changed queue.
+        for after in (False, True):
+            for model in ("none", "host-managed", "host-aware", None):
+                with self.subTest(after=after, model=model), trial(blocks=4097,window=4097*512) as row:
+                    order, image, root = row[:3]
+                    ui = prepare(order)
+                    s = order.start(ui,ui.preview)
+                    self.assertEqual(step(order,s), "baseline")
+                    if after:
+                        for name in ("write","flush","compare"):
+                            self.assertEqual(step(order,s), name)
+                    t = launch(s)
+                    path = root.parent/"devices"/"sda"/"queue"/"zoned"
+                    with patch("os.pwritev",wraps=os.pwritev) as write, order.transfer(t,lambda:False) as job:
+                        if after:
+                            job.poll(0)
+                            self.assertEqual(write.call_count, 1)
+                        before = image.read_bytes()
+                        if model is None:
+                            path.unlink()
+                        else:
+                            path.write_text(model+"\n")
+                        for _ in range(6):
+                            if not job.settled:
+                                job.poll(0)
+                        self.assertTrue(job.settled)
+                        if model == "none":
+                            self.assertEqual(write.call_count, 3 if after else 1)
+                            self.assertFalse(s.lost)
+                        else:
+                            self.assertEqual(write.call_count, int(after))
+                            self.assertEqual(image.read_bytes(), before)
+                            self.assertTrue(s.lost)
+                            self.assertIsNone(s.decision().grade)
+                            if not after:
+                                self.assertEqual(replay(root,s.journal_witness).history.sample_bytes, 0)
+
     def test_first_and_later_submissions_recheck_mount_cancel_end_and_pause(self):
         from .test_linux_view import ROOT
         from ..controls import Actor

@@ -153,7 +153,8 @@ def rig(*, logical=512, blocks=128, ssd=False):
             (disk/"device"/page).write_bytes(data)
         for field, text in (("wwid",SELECTED.target.identity), ("size",blocks*logical//512),
                             ("queue/logical_block_size",logical), ("queue/physical_block_size",logical),
-                            ("queue/rotational",int(not ssd)), ("ro",0), ("removable",0)):
+                            ("queue/rotational",int(not ssd)), ("queue/zoned","none"),
+                            ("ro",0), ("removable",0)):
             (disk/field).write_text(str(text)+"\n")
         opened.return_value = replace(opened.return_value, size=blocks*logical, logical=logical)
         image.write_bytes(bytes(blocks*logical))

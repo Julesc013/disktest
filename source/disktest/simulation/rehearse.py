@@ -35,11 +35,10 @@ from ..picker import Drive, Picker
 from ..preferences import current, private, Preferences, STEPS
 from ..procedure import FIRMWARE
 from ..evidence import new_journal, replay
-from .defaults import HDD, ORDER, RULES
+from .defaults import HDD, ORDER, RULES, DRIVES, DIRECT
 from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
 
-DIRECT = ("sas-direct", "sas-direct-ssd", "sas-direct-ssd-extended")
 
 
 class ScriptedOutput:
@@ -308,15 +307,15 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
             if keep is not None and not keep_native:
                 raise ValueError("keeping a direct order requires its native evidence")
             from .host_fixture import SSD_WORKLOADS
-            extended = fixture == "sas-direct-ssd-extended"
-            ssd = extended or fixture == "sas-direct-ssd"
-            if ssd and not extended and (short_test or (scripted or defaults.long_step) not in SSD_WORKLOADS):
+            drive_case = DRIVES[fixture]
+            ssd = drive_case["media"] == "ssd"
+            if ssd and not drive_case["diagnostics"] and (short_test or (scripted or defaults.long_step) not in SSD_WORKLOADS):
                 say("STOP  This SAS SSD trial supports Auto or Read without a short test.",
                     file=report_to or sys.stdout)
                 return 4
             records = evidence_directory()
             say("SAS %s trial   Synthetic observations   Aligned temporary file" % ("SSD" if ssd else "HDD"))
-            trial = stack.enter_context(scripted_order(records, select_drive, ssd=ssd, extended=extended))
+            trial = stack.enter_context(scripted_order(records, select_drive, drive_case))
             ui = trial.intake(long_step=scripted or defaults.long_step, tail_sample=tail_sample,
                               short_self_test=short_test)
             file = None
@@ -345,6 +344,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                                              reserve=trial.reservation if scratch else None))
             policy = json.loads(RULES)
             policy["profiles"]["hdd"]["allow_firmware_long_step"] = True
+            policy["profiles"][disk.media]["allow_sample_pass"] = True
             ui = Intake(json.dumps(policy), allow_writes=True, binding=held,
                         session_id=session_id, scratch=scratch,
                         short_self_test=short_test, tail_sample=tail_sample,

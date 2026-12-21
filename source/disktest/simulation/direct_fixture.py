@@ -199,12 +199,17 @@ class SolidDiagnostic(Station, SolidStation):
 
 
 @contextmanager
-def scripted_order(records, select, *, ssd=False, extended=False):
-    """Feed the command simulator the live session only after real approval."""
-    station = SolidDiagnostic() if extended else SolidStation() if ssd else Station()
-    firmware = station if extended or not ssd else None
-    with trial(unit=4096, firmware=firmware, external=station,
-               ssd=ssd, records=records, select=select, allow_sample_pass=True) as acquired:
+def scripted_order(records, select, drive_case):
+    """Only descriptive, packaged fixture inputs. No path or callable from data."""
+    ssd = drive_case["media"] == "ssd"
+    diagnostics = drive_case["diagnostics"]
+    station = SolidDiagnostic() if ssd and diagnostics else SolidStation() if ssd else Station()
+    firmware = station if diagnostics else None
+    with trial(unit=drive_case["unit"], physical=drive_case["physical"], blocks=drive_case["blocks"],
+               model=drive_case.get("model"), revision=drive_case.get("revision","E007"),
+               vendor=drive_case.get("vendor","HPE"), pi=drive_case["pi"], io_pi=drive_case["io_pi"],
+               firmware=firmware, external=station, ssd=ssd, records=records,
+               select=select, allow_sample_pass=True) as acquired:
         order = acquired[0]
         if firmware is not None:
             station.read_session = lambda: order.session

@@ -130,3 +130,30 @@ class Condition(TestCase):
             skip(s, s.plan.surface)
             b.expect("verify post review")
             self.assertIsNone(s.decision().grade)
+
+    def test_pause_summarises_settled_progress_and_the_actual_next_job(self):
+        b = Bench()
+        b.admit()
+        b.expect("baseline write flush compare")
+        s = b.session
+        self.assertTrue(control(s, Command.INTERRUPT))
+        before = s.control_revision, len(b.calls), s.sequence, s.decision()
+        for _ in range(2):
+            text = panel(s, 0)
+            self.assertIn("If ended now  No grade", text)
+            self.assertIn("Samples verified  1/1", text)
+            self.assertIn("On resume  zero", text)
+            self.assertIn("Errors  0", text)
+            self.assertIn("Warnings  0", text)
+            self.assertIn("final health", text)
+        self.assertEqual(before, (s.control_revision, len(b.calls), s.sequence, s.decision()))
+
+    def test_wear_warning_does_not_hide_progress(self):
+        from dataclasses import replace
+        from .bench import GOOD, SSD
+        b = Bench(SSD)
+        b.health = replace(GOOD, life_left=19)
+        b.admit()
+        b.expect("baseline read write flush compare wear")
+        self.assertTrue(control(b.session, Command.INTERRUPT))
+        self.assertIn("81% used", panel(b.session, 0))

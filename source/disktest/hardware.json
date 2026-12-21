@@ -1,6 +1,8 @@
 {
   "array_names": ["3PAR", "EMC", "SUN", "DACSTORE"],
   "array_markers": ["DACSTORE"],
+  "transport_by_host_class": {"fc_host": "fc", "sas_host": "sas"},
+  "disk_peripheral_types": [0, 14, 20],
   "transport_by_bus": {
     "usb": "usb", "fc_transport": "fc", "fc_remote_ports": "fc", "sas_device": "sas",
     "sas_end_device": "sas", "sas_port": "sas", "ata_port": "ata", "pci": "pcie"

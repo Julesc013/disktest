@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 from typing import Tuple
 
-from .inventory import array_reason
+from .inventory import array_reason, DISK_TYPES
 from .geometry import SECTOR_BYTES, aligned_pair, valid_extent
 from . import linux_view as host
 from .evidence import _open_directory
@@ -63,7 +63,7 @@ def _routes(sysfs, *, only=None):
     routes = {}
     for entry in (sysfs/"class"/"scsi_device").iterdir():
         device = entry/"device"
-        if host._scalar(device, "type") not in (0, 14, 20):
+        if host._scalar(device, "type") not in DISK_TYPES:
             continue
         other = host._wwid(device)
         if not other:

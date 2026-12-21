@@ -188,3 +188,18 @@ with diagnostics.recording(Preferences(debug_directory=sys.argv[2]), "drop") as 
             path.write_bytes(path.read_bytes().replace(b"before", b"after!"))
         self.assertTrue(path.exists())
         self.assertIn("damaged diagnostic", self.errors.getvalue())
+
+    def test_own_digest_protects_close_even_without_a_json_reparse(self):
+        with patch.object(diagnostics, "_blocks", side_effect=AssertionError("unexpected reparse")):
+            fresh = self.run_once()
+            self.assertIn(fresh.suffix, (".gz", ".zst"))
+        with diagnostics.recording(self.defaults, "fixture") as log:
+            raw = log.path
+            moved = raw.with_suffix(".old")
+            raw.rename(moved)
+            raw.write_bytes(b"unrelated")
+            raw.chmod(0o600)
+        self.assertIn("path changed", self.errors.getvalue())
+        self.run_once()
+        self.assertEqual(raw.read_bytes(), b"unrelated")
+        self.assertEqual(json.loads(moved.read_bytes().splitlines()[-1])["data"]["event"], "close")

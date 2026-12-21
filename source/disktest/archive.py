@@ -126,7 +126,7 @@ def _snapshot(info):
     return info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
-def seal(root, name, raw, blocks):
+def seal(root, name, raw, blocks, *, witness=None):
     """Caller holds the raw flock until both publication and cleanup finish."""
     start = os.fstat(raw.fileno())
     _same(root, name, start)
@@ -158,6 +158,8 @@ def seal(root, name, raw, blocks):
                     raise OSError("short compressed write")
 
             expected = _fingerprint(blocks(raw), deadline, None if final else encode)
+            if witness is not None and expected != witness:
+                raise ValueError("damaged diagnostic source")
             output.flush()
             os.fsync(fd)
             output.seek(0)

@@ -82,12 +82,21 @@ def _blocks(raw, identity):
         yield bytes(pending)
 
 
-def _publish(root, folder, name, raw):
+def _publish(root, folder, name, raw, witness=None):
     identity = _RAW.fullmatch(name).group(1)
     try:
         os.fdatasync(raw.fileno())
+        def chunks(source):
+            if witness is None:
+                yield from _blocks(source, identity)
+            else:
+                # The live writer witnessed every accepted byte including Close.
+                # Recovery alone needs to parse individual records for a torn tail.
+                yield from iter(lambda: source.read(archive.FRAME), b"")
+
         with os.fdopen(os.dup(raw.fileno()), "rb") as buffered:
-            return archive.seal(root, name, buffered, lambda source: _blocks(source, identity))
+            buffered.seek(0)
+            return archive.seal(root, name, buffered, chunks, witness=witness)
     except Exception as exc:
         _warning("Archive incomplete. Check %s (%s)" % (folder/name, exc))
         return None
@@ -96,22 +105,32 @@ def _publish(root, folder, name, raw):
 def _recover(root, folder, own):
     # Do not touch a live writer, device, link, arbitrary JSON file or approval.
     remaining = RECOVERY_BATCH
+    deadline = time.monotonic() + archive.CLOSE_SECONDS
     with os.scandir(root) as rows:
         for entry in rows:
-            if entry.name == own or not _RAW.fullmatch(entry.name):
+            match = _RAW.fullmatch(entry.name)
+            if entry.name == own or not match:
                 continue
+            if time.monotonic() >= deadline:
+                break
             try:
                 info = entry.stat(follow_symlinks=False)
                 _check_file(info)
-                if not info.st_size:
+                if not 0 < info.st_size <= SESSION_LIMIT:
                     continue
                 fd = os.open(entry.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=root)
                 with os.fdopen(fd, "rb") as raw:
                     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     if not os.path.samestat(info, os.fstat(fd)):
                         continue
-                    _publish(root, folder, entry.name, raw)
-                    remaining -= 1
+                    try:
+                        header = json.loads(raw.readline(RECORD_LIMIT))["data"]
+                        if header.get("id") != match.group(1) or header.get("event") != "open":
+                            continue
+                    except (KeyError, TypeError, ValueError, AttributeError):
+                        continue
+                    if _publish(root, folder, entry.name, raw):
+                        remaining -= 1
                     if not remaining:
                         break
             except (FileNotFoundError, BlockingIOError, PermissionError):
@@ -202,7 +221,7 @@ def recording(defaults, mode, **settings):
             if trace.raw is not None:
                 trace.event("close", code=trace.code, dropped=trace.lost, prefix_sha256=trace.digest.hexdigest())
                 if not trace.failed:
-                    target = _publish(root, folder, name, raw)
+                    target = _publish(root, folder, name, raw, (trace.size, trace.digest.digest()))
                     if target:
                         trace.path = folder/target
                 try:

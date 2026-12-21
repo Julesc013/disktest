@@ -1,0 +1,157 @@
+"""Metadata-only discovery. None of these rows is an opened or approved drive.
+
+Read the exported Linux block class, even if direct execution has no provider.
+https://www.kernel.org/doc/Documentation/ABI/stable/sysfs-block
+"""
+from dataclasses import dataclass
+import json
+from pathlib import Path
+from pkgutil import get_data
+from typing import Optional, Tuple
+
+from .geometry import aligned_pair, SECTOR_BYTES, valid_extent
+
+RULES = json.loads(get_data(__name__.rpartition(".")[0], "hardware.json"))
+ARRAY_NAMES = frozenset(RULES["array_names"])
+SYSFS = Path("/sys")
+ATTRIBUTE_LIMIT = 4096
+
+
+def array_reason(vendor, model, aliases=()):
+    """Exact names, plus explicit metadata markers. Never match 'Dell EMC' by substring."""
+    for label in (vendor, model):
+        if not isinstance(label, str):
+            continue
+        name = label.strip().upper()
+        if name in ARRAY_NAMES or name in aliases or any(m in name for m in RULES["array_markers"]):
+            return "Array required for " + name
+    return None
+
+
+@dataclass(frozen=True)
+class Facts:
+    name: str
+    protocol: Optional[str]
+    transport: Optional[str]
+    vendor: Optional[str]
+    model: Optional[str]
+    firmware: Optional[str]
+    logical: Optional[int]
+    physical: Optional[int]
+    size: Optional[int]
+    pi: Optional[int]
+    readonly: Optional[int]
+    rotational: Optional[int]
+    zoning: Optional[str]
+    instance: Optional[int]
+    issues: Tuple[str, ...]
+
+
+def _attr(path):
+    try:
+        with path.open("rb") as stream:
+            data = stream.read(ATTRIBUTE_LIMIT+1)
+        if len(data) <= ATTRIBUTE_LIMIT:
+            text = data.decode("utf-8").strip()
+            if text and text.isprintable():
+                return text
+    except (OSError, UnicodeError):
+        pass
+    return None
+
+
+def _first(node, fields):
+    for key in fields:
+        value = _attr(node/key)
+        if value:
+            return value
+    return None
+
+
+def _number(path):
+    raw = _attr(path)
+    if raw and raw.isascii() and raw.isdecimal() and len(raw) <= 20:
+        return int(raw)
+    return None
+
+
+def _bus(node):
+    try:
+        return (node/"subsystem").resolve().name if (node/"subsystem").is_symlink() else None
+    except (RuntimeError, OSError):
+        return None
+
+
+def _links(device, root, vendor):
+    bus = _bus(device)
+    protocol = RULES["protocol_by_bus"].get(bus)
+    if bus == "scsi" and vendor and vendor.upper() == "ATA":
+        protocol = "ata"
+    transport = _first(device, RULES["transport_fields"])
+    if transport:
+        return protocol, transport.lower()
+    links = RULES["transport_by_bus"]
+    try:
+        # The PCI controller is also an ancestor of most SAS/SATA disks.
+        # Do not report its bus as a disk interface for a SCSI logical unit.
+        for parent in device.resolve(strict=True).parents:
+            if parent == root:
+                break
+            via = links.get(_bus(parent))
+            if via and (via != "pcie" or protocol == "nvme"):
+                return protocol, via
+    except (RuntimeError, OSError):
+        pass
+    return protocol, None
+
+
+def _observe(node, root):
+    device, queue = node/"device", node/"queue"
+    instance = _number(node/"diskseq")
+    vendor = _attr(device/"vendor")
+    model = _attr(device/"model")
+    firmware = _first(device, RULES["firmware_fields"])
+    protocol, transport = _links(device, root, vendor)
+    logical = _number(queue/"logical_block_size")
+    physical = _number(queue/"physical_block_size")
+    sectors = _number(node/"size")
+    size = None if sectors is None else sectors*SECTOR_BYTES
+    pi = _number(device/"protection_type")
+    readonly, rotation = _number(node/"ro"), _number(queue/"rotational")
+    zoned = _attr(queue/"zoned")
+    issues = []
+    reason = array_reason(vendor, model)
+    if reason:
+        issues.append(reason)
+    if (not aligned_pair(logical, physical) or not size or size % logical
+            or not valid_extent(size//logical, logical)):
+        issues.append("block geometry unavailable or incompatible")
+    if pi is None:
+        issues.append("protection unconfirmed")
+    elif pi:
+        issues.append("protection type %s requires an observed transfer path" % pi)
+    if readonly != 0:
+        issues.append("read-only" if readonly else "write access unknown")
+    if zoned != "none":
+        issues.append("zoned queue" if zoned else "zoning unknown")
+    if not instance or instance != _number(node/"diskseq"):
+        issues.append("attachment missing or changed")
+    if not protocol:
+        issues.append("command protocol unknown")
+    return Facts(node.name,protocol,transport,vendor,model,firmware,logical,physical,size,pi,
+                 readonly,rotation,zoned,instance,tuple(issues))
+
+
+def inventory(sysfs=SYSFS):
+    """No udev waits, discovery subprocesses, device files or health commands."""
+    root = Path(sysfs).resolve(strict=True)
+    return tuple(_observe(node,root) for node in sorted((root/"class"/"block").iterdir())
+                 if not (node/"partition").exists())
+
+
+def describe(facts):
+    summary = "%s  %s via %s  %s %s  firmware %s  %s bytes  logical/physical %s/%s" % tuple(
+        "?" if value is None else value for value in
+        (facts.name, facts.protocol, facts.transport, facts.vendor, facts.model, facts.firmware,
+         facts.size, facts.logical, facts.physical))
+    return summary + "  Metadata only  " + (", ".join(facts.issues) or "live checks still required")

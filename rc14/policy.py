@@ -8,6 +8,7 @@ from typing import Optional
 
 from .geometry import (block_unit, valid_extent, aligned_pair, DIRECT_REQUEST_BYTES,
                        MAX_REQUEST_BYTES, SECTOR_BYTES)
+from .inventory import ARRAY_NAMES, array_reason
 from .model import LayoutObservation, LayoutState, Order, Target
 from .procedure import EXTENDED_SELF_TEST, Procedure, resolve
 
@@ -160,7 +161,7 @@ def _read(text):
         raise ValueError("write_limit_blocks")
     if not by_class and not _integer(ssd["full_write_blocks"], 0, 2**63 - 1):
         raise ValueError("full_write_blocks")
-    return rules, aliases | {"EMC", "3PAR", "SUN"}
+    return rules, aliases | ARRAY_NAMES
 
 
 def allowances(rules, media, logical):
@@ -180,8 +181,9 @@ def _restriction(target, order, aliases):
     for name in (order.brand, target.brand):
         if type(name) is not str or not name.strip():
             return "Missing brand"
-        if name.strip().upper() in aliases:
-            return "Array required for " + name.strip().upper()
+        reason = array_reason(name, target.model, aliases)
+        if reason:
+            return reason
     if type(target.identity) is not str or not target.identity.strip() or not _integer(
             target.instance, 1, 2**63 - 1):
         return "Missing binding"

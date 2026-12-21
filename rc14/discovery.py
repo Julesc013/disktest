@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 from typing import Tuple
 
+from .inventory import array_reason
 from .geometry import SECTOR_BYTES, aligned_pair, valid_extent
 from . import linux_view as host
 from .evidence import _open_directory
@@ -39,7 +40,7 @@ class Profile:
     def validate(self):
         if (any(type(text) is not str or not text or not text.isprintable() or text != text.strip()
                 for text in (self.policy, self.vendor, self.model, self.revision, self.driver))
-                or self.vendor.upper() in ("EMC", "SUN", "3PAR", "ATA")
+                or self.vendor.upper() == "ATA" or array_reason(self.vendor,self.model)
                 or type(self.media) is not str or self.media not in ("hdd","ssd")
                 or not aligned_pair(self.logical, self.physical)
                 or not valid_extent(self.blocks, self.logical) or self.blocks < 3

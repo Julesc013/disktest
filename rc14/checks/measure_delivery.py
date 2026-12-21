@@ -45,7 +45,7 @@ def _prepare(stage, revision):
     package = stage/"source"/"disktest"
     (package/"checks").mkdir(parents=True)
     sources = git(ROOT, "ls-tree", "--name-only", revision+":rc14").decode().splitlines()
-    copies = [(f"rc14/{name}", package/name) for name in sources if name.endswith(".py")]
+    copies = [(f"rc14/{name}", package/name) for name in sources if name.endswith((".py",".json"))]
     copies += [("rc14/checks/"+name, package/"checks"/name) for name in TRIAL]
     copies += [(name, stage/name) for name in ("tools/build/disktest_build.py", "run.py", "pyproject.toml",
                                               "install.py", "tools/disktest_launcher.py")]

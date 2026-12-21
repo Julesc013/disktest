@@ -1,2 +1,1 @@
-"""Authoritative DiskTest application version."""
-VERSION = "0.9.0-rc.13"
+VERSION = "0.9.0-rc.14"

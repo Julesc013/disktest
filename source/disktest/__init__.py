@@ -1,1 +1,1 @@
-"""DiskTest application package. Importing this namespace performs no operation."""
+"""Isolated RC14 development. No hardware executor or product entry point."""

@@ -162,7 +162,6 @@ class _Owned(_Custody, DirectOwner):
         return event
 
     def _view(self):
-        current = super()._view()
         # During an accepted command only collection is allowed. Every
         # observation checks custody and the live file stamp, then reads back
         # its own append. Settlement and every new effect verify the prefix.
@@ -172,11 +171,14 @@ class _Owned(_Custody, DirectOwner):
                      and session.active is run.ticket)
         if self.recorder and not observing:
             try:
+                self._verify()
                 self.recorder.verify()
-            except OSError:
+            except (OSError, ValueError):
                 self.revoke()
                 raise
-        return current
+        # A full native reread can take considerably longer than the final
+        # descriptor check. Observe topology and use after that reread.
+        return super()._view()
 
     def _inventory(self):
         station, ports = _match(self.row,self._sysfs,STATIONS)
@@ -208,6 +210,7 @@ class _Owned(_Custody, DirectOwner):
         """Recheck full custody after any potentially slow observation or intent read."""
         try:
             self.check()
+            self.journal.require_reservation(self._records)
             self.check_descriptor()
         except (OSError, ValueError) as exc:
             self.revoke()

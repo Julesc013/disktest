@@ -244,9 +244,21 @@ def disk_health(previous, pages, media, spare=None):
             continue
         code = raw[0] & 0x7f
         value = non_medium_count(raw) if code == 6 else uncorrected_blocks(raw, code)
+        index = expected.index(code)
+        if value.status == "frozen":
+            # The DU bit or a saturated value prevents a fresh comparison.
+            # An intact but different numeric observation still contradicts
+            # the last good reading, even if the next acquisition looks clean.
+            if previous:
+                old = previous[index]
+                if (value.value != old.value or value.value_bytes != old.value_bytes
+                        or value.control & 0x7f != old.control):
+                    changed = True
+            elif value.value:
+                changed = True
+            continue
         if value.status != "value":
             continue
-        index = expected.index(code)
         if (previous and value != previous[index]) or (not previous and index and value.value):
             changed = True
         observed.append(value)

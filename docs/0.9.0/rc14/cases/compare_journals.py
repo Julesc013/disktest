@@ -1,6 +1,6 @@
 """Compare two small sync-at-intent and sync-at-settlement storage references.
 
-This fixture creates fresh temporary journals and uses no target device. The
+This fixture creates fresh temporary journals and uses no target device.
 The SQLite control commits the same frame and checks the same historical
 transition, costs and prefix digest. It is not an alternative product store.
 """
@@ -16,10 +16,10 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]/"source"))
 
-from rc14.evidence import EVIDENCE_NAME, PrefixWitness, _frame, _FRAME, _History, _record, new_journal, replay
-from rc14.records import Intent, Resolution, Settlement
+from disktest.evidence import EVIDENCE_NAME, PrefixWitness, _frame, _FRAME, _History, _record, new_journal, replay
+from disktest.records import Intent, Resolution, Settlement
 
 
 def events(job):

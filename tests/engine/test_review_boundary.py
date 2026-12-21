@@ -81,8 +81,10 @@ class Foreground(TestCase):
                 def flush(self):
                     pass
             @contextmanager
-            def fake(*args):
+            def fake(*args, directory_fd):
                 from pathlib import Path
+                import os
+                self.assertTrue(os.path.samestat(os.fstat(directory_fd), Path(args[0]).stat()))
                 yield Path("example.log"), Sink()
 
             screen = StringIO()

@@ -36,6 +36,7 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
                 fixed_input=False, pulse=None, settled=None):
     """Keep selection, active custody and UI requests on the owning thread."""
     interrupted = waiting_at_menu = False
+    announced = None
 
     def request(signum, frame):
         nonlocal interrupted
@@ -49,18 +50,24 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
         return max(s.clock, int(monotonic() - start))
 
     def service(*, live=False):
-        nonlocal interrupted, waiting_at_menu
+        nonlocal interrupted, waiting_at_menu, announced
         if interrupted:
             interrupted = False
             if not interactive:
                 control(s, Command.END)
                 return True
             control(s, Command.INTERRUPT)
-            show(s, current())
+            announced = None
         if not s.panel_open:
+            announced = None
             if live and pulse is not None:
                 pulse(s, current())
             return False
+        # An interrupt requests a state change. A worker may acknowledge the
+        # pause or settle normally. Refresh once per transition before input.
+        if s.actor != announced:
+            show(s, current())
+            announced = s.actor
         if live and not _ready():
             return False
         try:

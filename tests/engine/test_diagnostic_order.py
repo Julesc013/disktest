@@ -128,3 +128,37 @@ class Order(TestCase):
         self.assertEqual([r["event"] for r in rows], ["open", "picker", "exception", "close"])
         self.assertEqual(rows[-2]["kind"], "KeyboardInterrupt")
         self.assertIsNone(rows[-1]["code"])
+
+    def test_confirmed_fault_during_work_is_visible_before_a_single_final_assessment(self):
+        from .test_file_workloads import report
+        from disktest.assessment import Capture, SurfaceEvidence
+        from disktest.controls import Command
+        from disktest.execution import control
+        for fault in (True, False):
+            with self.subTest(fault=fault), exercise("write") as (s, worker, _, _):
+                concise, debug = StringIO(), StringIO()
+                s.output = Output("concise", concise, "debug", debug)
+                for tick in range(16):
+                    action = s.choose(tick)
+                    if action.method == "review":
+                        break
+                    t = s.launch(action, s.plan.target, tick)
+                    if fault and tick == 1:
+                        def sample(n):
+                            capture = Capture(s.plan.target, s.evidence_scope, n, "sensor-%d" % n, tick, tick)
+                            return SurfaceEvidence(capture, "medium-fault", (4, 5), "same-command")
+                        s.observe_failure(t, sample(1), sample(2), tick)
+                    s.settle(t, report(s, worker, t), tick)
+                    if tick == 1:
+                        early = concise.getvalue()
+                    if fault and tick == 3:
+                        self.assertTrue(control(s, Command.END))
+                self.assertEqual(action.method, "review")
+                self.assertEqual("recurrent-medium-fault" in early, fault)
+                self.assertNotIn("04   Assessment", early)
+                for stream in (concise, debug):
+                    text = stream.getvalue()
+                    self.assertEqual(text.count("04   Assessment"), 1)
+                    self.assertEqual(text.count("Result  "+("FAIL" if fault else "PASS")), 1)
+                    self.assertIn("post  ok", text)
+                self.assertIn("Evidence frame", debug.getvalue())

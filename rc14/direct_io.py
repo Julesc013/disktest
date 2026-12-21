@@ -21,18 +21,20 @@ from .procedure import METHODS
 
 
 def _read(owner, offset, length):
-    owner.check_descriptor()
     with mmap.mmap(-1, length) as buffer:
+        owner.check_dispatch()
         if os.preadv(owner.disk_fd, [buffer], offset) != length:
             raise OSError("incomplete aligned read")
         return buffer[:]
 
 
 def initial_layout(owner):
-    owner.check()
     target = owner.row.drive.target
-    result = boundaries(target.logical*target.blocks, target.logical,
-                        lambda pos, n: _read(owner, pos, n))
+    try:
+        result = boundaries(target.logical*target.blocks, target.logical,
+                            lambda pos, n: _read(owner, pos, n))
+    except BindingChanged as exc:
+        raise PermissionError("scope changed during layout inspection") from exc
     owner.check()
     return result
 
@@ -94,12 +96,12 @@ class _Transfer(_ByteWorker):
         s, t = self.session, self.ticket
         try:
             self._idle()
-            self.owner.check()
+            cancelled = self.cancelled()
             s.check_pending_intent(t)
-            self.owner.check_descriptor()
+            self.owner.check_dispatch()
         except (BindingChanged, OSError, ValueError) as exc:
             raise _GateClosed(True) from exc
-        if (s.actor is not Actor.RUNNING or self.cancelled() or s.submission_cancelled(t)
+        if (s.actor is not Actor.RUNNING or cancelled or s.submission_cancelled(t)
                 or not s.approved or s.lost or s.journal_failed or s.active is not t):
             raise _GateClosed(False)
 
@@ -122,6 +124,7 @@ class _Transfer(_ByteWorker):
         if self.ticket.action.method != "flush":
             raise PermissionError("need an issued persistence request")
         self._idle()
+        self.owner.check_dispatch()
         os.fsync(self.owner.disk_fd)
 
     def poll(self, now, *, timeout=0):

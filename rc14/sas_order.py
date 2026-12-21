@@ -204,6 +204,15 @@ class _Owned(_Custody, DirectOwner):
             self.revoke()
             raise BindingChanged("direct descriptor lost") from exc
 
+    def check_dispatch(self):
+        """Recheck full custody after any potentially slow observation or intent read."""
+        try:
+            self.check()
+            self.check_descriptor()
+        except (OSError, ValueError) as exc:
+            self.revoke()
+            raise BindingChanged("direct submission lost its approved scope") from exc
+
     def validate_revision(self, plan):
         if (plan.source != self.station.rules or plan.order.long_step not in self.station.profile.workloads
                 or plan.received_layout is not LayoutState.BLANK or plan.order.scratch or plan.order.discard):
@@ -432,7 +441,7 @@ class _Order:
             return
         try:
             reply = sas_wire.start_diagnostic(self.owner,run)
-        except (OSError,ValueError):
+        except (BindingChanged,OSError,ValueError):
             if not run.submitted:
                 s._deny_dispatch(ticket,now)
                 s._review("custody","lost")

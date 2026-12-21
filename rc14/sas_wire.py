@@ -213,9 +213,8 @@ def start_diagnostic(owner, run):
     sense = C.create_string_buffer(96)
     header = _Header(interface_id=ord("S"),dxfer_direction=-1,cmd_len=len(command),
                      mx_sb_len=len(sense),timeout=15000,cmdp=C.addressof(raw),sbp=C.addressof(sense))
-    owner.check()
     s.check_pending_intent(t)
-    owner.check_descriptor()
+    owner.check_dispatch()
     if (s.actor is not Actor.RUNNING or not s.approved or s.lost or s.journal_failed
             or s.submission_cancelled(t)):
         raise PermissionError("diagnostic start withdrawn")

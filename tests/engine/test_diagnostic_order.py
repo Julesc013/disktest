@@ -159,6 +159,7 @@ class Order(TestCase):
                 for stream in (concise, debug):
                     text = stream.getvalue()
                     self.assertEqual(text.count("  Assessment"), 1)
+                    self.assertLess(text.rindex("Check final layout"), text.index("  Assessment"))
                     self.assertEqual(text.count("Result  "+("FAIL" if fault else "PASS")), 1)
                     self.assertIn("Final health", text)
                 self.assertNotIn("Evidence frame", debug.getvalue())

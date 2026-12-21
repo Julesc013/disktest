@@ -175,6 +175,9 @@ class Contract(TestCase):
             self.assertIn("READ CAPACITY", text)
             self.assertIn("LOG SENSE", text)
             self.assertNotIn("LOG SENSE", display.getvalue())
+            self.assertIn("Surface checks", text)
+            self.assertIn("Finish checks", text)
+            self.assertNotIn("Required checks", text)
             counts = [len(e["batch"]["replies"]) for e in entries(trace) if e["event"] == "sas"]
             self.assertGreaterEqual(len(counts), 3)
             self.assertEqual(text.count("SCSI result"), len(counts))

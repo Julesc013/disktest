@@ -179,7 +179,8 @@ def lines(row, level, sequence, *, header=True, human=False):
 
 
 class Output:
-    def __init__(self, display, screen, level, recording):
+    def __init__(self, display, screen, level, recording, *, trace=None):
+        self.trace = trace
         if display not in LEVELS or level not in LEVELS:
             raise ValueError("unknown view level")
         self.level = level
@@ -188,6 +189,8 @@ class Output:
         self.header = True
 
     def emit(self, row, sequence):
+        if self.trace is not None:
+            self.trace.observe(row, sequence)
         for name, level, stream in self.sinks:
             if level == "none" or name in self.lost:
                 continue
@@ -202,6 +205,8 @@ class Output:
                 stream.flush()
             except (OSError, ValueError, UnicodeError):
                 self.lost.add(name)
+                if self.trace is not None:
+                    self.trace.event("output-lost", sink=name, frame=sequence)
                 if name == "recording" and "screen" not in self.lost:
                     screen = self.sinks[0][2]
                     if screen is not None and self.sinks[0][1] != "none":

@@ -31,11 +31,24 @@ def main(argv=None):
         parser.add_argument("--json", action="store_true")
         options = parser.parse_args(args)
         from .inventory import inventory, describe
+        from .diagnostics import recording
+        from .preferences import current, Preferences
         try:
-            rows = inventory()
-        except OSError as exc:
-            print("Metadata unavailable. " + str(exc), file=sys.stderr)
-            return 2
+            defaults = current()
+        except (ValueError, OSError):
+            defaults = Preferences()
+        with recording(defaults, "inventory") as trace:
+            try:
+                rows = inventory()
+            except OSError as exc:
+                trace.event("metadata-unavailable", reason=str(exc))
+                print("Metadata unavailable. " + str(exc), file=sys.stderr)
+                trace.code = 2
+                return 2
+            for row in rows:
+                trace.event("metadata", name=row.name, transport=row.transport, model=row.model,
+                            logical=row.logical, physical=row.physical, size=row.size, pi=row.pi)
+            trace.code = 0
         if options.json:
             print(json.dumps(dict(mode="metadata-only", devices=[asdict(row) for row in rows]),
                              ensure_ascii=True, sort_keys=True))

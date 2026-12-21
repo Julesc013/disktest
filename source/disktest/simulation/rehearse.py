@@ -24,6 +24,7 @@ from ..console import Display, panel, screen_lines, terminal_width
 from ..controls import Command
 from ..execution import control, run_session
 from ..disposable import disposable_file
+from ..diagnostics import recording
 from ..file_provider import FileWorker
 from ..supervision import supervised_read, supervised_write
 from ..intake import Intake
@@ -279,12 +280,26 @@ def run(ui, file, interactive, provider, *, recorder=None):
 def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_sample=False, keep=None,
              display=None, record=None, log_directory=None, keep_native=False, save_report=False, defaults=None):
     defaults = defaults or current()
+    with recording(defaults, "scripted" if scripted else "guided", fixture=fixture,
+                   workload=scripted or defaults.long_step, short_test=short_test, tail_sample=tail_sample,
+                   display=display or defaults.display, record=record or defaults.recording) as trace:
+        trace.code = _order(trace, scripted, report_to, fixture=fixture, short_test=short_test,
+                            tail_sample=tail_sample, keep=keep, display=display, record=record,
+                            log_directory=log_directory, keep_native=keep_native,
+                            save_report=save_report, defaults=defaults)
+    return trace.code
+
+
+def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep, display, record,
+           log_directory, keep_native, save_report, defaults):
     say("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
-    say("Fictional identity, health, topology and firmware. " +
-        ("Keeping the requested records." if keep or log_directory or save_report or (record or defaults.recording) != "none" else "All rehearsal files expire at exit."))
+    say("Fictional identity, health, topology and firmware.")
+    if not trace.failed:
+        say("Private diagnostics  " + str(trace.path.parent))
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
         def select_drive(inventory):
+            trace.event("picker", candidates=len(inventory.rows))
             say(*inventory.lines())
             return 1 if scripted else int(ask("Select a fictional drive  "))
 
@@ -354,11 +369,14 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
             received = inspect(file, disk.logical)
             initial = trial.inspect()
             ui.answer(initial, layout=LayoutObservation(disk, received.state))
+        trace.event("inspection", session=session_id, media_errors=initial.media_errors,
+                    non_medium=initial.non_medium, layout=received.kind)
         say("Initial health  media errors %d   Non-medium events %d   Layout  %s" %
             (initial.media_errors, initial.non_medium, received.kind))
         ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))
         ui.answer(ORDER.brand if scripted else ask("Brand on Quality Order  "))
         if ui.preview.transfer:
+            trace.event("transfer", reason=ui.preview.transfer)
             say("STOP  " + ui.preview.transfer, file=report_to or sys.stdout)
             return 4
         if file is not None:
@@ -384,7 +402,8 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                                                               ui.preview.order.brand, drive.model,
                                                               drive.serial, session_id))
             say("Recording  " + str(path))
-        ui.output = Output(display or defaults.display, sys.stdout, level, stream)
+        trace.event("recording", level=level)
+        ui.output = Output(display or defaults.display, sys.stdout, level, stream, trace=trace)
         ui.answer(level)
         if not scripted:
             choices = trial.owner.station.profile.workloads if file is None else LONG_STEPS
@@ -395,11 +414,13 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                 if answer == "start":
                     break
                 if answer == "exit":
+                    trace.event("cancelled", stage="preview")
                     return 0
                 if answer in choices:
                     try:
                         ui.edit(long_step=answer)
                     except PermissionError as exc:
+                        trace.event("change-refused", reason=str(exc))
                         say("Change refused  " + str(exc))
         run(ui, file, not scripted, trial, recorder=trial.recorder)
         s = ui.session
@@ -426,6 +447,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                 reason = "Health readings cannot be compared"
             else:
                 return False
+            trace.event("incomplete", reason=reason)
             say(reason + ". " + (s.decision().grade or "No grade") + ". The session remains incomplete.")
             if ticket is not None:
                 if history.last.method in FIRMWARE:
@@ -463,6 +485,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
             with activity_file(directory, ui.number, ui.preview.order.brand, drive.model,
                                drive.serial, session_id, report=True) as (path, stream):
                 export_prefix(records, s.journal_witness, stream, native=trial.recorder)
+            trace.event("saved-report")
             say("Saved report  " + str(path))
             if keep:
                 say("Private evidence  " + str(records))

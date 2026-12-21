@@ -26,12 +26,15 @@ class Defaults(TestCase):
         self.last_error = p.stderr
         return p.stdout
 
-    def test_no_defaults_have_implicit_persistent_effects_in_scripted_mode(self):
+    def test_only_private_diagnostics_persist_by_default(self):
         output = self.invoke("--scripted","auto","--report")
         self.assertIn(b"Result  PASS",output)
-        self.assertEqual(list(self.home.iterdir()),[])
+        files = [p for p in self.home.rglob("*") if p.is_file()]
+        self.assertEqual(len(files), 1)
+        self.assertEqual(files[0].parent, self.home/"DiskTest"/"debug")
+        self.assertIn(".debug.jsonl.", files[0].name)
         self.assertEqual(json.loads(self.invoke("--show-defaults"))["version"],0)
-        self.assertEqual(list(self.home.iterdir()),[])
+        self.assertEqual([p for p in self.home.rglob("*") if p.is_file()], files)
 
     def test_real_settings_apply_to_distinct_log_debug_report_and_state_paths(self):
         roots = [self.home/name for name in ("normal","debug","reports","state")]
@@ -46,7 +49,9 @@ class Defaults(TestCase):
             runs = list(pool.map(lambda level:self.invoke("--scripted","verify","--record",level,
                                "--save-report","--keep-state"), ("normal","debug")))
         self.assertTrue(all(b"Result  PASS" in body for body in runs))
-        self.assertEqual([len(list(p.iterdir())) for p in roots], [1,1,2,2])
+        self.assertEqual([len(list(p.iterdir())) for p in roots], [1,3,2,2])
+        self.assertEqual(len(list(roots[1].glob("*.log.txt"))), 1)
+        self.assertEqual(len(list(roots[1].glob("*.debug.jsonl.*"))), 2)
         for report in roots[2].iterdir():
             self.assertEqual(report.stat().st_mode & 0o777,0o600)
             self.assertIn(b"Report SHA-256",report.read_bytes())
@@ -88,7 +93,7 @@ class Defaults(TestCase):
         body = self.invoke("--scripted", "read", "--report")
         self.assertIn(b"Result  PASS", body)
         self.assertIn(b"Using built-in defaults", self.last_error)
-        self.assertFalse((self.home/"DiskTest").exists())
+        self.assertEqual(list((self.home/"DiskTest").iterdir()), [self.home/"DiskTest"/"debug"])
         self.assertEqual(self.config.read_bytes(), future)
         self.invoke("--show-defaults", expected=2)
         self.assertEqual(self.config.read_bytes(), future)

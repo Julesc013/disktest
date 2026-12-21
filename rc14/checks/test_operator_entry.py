@@ -161,3 +161,39 @@ class Entry(TestCase):
                 self.assertEqual(invoke(tmp, "--verify-report", "history", data=signed(legacy)).returncode, 0)
                 changed = legacy.replace(b"Initial sweep  ", b"Initial sweep  1")
                 self.assertEqual(invoke(tmp, "--verify-report", "history", data=signed(changed)).returncode, 3)
+
+
+class GuidedApproval(TestCase):
+    def test_unseen_initial_or_revised_preview_cannot_authorise_a_start(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        from . import rehearse
+
+        class Screen(StringIO):
+            failed = False
+
+            def write(self, text):
+                if not self.failed and missing in text:
+                    self.failed = True
+                    raise OSError("temporary output loss")
+                return super().write(text)
+
+        for missing, approve in (("Long step  Auto", False), ("Long step  Verify", False),
+                                 ("baseline  ok", True), ("no such output", True)):
+            with self.subTest(missing=missing), TemporaryDirectory() as root:
+                screen = Screen()
+                answers = iter(("1", "HPE", "verify", "start", "exit"))
+                with patch.object(rehearse, "ask", side_effect=lambda _: next(answers)), \
+                        patch.object(rehearse, "ask_order", return_value="QO000001"), \
+                        patch.object(rehearse, "sleep"), redirect_stdout(screen):
+                    def exercise():
+                        return rehearse.exercise(None, fixture="sas-direct", record="normal", log_directory=root)
+                    if approve:
+                        self.assertEqual(exercise(), 0)
+                    else:
+                        with self.assertRaisesRegex(PermissionError, "preview"):
+                            exercise()
+                self.assertEqual(screen.failed, missing != "no such output")
+                log, = Path(root).glob("*.log.txt")
+                self.assertEqual("Approved  revision" in log.read_text(), approve)

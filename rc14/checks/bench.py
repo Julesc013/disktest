@@ -154,7 +154,7 @@ class Bench:
             self.now = action.wake
         elif action.method != "review":
             ticket = self.session.launch(action, self.target, self.now)
-            result = self.perform(action)
+            result = self.perform(ticket.action)
             self.session.settle(ticket, result, self.now)
         return action.method
 

@@ -131,3 +131,47 @@ class DirectClassOrders(TestCase):
                 with patch.object(sas_order, "STATIONS", (proposed,)), self.assertRaises(PermissionError):
                     proposed.check(order.drive)
                 self.assertFalse(any(image.read_bytes()))
+
+
+class VisibleExposure(TestCase):
+    def test_amounts_and_time_survive_preview_reapproval_and_serialisation(self):
+        from .bench import GOOD
+        from ..evidence import _body, _History, _record
+        from ..operator_io import lines, _workload
+        from ..records import Preview, RevisedWork
+
+        disk = replace(SSD, blocks=129, logical=512)
+        for ceiling, interval, mode in ((66048, 30, "verify"), (132096, 7200, "verify"), (0, 2, "read")):
+            with self.subTest(ceiling=ceiling, interval=interval):
+                cfg = limits()
+                cfg["profiles"]["ssd"].update(principal_write_bytes=ceiling, stability_seconds=interval)
+                proposal = resolve(disk, cfg, long_step=mode)
+                self.assertFalse(proposal.transfer)
+                preview = Preview.from_plan("a"*32, proposal, GOOD)
+                revised = RevisedWork.from_plan(proposal, 2)
+                restored = _record(_body(preview))
+                _History().accept(restored)
+                self.assertEqual(restored, preview)
+                for human in (True, False):
+                    for rows in (list(lines(restored, "debug", 1, human=human)), list(_workload(revised, human))):
+                        amount = 66048 if mode == "verify" else 0
+                        self.assertIn("Principal write  %d bytes  Limit  %d bytes" % (amount, ceiling), rows)
+                        self.assertIn("Recovery observation  %d seconds" % interval, rows)
+                for edits in (dict(principal_write_limit=-1), dict(principal_write_limit=511),
+                              dict(stability_seconds=True), dict(stability_seconds=86401)):
+                    with self.assertRaises(ValueError):
+                        _History().accept(replace(preview, **edits))
+
+    def test_old_evidence_keeps_its_original_projection(self):
+        from .bench import GOOD
+        from ..evidence import _body, _record
+        from ..operator_io import lines
+        from ..records import Preview
+        original = Preview.from_plan("a"*32, resolve(HDD, limits()), GOOD)
+        fields = json.loads(_body(original))
+        for key in ("principal_write_limit", "stability_seconds"):
+            fields["value"].pop(key, None)
+        payload = json.dumps(fields, separators=(",", ":"), sort_keys=True).encode()
+        old = _record(payload)
+        self.assertEqual(_body(old), payload)
+        self.assertFalse(any("Recovery observation" in line for line in lines(old, "debug", 1)))

@@ -46,7 +46,7 @@ class Bench:
     def inject(self, method, *responses):
         self.program[method].extend(responses)
 
-    def admit(self, order=ORDER, policy=RULES):
+    def admit(self, order=ORDER, policy=RULES, *, transfer_blocks=None):
         from ..policy import plan
         from ..session import Session
         self.events.extend(["inspect", order.number, order.brand, "log"])
@@ -56,7 +56,7 @@ class Bench:
             self.events.append("STOP")
             return
         self.events.append("preview")
-        self.session = Session(self.plan, session_id="bench")
+        self.session = Session(self.plan, session_id="bench", transfer_blocks=transfer_blocks)
         self.events.append("approve")
         self.session.approve(self.plan)
         self.allow = order.allow_writes

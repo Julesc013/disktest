@@ -115,3 +115,15 @@ class DriveReplays(TestCase):
                         self.assertIn("wear", b.session.decision().missing)
                     else:
                         self.assertTrue(b.session.unresolved_path)
+
+    def test_simulator_performs_only_the_issued_extent(self):
+        for row in CASES:
+            b = example(row, checkpoint=1 << 30)
+            b.expect("baseline")
+            if row["media"] == "hdd":
+                b.expect("write flush compare")
+            method = b.plan.surface
+            b.expect(method+" "+method)
+            n = (1 << 30)//row["logical"]
+            self.assertEqual(b.spans(method), [(0, n), (n, 2*n)])
+            self.assertEqual(b.session.gaps(), ((2*n, b.target.blocks),))

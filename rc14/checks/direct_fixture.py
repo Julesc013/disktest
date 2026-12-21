@@ -40,6 +40,11 @@ class External:
     """Separate synthetic exclusion supplied by a test station."""
     live = True
 
+    def observe_activity(self, scope, sequence, drive, ordinal):
+        from ..sas_order import ActivityEvent
+        return ActivityEvent(scope, sequence, drive.target.identity, drive.target.instance,
+                             drive.namespace, ordinal, self.live, "d"*64)
+
     def check(self, drive):
         if not self.live or drive.namespace != "lun-3":
             raise PermissionError("no station custody")

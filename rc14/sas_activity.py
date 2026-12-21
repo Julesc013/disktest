@@ -173,6 +173,11 @@ class DiagnosticRun:
             # A different new result cannot be a harmless stale copy of
             # the pre-command log. A later matching pair cannot repair it.
             self.conflict = True
+            if not self.started and _state(sample, log) == "ok":
+                # The history already advanced and the independent actor is
+                # quiet. No future observation can supply the missed start.
+                self.finished = True
+                return Report(None, "lost", captured_for=t)
             return unknown
         latest = log[0]
         if latest.result == 15:

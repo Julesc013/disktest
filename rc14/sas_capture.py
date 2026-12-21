@@ -68,6 +68,10 @@ class Reading:
         return self.observations[len(_IDENTITY):-end]
 
     @property
+    def history_reply(self):
+        return self.observations[-len(_IDENTITY)-1] if self.includes_history else None
+
+    @property
     def pages(self):
         # Retain even an unsuccessful command's body for adverse evidence.
         # Inspection requires complete status. Frame.exit_status prevents
@@ -261,7 +265,7 @@ class HealthStream:
         state.snapshot = ticket, sample
         return sample, measurement
 
-    def collect(self, ticket, read, *, terminal_log=None, observe_spare=None):
+    def collect(self, ticket, read, *, terminal_log=None, observe_spare=None, include_history=False):
         """Reserve one collection before the first command, even on error."""
         self._check(ticket)
         state = self.state
@@ -269,7 +273,7 @@ class HealthStream:
             raise PermissionError("SAS acquisition already attempted")
         state.issued, state.pending = ticket.sequence, None
         start = monotonic_ns()
-        if terminal_log is None:
+        if terminal_log is None and not include_history:
             sample = capture(state.first.drive, read, observe_spare=observe_spare)
         else:
             # Include page 10h inside the same two identity checks and the
@@ -277,8 +281,8 @@ class HealthStream:
             drive = state.first.drive
             sample = replace(_collect(drive,read,_commands(drive,True),
                                       observe_spare=observe_spare),includes_history=True)
-            latest = sample.observations[-len(_IDENTITY)-1]
-            if not latest.clean or latest.payload != terminal_log:
+            latest = sample.history_reply
+            if not latest.clean or (terminal_log is not None and latest.payload != terminal_log):
                 raise PermissionError("completed diagnostic history changed before health closure")
         self._check(ticket)
         sample.validate()

@@ -47,7 +47,7 @@ class _Transfer(_ByteWorker):
 
     def __init__(self, owner, session, ticket, cancelled):
         self.cancelled = cancelled
-        self.completed = 0
+        self.completed = self.ordinal = 0
         self.submitted = False
         self.owner, self.session, self.ticket = owner, session, ticket
         self.nonce = bytes.fromhex(session.session_id)
@@ -77,13 +77,23 @@ class _Transfer(_ByteWorker):
             raise BindingChanged("different method, order or span")
         self.next += length
 
+    def _idle(self):
+        self.ordinal += 1
+        try:
+            self.owner.require_idle(self.session, self.ticket, self.ordinal)
+        except (OSError, ValueError) as exc:
+            self.owner.revoke()
+            raise BindingChanged("conflicting firmware activity") from exc
+
     def read(self, offset, length):
         self._window(offset, length, False)
+        self._idle()
         return _read(self.owner, offset, length)
 
     def _write_gate(self):
         s, t = self.session, self.ticket
         try:
+            self._idle()
             self.owner.check()
             s.check_pending_intent(t)
             self.owner.check_descriptor()
@@ -111,6 +121,7 @@ class _Transfer(_ByteWorker):
         self._recheck(self.ticket)
         if self.ticket.action.method != "flush":
             raise PermissionError("need an issued persistence request")
+        self._idle()
         os.fsync(self.owner.disk_fd)
 
     def poll(self, now, *, timeout=0):

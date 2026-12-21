@@ -26,7 +26,7 @@ from .linux_owner import _Custody, _hold, _open_node
 from .model import LayoutObservation, LayoutState, Report
 from .policy import _read
 from .procedure import HEALTH, FIRMWARE
-from .sas_activity import DiagnosticRun, idle_history
+from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture
 from .sas_record import MAX_POLLS, new_record
 
@@ -126,6 +126,29 @@ class _Owned(_Custody, DirectOwner):
     def __init__(self, station, ports, *args):
         super().__init__(*args)
         self.station, self.ports = station, ports
+        self.quiet_log = None
+
+    def require_idle(self, session, ticket, ordinal, *, history=None):
+        """Require a fresh external observation and any qualified device log."""
+        session._check_ticket(ticket)
+        observe = getattr(self.station.exclusion, "observe_activity", None)
+        if not callable(observe):
+            raise PermissionError("no independent activity observer")
+        if self.station.profile.diagnostics and history is None:
+            history = sas_wire.observe(self, "diagnostics", timeout_ms=15000)
+        event = observe(session.evidence_scope, ticket.sequence, self.row.drive, ordinal)
+        if history is not None:
+            log = results(history.payload) if history.clean else None
+            if (log is None or (log and log[0].result == 15)
+                    or (self.quiet_log is not None and history.payload != self.quiet_log)):
+                raise PermissionError("active, missing or changed diagnostic history")
+            self.quiet_log = history.payload
+        if (type(event) is not ActivityEvent or not event.matches(session, ticket, self.row.drive, ordinal)
+                or not event.idle):
+            raise PermissionError("firmware activity is unresolved")
+        session._check_ticket(ticket)
+        self.check_descriptor()
+        return event
 
     def _view(self):
         current = super()._view()
@@ -192,7 +215,6 @@ class _Order:
 
     def __init__(self, owner):
         self.owner = owner
-        self.terminal_log = None
         self.drive = owner.row.drive
         self.recorder = owner.recorder
         owner.initial = capture(self.drive, self._read, observe_spare=self._spare(0))
@@ -382,7 +404,7 @@ class _Order:
         s._check_time(now)
         before = collect(now) if s.actor is Actor.RUNNING and not s.submission_cancelled(ticket) else None
         if (before is None or idle_history(before[0]) is None or s.actor is not Actor.RUNNING
-                or (self.terminal_log is not None and before[0].log != self.terminal_log)
+                or (self.owner.quiet_log is not None and before[0].log != self.owner.quiet_log)
                 or s.submission_cancelled(ticket)):
             if before:
                 retain(before,"lost")
@@ -429,7 +451,7 @@ class _Order:
                 return
             s.settle(ticket,s.binding.witnessed(ticket,result),clock)
             if not s.lost and ticket.action.method in s.diagnostics:
-                self.terminal_log = data[0].log
+                self.owner.quiet_log = data[0].log
             if s.lost and s.possible:
                 # A real terminal observation can precede a failed final
                 # binding check. Keep both facts and no completion credit.
@@ -452,15 +474,21 @@ class _Order:
                 value = self._read(name)
                 attempts.append(value)
                 return value
-            measurement = None
+            measurement = event = None
             try:
-                measurement = self.health.collect(ticket, read, terminal_log=self.terminal_log,
-                                                  observe_spare=self._spare(ticket.sequence))
+                # An explicitly ordered short test has a separate checked
+                # pre-start log. Ordinary work needs the same idle proof.
+                need_idle = self.owner.quiet_log is not None or not s.plan.order.short_self_test
+                measurement = self.health.collect(
+                    ticket, read, terminal_log=self.owner.quiet_log, observe_spare=self._spare(ticket.sequence),
+                    include_history=need_idle and bool(self.owner.station.profile.diagnostics))
+                if need_idle:
+                    event = self.owner.require_idle(s, ticket, 1, history=measurement.history_reply)
                 point = self._point(ticket,now)
                 report = self.health.receive(ticket,measurement,point,now=now)
             except (OSError, ValueError):
                 report = Report(None,"lost")
-            self.recorder.record(ticket,attempts,measurement,report)
+            self.recorder.record(ticket,attempts,measurement,report, event=asdict(event) if event else None)
             s.settle(ticket,s.binding.witnessed(ticket,report),now)
             return
         with self.transfer(ticket,lambda:False) as job:

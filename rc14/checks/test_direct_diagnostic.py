@@ -51,7 +51,9 @@ class DirectDiagnostic(TestCase):
                 self.assertEqual(s.decision().grade,"PASS")
                 self.assertEqual(station.commands,["1d2000000000","1d4000000000"])
                 self.assertEqual(len(s.diagnostics),2)
-                self.assertEqual(len(station.events),6 if not issue else 8)
+                tests = {receipt.ticket.sequence for receipt in s.diagnostics.values()}
+                self.assertEqual(sum(t in tests for t, _ in station.events), 6 if not issue else 8)
+                self.assertTrue(any(t not in tests for t, _ in station.events))
                 self.assertEqual(image.read_bytes(),b"\xa5"*512+bytes(127*512))
                 self.assertEqual(replay(root,s.journal_witness).history.principal_bytes,0)
                 self.assertTrue(control(s,Command.EXIT))

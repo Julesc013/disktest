@@ -81,3 +81,19 @@ class Contract(TestCase):
             initial = capture(Drive(**drive), lambda name: next(replies))
             self.assertIsNone(next(replies, None))
             self.assertEqual(initial.inspection().media_errors, frames[0]["value"]["health"]["media_errors"])
+
+    def test_previous_debug_preferences_keep_their_paths_without_adding_a_debug_choice(self):
+        from pathlib import Path
+        import json
+        from disktest.preferences import load, save
+        with TemporaryDirectory() as d:
+            save(d, load(d), recording="verbose", log_directory="/example/normal", debug_directory="/example/debug")
+            path = Path(d)/"preferences.json"
+            old = json.loads(path.read_text())
+            old.update(display="debug", recording="debug")
+            path.write_text(json.dumps(old))
+            current = load(d)
+            self.assertEqual((current.display, current.recording), ("verbose", "verbose"))
+            self.assertEqual(current.debug_directory, "/example/debug")
+            self.assertEqual(current.log_directory, "/example/normal")
+            self.assertEqual(json.loads(path.read_text()), old)

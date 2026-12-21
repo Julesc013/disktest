@@ -29,6 +29,9 @@ from .records import (CounterLink, Intent, Preview, Resolution, Review, RevisedW
 EVIDENCE_NAME = "rc14-evidence.dtf"
 _MAGIC = b"DTJ1"
 _FRAME = struct.Struct(">4sQII")
+# Charge previews at their actual size before approval. Model, serial and
+# escaped printable characters can exceed the compact effect frame size.
+_MAX_PREVIEW = 8 << 10
 _MAX_PAYLOAD = 1024
 _MAX_RECORD = _FRAME.size + _MAX_PAYLOAD
 _MAX_BYTES = 1024 * 1024
@@ -381,7 +384,7 @@ def _record(payload):
 
 def _frame(sequence, record):
     body = _body(record)
-    if len(body) > _MAX_PAYLOAD:
+    if len(body) > (_MAX_PREVIEW if type(record) is Preview else _MAX_PAYLOAD):
         raise ValueError("Evidence record exceeds payload limit")
     head = struct.pack(">4sQI", _MAGIC, sequence, len(body))
     return head + struct.pack(">I", zlib.crc32(head + body)) + body
@@ -852,7 +855,7 @@ def _scan(directory, witness, collect, copy=None, *, exact=False):
                     if len(header) != _FRAME.size:
                         return finish("torn-header")
                     magic, number, size, checksum = _FRAME.unpack(header)
-                    if magic != _MAGIC or number != sequence + 1 or not 0 < size <= _MAX_PAYLOAD:
+                    if magic != _MAGIC or number != sequence + 1 or not 0 < size <= _MAX_PREVIEW:
                         return finish("invalid-header")
                     if offset - start + _FRAME.size + size > _MAX_BYTES:
                         return finish("capacity")
@@ -863,6 +866,8 @@ def _scan(directory, witness, collect, copy=None, *, exact=False):
                         return finish("checksum")
                     try:
                         record = _record(body)
+                        if size > _MAX_PAYLOAD and type(record) is not Preview:
+                            return finish("invalid-header")
                         if offset == start and type(record) not in (Intent, Preview, Review):
                             return finish("invalid-segment")
                         history = history.accept(record)

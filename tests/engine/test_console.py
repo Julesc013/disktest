@@ -125,14 +125,17 @@ class Console(TestCase):
         try:
             with os.fdopen(os.dup(slave), "w", encoding="utf-8") as stream:
                 display = Display(stream, term="xterm")
-                for width in (58, 12, 56):
+                for width in (58, 12, 56, 60, 80, 100, 120):
                     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, width, 0, 0))
                     display.repaint(b.session, 1)
                     self.assertTrue(select.select([master], [], [], 1)[0])
                     data = os.read(master, 4096)
                     self.assertIn(b"\r", data)
                     self.assertNotIn(b"\n", data)
-                    self.assertLessEqual(len(re.sub(r"\x1b\[[0-9;]*m", "", data.decode().split("\x1b[2K")[-1])), width)
+                    visible = re.sub(r"\x1b\[[0-9;]*m", "", data.decode().split("\x1b[2K")[-1])
+                    # A foreground terminal can echo the interrupt as two cells
+                    # before a Python callback can erase this row.
+                    self.assertLess(len(visible+"^C"), width)
                 display.finish()
                 self.assertTrue(select.select([master], [], [], 1)[0])
                 self.assertIn(b"\x1b[2K", os.read(master, 4096))

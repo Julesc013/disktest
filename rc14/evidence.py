@@ -334,7 +334,8 @@ def _read_intent(value):
 
 def _record(payload):
     obj = json.loads(payload.decode("ascii"), object_pairs_hook=_unique)
-    if type(obj) is not dict or set(obj) != {"kind", "value"}:
+    if (type(obj) is not dict or set(obj) != {"kind", "value"}
+            or type(obj["kind"]) is not str or type(obj["value"]) is not dict):
         raise ValueError("Invalid record envelope")
     value = obj["value"]
     if obj["kind"] == "intent":

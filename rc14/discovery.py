@@ -85,6 +85,11 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
             or host._scalar(node, "ro") or host._scalar(node,"removable")
             or rotation not in (0, 1)):
         raise PermissionError("need a fixed online direct-access disk")
+    # Linux ABI stable/sysfs-block, queue/zoned. This profile can issue
+    # arbitrary writes. Require the same affirmative observation at every
+    # owner inventory check, including between chunks of a single ticket.
+    if host._read(node/"queue"/"zoned") != "none\n":
+        raise PermissionError("direct SAS work requires a regular non-zoned queue")
     serial = _ascii(_page(source, 0x80))
     unit, ports = _designators(_page(source, 0x83))
     identifier = host._wwid(node)

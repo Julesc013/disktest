@@ -1,7 +1,7 @@
 """Direct orders in a single interpreter may overlap without changing process I/O."""
 from unittest import TestCase
 from disktest import linux_owner, linux_view, sas_order, sas_wire
-from disktest.simulation.direct_fixture import trial
+from disktest.simulation.direct_fixture import trial, SolidStation
 from .test_direct_order import prepare, run
 
 
@@ -21,10 +21,11 @@ class RouteIsolation(TestCase):
 
     def test_interleaved_orders_keep_independent_geometry_transport_and_evidence(self):
         with trial(unit=1024) as (first, file_a, _, _, _, sent_a, _):
-            with trial(unit=8192, ssd=True) as (second, file_b, _, _, _, sent_b, _):
+            with trial(unit=8192, ssd=True, external=SolidStation()) as (second, file_b, _, _, _, sent_b, _):
+                original = list(sent_b)
                 front = prepare(first, "verify")
                 self.assertTrue(sent_a)
-                self.assertFalse(sent_b)
+                self.assertEqual(sent_b, original)
                 before = list(sent_a)
                 rear = prepare(second, "read")
                 self.assertEqual(sent_a, before)

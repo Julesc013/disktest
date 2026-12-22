@@ -81,6 +81,61 @@ class OperatorWorkflow(TestCase):
                 self.assertFalse(any(image.read_bytes()))
                 self.assertFalse(station.commands)
 
+    def test_continuation_observes_activity_before_preview_and_after_the_reply(self):
+        from disktest import workflow
+        from disktest.controls import Command
+        from disktest.execution import control
+        from disktest.evidence import replay
+        from disktest.simulation.direct_fixture import Station
+        from .test_direct_order import step
+
+        for fault in ("busy", "active", "changed", "clean"):
+            lease, firmware = Lease(), Station()
+            with self.subTest(fault=fault), patch.object(sas_order, "acquire", kernel), \
+                    trial(external=lease, firmware=firmware, unit=4096) as (order, image, records, *_):
+                ui = order.intake(long_step="verify")
+                ui.answer("000123")
+                ui.answer("HPE")
+                order.prepare_records(ui)
+                ui.answer("none")
+                s = order.begin(ui)
+                self.assertEqual(step(order, s), "baseline")
+                self.assertTrue(control(s, Command.END))
+                self.assertEqual([step(order, s), step(order, s)], ["verify", "post"])
+                lease.busy = fault == "busy"
+                if fault == "active":
+                    firmware.issue = "active"
+
+                def answer(*_):
+                    lease.busy = fault == "changed"
+                    return "approve"
+
+                with patch.object(lease, "observe_activity", wraps=lease.observe_activity) as observe, \
+                        patch.object(workflow, "confirmation", side_effect=answer) as prompt, \
+                        patch.object(workflow, "show_panel"), patch.object(workflow, "say"):
+                    ok = workflow.retry(s, "reopen")
+                    self.assertEqual(ok, fault == "clean")
+                    self.assertEqual(prompt.called, fault in ("changed", "clean"))
+                    calls = [call.args for call in observe.call_args_list]
+                    self.assertEqual(len(calls), 1 + int(prompt.called))
+                    self.assertEqual(len({(a[0], a[1], a[3]) for a in calls}), len(calls))
+                    self.assertTrue(all(a[1] == 0 and a[2] is order.drive for a in calls))
+                    self.assertFalse(s.reopening or s.lost)
+                    self.assertEqual(s.approval_revision, 1 + int(ok))
+                    self.assertEqual(replay(records, s.journal_witness).history.review.revision, s.approval_revision)
+                    self.assertFalse(any(image.read_bytes()))
+                    if not ok:
+                        # A busy drive keeps the same order and can be retried
+                        # after fresh evidence. The earlier reply is discarded.
+                        firmware.issue = None
+                        lease.busy = False
+                        prompt.side_effect = None
+                        prompt.return_value = "approve"
+                        self.assertTrue(workflow.retry(s, "reopen"))
+                    self.assertIs(order.begin(ui), s)
+                    self.assertEqual(step(order, s), "write")
+                    self.assertTrue(any(image.read_bytes()))
+
     def test_held_order_cannot_use_scripted_approval_or_a_hidden_display(self):
         from disktest.workflow import conduct
         from disktest.simulation.defaults import ORDER

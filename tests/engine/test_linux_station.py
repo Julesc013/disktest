@@ -147,3 +147,38 @@ class LocalStation(TestCase):
                 with self.assertRaises(PermissionError):
                     run(order,ui)
                 self.assertFalse(any(image.read_bytes()))
+
+    def test_conflict_during_last_intent_read_denies_bytes_and_firmware(self):
+        from disktest.simulation.direct_fixture import Station
+        from .test_direct_diagnostic import step, launch, start
+        for diagnostic in (False, True):
+            for late in (False, True):
+                firmware = Station() if diagnostic else None
+                with self.subTest(diagnostic=diagnostic,late=late), connected(
+                        firmware=firmware) as (order, image, lease, state, requests):
+                    if diagnostic:
+                        session = start(order,firmware)
+                    else:
+                        ui = prepare(order)
+                        session = order.start(ui,ui.preview)
+                    self.assertEqual(step(order,session),"baseline")
+                    ticket = launch(session)
+                    requests.clear()
+                    original = session.check_pending_intent
+                    def check(current):
+                        original(current)
+                        if late and ("ports" in requests or session._diagnostic is not None):
+                            state["ports"] = page(port(),port(2,SECOND))
+                    with patch.object(session, "check_pending_intent", check):
+                        if diagnostic:
+                            poll = order.submit(ticket,session.clock)
+                            self.assertEqual(len(firmware.commands), int(not late))
+                            if poll:
+                                self.assertFalse(late)
+                        else:
+                            with order.transfer(ticket,lambda:False) as job:
+                                requests.clear()
+                                job.poll(session.clock)
+                            self.assertEqual(any(image.read_bytes()), not late)
+                    if late:
+                        self.assertIsNone(session.decision().grade)

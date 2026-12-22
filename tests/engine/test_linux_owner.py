@@ -203,3 +203,24 @@ class ReadCustody(TestCase):
                 else:
                     with self.assertRaises(OSError), acquire():
                         self.fail("unknown visibility granted custody")
+
+    def test_only_confirmed_retirement_can_discard_a_failed_mount_open(self):
+        from disktest import linux_view
+        for reason in (errno.EINVAL,errno.ESRCH,errno.EIO):
+            for retire in (True,False):
+                with self.subTest(reason=reason,retire=retire), station() as (take,root,*_), take() as lease:
+                    proc = root/"proc"
+                    peer = task(proc,211,root/"ns")
+                    read = linux_view._read
+                    def finish(path,*args):
+                        if path == peer/"mountinfo":
+                            if retire:
+                                (proc/"211").rename(root/"gone")
+                            raise OSError(reason,"mount inventory",str(path))
+                        return read(path,*args)
+                    with patch.object(linux_view,"_read",side_effect=finish):
+                        if retire and reason != errno.EIO:
+                            lease.check()
+                        else:
+                            with self.assertRaises(OSError):
+                                lease.check()

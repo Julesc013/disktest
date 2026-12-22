@@ -128,6 +128,12 @@ class _Guard:
             return  # Lost evidence can withdraw credit, never add any.
         raise PermissionError("file outcome differs from the issuing worker")
 
+    def reading(self):
+        """A current, claimed read whose receipt has not reached settlement."""
+        ticket = self._claimed
+        return (ticket is not None and self._session is not None and self._session.active is ticket
+                and self._observed is None and ticket.action.method in ("read", "readback", "compare", "stability"))
+
     def direct_outcome(self, ticket, report):
         return (isinstance(self.opened.handle, DirectOwner)
                 and self._claimed is ticket and self._observed is report)

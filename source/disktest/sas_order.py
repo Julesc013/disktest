@@ -203,7 +203,10 @@ class _Owned(_Custody, DirectOwner):
         run = session._diagnostic if session is not None else None
         observing = (run is not None and run.accepted and not run.finished
                      and session.active is run.ticket)
-        if self.recorder and not observing:
+        # During a claimed read the record is immutable. Check its name,
+        # descriptor, size, reservation and stamp at every submission. Hash
+        # the entire prefix again as soon as a receipt is offered for credit.
+        if self.recorder and not observing and not self.binding.reading():
             try:
                 self._verify()
                 self.recorder.verify()

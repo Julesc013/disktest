@@ -116,7 +116,12 @@ def observe(owner, name, *, timeout_ms):
                      header.msg_status, header.host_status, header.driver_status, header.info,
                      header.resid, header.sb_len_wr, header.duration, size)
     finally:
-        owner.check()
+        if name == "diagnostics" and type(owner) is _Owned and owner.binding.reading():
+            # This poll is immediately followed by the independent idle
+            # observation and a full dispatch gate before the byte read.
+            owner.check_descriptor()
+        else:
+            owner.check()
 
 
 @dataclass(frozen=True)

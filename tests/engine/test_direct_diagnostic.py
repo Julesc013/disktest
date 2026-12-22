@@ -450,6 +450,8 @@ class StreamCost(TestCase):
                 s = order.start(ui, ui.preview)
                 step(order, s)
                 rec = order.recorder
+                if firmware:
+                    firmware.events.clear()
                 with patch.object(rec, "verify", wraps=rec.verify) as proof, \
                         patch.object(linux_owner, "_visible", wraps=linux_owner._visible) as scans:
                     self.assertEqual(step(order, s), "read")

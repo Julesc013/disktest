@@ -50,7 +50,10 @@ class InstallLocations(TestCase):
         self.prefix = self.prefix.rename(self.prefix.parent/"A moved copy")
         manager = self.prefix/"bin/disktest-manage"
         self.assertTrue(json.loads(self.invoke(manager, "upgrade", "--source", ROOT, "--apply", "--json"))["verified"])
-        self.assertEqual(json.loads(self.invoke(manager, "status", "--json"))["products"][0]["storage_scope"], "portable")
+        status = json.loads(self.invoke(manager, "status", "--json"))
+        self.assertEqual(status["products"][0]["storage_scope"], "portable")
+        self.assertEqual(status["scope"], "portable")
+        self.assertIn(b"Scope: portable", self.invoke(manager, "status"))
         current = self.settings()
         self.assertEqual(current["display"], "concise")
         path = Path(current["preferences"])

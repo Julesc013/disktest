@@ -58,3 +58,53 @@ class Overnight(TestCase):
             self.resume(b, 0)
         self.assertEqual(b.session.choose(64*3600).method, "reconcile")
         self.assertFalse(b.spans("read"))
+
+
+class ClosingRoutes(TestCase):
+    """A19–A24. A stop narrows work to closing, not to one route lookup."""
+    resume = Overnight.resume
+
+    def stopped(self, command):
+        from disktest.controls import Command
+        b = Bench()
+        b.admit()
+        b.expect("baseline write flush compare")
+        self.assertTrue(execution.control(b.session, Command(command)))
+        b.inject("post", "unsupported", "unsupported")
+        return b
+
+    def test_late_closing_route_does_not_restart_principal_work(self):
+        for cmd in ("end", "finish"):
+            with self.subTest(command=cmd):
+                b = self.stopped(cmd)
+                calls = self.resume(b, 60)
+                self.assertEqual([(t, m) for t, m, _ in calls],
+                                 [(0, "verify"), (0, "post"), (0, "post"), (60, "post")])
+                self.assertEqual(b.session.choose(60).method, "review")
+                self.assertFalse(b.spans("zero"))
+                self.assertNotIn("final health", b.session.decision().missing)
+                self.assertIsNone(b.session.decision().grade)
+
+    def test_fixed_input_cannot_invent_a_missing_final_route(self):
+        b = self.stopped("end")
+        self.resume(b, 0, fixed=True)
+        self.assertEqual(b.session.choose(0).method, "review")
+        self.assertIn("final health", b.session.decision().missing)
+        self.assertFalse(b.spans("zero"))
+        self.assertIsNone(b.session.decision().grade)
+
+    def test_deferred_wear_does_not_end_an_unrelated_health_retry(self):
+        from disktest.controls import Command
+        b = Bench(SSD)
+        b.admit(replace(ORDER, scratch=True))
+        b.inject("health", "unsupported", "unsupported")
+        b.expect("baseline label activity health health read clear write flush compare")
+        self.assertTrue(execution.control(b.session, Command.SKIP, "wear"))
+        b.expect("verify post")
+        self.assertEqual(b.session.choose(0).method, "wait")
+        calls = self.resume(b, 60)
+        self.assertEqual([(t,m) for t,m,_ in calls], [(60, "health"), (60, "post")])
+        self.assertEqual(b.session.review_options(), ("wear",))
+        self.assertEqual(b.session.decision().missing, ("wear",))
+        self.assertFalse(b.spans("wear"))
+        self.assertEqual(len(b.spans("read")), 1)

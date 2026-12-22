@@ -116,6 +116,23 @@ class OrderMenu(TestCase):
                 t.send(b"exit\n")
                 t.expect(b"Rehearsal closed")
 
+    def test_resize_discards_the_entire_line_including_a_consent_suffix(self):
+        for token in (b"deny", b"stay", b"x-yes"):
+            with self.subTest(token=token):
+                t, _ = self.guided(110)
+                t.expect(b"[No]")
+                t.send(token[:2])
+                time.sleep(.15)
+                t.resize(80)
+                time.sleep(.15)
+                t.send(token[2:]+b"\n")
+                time.sleep(.35)
+                if select.select([t.fd], [], [], 1)[0]:
+                    t.pending += os.read(t.fd, 8192)
+                self.assertNotIn(b"Approved", t.pending)
+                t.send(b"exit\n")
+                t.expect(b"Rehearsal closed")
+
     def test_resize_cancels_focused_and_partial_consent(self):
         for action in (b"\x1b[D", b"yes", b"\x1b[A"):
             with self.subTest(action=action):

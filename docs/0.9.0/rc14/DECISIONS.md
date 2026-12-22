@@ -47,6 +47,12 @@ These are implementation targets for the next work branch. [Evidence R1–R7](RE
 - **D25 · Adopted 22 December.** Use [scrolling text](../../../source/disktest/README.md#scrolling-console-and-automatic-diagnostics), normal by default, and a separately selectable plain activity file. The four settings are None, Concise, Normal and Verbose. Reserve Debug for automatic private JSON Lines diagnostics starting before discovery. Use no artificial log size or compression duration limit. Prefer checksummed Zstandard level 3, use gzip level 6 if unavailable and retain the source until [publication checks](WORKSHOP.md#automatic-diagnostics-and-compression) pass. Recover interrupted streams without importing work or approval.
 - **D26 · Deferred 22 December.** Keep the [full-screen study](WORKSHOP.md#shared-text-optional-live-view) for later. RC14 uses scrolling output and one transient progress row. No alternate screen, daemon or mouse dependency. Reuse the same typed events, snapshot and control requests in any future renderer.
 
+### Overnight operation and controls · 22 December 2026
+
+- **D27 · Adopted default.** Keep [grade and completion](PROCEDURE.md#what-runs-until-morning) independent. Auto-finish only on a clean, fully satisfied order. Continue through failures and recoverable gaps within the existing authority. Preserve explicit exclusions and operator End.
+- **D28 · Interaction target.** Use [one scrolling workflow](WORKSHOP.md#keyboard-and-approval-contract). Keep neutral No as the Start default. Make routine order text optional where policy permits. Validate shortcuts and preview freshness before replacing the current typed approval.
+- **D29 · Delivery sequence.** Replace one interaction at a time under [paired acceptance checks](ACCEPTANCE.md#continuation-and-operator-input). Keep the measurement, estimate and evidence separate. Defer a full-screen monitor and speculative early ETA until justified.
+
 ## Remaining decisions and scope
 
 The first change in a normal journey is the editable Long step in the preview. On a normal HPE HDD, default Write can complete after the settled zero, separate sample proof and required closing observations. An explicit Verify requires the pattern comparison. A bare zero followed by an ordinary read cannot satisfy it. D10 does not permit skipping functional samples or independently ordered proof. Change the same order to EMC and there must be no test dispatch. See A01, A07, A09, A10, A16–A22 and A24.

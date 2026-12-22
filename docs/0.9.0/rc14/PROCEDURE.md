@@ -20,6 +20,24 @@ This is the design for the rewrite. **Workshop direction** records the requested
 
 There are two drive verdicts. A hold or transfer describes eligibility. An assessment if ended now is a snapshot. Neither creates an additional grade or a late STOP. Do not turn an ordinary recoverable condition into a third verdict under a new name. Before an explicit end, manual intervention is unnecessary for all recovery covered by the approved plan. A permanent physical disconnect cannot produce a reliable grade on a healthy drive. An implementation error gets an incident ID and a regression witness, never a media-failure code.
 
+### What runs until morning
+
+**Workshop default, 22 December 2026.** Finish testing automatically only when every requested objective in the approved revision has current passing evidence, all actors and effects are settled, required persistence and cleanup are proved, the final state is known, final health is current and there are no unresolved adverse findings. The review remains open. An elapsed duration, an attempt count, a repeated fault and a grade change are never terminal events. Show the grade the evidence supports now, whether the work is complete, and what happens next. A later incident can withdraw a provisional PASS.
+
+| Observation | What remains owed | Next turn |
+| --- | --- | --- |
+| Requested method unavailable or temporarily skipped by the program | The original objective with its exact gaps | Keep its route eligible for reconsideration. Try an equivalent approved method, independent work, then a due retry. |
+| Operator explicitly defers a requested step | Keep the step visible and suppressed until the operator restores it. | Finish other safe work. Wait for a changed instruction if only suppressed work remains. A technical retry must never override a human exclusion. |
+| Objective removed from the requested set before approval | Disclose the exclusion and actual grade basis. Preserve mandatory policy requirements. | Complete the revised scope if it is feasible. Never show an omitted test as passed or silently lower the standard after approval. |
+| Evidence meets a permitted substitute for grade only | A PASS may be available with outstanding work. A genuine adverse finding still takes precedence. | Announce the basis once. Keep the remaining authorised work running. Ctrl+C shows the current grade, gaps and consequences of End. |
+| Confirmed failure | The finding and any remaining diagnostic or recovery obligations | Attempt useful independent checks, revisit the approved challenge at a measured pace and preserve the finding until its specific disproof criterion is met. A repeat count alone changes neither the grade nor permission. |
+| No productive effect is currently safe | Show the precise constraint, next observation and last confirmed work. | Observe the relevant condition without busy polling. If identity, use, writer settlement or evidence is uncertain, withhold conflicting effects. A changed target requires new approval. |
+| Explicit End | No new principal work. Prior effects still need settlement. | Drain the owner, persist and clean up where authorised, observe final layout and fresh health, then review actual evidence. Incomplete is a procedure status. Exit is a separate choice. |
+
+Prefer the normal path while it can progress. Track outstanding work by objective and range. Preserve completed intervals. Localise a failing segment before retrying its smallest useful part. If just one action remains and its obstacle is unchanged, wait until the due observation, try again and stay interruptible. Suppress pointless repetitions of sensitive operations when no safe authority remains. Keep the order alive and explain which change can unblock it. A hard loss of the host may end execution, never imply completion or silently resume destructive work.
+
+**Delivery boundary.** This is the target behaviour. The current [assessor](../../../source/disktest/assessment.py) limits the sample alternative to explicit skip or stop under additional evidence conditions. Existing skip and special terminal routes can enter review before full success. Prove continuation, restoration, loss of access and explicit End separately in the [acceptance matrix](ACCEPTANCE.md#continuation-and-operator-input) before calling the installed application unattended-ready.
+
 ## Discovery survives an unavailable test
 
 **W14-01/03/04 · D05, D11, D20, D22 · A04–A12.** Give an operator three independent answers. What do we know about this device? Which operations are safe and available through this attachment? Which outcomes could those operations prove for this order? Keep every safely observable disk in inventory. System, in-use and protected devices remain unselectable for destructive work. A restriction belongs to the affected operation and carries its reason. It must never erase the inventory entry or become a media verdict.

@@ -72,6 +72,26 @@ class Collection(TestCase):
         with ZipFile(target) as archive:
             self.assertEqual(archive.namelist(),[trace.name])
 
+    def test_prior_locations_and_single_order_override_are_explicit_and_required(self):
+        logs = self.home/"one run"
+        logs.mkdir(mode=0o700)
+        self.invoke("--scripted","read","--save-report","--record","verbose","--log-directory",logs)
+        trace, = self.debug.iterdir()
+        log, = logs.iterdir()
+        report, = self.home.glob("*.report.txt")
+        identity = trace.name[8:40]
+        self.invoke("--settings","--debug-directory",self.home/"future","--report-directory",logs)
+        args = ("--collect",identity,"--debug-directory",self.debug,"--report-directory",self.home)
+        self.invoke(*args,"--log-directory",self.home,code=3)
+        self.invoke(*args,"--log-directory",self.home/"missing",code=3)
+        self.assertFalse(list(self.home.glob("*.zip")))
+        self.invoke(*args,"--log-directory",logs)
+        with ZipFile(self.home/("DiskTest-"+identity+".zip")) as bundle:
+            self.assertEqual({f.name:f.read_bytes() for f in (log,report,trace)},
+                             {n:bundle.read(n) for n in bundle.namelist()})
+        self.invoke("--collect",identity,code=3)
+        self.assertIn(str(self.home/"future").encode(),self.invoke("--settings","--json").stdout)
+
     def test_collector_never_resolves_paths_as_administrator(self):
         from disktest.engine import main
         with patch("os.geteuid",return_value=0),patch("disktest.preferences.current") as settings:

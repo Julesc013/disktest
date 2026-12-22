@@ -70,3 +70,16 @@ class LinkEvidence(TestCase):
         vacant[8+24] = 7
         with self.assertRaises(ValueError):
             peer(page(port(),bytes(vacant)))
+
+    def test_binary_port_controls_and_reserved_fields_are_checked(self):
+        from disktest.sas_link import peer
+        for control in (3, 0x23):
+            live = bytearray(port())
+            live[2] = control
+            self.assertEqual(peer(page(bytes(live)))[1],"naa."+HBA)
+        for pos, value in ((2,0),(2,0x83),(5,255),(8,1),(10,1),(14,0x88),(15,0x80),
+                           (8+31,1),(8+48,1)):
+            live = bytearray(port())
+            live[pos] = value
+            with self.subTest(pos=pos,value=value), self.assertRaises(ValueError):
+                peer(page(bytes(live)))

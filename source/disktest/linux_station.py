@@ -140,6 +140,9 @@ class LinuxLease:
         return self.fd, self.pin
 
     def observe_activity(self, scope, sequence, drive, ordinal):
+        return self.sample(scope,sequence,drive,ordinal,history=False)[1]
+
+    def sample(self, scope, sequence, drive, ordinal, *, history):
         from .sas_order import ActivityEvent
         self.check(drive)
         if not self.owner or self.owner.recorder is None:
@@ -149,10 +152,14 @@ class LinuxLease:
         if (scope != expected or (sequence and (not session or session.active is None
                                                 or session.active.sequence != sequence))):
             raise PermissionError("wrong approval or ticket for activity observation")
-        replies = tuple(sas_wire.observe(self.owner,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
-                        for name in ("ports","request-sense"))
+        log = None
+        if history:
+            log,ports,sense = sas_wire.activity_batch(self.owner)
+        else:
+            ports,sense = (sas_wire.observe(self.owner,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
+                           for name in ("ports","request-sense"))
         self.check(drive)
-        ports, sense = replies
+        replies = ports,sense
         wire = tuple(map(encode_reply,replies))
         digest = sha256(json.dumps(wire,separators=(",",":")).encode("ascii")).hexdigest()
         trace = observer.get()
@@ -168,5 +175,5 @@ class LinuxLease:
             self.owner.revoke()
             raise PermissionError("live SAS link disagrees with host attachment")
         idle = sense.clean and sas_link.quiet(sense.payload)
-        return ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
+        return log, ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
                              drive.namespace,ordinal,idle,digest)

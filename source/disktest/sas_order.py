@@ -189,9 +189,12 @@ class _Owned(_Custody, DirectOwner):
         if not callable(observe):
             raise PermissionError("no independent activity observer")
         sampled = (self.command_pins or self.station.profile.diagnostics) and history is None
-        if sampled:
-            history = sas_wire.observe(self, "diagnostics", timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
-        event = observe(scope, sequence, self.row.drive, ordinal)
+        if sampled and self.command_pins:
+            history,event = self.station.exclusion.sample(scope,sequence,self.row.drive,ordinal,history=True)
+        else:
+            if sampled:
+                history = sas_wire.observe(self, "diagnostics", timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
+            event = observe(scope, sequence, self.row.drive, ordinal)
         trace = observer.get()
         if trace is not None and type(event) is ActivityEvent and type(event.ordinal) is int:
             if sampled:

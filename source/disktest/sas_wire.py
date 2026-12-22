@@ -89,6 +89,24 @@ def _dispatch(owner, header):
 
 def observe(owner, name, *, timeout_ms):
     """One data-in request. Short transfers retain the actual body length."""
+    return _observe(owner,name,timeout_ms,False)
+
+
+def activity_batch(owner):
+    """Read a fixed three-command observation under one outer host check.
+
+    Each ioctl checks the held descriptors on both sides. The consumer must
+    still check the host after the observation before any effect or credit.
+    """
+    from .sas_order import _Owned
+    if type(owner) is not _Owned or not owner.command_pins:
+        raise PermissionError("need the independently bound SAS command endpoint")
+    owner.check()
+    return tuple(_observe(owner,name,COMMAND_TIMEOUT_MS,True)
+                 for name in ("diagnostics","ports","request-sense"))
+
+
+def _observe(owner, name, timeout_ms, batch):
     if type(name) is not str or name not in COMMANDS or type(timeout_ms) is not int or not 1 <= timeout_ms <= MAX_COMMAND_TIMEOUT_MS:
         raise ValueError("unsupported inspection or timeout")
     from .sas_order import _Owned
@@ -101,7 +119,10 @@ def observe(owner, name, *, timeout_ms):
     header = _Header(interface_id=ord("S"), dxfer_direction=-3, cmd_len=len(command),
                      mx_sb_len=len(sense), dxfer_len=size, timeout=timeout_ms,
                      cmdp=C.addressof(raw), dxferp=C.addressof(payload), sbp=C.addressof(sense))
-    owner.check()
+    if batch:
+        owner.check_descriptor()
+    else:
+        owner.check()
     try:
         code = _dispatch(owner, header)
         if code != 0:
@@ -117,7 +138,7 @@ def observe(owner, name, *, timeout_ms):
                      header.msg_status, header.host_status, header.driver_status, header.info,
                      header.resid, header.sb_len_wr, header.duration, size)
     finally:
-        if name == "diagnostics" and type(owner) is _Owned and owner.binding.reading():
+        if batch or (name == "diagnostics" and type(owner) is _Owned and owner.binding.reading()):
             # This poll is immediately followed by the independent idle
             # observation and a full dispatch gate before the byte read.
             owner.check_descriptor()

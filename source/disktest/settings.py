@@ -1,0 +1,95 @@
+"""Target-free settings inspection, preview and explicit edits."""
+import argparse
+from dataclasses import asdict, replace
+import json
+import sys
+
+from .console import render
+from .echo import LEVELS, Line, field
+from .locations import DIRECTORIES, locations
+from .model import LONG_STEPS
+from .preferences import Preferences, current, private, save, selected_path
+
+
+_OPTIONS = {
+    "display": ("Display", LEVELS),
+    "record": ("Recording", LEVELS),
+    "prefix": ("Order prefix", ("", "Q", "QO")),
+    "long-step": ("Long step", LONG_STEPS),
+    **{name+"-directory": (name.title()+" directory", None) for name in DIRECTORIES},
+}
+
+
+def _key(option):
+    return "recording" if option == "record" else option.replace("-", "_")
+
+
+def _parser():
+    parser = argparse.ArgumentParser(prog="disktest", allow_abbrev=False,
+        description="Show settings or save only the named changes. No test or device selection.",
+        epilog="Example  disktest --settings --display normal --record verbose --log-directory ~/")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--settings", action="store_true", help="show effective settings or apply edits")
+    mode.add_argument("--show-defaults", action="store_true", help=argparse.SUPPRESS)
+    mode.add_argument("--save-defaults", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--preview", action="store_true", help="show proposed changes without saving")
+    parser.add_argument("--json", action="store_true", help="print effective settings as JSON")
+    for option, (label, choices) in _OPTIONS.items():
+        details = dict(choices=choices) if choices else dict(type=selected_path, metavar="PATH",
+                    help=label+" (absolute or ~/path)")
+        parser.add_argument("--"+option, dest=_key(option), **details)
+    parser.add_argument("--reset", action="append", choices=(*_OPTIONS, "all"), default=[],
+                        help="restore a default, repeat for more fields")
+    return parser
+
+
+def _rows(values, layout, title, overrides):
+    yield Line("heading", "  " + title)
+    yield field("Storage scope", layout.scope, "strong")
+    yield field("Preferences", layout.settings, "note")
+    for option, (label, choices) in _OPTIONS.items():
+        key = _key(option)
+        value = values[key] or "(empty)"
+        if not choices:
+            value += "  [saved]" if key in overrides else "  [default]"
+        yield field(label, value, "strong" if choices else "field")
+
+
+def command(args):
+    parser = _parser()
+    options = parser.parse_args(args)
+    edits = {_key(name): getattr(options, _key(name)) for name in _OPTIONS
+             if getattr(options, _key(name)) is not None}
+    reset = set(_OPTIONS) if "all" in options.reset else set(options.reset)
+    for name in reset:
+        key = _key(name)
+        if key in edits:
+            parser.error("cannot both set and reset --"+name)
+        edits[key] = getattr(Preferences(), key)
+    if (options.show_defaults and edits) or (options.save_defaults and not edits):
+        parser.error("use --settings to show settings or change selected fields")
+    try:
+        layout = locations()
+        original = current()
+        if edits and not options.preview:
+            prefs = save(private(layout.config), original, **edits)
+            title = "Settings saved"
+        else:
+            prefs = replace(original, **edits)
+            title = "Settings preview" if options.preview else "Current settings"
+        values = asdict(prefs)
+        overrides = {key for key, value in values.items() if value is not None}
+        for role in DIRECTORIES:
+            values[role+"_directory"] = str(prefs.directory(role))
+        if options.settings and options.json:
+            values.update(scope=layout.scope, preferences=str(layout.settings))
+        if not options.settings or options.json:
+            print(json.dumps(values, sort_keys=True))
+        else:
+            for row in _rows(values, layout, title, overrides):
+                for line in render(sys.stdout, row.text, row.role, row.key):
+                    print(line)
+        return 0
+    except (OSError, ValueError) as exc:
+        print("Settings error. " + str(exc), file=sys.stderr)
+        return 2

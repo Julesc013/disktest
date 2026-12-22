@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from .evidence import _check_file, _open_directory
-from .locations import DIRECTORIES, locations
+from .locations import DIRECTORIES, account_home, locations
 from .operator_io import LEVELS
 from .model import LONG_STEPS
 from .policy import _unique
@@ -20,7 +20,11 @@ _ORIGINAL = frozenset(("display", "recording", "prefix", "long_step"))
 _PATHS = tuple(role + "_directory" for role in DIRECTORIES)
 _FIELDS = _ORIGINAL.union(_PATHS)
 _SCHEMA = 2
-_LIMIT = 16 * 1024
+_LIMIT = 64 * 1024
+_ARCHIVED = "preferences.rc13.json"
+_COMPATIBLE = {"audit_output": "display", "log_level": "recording",
+               "operator_log_dir": "log_directory", "internal_debug_dir": "debug_directory",
+               "qualification_report_dir": "report_directory", "recovery_state_dir": "state_directory"}
 
 
 @dataclass(frozen=True)
@@ -76,25 +80,10 @@ def current():
     return load(root)
 
 
-def configure(args):
-    """Save only operator defaults. A settings action never starts an order."""
-    import argparse
-    parser = argparse.ArgumentParser(allow_abbrev=False)
-    parser.add_argument("--save-defaults", action="store_true", required=True)
-    parser.add_argument("--display", choices=LEVELS)
-    parser.add_argument("--record", dest="recording", choices=LEVELS)
-    parser.add_argument("--prefix", choices=("", "Q", "QO"))
-    parser.add_argument("--long-step", choices=LONG_STEPS)
-    for name in DIRECTORIES:
-        parser.add_argument("--"+name+"-directory")
-    values = vars(parser.parse_args(args))
-    del values["save_defaults"]
-    edits = {k: v for k,v in values.items() if v is not None}
-    try:
-        root = private(location())
-        return save(root, load(root), **edits)
-    except (OSError, ValueError) as exc:
-        parser.error("Settings unchanged. " + str(exc))
+def selected_path(value):
+    if value == "~" or value.startswith("~/"):
+        return str(account_home() / value[2:].lstrip("/"))
+    return value
 
 
 @contextmanager
@@ -113,7 +102,7 @@ def _locked(directory, mode):
         os.close(root)
 
 
-def _read(root):
+def _read(root, *, preserve=False):
     try:
         fd = os.open(_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=root)
     except FileNotFoundError:
@@ -124,6 +113,23 @@ def _read(root):
     if len(raw) > _LIMIT:
         raise ValueError("preferences exceed the supported size")
     row = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+    # RC13 adopted data shared this filename. Ignore procedure and approval
+    # settings entirely. Keep its exact bytes before the first explicit edit.
+    if (type(row) is dict and set(row) == {"schema_version", "preferences"}
+            and type(row["schema_version"]) is int and row["schema_version"] == 4
+            and type(row["preferences"]) is dict):
+        legacy = row["preferences"]
+        row = dict(schema=_SCHEMA, **asdict(Preferences()))
+        for old, new in _COMPATIBLE.items():
+            if old in legacy:
+                value = legacy[old]
+                if new in _PATHS:
+                    if type(value) is not str:
+                        raise ValueError("invalid archived directory")
+                    value = selected_path(value) if value else None
+                row[new] = value
+        if preserve:
+            _preserve(root, raw)
     schema = row.get("schema") if type(row) is dict else None
     if type(schema) is not int or schema not in (1, _SCHEMA):
         raise ValueError("unrecognised preference schema")
@@ -139,6 +145,23 @@ def _read(root):
     return Preferences(**row)
 
 
+def _preserve(root, raw):
+    flags = os.O_NOFOLLOW | os.O_NONBLOCK
+    try:
+        fd = os.open(_ARCHIVED, flags | os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=root)
+    except FileExistsError:
+        with os.fdopen(os.open(_ARCHIVED, flags | os.O_RDONLY, dir_fd=root), "rb") as other:
+            _check_file(os.fstat(other.fileno()))
+            if other.read(_LIMIT+1) != raw:
+                raise ValueError("a different RC13 profile backup already exists")
+    else:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(fd)
+        os.fsync(root)
+
+
 def load(directory):
     with _locked(directory, fcntl.LOCK_SH) as root:
         return _read(root)
@@ -152,7 +175,7 @@ def save(directory, observed, **changes):
     if len(data) > _LIMIT:
         raise ValueError("preferences exceed the supported size")
     with _locked(directory, fcntl.LOCK_EX) as root:
-        if _read(root) != observed:
+        if _read(root, preserve=True) != observed:
             raise ValueError("preferences changed since review")
         name = ".pending-" + secrets.token_hex(12)
         fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=root)

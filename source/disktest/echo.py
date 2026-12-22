@@ -201,7 +201,8 @@ def _step(row, span, logical, *, unchanged=False):
         status += "   Counters unchanged"
     yield field(name_of(row.method), status, role, detail)
     if row.read_hole:
-        yield field("Read interruption", "LBA [%d, %d)   Confirmed %d blocks" % (
+        label = "Mismatch" if row.result == "mismatch" else "Read interruption"
+        yield field(label, "LBA [%d, %d)   Confirmed %d blocks" % (
             *row.read_hole, row.read_hole[0]-row.span[0]), "warning")
     if row.health is not None:
         if not unchanged:

@@ -97,8 +97,8 @@ class Coverage:
     def count(self, proof):
         return self._facts[proof].count
 
-    def first_gap(self, proof):
-        return next(self._facts[proof].missing(0, self.blocks), None)
+    def first_gap(self, proof, start=0):
+        return next(self._facts[proof].missing(start, self.blocks), None)
 
     def gaps(self, proof):
         return tuple(self._facts[proof].missing(0, self.blocks))

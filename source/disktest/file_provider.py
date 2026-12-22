@@ -159,8 +159,8 @@ class _ByteWorker:
                         except BindingChanged:
                             raise
                         except OSError:
-                            if (method == s.plan.surface == "read" and s.transfer_blocks is not None
-                                    and count < hi-lo):
+                            if (s.transfer_blocks is not None and (method == "readback"
+                                    or (method == s.plan.surface == "read" and count < hi-lo))):
                                 return Report(target, "interrupted-read", hole=(first, first+count),
                                               captured_for=ticket)
                             return Report(target, "unknown", captured_for=ticket)
@@ -176,6 +176,14 @@ class _ByteWorker:
                             if (not principal and s.plan.order.tail_sample
                                     and first+count == target.blocks):
                                 reference = reference[:-unit] + bytes([0x5A])*unit
+                        if (method == "readback" and s.transfer_blocks is not None
+                                and count < hi-lo and data != reference):
+                            # Resolve this request before a later short read or
+                            # ownership change can erase the discrepancy.
+                            content = Content(hashlib.sha256(data).hexdigest(), self.provider+"-reader",
+                                              hashlib.sha256(reference).hexdigest(), self.provider+"-checker")
+                            return Report(target, "mismatch", captured_for=ticket,
+                                          hole=(first, first+count), content=content)
                         matched = matched and data == reference
                         expected.update(reference)
                         actual.update(data)

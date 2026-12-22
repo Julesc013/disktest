@@ -170,7 +170,10 @@ class _History:
                 or not _token(row.method, 48) or not _token(row.result, 64)
                 or (row.span is not None and not _interval(row.span))
                 or (row.read_hole is not None and (
-                    row.method != "read" or row.result not in ("fault", "medium", "interrupted-read")
+                    not ((row.method == "read" and row.result in ("fault", "medium", "interrupted-read"))
+                         or (row.method == "readback" and (row.result == "interrupted-read"
+                             or (row.result == "mismatch" and type(row.content) is Content
+                                 and row.content.actual != row.content.expected))))
                     or not _interval(row.read_hole) or not row.span or not self.preview
                     or not row.span[0] <= row.read_hole[0] < row.read_hole[1] <= row.span[1] <= self.preview.blocks))
                 or (row.health is not None and type(row.health) is not Health)

@@ -790,6 +790,19 @@ class InterruptedVerification(TestCase):
                 state = replay(root, s.journal_witness)
                 self.assertTrue(state.verified)
                 self.assertEqual(state.history.review.decision, s.decision())
+                if flip:
+                    self.assertTrue(control(s, Command.END))
+                    self.advance(order,s)
+                self.assertTrue(control(s, Command.EXIT))
+                out = StringIO()
+                export_prefix(root, s.journal_witness, out, native=order.recorder)
+                if flip:
+                    self.assertIn("Mismatch and digest range  [16, 24)",out.getvalue())
+                if failure:
+                    self.assertIn("Read interruption  [24, 32)",out.getvalue())
+                if not flip:
+                    self.assertIn("Successful readback  131072 bytes",out.getvalue())
+                verify_saved_report(root,BytesIO(out.getvalue().encode()))
 
     def test_persistent_readback_failure_does_not_starve_other_blocks(self):
         import errno

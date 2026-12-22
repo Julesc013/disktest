@@ -65,8 +65,9 @@ def lines(row, sequence, *, header=True):
             yield "SSD wear warning  %d%% used  Warning at %d%%  Reject at %d%%" % (
                 row.health.used_percent(), *row.wear_warning)
         if row.read_hole:
-            yield "Read interruption  [%d, %d)  Confirmed before interruption  %d blocks" % (
-                row.read_hole[0], row.read_hole[1], row.read_hole[0]-row.span[0])
+            label = "Mismatch and digest range" if row.result == "mismatch" else "Read interruption"
+            yield "%s  [%d, %d)  Confirmed before interruption  %d blocks" % (
+                label, row.read_hole[0], row.read_hole[1], row.read_hole[0]-row.span[0])
         if row.method != "exit" and (row.next_action.method == "review" or row.decision.grade):
             yield "Result  " + (row.decision.grade or "No grade")
             yield "Why  " + row.decision.explanation()

@@ -8,6 +8,7 @@ class Surface:
         self.plan = plan
         self.whole = (0, plan.target.blocks)
         self.coverage = Coverage(plan.target.blocks)
+        self.compare_cursor = 0
         self.proof = "written" if plan.surface in ("zero", "pattern") else "read"
         self.frontier = 0 if plan.surface is not None else self.whole[1]
         # Never merge scheduling units merely because coverage holes touch.
@@ -167,11 +168,19 @@ class Surface:
         if self.proof == "written":
             yield from self.coverage.pending_persistence()
 
+    def defer_comparison(self, span, gap):
+        # Only the prefix was checked successfully. Visit the untouched
+        # suffix before wrapping around to the oldest outstanding interval.
+        if span[0] < gap[0]:
+            self.coverage.record("match", span[0], gap[0])
+        self.compare_cursor = gap[1]
+
     def finish_sweep(self):
         if self.proof == "written" and not self.coverage.covers("persisted", *self.whole):
             return Action("flush", "persist completed principal write", self.whole)
         if self.plan.readback and not self.readback:
-            return Action("readback", "ordered whole comparison", self.coverage.first_gap("compared"))
+            span = self.coverage.first_gap("compared", self.compare_cursor) or self.coverage.first_gap("compared")
+            return Action("readback", "ordered whole comparison", span)
         return None
 
     def accept(self, action, report, now):
@@ -179,6 +188,12 @@ class Surface:
         if method == self.plan.surface:
             lo, hi = span
             hole = report.hole if report.result in ("fault", "interrupted-write") else None
+            if (method in ("zero", "pattern") and hole and hole[1] == hi
+                    and report.unsubmitted == "cancelled-before-next-request"):
+                # The next byte has never been submitted. Leave it on the
+                # current pass instead of inventing a corrective write.
+                hi = hole[0]
+                span, hole = (lo, hi), None
             if method == "read":
                 self._partition_read(span, hole)
             self._advance(span, hole)

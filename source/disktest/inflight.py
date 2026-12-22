@@ -12,11 +12,13 @@ POLL_SECONDS = 0.05
 _current = ContextVar("direct_request", default=None)
 
 
-def call(function, *args):
+def call(function, *args, before=None):
     lane = _current.get()
     if lane is None:
+        if before is not None:
+            before()
         return function(*args)
-    return lane.invoke(function, args)
+    return lane.invoke(function, args, before)
 
 
 class Foreground:
@@ -39,7 +41,13 @@ class Foreground:
             self.pool.shutdown(wait=True)
             self.pool = self.helper = None
 
-    def invoke(self, function, args):
+    def _service(self):
+        try:
+            self.service(live=True)
+        except Exception as exc:
+            raise RuntimeError("control panel interrupted during direct request") from exc
+
+    def invoke(self, function, args, before):
         from concurrent.futures import ThreadPoolExecutor, wait
         if self.busy:
             raise RuntimeError("one direct call is still active")
@@ -48,18 +56,35 @@ class Foreground:
             if self.pool is None:
                 self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="disktest-io")
 
+            ready, release = threading.Event(), threading.Event()
+            admitted = False
+
             def perform():
                 self.helper = threading.current_thread()
+                if before is not None:
+                    ready.set()
+                    release.wait()
+                    if not admitted:
+                        return
                 return function(*args)
 
-            result = self.pool.submit(perform)
+            # A queued task cannot submit an effect. The owner makes the
+            # final decision after the helper is present and waiting.
+            try:
+                result = self.pool.submit(perform)
+                if before is not None:
+                    while not ready.wait(POLL_SECONDS):
+                        if result.done():
+                            raise RuntimeError("direct helper unavailable")
+                        self._service()
+                    before()
+                    admitted = True
+            finally:
+                release.set()
             while not result.done():
                 _, pending = wait((result,), timeout=POLL_SECONDS)
                 if pending:
-                    try:
-                        self.service(live=True)
-                    except Exception as exc:
-                        raise RuntimeError("control panel interrupted during direct request") from exc
+                    self._service()
             # Without proof of a shared file table, join this helper before
             # the caller performs any further ownership or dispatch checks.
             if not self.helper.is_alive() or not _shared_files(self.helper.native_id):

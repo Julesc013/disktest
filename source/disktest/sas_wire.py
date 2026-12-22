@@ -83,9 +83,9 @@ def _submit(fd, header):
     return submit(fd, 0x2285, C.byref(header))
 
 
-def _dispatch(owner, header):
+def _dispatch(owner, header, *, before=None):
     submit = _submit if owner.host_access is None else owner.host_access.submit
-    return call(_checked, submit, owner.disk_fd, header)
+    return call(_checked, submit, owner.disk_fd, header, before=before)
 
 
 def _checked(submit, fd, header):
@@ -280,13 +280,15 @@ def start_diagnostic(owner, run, *, ordinal=None):
             raise PermissionError("missing final activity sequence")
         owner.require_idle(s,t,ordinal)
     owner.check_dispatch()
-    if (s.actor is not Actor.RUNNING or not s.approved or s.lost or s.journal_failed
-            or s.submission_cancelled(t)):
-        raise PermissionError("diagnostic start withdrawn")
-    run.submitted = True
+    def admit():
+        s.check_pending_intent(t)
+        owner.check_descriptor()
+        if (s.actor is not Actor.RUNNING or not s.approved or s.lost or s.journal_failed
+                or s.submission_cancelled(t)):
+            raise PermissionError("diagnostic start withdrawn")
+        run.submitted = True
     try:
-        if _dispatch(owner, header) != 0:
-            raise OSError("unconfirmed diagnostic submission")
+        _dispatch(owner, header, before=admit)
         if (raw.raw != command or header.cmd_len != len(command) or header.dxfer_direction != -1
                 or header.dxfer_len or header.dxferp or header.mx_sb_len != len(sense)
                 or header.cmdp != C.addressof(raw) or header.sbp != C.addressof(sense)):

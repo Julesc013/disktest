@@ -145,12 +145,21 @@ class _Transfer(_ByteWorker):
             s.check_pending_intent(t)
             self._idle()
             self.owner.check_dispatch()
+        except (BindingChanged, OSError, ValueError) as exc:
+            raise _GateClosed(True) from exc
+
+    def _admit_write(self):
+        s, t = self.session, self.ticket
+        try:
+            s.check_pending_intent(t)
+            self.owner.check_descriptor()
             cancelled = self.cancelled()
         except (BindingChanged, OSError, ValueError) as exc:
             raise _GateClosed(True) from exc
         if (s.actor is not Actor.RUNNING or cancelled or s.submission_cancelled(t)
                 or not s.approved or s.lost or s.journal_failed or s.active is not t):
             raise _GateClosed(False)
+        self.submitted = True
 
     def write(self, offset, data):
         length = len(data)
@@ -159,9 +168,8 @@ class _Transfer(_ByteWorker):
             buffer[:] = data
             self._write_gate()
             # Never issue the remainder of a short direct write.
-            self.submitted = True
             try:
-                written = call(os.pwritev, self.owner.disk_fd, [buffer], offset)
+                written = call(os.pwritev, self.owner.disk_fd, [buffer], offset, before=self._admit_write)
             except OSError as exc:
                 if (exc.errno != errno.EIO or self.ticket.action.method not in ("zero", "pattern")
                         or self.ticket.retry):

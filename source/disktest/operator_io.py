@@ -101,6 +101,20 @@ class Output:
     def finish(self):
         self.publish(tuple(self.view.finish()))
 
+    def incomplete(self, session, reason, pending):
+        from .echo import field
+        from .procedure import FIRMWARE
+        rows = list(self.view.finish(session.decision(), session.clock))
+        rows.append(field("Reason", reason, "warning"))
+        if pending is not None:
+            if pending.method in FIRMWARE:
+                rows.append(field("Firmware activity", "Unresolved   No further operations authorised", "warning"))
+            else:
+                rows.append(field("Outstanding effect", "#%d  %s  bytes [%d, %d)" % (
+                    pending.ticket, pending.method, *pending.span), "warning"))
+                rows.append(field("Next", "Inspect possible changes before further operations", "warning"))
+        self.publish(rows)
+
     def snapshot(self, session, now, *, phase=None, rows=()):
         """Freeze confirmed coverage only on a control boundary or a settled phase."""
         screen = self.sinks[0][2]

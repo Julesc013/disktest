@@ -5,6 +5,34 @@ from .console import safe_text
 from .records import Intent, Preview, Resolution, Review
 
 
+def verified_review(records, s):
+    """Match the displayed outcome to the last durable state before any export."""
+    from .evidence import replay
+    state = replay(records, s.journal_witness, collect=False)
+    if not state.verified or state.problem:
+        raise RuntimeError("unverified private review")
+    history, ticket = state.history, s.effect_ticket
+    if ticket is not None:
+        expected = tuple(n*s.plan.target.logical for n in (ticket.action.span or s.surface.whole))
+        if (not history.unresolved or history.conflict or history.outstanding
+                or history.last is None or history.last.ticket != ticket.sequence
+                or history.last.method != ticket.action.method or history.last.span != expected
+                or history.last.session != s.session_id or s.decision().grade == "PASS"
+                or s.decision().failures != history.confirmed_failures):
+            raise RuntimeError("missing unresolved operation evidence")
+    elif not history.review or history.review.decision != s.decision():
+        raise RuntimeError("inconsistent private review")
+    if s.lost:
+        reason = "Drive identity or exclusive use unconfirmed"
+    elif ticket is not None:
+        reason = "Operation outcome unconfirmed"
+    elif "native-warning" in s.concerns:
+        reason = "Health readings cannot be compared"
+    else:
+        return None, None
+    return reason, history.last if ticket is not None else None
+
+
 def exposure_lines(row):
     if row.stability_seconds is None:
         return

@@ -247,13 +247,16 @@ class Echo:
             yield from self.window.take()
             yield from _step(last, (start, last.span[1]), self.logical)
 
-    def finish(self):
-        """The foreground loop, not a forecast on a previous row, enters review."""
+    def finish(self, decision=None, clock=None):
+        """An outstanding intent can supersede the last settled review."""
         yield from self.flush()
-        if self.last_review is not None:
-            row, self.last_review = self.last_review, None
-            yield from _assessment(row.decision)
-            yield field("Elapsed", duration(row.clock), "note", NORMAL)
+        row, self.last_review = self.last_review, None
+        if decision is None:
+            if row is None:
+                return
+            decision, clock = row.decision, row.clock
+        yield from _assessment(decision)
+        yield field("Elapsed", duration(clock), "note", NORMAL)
 
     def rows(self, row, commands=None):
         if commands is None:

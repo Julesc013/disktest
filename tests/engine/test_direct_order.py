@@ -597,20 +597,42 @@ class RequestBoundaries(TestCase):
                 self.assertEqual(step(order, s), "read")
                 self.assertEqual(seen, [0,4096,8192,12288])
                 self.assertEqual(s.surface.coverage.count("read"), 24)
-                self.assertEqual(s.choose(0).span, (32,96))
+                self.assertEqual(s.choose(0).span, (32,128))
                 self.assertEqual(step(order, s), "read")
                 self.assertEqual(step(order, s), "read")
                 self.assertEqual(s.gaps(), ((24,32),))
                 self.assertFalse(s.surface.incidents)
                 self.assertFalse(s.failures)
-                self.assertEqual(s.choose(0).method, "wait")
+                # The ordinary first-block sample is independent of this gap.
+                self.assertEqual((s.choose(0).method, s.choose(0).span), ("write", (0,1)))
                 state = replay(root, s.journal_witness)
                 self.assertTrue(state.verified)
                 stream = StringIO()
                 export_prefix(root, s.journal_witness, stream, native=order.recorder)
                 self.assertIn("Successful reads  61440 bytes", stream.getvalue())
-            s.clock = s.choose(0).wake
+            s.clock = 60
             self.assertEqual(s.choose(s.clock).span, (24,32))
             self.assertEqual(step(order, s), "read")
             self.assertFalse(s.gaps())
             self.assertFalse(any(image.read_bytes()))
+
+    def test_late_cancellation_from_independent_transfer_port_cannot_write(self):
+        with trial() as (order, image, root, *_):
+            ui = prepare(order)
+            s = order.start(ui, ui.preview)
+            step(order, s)
+            ticket = launch(s)
+            self.assertEqual(ticket.action.method, "write")
+            original = order.owner.check_dispatch
+            cancelled = False
+            def recheck():
+                nonlocal cancelled
+                original()
+                cancelled = True
+            with patch.object(order.owner, "check_dispatch", side_effect=recheck):
+                with order.transfer(ticket, lambda: cancelled) as job:
+                    while not job.settled:
+                        job.poll(s.clock)
+            self.assertTrue(cancelled)
+            self.assertFalse(any(image.read_bytes()))
+            self.assertFalse(replay(root, s.journal_witness).history.sample_bytes)

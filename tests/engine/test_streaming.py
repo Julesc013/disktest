@@ -87,3 +87,29 @@ class Streaming(TestCase):
             t = s.launch(s.choose(0), s.plan.target, 0)
             s.settle(t, report(s, w, t), 0)
             self.assertIn("2/2  62%", progress(s, 10, 80))
+
+    def test_reported_motion_is_independent_of_success_or_early_helper_failure(self):
+        from .test_supervision import observe
+        for mode, launch in (("read", supervised_read), ("write", supervised_write)):
+            for success in (True, False):
+                with self.subTest(mode=mode, success=success), checkpoint_work(
+                        mode, blocks=4097, unit=512, window=None) as (s, w, root):
+                    target = s.plan.target
+                    while s.choose(0).method != s.plan.surface:
+                        t = s.launch(s.choose(0), target, 0)
+                        s.settle(t, report(s, w, t), 0)
+                    ticket = s.launch(s.choose(0), target, 0)
+                    with launch(s, ticket, w.storage, hold=True) as job:
+                        observe(job, lambda: job.leader_exited)
+                        before = progress(s, 1, 75)
+                        moved = s.last_progress
+                        self.assertEqual(s.surface.coverage.count(s.surface.proof), 0)
+                        job.release(success=success)
+                        observe(job, lambda: job.settled)
+                    self.assertEqual(moved, target.blocks*target.logical)
+                    self.assertIn(">", before)
+                    self.assertIn("  0%", before)
+                    self.assertNotIn("#", before)
+                    self.assertNotIn(">", progress(s, 2, 75))
+                    self.assertEqual(s.surface.coverage.count(s.surface.proof),
+                                     target.blocks if success else 0)

@@ -75,7 +75,7 @@ Run `disktest --settings` for the active scope, settings file, choices and resol
 | Optional report | `~/` | `reports/` | Administrator home |
 | Retained job evidence | `~/.local/state/disktest/jobs/` | `state/disktest/jobs/` | `/var/lib/disktest/jobs/` |
 
-An ordinary account can set absolute `XDG_CONFIG_HOME` and `XDG_STATE_HOME` to replace the two base directories. The [XDG specification](https://specifications.freedesktop.org/basedir/latest/) defines those defaults. Direct administrator runs ignore inherited home and XDG paths. The program uses the effective account, including after elevation. Configure the same account that runs DiskTest. A shared system installation shares executable files. Each account retains its own choices and private archives.
+An ordinary account can set absolute `XDG_CONFIG_HOME` and `XDG_STATE_HOME` to replace the two base directories. See the [XDG specification](https://specifications.freedesktop.org/basedir/latest/). A system installation shares the executable. Each operator keeps separate settings. Direct administrator runs use the administrator column. The trusted offline launcher under sudo checks the invoking account, discards administrator and supplementary groups, restores the account home and clears inherited XDG and temporary directory overrides before reading settings. Use ordinary invocation for custom XDG roots. A partial or conflicting identity stops startup. The wheel refuses elevation. Real privilege transitions and the separate privileged disk worker remain unqualified.
 
 Use `install.py setup --scope portable --prefix PATH` for a self-contained managed folder. Portable paths in the table follow that prefix even after relocation. An explicitly saved absolute path stays fixed. User and custom prefixes, loose source, wheel and standalone pyz use account storage. This lets a read-only application directory work. Older installers did not retain scope. Use the current installer with explicit `--scope portable` on the first upgrade of an old portable tree. Check `--settings` after changing installation type. No existing profile or log is automatically copied between scopes.
 
@@ -93,6 +93,24 @@ Change only the fields you name. `--settings --reset debug-directory` restores t
 Text files are created with mode 0600 and exclusive names. An owner-controlled home can be listable if neither group nor other users can write to it. Names include order and drive identifiers, so use a private log subdirectory if other accounts can list the home. Other destinations require owner-only directories. DiskTest never changes home permissions. `--report` emits an independently verifiable transcript on standard output. `--save-report` creates a private copy. Keep the matching evidence to verify it later.
 
 RC14 schemas 1 and 2 retain compatible choices. A schema 4 RC13 profile supplies only its two human levels and four folder choices. The old Debug selection becomes Verbose. First edit preserves the original RC13 file as `preferences.rc13.json` beside the profile. An existing different backup blocks the edit. Unknown profiles remain untouched. A rehearsal warns and uses built-in defaults. No identity, procedure authority, retry policy or previous consent transfers. Existing archives in older directories stay where they are. Managed upgrade, rollback and uninstall leave preferences and outputs outside the owned application files.
+
+### Collect one session
+
+Keep the session ID shown in the run. The private trace, elected text log, requested report and retained job use that same 32-character ID. For a new local support ZIP, use the ordinary account that owns the files. Set `SESSION` to the ID you want.
+
+```sh
+disktest --collect --help
+disktest --collect "$SESSION"
+```
+
+The default output is `~/DiskTest-SESSION.zip` with owner-only permissions. The command copies the matching private trace and any matching log and report in the configured folders. It lists any missing text files. It excludes the job directory and never uploads anything. Inspect the contents before sharing. A trace can include real serial numbers, order details and command responses. Collection checks the copied files. Use the separate [report verification procedure](#keep-and-verify-an-offline-record) to establish correspondence with retained evidence.
+
+If a run used a one-off log directory, supply `--log-directory` on collection. Use `--report-directory` and `--debug-directory` for other previous locations. Each explicitly supplied folder must contain its matching file. Provide all three to recover those files when saved preferences are unreadable. To keep an earlier ZIP, use `--destination` with a different existing private directory. For example, use these commands when the original log is in `~/testing` and the other destinations still match.
+
+```sh
+copy=$(mktemp -d "$HOME/disktest-copy.XXXXXXXX") &&
+disktest --collect "$SESSION" --log-directory "$HOME/testing" --destination "$copy"
+```
 
 ## Concurrent orders and optional challenges
 

@@ -22,11 +22,11 @@ Before handoff check the root links, run the recovery commands and compare open 
 
 Work on dev with focused commits. Publish an RC from its exact release/disktest-VERSION branch after candidate validation. Main is the stable publication route. Preserve published tags and asset bytes.
 
-[RC14 starts with the workshop outcome](docs/0.9.0/rc14/README.md). The checked-in `source/disktest/` package remains the [RC13 reference](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md). Its verification failed. The old runtime and its operator guide are for simulation and comparison only. Read the [new engine and reuse rules](docs/0.9.0/rc14/ENGINE.md) before porting any code. No compatibility requirement applies to old internal APIs, flags, settings or history. Preserve archived evidence and the separate Adaptive LSBLK product.
+[The RC14 application](source/disktest/README.md) lives in `source/disktest/`. Run `run.py` from the root. The [archived RC13 source](https://github.com/Julesc013/disktest/tree/96324e1034fe9fab13fee9b3ad503ff78c84dd06) and [failed verification](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md) supply historical comparisons. Preserve those records and the separate Adaptive LSBLK product. Follow the [engine contract](docs/0.9.0/rc14/ENGINE.md) when changing behaviour.
 
 Name the W14 task and [acceptance IDs](docs/0.9.0/rc14/ACCEPTANCE.md) in each change. Write the expected action and forbidden effect independently. Map inherited witnesses to preserved facts or a deliberate correction. Test new behaviour in isolation on a work branch and remove old paths at cutover. Keep the [decision register](docs/0.9.0/rc14/DECISIONS.md) current. Report simulated, disposable-file, elapsed and physical results separately.
 
-Run the independent [RC14 model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) using `python3 -IB -m unittest discover -s rc14/checks -t .`. Check the design-only reference using `python3 -IB docs/0.9.0/rc14/cases/check_ranges.py`. The following runtime commands and test harnesses describe the existing implementation until cutover. Keep its failures visible. Retain the 56–58 column regression as an independent cutover check.
+Use `python3 -IB docs/0.9.0/rc14/cases/check_ranges.py` to reproduce the independent planning examples. Keep the 56–58 column regression as an independent cutover check. Use the application suite below for implementation evidence.
 
 Before submitting a change:
 
@@ -40,42 +40,29 @@ For [revision 2 cases](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md#revision-2-fix
 
 ## Choose the entry point
 
-| Task | From the checkout root |
+| Task | From the checkout root as an ordinary user |
 | --- | --- |
-| Preview a synthetic procedure | `python3 -I -S run.py --simulate sata-hdd --plan-only --no-log` |
-| Explore the managed installer | `python3 -I -S install.py --help` |
-| Check a sample policy | Follow the [private example check](docs/SETTINGS_AND_POLICY.md) as an ordinary user. |
-| Build all four release formats from a clean commit | `python3 -B tools/build_formats.py --output-dir dist` |
+| Fictional Verify and transcript | `python3 -IBS run.py --scripted verify --report` |
+| Inspect preferences | `python3 -IBS run.py --settings --help` |
+| Inspect collection options | `python3 -IBS run.py --collect --help` |
+| Explore the managed installer | `python3 -IBS install.py --help` |
+| Rebuild all formats twice and exercise them | `python3 -B -m tests.engine.measure_delivery` |
+| Exercise managed installation and recovery | `python3 -B -m tests.engine.measure_install` |
 
-The [build configuration](pyproject.toml) points to the [in-tree backend](tools/build/disktest_build.py). Standard Python frontends import its hooks. Run the release builder above for committed provenance and the public formats. Keep personal settings outside this checkout. Only the reviewed policy and preferences templates are included from `examples/`.
+The [build configuration](pyproject.toml) uses the [in-tree backend](tools/build/disktest_build.py). Run delivery checks from a clean commit. Use temporary settings and output directories. Public test routes stay offline. Never point an engineering harness at a real device.
 
 ## Run the software suite
 
-From the repository root:
-
 ```sh
-python3 -B tests/run_suite_08.py --report-json /tmp/disktest-suite.json
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -B .github/check_qualification.py
+python3 -B tools/verify_companion.py
+python3 -B tools/check_rc14_lineage.py
 ```
 
-The runner records the interpreter, every method's outcome, source/test/tool/fixture/template hashes, and whether those inputs changed during execution. Failed or skipped subtests cannot become passing evidence. Keep generated receipts in ignored `evidence/` or outside the checkout; the release workflow retains its final receipts as an attached asset.
+Test each supported Python interpreter independently, including the minimum version. Record any skipped cases and keep the source SHA with every result. See the [live development workflow](.github/workflows/workshop.yml) and [recovery commands](docs/0.9.0/rc14/HANDOFF.md). Keep private output outside this checkout.
 
-To check the first screen and review controls, run this from the checkout root. The search path selects this checkout’s runtime, test helpers and verification tools. No local installation is needed.
-
-```sh
-PYTHONPATH=source:tests:tools:. python3 -B -m unittest -v test_startup_082
-```
-
-Use a real Python 3.8 interpreter for the minimum-version compatibility gate. Passing under a newer interpreter or parsing with an older grammar is not equivalent to executing under 3.8.
-
-Additional harnesses have separate scopes:
-
-```sh
-python3 -B tools/validate_cli08.py --output-dir /tmp/disktest-cli
-python3 -B tools/qualify_software083.py --suite-report /tmp/disktest-suite.json --output-json /tmp/disktest-qualification.json
-python3 -B tests/native_08/run_native_file_checks.py --output-dir /tmp/disktest-native
-```
-
-The native harness requires its listed installed utilities and creates disposable regular files. The Flexible I/O Tester (`fio`) is distinct from similarly named Python commands. A regular-file result does not validate a physical drive's cache barrier, controller, sector format, firmware, or hotplug behavior. Physical qualification must follow [the hardware guide](docs/PHYSICAL_QUALIFICATION.md) on explicitly approved expendable media.
+The old `tests/run_suite_08.py`, `tools/validate_cli08.py` and RC5/RC7 capture commands depend on retired modules. Reproduce those contracts in the [frozen archive](https://github.com/Julesc013/disktest/tree/96324e1034fe9fab13fee9b3ad503ff78c84dd06) only. Keep the qualification workflow blocked until its consumers can verify current receipts together with preserved historical evidence. A successful development run grants no permission to publish.
 
 ### Reproduce the operator's task
 
@@ -102,21 +89,13 @@ Interface-only changes should demonstrate their actual emitted output. Use the r
 
 ### Verify the terminal and recovery paths
 
-The current acceptance tests capture actual terminal bytes, user inputs and rendered text. Use a fresh output directory outside the checkout. Run these commands from the same clean source, in order, and stop if any step fails.
+Exercise the selected application under real pseudo-terminals, then challenge interrupted order storage, ownership changes and fresh-process verification with substituted Linux devices and private files.
 
 ```sh
-evidence=$(mktemp -d) &&
-python3 -B tools/capture_transcripts_rc7.py --output "$evidence/transcripts" --workers 4 &&
-python3 -B tools/capture_startup.py --text-only --retain-failures --output "$evidence/startup" &&
-python3 -B tools/capture_control_rc5.py --text-only --output "$evidence/control" &&
-python3 -B tools/capture_routes_rc5.py --text-only --output "$evidence/route" &&
-python3 -B tools/verify_rc7_text.py --evidence "$evidence" --output "$evidence/verification.json"
-```
-
-Inspect failures in the retained terminal text. Regenerate affected evidence after runtime or generator changes. Historical screenshot galleries stay in Git. They cannot qualify a new source revision. Run the following focused checks to exercise real supervised I/O on temporary files, synthetic fault recovery and simultaneous CLI jobs.
-
-```sh
-PYTHONPATH=source:tests:tools:. python3 -B -m unittest test_rc10_disposable_faults test_rc10_recovery test_rc10_state
+python3 -B -m tests.engine.measure_terminals
+python3 -B -m tests.engine.measure_orders
+python3 -B -m tests.engine.measure_direct
+python3 -B -m unittest tests.engine.test_station_picker tests.engine.test_linux_station tests.engine.test_evidence_growth tests.engine.test_direct_diagnostic tests.engine.test_collect
 ```
 
 Run as an ordinary user. For each new field case keep the original failure, a matching healthy control and a persistent or contradictory control. Specify the expected effect, byte range, disposition and outstanding work independently of the implementation. Distinguish a synthetic errno from a real kernel failure and a disposable file from a drive.

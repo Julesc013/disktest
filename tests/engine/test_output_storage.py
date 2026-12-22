@@ -109,3 +109,57 @@ class OutputStorage(TestCase):
                     self.assertFalse(any(image.read_bytes()))
                 finally:
                     os.close(fd)
+
+
+class RequestedReport(TestCase):
+    """A23/A24/A28/A29. Every verified closeout honours the elected destinations."""
+
+    def test_incomplete_report_and_operator_file_survive_early_return(self):
+        from contextlib import ExitStack, redirect_stdout
+        from io import BytesIO, StringIO
+        from disktest.simulation import sas_trial
+        from disktest.operator_io import verify_saved_report
+        factory = sas_trial._replies
+        for case in ("changed", "uncertain", "clean"):
+            for printing in (False,True):
+                with self.subTest(case=case,printing=printing), TemporaryDirectory() as home, ExitStack() as stack:
+                    root = Path(home)
+                    prefs = Preferences(debug_directory=home+"/debug", log_directory=home+"/logs",
+                                        report_directory=home+"/reports")
+                    batches = []
+                    def replace_identity(drive, count):
+                        batches.append(count)
+                        reader = factory(drive,count)
+                        def observe(name):
+                            value = reader(name)
+                            if len(batches) == 3 and name == "identity":
+                                return replace(value,payload=value.payload[:-1]+b"\x03")
+                            return value
+                        return observe
+                    if case == "changed":
+                        stack.enter_context(patch.object(sas_trial,"_replies",side_effect=replace_identity))
+                    if case == "uncertain":
+                        stack.enter_context(patch("os.pwritev",return_value=0))
+                    output = StringIO() if printing else None
+                    screen = stack.enter_context(redirect_stdout(StringIO()))
+                    code = exercise("verify",report_to=output,save_report=True,keep=root/"evidence",
+                                    keep_native=True,record="normal",defaults=prefs,
+                                    fixture="sas-direct" if case=="uncertain" else "hdd")
+                    incomplete = case != "clean"
+                    self.assertEqual(code,3 if incomplete else 0)
+                    logs = list((root/"logs").glob("*.log.txt"))
+                    saved = list((root/"reports").glob("*.report.txt"))
+                    self.assertEqual((len(logs),len(saved)),(1,1))
+                    path = saved[0]
+                    self.assertEqual(path.name,logs[0].name[:-8]+".report.txt")
+                    self.assertEqual(path.stat().st_mode & 0o777,0o600)
+                    body = path.read_bytes()
+                    if printing:
+                        self.assertEqual(body,output.getvalue().encode())
+                    if incomplete:
+                        self.assertIn(b"Result  No grade",body)
+                        self.assertIn("incomplete",logs[0].read_text().lower())
+                    self.assertIn("Saved report",screen.getvalue())
+                    verify_saved_report(root/"evidence",BytesIO(body),incomplete=incomplete)
+                    with self.assertRaises(ValueError):
+                        verify_saved_report(root/"evidence",BytesIO(body),incomplete=not incomplete)

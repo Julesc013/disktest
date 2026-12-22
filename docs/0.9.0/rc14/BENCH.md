@@ -4,9 +4,26 @@
 
 **19 December 2026 · Investigation plan.** The reported symptom is that a long transfer coincides with setup failures on other drives and that a later isolated run can succeed. The first question is whether the delayed command even launched. Queue saturation remains unverified. An elapsed timeout cannot answer that question. Do not reproduce this using RC13 on hardware.
 
+## Contention recheck · 23 December 2026 AEDT
+
+On [c875d5f3](https://github.com/Julesc013/disktest/tree/c875d5f3ed4482accddf7af9858e4fecee3739fc), run `python3 -IB docs/0.9.0/rc14/cases/compare_journals.py` in a private temporary directory. The four-run medians below concern independent synthetic journals under concurrent test load. Kernel write accounting measures host activity. It does not establish bytes on the platter or survival of power loss.
+
+| Writers | Append wall (s) | SQLite wall (s) | Append write bytes | SQLite write bytes |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.053 | 0.172 | 208,896 | 1,216,512 |
+| 8 | 0.109 | 0.577 | 1,671,168 | 9,732,096 |
+| 12 | 0.123 | 0.702 | 2,506,752 | 14,598,144 |
+| 16 | 0.133 | 0.676 | 3,342,336 | 19,464,192 |
+
+Retain segmented append. At 16 writers the final files occupied 259,920 versus 458,752 bytes and the system calls submitted 259,920 versus 13,464,768 bytes. This comparison covers the tested recovery contract. A real controller stall still needs its own observations.
+
+Run `python3 -IB tests/engine/measure_sessions.py --supervised`. All 74 sessions passed, with 444 helpers and 452 reaped children. Journal payload totalled 1,104,048 bytes. Parent proportional memory ranged from 22,237 to 22,937 KiB. Control latency was 760 µs at the median and 17,345 µs at the maximum. The run took 10.705 s wall and 48.307 s aggregate CPU.
+
+Run `python3 -IB tests/engine/measure_orders.py` and `python3 -IB tests/engine/measure_terminals.py`. The orders reached 16 simultaneous admissions, 140 passes and eight expected stops with 843,210 bytes of output in 24.344 s wall and 76.539 s aggregate CPU. Across 72 foreground terminals, 36 uninterrupted and 18 resumed orders passed. The other 18 explicitly ended without a grade. They took 31.181 s wall and 36.787 s aggregate CPU. No real bus, controller or disk was involved.
+
 ## First simulated checks
 
-The [virtual shift](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_fairness.py) interleaves eight sessions. Requests are selected from the actual session objects. An external harness withholds selected completions or the opportunity to launch. The long read alone let seven other sessions finish. Combining it with a delayed activity check and an unavailable intent writer let five finish before the clock advanced. Reversing slot order preserved the per-target operations. The simulation establishes independent state and dispatch only. Controller groups, competing leases, kernel events, elapsed time and throughput still need the trials below.
+The [virtual shift](../../../tests/engine/test_fairness.py) interleaves eight sessions. Requests are selected from the actual session objects. An external harness withholds selected completions or the opportunity to launch. The long read alone let seven other sessions finish. Combining it with a delayed activity check and an unavailable intent writer let five finish before the clock advanced. Reversing slot order preserved the per-target operations. The simulation establishes independent state and dispatch only. Controller groups, competing leases, kernel events, elapsed time and throughput still need the trials below.
 
 ## Audit the reference before changing commands
 
@@ -145,7 +162,7 @@ Counts include the preview. The worker wrote and compared exactly the principal 
 
 The separate arithmetic model evaluated a 14,000,000,000,000-byte Verify order on both logical sizes. A 1 GiB checkpoint produced 13,039 ranges per sweep, 26,085 tickets and 52,167 projected records. A 1 MiB checkpoint required 53,405,775 records and exceeded the test store. Across Python 3.12.16 and 3.13.5 the traced incremental peak for the symbolic model was 10,577–13,069 bytes and process peak RSS was 28,184–28,888 KiB. The model did not allocate or transfer 14 TB, write that many journal frames or measure the speed of a disk.
 
-Repeat [the checkpoint cases](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_checkpoints.py) and [streamed file tests](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_streaming.py). Compare deliberate faults with adjacent clean results and record physical costs separately.
+Repeat [the checkpoint cases](../../../tests/engine/test_checkpoints.py) and [streamed file tests](../../../tests/engine/test_streaming.py). Compare deliberate faults with adjacent clean results and record physical costs separately.
 
 ## Profiled SAS and storage checks
 

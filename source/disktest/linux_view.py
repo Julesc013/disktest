@@ -5,6 +5,7 @@ directory descriptor and complete set of relevant mountinfo paths. Nothing
 here opens a device or grants exclusivity. Unsupported backing stays closed.
 """
 from dataclasses import dataclass, replace
+import errno
 import fcntl
 import os
 from pathlib import Path
@@ -100,7 +101,14 @@ def _wwid(node):
     for path in (node/"wwid", node/"device"/"wwid"):
         try:
             value = _read(path)[:-1].strip()
-        except FileNotFoundError:
+        except OSError as exc:
+            # Linux scsi_vpd_lun_id returns ENXIO when page 83 is
+            # unavailable. Keep the node in the topology without granting
+            # it a physical identity. _routes still rejects unknown disks.
+            if exc.errno not in (errno.ENOENT,errno.ENXIO):
+                raise
+            if exc.errno == errno.ENXIO:
+                return None
             continue
         if not value or not value.isprintable():
             raise ValueError("invalid world-wide identifier")
@@ -186,6 +194,12 @@ _PSEUDO = frozenset(("proc", "sysfs", "tmpfs", "devtmpfs", "devpts", "ramfs", "c
                      "configfs", "fusectl", "mqueue", "hugetlbfs", "autofs", "nsfs", "binfmt_misc"))
 
 
+# Linux uses anonymous superblocks for NFS and the desktop services
+# below. They cannot back records or bypass the open-device survey.
+# The block-backed FUSE driver has a distinct filesystem type (fuseblk).
+_ANONYMOUS = frozenset(("nfs","nfs4","fuse.portal","fuse.gvfsd-fuse"))
+
+
 def _uses(mounts, swaps, records, known):
     visible = set()
     previous = None
@@ -201,10 +215,11 @@ def _uses(mounts, swaps, records, known):
             fields = line.split()
             dev = _number(fields[2])
             fs = fields[fields.index("-")+1]
-            if fs in _PSEUDO and dev[0] == 0:
+            if dev[0] == 0 and (fs in _PSEUDO or fs in _ANONYMOUS):
                 continue
             if fs not in _SINGLE or dev not in known:
-                raise PermissionError("unresolved mounted filesystem backing")
+                raise PermissionError("unresolved mounted filesystem backing %r at %r (%s)" %
+                                      (fs, fields[4], fields[2]))
             visible.add(dev)
     if records not in visible:
         raise PermissionError("evidence directory needs a known mounted volume")

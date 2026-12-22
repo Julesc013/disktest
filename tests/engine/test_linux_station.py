@@ -337,3 +337,31 @@ class LocalStation(TestCase):
             self.assertIsNone(results(page10))
             with self.assertRaises(PermissionError),connected(issue={"diagnostics":page10}):
                 self.fail("malformed history was used for approval")
+
+    def test_transient_namespaces_are_inspected_but_do_not_belong_to_the_drive(self):
+        from disktest.simulation.host_fixture import task, ROOT
+        from .test_direct_order import launch, step
+        for change in ("join","leave","move","busy","hidden","own"):
+            with self.subTest(change=change),connected() as (order,image,*_):
+                ui = prepare(order)
+                s = order.start(ui,ui.preview)
+                step(order,s)
+                ticket = launch(s)
+                with order.transfer(ticket,lambda:False) as job:
+                    proc = order.owner._proc
+                    ns = proc.parent/"different"
+                    ns.touch()
+                    if change == "leave":
+                        (proc/"101").rename(proc.parent/"exited")
+                    elif change in ("move","own"):
+                        link = (proc/"self" if change=="own" else proc/"101/task/101")/"ns/mnt"
+                        link.unlink()
+                        os.link(ns,link)
+                    else:
+                        other = task(proc,102,ns)
+                        if change == "busy":
+                            (other/"mountinfo").write_text(ROOT+"65 31 8:0 / /target rw - ext4 /dev/sda rw\n")
+                        elif change == "hidden":
+                            (other/"mountinfo").unlink()
+                    job.poll(s.clock)
+                self.assertEqual(any(image.read_bytes()),change in ("join","leave","move"))

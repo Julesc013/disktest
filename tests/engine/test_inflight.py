@@ -129,3 +129,46 @@ class WorkerLifetime(TestCase):
                 inflight.call(sas_wire._checked,failure,18,None)
         self.assertEqual(caught.exception.errno,errno.ETIMEDOUT)
         self.assertEqual(seen,[18])
+
+
+class QueuedCall(TestCase):
+    def test_end_before_the_first_sample_reaches_the_helper_prevents_any_write(self):
+        from concurrent.futures import ThreadPoolExecutor
+        queued, release = threading.Event(),threading.Event()
+        submit = ThreadPoolExecutor.submit
+        called = []
+        with trial() as (order,image,records,*rest):
+            ui = prepare(order)
+
+            def delay(pool,fn,*args,**kwargs):
+                def run():
+                    s = ui.session
+                    if s.active and s.active.action.method == "write" and not queued.is_set():
+                        queued.set()
+                        os.kill(os.getpid(),signal.SIGINT)
+                        release.wait(2)
+                    return fn(*args,**kwargs)
+                return submit(pool,run)
+
+            def reply(prompt):
+                called.append("end")
+                return "end"
+
+            def action(s,command,method=None):
+                accepted = original(s,command,method)
+                if command.value == "end":
+                    release.set()
+                return accepted
+
+            original = execution.control
+            with patch.object(ThreadPoolExecutor,"submit",delay), patch.object(execution,"control",action), \
+                    patch.object(execution,"_ready",return_value=True),patch("os.pwritev",wraps=os.pwritev) as writes:
+                execution.run_session(lambda:order.start(ui,ui.preview),submit=order.submit,
+                    transfer=order.transfer,show=lambda *a:None,prompt=reply,
+                    repaint=lambda *a:None,interactive=True,
+                    suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>32)
+            self.assertTrue(queued.is_set() and release.is_set())
+            self.assertEqual(called,["end"])
+            self.assertEqual(writes.call_count,0)
+            self.assertFalse(any(image.read_bytes()))
+            self.assertIsNone(ui.session.decision().grade)

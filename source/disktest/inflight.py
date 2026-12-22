@@ -149,10 +149,34 @@ def _shared_files(tid):
     # Linux 6.12 include/uapi/linux/kcmp.h, scripts/syscall.tbl and
     # arch/x86/entry/syscalls/syscall_64.tbl. Match only the SAS LP64 ABIs.
     import ctypes
+    import errno
     import platform
     import sys
     syscall = {"x86_64": 312, "aarch64": 272}.get(platform.machine())
     if not syscall or sys.platform != "linux" or ctypes.sizeof(ctypes.c_long) != 8:
         return False
     kcmp_files = 2
-    return ctypes.CDLL(None).syscall(syscall, threading.get_native_id(), tid, kcmp_files, 0, 0) == 0
+    compare = ctypes.CDLL(None, use_errno=True).syscall
+    previous = ctypes.set_errno(0)
+    try:
+        result = compare(syscall, threading.get_native_id(), tid, kcmp_files, 0, 0)
+        if result != -1 or ctypes.get_errno() != errno.ENOSYS:
+            return result == 0
+    finally:
+        ctypes.set_errno(previous)
+
+    # On a kernel without kcmp, look for an object that could not have
+    # existed when the helper was parked. A copied descriptor table can
+    # match all the old fd numbers but cannot inherit this fresh memfd.
+    # Only the caller opens it. Never ask a task to open or read a device.
+    if not hasattr(os, "memfd_create"):
+        return False
+    try:
+        fd = os.memfd_create("disktest-files", os.MFD_CLOEXEC)
+        try:
+            other = os.stat("/proc/self/task/%d/fd/%d" % (tid, fd))
+            return os.path.samestat(other, os.fstat(fd))
+        finally:
+            os.close(fd)
+    except OSError:
+        return False

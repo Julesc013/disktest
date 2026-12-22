@@ -116,6 +116,18 @@ class OrderMenu(TestCase):
                 t.send(b"exit\n")
                 t.expect(b"Rehearsal closed")
 
+    def test_no_interrupted_word_can_commit_any_of_its_suffixes(self):
+        from disktest import menu
+        for word in (b"yes", b"Yes", b"deny", b"stay", b"no yes", b"!yes", b"y", b"no", b"change", b"exit"):
+            for cut in range(1, len(word)+1):
+                # Two resize checks per character, before and after decoding.
+                for when in (cut*2-1, cut*2):
+                    times = iter(range(2*(len(word)+1)))
+                    events = [bytes([value]) for value in word+b"\n"]
+                    with self.subTest(word=word, cut=cut, when=when), patch.object(menu, "_byte", side_effect=events):
+                        stream = menu._commands(-1, {"y","yes","no","change","exit"}, lambda: next(times)==when)
+                        self.assertEqual(next(stream), "invalid")
+
     def test_resize_discards_the_entire_line_including_a_consent_suffix(self):
         for token in (b"deny", b"stay", b"x-yes"):
             with self.subTest(token=token):

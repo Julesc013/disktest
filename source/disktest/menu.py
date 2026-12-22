@@ -101,19 +101,15 @@ def _commands(fd, allowed, resized=None):
     while True:
         first = _byte(fd)
         if resized and resized():
-            dirty = bool(word) or moved or bad
-            word = ""
-            moved = bad = False
-            yield "invalid"
-            if dirty:
-                _key(fd, first)
-                continue
+            bad = bad or moved or bool(word)
+            if not bad:
+                yield "invalid"
         key = _key(fd, first)
         if resized and resized():
-            # The geometry changed inside a multi-byte cursor key.
-            word = ""
-            moved = bad = False
-            yield "invalid"
+            bad = True
+        # Invalidation consumes through the delimiter. Otherwise an arbitrary
+        # suffix of a rejected word could itself be a valid command.
+        if bad and key not in ("paste", b"\r", b"\n"):
             continue
         if key == "escape":
             yield "cancel"

@@ -431,9 +431,23 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
                     stack.callback(os.close, meter)
                     stack.callback(os.close, sender)
                     locks += (sender,)
+            helper = _helper(stack)
+            # Popen installs the child's three pipes on 0..2. A process
+            # started without a standard stream can own a private file there.
+            # Keep that file description and its lease under a spare number
+            # in both the argument vector and the inheritance list.
+            aliases = {}
+            for original in (fd,) + locks + (helper,):
+                if 0 <= original < 3 and original not in aliases:
+                    alias = fcntl.fcntl(original, fcntl.F_DUPFD_CLOEXEC, 3)
+                    stack.callback(os.close, alias)
+                    aliases[original] = alias
+            if aliases:
+                locks = tuple(aliases.get(item, item) for item in locks)
+                fd, folder, source, sender, helper = (
+                    aliases.get(item, item) for item in (fd, folder, source, sender, helper))
             args = (fd, offset, length, int(hold), noise, folder, storage.capacity, target.logical,
                     source, digest, sender)
-            helper = _helper(stack)
             command = [sys.executable, "-I", "-B", "-S", "/proc/self/fd/%d" % helper, *map(str, args)]
             proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, bufsize=0, start_new_session=True,

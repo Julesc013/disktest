@@ -891,3 +891,40 @@ class InterruptedVerification(TestCase):
             self.assertEqual(s.decision().missing,("comparison",))
             self.assertIsNone(s.decision().grade)
             self.assertEqual(replay(root,s.journal_witness).history.review.decision,s.decision())
+
+
+class ImageAlignment(TestCase):
+    """A03/A08/A13/A30. Test the disposable backing before the synthetic drive exists."""
+
+    def test_alignment_may_relocate_the_private_trial_without_changing_geometry(self):
+        import errno
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        original = os.writev
+        for unit in (512,1024,2048,4096):
+            probes = []
+            def host(fd, data):
+                probes.append(len(data[0]))
+                if len(probes) == 1:
+                    raise OSError(errno.EINVAL,"host requires different alignment")
+                return original(fd,data)
+            with self.subTest(unit=unit), TemporaryDirectory() as folder, \
+                    patch("tempfile.tempdir",folder), patch("os.writev",side_effect=host):
+                with trial(unit=unit) as (order, image, root, *_):
+                    self.assertEqual(probes,[unit,unit])
+                    self.assertNotIn(Path(folder),image.parents)
+                    self.assertEqual(order.drive.target.logical,unit)
+                    self.assertFalse(any(image.read_bytes()))
+                    self.assertTrue(run(order, prepare(order,"verify")).decision().complete)
+                self.assertFalse(image.exists())
+                self.assertEqual(list(Path(folder).iterdir()),[])
+
+    def test_unrelated_host_failure_and_two_misaligned_stores_prevent_acquisition(self):
+        import errno
+        for error,count in ((errno.EIO,1),(errno.ENOSPC,1),(errno.EINVAL,2)):
+            with self.subTest(error=error), patch("os.writev",side_effect=OSError(error,"failed")) as sent, \
+                    patch("disktest.sas_order.acquire") as acquire:
+                with self.assertRaises(OSError), trial():
+                    self.fail("admitted without an aligned disposable host")
+                self.assertEqual(sent.call_count,count)
+                acquire.assert_not_called()

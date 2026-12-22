@@ -20,7 +20,13 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 STAMP = (1980, 1, 1, 0, 0, 0)
 SCRIPT = b'''#!/bin/sh
-# Local wheel command: use the Python interpreter in this same isolated prefix.
+# Refuse before invoking Python from this ordinary user environment.
+disktest_uid=$(command -p id -u) || exit 125
+disktest_real=$(command -p id -ru) || exit 125
+if [ "$disktest_uid" != "$disktest_real" ] || ! [ "$disktest_uid" -gt 0 ]; then
+    printf '%s\\n' 'DiskTest wheel requires an ordinary user. Use a trusted managed installation.' >&2
+    exit 125
+fi
 case "$0" in /*) disktest_entry=$0 ;; *) disktest_entry=$PWD/$0 ;; esac
 disktest_bin=$(CDPATH= cd -- "${disktest_entry%/*}" && pwd -P) || exit 125
 if [ ! -x "$disktest_bin/python" ]; then

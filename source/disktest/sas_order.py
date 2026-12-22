@@ -570,16 +570,29 @@ class _Order:
             snap,batch,event = data
             record(batch.observations,batch,phase=phase,quiet=snap.quiescent,event=event)
 
+        def cancel(observed):
+            try:
+                s.check_pending_intent(ticket)
+                self.owner.check_dispatch()
+            except (BindingChanged,OSError,ValueError):
+                s._deny_dispatch(ticket,now)
+                s._review("custody","lost")
+            else:
+                s._cancel_unissued(ticket,now,observed=observed)
+
         s._check_time(now)
-        before = collect(now) if s.actor is Actor.RUNNING and not s.submission_cancelled(ticket) else None
-        if (before is None or idle_history(before[0]) is None or s.actor is not Actor.RUNNING
-                or (self.owner.quiet_log is not None and before[0].log != self.owner.quiet_log)
-                or s.submission_cancelled(ticket)):
+        if s.actor is Actor.DRAINING or s.submission_cancelled(ticket):
+            return cancel(False)
+        before = collect(now) if s.actor is Actor.RUNNING else None
+        if (before is None or idle_history(before[0]) is None
+                or (self.owner.quiet_log is not None and before[0].log != self.owner.quiet_log)):
             if before:
                 retain(before,"lost")
             s.refuse_diagnostic_start(ticket,now)
             return
         retain(before,"before")
+        if s.actor is Actor.DRAINING or s.submission_cancelled(ticket):
+            return cancel(True)
         try:
             run = DiagnosticRun(s,ticket,before[0],lun=self.health.state.route.unit,accepted=None)
         except PermissionError:
@@ -594,6 +607,10 @@ class _Order:
             if self.owner.command_pins:
                 ordinal += 1
             reply = sas_wire.start_diagnostic(self.owner,run,ordinal=ordinal)
+        except sas_wire.Withdrawn:
+            if run.submitted:
+                raise
+            return cancel(True)
         except (BindingChanged,OSError,ValueError):
             if not run.submitted:
                 s._deny_dispatch(ticket,now)

@@ -1061,6 +1061,30 @@ class Session:
         self._account(None, refund=True)
         self.journal_intent = self.denied = None
 
+    def _cancel_unissued(self, ticket, now, *, observed=False):
+        """A cancelled intent has no effect. Never retract a submitted command."""
+        self._check_ticket(ticket)
+        self._check_time(now)
+        owner = self._diagnostic
+        if (self._receiver is not None or self._diagnostic_result is not None
+                or (self.worker_sequence >= ticket.sequence and not owner)
+                or (owner and (owner.ticket is not ticket or owner.submitted or not observed))
+                or (observed and ticket.action.method not in FIRMWARE)):
+            raise PermissionError("cannot cancel a claimed or submitted effect")
+        self._diagnostic = None
+        self.active = None
+        self.actor = Actor.IDLE
+        self.control_revision += 1
+        self.actor_revision = self.control_revision
+        if self.journal_intent is not None:
+            self.denied = self.journal_intent
+            self._record_denial()
+        else:
+            self._account(ticket, refund=True)
+        action = ticket.action
+        self._defer(action, now, absent=True)
+        self._review(action.method, "cancelled" if observed else "busy", span=action.span)
+
     def _deny_dispatch(self, ticket, now):
         # Both guards run before a worker can enter. This is positive
         # non-submission even when the lease itself is no longer usable.
@@ -1159,15 +1183,7 @@ class Session:
         if (action.method in MUTATIONS | FIRMWARE and self.submission_cancelled(ticket)):
             # The intent may have reached disk. Nothing has been handed to
             # the provider. Preserve cleanup, but withhold other new effects.
-            self.active = None
-            self.actor = Actor.IDLE
-            if self.journal_intent is not None:
-                self.denied = self.journal_intent
-                self._record_denial()
-            else:
-                self._account(ticket, refund=True)
-            self._defer(action, now, absent=True)
-            self._review(action.method, "busy", span=action.span)
+            self._cancel_unissued(ticket, now)
             return None
         if action.method in MUTATIONS or action.method in ("readback", "compare", "flush",
                                                            "stability") or action.method in FIRMWARE:

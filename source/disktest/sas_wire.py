@@ -255,6 +255,10 @@ def identify(drive, replies):
     return identity
 
 
+class Withdrawn(PermissionError):
+    """The owner cancelled before SEND DIAGNOSTIC reached the drive."""
+
+
 def start_diagnostic(owner, run, *, ordinal=None):
     """Issue at most one background test. Seagate 100293068J §3.46, tables 187–188."""
     from .controls import Actor
@@ -282,9 +286,12 @@ def start_diagnostic(owner, run, *, ordinal=None):
                 raise PermissionError("missing final activity sequence")
             owner.require_idle(s,t,ordinal)
         owner.check_dispatch()
-        if (s.actor is not Actor.RUNNING or not s.approved or s.lost or s.journal_failed
-                or s.submission_cancelled(t)):
-            raise PermissionError("diagnostic start withdrawn")
+        if not s.approved or s.lost or s.journal_failed:
+            raise PermissionError("diagnostic authority lost")
+        if s.actor is Actor.DRAINING or s.submission_cancelled(t):
+            raise Withdrawn("diagnostic start withdrawn")
+        if s.actor is not Actor.RUNNING:
+            raise PermissionError("diagnostic owner unavailable")
         run.submitted = True
     try:
         _dispatch(owner, header, before=admit)

@@ -229,10 +229,13 @@ def verify_record(directory, expected=None):
             if phase != expected or (not lost and not active):
                 raise ValueError("diagnostic history disagrees with settlement")
 
-        intake = None
+        intake = absent = None
 
         def consume(row):
-            nonlocal intake
+            nonlocal intake, absent
+            previous = absent
+            absent = (row.intent if type(row) is Settlement and row.effect == "absent"
+                      and row.intent.method in FIRMWARE else None)
             if type(row) is Preview:
                 identity = row.session, row.identity, row.health, row.logical, row.blocks
                 if intake is None:
@@ -254,7 +257,13 @@ def verify_record(directory, expected=None):
                     if take(row, row.method, row.ticket, None) != "activity":
                         raise ValueError("missing activity observation")
                 elif row.method in FIRMWARE:
-                    diagnostic(row)
+                    if row.result in ("cancelled", "busy"):
+                        if (not previous or previous.method != row.method or previous.ticket != row.ticket
+                                or (row.result == "cancelled" and take(row,row.method,row.ticket,None) != "before")
+                                or row.native_digest != digest.hexdigest()):
+                            raise ValueError("unproven diagnostic cancellation")
+                    else:
+                        diagnostic(row)
             elif (schema in (2,3) and type(row) is Settlement and row.intent.method in FIRMWARE
                   and row.effect == "unknown"):
                 diagnostic(row.intent, lost=True, withdrawal=row.native_digest)

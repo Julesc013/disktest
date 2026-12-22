@@ -122,6 +122,8 @@ class DirectDiagnostic(TestCase):
                 # loss of the device. An unknown effect is still incomplete.
                 if issue == "end":
                     self.assertFalse(s.lost)
+                    self.assertEqual([step(order,s),step(order,s)],["verify","post"])
+                    self.assertNotIn(t.action.method,s.proofs)
                     self.assertTrue(control(s,Command.EXIT))
                 report = StringIO()
                 export_prefix(root,s.journal_witness,report,native=order.recorder)
@@ -608,6 +610,8 @@ class AbsentDiagnostic(TestCase):
                     order.submit(t,s.clock)
                 if not changed:
                     self.assertIsNone(s._diagnostic)
+                    self.assertEqual([step(order,s),step(order,s)],["verify","post"])
+                    self.assertNotIn(t.action.method,s.proofs)
                     self.assertTrue(control(s,Command.EXIT))
                 text = StringIO()
                 export_prefix(root,s.journal_witness,text,native=order.recorder)

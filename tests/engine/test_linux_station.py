@@ -221,3 +221,31 @@ class LocalStation(TestCase):
                     (folder/"sas.jsonl").rename(folder/"renamed")
                     with self.assertRaises(ValueError):
                         export_prefix(folder,s.journal_witness,StringIO())
+
+    def test_one_station_observation_and_one_dispatch_gate_per_data_request(self):
+        from disktest import linux_owner
+        from .test_direct_order import launch, step
+        for peer in (False,True):
+            with self.subTest(peer=peer), connected() as (order, image, _, state, requests):
+                ui = prepare(order)
+                session = order.start(ui,ui.preview)
+                step(order,session)
+                ticket = launch(session)
+                with order.transfer(ticket,lambda:False) as job:
+                    requests.clear()
+                    submit = sas_wire._submit
+                    def change(fd, header):
+                        result = submit(fd,header)
+                        if peer and requests[-1:] == ["request-sense"]:
+                            (order.owner._proc/"101/task/101/fd/99").touch()
+                        return result
+                    def foreign(path):
+                        return ("char",(21,0)) if path.name == "99" else None
+                    with patch.object(linux_owner,"_visible",wraps=linux_owner._visible) as scans, \
+                            patch.object(linux_owner,"_raw_device",side_effect=foreign), \
+                            patch.object(sas_wire,"_submit",change):
+                        job.poll(session.clock)
+                    self.assertEqual(requests,["diagnostics","ports","request-sense"])
+                    self.assertEqual(any(image.read_bytes()),not peer)
+                    if not peer:
+                        self.assertEqual(scans.call_count,4)

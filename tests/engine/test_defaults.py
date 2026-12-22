@@ -153,3 +153,34 @@ class Defaults(TestCase):
         self.invoke("--settings", "--display", "concise")
         self.assertEqual(json.loads(self.invoke("--show-defaults"))["log_directory"], str(self.home/"operator"))
         self.assertEqual((self.config.parent/"preferences.rc13.json").read_bytes(), raw)
+
+    def test_setting_checks_existing_folders_without_creating_output_or_damaging_a_profile(self):
+        self.invoke("--settings", "--display", "concise")
+        saved = self.config.read_bytes()
+        shared, existing, link = (self.home/p for p in ("shared", "regular", "link"))
+        shared.mkdir(mode=0o755)
+        existing.write_bytes(b"unchanged")
+        link.symlink_to(shared)
+        for role, target in (("debug",shared), ("report",link), ("log",existing),
+                             ("state",link/"new"), ("debug",existing/"new")):
+            with self.subTest(role=role, target=target):
+                self.invoke("--settings", "--"+role+"-directory", str(target), expected=2)
+                self.assertEqual(self.config.read_bytes(), saved)
+        self.assertEqual(existing.read_bytes(), b"unchanged")
+        self.assertFalse(list(shared.iterdir()))
+        self.invoke("--settings", "--state-directory", "~/private/state")
+        self.assertFalse((self.home/"private").exists())
+
+    def test_archived_profile_preview_makes_no_lock_and_conflicting_backup_prevents_save(self):
+        self.config.parent.mkdir(mode=0o700,parents=True)
+        raw = b'{"schema_version":4,"preferences":{"audit_output":"concise"}}'
+        self.config.write_bytes(raw)
+        self.config.chmod(0o600)
+        self.invoke("--settings", "--preview", "--display", "verbose")
+        self.assertEqual(list(self.config.parent.iterdir()), [self.config])
+        backup = self.config.with_name("preferences.rc13.json")
+        backup.write_bytes(b"preserve")
+        backup.chmod(0o600)
+        self.invoke("--settings", "--display", "normal", expected=2)
+        self.assertEqual(self.config.read_bytes(), raw)
+        self.assertEqual(backup.read_bytes(), b"preserve")

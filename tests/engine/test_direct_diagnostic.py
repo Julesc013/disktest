@@ -159,7 +159,8 @@ class DiagnosticSpace(TestCase):
             rec.verify()
 
     def test_no_reservation_means_no_supported_firmware_order(self):
-        for value in (0,-1,True,1.0,65537):
+        from disktest.geometry import MAX_OFFSET
+        for value in (0,-1,True,1.0,MAX_OFFSET):
             station = Station()
             with self.subTest(value=value), self.assertRaises(PermissionError):
                 with trial(firmware=station,polls=value):

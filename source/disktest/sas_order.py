@@ -33,7 +33,7 @@ from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, encode_reply
 from .sas_logs import verify_supported
-from .sas_record import MAX_POLLS, batch, native_reservation, new_record
+from .sas_record import batch, native_reservation, new_record
 
 
 PROC = Path('/proc')
@@ -71,7 +71,7 @@ class Station:
                 or type(self.checkpoint) is not int or not 0 < self.checkpoint <= MAX_CHECKPOINT_BYTES
                 or self.checkpoint % p.logical or type(self.evidence_bytes) is not int
                 or not 1 <= self.evidence_bytes <= MAX_OFFSET
-                or type(self.diagnostic_polls) is not int or not 0 <= self.diagnostic_polls <= MAX_POLLS
+                or type(self.diagnostic_polls) is not int or self.diagnostic_polls < 0
                 or bool(p.diagnostics) != bool(self.diagnostic_polls)):
             raise PermissionError("need complete and exact station limits")
         if self.exclusion.check(drive) is not True:

@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 
-from .geometry import ALLOCATION_BYTES
+from .geometry import ALLOCATION_BYTES, MAX_OFFSET
 from .evidence import observer, _allocate, _open_directory, _check_file, _identity
 from .procedure import FIRMWARE, HEALTH
 from .records import Preview, Review, Settlement
@@ -18,8 +18,6 @@ _LIMIT = 8 << 20
 # Two identity checks, a 4 KiB log, bounded sense bytes, SG metadata
 # and the independent station observation, encoded as one JSON line.
 _POLL = 20 << 10
-MAX_POLLS = 65536
-_MAX_LIMIT = _LIMIT + len(FIRMWARE)*MAX_POLLS*_POLL
 
 
 def batch(schema, session, ticket, replies, sample, result=None, *, phase=None, quiet=None, event=None):
@@ -83,15 +81,34 @@ class Recorder:
         if digest.digest() != self.digest.digest():
             raise PermissionError("retained SAS response changed")
 
+    def _extend(self, needed):
+        # The poll estimate buys the initial extent, never an attempt count.
+        if needed > MAX_OFFSET:
+            raise OSError("SAS evidence exceeds the Linux file offset range")
+        size = min(MAX_OFFSET, max(needed, self.limit + _LIMIT))
+        self.check()
+        _allocate(self.fd, size)
+        self.limit = size
+        self.stamp = os.fstat(self.fd).st_ctime_ns
+        try:
+            self.verify()
+        except BaseException:
+            self.stamp = None
+            raise
+
     def record(self, ticket, replies, sample, result=None, *, phase=None, quiet=None, event=None):
         self.check()
         row = batch(self.schema, self.session, ticket, replies, sample, result,
                     phase=phase, quiet=quiet, event=event)
         line = json.dumps(row, separators=(",", ":"), sort_keys=True).encode("ascii")+b"\n"
         bound = _POLL if self.schema == 3 and phase in ("active","pending","terminal") else _LINE
-        limit = self.limit if self.schema == 3 else _LIMIT
-        if len(line) > bound or self.size+len(line) > limit:
-            raise ValueError("SAS evidence allowance exhausted")
+        if len(line) > bound:
+            raise ValueError("unexpected SAS response size")
+        if self.schema == 3:
+            if self.size+len(line) > self.limit:
+                self._extend(self.size+len(line))
+        elif self.size+len(line) > _LIMIT:
+            raise ValueError("simulation evidence allowance exhausted")
         if os.write(self.fd, line) != len(line):
             raise OSError("incomplete SAS record")
         os.fsync(self.fd)
@@ -104,7 +121,7 @@ class Recorder:
 
 
 def native_reservation(polls):
-    if type(polls) is not int or not 0 <= polls <= len(FIRMWARE)*MAX_POLLS:
+    if type(polls) is not int or not 0 <= polls <= (MAX_OFFSET-_LIMIT)//_POLL:
         raise PermissionError("need a bounded native poll reservation")
     return _LIMIT + polls*_POLL
 
@@ -140,7 +157,7 @@ def verify_record(directory, expected=None):
             yield None
             return
         _check_file(named)
-        if not 0 < named.st_size <= _MAX_LIMIT:
+        if not 0 < named.st_size <= MAX_OFFSET:
             raise ValueError("invalid SAS evidence extent")
         fd = os.open(_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=root)
         stream = cleanup.enter_context(os.fdopen(fd, "rb"))

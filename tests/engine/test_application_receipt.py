@@ -78,6 +78,19 @@ else:raise AssertionError('current-only receipt accepted by historical reader')
 """
         self.command(sys.executable,"-IB","-c",script,self.result)
 
+    def test_an_untracked_test_cannot_be_credited_to_the_named_commit(self):
+        original = self.record("pass")
+        extra = self.source/"tests/engine/test_local.py"
+        extra.write_text("raise RuntimeError('untracked code was imported')\n")
+        self.result.unlink()
+        result = run([sys.executable,"-IB","tests/run_suite_08.py","--application","--report-json",self.result],
+                     cwd=self.source,env=self.env,capture_output=True,timeout=30)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn(b"untracked",result.stderr.lower())
+        self.assertNotIn(b"untracked code was imported",result.stderr)
+        self.assertFalse(self.result.exists())
+        self.assertEqual(original["source_commit"],self.command("git","rev-parse","HEAD"))
+
     def test_no_green_omitted_skipped_or_changed_application(self):
         for body in ("self.skipTest('unavailable')", "self.fail('injected')",
                      "from pathlib import Path; Path('run.py').write_text('changed')",

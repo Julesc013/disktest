@@ -404,6 +404,17 @@ class Session:
             except (OSError, ValueError) as exc:
                 self._lose(now)
                 raise PermissionError("opened scope changed during review") from exc
+            try:
+                self.binding.observe_reopen(self)
+            except (OSError, ValueError) as exc:
+                # A busy observer can recover without discarding the order.
+                # Loss of the underlying binding still revokes permission.
+                try:
+                    self.binding.check(self.plan.target)
+                except (OSError, ValueError):
+                    self._lose(now)
+                    raise PermissionError("opened scope changed during review") from exc
+                raise PermissionError("fresh activity required before continuing") from exc
 
     def preview_reopen(self, plan=None, *, now=None, expires_at=None):
         now = self.clock if now is None else now

@@ -100,6 +100,13 @@ class _Guard:
         if isinstance(self.opened.handle, DirectOwner):
             self.opened.handle.validate_revision(plan)
 
+    def observe_reopen(self, session):
+        owner = self.opened.handle
+        if isinstance(owner, DirectOwner):
+            if self._session is not session:
+                raise PermissionError("different direct order at review")
+            owner.inspect_idle(session.evidence_scope)
+
     def inherited(self):
         locks = tuple(fd for _, fd in self.locks)
         return locks if self.object_lock is None else locks + (self.object_lock,)

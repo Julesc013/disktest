@@ -164,7 +164,15 @@ class _Owned(_Custody, DirectOwner):
         self.station, self.ports = station, ports
         self.host_access = transport
         self.quiet_log = None
+        self.inspection_ordinal = 0
         self.destinations = None
+
+    def inspect_idle(self, scope):
+        # Never reuse an ordinal after a decline or failed observation.
+        # Ticket zero is reserved for inspection, never a worker's proof.
+        self.inspection_ordinal += 1
+        self.observe_idle(scope, 0, self.inspection_ordinal)
+        self.check()
 
     def require_idle(self, session, ticket, ordinal, *, history=None):
         """Require a fresh external observation and any qualified device log."""
@@ -310,7 +318,7 @@ class _Order:
     def begin(self, ui):
         if self.session is None:
             self.owner.check()
-            self.owner.observe_idle(self.recorder.session, 0, 2)
+            self.owner.inspect_idle(self.recorder.session)
             return self.start(ui, ui.preview)
         if ui is not self.prepared or ui.session is not self.session:
             raise PermissionError("different order during continuation")
@@ -320,10 +328,7 @@ class _Order:
         if ui is not self.prepared or ui.journal is not self.owner.journal:
             raise PermissionError("different order or journal")
         self.owner.check()
-        # Sequence zero is inspection. Its observations can prevent a
-        # preview but never replace the baseline or a worker's idle proof.
-        self.owner.observe_idle(self.recorder.session, 0, 1)
-        self.owner.check()
+        self.owner.inspect_idle(self.recorder.session)
         return self.recorder.directory
 
     def pin_outputs(self, directories):

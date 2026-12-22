@@ -114,6 +114,19 @@ def _endpoints(sysfs, scope, namespace):
     return frozenset(result), (address, selected, _identity(selected.stat()), tuple(sorted(entries)))
 
 
+def _reaped_resources(task):
+    # Linux do_exit() drops files and namespaces before exit_notify().
+    # A zombie may still be listed until its parent waits. Never infer
+    # this from a missing symlink alone, or exempt the rest of its group.
+    before = task.stat()
+    rows = _read(task/"status", 1 << 20).splitlines()
+    return ([line.split() for line in rows if line.startswith("State:")]
+            == [["State:", "Z", "(zombie)"]]
+            and [line.split() for line in rows if line.startswith("Pid:")]
+            == [["Pid:", task.name]]
+            and not os.listdir(task/"fd") and os.path.samestat(before, task.stat()))
+
+
 def _visible(proc, forbidden, owned, *, observed=None):
     """Check every visible thread, including distinct descriptor tables."""
     mounts = proc/"self"/"mountinfo"
@@ -138,7 +151,15 @@ def _visible(proc, forbidden, owned, *, observed=None):
             if not tid.isdecimal():
                 raise PermissionError("unexpected task identity")
             task = threads/tid
-            namespace = _identity((task/"ns"/"mnt").stat())
+            try:
+                namespace = _identity((task/"ns"/"mnt").stat())
+            except FileNotFoundError as missing:
+                try:
+                    if _reaped_resources(task):
+                        continue
+                except FileNotFoundError:
+                    pass
+                raise missing
             views.append((namespace, task/"mountinfo"))
             caller = (group, tid) == own
             for name in os.listdir(task/"fd"):

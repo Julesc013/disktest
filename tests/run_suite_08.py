@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "source"))
 sys.path.insert(0, str(ROOT / "tools"))
 from build_release import adaptive_input, clean_snapshot
-from source_metadata import runtime_files, runtime_binding
+from source_metadata import OFFLINE_SCOPE, application_inputs, runtime_files, runtime_binding
 
 
 class EvidenceTestResult(unittest.TextTestResult):
@@ -109,8 +109,11 @@ class EvidenceTestResult(unittest.TextTestResult):
         super().stopTest(test)
 
 
-def revision():
+def revision(application=False):
     paths = set(runtime_files(ROOT))
+    if application:
+        fixtures, documents = application_inputs(ROOT)
+        paths.update(fixtures | documents)
     paths.update(path for path in (ROOT / "install.py",) if path.is_file())
     paths.update((ROOT / "tests").rglob("*.py"))
     paths.update((ROOT / "tools").rglob("*.py"))
@@ -135,9 +138,9 @@ def input_hash_groups(before):
                                if name.startswith("tests/") and name.endswith(".py")},
         "tool_source_hashes": {name: digest for name, digest in before.items()
                                if name.startswith("tools/") and name.endswith((".py", ".sh"))},
-        "document_hashes": {name: digest for name, digest in before.items() if name.startswith("docs/")},
+        "document_hashes": {name: digest for name, digest in before.items() if name.startswith("docs/") or ("/" not in name and name.endswith(".md"))},
         "fixture_and_config_hashes": {name: digest for name, digest in before.items()
-                                      if name != "run.py" and not name.endswith(".py")
+                                      if "/" in name and not name.endswith(".py")
                                       and not name.startswith(("docs/", "source/disktest/", "tools/"))},
     }
 
@@ -153,7 +156,7 @@ def main():
         from assemble_validation import validate_application_suite, ReceiptError, require_tracked_inputs
         from qualify_software083 import test_catalog
         commit = clean_snapshot(ROOT)
-    before = revision()
+    before = revision(args.application)
     if args.application:
         try:
             require_tracked_inputs(ROOT,before)
@@ -184,7 +187,7 @@ def main():
                     os.environ.pop(key, None)
                 else:
                     os.environ[key] = value
-    after = revision()
+    after = revision(args.application)
     unchanged = before == after
     identifiers = [row["test_id"] for row in result.test_outcomes]
     complete = (len(identifiers) == result.testsRun and
@@ -193,7 +196,7 @@ def main():
     report = {
         "schema": 3,
         **runtime_before,
-        "scope": "Offline fixtures, subprocess/PTY supervision and disposable regular files; no physical disk qualification",
+        "scope": OFFLINE_SCOPE,
         "started_utc": started,
         "finished_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "interpreter": sys.executable,

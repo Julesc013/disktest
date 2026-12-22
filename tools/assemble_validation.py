@@ -18,7 +18,7 @@ import native_receipt
 from validate_cli08 import EXPECTED, check_cli_result, check_history, runtime_metadata
 from build_release import adaptive_input, build_release, clean_snapshot, git
 from qualify_software083 import test_catalog
-from source_metadata import runtime_binding, verify_runtime_binding
+from source_metadata import OFFLINE_SCOPE, application_inputs, runtime_binding, verify_runtime_binding
 from validation_lanes import RC10_LAYOUT
 from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, linux_images, expanded, baseline_commit, workshop_predecessor, PREDECESSOR_RUNTIME
 
@@ -58,13 +58,17 @@ def contained(root, name):
     return path
 
 
-def expected_inputs(root):
+def expected_inputs(root, application=False):
     test_paths = set((root / "tests").rglob("*.py"))
     tool_paths = set((root / "tools").rglob("*.py")) | set((root / "tools").rglob("*.sh"))
     fixture_paths = {p for p in (root / "tests/fixtures").rglob("*")
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".py"}
     fixture_paths.update(root / name for name in ("examples/disktest/policy.example.json", "examples/disktest/preferences.example.json"))
     document_paths = {root / "docs/PHYSICAL_QUALIFICATION_TEMPLATE.json"}
+    if application:
+        fixtures, documents = application_inputs(root)
+        fixture_paths.update(fixtures)
+        document_paths.update(documents)
     def hashes(paths):
         return {p.relative_to(root).as_posix(): digest(p) for p in sorted(paths)
                 if not adaptive_input(p.relative_to(root))}
@@ -87,18 +91,25 @@ def require_tracked_inputs(root, names):
 
 def validate_application_suite(report, root, python_version):
     """Verify an application-only run. This cannot satisfy the historic release catalog."""
+    require(all(type(report.get(key)) is int for key in
+                ("schema", "runtime_source_schema", "test_methods_run", "error_entries", "failure_entries"))
+            and report.get("scope") == OFFLINE_SCOPE
+            and all(report.get(key) == [] for key in ("error_tests", "failure_tests", "skips",
+                    "expected_failures", "unexpected_successes", "changed_files")),
+            "Application receipt has missing or contradictory scope, counts or exceptions")
     require(report.get("schema") == 4 and report.get("suite") == "tests.engine"
             and report.get("physical_qualification_performed") is False
             and report.get("source_commit") == clean_snapshot(root),
             "Application receipt has the wrong identity, revision or scope")
-    groups = _check_methods(report,root,digest(root/"run.py"),python_version,test_catalog(root,application=True))
+    groups = _check_methods(report,root,digest(root/"run.py"),python_version,
+                            test_catalog(root,application=True), application=True)
     names = set(report["runtime_source_hashes"])
     for paths in groups.values():
         names.update(paths)
     require_tracked_inputs(root,names)
 
 
-def _check_methods(report, root, source_hash, python_version, catalog):
+def _check_methods(report, root, source_hash, python_version, catalog, application=False):
     require(report.get("status") == "passed" and
             report.get("suite_successful") is True and
             report.get("source_tests_and_fixtures_unchanged") is True and
@@ -121,7 +132,7 @@ def _check_methods(report, root, source_hash, python_version, catalog):
             "Every released test method must have one explicit passing outcome")
     require(set(identifiers) == set(catalog),
             "Release outcomes do not cover the complete current test catalog")
-    groups = expected_inputs(root)
+    groups = expected_inputs(root, application=application)
     for name, expected in groups.items():
         require(report.get(name) == expected,
                 "Suite receipt does not bind the complete current " + name)

@@ -5,6 +5,25 @@ import json
 from pathlib import Path
 
 
+OFFLINE_SCOPE = ("Offline fixtures, subprocess/PTY supervision and disposable regular files"
+                 "; no physical disk qualification")
+
+
+def application_inputs(root):
+    """Additional current-suite evidence, separate from archived receipt schemas."""
+    def members(directory):
+        return {p for p in (root / directory).rglob("*") if p.is_file()
+                and "__pycache__" not in p.parts and p.suffix not in (".pyc", ".pyo")}
+    fixtures = {p for p in members("tests/engine") if p.suffix != ".py"}
+    documents = members("docs/0.9.0/rc14")
+    for pattern in ("*.md", "docs/*.md", "docs/0.9.0/rc1[23]/TRACEABILITY.csv",
+                    "docs/0.9.0/rc5/RELEASE-READINESS.json"):
+        documents.update(p for p in root.glob(pattern) if p.is_file())
+    if any(p.is_symlink() for p in documents | fixtures):
+        raise ValueError("Application evidence must be an ordinary file")
+    return fixtures, documents
+
+
 def literal_declarations(source, names):
     values = {}
     for item in ast.parse(source).body:

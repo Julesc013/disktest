@@ -231,7 +231,7 @@ class LocalStation(TestCase):
     def test_one_station_observation_and_one_dispatch_gate_per_data_request(self):
         from disktest import linux_owner
         from .test_direct_order import launch, step
-        for peer in (False,True):
+        for peer in ("remote","local",None):
             with self.subTest(peer=peer), connected() as (order, image, _, state, requests):
                 ui = prepare(order)
                 session = order.start(ui,ui.preview)
@@ -242,8 +242,11 @@ class LocalStation(TestCase):
                     submit = sas_wire._submit
                     def change(fd, header):
                         result = submit(fd,header)
-                        if peer and requests[-1:] == ["request-sense"]:
-                            (order.owner._proc/"101/task/101/fd/99").touch()
+                        if requests[-1:] == ["request-sense"]:
+                            if peer == "remote":
+                                state["ports"] = page(port(),port(2,SECOND))
+                            elif peer == "local":
+                                (order.owner._proc/"101/task/101/fd/99").touch()
                         return result
                     def foreign(path):
                         return ("char",(21,0)) if path.name == "99" else None
@@ -251,8 +254,8 @@ class LocalStation(TestCase):
                             patch.object(linux_owner,"_raw_device",side_effect=foreign), \
                             patch.object(sas_wire,"_submit",change):
                         job.poll(session.clock)
-                    self.assertEqual(requests,["diagnostics","ports","request-sense"])
                     self.assertEqual(any(image.read_bytes()),not peer)
+                    self.assertEqual(requests,["diagnostics","request-sense","ports"])
                     if not peer:
                         self.assertEqual(scans.call_count,4)
 

@@ -37,11 +37,13 @@ def _ready():
 def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive, suspend=None,
                 fixed_input=False, pulse=None, settled=None):
     """Keep selection, active custody and UI requests on the owning thread."""
-    interrupted = waiting_at_menu = disconnected = False
+    interrupted = waiting_at_menu = disconnected = terminating = False
     announced = None
 
     def request(signum, frame):
-        nonlocal interrupted
+        nonlocal interrupted, terminating
+        if signum in (signal.SIGHUP, signal.SIGTERM):
+            terminating = True
         if waiting_at_menu:
             # Only interrupt the blocking input, never a provider or a
             # settlement. The existing panel owns this request.
@@ -63,13 +65,14 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             return None
 
     def service(*, live=False):
-        nonlocal interrupted, waiting_at_menu, announced
+        nonlocal interrupted, waiting_at_menu, announced, disconnected
         if disconnected:
             interrupted = False
             return False
         if interrupted:
             interrupted = False
-            if not interactive:
+            if terminating or not interactive:
+                disconnected = terminating
                 control(s, Command.END)
                 return True
             control(s, Command.INTERRUPT)
@@ -180,8 +183,10 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
                     retry = deferred(retry, current(), s.observation_slot)
 
     # Install before approval becomes visible on the foreground TTY.
-    old = signal.signal(signal.SIGINT, request)
+    previous = {}
     try:
+        for sig in (signal.SIGINT, signal.SIGHUP, signal.SIGTERM):
+            previous[sig] = signal.signal(sig, request)
         s = open_session()
         start = monotonic() - s.clock
         if interactive:
@@ -190,4 +195,5 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             return not disconnected
         return run()
     finally:
-        signal.signal(signal.SIGINT, old)
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)

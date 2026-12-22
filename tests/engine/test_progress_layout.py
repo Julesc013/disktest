@@ -1,0 +1,83 @@
+"""A24–A27. One terminal row for both the live and permanent surfaces."""
+from io import StringIO
+import os
+import re
+from unittest import TestCase
+from unittest.mock import patch
+
+from disktest.console import Display, TTY_MARGIN, progress
+from disktest.operator_io import Output
+from .bench import Bench, HDD
+from .test_terminal_width import screen
+
+
+def plain(value):
+    return re.sub(r"\x1b\[[0-9;]*m", "", value)
+
+
+class ProgressLayout(TestCase):
+    def setUp(self):
+        bench = Bench()
+        bench.admit()
+        bench.expect("baseline write flush compare")
+        self.session = bench.session
+        self.ticket = self.session.launch(self.session.choose(0), HDD, 0, limit=16)
+        self.bench = bench
+
+    def test_all_widths_start_with_whole_decades_and_leave_interrupt_headroom(self):
+        session = self.session
+        session.settle(self.ticket, self.bench.perform(self.ticket.action), 2)
+        for columns, cells in ((60,10), (80,20), (100,30), (120,50), (160,60)):
+            for utf in (True, False):
+                positions = set()
+                for seconds in (2, 1804, 34*3600+8, 64*3600+10):
+                    width = columns - TTY_MARGIN - 2
+                    row = progress(session, seconds, width, unicode=utf)
+                    self.assertTrue(row.startswith("["), row)
+                    self.assertEqual(row.index("]"), cells+1)
+                    self.assertEqual(row.count("█" if utf else "#"), cells//2)
+                    self.assertLessEqual(len(row), width)
+                    self.assertIn("50%", row)
+                    self.assertIn("ETA ", row)
+                    self.assertIn("/s", row)
+                    if seconds == 34*3600+8:
+                        self.assertEqual(row.count("34:00:08"), 2)
+                    positions.add((row.index("%"), row.index("ETA"), row.index("/s")))
+                self.assertEqual(len(positions), 1)
+
+    def test_live_and_saved_rows_match_after_resize_even_with_colour_off(self):
+        with screen(80) as (tty, resize, collect):
+            for term, disabled in (("xterm", ""), ("xterm", "1"), ("dumb","")):
+                with patch.dict(os.environ, TERM=term, NO_COLOR=disabled):
+                    display = Display(tty)
+                    for n in (60, 160, 80, 100, 120, 60):
+                        resize(n)
+                        display.repaint(self.session, 5)
+                        live = collect()
+                        if term == "dumb":
+                            self.assertEqual(live, "")
+                        else:
+                            self.assertEqual("\x1b[1;96m" in live, not disabled)
+                        log = StringIO()
+                        Output("normal", tty, "verbose", log).snapshot(self.session, 5)
+                        saved = collect()
+                        self.assertEqual(plain(saved), log.getvalue())
+                        self.assertTrue(log.getvalue().startswith("  ["))
+                        if live:
+                            self.assertEqual(plain(live.split("\x1b[2K")[-1])+"\n", log.getvalue())
+                        else:
+                            self.assertTrue(saved.isascii())
+                            self.assertNotIn("\x1b", saved)
+
+    def test_unconfirmed_work_is_never_credited_or_given_a_completion_eta(self):
+        self.session.progress(self.ticket, 8192)
+        for width in range(1,202):
+            text = progress(self.session, 19, width)
+            self.assertLessEqual(len(text),width)
+            self.assertTrue(text.isascii())
+            if "[" in text:
+                self.assertEqual((text.index("]")-text.index("[")-1)%10, 0)
+                self.assertNotIn("#", text)
+            if width >= 55:
+                self.assertIn("  0%", text)
+                self.assertIn("ETA --:--:--", text)

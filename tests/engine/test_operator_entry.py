@@ -237,3 +237,41 @@ class IdentityAndWear(TestCase):
             self.assertEqual(invoke(root,"--verify-report",str(evidence),data=response.stdout).returncode,0)
             altered = response.stdout.replace(b"PI type 2",b"PI type 0")
             self.assertEqual(invoke(root,"--verify-report",str(evidence),data=altered).returncode,3)
+
+class WheelScope(TestCase):
+    def test_wheel_console_enforces_the_declared_privilege_boundary(self):
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        from disktest import bootstrap
+        for real,effective in ((1000,0),(0,1000),(0,0),(1000,1001),(1000,1000)):
+            output,error = StringIO(),StringIO()
+            with self.subTest(real=real,effective=effective), redirect_stdout(output), redirect_stderr(error), \
+                    patch("os.geteuid",return_value=effective),patch("os.getuid",return_value=real), \
+                    patch.object(sys,"argv",["disktest","--version"]):
+                result = bootstrap.console_main()
+                if real==effective==1000:
+                    self.assertEqual(result,0)
+                    self.assertIn("disktest ",output.getvalue())
+                else:
+                    self.assertEqual(result,125)
+                    self.assertFalse(output.getvalue())
+                    self.assertIn("wheel",error.getvalue())
+
+    def test_builtin_wheel_launcher_declines_root_before_interpreter_startup(self):
+        from tools.build.disktest_build import SCRIPT as entry
+        with TemporaryDirectory() as root:
+            folder = Path(root)
+            other = folder/"python"
+            other.write_text("#!/bin/sh\necho ran\n")
+            other.chmod(0o700)
+            command = folder/"disktest"
+            # Only the identity observation is substituted. No elevation.
+            for uid,code in ((b"0",125),(b"1000",0)):
+                with self.subTest(uid=uid):
+                    command.write_bytes(entry.replace(b"$(command -p id -u)",uid)
+                                             .replace(b"$(command -p id -ru)",uid))
+                    command.chmod(0o700)
+                    proc = run([command],cwd=root,capture_output=True,timeout=5)
+                    self.assertEqual(proc.returncode,code)
+                    self.assertEqual(bool(proc.stdout),code==0)

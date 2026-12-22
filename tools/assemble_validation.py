@@ -91,6 +91,9 @@ def require_tracked_inputs(root, names):
 
 def validate_application_suite(report, root, python_version):
     """Verify an application-only run. This cannot satisfy the historic release catalog."""
+    require(isinstance(python_version, str) and re.fullmatch(r"3\.\d+\.\d+(?:(?:a|b|rc)\d+)?",python_version)
+            and report.get("python_version") == python_version and report.get("python_implementation") == "CPython",
+            "Application interpreter differs from its exact CPython lane")
     require(all(type(report.get(key)) is int for key in
                 ("schema", "runtime_source_schema", "test_methods_run", "error_entries", "failure_entries"))
             and report.get("scope") == OFFLINE_SCOPE
@@ -101,7 +104,7 @@ def validate_application_suite(report, root, python_version):
             and report.get("physical_qualification_performed") is False
             and report.get("source_commit") == clean_snapshot(root),
             "Application receipt has the wrong identity, revision or scope")
-    groups = _check_methods(report,root,digest(root/"run.py"),python_version,
+    groups = _check_methods(report,root,digest(root/"run.py"),python_version.rsplit(".",1)[0],
                             test_catalog(root,application=True), application=True)
     names = set(report["runtime_source_hashes"])
     for paths in groups.values():

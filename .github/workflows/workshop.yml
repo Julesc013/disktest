@@ -66,7 +66,7 @@ jobs:
       - name: Run committed application, hostile controls, private files and terminal journeys
         id: application_suite
         if: ${{ !cancelled() && (steps.interpreter.outcome == 'success' || steps.source_interpreter.outcome == 'success') }}
-        run: python -IB tests/run_suite_08.py --application --verbose --report-json "$RUNNER_TEMP/application-${{ matrix.python }}.json"
+        run: python -IB tests/run_suite_08.py --application --verbose --expected-python "${{ matrix.reported }}" --report-json "$RUNNER_TEMP/application-${{ matrix.python }}.json"
       - name: Keep application method results and source binding
         if: ${{ !cancelled() && (steps.application_suite.outcome == 'success' || steps.application_suite.outcome == 'failure') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

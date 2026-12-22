@@ -151,7 +151,11 @@ def main():
     parser.add_argument("--verbose", action="store_true")
     parser.add_argument("--application", action="store_true",
                         help="run only the current tests.engine catalog in a clean Git checkout")
+    parser.add_argument("--expected-python", default=None,
+                        help="require the exact CPython build reported by the application lane")
     args = parser.parse_args()
+    if args.expected_python is not None and not args.application:
+        parser.error("--expected-python requires --application")
     if args.application:
         from assemble_validation import validate_application_suite, ReceiptError, require_tracked_inputs
         from qualify_software083 import test_catalog
@@ -228,7 +232,8 @@ def main():
         report["test_outcomes_complete_and_unique"] = complete and bool(catalog) and set(identifiers)==set(catalog)
         if report["status"] == "passed":
             try:
-                validate_application_suite(report,ROOT,"%d.%d" % sys.version_info[:2])
+                expected = platform.python_version() if args.expected_python is None else args.expected_python
+                validate_application_suite(report, ROOT, expected)
             except ReceiptError as exc:
                 report.update(status="failed", rejection=str(exc))
     args.report_json.parent.mkdir(parents=True, exist_ok=True)

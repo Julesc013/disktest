@@ -154,12 +154,13 @@ class LinuxLease:
             raise PermissionError("wrong approval or ticket for activity observation")
         log = None
         if history:
-            log,ports,sense = sas_wire.activity_batch(self.owner)
+            log,sense,ports = sas_wire.activity_batch(self.owner)
         else:
-            ports,sense = (sas_wire.observe(self.owner,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
-                           for name in ("ports","request-sense"))
+            sense,ports = (sas_wire.observe(self.owner,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
+                           for name in ("request-sense","ports"))
         self.check(drive)
-        replies = ports,sense
+        # Sample the remote peer last, then check local custody at dispatch.
+        replies = sense,ports
         wire = tuple(map(encode_reply,replies))
         digest = sha256(json.dumps(wire,separators=(",",":")).encode("ascii")).hexdigest()
         trace = observer.get()

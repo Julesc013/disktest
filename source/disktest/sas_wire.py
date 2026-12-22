@@ -103,7 +103,7 @@ def activity_batch(owner):
         raise PermissionError("need the independently bound SAS command endpoint")
     owner.check()
     return tuple(_observe(owner,name,COMMAND_TIMEOUT_MS,True)
-                 for name in ("diagnostics","ports","request-sense"))
+                 for name in ("diagnostics","request-sense","ports"))
 
 
 def _observe(owner, name, timeout_ms, batch):

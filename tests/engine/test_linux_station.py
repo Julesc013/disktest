@@ -311,12 +311,12 @@ class LocalStation(TestCase):
             rows = entries(trace.path)
         batches = [r for r in rows if r["event"]=="activity"]
         self.assertEqual([r["witness"]["idle"] for r in batches],[True,False])
-        self.assertEqual([r["station"][1][1] for r in batches],[QUIET.hex(),BUSY.hex()])
+        self.assertEqual([r["station"][0][1] for r in batches],[QUIET.hex(),BUSY.hex()])
         self.assertEqual(batches[0]["reply"][1],history().hex())
         self.assertEqual([(r["source"],r["additional"],r["last_ordinal"])
                           for r in rows if r["event"]=="activity-repeat"],[(2,4,6)])
         adverse, = [r for r in rows if r["event"]=="sas-station"]
-        self.assertEqual(adverse["replies"][0][1],state["ports"].hex())
+        self.assertEqual(adverse["replies"][1][1],state["ports"].hex())
         self.assertEqual(adverse["history"][1],history().hex())
         self.assertEqual(rows[-1]["dropped"],0)
 

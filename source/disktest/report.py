@@ -173,6 +173,9 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
         nonlocal seq
         if bodies:
             bodies[0](row)
+        native_digest = getattr(row,"native_digest",None)
+        if native_digest is not None and (not bodies or bodies[1].hexdigest() != native_digest):
+            raise ValueError("SAS evidence differs from its journal checkpoint")
         if type(row) is Review and row.method in reads and row.span and (row.result == "ok" or row.read_hole):
             first, end = row.span
             if end > checked.history.preview.blocks:

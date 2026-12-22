@@ -95,6 +95,7 @@ class Settlement:
     # Only an interrupted direct write carries this byte boundary. Everything
     # from here to span[1] was exposed but earns no coverage.
     failed_from: Optional[int] = None
+    native_digest: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -179,6 +180,7 @@ class Review:
     work: Optional[RevisedWork] = None
     read_hole: Optional[_Interval] = None
     wear_warning: Optional[Tuple[int, int]] = None
+    native_digest: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -215,6 +217,7 @@ class Preview:
 
     observed_brand: bool = False
     verify_counter: Optional[bool] = None
+    native_digest: Optional[str] = None
 
     @property
     def counter_label(self):

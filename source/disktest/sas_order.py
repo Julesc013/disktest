@@ -282,6 +282,11 @@ class _Owned(_Custody, DirectOwner):
             self.revoke()
             raise BindingChanged("direct submission lost its approved scope") from exc
 
+    def native_digest(self):
+        # This digest advances only after the append and readback. Never
+        # recompute a trusted value from the bytes supplied for projection.
+        return self.recorder.digest.hexdigest()
+
     def verify_counter(self):
         return self.initial.verify_counter
 
@@ -502,18 +507,20 @@ class _Order:
                 # The poll may already have advanced the in-memory history.
                 # Revoke its only claim before any caller can poll it again.
                 self.owner.revoke()
-                if s.active is ticket:
-                    if s.worker_sequence < ticket.sequence:
-                        s.refuse_diagnostic_start(ticket,observed_at)
-                    else:
-                        s.settle(ticket,Report(None,"lost"),observed_at)
-                # One withdrawal marker is possible only if the acknowledged
-                # prefix is still exact. Never truncate a partial append.
+                # Bind the withdrawal marker to the lost settlement, never
+                # append it after the journal has acknowledged the digest.
+                # A partial append cannot be truncated or reused.
                 try:
                     self.recorder.verify()
                     self.recorder.record(ticket,(),None,phase="lost")
                 except (OSError,ValueError) as failure:
                     raise OSError("unavailable native store after withdrawal") from failure
+                finally:
+                    if s.active is ticket:
+                        if s.worker_sequence < ticket.sequence:
+                            s.refuse_diagnostic_start(ticket,observed_at)
+                        else:
+                            s.settle(ticket,Report(None,"lost"),observed_at)
                 raise OSError("native diagnostic evidence lost, claim withdrawn") from exc
 
         def collect(clock):

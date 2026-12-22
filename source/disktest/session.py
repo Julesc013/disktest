@@ -182,6 +182,8 @@ class Session:
                      self.sequence, self.clock, method, result, span,
                      health if type(health) is Health else None,
                      self.decision(), self.choose(self.clock), counter, content, work, read_hole, warning)
+        if method in HEALTH or method in FIRMWARE or method in ("activity","path","custody","exit"):
+            row = replace(row, native_digest=self.binding.native_digest())
         self._commit_review(row)
 
     def _commit_review(self, row):
@@ -1039,7 +1041,11 @@ class Session:
         try:
             cut = effect is Effect.ABSENT and report.result == "fault"
             metadata = self.binding.metadata_bytes(ticket) if self.binding is not None else 0
-            self.journal_witness = self.journal.settlement(Settlement(intent, effect.value, span, cut, metadata, failed_from))
+            native = None
+            if self.binding and intent.method in FIRMWARE and effect is Effect.UNKNOWN:
+                native = self.binding.native_digest()
+            self.journal_witness = self.journal.settlement(
+                Settlement(intent, effect.value, span, cut, metadata, failed_from, native))
         except (OSError, ValueError):
             self.journal_failed = True
             raise

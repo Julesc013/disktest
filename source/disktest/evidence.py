@@ -225,12 +225,17 @@ class _History:
                        sample_alternative=alternative)
 
     def accept(self, record):
+        native = getattr(record,"native_digest",None)
+        if native is not None and (type(native) is not str or not re.fullmatch("[0-9a-f]{64}",native)):
+            raise ValueError("invalid native digest")
         if self.conflict:
             raise ValueError("conflicting evidence requires adjudication")
         if type(record) is Preview:
             if (self.last or self.review or not _token(record.session, 80)
                     or record.build not in (OFFLINE_BUILD, LINUX_BUILD)
                     or (record.verify_counter is not None and type(record.verify_counter) is not bool)
+                    or (record.verify_counter is not None and native is None)
+                    or (self.preview and self.preview.native_digest != native)
                     or (record.build == LINUX_BUILD and record.verify_counter is None)
                     or (self.preview and (self.preview.session != record.session or self.preview.build != record.build
                                           or self.preview.verify_counter != record.verify_counter))
@@ -375,6 +380,8 @@ def _body(record):
             del value["value"]["failed_from"]
         if not record.metadata_bytes:
             del value["value"]["metadata_bytes"]
+    if value["value"].get("native_digest") is None:
+        value["value"].pop("native_digest",None)
     exposure = value["value"] if type(record) is Preview else value["value"].get("work")
     if exposure is not None and exposure["stability_seconds"] is None and exposure["principal_write_limit"] is None:
         del exposure["stability_seconds"], exposure["principal_write_limit"]

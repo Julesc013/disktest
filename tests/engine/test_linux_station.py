@@ -186,3 +186,38 @@ class LocalStation(TestCase):
                             self.assertEqual(any(image.read_bytes()), not late)
                     if late:
                         self.assertIsNone(session.decision().grade)
+
+    def test_evidence_origin_survives_close_and_cannot_change_at_consent(self):
+        from io import BytesIO, StringIO
+        from disktest.controls import Command
+        from disktest.execution import control
+        from disktest.report import export_prefix, verify_saved_report
+        from disktest.sas_order import _Owned
+        with connected() as (order,image,*_):
+            ui = prepare(order)
+            with patch.object(_Owned,"physical_evidence",return_value=True):
+                with self.assertRaises(PermissionError):
+                    order.start(ui,ui.preview)
+            self.assertFalse(any(image.read_bytes()))
+        for physical in (False,True):
+            with self.subTest(physical=physical), connected() as (order, image, *_):
+                # Inject only the provenance decision. No device is opened.
+                self.assertFalse(order.owner.physical_evidence())
+                with patch.object(_Owned,"physical_evidence",return_value=physical):
+                    s = run(order,prepare(order))
+                self.assertTrue(control(s,Command.EXIT))
+                folder = order.recorder.directory
+                out = StringIO()
+                export_prefix(folder,s.journal_witness,out,native=order.recorder)
+                data = out.getvalue().encode()
+                self.assertEqual(b"Fictional target" in data,not physical)
+                self.assertEqual(b"OFFLINE" in data,not physical)
+                self.assertEqual(b"Linux SAS" in data,physical)
+                verify_saved_report(folder,BytesIO(data))
+                fake = data.replace(b"Linux SAS",b"OFFLINE") if physical else data.replace(b"OFFLINE",b"Linux SAS")
+                with self.assertRaises(ValueError):
+                    verify_saved_report(folder,BytesIO(fake))
+                if physical:
+                    (folder/"sas.jsonl").rename(folder/"renamed")
+                    with self.assertRaises(ValueError):
+                        export_prefix(folder,s.journal_witness,StringIO())

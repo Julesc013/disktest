@@ -2,7 +2,6 @@
 import json
 import os
 from pathlib import Path
-from tempfile import mkdtemp
 from pkgutil import get_data
 
 from . import discovery, linux_owner, sas_order, workflow
@@ -132,7 +131,8 @@ def foreground(defaults, trace):
     leases = private(LEASES)
     folder = _open_directory(directory)
     try:
-        records = Path(mkdtemp(prefix="order-",dir=directory))
+        os.mkdir(trace.identity,0o700,dir_fd=folder)
+        records = Path(directory)/trace.identity
         os.fsync(folder)
     finally:
         os.close(folder)

@@ -704,8 +704,10 @@ def _order(row, leases, records, proc, sysfs, station, opener, transport):
     def factory(*args):
         return _Owned(station,ports,transport,*args)
     with _hold(row,leases,records,proc,sysfs,opener,factory) as owner:
+        trace = observer.get()
+        name = trace.claim_id() if trace is not None else token_hex(16)
         with new_journal(records,segments=station.segments,reserve=True) as journal, \
-                new_record(records,token_hex(16),reserve=True,polls=polls) as recorder:
+                new_record(records,name,reserve=True,polls=polls) as recorder:
             owner.journal, owner.recorder = journal, recorder
             journal.require_reservation(records)
             yield _Order(owner)

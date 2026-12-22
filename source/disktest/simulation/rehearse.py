@@ -5,7 +5,6 @@ from contextlib import ExitStack, redirect_stdout
 from dataclasses import replace
 import os
 from pathlib import Path
-import secrets
 import signal
 import sys
 from tempfile import TemporaryDirectory
@@ -71,11 +70,16 @@ class FileOrder:
 
 
 def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_sample=False, keep=None,
-             display=None, record=None, log_directory=None, keep_native=False, save_report=False, defaults=None):
+             display=None, record=None, log_directory=None, keep_native=False, save_report=False, defaults=None,
+             keep_state=False):
     defaults = defaults or current()
     with recording(defaults, "scripted" if scripted else "guided", fixture=fixture,
                    workload=scripted or defaults.long_step, short_test=short_test, tail_sample=tail_sample,
                    display=display or defaults.display, record=record or defaults.recording) as trace:
+        if keep_state:
+            if keep is not None:
+                raise ValueError("choose one private evidence destination")
+            keep = private(defaults.directory("state"))/trace.identity
         trace.code = _order(trace, scripted, report_to, fixture=fixture, short_test=short_test,
                             tail_sample=tail_sample, keep=keep, display=display, record=record,
                             log_directory=log_directory, keep_native=keep_native,
@@ -135,7 +139,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                               short_self_test=short_test)
             provider = trial
         else:
-            session_id = secrets.token_hex(16)
+            session_id = trace.claim_id()
             target = replace(HDD, identity="naa.5000000000000001", instance=4, extended_self_test_supported=True,
                              short_self_test_supported=True, model="Fixture", serial="EXAMPLE")
             nodes = (Block((8, 0), 4, target.identity, True), Block((8, 32), 7, "evidence", True))
@@ -249,7 +253,7 @@ def main(argv=None):
                 parser.error("--keep-state needs a scripted report and no explicit evidence path")
             if options.fixture in DIRECT and not options.keep_native:
                 parser.error("retaining a direct order requires --keep-native")
-            options.keep_evidence = private(defaults.directory("state"))/secrets.token_hex(16)
+            views["keep_state"] = True
         views.update(defaults=defaults, save_report=options.save_report)
         options.fixture = options.fixture or "hdd"
         if options.fixture in DIRECT and options.keep_evidence is not None and not options.keep_native:

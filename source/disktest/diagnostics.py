@@ -134,6 +134,10 @@ def _recover(root, folder, own):
 
 class Trace:
     def __init__(self):
+        # Allocate before touching storage. A disabled or unavailable trace
+        # must not change filenames or turn an earlier order into this one.
+        self.identity = secrets.token_hex(16)
+        self._claimed = False
         self.raw = self.directory_fd = None
         self.commands = CommandStats()
         self.activity_key = None
@@ -144,6 +148,13 @@ class Trace:
         self.code = None
         self.failed = False
         self.path = None
+
+    def claim_id(self):
+        """Use the run name once. Reacquisition always gets a fresh session."""
+        if self._claimed:
+            return secrets.token_hex(16)
+        self._claimed = True
+        return self.identity
 
     def activity(self, witness, reply, *, station=None):
         # Reference only consecutive identical observations, including duration
@@ -211,7 +222,7 @@ def recording(defaults, mode, **settings):
             folder = private(defaults.directory("debug"))
             root = _open_directory(folder)
             cleanup.callback(os.close, root)
-            identity = secrets.token_hex(16)
+            identity = trace.identity
             name = "session-%s.debug.jsonl" % identity
             trace.path = folder/name
             fd = os.open(name, os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,

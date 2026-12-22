@@ -220,6 +220,30 @@ class PrincipalBoundary(TestCase):
 
 class TerminalLoss(TestCase):
     def test_lost_panel_drains_accepted_diagnostic_and_health_observations(self):
+        self.exercise_loss(signal.SIGINT)
+
+    def test_hangup_and_termination_are_orderly_end_requests_in_child_processes(self):
+        import sys
+        import subprocess
+        from pathlib import Path
+        script = """
+import os,signal,sys
+sys.path.insert(0,os.getcwd())
+from tests.engine.test_inflight import TerminalLoss
+sig=int(sys.argv[1])
+signal.signal(sig,signal.SIG_DFL)
+TerminalLoss().exercise_loss(sig)
+assert signal.getsignal(sig)==signal.SIG_DFL
+print('settled and verified')
+"""
+        for sig in (signal.SIGHUP,signal.SIGTERM):
+            with self.subTest(signal=sig):
+                result = subprocess.run([sys.executable,"-IB","-c",script,str(int(sig))],
+                    cwd=Path(__file__).resolve().parents[2],capture_output=True,timeout=60)
+                self.assertEqual(result.returncode,0,result.stderr[-500:])
+                self.assertEqual(result.stdout.strip(),b"settled and verified")
+
+    def exercise_loss(self, sig):
         import ctypes
         from disktest.evidence import replay
         from disktest.report import export_prefix,verify_saved_report
@@ -242,8 +266,11 @@ class TerminalLoss(TestCase):
                     s = ui.session
                     if (s and s.active and s.active.action.method == method and not released.is_set()
                             and (not station or command[0] == 0x1d)):
-                        os.kill(os.getpid(),signal.SIGINT)
-                        self.assertTrue(released.wait(2))
+                        os.kill(os.getpid(),sig)
+                        if sig == signal.SIGINT:
+                            self.assertTrue(released.wait(2))
+                        else:
+                            released.set()
                     return reply
 
                 def broken(s, now):
@@ -257,7 +284,8 @@ class TerminalLoss(TestCase):
                         interactive=True,suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>32)
                 s = ui.session
                 self.assertIs(connected,False)
-                self.assertEqual(panels,[method])
+                self.assertTrue(released.is_set())
+                self.assertEqual(panels,[method] if sig == signal.SIGINT else [])
                 self.assertIs(s.stop,execution.Command.END)
                 self.assertIsNone(s.active)
                 if station:

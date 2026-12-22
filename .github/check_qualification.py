@@ -13,7 +13,7 @@ from pathlib import Path
 class IndependentDevelopmentEvidence(unittest.TestCase):
     def test_each_application_lane_retains_a_distinct_strict_receipt(self):
         workflow = (Path(__file__).resolve().parent/"workflows/workshop.yml").read_text()
-        app = workflow.split("  offline:\n",1)[1].split("\n  linux:",1)[0]
+        app = workflow.split("  offline:\n",1)[1].split("\n  linux-userspace:",1)[0]
         self.assertIn("python -IB tests/run_suite_08.py --application --verbose",app)
         self.assertIn('--report-json "$RUNNER_TEMP/application-${{ matrix.python }}.json"',app)
         self.assertIn("name: application-${{ matrix.python }}",app)

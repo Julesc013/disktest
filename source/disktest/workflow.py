@@ -271,7 +271,9 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
             if command == "reopen" or command == "retry" or command.startswith("retry "):
                 if retry(s, command):
                     run(ui, True, provider, practice=practice)
-                    reason, pending = verified_review(records, s)
+                # A rejected continuation can itself record custody loss.
+                # Only the latest verified review determines closeout.
+                reason, pending = verified_review(records, s)
             elif command == "report":
                 export_prefix(records, s.journal_witness, sys.stdout, native=provider.recorder)
             else:

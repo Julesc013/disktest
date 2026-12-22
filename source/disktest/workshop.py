@@ -7,6 +7,7 @@ from pkgutil import get_data
 
 from . import discovery, sas_order, workflow
 from .echo import field
+from .menu import choose
 from .evidence import _open_directory
 from .preferences import private
 from .terminal import say, ask
@@ -121,9 +122,14 @@ def foreground(defaults, trace):
         trace.event("cancelled",stage="picker")
         return 0
     row, station = selection
-    if defaults.long_step not in station.profile.workloads:
-        say(field("Unavailable",defaults.long_step,"warning"))
-        return 2
+    mode = defaults.long_step
+    allowed = station.profile.workloads
+    if mode not in allowed:
+        say(field("Unavailable",mode+" on this route","warning"))
+        mode = choose("Use instead", allowed + ("exit",), "exit", stay=False)
+        trace.event("workload-choice", saved=defaults.long_step, selected=mode, available=allowed)
+        if mode == "exit":
+            return 0
     leases = private(LEASES)
     folder = _open_directory(directory)
     try:
@@ -134,5 +140,5 @@ def foreground(defaults, trace):
     trace.event("selected",drive=vars(row.drive.target),evidence=str(records))
     say(field("Selected",row.describe(),"strong"),field("Private evidence",records,"note"))
     with sas_order.acquire_native(row,leases,records,station=station) as provider:
-        ui = provider.intake(long_step=defaults.long_step)
+        ui = provider.intake(long_step=mode)
         return workflow.conduct(provider,ui,trace,defaults)

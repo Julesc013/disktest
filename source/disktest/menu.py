@@ -139,22 +139,23 @@ def _draw(lines, previous=0):
     print("\n".join((CLEAR if rich else "") + line for line in lines), end="", flush=True)
 
 
-def choose(label, choices=START, default="no"):
+def choose(label, choices=START, default="no", *, stay=True):
     """Consent starts neutral. A redraw can change focus, never commit it."""
     index = choices.index(default)
     rich = capable(sys.stdout)
     unicode = (sys.stdout.encoding or "").lower().replace("-", "") == "utf8"
     separator = _paint("note", " │ " if unicode and rich else " | ")
     names = {key: value for value in choices for key in (value, value[0])}
+    required = 24 + sum(len(_label(v)) for v in choices) + 3*(len(choices)-1) + 2
+    def compact():
+        return (terminal_width(sys.stdout) or 80) <= required
     def draw():
         parts = [_paint("strong", "["+_label(v)+"]") if n == index else _paint("choice", _label(v))
                  for n, v in enumerate(choices)]
         prefix = _paint("field", "  "+label.ljust(22))
-        compact = (terminal_width(sys.stdout) or 80) < 54
-        _draw([("  " if compact else prefix) + separator.join(parts)])
+        _draw([("  " if compact() else prefix) + separator.join(parts)])
     with _input() as (fd, resized):
-        narrow = (terminal_width(sys.stdout) or 80) < 54
-        if narrow:
+        if compact():
             print(_paint("field", "  "+label))
         draw()
         for token in _commands(fd, names, resized):
@@ -167,7 +168,7 @@ def choose(label, choices=START, default="no"):
                     draw()
                 continue
             value = names.get(token, choices[index] if not token else None)
-            if value is None or value == default:
+            if value is None or (stay and value == default):
                 changed = index != choices.index(default)
                 index = choices.index(default)
                 if value is None or changed:

@@ -103,11 +103,17 @@ def work(session):
         return
     finish = media.finish_sweep()
     if finish:
-        yield finish
-        if finish.method == "readback":
-            # A failed or deferred comparison leaves verified coverage
-            # missing. Health can still be observed on this settled path.
+        if finish.method != "readback":
+            yield finish
+            return
+        # Give a new discrepancy its immediate independent reread. Once
+        # deferred, readback competes with the other safe observations.
+        concern = session.concerns.get("comparison")
+        if concern and concern.first_ticket == session.sequence:
+            yield finish
             yield from closing(session, pending=True)
+        else:
+            yield from closing(session, pending=True, alongside=finish)
         return
     if "label" in done and "clear" not in done:
         yield Action("clear", "reconcile temporary label")
@@ -136,7 +142,7 @@ def work(session):
     yield from closing(session)
 
 
-def closing(session, *, manual=False, pending=False):
+def closing(session, *, manual=False, pending=False, alongside=None):
     done = session.proofs
     if manual:
         for span in session.surface.pending_persistence():
@@ -155,7 +161,7 @@ def closing(session, *, manual=False, pending=False):
     # Only these closeout observations can trade places. A late callback
     # must not let a layout retry starve fresh health or an explicit End.
     # Session still checks the route, deadline and authorisation at dispatch.
-    checks = []
+    checks = [alongside] if alongside else []
     stopping = session.stop is not None
     if "verify" not in done and not (stopping and ("verify", None) in session.backoff):
         checks.append(Action("verify", "verify blank layout and geometry"))

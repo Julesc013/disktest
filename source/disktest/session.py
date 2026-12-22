@@ -544,6 +544,12 @@ class Session:
             # The approved work changed. The native counter stream did not.
             if not same_work:
                 self.backoff.clear()
+        # Receipt means quiescent. Only an explicit new approval can
+        # request a new run after an inconclusive firmware completion.
+        self.diagnostics = {
+            method: receipt for method, receipt in self.diagnostics.items()
+            if receipt.outcome in (SelfTestOutcome.PASSED, SelfTestOutcome.MEDIA_FAILURE)
+        }
         self.plan = preview.plan
         self.approval_revision += 1
         self.comparison = ComparisonTrial()

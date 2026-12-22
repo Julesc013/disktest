@@ -79,6 +79,8 @@ class LateReadback(TestCase):
                 self.assertIsNone(b.session.decision().grade)
                 b.program["readback"].clear()
                 b.now += 60
+                if b.session.choose(b.now).method == "post":
+                    b.expect("post")
                 b.expect("readback post review")
                 self.assertEqual(b.session.decision().grade, "PASS")
                 self.assertEqual(len(b.spans("pattern")), 1)

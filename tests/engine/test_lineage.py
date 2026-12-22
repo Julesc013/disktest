@@ -25,3 +25,14 @@ class Lineage(TestCase):
                             (sources, [dict(prior[0], inherited_families="A12-99")]+prior[1:])):
             with self.assertRaises(ValueError):
                 list(link(old, middle, current))
+
+    def test_candidate_register_tracks_the_runtime_without_importing_an_earlier_pass(self):
+        import json
+        from disktest.version import VERSION
+        register = json.loads((ROOT/"docs/0.9.0/rc5/RELEASE-READINESS.json").read_text(encoding="utf-8"))
+        self.assertEqual([row["id"] for row in register["gates"]],
+                         ["R5-G%d" % number for number in range(1,10)])
+        if not register["source"]["sha256"]:
+            for gate in register["gates"]:
+                self.assertEqual((gate["status"],gate["evidence"]),("open",[]))
+        self.assertEqual(register["version"],VERSION)

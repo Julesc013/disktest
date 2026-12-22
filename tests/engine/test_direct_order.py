@@ -557,3 +557,60 @@ class ForegroundBoundary(TestCase):
             with self.assertRaises(PermissionError):
                 with order.transfer(t,lambda:False):
                     self.fail("reissued settled ticket")
+
+
+class RequestBoundaries(TestCase):
+    """A12–A20. Real requests on temporary images, no device selection."""
+
+    def test_small_requests_can_complete_the_layout_without_revoking_the_owner(self):
+        for request in (4096, 16384, 17408, 32768):
+            with self.subTest(request=request), trial(request_bytes=request) as (order, image, root, *_):
+                ui = prepare(order, "read")
+                original = os.preadv
+                sizes = []
+                def observe(fd, blocks, offset):
+                    if ui.session and ui.session.active and ui.session.active.action.method == "verify":
+                        sizes.append(sum(map(len, blocks)))
+                    return original(fd, blocks, offset)
+                with patch("os.preadv", side_effect=observe):
+                    s = run(order, ui)
+                self.assertFalse(s.lost)
+                self.assertTrue(s.decision().complete)
+                self.assertTrue(sizes)
+                self.assertLessEqual(max(sizes), request)
+                self.assertTrue(all(n % 512 == 0 for n in sizes))
+
+    def test_host_outage_inside_a_checkpoint_preserves_prefix_and_visits_suffix(self):
+        import errno
+        with trial(request_bytes=4096) as (order, image, root, *_):
+            ui = prepare(order, "read")
+            s = order.start(ui, ui.preview)
+            self.assertEqual(step(order,s), "baseline")
+            original = os.preadv
+            seen = []
+            def read(fd, blocks, offset):
+                seen.append(offset)
+                if offset == 12288:
+                    raise OSError(errno.EIO, "fictional host")
+                return original(fd, blocks, offset)
+            with patch("os.preadv", side_effect=read):
+                self.assertEqual(step(order, s), "read")
+                self.assertEqual(seen, [0,4096,8192,12288])
+                self.assertEqual(s.surface.coverage.count("read"), 24)
+                self.assertEqual(s.choose(0).span, (32,96))
+                self.assertEqual(step(order, s), "read")
+                self.assertEqual(step(order, s), "read")
+                self.assertEqual(s.gaps(), ((24,32),))
+                self.assertFalse(s.surface.incidents)
+                self.assertFalse(s.failures)
+                self.assertEqual(s.choose(0).method, "wait")
+                state = replay(root, s.journal_witness)
+                self.assertTrue(state.verified)
+                stream = StringIO()
+                export_prefix(root, s.journal_witness, stream, native=order.recorder)
+                self.assertIn("Successful reads  61440 bytes", stream.getvalue())
+            s.clock = s.choose(0).wake
+            self.assertEqual(s.choose(s.clock).span, (24,32))
+            self.assertEqual(step(order, s), "read")
+            self.assertFalse(s.gaps())
+            self.assertFalse(any(image.read_bytes()))

@@ -68,3 +68,64 @@ class SlowCall(TestCase):
 
     def test_end_while_a_sample_write_is_blocked_waits_for_the_receipt(self):
         self.assertEqual(self.exercise("pwritev","end"),[("write",2)])
+
+
+class WorkerLifetime(TestCase):
+    def test_one_proven_helper_per_order_and_no_other_task_can_inherit_its_exception(self):
+        from disktest import inflight
+        with patch.object(inflight,"_shared_files",return_value=True), inflight.Foreground(lambda **kw: None):
+            threads = [inflight.call(threading.current_thread) for _ in range(50)]
+            helper = threads[0]
+            self.assertIsNot(helper,threading.current_thread())
+            self.assertTrue(all(item is helper for item in threads))
+            caller, tid = str(os.getpid()),str(helper.native_id)
+            self.assertTrue(inflight.parked_helper(caller,tid))
+            self.assertFalse(inflight.parked_helper(str(os.getpid()+1),tid))
+            self.assertFalse(inflight.parked_helper(caller,str(helper.native_id+1)))
+            with patch.object(inflight,"_shared_files",return_value=False):
+                self.assertFalse(inflight.parked_helper(caller,tid))
+        self.assertFalse(helper.is_alive())
+        self.assertFalse(inflight.parked_helper(caller,tid))
+        self.assertIs(inflight.call(threading.current_thread),threading.current_thread())
+
+    def test_without_table_proof_no_helper_survives_the_request(self):
+        from disktest import inflight
+        with patch.object(inflight,"_shared_files",return_value=False), inflight.Foreground(lambda **kw: None):
+            for _ in range(4):
+                self.assertFalse(inflight.call(threading.current_thread).is_alive())
+
+    def test_control_failure_drains_the_only_writer_before_unwinding(self):
+        from disktest import inflight
+        started, release, finished = (threading.Event() for _ in range(3))
+        def write():
+            started.set()
+            if release.wait(2):
+                finished.set()
+
+        def broken(*,live):
+            self.assertTrue(live and started.wait(1))
+            with self.assertRaisesRegex(RuntimeError,"one direct call"):
+                inflight.call(self.fail)
+            release.set()
+            raise BrokenPipeError()
+
+        with patch.object(inflight,"_shared_files",return_value=True), inflight.Foreground(broken):
+            with self.assertRaisesRegex(RuntimeError,"control panel") as raised:
+                inflight.call(write)
+            self.assertIsInstance(raised.exception.__cause__,BrokenPipeError)
+            self.assertTrue(finished.is_set())
+
+    def test_native_error_survives_the_handoff_and_is_never_a_poll_timeout(self):
+        import ctypes
+        import errno
+        from disktest import inflight, sas_wire
+        seen = []
+        def failure(fd,header):
+            seen.append(fd)
+            ctypes.set_errno(errno.ETIMEDOUT)
+            return -1
+        with inflight.Foreground(lambda **kw: None):
+            with self.assertRaises(TimeoutError) as caught:
+                inflight.call(sas_wire._checked,failure,18,None)
+        self.assertEqual(caught.exception.errno,errno.ETIMEDOUT)
+        self.assertEqual(seen,[18])

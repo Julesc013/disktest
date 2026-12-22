@@ -16,6 +16,7 @@ from typing import Tuple
 
 from .geometry import valid_extent, aligned_pair
 from .linux_owner import _Inspection
+from .inflight import call
 from .topology import physical_key
 
 
@@ -84,7 +85,16 @@ def _submit(fd, header):
 
 def _dispatch(owner, header):
     submit = _submit if owner.host_access is None else owner.host_access.submit
-    return submit(owner.disk_fd, header)
+    return call(_checked, submit, owner.disk_fd, header)
+
+
+def _checked(submit, fd, header):
+    # ctypes errno belongs to the thread that actually issued the ioctl.
+    code = submit(fd, header)
+    if code != 0:
+        error = C.get_errno()
+        raise OSError(error, os.strerror(error))
+    return code
 
 
 def observe(owner, name, *, timeout_ms):
@@ -124,10 +134,7 @@ def _observe(owner, name, timeout_ms, batch):
     else:
         owner.check()
     try:
-        code = _dispatch(owner, header)
-        if code != 0:
-            error = C.get_errno()
-            raise OSError(error, os.strerror(error))
+        _dispatch(owner, header)
         if (raw.raw != command or header.cmd_len != len(command) or header.dxfer_len != size
                 or header.dxfer_direction != -3 or header.mx_sb_len != len(sense)
                 or header.cmdp != C.addressof(raw) or header.dxferp != C.addressof(payload)

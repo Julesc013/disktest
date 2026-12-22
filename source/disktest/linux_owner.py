@@ -23,6 +23,7 @@ from time import monotonic
 
 from .binding import guard, ObservationOnly, _same_description, _has_lock
 from .evidence import _open_directory, _identity, _private
+from .inflight import parked_helper
 from .linux_view import LinuxView, _dev, _number, _read
 from .picker import Row
 from .topology import admit
@@ -186,7 +187,7 @@ def _visible(proc, forbidden, owned, *, observed=None):
                     pass
                 raise missing
             views.append((namespace, task/"mountinfo"))
-            caller = (group, tid) == own
+            caller = (group, tid) == own or parked_helper(group, tid)
             # DirEntry.stat follows the actual procfs link. Never use its
             # cached type or infer identity from the text of a device name.
             with os.scandir(task/"fd") as entries:

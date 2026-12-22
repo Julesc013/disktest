@@ -5,6 +5,7 @@ import sys
 from time import monotonic, sleep
 
 from .controls import Command, ControlRequest
+from .inflight import Foreground
 from .scheduling import OBSERVATION_PERIOD, deferred
 
 
@@ -91,11 +92,7 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
         show(s, current())
         return True
 
-    old = signal.signal(signal.SIGINT, request)
-    try:
-        # Install before approval becomes visible on the foreground TTY.
-        s = open_session()
-        start = monotonic() - s.clock
+    def run():
         revisit = {}
         while True:
             now = current()
@@ -161,5 +158,15 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
                         continue
                     observe(at)
                     retry = deferred(retry, current(), s.observation_slot)
+
+    # Install before approval becomes visible on the foreground TTY.
+    old = signal.signal(signal.SIGINT, request)
+    try:
+        s = open_session()
+        start = monotonic() - s.clock
+        if interactive:
+            with Foreground(service):
+                return run()
+        return run()
     finally:
         signal.signal(signal.SIGINT, old)

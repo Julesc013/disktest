@@ -15,6 +15,7 @@ import os
 from time import sleep
 
 from .controls import Actor
+from .inflight import call
 from .disposable import BindingChanged
 from .file_provider import _ByteWorker, Pattern
 from .layout import Layout, boundaries
@@ -26,7 +27,7 @@ from .procedure import METHODS
 def _read(owner, offset, length):
     with mmap.mmap(-1, length) as buffer:
         owner.check_dispatch()
-        if os.preadv(owner.disk_fd, [buffer], offset) != length:
+        if call(os.preadv, owner.disk_fd, [buffer], offset) != length:
             raise OSError("incomplete aligned read")
         return buffer[:]
 
@@ -160,7 +161,7 @@ class _Transfer(_ByteWorker):
             # Never issue the remainder of a short direct write.
             self.submitted = True
             try:
-                written = os.pwritev(self.owner.disk_fd, [buffer], offset)
+                written = call(os.pwritev, self.owner.disk_fd, [buffer], offset)
             except OSError as exc:
                 if (exc.errno != errno.EIO or self.ticket.action.method not in ("zero", "pattern")
                         or self.ticket.retry):
@@ -186,7 +187,7 @@ class _Transfer(_ByteWorker):
         self.session.check_pending_intent(self.ticket)
         self._idle()
         self.owner.check_dispatch()
-        os.fsync(self.owner.disk_fd)
+        call(os.fsync, self.owner.disk_fd)
         self.owner.check_dispatch()
 
     def barrier(self):
@@ -195,7 +196,7 @@ class _Transfer(_ByteWorker):
             raise PermissionError("need an issued persistence request")
         self._idle()
         self.owner.check_dispatch()
-        os.fsync(self.owner.disk_fd)
+        call(os.fsync, self.owner.disk_fd)
 
     def poll(self, now, *, timeout=0):
         if self.settled:

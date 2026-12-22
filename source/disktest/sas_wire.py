@@ -31,7 +31,7 @@ def _commands():
                "capacity":(bytes.fromhex("9e 10")+bytes(8)+(32).to_bytes(4,"big")+bytes(2), 32)}
     for name, page in (("serial",0x80), ("identity",0x83), ("characteristics",0xb1)):
         catalog[name] = bytes((0x12, 1, page, 0, 255, 0)), 255
-    for name, page in (("non-medium",6), ("write-errors",2), ("read-errors",3),
+    for name, page in (("supported",0), ("non-medium",6), ("write-errors",2), ("read-errors",3),
                        ("verify-errors",5), ("diagnostics",16), ("endurance",17), ("ports",24)):
         # PC=01b selects current cumulative values. No parameter save or reset.
         catalog[name] = bytes((0x4d, 0, 0x40 | page, 0, 0, 0, 0)) + LOG_PAGE_BYTES.to_bytes(2,"big") + bytes(1), LOG_PAGE_BYTES

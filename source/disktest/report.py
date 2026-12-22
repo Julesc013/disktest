@@ -66,6 +66,8 @@ def lines(row, sequence, *, header=True):
                 yield "Model  %s  Serial  %s" % (row.model, row.serial)
             yield "Session  %s  %s" % (row.session, row.build)
             yield "Initial layout  %s  Health  %s" % (row.layout, row.health)
+            if row.verify_counter is not None:
+                yield "Device VERIFY counter  "+row.counter_label
         yield "Geometry  %d blocks of %d bytes  PI type %d" % (row.blocks, row.logical, row.pi)
         yield from workload(row)
         if row.scratch is not None:

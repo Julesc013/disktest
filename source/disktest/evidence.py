@@ -230,7 +230,10 @@ class _History:
         if type(record) is Preview:
             if (self.last or self.review or not _token(record.session, 80)
                     or record.build not in (OFFLINE_BUILD, LINUX_BUILD)
-                    or (self.preview and (self.preview.session != record.session or self.preview.build != record.build))
+                    or (record.verify_counter is not None and type(record.verify_counter) is not bool)
+                    or (record.build == LINUX_BUILD and record.verify_counter is None)
+                    or (self.preview and (self.preview.session != record.session or self.preview.build != record.build
+                                          or self.preview.verify_counter != record.verify_counter))
                     or (record.order is not None and
                         (type(record.order) is not str or not re.fullmatch("QO[0-9]{6}", record.order)))
                     or type(record.observed_brand) is not bool
@@ -352,6 +355,8 @@ def _body(record):
         value = {"kind": "intent", "value": asdict(record)}
     elif type(record) is Preview:
         value = {"kind": "preview", "value": asdict(record)}
+        if record.verify_counter is None:
+            del value["value"]["verify_counter"]
         if record.model is None and record.serial is None:
             del value["value"]["model"], value["value"]["serial"]
     elif type(record) is Review:

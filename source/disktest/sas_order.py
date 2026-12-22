@@ -31,6 +31,7 @@ from .policy import _read, allowances
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, encode_reply
+from .sas_logs import verify_supported
 from .sas_record import MAX_POLLS, batch, native_reservation, new_record
 
 
@@ -280,6 +281,9 @@ class _Owned(_Custody, DirectOwner):
             self.revoke()
             raise BindingChanged("direct submission lost its approved scope") from exc
 
+    def verify_counter(self):
+        return self.initial.verify_counter
+
     def physical_evidence(self):
         # A Linux entry with substituted regular files is still a rehearsal.
         self.check_descriptor()
@@ -311,7 +315,8 @@ class _Order:
         self.owner = owner
         self.drive = owner.row.drive
         self.recorder = owner.recorder
-        owner.initial = capture(self.drive, self._read, observe_spare=self._spare(0))
+        owner.initial = capture(self.drive, self._read, observe_spare=self._spare(0),
+                                discover=bool(owner.command_pins))
         self._identity(owner.initial)
         self.initial = owner.initial.inspection()
         self.recorder.record(None, owner.initial.observations, owner.initial)
@@ -407,8 +412,11 @@ class _Order:
         # VPD files may still be cached. Verify the command replies before
         # consuming approval, then acquire the normal fresh baseline ticket.
         supplied = tuple(self._read(name) for name in ("inquiry","serial","identity","characteristics","capacity"))
-        batch(3, self.recorder.session, None, supplied, None, phase="recheck")
-        if owner.command_pins:
+        directory = (self._read("supported"),) if owner.command_pins else ()
+        batch(3, self.recorder.session, None, supplied + directory, None, phase="recheck")
+        if directory:
+            if not directory[0].clean or verify_supported(directory[0].payload) != owner.verify_counter():
+                raise PermissionError("counter support changed during preview")
             owner.inspect_idle(self.recorder.session)
         if (not all(r.clean for r in supplied)
                 or sas_wire.identify(self.drive,tuple(r.payload for r in supplied)) != owner.initial.identity
@@ -445,7 +453,8 @@ class _Order:
                 pass
         if type(response) is PathEvent and response.matches(s,ticket,self.drive):
             try:
-                sample = capture(self.drive, read, observe_spare=self._spare(ticket.sequence))
+                sample = capture(self.drive, read, observe_spare=self._spare(ticket.sequence),
+                                 discover=bool(self.owner.command_pins))
                 if sample.identity != self.owner.initial.identity:
                     raise PermissionError("different drive during path investigation")
                 reading, valid, vector = disk_health(s.scsi_counters, sample.pages, self.drive.target.media,

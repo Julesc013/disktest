@@ -9,6 +9,7 @@ from typing import Optional, Tuple
 from .health_provider import Channel, Frame, Route, disk_health
 from .model import Report
 from .picker import Drive
+from .sas_logs import verify_supported
 from .sas_wire import COMMANDS, Identity, Reply, identify, observe
 from .procedure import FIRMWARE, HEALTH
 
@@ -68,6 +69,15 @@ class Reading:
         return self.observations[len(_IDENTITY):-end]
 
     @property
+    def verify_counter(self):
+        item = self.observations[len(_IDENTITY)]
+        if item.command != COMMANDS["supported"][0]:
+            return None
+        if not item.clean:
+            raise ValueError("unsuccessful log directory observation")
+        return verify_supported(item.payload)
+
+    @property
     def history_reply(self):
         return self.observations[-len(_IDENTITY)-1] if self.includes_history else None
 
@@ -96,10 +106,13 @@ class Reading:
     def validate(self):
         if (type(self.started) is not int or type(self.ended) is not int
                 or not 0 <= self.started <= self.ended or type(self.observations) is not tuple
-                or type(self.includes_history) is not bool
-                or len(self.observations) != len(_commands(self.drive,self.includes_history))):
+                or type(self.includes_history) is not bool or len(self.observations) <= len(_IDENTITY)
+                or type(self.observations[len(_IDENTITY)]) is not Reply):
             raise ValueError("incomplete acquisition")
-        for name, reply in zip(_commands(self.drive,self.includes_history), self.observations):
+        names = _commands(self.drive,self.includes_history,self.verify_counter)
+        if len(self.observations) != len(names):
+            raise ValueError("incomplete acquisition")
+        for name, reply in zip(names,self.observations):
             _validate(name, reply)
         for group in (self.observations[:len(_IDENTITY)], self.observations[-len(_IDENTITY):]):
             if identify(self.drive, tuple(x.payload for x in group)) != self.identity:
@@ -115,9 +128,11 @@ class Reading:
         return health
 
 
-def _commands(drive,history=False):
+def _commands(drive,history=False,verify=None):
     extra = ("endurance",) if drive.target.media == "ssd" else ()
-    return _IDENTITY + _COUNTERS + extra + (("diagnostics",) if history else ()) + _IDENTITY
+    scope = ("supported",) if verify is not None else ()
+    counters = _COUNTERS[:-1] if verify is False else _COUNTERS
+    return _IDENTITY + scope + counters + extra + (("diagnostics",) if history else ()) + _IDENTITY
 
 
 def _validate(name, reply):
@@ -136,9 +151,9 @@ def _validate(name, reply):
         raise ValueError("unsuccessful SAS observation for "+name)
 
 
-def capture(drive, read, *, observe_spare=None):
+def capture(drive, read, *, observe_spare=None, discover=False):
     """Collect actual returned bodies in order. Never retry a request here."""
-    return _collect(drive, read, _commands(drive), observe_spare=observe_spare)
+    return _collect(drive, read, _commands(drive,verify=True if discover else None), observe_spare=observe_spare)
 
 
 def _collect(drive, read, names, *, evidence=None, observe_spare=None):
@@ -146,10 +161,17 @@ def _collect(drive, read, names, *, evidence=None, observe_spare=None):
         evidence = []
     start = monotonic_ns()
     spare = None
+    verify = True
     for name in names:
+        if name == "verify-errors" and not verify:
+            continue
         reply = read(name)
         _validate(name, reply)
         evidence.append(reply)
+        if name == "supported":
+            if not reply.clean:
+                raise ValueError("indeterminate SAS log support")
+            verify = verify_supported(reply.payload)
         if name == "endurance" and observe_spare is not None:
             spare = observe_spare()
         if len(evidence) == len(_IDENTITY):
@@ -273,19 +295,22 @@ class HealthStream:
             raise PermissionError("SAS acquisition already attempted")
         state.issued, state.pending = ticket.sequence, None
         start = monotonic_ns()
+        discover = state.first.verify_counter is not None
         if terminal_log is None and not include_history:
-            sample = capture(state.first.drive, read, observe_spare=observe_spare)
+            sample = capture(state.first.drive, read, observe_spare=observe_spare,discover=discover)
         else:
             # Include page 10h inside the same two identity checks and the
             # acquisition fingerprint, without treating it as an error counter.
             drive = state.first.drive
-            sample = replace(_collect(drive,read,_commands(drive,True),
+            sample = replace(_collect(drive,read,_commands(drive,True,True if discover else None),
                                       observe_spare=observe_spare),includes_history=True)
             latest = sample.history_reply
             if not latest.clean or (terminal_log is not None and latest.payload != terminal_log):
                 raise PermissionError("completed diagnostic history changed before health closure")
         self._check(ticket)
         sample.validate()
+        if sample.verify_counter != state.first.verify_counter:
+            raise PermissionError("SAS counter scope changed during the order")
         if state.first.spare is not None:
             if type(sample.spare) is not SpareEvent:
                 raise PermissionError("lost spare capacity source")

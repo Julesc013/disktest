@@ -19,7 +19,7 @@ from .geometry import block_unit
 from .assessment import Capture, CounterSample, _capture_valid
 from .model import Health, Report
 from .procedure import HEALTH
-from .sas_logs import non_medium_count, percentage_used, uncorrected_blocks
+from .sas_logs import non_medium_count, percentage_used, uncorrected_blocks, verify_supported
 
 MAX_ATA_RESPONSE_BYTES = 1 << 20
 NVME_HEALTH_LOG_BYTES = 512
@@ -241,6 +241,12 @@ def disk_health(previous, pages, media, spare=None):
         wear = percentage_used(pages[-1])
         pages = pages[:-1]
     expected = (6, 2, 3, 5)
+    if media == "hdd" and pages and type(pages[0]) is bytes and pages[0] and pages[0][0] & 0x7f == 0:
+        if not verify_supported(pages[0]):
+            expected = (6, 2, 3)
+        pages = pages[1:]
+    if previous and tuple(item.page for item in previous) != expected:
+        raise ValueError("SAS error counter scope changed")
     observed = []
     changed = False
     for raw in pages:
@@ -266,7 +272,7 @@ def disk_health(previous, pages, media, spare=None):
         if (previous and value != previous[index]) or (not previous and index and value.value):
             changed = True
         observed.append(value)
-    if (len(pages) != 4 or tuple(n.page for n in observed) != expected
+    if (len(pages) != len(expected) or tuple(n.page for n in observed) != expected
             or (media == "ssd" and (not wear or wear.status != "value" or not _uint(spare, 100)))
             or (media == "hdd" and spare is not None)):
         # An unrelated damaged counter must not erase a readable gauge.

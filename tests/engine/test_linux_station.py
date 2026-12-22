@@ -263,9 +263,9 @@ class LocalStation(TestCase):
             with self.subTest(support=support),connected(issue={"supported":support}) as (order,image,_,state,issued):
                 s = run(order,prepare(order,"verify"))
                 self.assertEqual(s.decision().grade,"PASS")
-                self.assertEqual(s.surface.coverage.count("readback"),order.drive.target.blocks)
-                self.assertGreaterEqual(issued.count("supported"),3)
-                self.assertEqual(issued.count("verify-errors"),issued.count("supported") if support==ALL else 0)
+                self.assertEqual(s.surface.coverage.count("compared"),order.drive.target.blocks)
+                self.assertGreaterEqual(issued.count("supported"),4)
+                self.assertEqual(issued.count("verify-errors"),issued.count("supported")-1 if support==ALL else 0)
                 output = StringIO()
                 export_prefix(order.recorder.directory,s.journal_witness,output,native=order.recorder)
                 self.assertIn("Device VERIFY counter  "+("available" if support==ALL else "unsupported"),output.getvalue())

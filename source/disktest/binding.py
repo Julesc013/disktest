@@ -45,6 +45,9 @@ def _has_lock(fd, mode=fcntl.LOCK_EX):
 class DirectOwner:
     """Require provider-specific admission and receipts on direct byte routes."""
 
+    def verify_counter(self):
+        return None
+
     def physical_evidence(self):
         return False
 
@@ -205,8 +208,9 @@ class _Guard:
         self.validate_revision(plan)
         header = Preview.from_plan(session,plan,health,scratch=self.prepare_layout(plan))
         owner = self.opened.handle
-        if isinstance(owner,DirectOwner) and owner.physical_evidence() is True:
-            return replace(header,build=LINUX_BUILD)
+        if isinstance(owner,DirectOwner):
+            build = LINUX_BUILD if owner.physical_evidence() is True else header.build
+            return replace(header,build=build,verify_counter=owner.verify_counter())
         return header
 
     def prepare_layout(self, plan):

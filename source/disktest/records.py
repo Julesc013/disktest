@@ -214,6 +214,11 @@ class Preview:
     sample_alternative: Optional[str] = None
 
     observed_brand: bool = False
+    verify_counter: Optional[bool] = None
+
+    @property
+    def counter_label(self):
+        return "available" if self.verify_counter else "unsupported"
 
     @property
     def reference(self):

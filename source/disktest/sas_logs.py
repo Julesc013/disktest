@@ -115,3 +115,20 @@ def _used(control, payload):
 def percentage_used(data, *, unsupported=False):
     """Decode the estimate as percent used. A reported 255 denotes saturation."""
     return _decode(data, unsupported, 0x11, 0x0001, _used)
+
+
+# Seagate 100293068J section 5.2.21, Supported Log Pages (00h/00h).
+# A SCSI VERIFY error page is distinct from host-side pattern comparison.
+DIRECT_PAGES = frozenset((0, 2, 3, 6, 0x10, 0x18))
+VERIFY_PAGE = 5
+
+
+def verify_supported(data):
+    if (type(data) is not bytes or len(data) < 5 or data[0] & 0x7f or data[1]
+            or int.from_bytes(data[2:4],"big") != len(data)-4):
+        raise ValueError("incomplete supported log pages")
+    codes = data[4:]
+    if (codes != bytes(sorted(set(codes))) or codes[-1] > 0x3f
+            or not DIRECT_PAGES.issubset(codes)):
+        raise ValueError("inconsistent or missing required SAS log pages")
+    return VERIFY_PAGE in codes

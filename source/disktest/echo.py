@@ -1,5 +1,6 @@
 """One ordered stream of permanent operator rows. Sinks only select detail."""
 from collections import Counter
+from dataclasses import replace
 from typing import NamedTuple
 
 from .console import method_name
@@ -15,6 +16,7 @@ OUTCOME_WIDTH = 8
 _APPROVAL = ("approve", "reapprove", "approve-return")
 _CONTROLS = frozenset(c.value for c in Command)
 _SWEEP = frozenset(("zero", "pattern", "read", "readback"))
+_OBSERVATIONS = frozenset(("verify", "post", "health", "monitor", "path"))
 _NAMES = {
     "baseline": "Baseline health", "post": "Final health", "health": "Health",
     "write": "Write sample", "compare": "Check sample", "flush": "Persist writes",
@@ -211,8 +213,8 @@ def _step(row, span, logical, *, unchanged=False):
         link = row.counter
         yield field("Counters", "Remapped %d   Pending %d   Uncorrected %d" % (
             link.remapped, link.pending, link.uncorrected), "note", VERBOSE)
-    if not success or row.next_action.method == "wait":
-        yield field("Next", name_of(row.next_action.method)+"   "+row.next_action.reason, "note")
+    if row.next_action.method == "wait":
+        yield field("Wait", row.next_action.reason, "note")
     if row.content and (not success or row.content.target_fault):
         yield field("Observed SHA-256", row.content.actual, "note", VERBOSE)
         if row.content.expected is not None:
@@ -220,14 +222,23 @@ def _step(row, span, logical, *, unchanged=False):
 
 
 class Echo:
-    """Group settled, consecutive sweeps once. A gap or adverse observation splits a run."""
+    """Group contiguous sweeps and repeated observations at the human boundary."""
     def __init__(self):
         self.initial = True
         self.window = CommandStats()
         self.logical = self.last_health = None
         self.pending = self.condition = self.last_review = self.warning = None
+        self.first_poll = None
+
+    def _observations(self):
+        first, self.first_poll = self.first_poll, None
+        if first and first.ticket != self.last_review.ticket:
+            count = self.last_review.ticket - first.ticket
+            elapsed = duration(self.last_review.clock - first.clock)
+            yield field("Repeated", "%s   +%d   %s" % (name_of(first.method), count, elapsed), "note")
 
     def flush(self):
+        yield from self._observations()
         if self.pending:
             start, last = self.pending
             self.pending = None
@@ -254,6 +265,16 @@ class Echo:
             return
         if not isinstance(row, Review):
             return
+        # Ignore only the advancing clock, consecutive ticket and wake time.
+        # Never merge a command batch, an effect, a change of scope or a gap.
+        poll = row.method in _OBSERVATIONS and not commands.names
+        if poll and self.first_poll:
+            last = self.last_review
+            action = replace(last.next_action, wake=row.next_action.wake)
+            if row == replace(last, ticket=last.ticket+1, clock=row.clock, next_action=action):
+                self.last_review = row
+                return
+        yield from self._observations()
         self.last_review = row
         decision = row.decision
         condition = decision.grade, decision.failures
@@ -268,6 +289,8 @@ class Echo:
                     and row.ticket == last.ticket+1 and row.revision == last.revision
                     and row.session == last.session and row.approval == last.approval):
                 yield from self.flush()
+        if poll:
+            self.first_poll = row
         if sweep:
             self.window.merge(commands)
         else:
@@ -298,5 +321,6 @@ class Echo:
         elif row.health and row.health.used_percent() is not None:
             self.warning = None
         if row.next_action.method != "review" and changed and decision.grade:
-            yield field("Drive condition", decision.grade+"   "+decision.explanation(),
+            why = ", ".join(decision.failures) or decision.explanation()
+            yield field("Drive condition", decision.grade+"   "+why,
                         "error" if decision.failures else "success")

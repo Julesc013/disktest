@@ -297,3 +297,15 @@ class OperatorObservations(TestCase):
         tuple(echo.rows(replace(row, ticket=11)))
         self.assertIn("+1", " ".join(line.text for line in echo.flush()))
         self.assertIn(row.result, " ".join(line.text for line in echo.rows(replace(row, ticket=12))))
+
+    def test_repeated_report_with_new_command_evidence_stays_visible(self):
+        from disktest.echo import CommandStats, Echo
+        from disktest.simulation.direct_fixture import reply
+        row = self.observation()
+        echo = Echo()
+        tuple(echo.rows(row))
+        commands = CommandStats()
+        commands.observe((reply("diagnostics", bytes(404)),))
+        lines = tuple(echo.rows(replace(row, ticket=11), commands))
+        self.assertIn(row.result, " ".join(line.text for line in lines))
+        self.assertIn("404 B", " ".join(line.text for line in lines))

@@ -636,3 +636,77 @@ class RequestBoundaries(TestCase):
             self.assertTrue(cancelled)
             self.assertFalse(any(image.read_bytes()))
             self.assertFalse(replay(root, s.journal_witness).history.sample_bytes)
+
+
+class InterruptedWrite(TestCase):
+    """A16–20. A completed syscall may have changed only part of a failed request."""
+
+    def prepare(self, order, mode):
+        ui = prepare(order, mode)
+        s = order.start(ui, ui.preview)
+        for name in ("baseline", "write", "flush", "compare"):
+            self.assertEqual(step(order, s), name)
+        return s
+
+    def test_partial_host_error_fences_and_rechecks_only_the_affected_request(self):
+        import errno
+        for mode in ("write", "verify"):
+            with self.subTest(mode=mode), trial(request_bytes=4096) as (order, image, root, *_):
+                s = self.prepare(order, mode)
+                real_write, real_read = os.pwritev, os.preadv
+                writes, reads = [], []
+                def inject(fd, data, offset):
+                    writes.append(offset)
+                    if writes.count(12288) == 1 and offset == 12288:
+                        real_write(fd, [memoryview(data[0])[:512]], offset)
+                        raise OSError(errno.EIO, "simulated failed write")
+                    return real_write(fd, data, offset)
+                def observe(fd, data, offset):
+                    if s.active and s.active.retry:
+                        reads.append(offset)
+                    return real_read(fd, data, offset)
+                with patch("os.pwritev", side_effect=inject), patch("os.preadv", side_effect=observe):
+                    step(order, s)
+                    self.assertIsNone(s.possible)
+                    self.assertIsNone(s.decision().grade)
+                    self.assertEqual(s.surface.coverage.count("written"), 24)
+                    self.assertEqual(s.surface.deferred, {24:32})
+                    self.assertEqual(s.choose(0).span, (32,128))
+                    early = replay(root, s.journal_witness)
+                    self.assertEqual(early.history.principal_bytes, 12288)
+                    self.assertEqual(early.history.interrupted_bytes, 4096)
+                    self.assertEqual(s.principal_blocks, 32)
+                    for _ in range(20):
+                        if s.choose(s.clock).method == "review":
+                            break
+                        step(order, s)
+                self.assertEqual(writes, list(range(0,65536,4096))+[12288])
+                self.assertEqual(reads, [12288])
+                self.assertTrue(s.decision().complete)
+                self.assertEqual(s.decision().grade, "PASS")
+                state = replay(root, s.journal_witness).history
+                self.assertEqual(state.review.decision, s.decision())
+                self.assertEqual((state.principal_bytes, state.retry_bytes), (65536, 4096))
+                self.assertEqual(state.interrupted_bytes, 4096)
+                out = StringIO()
+                export_prefix(root, s.journal_witness, out, native=order.recorder)
+                self.assertIn("Uncredited write  bytes [12288, 16384)", out.getvalue())
+                verify_saved_report(root, BytesIO(out.getvalue().encode()))
+
+    def test_failed_write_with_unconfirmed_barrier_remains_unresolved(self):
+        import errno
+        with trial(request_bytes=4096) as (order, image, root, *_):
+            s = self.prepare(order, "write")
+            real = os.fsync
+            def barrier(fd):
+                if fd == order.owner.disk_fd:
+                    raise OSError(errno.EIO, "cannot settle")
+                return real(fd)
+            with patch("os.pwritev", side_effect=OSError(errno.EIO, "write")) as submitted, \
+                    patch("os.fsync", side_effect=barrier):
+                step(order, s)
+            self.assertEqual(submitted.call_count, 1)
+            self.assertEqual(s.choose(86400).method, "reconcile")
+            self.assertEqual(s.surface.coverage.count("written"), 0)
+            self.assertTrue(replay(root, s.journal_witness).history.unresolved)
+            self.assertIsNone(s.decision().grade)

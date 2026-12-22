@@ -22,7 +22,7 @@ SCRIPT = (Path(__file__).resolve().parents[2]/"run.py")
 class Terminal:
     """Use one real foreground process group and one input stream per operator."""
 
-    def __init__(self, folder, slot, *, inherited_ignore=False):
+    def __init__(self, folder, slot, *, inherited_ignore=False, args=()):
         self.order = "%06d" % (100+slot)
         self.width = 56+slot%3
         self.pending = b""
@@ -33,7 +33,7 @@ class Terminal:
                     signal.signal(signal.SIGINT, signal.SIG_IGN)
                 os.chdir(folder)
                 os.environ["TMPDIR"] = folder
-                os.execv(sys.executable, [sys.executable, "-IB", str(SCRIPT)])
+                os.execv(sys.executable, [sys.executable, "-IB", str(SCRIPT), *args])
             finally:
                 os._exit(125)
 

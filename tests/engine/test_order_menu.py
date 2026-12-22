@@ -1,6 +1,7 @@
 """A24–28. Fresh consent belongs to one foreground prompt and one plan."""
 from pathlib import Path
 import os
+import time
 import select
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -10,13 +11,13 @@ from .measure_terminals import Terminal
 
 
 class OrderMenu(TestCase):
-    def guided(self, width=80, term="xterm"):
+    def guided(self, width=80, term="xterm", args=()):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         home = directory.name
         with patch.dict(os.environ, HOME=home, TERM=term, NO_COLOR="1",
                         XDG_STATE_HOME=home+"/state", XDG_CONFIG_HOME=home+"/cfg"):
-            t = Terminal(home, 9)
+            t = Terminal(home, 9, args=args)
         self.addCleanup(t.close)
         t.resize(width)
         t.expect(b"Select a fictional drive")
@@ -73,6 +74,61 @@ class OrderMenu(TestCase):
         t.expect(b"[No]")
         t.send(b"\x1b[B\x1b[C\x1b[C\n")
         self.assertNotIn(b"Approved", t.expect(b"Rehearsal closed"))
+
+    def test_fragmented_bracketed_paste_never_launches_from_a_later_line(self):
+        for offset in (1, 2, 4, 5):
+            with self.subTest(offset=offset):
+                t, _ = self.guided(110)
+                payload = b"\x1b[200~\nyes\n\x1b[201~"
+                t.send(payload[:offset])
+                time.sleep(.2)
+                t.send(payload[offset:])
+                time.sleep(.25)
+                t.send(b"exit\n")
+                t.expect(b"Exit")
+                time.sleep(.15)
+                while select.select([t.fd], [], [], 0)[0]:
+                    try:
+                        part = os.read(t.fd, 8192)
+                    except OSError:
+                        break
+                    if not part:
+                        break
+                    t.pending += part
+                self.assertNotIn(b"Approved", t.pending)
+                self.assertIn(b"Rehearsal closed", t.pending)
+
+    def test_resize_cancels_focused_and_partial_consent(self):
+        for action in (b"\x1b[D", b"yes"):
+            with self.subTest(action=action):
+                t, _ = self.guided(110)
+                t.expect(b"[No]")
+                t.send(action)
+                if action.startswith(b"\x1b"):
+                    t.expect(b"[Yes]")
+                time.sleep(.1)
+                t.resize(60)
+                time.sleep(.2)
+                t.send(b"\n")
+                time.sleep(.3)
+                if select.select([t.fd], [], [], .3)[0]:
+                    t.pending += os.read(t.fd, 8192)
+                self.assertNotIn(b"Approved", t.pending)
+                self.assertIn(b"[No]", t.pending)
+                t.send(b"exit\n")
+                t.expect(b"Rehearsal closed")
+
+    def test_late_recording_includes_the_same_inspection_summary(self):
+        t, home = self.guided(120, args=("--fixture", "sas-direct", "--display", "verbose",
+                                        "--record", "verbose"))
+        t.send(b"yes\n")
+        t.expect(b"Approved  revision")
+        log, = home.glob("*.log.txt")
+        self.assertIn("14 replies", log.read_text())
+        t.expect(b"Result")
+        t.expect(b"PASS")
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")
 
     def test_plain_terminal_fresh_line_can_cancel(self):
         t, _ = self.guided(60, "dumb")

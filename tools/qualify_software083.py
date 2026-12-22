@@ -36,11 +36,12 @@ def literal_version(root):
     return value
 
 
-def test_catalog(root):
+def test_catalog(root, *, application=False):
     """Resolve exact test IDs without importing runtime or executing tests."""
     found = {}
     directory = root / "tests"
-    for path in sorted(directory.rglob("test*.py")):
+    scope = directory / "engine" if application else directory
+    for path in sorted(scope.rglob("test*.py")):
         if adaptive_input(path.relative_to(root)):
             continue
         relative = path.relative_to(directory).with_suffix("")
@@ -51,7 +52,7 @@ def test_catalog(root):
                 break
             if not (parent / "__init__.py").is_file():
                 raise QualificationError("Test package would be missed by discovery: " + str(parent))
-        module = ".".join(relative.parts)
+        module = ("tests." if application else "") + ".".join(relative.parts)
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in tree.body:
             if not isinstance(node, ast.ClassDef):

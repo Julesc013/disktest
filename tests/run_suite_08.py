@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "source"))
 sys.path.insert(0, str(ROOT / "tools"))
-from build_release import adaptive_input
+from build_release import adaptive_input, clean_snapshot
 from source_metadata import runtime_files, runtime_binding
 
 
@@ -146,25 +146,39 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report-json", required=True, type=Path)
     parser.add_argument("--verbose", action="store_true")
+    parser.add_argument("--application", action="store_true",
+                        help="run only the current tests.engine catalog in a clean Git checkout")
     args = parser.parse_args()
+    if args.application:
+        from assemble_validation import validate_application_suite, ReceiptError
+        from qualify_software083 import test_catalog
+        commit = clean_snapshot(ROOT)
+        catalog = test_catalog(ROOT, application=True)
     before = revision()
     runtime_before = runtime_binding(ROOT)
     started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     tick = time.monotonic()
     # The operator release default is now enabled for meaningful helpers
     # and simulations. Never let test invocations write the real user's state.
-    previous_state = os.environ.get("XDG_STATE_HOME")
+    keys = ("HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME")
+    previous = {k:os.environ.get(k) for k in keys}
     with tempfile.TemporaryDirectory(prefix="disktest-offline-state-") as isolated_state:
         os.environ["XDG_STATE_HOME"] = isolated_state
         try:
-            suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
+            if args.application:
+                os.environ["HOME"] = isolated_state
+                os.environ["XDG_CONFIG_HOME"] = str(Path(isolated_state)/"config")
+                suite = unittest.defaultTestLoader.discover(str(ROOT/"tests/engine"), top_level_dir=str(ROOT))
+            else:
+                suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
             result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1,
                                              resultclass=EvidenceTestResult).run(suite)
         finally:
-            if previous_state is None:
-                os.environ.pop("XDG_STATE_HOME", None)
-            else:
-                os.environ["XDG_STATE_HOME"] = previous_state
+            for key, value in previous.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
     after = revision()
     unchanged = before == after
     identifiers = [row["test_id"] for row in result.test_outcomes]
@@ -200,6 +214,15 @@ def main():
                                 if before.get(name) != after.get(name)),
         "status": "passed" if result.wasSuccessful() and unchanged and complete else "failed",
     }
+    if args.application:
+        report.update(schema=4, suite="tests.engine", source_commit=commit,
+                      physical_qualification_performed=False)
+        report["test_outcomes_complete_and_unique"] = complete and bool(catalog) and set(identifiers)==set(catalog)
+        if report["status"] == "passed":
+            try:
+                validate_application_suite(report,ROOT,"%d.%d" % sys.version_info[:2])
+            except ReceiptError as exc:
+                report.update(status="failed", rejection=str(exc))
     args.report_json.parent.mkdir(parents=True, exist_ok=True)
     args.report_json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("Validation revision: " + report["source_sha256"])

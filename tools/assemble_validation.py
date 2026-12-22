@@ -16,7 +16,7 @@ import zipfile
 
 import native_receipt
 from validate_cli08 import EXPECTED, check_cli_result, check_history, runtime_metadata
-from build_release import adaptive_input, build_release, git
+from build_release import adaptive_input, build_release, clean_snapshot, git
 from qualify_software083 import test_catalog
 from source_metadata import runtime_binding, verify_runtime_binding
 from validation_lanes import RC10_LAYOUT
@@ -75,7 +75,21 @@ def expected_inputs(root):
 
 
 def validate_suite(report, root, source_hash, python_version):
-    require(report.get("schema") in (2, 3) and report.get("status") == "passed" and
+    require(report.get("schema") in (2, 3), "Unsupported historical suite receipt")
+    _check_methods(report,root,source_hash,python_version,test_catalog(root))
+
+
+def validate_application_suite(report, root, python_version):
+    """Verify an application-only run. This cannot satisfy the historic release catalog."""
+    require(report.get("schema") == 4 and report.get("suite") == "tests.engine"
+            and report.get("physical_qualification_performed") is False
+            and report.get("source_commit") == clean_snapshot(root),
+            "Application receipt has the wrong identity, revision or scope")
+    _check_methods(report,root,digest(root/"run.py"),python_version,test_catalog(root,application=True))
+
+
+def _check_methods(report, root, source_hash, python_version, catalog):
+    require(report.get("status") == "passed" and
             report.get("suite_successful") is True and
             report.get("source_tests_and_fixtures_unchanged") is True and
             report.get("source_sha256") == source_hash and
@@ -95,7 +109,7 @@ def validate_suite(report, root, source_hash, python_version):
             all(isinstance(name, str) and name for name in identifiers) and
             all(row.get("status") == "passed" for row in rows),
             "Every released test method must have one explicit passing outcome")
-    require(set(identifiers) == set(test_catalog(root)),
+    require(set(identifiers) == set(catalog),
             "Release outcomes do not cover the complete current test catalog")
     for name, expected in expected_inputs(root).items():
         require(report.get(name) == expected,

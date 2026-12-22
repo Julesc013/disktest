@@ -100,6 +100,18 @@ class Condition(TestCase):
             self.assertNotIn("Final content  zero", text)
             verify_saved_report(root, BytesIO(text.encode()))
 
+    def test_skipping_read_retains_other_obligations_without_grade_equivalence(self):
+        from .bench import SSD
+        b = Bench(SSD)
+        b.admit()
+        b.expect("baseline")
+        skip(b.session, "read")
+        b.expect("write flush compare wear verify post review")
+        self.assertFalse(b.spans("read"))
+        self.assertIsNone(b.session.decision().grade)
+        self.assertEqual(b.session.decision().missing, ("surface",))
+        self.assertEqual(b.session.review_options(), ("read",))
+
     def test_skipped_read_keeps_both_samples_and_ssd_health(self):
         from dataclasses import replace
         from .bench import ORDER, SSD

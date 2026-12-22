@@ -168,7 +168,7 @@ class OperatorIO(TestCase):
             root = Path(d)
             untouched = root / "unchanged"
             untouched.write_text("original")
-            base = root / "QO000007_HPE_Model_Serial.log.txt"
+            base = root / "QO000007_HPE_Model_Serial-abcde12345.log.txt"
             base.symlink_to(untouched)
             for brand in ("HPE", "HPE", "a/../b\x1b[2J", "long"*105):
                 with activity_file(root, ORDER.number, brand, "Model", "Serial", "abcde12345") as (path, stream):

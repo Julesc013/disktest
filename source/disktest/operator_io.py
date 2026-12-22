@@ -45,7 +45,7 @@ def activity_file(directory, order, brand, model, serial, session, *, report=Fal
     """Exclusive output beneath a caller-approved off-target folder."""
     reference = "ORDER" if order is None else edit_order(order)
     stem = "_".join((reference, _component(brand), _component(model), _component(serial)))
-    suffix = "-" + _component(session)[:12]
+    stem += "-" + _component(session)
     root = Path(directory).absolute()
     folder = open_output(root) if directory_fd is None else os.dup(directory_fd)
     try:
@@ -53,7 +53,7 @@ def activity_file(directory, order, brand, model, serial, session, *, report=Fal
             raise PermissionError("output path changed since selection")
         index = 0
         while True:
-            extra = "" if not index else suffix + ("-%d" % index if index > 1 else "")
+            extra = "-%d" % index if index else ""
             name = stem + extra + (".report.txt" if report else ".log.txt")
             try:
                 fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,

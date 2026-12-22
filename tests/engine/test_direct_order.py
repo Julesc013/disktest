@@ -744,7 +744,7 @@ class InterruptedVerification(TestCase):
     def reach(self, order, method):
         ui = prepare(order, "verify")
         s = order.start(ui, ui.preview)
-        for _ in range(12):
+        for _ in range(s.plan.target.blocks + 12):
             if s.choose(s.clock).method == method:
                 return s
             step(order, s)
@@ -848,3 +848,46 @@ class InterruptedVerification(TestCase):
                 self.assertEqual(s.decision().grade, "PASS")
                 state = replay(root, s.journal_witness).history
                 self.assertEqual((state.principal_bytes,state.retry_bytes),(131072,0))
+
+    def test_whole_request_mismatch_cannot_starve_suffix_or_other_retry(self):
+        import errno
+        for window in (4096,32768):
+            with self.subTest(window=window), trial(
+                    blocks=128,request_bytes=4096,window=window) as (order, _, root, *_):
+                s = self.reach(order,"readback")
+                real, reads = os.preadv, []
+                def inject(fd, data, offset):
+                    n = real(fd, data, offset)
+                    if s.active and s.active.action.method == "readback":
+                        reads.append(offset)
+                        if offset == 8192:
+                            data[0][17] ^= 255
+                        if offset == 20480 and reads.count(offset) == 1:
+                            raise OSError(errno.EIO,"temporary host failure")
+                    return n
+                with patch("os.preadv",side_effect=inject):
+                    self.advance(order,s,40)
+                self.assertEqual(s.surface.coverage.gaps("compared"),((16,24),))
+                self.assertGreater(reads.count(8192),1)
+                self.assertEqual(reads.count(20480),2)
+                self.assertIn("comparison",s.decision().missing)
+                self.assertNotIn("functional sample",s.decision().missing)
+                self.assertIsNone(s.decision().grade)
+                self.assertEqual(replay(root,s.journal_witness).history.review.decision,s.decision())
+
+    def test_clean_recheck_keeps_the_discrepancy_without_reopening_a_good_sample(self):
+        with trial(blocks=128,request_bytes=4096,window=32768) as (order, _, root, *_):
+            s = self.reach(order,"readback")
+            real = os.preadv
+            def damage(fd,data,offset):
+                n = real(fd,data,offset)
+                if offset == 8192:
+                    data[0][17] ^= 255
+                return n
+            with patch("os.preadv",side_effect=damage):
+                step(order,s)
+            self.advance(order,s)
+            self.assertEqual(s.surface.coverage.count("compared"),128)
+            self.assertEqual(s.decision().missing,("comparison",))
+            self.assertIsNone(s.decision().grade)
+            self.assertEqual(replay(root,s.journal_witness).history.review.decision,s.decision())

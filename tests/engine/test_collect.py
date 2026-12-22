@@ -26,6 +26,15 @@ class Collection(TestCase):
         self.assertEqual(p.returncode,code,(p.stderr,p.stdout[-200:]))
         return p
 
+    def test_help_needs_neither_a_run_id_nor_an_existing_settings_file(self):
+        for option in ("--help","-h"):
+            result = self.invoke("--collect",option)
+            self.assertIn(b"--debug-directory",result.stdout)
+            self.assertIn(b"Nothing is uploaded",result.stdout.replace(b"\n",b" "))
+            self.assertFalse(result.stderr)
+        self.invoke("--collect",code=2)
+        self.assertFalse(list(self.home.iterdir()))
+
     def test_one_job_only_and_no_replacement(self):
         with ThreadPoolExecutor(max_workers=2) as pool:
             list(pool.map(lambda mode:self.invoke("--scripted",mode,"--save-report","--record","verbose",

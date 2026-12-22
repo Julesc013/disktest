@@ -18,6 +18,9 @@ _LIMIT = 8 << 20
 # Two identity checks, a 4 KiB log, bounded sense bytes, SG metadata
 # and the independent station observation, encoded as one JSON line.
 _POLL = 20 << 10
+# Keep one empty withdrawal row (scope, ticket and phase, no reply payload)
+# available even when the next allocation fails after diagnostic acceptance.
+_WITHDRAWAL = 1 << 10
 
 
 def batch(schema, session, ticket, replies, sample, result=None, *, phase=None, quiet=None, event=None):
@@ -43,7 +46,8 @@ def batch(schema, session, ticket, replies, sample, result=None, *, phase=None, 
 
 
 class Recorder:
-    def __init__(self, directory, root, fd, session, *, direct=False, limit=_LIMIT):
+    def __init__(self, directory, root, fd, session, *, direct=False, limit=_LIMIT, firmware=False):
+        self.withdrawal = _WITHDRAWAL if firmware else 0
         self.limit = limit
         self.schema = 3 if direct else 2
         self.directory, self.root = Path(directory).absolute(), root
@@ -105,8 +109,9 @@ class Recorder:
         if len(line) > bound:
             raise ValueError("unexpected SAS response size")
         if self.schema == 3:
-            if self.size+len(line) > self.limit:
-                self._extend(self.size+len(line))
+            needed = self.size + len(line) + (0 if phase == "lost" else self.withdrawal)
+            if needed > self.limit:
+                self._extend(needed)
         elif self.size+len(line) > _LIMIT:
             raise ValueError("simulation evidence allowance exhausted")
         if os.write(self.fd, line) != len(line):
@@ -140,7 +145,7 @@ def new_record(directory, session, *, reserve=False, polls=0):
         if reserve:
             _allocate(fd, limit)
         os.fsync(root)
-        yield Recorder(directory, root, fd, session, direct=reserve, limit=limit)
+        yield Recorder(directory, root, fd, session, direct=reserve, limit=limit, firmware=bool(polls))
 
 
 @contextmanager

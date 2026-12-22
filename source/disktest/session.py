@@ -661,8 +661,8 @@ class Session:
                     return candidate
                 if wait is None or due < wait.wake:
                     wait = Action("wait", candidate.reason, wake=due)
-            if wait:
-                return wait
+        if wait:
+            return wait
         missing = self.plan.procedure.blocked(self.unavailable)
         if missing:
             reason = "await a capability change for " + ", ".join(missing)

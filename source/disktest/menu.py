@@ -22,8 +22,7 @@ def _byte(fd):
     return key
 
 
-def _key(fd):
-    key = _byte(fd)
+def _key(fd, key):
     orphan = key == b"["
     if orphan:
         key = b"\x1b["
@@ -100,14 +99,22 @@ def _commands(fd, allowed, resized=None):
     word = ""
     moved = bad = False
     while True:
-        key = _key(fd)
+        first = _byte(fd)
         if resized and resized():
             dirty = bool(word) or moved or bad
             word = ""
             moved = bad = False
             yield "invalid"
             if dirty:
+                _key(fd, first)
                 continue
+        key = _key(fd, first)
+        if resized and resized():
+            # The geometry changed inside a multi-byte cursor key.
+            word = ""
+            moved = bad = False
+            yield "invalid"
+            continue
         if key == "escape":
             yield "cancel"
             return
@@ -147,7 +154,8 @@ def choose(label, choices=START, default="no"):
         parts = [_paint("strong", "["+_label(v)+"]") if n == index else _paint("choice", _label(v))
                  for n, v in enumerate(choices)]
         prefix = _paint("field", "  "+label.ljust(22))
-        _draw([prefix + separator.join(parts)] if not narrow else ["  "+separator.join(parts)])
+        compact = (terminal_width(sys.stdout) or 80) < 54
+        _draw([("  " if compact else prefix) + separator.join(parts)])
     with _input() as (fd, resized):
         narrow = (terminal_width(sys.stdout) or 80) < 54
         if narrow:

@@ -93,9 +93,12 @@ def work(session):
         if monitoring:
             yield Action("monitor", "recheck health while retry write scope is exhausted")
         if session.plan.surface == "read" and "read" in session.skipped:
-            # The operator excluded the sweep, not independent approved
-            # samples. Respect dependencies before attempting a fallback.
-            yield from _follow_up(session, pending=False)
+            # The independent sample must follow scratch cleanup. Do not
+            # take a wear snapshot that the sample would invalidate.
+            if "label" in done and "clear" not in done:
+                yield Action("clear", "reconcile temporary label")
+            else:
+                yield from _follow_up(session, pending=False)
         elif session.plan.surface == "read" and media.frontier == media.whole[1]:
             # The forward sweep has reached the end, with at least one
             # outstanding gap. Only independent, already-read extents qualify.

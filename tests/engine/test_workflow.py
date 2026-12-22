@@ -20,11 +20,21 @@ def foreground(branch):
     root = Path.cwd()
     settings = Preferences(report_directory=str(root), log_directory=str(root),
                            debug_directory=str(root/"debug"), recording="verbose")
+
     class ObservedLease(Lease):
+        stopped = False
+
         def observe_activity(self, scope, sequence, drive, ordinal):
             # Conflict first appears at the approved baseline. Both earlier
             # independent observations were quiet.
             self.busy = sequence > 0 and branch == "busy"
+            if branch in ("lost-review", "lost-consent"):
+                if sequence > 0 and not self.stopped:
+                    import signal
+                    self.stopped = True
+                    signal.raise_signal(signal.SIGINT)
+                if sequence == 0 and ordinal == (3 if branch == "lost-review" else 4):
+                    self.live = False
             return super().observe_activity(scope, sequence, drive, ordinal)
 
     lease = ObservedLease()
@@ -154,7 +164,7 @@ class OperatorWorkflow(TestCase):
     def test_held_order_uses_the_foreground_workflow_through_replay(self):
         from disktest.workflow import conduct
         self.assertTrue(callable(conduct))
-        for branch in ("decline", "pass", "busy"):
+        for branch in ("decline", "pass", "busy", "lost-review", "lost-consent"):
             with self.subTest(branch=branch), TemporaryDirectory() as tmp:
                 program = Path(tmp, "foreground.py")
                 program.write_text("import sys\nsys.path.insert(0,%r)\n"
@@ -173,6 +183,18 @@ class OperatorWorkflow(TestCase):
                     t.send(b"exit\n" if branch == "decline" else b"\x1b[D\n")
                     if branch == "pass":
                         t.expect(b"Details, report")
+                        t.send(b"\x04")
+                    if branch.startswith("lost-"):
+                        t.expect(b"Resume, details")
+                        t.send(b"end\n")
+                        t.expect(b"Details, report")
+                        t.send(b"reopen\n")
+                        if branch == "lost-consent":
+                            t.expect(b"Approve remaining work")
+                            t.send(b"approve\n")
+                        t.expect(b"Reopen refused")
+                        # An obsolete review menu must not be required to
+                        # reach incomplete closeout. EOF cannot grant work.
                         t.send(b"\x04")
                     t.expect(b"Verified and released")
                 except OSError as error:

@@ -50,6 +50,7 @@ class Meter:
     passes: int
     phase: str
     paused: bool = False
+    reported: int = 0
 
     def row(self, width, unicode):
         percent = "%d%%" % (self.done * 100 // self.total)
@@ -71,7 +72,13 @@ class Meter:
         cells = min(MAX_BAR, room // BAR_STEP * BAR_STEP)
         filled = cells * self.done // self.total
         full, empty = ("█", "░") if unicode else ("#", "-")
-        return "[" + full*filled + empty*(cells-filled) + "]" + gap + values
+        bar = full*filled + empty*(cells-filled)
+        if self.reported and filled < cells:
+            # A hollow marker is an observation only. Never add reported
+            # bytes to the solid fill, percentage, rate or completion ETA.
+            cursor = min(cells-1, (self.done+self.reported) * cells // self.total)
+            bar = bar[:cursor] + ("›" if unicode else ">") + bar[cursor+1:]
+        return "[" + bar + "]" + gap + values
 
     def _columns(self, width, percent, number, elapsed, eta, rate):
         # Budget a complete field before fitting the bar. Changes in values
@@ -112,10 +119,18 @@ def progress(session, now, width, *, unicode=False, phase=None):
     comparing = plan.readback and done == capacity and phase != plan.surface
     if plan.readback:
         done += surface.coverage.count("compared") * unit
+    reported = 0
     if phase is None and session.active:
-        phase = session.active.action.method
+        action = session.active.action
+        phase = action.method
+        if phase == ("readback" if comparing else plan.surface) and action.span:
+            first, end = action.span
+            offset = capacity if comparing else 0
+            value = session.last_progress
+            if (type(value) is int and 0 < value <= (end-first)*unit and first*unit+offset == done):
+                reported = value
     phase = phase or ("readback" if comparing else plan.surface)
     paused = session.panel_open and session.actor in (Actor.PAUSED, Actor.IDLE)
     meter = Meter(done, capacity*passes, int(now), 2 if comparing else 1,
-                  passes, PHASES.get(phase, "Work"), paused)
+                  passes, PHASES.get(phase, "Work"), paused, reported)
     return meter.row(width, unicode)

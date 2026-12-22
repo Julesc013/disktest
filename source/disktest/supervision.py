@@ -18,6 +18,7 @@ import struct
 import subprocess
 import sys
 from tempfile import TemporaryFile
+from time import monotonic
 
 # The isolated worker runs as a file. Keep its on-media format here so the
 # in-process reader and the isolated writer consume the same version.
@@ -29,6 +30,8 @@ GENERATION_BYTES = 8
 BOOT_SIGNATURE = 510
 _MAX_IO = 1 << 20
 _MAX_DIAGNOSTICS = 1 << 22
+_MOTION = struct.Struct(">Q")
+_MOTION_INTERVAL = 0.5
 
 
 def _matches(fd, folder, capacity):
@@ -82,7 +85,7 @@ def _recipe(worker, method, start, stop):
     raise ValueError("invalid stream method")
 
 
-def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, result_fd):
+def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, result_fd, meter):
     if held:
         child = os.fork()
         if not child:
@@ -98,6 +101,7 @@ def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, r
     actual = hashlib.sha256()
     expected = hashlib.sha256()
     end = offset+length
+    next_update = 0.0
     for pos in range(offset, end, _MAX_IO):
         size = min(_MAX_IO, end-pos)
         if not _matches(fd, folder, capacity):
@@ -106,10 +110,9 @@ def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, r
             data = os.pread(fd, size, pos)
             if len(data) != size:
                 return 1
-            if kind == b"D":
-                continue
-            check = reference_pattern(recipe[1:], pos//unit, size//unit, unit) if kind == b"C" else bytes(size)
-            expected.update(check)
+            if kind != b"D":
+                check = reference_pattern(recipe[1:], pos//unit, size//unit, unit) if kind == b"C" else bytes(size)
+                expected.update(check)
         else:
             if kind == b"P":
                 data = generate_pattern(recipe[1:], pos//unit, size//unit, unit)
@@ -127,7 +130,17 @@ def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, r
                 if not 0 < done <= size-sent:
                     return 1
                 sent += done
-        actual.update(data)
+        if kind != b"D":
+            actual.update(data)
+        if meter >= 0:
+            now = monotonic()
+            if now >= next_update or pos + size == end:
+                # A slow screen must never delay the transfer or its receipt.
+                next_update = now + _MOTION_INTERVAL
+                try:
+                    os.write(meter, _MOTION.pack(pos + size - offset))
+                except OSError:
+                    pass
     if writing:
         os.fsync(fd)
     if not _matches(fd, folder, capacity):
@@ -139,7 +152,7 @@ def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, r
     return 0
 
 
-def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source, digest):
+def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source, digest, meter):
     opened = os.fstat(fd)
     access = fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE
     if (not stat.S_ISREG(opened.st_mode) or unit <= 0 or _MAX_IO % unit
@@ -179,7 +192,7 @@ def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source,
     if not leader:
         try:
             os.close(reader)
-            os._exit(_transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, writer))
+            os._exit(_transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, writer, meter))
         finally:
             os._exit(2)
     os.close(writer)
@@ -205,7 +218,8 @@ def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source,
 
 class Transfer:
     """Drain at most one bounded chunk per stream per turn."""
-    def __init__(self, owner, ticket, receiver, process, held, confirm):
+    def __init__(self, owner, ticket, receiver, process, held, confirm, meter):
+        self.meter = meter
         self.confirm = confirm
         self.owner, self.ticket, self.receiver = owner, ticket, receiver
         self.process, self.held = process, held
@@ -255,6 +269,16 @@ class Transfer:
                 self.tail = (self.tail + block)[-4096:]
             else:
                 self.status = (self.status + block)[:68]
+        if self.meter is not None and self.owner.active is self.ticket:
+            try:
+                updates = os.read(self.meter, 65536)
+            except OSError:
+                updates = b""
+            if updates and len(updates) % _MOTION.size == 0:
+                count, = _MOTION.unpack(updates[-_MOTION.size:])
+                start, stop = self.ticket.action.span
+                if (self.owner.last_progress or 0) < count <= (stop-start)*self.owner.plan.target.logical:
+                    self.owner.progress(self.ticket, count)
         if self.sources:
             return
         try:
@@ -370,12 +394,24 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
                 fd = stack.enter_context(storage.reader())
                 folder = storage._directory_fd
             locks += (folder,)
-            args = (fd, offset, length, int(hold), noise, folder, storage.capacity, target.logical, source, digest)
+            # Separate untrusted UI hints from the exact settlement stream.
+            meter, sender = None, -1
+            if length > _MAX_IO:
+                try:
+                    meter, sender = os.pipe2(os.O_NONBLOCK | os.O_CLOEXEC)
+                except OSError:
+                    pass
+                else:
+                    stack.callback(os.close, meter)
+                    stack.callback(os.close, sender)
+                    locks += (sender,)
+            args = (fd, offset, length, int(hold), noise, folder, storage.capacity, target.logical,
+                    source, digest, sender)
             command = [sys.executable, "-I", "-B", "-S", _helper(stack), *map(str, args)]
             proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, bufsize=0, start_new_session=True,
                                     close_fds=True, pass_fds=(fd,) + locks)
-            job = Transfer(session, ticket, receiver, proc, hold, confirm)
+            job = Transfer(session, ticket, receiver, proc, hold, confirm, meter)
         except (BindingChanged, OSError, ValueError) as error:
             # Even an unusable stream set belongs to the parent. No gate
             # has been sent. Closing stdin makes the isolated helper exit.

@@ -39,3 +39,34 @@ class PortableTrial(TestCase):
                     self.assertFalse(out.stderr, out.stderr)
                     check(fixture, mode, out.returncode, out.stdout)
                     self.assertEqual(list(Path(folder).iterdir()), [path])
+
+
+class RunningUpgrade(TestCase):
+    """A23/A30/A31. A delayed worker must still speak the parent's protocol."""
+
+    def test_replacing_the_tree_after_import_cannot_replace_the_next_worker(self):
+        import shutil
+        root = Path(__file__).resolve().parents[2]/"source"/"disktest"
+        with TemporaryDirectory() as folder:
+            target = Path(folder)/"disktest"
+            shutil.copytree(root,target,ignore=shutil.ignore_patterns("__pycache__"))
+            program = """
+import os, sys
+from pathlib import Path
+sys.path.insert(0,os.getcwd())
+from disktest.simulation.rehearse import exercise
+from disktest import supervision
+if sys.argv[1] == 'replace':
+    source = Path(supervision.__file__)
+    source.rename(source.with_suffix('.previous'))
+    source.write_text('raise SystemExit(2)\\n')
+raise SystemExit(exercise('verify'))
+"""
+            for action in ("intact","replace"):
+                with self.subTest(action=action):
+                    out = subprocess.run([sys.executable,"-IBS","-c",program,action],
+                        cwd=folder,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                        env=dict(os.environ,HOME=folder,XDG_STATE_HOME=folder,XDG_CONFIG_HOME=folder),
+                        timeout=30)
+                    self.assertEqual(out.returncode,0,out.stderr[-500:])
+                    self.assertIn(b"Result                PASS",out.stdout)

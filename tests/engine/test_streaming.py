@@ -113,3 +113,58 @@ class Streaming(TestCase):
                     self.assertNotIn(">", progress(s, 2, 75))
                     self.assertEqual(s.surface.coverage.count(s.surface.proof),
                                      target.blocks if success else 0)
+
+
+class ComparedRanges(TestCase):
+    """A16/A19/A20. The file and supervised readers must settle at the first discrepancy."""
+
+    def test_mismatch_is_not_lost_to_a_later_host_error_or_short_read(self):
+        for failure in ("short","eio",None):
+            with self.subTest(failure=failure), checkpoint_work("verify", blocks=16, window=None) as (s, worker, root):
+                while s.choose(0).method != "readback":
+                    t = s.launch(s.choose(0),s.plan.target,0)
+                    s.settle(t,report(s,worker,t),0)
+                t = s.launch(s.choose(0),s.plan.target,0)
+                actual, reads = worker.storage.read, []
+                def read(offset, length):
+                    reads.append(offset)
+                    data = actual(offset,length)
+                    if offset == 1024:
+                        return bytes([data[0]^1])+data[1:]
+                    if offset == 2048:
+                        if failure == "short":
+                            return data[:-512]
+                        if failure == "eio":
+                            raise OSError("host read failed")
+                    return data
+                with patch("disktest.file_provider._MAX_CHUNK",1024), patch.object(worker.storage,"read",read):
+                    s.settle(t,worker.execute(t),0)
+                self.assertIn("comparison",s.concerns)
+                self.assertEqual(reads,[0,1024])
+                self.assertEqual(s.surface.coverage.count("compared"),2)
+                self.assertEqual(replay(root,s.journal_witness).history.review.read_hole,(2,4))
+
+    def test_isolated_process_records_first_bad_request_before_reading_the_rest(self):
+        from disktest.supervision import _MAX_IO
+        unit = 512
+        blocks = _MAX_IO//unit
+        with checkpoint_work("verify",blocks=2*blocks+1,unit=unit,window=None) as (s,w,root):
+            while s.choose(0).method != "readback":
+                t = s.launch(s.choose(0),s.plan.target,0)
+                s.settle(t,report(s,w,t),0)
+            t = s.launch(s.choose(0), s.plan.target,0)
+            before = w.storage.read(_MAX_IO,_MAX_IO)
+            damaged = bytes([before[0]^1])+before[1:]
+            w.storage.write(_MAX_IO,damaged)
+            with supervised_read(s,t,w.storage) as job:
+                while not job.settled and not job.uncertain:
+                    job.poll(0,timeout=.05)
+            self.assertTrue(job.settled)
+            self.assertIn("comparison",s.concerns)
+            self.assertEqual(s.surface.coverage.count("compared"),blocks)
+            record = replay(root,s.journal_witness).history.review
+            self.assertEqual(record.read_hole,(blocks,2*blocks))
+            self.assertEqual(record.content.actual,sha256(damaged).hexdigest())
+            self.assertEqual(record.content.expected,sha256(before).hexdigest())
+            self.assertEqual(s.choose(0).span,(2*blocks,2*blocks+1))
+            self.assertIsNone(s.decision().grade)

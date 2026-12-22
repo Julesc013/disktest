@@ -39,7 +39,7 @@ def peer(data):
     active = None
     rest = data[4:]
     while rest:
-        if len(rest) < 8 or rest[4] & 15 != SAS or rest[7] != 1:
+        if len(rest) < 8 or rest[4] != SAS or rest[7] != 1:
             raise ValueError("need a complete single-phy SAS port")
         number = int.from_bytes(rest[:2], "big")
         end = 4+rest[3]
@@ -48,14 +48,18 @@ def peer(data):
         seen.add(number)
         phy, rest = rest[8:end], rest[end:]
         if (len(phy) < PHY_BASE or (phy[3]+4 if phy[3] else PHY_BASE) != len(phy)
-                or (len(phy) != PHY_BASE and (len(phy) < 52 or 52+EVENT_BYTES*phy[51] != len(phy)))):
-            raise ValueError("inconsistent SAS phy or event length")
+                or phy[4] & 0x80):
+            raise ValueError("inconsistent SAS phy descriptor")
+        if len(phy) != PHY_BASE:
+            if (len(phy) < 52 or phy[50] not in (0, EVENT_BYTES)
+                    or (phy[51] and not phy[50]) or 52+EVENT_BYTES*phy[51] != len(phy)):
+                raise ValueError("inconsistent SAS event descriptor size or count")
         local = _address(phy[8:16])
         if local in addresses:
             raise ValueError("repeated target port")
         addresses.add(local)
         kind, rate = (phy[4] >> 4) & 7, phy[5] & 15
-        if not kind and rate in (0, 1) and not any(phy[6:8]+phy[16:24]):
+        if not kind and rate in (0, 1) and not any(phy[6:8]+phy[16:25]):
             continue
         if (active or kind != END_DEVICE or rate not in NEGOTIATED
                 or not phy[6] & SSP or phy[7] & SSP):

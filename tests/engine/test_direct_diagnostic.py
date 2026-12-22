@@ -31,6 +31,9 @@ class DirectDiagnostic(TestCase):
                 t = launch(s)
                 original = s.check_pending_intent
                 observed = []
+                from disktest.operator_io import Output
+                screen, log = StringIO(), StringIO()
+                s.output = Output("normal",screen,"normal",log)
                 def check(ticket):
                     original(ticket)
                     if s._diagnostic is not None and not s._diagnostic.submitted:
@@ -46,7 +49,19 @@ class DirectDiagnostic(TestCase):
                     self.assertIsNone(poll)
                     self.assertFalse(replay(root,s.journal_witness).history.outstanding)
                     self.assertIsNone(s.decision().grade)
+                    first = s.journal_witness.sequence
+                    self.assertTrue(control(s,Command.INTERRUPT))
+                    self.assertTrue(control(s,Command.END))
+                    self.assertEqual(s.journal_witness.sequence,first+2)
+                    self.assertEqual(screen.getvalue(),log.getvalue())
+                    self.assertEqual(screen.getvalue().count("Custody"),1)
+                    self.assertEqual(screen.getvalue().count("look for original binding"),1)
+                    self.assertIsNone(s._diagnostic)
                 else:
+                    with self.assertRaises(PermissionError):
+                        s._deny_dispatch(t,s.clock)
+                    self.assertIs(s.active,t)
+                    self.assertTrue(s._diagnostic.submitted)
                     for _ in range(4):
                         if s.active:
                             poll(s.clock+1)
@@ -608,8 +623,8 @@ class AbsentDiagnostic(TestCase):
                 self.assertFalse(replay(root,s.journal_witness).history.outstanding)
                 with self.assertRaises((PermissionError,ValueError)):
                     order.submit(t,s.clock)
+                self.assertIsNone(s._diagnostic)
                 if not changed:
-                    self.assertIsNone(s._diagnostic)
                     self.assertEqual([step(order,s),step(order,s)],["verify","post"])
                     self.assertNotIn(t.action.method,s.proofs)
                     self.assertTrue(control(s,Command.EXIT))

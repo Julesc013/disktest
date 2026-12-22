@@ -62,6 +62,24 @@ class Contract(TestCase):
                         self.assertIn("5218 replies", body)
                     self.assertLess(len(body.splitlines()), 60)
 
+    def test_custody_deduplication_cannot_hide_another_ticket_or_wait_reason(self):
+        with exercise("read") as (s, *_):
+            first = s.journal.history.review
+            wait = replace(first.next_action,method="wait",reason="connection")
+            lost = replace(first,method="custody",result="lost",health=None,next_action=wait)
+            changed = replace(lost,next_action=replace(wait,reason="check attachment"))
+            for level in LEVELS[1:]:
+                with self.subTest(level=level):
+                    screen, log = StringIO(), StringIO()
+                    output = Output(level,screen,level,log)
+                    newer = replace(changed,ticket=changed.ticket+1)
+                    for i,row in enumerate((lost,lost,changed,newer),1):
+                        output.emit(row,i)
+                    self.assertEqual(screen.getvalue(),log.getvalue())
+                    self.assertEqual(screen.getvalue().count("Custody"),2)
+                    if level != "concise":
+                        self.assertEqual(screen.getvalue().count("check attachment"),2)
+
     def test_silent_verify_rebuilds_intake_and_decodes_every_committed_frame(self):
         import json
         from disktest.evidence import _record

@@ -21,14 +21,16 @@ class EvidenceAdmission(TestCase):
                 ui = Intake(RULES, allow_writes=True, journal=journal, binding=lease, session_id="space")
                 ui.answer(live.target)
                 ui.answer(GOOD)
-                for reply in (ORDER.number, ORDER.brand, "none"):
+                for reply in (ORDER.number, ORDER.brand):
                     ui.answer(reply)
                 if segments == 1:
-                    with self.assertRaises(PermissionError):
-                        ui.start(ui.preview)
+                    with self.assertRaisesRegex(PermissionError, "capacity"):
+                        ui.answer("none")
                     self.assertIsNone(ui.session)
-                    self.assertEqual(len(replay(folder).observed), 1)
+                    self.assertIsNone(ui.preview_witness)
+                    self.assertEqual(len(replay(folder).observed), 0)
                 else:
+                    ui.answer("none")
                     ui.start(ui.preview)
                     self.assertTrue(ui.session.approved)
 
@@ -94,3 +96,21 @@ class EvidenceAdmission(TestCase):
         from dataclasses import replace
         plan = revise(SSD, replace(ORDER, scratch=True))
         self.assertGreaterEqual(plan.procedure.evidence_records(128, "read"), 21)
+
+    def test_over_budget_revision_keeps_the_previous_witness_and_plan_usable(self):
+        from disktest.model import LayoutObservation, LayoutState
+        live = scope()
+        with TemporaryDirectory() as folder, new_journal(folder, limit=32000) as journal, \
+                guard(folder,lambda:live) as lease:
+            ui = Intake(RULES, allow_writes=True, long_step="read", journal=journal, binding=lease,
+                        session_id="space", transfer_blocks=4)
+            ui.answer(live.target)
+            ui.answer(GOOD, layout=LayoutObservation(live.target, LayoutState.BLANK))
+            for answer in (ORDER.number, ORDER.brand, "none"):
+                ui.answer(answer)
+            before = ui.preview, ui.preview_witness
+            with self.assertRaisesRegex(PermissionError, "capacity"):
+                ui.edit(long_step="verify")
+            self.assertEqual((ui.preview, ui.preview_witness), before)
+            ui.start(ui.preview)
+            self.assertTrue(ui.session.approved)

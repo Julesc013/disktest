@@ -170,3 +170,43 @@ class Operator(TestCase):
                     self.fail((error,t.pending[-800:]))
                 finally:
                     t.close()
+
+class Neighbours(TestCase):
+    def test_optical_drive_missing_vpd_is_not_a_second_unknown_disk(self):
+        import errno
+        from disktest import linux_view
+        from disktest.simulation.host_fixture import node
+        for kind in (5,0):
+            with self.subTest(kind=kind),bench() as (host,root,*_):
+                other = node(root,"sr0" if kind==5 else "sdc","11:0",None,57)
+                source = other/"device"
+                source.mkdir()
+                (source/"type").write_text(str(kind)+"\n")
+                endpoint = root/"class/scsi_device/1:0:0:0"
+                endpoint.mkdir()
+                (endpoint/"device").symlink_to(source)
+                read = linux_view._read
+                def no_vpd(path,*a):
+                    if path.name=="wwid" and path.parent.resolve()==source:
+                        raise OSError(errno.ENXIO,"no identifier")
+                    return read(path,*a)
+                with patch.object(linux_view,"_read",no_vpd):
+                    result = host.refresh()
+                    self.assertEqual(len(result.rows),int(kind==5))
+                    if kind == 0:
+                        self.assertTrue(dict(result.excluded)["/dev/sda"])
+
+    def test_desktop_mount_types_and_unresolved_backing_are_distinguished(self):
+        from disktest.simulation.host_fixture import ROOT
+        for fs,dev in (("fuse.portal","0:43"),("fuse.gvfsd-fuse","0:43"),("nfs4","0:43"),
+                       ("fuseblk","8:0"),("fuse.portal","8:0"),("btrfs","0:43"),("overlay","0:43")):
+            with self.subTest(fs=fs,dev=dev),bench() as (host,root,*_):
+                table = root/"proc/101/task/101/mountinfo"
+                table.write_text(ROOT+"49 31 "+dev+" / /mnt/other rw - "+fs+" test rw\n")
+                if dev=="0:43" and fs.startswith(("fuse.","nfs")):
+                    self.assertEqual(len(host.refresh().rows),1)
+                else:
+                    with self.assertRaises(PermissionError) as raised:
+                        host.refresh()
+                    self.assertIn(fs,str(raised.exception))
+                    self.assertIn("/mnt/other",str(raised.exception))

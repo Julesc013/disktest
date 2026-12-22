@@ -1,82 +1,133 @@
-"""W14-01/03/04/06. Selection with no model catalogue and no physical disk."""
+"""W14 custody and repeated-order witnesses on disposable direct I/O."""
 from contextlib import contextmanager
-from dataclasses import replace
-from unittest import TestCase
+import unittest
 from unittest.mock import patch
 
-from disktest import sas_order, linux_view
-from disktest.model import LayoutObservation, LayoutState, Order
-from disktest.policy import plan
-from disktest.simulation.host_fixture import rig
-from .test_linux_station import connect
+from disktest.simulation import direct_fixture as f
+from .test_direct_order import prepare, run
+from disktest.simulation.host_fixture import task
+from .test_linux_view import ROOT
+from disktest.execution import control, run_session
+from disktest.controls import Command
 
 
-@contextmanager
-def bench(**kwargs):
-    from disktest.workshop import Workshop
-    with rig(**kwargs) as (_, _, _, root, disk, image, peer):
-        phy = connect(root)
-        with patch.object(sas_order,"SYSFS",root), patch.object(sas_order,"PROC",root/"proc"):
-            yield Workshop(root/"records"), root, disk, image, phy
+class Workshop(unittest.TestCase):
+    def repeat(self, mode, ssd=False):
+        old_rig=f.rig
+        for unit in (512,4096):
+            with self.subTest(logical=unit):
+                def trial():
+                    return f.trial(unit=unit,ssd=ssd,external=f.SolidStation() if ssd else None)
+                with trial() as (order,image,*_):
+                    s=run(order,prepare(order,mode,tail=False))
+                    self.assertEqual(s.decision().grade, 'PASS')
+                    self.assertTrue(control(s,Command.EXIT))
+                    prior=image.read_bytes()
+                    self.assertEqual(any(prior),mode!='write')
+                @contextmanager
+                def next_image(**kw):
+                    with old_rig(**kw) as ret:
+                        self.assertEqual(len(prior),ret[5].stat().st_size)
+                        ret[5].write_bytes(prior)
+                        yield ret
+                with patch.object(f,"rig",next_image):
+                    try:
+                        with trial() as (next_order,next_file,*_):
+                            # A fresh review must not inherit prior authority.
+                            self.assertIsNone(next_order.session)
+                            self.assertEqual(next_file.read_bytes(),prior)
+                            second = run(next_order, prepare(next_order, "read", tail=True))
+                            self.assertEqual(second.decision().grade, "PASS")
+                            self.assertNotEqual(s.session_id, second.session_id)
+                            self.assertEqual(next_file.read_bytes()[unit:-unit], prior[unit:-unit])
+                            self.assertTrue(control(second, Command.EXIT))
+                    except PermissionError as e:
+                        self.fail("New review inaccessible after successful "+mode+": "+str(e))
 
+    def test_zero_retest_control(self): self.repeat("write")
+    def test_hdd_read_retest(self): self.repeat("read")
+    def test_ssd_auto_retest(self): self.repeat("auto", True)
+    def test_verify_retest(self): self.repeat("verify")
 
-class Selection(TestCase):
-    def test_fresh_profile_and_preflight_without_a_firmware_catalogue(self):
-        for logical in (512, 1024, 2048, 4096, 8192, 65536):
-            with self.subTest(logical=logical), bench(logical=logical, model="New model") as (host, *_):
-                view = host.refresh()
-                row, = view.rows
-                self.assertEqual(row.drive.target.logical,logical)
-                selected, station = host.select(view,1)
-                self.assertIs(selected,row)
-                self.assertEqual(station.profile.model,"New model")
-                later = host.refresh()
-                with self.assertRaises(PermissionError):
-                    host.select(view,1)
-                self.assertIs(host.select(later,1)[0],later.rows[0])
+    def activity(self, case):
+        with f.trial(unit=4096) as (order,image,*_):
+            root=image.parent
+            ui=prepare(order,"verify",tail=True)
+            def new():
+                q=task(root/"proc",102,root/"ns")
+                if case in ("mounted", "new-mount"):
+                    (q/"mountinfo").write_text(ROOT+"67 31 8:0 / /changed rw - ext4 /dev/sda rw\n")
+            original=order.owner._inventory
+            scans=0
+            def observed():
+                nonlocal scans
+                prior=original()
+                scans+=1
+                if case in ("between","new-mount") and scans==1: new()
+                return prior
+            @contextmanager
+            def together(ticket,cancelled):
+                with order.transfer(ticket,cancelled) as job:
+                    if scans:
+                        yield job
+                        return
+                    self.assertEqual(ticket.action.method,"write")
+                    if case in ("before","mounted"): new()
+                    with patch.object(order.owner,"_inventory",side_effect=observed):
+                        yield job
+            # Observe the first unresolved state. Deliberately cap this probe,
+            # never the production retry loop.
+            run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=together,
+                        show=None,prompt=None,repaint=None,interactive=False,
+                        suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>32)
+            s=ui.session
+            self.assertGreater(scans,0)
+            if case in ("mounted", "new-mount"):
+                self.assertIsNone(s.decision().grade)
+                self.assertFalse(any(image.read_bytes()))
+            else:
+                self.assertEqual((s.lost,s.decision().grade,any(image.read_bytes())),(False,"PASS",True))
 
-    def test_unknown_foreign_or_busy_devices_have_a_reason_but_no_number(self):
-        for issue in ("zoned","no-link","pi","array","ssd","unusual","occupied"):
-            with self.subTest(issue=issue), bench(ssd=issue=="ssd") as (host,root,disk,image,phy):
-                if issue == "no-link":
-                    (phy/"port").unlink()
-                elif issue == "occupied":
-                    (disk/"ro").write_text("1\n")
-                else:
-                    updates = {"zoned":("queue/zoned","host-aware"), "pi":("device/protection_type","2"),
-                               "array":("device/vendor","EMC"), "unusual":("queue/logical_block_size","114")}
-                    if issue in updates:
-                        key, value = updates[issue]
-                        (disk/key).write_text(value+"\n")
-                view = host.refresh()
-                self.assertEqual(view.rows,())
-                self.assertTrue(dict(view.excluded)["/dev/sda"])
-                with self.assertRaises(PermissionError):
-                    host.select(view,"/dev/sda")
+    def test_observer_clean(self): self.activity("stable")
+    def test_existing_unrelated_task(self): self.activity("before")
+    def test_new_unrelated_task(self): self.activity("between")
+    def test_actual_mount_prevents_first_write(self): self.activity("mounted")
 
-    def test_large_verify_reservation_is_based_on_coverage_not_request_count(self):
-        from disktest.evidence import new_journal
-        from tempfile import TemporaryDirectory
-        with bench() as (host,root,disk,image,phy):
-            size = 14*10**12
-            (disk/"size").write_text(str(size//512)+"\n")
-            row, setup = host.select(host.refresh(),1)
-            self.assertEqual(setup.checkpoint,1<<30)
-            target = row.drive.target
-            layout = LayoutObservation(target, LayoutState.BLANK)
-            candidate = plan(target, Order(None,"HPE",True,long_step="verify",tail_sample=True),
-                             setup.rules,layout=layout)
-            self.assertIsNone(candidate.transfer)
-            count = candidate.procedure.evidence_records(target.blocks,candidate.surface,setup.checkpoint//512)
-            self.assertGreater(count,52000)
-            self.assertLess(setup.segments,100)
-            with TemporaryDirectory() as tmp, new_journal(tmp,segments=setup.segments) as journal:
-                journal.check_capacity(count)
+    def test_late_mount_prevents_first_write(self): self.activity("new-mount")
 
-    def test_new_initiator_after_display_cannot_replace_the_selected_peer(self):
-        with bench() as (host,root,disk,image,phy):
-            view = host.refresh()
-            (phy/"sas_phy"/phy.name/"sas_address").write_text("0x5000aabbcc110000\n")
+    def test_unknown_foreign_and_damaged_patterns_never_become_test_output(self):
+        from dataclasses import replace
+        from disktest.direct_io import _previous_output
+        from disktest.file_provider import Pattern
+        from .bench import HDD
+        target = replace(HDD, logical=512, blocks=128)
+        pattern = Pattern(bytes(16), target.identity, 1, 512)
+        sample = {i: pattern.generate(i, 1) for i in range(target.blocks)}
+        self.assertEqual(_previous_output(target, sample).kind, "verify")
+        self.assertIsNone(_previous_output(replace(target, identity="other"), sample))
+        for i in (0, 1, 2, 126, 127):
+            damaged = dict(sample)
+            damaged[i] = damaged[i][:-1]+bytes([damaged[i][-1]^1])
+            self.assertIsNone(_previous_output(target, damaged))
+        sample = {i: bytes(512) for i in sample}
+        sample[0] = b"\xa5"*512
+        self.assertEqual(_previous_output(target, sample).kind, "sample")
+        sample[2] = b"DACstore"+bytes(504)
+        self.assertIsNone(_previous_output(target, sample))
+
+    def test_recognised_data_changed_during_review_never_starts(self):
+        original = f.rig
+        @contextmanager
+        def repeated(**kw):
+            with original(**kw) as row:
+                with row[5].open("r+b") as image:
+                    image.write(b"\xa5"*512)
+                yield row
+        with patch.object(f, "rig", repeated), f.trial() as (order, image, *_):
+            ui = prepare(order, "read")
+            with image.open("r+b") as data:
+                data.seek(-512, 2)
+                data.write(b"\x5a"*512)
             with self.assertRaises(PermissionError):
-                host.select(view,1)
-            self.assertFalse(any(image.read_bytes()))
+                order.start(ui, ui.preview)
+            self.assertIsNone(order.session)

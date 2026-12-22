@@ -159,6 +159,7 @@ class Defaults(TestCase):
         saved = self.config.read_bytes()
         shared, existing, link = (self.home/p for p in ("shared", "regular", "link"))
         shared.mkdir(mode=0o755)
+        shared.chmod(0o755)  # Exercise the same adverse permissions under a private umask.
         existing.write_bytes(b"unchanged")
         link.symlink_to(shared)
         for role, target in (("debug",shared), ("report",link), ("log",existing),

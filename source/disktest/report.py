@@ -247,6 +247,7 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
         result = "FAIL"
     emit("Result  " + (result or "No grade"))
     staged.write("Report SHA-256  " + checksum.hexdigest() + "\n")
+    return "Linux SAS" if physical else "offline"
 
 
 def export_prefix(directory, witness, stream, *, native=None):
@@ -322,6 +323,7 @@ def verify_saved_report(directory, source, *, incomplete=False):
     # Compare incrementally. The only consumer is private and publishes
     # nothing until both checks finish. Verification needs no writable file.
     comparison = Compare()
-    _project(directory, witness, comparison, legacy=header[0] == (_REPORT+"\n").encode())
+    origin = _project(directory, witness, comparison, legacy=header[0] == (_REPORT+"\n").encode())
     comparison.flush()
     check_state()
+    return origin

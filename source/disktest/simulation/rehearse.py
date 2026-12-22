@@ -235,9 +235,13 @@ def main(argv=None):
                 parser.error("verification accepts no execution options")
             from ..operator_io import verify_saved_report
             directory = options.verify_incomplete if incomplete else options.verify_report
-            verify_saved_report(directory, sys.stdin.buffer, incomplete=incomplete)
-            print("Saved report matches the incomplete offline journal." if incomplete else
-                  "Saved report matches the closed offline journal.")
+            try:
+                origin = verify_saved_report(directory, sys.stdin.buffer, incomplete=incomplete)
+            except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
+                say("Report verification failed  %s" % (exc or type(exc).__name__), file=sys.stderr, role="error")
+                sys.exit(3)
+            state = "incomplete" if incomplete else "closed"
+            print("Saved report matches the %s %s journal." % (state,origin))
             sys.exit(0)
         try:
             defaults = current()

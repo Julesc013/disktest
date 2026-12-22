@@ -1,0 +1,167 @@
+"""Custody of one direct SAS attachment on a single Linux host.
+
+Linux drivers/scsi/sg.c requires write access for an exclusive generic
+open. We hold that descriptor without sending commands through it. The
+block descriptor, aliases, mounts and remote link are checked separately.
+https://github.com/torvalds/linux/blob/v6.12/drivers/scsi/scsi_transport_sas.c
+"""
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+import os
+import re
+import stat
+
+from . import sas_link, sas_wire
+from .evidence import observer
+from .linux_owner import _same_description
+from .linux_view import _dev, _number, _read, _scalar
+from .sas_capture import encode_reply
+
+
+@dataclass(frozen=True)
+class Attachment:
+    unit: tuple
+    endpoint: str
+    number: tuple
+    peer: tuple
+
+
+def _address(node):
+    value = _read(node/"sas_address").rstrip("\n")
+    if not re.fullmatch(r"0x5[0-9a-f]{15}", value):
+        raise PermissionError("unknown SAS address")
+    return "naa."+value[2:]
+
+
+def attachment(root, drive):
+    """Require a single host phy directly linked to this SCSI end device."""
+    source = (root/"dev"/"block"/("%d:%d" % drive.device)/"device").resolve(strict=True)
+    end = source.parent.parent
+    port = end.parent
+    host = port.parent
+    bus = source.name.split(":")[0]
+    if (not re.fullmatch(r"[0-9]+", bus) or host.name != "host"+bus
+            or not re.fullmatch("port-"+bus+r":[0-9]+",port.name)
+            or not re.fullmatch("end_device-"+bus+r":[0-9]+",end.name)):
+        raise PermissionError("SAS route is not a direct HBA port")
+
+    def attributes(node, kind):
+        path = (root/"class"/kind/node.name).resolve(strict=True)
+        if path != node/kind/node.name:
+            raise PermissionError("SAS class route changed")
+        return path
+
+    links = tuple(port.glob("phy-*"))
+    if len(links) != 1 or _scalar(attributes(port,"sas_port"),"num_phys") != 1:
+        raise PermissionError("ambiguous SAS port")
+    phy = links[0].resolve(strict=True)
+    if (phy.parent != host or not re.fullmatch("phy-"+bus+r":[0-9]+",phy.name)
+            or (phy/"port").resolve(strict=True) != port):
+        raise PermissionError("unrelated initiator phy")
+    local = attributes(phy,"sas_phy")
+    peer = (_address(attributes(end,"sas_device")), _address(local), _scalar(local,"phy_identifier"))
+    generic = tuple((source/"scsi_generic").iterdir())
+    if len(generic) != 1 or not re.fullmatch("sg[0-9]+",generic[0].name):
+        raise PermissionError("need one SCSI generic endpoint")
+    sg = generic[0]
+    number = _number(_read(sg/"dev").strip())
+    unit = tuple((path, path.stat().st_ino) for path in (source, port, phy, sg))
+    return Attachment(unit, "/dev/"+sg.name, number, peer)
+
+
+def _named_generic(fd, path, number):
+    named, opened = os.lstat(path), os.fstat(fd)
+    return (stat.S_ISCHR(named.st_mode) and stat.S_ISCHR(opened.st_mode)
+            and named.st_rdev == opened.st_rdev and _dev(opened.st_rdev) == number
+            and os.path.samestat(named, opened))
+
+
+def _open_generic(path, number):
+    info = os.lstat(path)
+    if (not re.fullmatch("/dev/sg[0-9]+",path) or not stat.S_ISCHR(info.st_mode)
+            or _dev(info.st_rdev) != number):
+        raise PermissionError("wrong SCSI generic endpoint")
+    fd = os.open(path, os.O_RDWR | os.O_EXCL | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        if not os.path.samestat(info, os.fstat(fd)) or not _named_generic(fd, path, number):
+            raise PermissionError("command endpoint changed during acquisition")
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+class LinuxLease:
+    """Never recover a lost open by reacquiring the same name."""
+    held = False
+    owner = None
+
+    @contextmanager
+    def hold(self, drive):
+        from .sas_order import SYSFS
+        if self.held:
+            raise BlockingIOError("station already claimed")
+        self.drive, self.pid, self.root = drive, os.getpid(), SYSFS
+        self.route = route = attachment(SYSFS, drive)
+        with ExitStack() as stack:
+            self.fd = _open_generic(route.endpoint, route.number)
+            stack.callback(os.close, self.fd)
+            self.pin = os.dup(self.fd)
+            stack.callback(os.close, self.pin)
+            self.held = True
+            try:
+                self.check(drive)
+                yield self
+            finally:
+                self.held, self.owner = False, None
+
+    def check(self, drive):
+        if (not self.held or self.pid != os.getpid() or drive is not self.drive
+                or not _same_description(self.fd, self.pin)
+                or os.get_inheritable(self.fd) or os.get_inheritable(self.pin)
+                or not _named_generic(self.fd, self.route.endpoint, self.route.number)
+                or self.route != attachment(self.root,drive)):
+            raise PermissionError("independent SCSI command custody lost")
+        return True
+
+    def bind(self, owner):
+        self.check(owner.row.drive)
+        if (self.owner is not None or owner.host_access is not None
+                or self.route.peer[0] not in owner.ports):
+            raise PermissionError("cannot bind SAS lease to the selected port")
+        self.owner = owner
+        return self.fd, self.pin
+
+    def observe_activity(self, scope, sequence, drive, ordinal):
+        from .sas_order import ActivityEvent
+        self.check(drive)
+        if not self.owner or self.owner.recorder is None:
+            raise PermissionError("unbound SAS activity observation")
+        session = self.owner.binding._session
+        expected = session.evidence_scope if session else self.owner.recorder.session
+        if (scope != expected or (sequence and (not session or session.active is None
+                                                or session.active.sequence != sequence))):
+            raise PermissionError("wrong approval or ticket for activity observation")
+        replies = tuple(sas_wire.observe(self.owner,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
+                        for name in ("ports","request-sense"))
+        self.check(drive)
+        ports, sense = replies
+        wire = tuple(map(encode_reply,replies))
+        digest = sha256(json.dumps(wire,separators=(",",":")).encode("ascii")).hexdigest()
+        trace = observer.get()
+        if trace is not None:
+            trace.commands.observe(replies)
+            trace.event("sas-station", session=scope, ticket=sequence, ordinal=ordinal,
+                        replies=wire, evidence=digest)
+        try:
+            linked = ports.clean and sas_link.peer(ports.payload) == self.route.peer
+        except ValueError:
+            linked = False
+        if not linked:
+            self.owner.revoke()
+            raise PermissionError("live SAS link disagrees with host attachment")
+        idle = sense.clean and sas_link.quiet(sense.payload)
+        return ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
+                             drive.namespace,ordinal,idle,digest)

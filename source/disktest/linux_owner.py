@@ -205,6 +205,7 @@ def _has_lock(fd):
 
 
 class _Custody:
+    command_pins = ()
     host_access = None
     access = os.O_RDONLY
     observation_only = True
@@ -241,7 +242,7 @@ class _Custody:
 
     def _inventory(self):
         endpoints, address = _endpoints(self._sysfs, self.row.scope, self.row.drive.namespace)
-        identities, paths = _visible(self._proc, endpoints, (self.disk_fd, self._pin))
+        identities, paths = _visible(self._proc, endpoints, (self.disk_fd, self._pin)+self.command_pins)
         return (address, endpoints, identities), paths
 
     def _view(self):

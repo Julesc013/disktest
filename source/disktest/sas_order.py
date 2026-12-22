@@ -25,6 +25,7 @@ from .evidence import check_storage, new_journal, MAX_SEGMENTS, observer
 from .health_provider import disk_health
 from .intake import Intake
 from .linux_owner import _Custody, _hold
+from .linux_station import LinuxLease
 from .model import LayoutObservation, LayoutState, Report
 from .policy import _read, allowances
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
@@ -166,6 +167,8 @@ class _Owned(_Custody, DirectOwner):
         self.quiet_log = None
         self.inspection_ordinal = 0
         self.destinations = None
+        if type(station.exclusion) is LinuxLease:
+            self.command_pins = station.exclusion.bind(self)
 
     def inspect_idle(self, scope):
         # Never reuse an ordinal after a decline or failed observation.
@@ -185,7 +188,7 @@ class _Owned(_Custody, DirectOwner):
         observe = getattr(self.station.exclusion, "observe_activity", None)
         if not callable(observe):
             raise PermissionError("no independent activity observer")
-        sampled = self.station.profile.diagnostics and history is None
+        sampled = (self.command_pins or self.station.profile.diagnostics) and history is None
         if sampled:
             history = sas_wire.observe(self, "diagnostics", timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
         event = observe(scope, sequence, self.row.drive, ordinal)
@@ -303,6 +306,8 @@ class _Order:
         self._identity(owner.initial)
         self.initial = owner.initial.inspection()
         self.recorder.record(None, owner.initial.observations, owner.initial)
+        if owner.command_pins:
+            owner.inspect_idle(self.recorder.session)
         self.layout = owner.layout = direct_io.initial_layout(owner)
         if self.layout.state not in (LayoutState.BLANK, LayoutState.TEST_DATA):
             raise PermissionError("unknown or existing layout needs a separate ownership review")
@@ -394,6 +399,8 @@ class _Order:
         # consuming approval, then acquire the normal fresh baseline ticket.
         supplied = tuple(self._read(name) for name in ("inquiry","serial","identity","characteristics","capacity"))
         batch(3, self.recorder.session, None, supplied, None, phase="recheck")
+        if owner.command_pins:
+            owner.inspect_idle(self.recorder.session)
         if (not all(r.clean for r in supplied)
                 or sas_wire.identify(self.drive,tuple(r.payload for r in supplied)) != owner.initial.identity
                 or direct_io.initial_layout(owner) != self.layout):

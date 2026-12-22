@@ -98,6 +98,24 @@ class OrderMenu(TestCase):
                 self.assertNotIn(b"Approved", t.pending)
                 self.assertIn(b"Rehearsal closed", t.pending)
 
+    def test_resize_during_split_arrow_cannot_activate_the_new_prompt(self):
+        for code in (b"[D", b"[A", b"OD"):
+            with self.subTest(code=code):
+                t, _ = self.guided(110)
+                t.expect(b"[No]")
+                t.send(b"\x1b"+code[:1])
+                time.sleep(.16)
+                t.resize(40)
+                time.sleep(.17)
+                t.send(code[1:]+b"\n")
+                time.sleep(.35)
+                if select.select([t.fd], [], [], 1)[0]:
+                    t.pending += os.read(t.fd, 8192)
+                self.assertNotIn(b"Approved", t.pending)
+                self.assertIn(b"[No]", t.pending)
+                t.send(b"exit\n")
+                t.expect(b"Rehearsal closed")
+
     def test_resize_cancels_focused_and_partial_consent(self):
         for action in (b"\x1b[D", b"yes", b"\x1b[A"):
             with self.subTest(action=action):

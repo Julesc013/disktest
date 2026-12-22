@@ -135,6 +135,31 @@ class ClosingRoutes(TestCase):
         self.assertFalse(b.spans("wear"))
         self.assertEqual(len(b.spans("read")), 1)
 
+    def test_deferred_read_with_delayed_sensor_does_not_hold_scratch_or_closeout(self):
+        from .test_condition import skip
+        for scratch, sensor in ((True, "health"), (True, "wear"), (False, "wear")):
+            with self.subTest(scratch=scratch, sensor=sensor):
+                b = Bench(SSD)
+                b.admit(replace(ORDER, scratch=scratch))
+                b.inject(sensor, *(["unknown"]*1000))
+                b.expect("baseline label activity health" if scratch else "baseline")
+                skip(b.session, "read")
+                while b.now < 12*3600:
+                    action = b.step()
+                    self.assertNotEqual(action, "review")
+                    self.assertLess(len(b.events), 2000)
+                for method in ("write", "compare", "verify", "post"):
+                    self.assertTrue(b.spans(method), method)
+                self.assertEqual(len(b.spans("clear")), int(scratch))
+                self.assertFalse(b.spans("read"))
+                self.assertIsNone(b.session.decision().grade)
+                b.program[sensor].clear()
+                for _ in range(6):
+                    if b.step() == "review":
+                        break
+                self.assertEqual(b.session.review_options(), ("read",))
+                self.assertEqual(b.session.decision().missing, ("surface",))
+
     def test_deferred_sample_cannot_skip_a_scheduled_health_observation(self):
         from .test_condition import skip
         for deferred, before in (("write", ""), ("compare", "write flush"), ("wear", "write flush compare")):

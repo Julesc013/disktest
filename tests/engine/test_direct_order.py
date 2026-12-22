@@ -736,3 +736,102 @@ class InterruptedWrite(TestCase):
             self.assertTrue(state.unresolved)
             self.assertEqual(state.retry_bytes, 4096)
             self.assertIsNone(s.decision().grade)
+
+
+class InterruptedVerification(TestCase):
+    """A16–20. A checkpoint is neither an I/O request nor a retry allowance."""
+
+    def reach(self, order, method):
+        ui = prepare(order, "verify")
+        s = order.start(ui, ui.preview)
+        for _ in range(12):
+            if s.choose(s.clock).method == method:
+                return s
+            step(order, s)
+        self.fail("did not reach " + method)
+
+    def advance(self, order, s, turns=24):
+        for _ in range(turns):
+            a = s.choose(s.clock)
+            if a.method == "review":
+                return
+            if a.method == "wait":
+                s.clock = a.wake
+            else:
+                step(order, s)
+
+    def test_comparison_discrepancy_survives_later_io_failure_and_clean_retry(self):
+        import errno
+        for flip, failure in ((True,"eio"),(True,"short"),(True,None),
+                              (False,"eio"),(False,"short"),(False,None)):
+            with self.subTest(flip=flip, failure=failure), trial(
+                    blocks=256,request_bytes=4096,window=65536) as (order, _, root, *_):
+                s = self.reach(order,"readback")
+                real, seen = os.preadv, []
+                def inject(fd, data, offset):
+                    n = real(fd, data, offset)
+                    if s.active and s.active.action.method == "readback" and offset not in seen:
+                        seen.append(offset)
+                        if flip and offset == 8192:
+                            data[0][17] ^= 255
+                        if offset == 12288:
+                            if failure == "eio":
+                                raise OSError(errno.EIO, "one host error")
+                            if failure == "short":
+                                return n-512
+                    return n
+                with patch("os.preadv", side_effect=inject):
+                    self.advance(order,s)
+                self.assertIn(8192,seen)
+                if flip:
+                    self.assertNotEqual(s.decision().grade, "PASS")
+                else:
+                    self.assertEqual(s.decision().grade,"PASS")
+                state = replay(root, s.journal_witness)
+                self.assertTrue(state.verified)
+                self.assertEqual(state.history.review.decision, s.decision())
+
+    def test_persistent_readback_failure_does_not_starve_other_blocks(self):
+        import errno
+        with trial(blocks=256,request_bytes=4096,window=65536) as (order, _, root, *_):
+            s = self.reach(order, "readback")
+            real = os.preadv
+            def inject(fd, data, offset):
+                if s.active and s.active.action.method == "readback" and offset == 12288:
+                    raise OSError(errno.EIO, "one bad request")
+                return real(fd, data, offset)
+            with patch("os.preadv", side_effect=inject):
+                self.advance(order, s, 12)
+            self.assertEqual(s.surface.coverage.count("compared"),248)
+            self.assertIsNone(s.decision().grade)
+            self.assertFalse(s.failures)
+            self.advance(order,s)
+            self.assertEqual(s.decision().grade, "PASS")
+            self.assertEqual(s.surface.coverage.count("compared"),256)
+            self.assertTrue(control(s, Command.EXIT))
+            out = StringIO()
+            export_prefix(root, s.journal_witness, out, native=order.recorder)
+            verify_saved_report(root, BytesIO(out.getvalue().encode()))
+
+    def test_cancelled_suffix_resumes_as_principal_work(self):
+        for window in (32768,65536):
+            with self.subTest(window=window), trial(
+                    blocks=256,request_bytes=4096,window=window) as (order, _, root, *_):
+                s = self.reach(order,"pattern")
+                ticket = launch(s)
+                real, writes = os.pwritev, []
+                def observe(fd, data, offset):
+                    n = real(fd, data, offset)
+                    writes.append(offset)
+                    return n
+                with patch("os.pwritev", side_effect=observe):
+                    with order.transfer(ticket, lambda: bool(writes)) as job:
+                        while not job.settled:
+                            job.poll(s.clock)
+                    self.assertEqual(writes,[0])
+                    self.assertEqual(s.choose(s.clock).span[0],8)
+                    self.advance(order,s)
+                self.assertEqual(writes,list(range(0,131072,4096)))
+                self.assertEqual(s.decision().grade, "PASS")
+                state = replay(root, s.journal_witness).history
+                self.assertEqual((state.principal_bytes,state.retry_bytes),(131072,0))

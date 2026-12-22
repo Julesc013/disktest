@@ -176,8 +176,7 @@ class _ByteWorker:
                             if (not principal and s.plan.order.tail_sample
                                     and first+count == target.blocks):
                                 reference = reference[:-unit] + bytes([0x5A])*unit
-                        if (method == "readback" and s.transfer_blocks is not None
-                                and count < hi-lo and data != reference):
+                        if method == "readback" and count < hi-lo and data != reference:
                             # Resolve this request before a later short read or
                             # ownership change can erase the discrepancy.
                             content = Content(hashlib.sha256(data).hexdigest(), self.provider+"-reader",

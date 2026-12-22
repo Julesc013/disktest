@@ -31,6 +31,9 @@ BOOT_SIGNATURE = 510
 _MAX_IO = 1 << 20
 _MAX_DIAGNOSTICS = 1 << 22
 _MOTION = struct.Struct(">Q")
+# A readback receipt always identifies the digest interval, in logical blocks.
+_READBACK = struct.Struct(">QQ32s32s")
+_MAX_STATUS = 3 + _READBACK.size
 _MOTION_INTERVAL = 0.5
 
 
@@ -112,6 +115,12 @@ def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, r
                 return 1
             if kind != b"D":
                 check = reference_pattern(recipe[1:], pos//unit, size//unit, unit) if kind == b"C" else bytes(size)
+                if data != check and pos+size < end:
+                    if not _matches(fd, folder, capacity):
+                        return 1
+                    entry = _READBACK.pack(pos//unit, (pos+size)//unit,
+                                           hashlib.sha256(data).digest(), hashlib.sha256(check).digest())
+                    return int(os.write(result_fd, entry) != len(entry))
                 expected.update(check)
         else:
             if kind == b"P":
@@ -146,7 +155,8 @@ def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, r
     if not _matches(fd, folder, capacity):
         return 1
     if kind != b"D":
-        content = actual.digest() + (b"" if writing else expected.digest())
+        content = actual.digest() if writing else _READBACK.pack(
+            offset//unit, end//unit, actual.digest(), expected.digest())
         if os.write(result_fd, content) != len(content):
             return 1
     return 0
@@ -208,9 +218,9 @@ def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source,
             break
         ok = ok and status == 0
         count += 1
-    digests = os.read(reader, 65)
+    digests = os.read(reader, _READBACK.size + 1)
     os.close(reader)
-    required = 32 if writing else 0 if recipe == b"D" else 64
+    required = 32 if writing else 0 if recipe == b"D" else _READBACK.size
     ok = ok and count == 1+held and len(digests) == required
     os.write(1, bytes([count, int(ok)]) + (digests if ok else b""))
     return 0
@@ -268,7 +278,7 @@ class Transfer:
                 self.diagnostic_bytes += len(block)
                 self.tail = (self.tail + block)[-4096:]
             else:
-                self.status = (self.status + block)[:68]
+                self.status = (self.status + block)[:_MAX_STATUS+1]
         if self.meter is not None and self.owner.active is self.ticket:
             try:
                 updates = os.read(self.meter, 65536)
@@ -297,7 +307,7 @@ class Transfer:
                 self.owner.complete_supervised_io(self.receiver, self.ticket, self.refusal, now)
             return
         method = self.ticket.action.method
-        required = 0 if method == "read" else 64 if method == "readback" else 32
+        required = 0 if method == "read" else _READBACK.size if method == "readback" else 32
         if (status != 0 or len(self.status) < 3 or not self.leader_exited
                 or len(self.status) != 3 + (required if self.status[2] else 0)
                 or self.status[1] not in (1, 2) or self.status[2] not in (0, 1)):
@@ -314,17 +324,26 @@ class Transfer:
                 self.confirm()
         except (BindingChanged, OSError, ValueError):
             result = "lost"
-        content = None
+        content = discrepancy = None
         if result == "ok" and required:
             from .model import Content
-            actual = self.status[3:35].hex()
             if method == "readback":
-                expected = self.status[35:].hex()
-                content = Content(actual, "file-reader", expected, "file-checker")
+                first, end, actual, expected = _READBACK.unpack(self.status[3:])
+                lo, hi = self.ticket.action.span
+                if (first, end) != (lo, hi):
+                    chunk = _MAX_IO // self.owner.plan.target.logical
+                    if not (lo <= first < end < hi and end-first == chunk
+                            and (first-lo) % chunk == 0 and actual != expected):
+                        self.uncertain = True
+                        self.owner.observe_uncertain(self.ticket)
+                        return
+                    discrepancy = first, end
+                content = Content(actual.hex(), "file-reader", expected.hex(), "file-checker")
             else:
-                content = Content(actual, "file-writer")
+                content = Content(self.status[3:].hex(), "file-writer")
         self.settled = True
-        self.owner.complete_supervised_io(self.receiver, self.ticket, result, now, content=content)
+        self.owner.complete_supervised_io(self.receiver, self.ticket, result, now, content=content,
+                                          discrepancy=discrepancy)
 
 
 def supervised_read(session, ticket, storage, *, hold=False, noise=0, cancelled=None):

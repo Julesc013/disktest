@@ -168,3 +168,26 @@ class ComparedRanges(TestCase):
             self.assertEqual(record.content.expected,sha256(before).hexdigest())
             self.assertEqual(s.choose(0).span,(2*blocks,2*blocks+1))
             self.assertIsNone(s.decision().grade)
+
+    def test_partial_agreement_or_foreign_extent_cannot_create_a_prefix(self):
+        from types import SimpleNamespace
+        from disktest.supervision import _READBACK, _MAX_IO
+        blocks = _MAX_IO//512
+        for first, end, different in ((0,blocks,False), (1,blocks+1,True), (blocks,3*blocks,True)):
+            with self.subTest(first=first,end=end), checkpoint_work(
+                    "verify",blocks=2*blocks+1,unit=512,window=None) as (s,w,root):
+                while s.choose(0).method != "readback":
+                    t = s.launch(s.choose(0),s.plan.target,0)
+                    s.settle(t,report(s,w,t),0)
+                t = s.launch(s.choose(0),s.plan.target,0)
+                def altered(data):
+                    _, _, actual, expected = _READBACK.unpack(data)
+                    return first, end, bytes(32) if different else actual, expected
+                with supervised_read(s,t,w.storage) as job, patch(
+                        "disktest.supervision._READBACK",SimpleNamespace(size=_READBACK.size,unpack=altered)):
+                    while not job.settled and not job.uncertain:
+                        job.poll(0,timeout=.05)
+                self.assertTrue(job.uncertain)
+                self.assertIs(s.active, t)
+                self.assertEqual(s.surface.coverage.count("compared"),0)
+                self.assertIsNone(s.decision().grade)

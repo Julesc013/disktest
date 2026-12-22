@@ -1202,7 +1202,7 @@ class Session:
             raise PermissionError("this worker no longer has permission to start")
         self._before_submission(ticket)
 
-    def complete_supervised_io(self, receiver, ticket, result, now, *, content=None):
+    def complete_supervised_io(self, receiver, ticket, result, now, *, content=None, discrepancy=None):
         self._check_ticket(ticket)
         self._check_time(now)
         method = ticket.action.method
@@ -1210,7 +1210,9 @@ class Session:
                 or result not in ("unknown", "ok", "lost", "not-started", "gate-lost")
                 or (method != "read" and result == "ok" and
                     (type(content) is not Content or not content.valid(method == "readback")))
-                or ((method == "read" or result != "ok") and content is not None)):
+                or ((method == "read" or result != "ok") and content is not None)
+                or (discrepancy is not None and (method != "readback" or result != "ok"
+                    or not self._valid_hole(ticket.action, discrepancy) or content.actual == content.expected))):
             raise PermissionError("need the original owner and a settled observation")
         self._receiver = None
         if result == "gate-lost":
@@ -1221,7 +1223,8 @@ class Session:
         # submission failure that can refund the reserved span here.
         if result == "not-started":
             result = "busy"
-        report = Report(self.plan.target, result, captured_for=ticket, content=content)
+        report = Report(self.plan.target, "mismatch" if discrepancy else result, captured_for=ticket,
+                        content=content, hole=discrepancy)
         self.settle(ticket, self.binding.witnessed(ticket, report), now)
 
     def progress(self, ticket, byte_count):
@@ -1429,13 +1432,15 @@ class Session:
         # residue. Do this before both live settlement and the recorded review.
         # A contradictory firmware receipt cannot prove quiescence.
         method = ticket.action.method
-        bounded_read = (self.transfer_blocks is not None and report.captured_for is ticket
+        bounded_read = (report.captured_for is ticket
                         and (method == self.plan.surface == "read" or method == "readback")
                         and self._valid_hole(ticket.action, report.hole)
                         and report.health is None and report.counters is None)
-        scoped_mismatch = (bounded_read and method == "readback" and report.result == "mismatch"
+        scoped_mismatch = (bounded_read and self.binding is not None
+                           and method == "readback" and report.result == "mismatch"
                            and type(report.content) is Content and report.content.actual != report.content.expected)
-        if report.result == "interrupted-read" and not (bounded_read and report.content is None):
+        if report.result == "interrupted-read" and not (
+                bounded_read and self.transfer_blocks is not None and report.content is None):
             report = Report(report.target, "unknown")
         if method not in MUTATIONS and report.result != "lost" and (
                 report.unsubmitted is not None
@@ -1563,7 +1568,7 @@ class Session:
         if ((method == "read" == self.plan.surface and report.result in ("unknown", "interrupted-read")
              or method == "readback" and report.hole is not None
              and report.result in ("mismatch", "interrupted-read"))
-                and report.captured_for is ticket and self.transfer_blocks is not None):
+                and report.captured_for is ticket and (self.transfer_blocks is not None or method == "readback")):
             # This is missing coverage without an attributed media incident.
             # A host failure confers no authority to issue a repair write.
             gap = report.hole or action.span

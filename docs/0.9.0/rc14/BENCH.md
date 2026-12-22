@@ -4,6 +4,26 @@
 
 **19 December 2026 · Investigation plan.** The reported symptom is that a long transfer coincides with setup failures on other drives and that a later isolated run can succeed. The first question is whether the delayed command even launched. Queue saturation remains unverified. An elapsed timeout cannot answer that question. Do not reproduce this using RC13 on hardware.
 
+## Direct order recheck
+
+**23 December 2026 AEDT.** The [integrated application](https://github.com/Julesc013/disktest/tree/803fba2e2256c09df24304c64ad5bfad42966c0c) ran as an ordinary user with temporary home, state and configuration directories. All Linux kernel and drive interfaces in these trials were substituted. Wall time includes the harness. CPU and maximum resident set come from child resource usage. Concurrent process peaks are not additive. These measurements include contention with other local tests.
+
+| Run with `python3 -B -m tests.engine.measure_NAME` | Elapsed s | CPU s | Max RSS KiB | Result |
+| --- | ---: | ---: | ---: | --- |
+| `workshop` | 6.191 | 6.126 | 30,892 | Eight symbolic orders, 69,371,338,006,528 principal bytes and 64,612 checkpoints. All eight passed. Longest virtual duration 234,709 s |
+| `diagnostic` | 17.627 | 17.345 | 31,992 | 226,803 simulated seconds and 3,785 active polls. One accepted diagnostic. 10,114,490 raw bytes and 8,953 journal bytes |
+| `direct` | 27.610 | 110.102 | 29,780 | 74 orders. Four late-mount denials, 70 without denial |
+| `orders` | 21.703 | 50.585 | 23,112 | 148 runs, 140 PASS and eight expected STOP. Maximum simultaneous admissions 16 |
+| `terminals` | 27.883 | 28.232 | 23,088 | 72 terminals at 56–58 columns. 54 PASS, 18 without a grade |
+| `sessions` | 4.540 | 20.314 | 28,856 | Eight batches in both directions at 1, 8, 12 and 16 sessions |
+| `archives` | 2.927 | 8.484 | 23,888 | Four concurrency levels and injected unfinished appends. Verify the recovered bytes |
+| `delivery` | 43.753 | 38.530 | 47,856 | Two builds and four entry formats. Nine adverse direct checks per format |
+| `install` | 16.756 | 20.492 | 54,440 | Twelve transitions including upgrade, rollback, re-upgrade, doctor and removal |
+
+The synthetic task-cost probe placed 350 peers with eight open descriptors each beside one checked request. At [7cf37d77](https://github.com/Julesc013/disktest/tree/7cf37d7710bfa9c81404d28f57ed86995c50a63a) the request cost 0.6694 s wall and 0.6652 s CPU. [Grouping the checks](https://github.com/Julesc013/disktest/tree/b6bf8713c87e352732764edd8959aeaece61eeca) reduced 14 full task scans to four and measured 0.1949 s wall. [Directory entry reuse](https://github.com/Julesc013/disktest/tree/34bd4eeb7acae080ceb9673c4d23fb2b47a20e63) measured 0.1286 s wall and 0.1282 s CPU. This isolated measurement only describes the synthetic fixture. Measure steady-state multi-drive throughput separately. The remaining scans, synchronous commands and controller topology still matter.
+
+Independent review of [5e3a39e9](https://github.com/Julesc013/disktest/tree/5e3a39e931b3e0de02bce1b2083ca8bc55f45058) exercised the real append, replay and export code with symbolic data transfers. A 14 TB Verify used 25,827,203 of 54,473,692 reserved journal bytes over 52,168 frames. The 100 TB case used 185,759,507 of 388,946,236 reserved bytes over 372,544 frames, with 93,133 tickets per sweep. Generation, replay, report export and verification took 92.33, 7.98, 29.42 and 44.75 seconds respectively. The report alone was 76,956,240 bytes. Middle-byte corruption invalidated the live reservation, replay and verification. The full evidence transcript has a different purpose from the compact elective operator log.
+
 ## Contention recheck · 23 December 2026 AEDT
 
 On [c875d5f3](https://github.com/Julesc013/disktest/tree/c875d5f3ed4482accddf7af9858e4fecee3739fc), run `python3 -IB docs/0.9.0/rc14/cases/compare_journals.py` in a private temporary directory. The four-run medians below concern independent synthetic journals under concurrent test load. Kernel write accounting measures host activity. It does not establish bytes on the platter or survival of power loss.

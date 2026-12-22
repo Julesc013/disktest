@@ -82,6 +82,12 @@ Expose the matching rule IDs, facts, changed defaults, allowed effects, required
 
 **Specialised formats.** Keep the existing explicit EMC, SUN and 3PAR routes and protection of suspected proprietary metadata. “Dell EMC” alone is not a match for the exact order alias EMC. Preserve a possible DACstore observation and its provenance. Do not infer a signature from sector size, incidental user data or a part number. New detection, interpretation and destructive handling of such layouts are deferred beyond RC14 pending a documented format and labelled positive and negative examples. No reformat, protection change or forced clear is a fallback.
 
+### Current direct SAS development route
+
+The [application policy](../../../source/disktest/workshop.json) currently prices a principal write at one pass, samples at two logical blocks, recovery at 1 GiB and the stability interval at 60 seconds. These are provisional engineering defaults. The procedure converts quantities to the observed logical unit before approval. A read workload can still include destructive sample and recovery work. Auto on this HDD profile selects a zero sweep. An explicit Verify writes a pattern and compares it. A choice of SMART in saved defaults requires a fresh supported selection for this route. Unknown formats remain visible through metadata discovery. Discovery does not approve them.
+
+The internal selector currently covers directly attached, single-path, unprotected SAS HDDs with supported layout and health evidence. It excludes ambiguous ownership, unknown or damaged content and active use. The real SSD spare source, integrity metadata transfers, labelled media, other transports and physical firmware work remain open. A successful virtual order grants no physical permission. A clean final check still needs the complete current set of receipts.
+
 ## One normal journey
 
 1. **Start and select.** Start private diagnostics on verified host storage. List eligible physical devices and approved inventory-only choices. Bind the selected target. Collect identity, current usage, layout, access path, health, capacity, logical and physical geometry, protection configuration, security state and capabilities without changing configuration. The list is advisory.

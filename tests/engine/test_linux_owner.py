@@ -54,6 +54,7 @@ class ReadCustody(TestCase):
                     elif kind == "new-namespace":
                         (second/"ns"/"mnt").unlink()
                         (second/"ns"/"mnt").touch()
+                        (second/"mountinfo").write_text(ROOT+"68 31 8:1 / /other rw - ext4 /dev/sda1 rw\n")
                     elif kind == "hidden":
                         (second/"mountinfo").unlink()
                     else:

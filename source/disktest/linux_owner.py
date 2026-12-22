@@ -61,8 +61,12 @@ def _retired(proc, exc):
 
 
 def _scope_of(collection):
-    address, endpoints, (own, tasks) = collection
-    return address, endpoints, (own, frozenset(ns for ns, _ in tasks))
+    # Bind the caller and device for the order. The full peer population
+    # must agree across both sweeps of each individual _view, including all
+    # per-task mount tables and descriptors. Clean peer churn between views
+    # does not change the identity or the authority of this attachment.
+    address, endpoints, (own, _) = collection
+    return address, endpoints, own
 
 
 def _open_selected(drive):

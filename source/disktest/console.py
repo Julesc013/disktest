@@ -4,6 +4,8 @@ import textwrap
 from time import monotonic
 from unicodedata import category, combining, east_asian_width
 
+from .progress import progress
+
 
 def method_name(method):
     """Keep the order named Verify distinct from its end-layout observation."""
@@ -71,7 +73,7 @@ CLEAR = "\r\x1b[2K"
 def capable(stream, term=None):
     try:
         return bool(stream and stream.isatty() and
-                    (term or os.environ.get("TERM")) not in ("", None, "dumb"))
+                    (os.environ.get("TERM") if term is None else term) not in ("", None, "dumb", "unknown"))
     except (AttributeError, OSError, ValueError):
         return False
 
@@ -104,61 +106,6 @@ def render(stream, text, role="value", key=""):
     for line in wrapped(text, width - len(key), unicode):
         yield prefix + colour(stream, value, line)
         prefix = " " * len(key)
-
-
-def _rate(n):
-    unit = "B"
-    for next_unit in ("KiB", "MiB", "GiB", "TiB", "PiB"):
-        if n < 1024:
-            break
-        n /= 1024
-        unit = next_unit
-    return ("%g" % round(n, 1)) + " " + unit + "/s"
-
-
-MIN_FILL_CELLS = 6
-MAX_FILL_CELLS = 48
-BAR_DECORATION = len(" []")
-SURFACE_RESERVE = 40
-
-
-def progress(session, now, width, *, unicode=False, phase=None):
-    if type(width) is not int or width < 1:
-        raise ValueError("positive width required")
-    surface, plan = session.surface, session.plan
-    if plan.surface is None:
-        return next((value for value in ("SMART  reported progress only", "SMART", "?")
-                     if len(value) <= width), "?")
-    unit = plan.target.logical
-    passes = 2 if plan.readback else 1
-    total = plan.target.blocks * unit * passes
-    done = surface.coverage.count(surface.proof) * unit
-    comparing = plan.readback and done == total//2 and phase != plan.surface
-    if plan.readback:
-        done += surface.coverage.count("compared") * unit
-    percent = done * 100 // total
-    rate, eta = "rate ?", "ETA ?"
-    if now > 0 and done:
-        rate = _rate(done / now)
-        seconds = ((total - done) * now + done - 1) // done
-        eta = "ETA " + ("%ds" % seconds if seconds < 3600 else "%gh" % round(seconds / 3600, 1))
-    if done == total:
-        eta = "ETA 0s"
-    label = "%d%%" % percent
-    values = "%d/%d %s  %s  %s" % (2 if comparing else 1, passes, label, rate, eta)
-    if len(values) > width:
-        return next((text for text in (label+" "+eta, label) if len(text) <= width), "?")
-    prefix = "compared " if comparing else surface.proof + " "
-    # The active method is already visible. Spend scarce room on confirmed
-    # coverage before repeating the phase, even when rate or ETA gains a digit.
-    if len(prefix) + len(values) + BAR_DECORATION + MIN_FILL_CELLS <= width:
-        values = prefix + values
-    space = min(MAX_FILL_CELLS, width - len(values) - BAR_DECORATION)
-    if space >= 3:
-        filled = space * done // total
-        bar = ("█" if unicode else "#") * filled + ("░" if unicode else "-") * (space-filled)
-        values += " [" + bar + "]"
-    return values
 
 
 def status_rows(session, now):
@@ -238,6 +185,14 @@ REFRESH_SECONDS = 0.25
 TTY_MARGIN = len("^C") + 1
 
 
+def progress_row(stream, session, now, *, phase=None, term=None):
+    """Apply identical indentation, character set and interrupt margin at both sinks."""
+    width = max(1, (terminal_width(stream) or 80) - TTY_MARGIN)
+    indent = "  " if width >= 40 else ""
+    utf = capable(stream, term) and (getattr(stream, "encoding", "") or "").lower().replace("-", "") == "utf8"
+    return indent + progress(session, now, width-len(indent), unicode=utf, phase=phase)
+
+
 class Display:
     """Optional one-line TTY. Caught output loss has no controller side effect."""
 
@@ -248,7 +203,6 @@ class Display:
         self.next_refresh = 0
         self.term = term
         self.tty = capable(stream, term)
-        self.unicode = getattr(stream, "encoding", "").lower().replace("-", "") == "utf8" if self.tty else False
 
     def _send(self, text):
         try:
@@ -263,25 +217,9 @@ class Display:
 
     def repaint(self, session, now):
         if self.tty and not self.lost:
-            try:
-                width = max(1, (os.get_terminal_size(self.stream.fileno()).columns or 80) - TTY_MARGIN)
-            except (ValueError, OSError):
-                self.lost = True
-                return
             self.next_refresh = monotonic() + REFRESH_SECONDS
-            label = ""
-            if width >= 55:
-                if session.active:
-                    label = method_name(session.active.action.method)
-                    if session.last_progress is not None:
-                        label += " %d B reported" % session.last_progress
-                else:
-                    label = method_name(session.choose(now).method)
-                suffix = "  |  Surface  " if session.plan.surface else "  |  "
-                label = safe_text(label, self.unicode)+suffix
-                if len(label) > width - SURFACE_RESERVE:
-                    label = "Surface  " if session.plan.surface else ""
-            text = label + progress(session, now, width-len(label), unicode=self.unicode)
+            phase = None if session.active else session.choose(now).method
+            text = progress_row(self.stream, session, now, phase=phase, term=self.term)
             self._send(CLEAR + colour(self.stream, "progress", text, term=self.term))
             self.painted = True
 

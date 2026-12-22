@@ -97,7 +97,7 @@ class Console(TestCase):
             for utf in (True, False):
                 text = progress(s, 13, available, unicode=utf)
                 self.assertIn("50%", text)
-                self.assertIn("ETA 13s", text)
+                self.assertIn("ETA 00:00:13", text)
                 self.assertIn("█" if utf else "#", text)
                 self.assertLessEqual(len(text), available)
         with patch.object(s.surface.coverage, "gaps", side_effect=AssertionError("replayed gaps")):
@@ -106,7 +106,7 @@ class Console(TestCase):
                     line = progress(s, 2, width, unicode=unicode)
                     self.assertLessEqual(len(line), width)
                     if width >= 56:
-                        for text in ("1/1", "50%", "4 KiB/s", "ETA 2s"):
+                        for text in ("1/1", "50%", "4 KiB/s", "ETA 00:00:02"):
                             self.assertIn(text, line)
                     if not unicode:
                         self.assertTrue(line.isascii())

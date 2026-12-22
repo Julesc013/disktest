@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import re
 
-from .console import TTY_MARGIN, progress, render, safe_text, terminal_width
+from .console import progress_row, render, safe_text
 from .echo import Echo, LEVELS, Line
 from .locations import open_output
 from .report import export, export_prefix, verify_saved_report
@@ -85,11 +85,7 @@ class Output:
     def snapshot(self, session, now, *, phase=None, rows=()):
         """Freeze confirmed coverage only on a control boundary or a settled phase."""
         screen = self.sinks[0][2]
-        width = max(1, (terminal_width(screen) or 80) - TTY_MARGIN)
-        utf = (getattr(screen, "encoding", "") or "").lower().replace("-", "") == "utf8"
-        indent = "  " if width >= 40 else ""
-        bar = indent + progress(session, now, width-len(indent), unicode=utf, phase=phase)
-        frozen = Line("progress", bar)
+        frozen = Line("progress", progress_row(screen, session, now, phase=phase))
         self.publish((*self.view.flush(), frozen, *rows))
         if self.trace is not None:
             self.trace.event("snapshot", phase=phase, seconds=now, actor=session.actor.value,

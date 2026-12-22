@@ -16,6 +16,7 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         app = workflow.split("  offline:\n",1)[1].split("\n  linux-userspace:",1)[0]
         self.assertIn("python -IB tests/run_suite_08.py --application --verbose",app)
         self.assertIn('--report-json "$RUNNER_TEMP/application-${{ matrix.python }}.json"',app)
+        self.assertIn('--expected-python "${{ matrix.reported }}"',app)
         self.assertIn("name: application-${{ matrix.python }}",app)
         self.assertIn("path: ${{ runner.temp }}/application-${{ matrix.python }}.json",app)
         self.assertIn("if-no-files-found: error",app)

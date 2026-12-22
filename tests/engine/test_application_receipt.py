@@ -64,11 +64,13 @@ sys.path.insert(0,'tools')
 import assemble_validation as check
 root=Path.cwd()
 data=json.loads(Path(sys.argv[1]).read_bytes())
-version='.'.join(map(str,sys.version_info[:2]))
+import platform
+version=platform.python_version()
 check.validate_application_suite(data,root,version)
 for mutate in (dict(source_commit='1'*40),dict(test_outcomes=[]),
                dict(test_outcomes=2*data['test_outcomes'],test_methods_run=2),
-               dict(test_source_hashes={}),dict(physical_qualification_performed=True)):
+               dict(test_source_hashes={}),dict(physical_qualification_performed=True),
+               dict(python_version='.'.join(version.split('.')[:2])+'.999'),dict(python_implementation='other')):
     try:check.validate_application_suite(dict(data,**mutate),root,version)
     except check.ReceiptError:continue
     raise AssertionError(mutate)
@@ -108,7 +110,8 @@ sys.path.insert(0,'tools')
 from assemble_validation import ReceiptError,validate_application_suite
 report=json.loads(Path(sys.argv[1]).read_bytes())
 def read(data):
-    validate_application_suite(data,Path.cwd(),'.'.join(map(str,sys.version_info[:2])))
+    import platform
+    validate_application_suite(data,Path.cwd(),platform.python_version())
 read(report)
 faults=[]
 for key,wrong in [('scope','physical qualification'),('schema',4.0),('test_methods_run',True),
@@ -143,3 +146,17 @@ if faults:raise AssertionError(faults)
         self.command(sys.executable,"-IB","tests/run_suite_08.py","--application","--report-json",
                      self.result,code=2)
         self.assertFalse(self.result.exists())
+
+    def test_lane_requires_the_exact_interpreter_build_even_when_every_method_passes(self):
+        import platform
+        self.record("pass")
+        for version, code in ((platform.python_version(),0),("3.99.0",1)):
+            self.result.unlink()
+            self.command(sys.executable,"-IB","tests/run_suite_08.py","--application",
+                         "--expected-python",version,"--report-json",self.result,code=code)
+            data = json.loads(self.result.read_bytes())
+            self.assertTrue(data["suite_successful"])
+            self.assertEqual(data["python_version"],platform.python_version())
+            self.assertEqual(data["status"],"failed" if code else "passed")
+            if code:
+                self.assertIn("interpreter",data["rejection"])

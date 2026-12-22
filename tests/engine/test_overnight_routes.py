@@ -135,6 +135,23 @@ class ClosingRoutes(TestCase):
         self.assertFalse(b.spans("wear"))
         self.assertEqual(len(b.spans("read")), 1)
 
+    def test_deferred_sample_cannot_skip_a_scheduled_health_observation(self):
+        from .test_condition import skip
+        for deferred, before in (("write", ""), ("compare", "write flush"), ("wear", "write flush compare")):
+            with self.subTest(deferred=deferred):
+                b = Bench(SSD)
+                b.admit(replace(ORDER, scratch=True))
+                b.inject("health", "unknown")
+                b.expect("baseline label activity health read clear")
+                if before:
+                    b.expect(before)
+                skip(b.session, deferred)
+                calls = self.resume(b, 60)
+                self.assertIn((1, "health", "primary"), calls)
+                self.assertNotIn("setup health", b.session.decision().missing)
+                self.assertEqual(b.session.review_options(), (deferred,))
+                self.assertEqual(len(b.spans("read")), 1)
+
     def test_busy_adverse_health_does_not_reset_a_different_route_deadline(self):
         b = Bench(SSD)
         b.admit(replace(ORDER, scratch=True))

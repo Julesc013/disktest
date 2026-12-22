@@ -206,3 +206,25 @@ class Contract(TestCase):
             self.assertEqual([r["reply"] for r in events if r["event"]=="activity"], [["AA"],["BB"]])
             body = b"".join(decoded(path).splitlines(keepends=True)[:-1])
             self.assertEqual(events[-1]["prefix_sha256"], sha256(body).hexdigest())
+
+    def test_assessment_execution_and_destination_values_share_the_field_column(self):
+        from contextlib import redirect_stdout
+        from disktest.simulation.rehearse import exercise as run
+        with TemporaryDirectory() as home:
+            paths = Preferences(log_directory=home+"/activity", debug_directory=home+"/debug",
+                                report_directory=home+"/reports")
+            output = StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(run("verify", display="normal", record="verbose",
+                                     save_report=True, defaults=paths), 0)
+            log, = (Path(home)/"activity").glob("*.log.txt")
+            for rows, screen in ((output.getvalue().splitlines(), True),
+                                 (log.read_text().splitlines(), False)):
+                expected = {"Order":"Approved  revision 1", "Result":"PASS", "Procedure":"complete",
+                            "Baseline health":"OK", "Final health":"OK"}
+                if screen:
+                    expected.update({"Recording":home+"/activity/", "Saved report":home+"/reports/",
+                                     "Diagnostic file":home+"/debug/"})
+                for key, value in expected.items():
+                    with self.subTest(screen=screen, field=key):
+                        self.assertEqual(sum(r.startswith("  "+key.ljust(22)+value) for r in rows), 1)

@@ -401,3 +401,49 @@ class PanelInput(TestCase):
             os.write(master,b"end\n")
             self.assertEqual(terminal.ask("",transient=True),"end")
             self.assertTrue(os.get_blocking(slave))
+
+
+class FinishDuringLink(TestCase):
+    def test_finish_during_the_link_check_observes_resume_before_the_next_write(self):
+        import ctypes
+        from disktest import sas_wire
+        from .test_linux_station import connected
+        for reply in ("end","finish","resume"):
+            with self.subTest(reply=reply), connected(request_bytes=8192,window=65536) as row:
+                order,image = row[:2]
+                ui = prepare(order)
+                seen, writes = [], []
+                released = threading.Event()
+                send, write = sas_wire._submit,os.pwritev
+
+                def link(fd,header):
+                    command = ctypes.string_at(header.cmdp,header.cmd_len)
+                    s = ui.session
+                    if (s and s.active and s.active.action.method == "zero"
+                            and command == sas_wire.COMMANDS["ports"][0]):
+                        seen.append(s.active.sequence)
+                        if len(seen) == 2:
+                            os.kill(os.getpid(),signal.SIGINT)
+                            self.assertTrue(released.wait(2))
+                    return send(fd,header)
+
+                def submit(fd,buffers,offset):
+                    s = ui.session
+                    if s.active.action.method == "zero":
+                        writes.append((s.active.sequence,offset))
+                    return write(fd,buffers,offset)
+
+                def prompt(_):
+                    released.set()
+                    return reply
+
+                with patch.object(sas_wire,"_submit",link), patch.object(os,"pwritev",submit), \
+                        patch.object(execution,"_ready",return_value=True):
+                    execution.run_session(lambda:order.start(ui,ui.preview),submit=order.submit,
+                        transfer=order.transfer,show=lambda *a:None,prompt=prompt,
+                        repaint=lambda *a:None,interactive=True,
+                        suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>32)
+                self.assertTrue(released.is_set())
+                length = 8192 if reply=="end" else 65536
+                self.assertEqual(writes,[(seen[0],n) for n in range(0,length,8192)])
+                self.assertIsNone(ui.session.active)

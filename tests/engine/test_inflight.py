@@ -172,3 +172,47 @@ class QueuedCall(TestCase):
             self.assertEqual(writes.call_count,0)
             self.assertFalse(any(image.read_bytes()))
             self.assertIsNone(ui.session.decision().grade)
+
+
+class PrincipalBoundary(TestCase):
+    def test_end_keeps_only_the_returned_prefix_finish_drains_the_agreed_unit(self):
+        from disktest.report import export_prefix, verify_saved_report
+        from io import StringIO, BytesIO
+        for workload,method,proof in (("read","read","read"),("verify","readback","compared")):
+            for answer in ("end","finish"):
+                with self.subTest(method=method,answer=answer), trial(
+                        request_bytes=8192,window=65536) as (order,image,root,*_):
+                    ui = prepare(order,workload)
+                    called = []
+                    release = threading.Event()
+                    read = os.preadv
+
+                    def inspect(fd,buffers,offset):
+                        if (ui.session and ui.session.active and fd == order.owner.disk_fd
+                                and ui.session.active.action.method == method):
+                            called.append(offset)
+                            if len(called) == 1:
+                                os.kill(os.getpid(),signal.SIGINT)
+                                self.assertTrue(release.wait(2))
+                        return read(fd,buffers,offset)
+
+                    def prompt(text):
+                        release.set()
+                        return answer
+
+                    with patch.object(os,"preadv",inspect), patch.object(execution,"_ready",return_value=True):
+                        execution.run_session(lambda:order.start(ui,ui.preview),submit=order.submit,
+                            transfer=order.transfer,show=lambda *a:None,prompt=prompt,
+                            repaint=lambda *a:None,interactive=True,
+                            suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>32)
+                    s = ui.session
+                    self.assertTrue(release.is_set())
+                    size = 8192 if answer == "end" else 65536
+                    self.assertEqual(called,list(range(0,size,8192)))
+                    self.assertEqual(s.surface.coverage.count(proof)*s.plan.target.logical,size)
+                    if answer == "end":
+                        self.assertFalse(s.decision().complete)
+                    self.assertTrue(execution.control(s,execution.Command.EXIT))
+                    out = StringIO()
+                    export_prefix(root,s.journal_witness,out,native=order.recorder)
+                    verify_saved_report(root,BytesIO(out.getvalue().encode()))

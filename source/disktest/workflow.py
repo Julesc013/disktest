@@ -17,6 +17,23 @@ from .report import exposure_lines, verified_review
 from .terminal import ask, ask_order, say, show_panel
 
 
+def present_drives(inventory, trace):
+    trace.event("picker", candidates=len(inventory.rows), excluded=inventory.excluded,
+                drives=[asdict(row.drive) for row in inventory.rows])
+    say("", "  Drive selection", role="heading")
+    if inventory.rows:
+        say(*("  "+line for line in inventory.lines()), role="field")
+    else:
+        say("  No eligible drives", role="warning")
+
+
+def require_terminal():
+    if (sys.stdin is None or sys.stdout is None or not sys.stdin.isatty() or not sys.stdout.isatty()
+            or not os.path.samestat(os.fstat(sys.stdin.fileno()), os.fstat(sys.stdout.fileno()))
+            or os.tcgetpgrp(sys.stdin.fileno()) != os.getpgrp()):
+        raise PermissionError("native orders require one visible foreground terminal")
+
+
 def confirmation(prompt, **options):
     if sys.stdin.isatty():
         sys.stdout.flush()
@@ -172,10 +189,9 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
     if provider.native:
         if scripted is not None or practice is not None or report_to is not None:
             raise PermissionError("native orders require foreground approval")
-        if (display == "none" or sys.stdin is None or sys.stdout is None
-                or not sys.stdin.isatty() or not sys.stdout.isatty()
-                or not os.path.samestat(os.fstat(sys.stdin.fileno()), os.fstat(sys.stdout.fileno()))):
-            raise PermissionError("native orders require one visible terminal")
+        if display == "none":
+            raise PermissionError("native orders require a visible display")
+        require_terminal()
     if not scripted and display is None and defaults.display == "none":
         display = "normal"
     drive, initial, session_id = provider.drive, ui.initial, ui.session_id

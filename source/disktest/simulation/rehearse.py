@@ -2,7 +2,7 @@
 import argparse
 import json
 from contextlib import ExitStack, redirect_stdout
-from dataclasses import asdict, replace
+from dataclasses import replace
 import os
 from pathlib import Path
 import secrets
@@ -94,10 +94,8 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
         def select_drive(inventory):
-            trace.event("picker", candidates=len(inventory.rows), excluded=inventory.excluded,
-                        drives=[asdict(row.drive) for row in inventory.rows])
-            say("", "  Drive selection", role="heading")
-            say(*("  "+line for line in inventory.lines()), role="field")
+            from ..workflow import present_drives
+            present_drives(inventory, trace)
             if scripted:
                 return 1
             default = len(inventory.rows) == 1

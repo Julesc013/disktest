@@ -1,5 +1,6 @@
 """W14-01/03/04/06. Selection with no model catalogue and no physical disk."""
 from contextlib import contextmanager
+import os
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -83,7 +84,6 @@ class Selection(TestCase):
 def _operator(branch):
     """The interface is real. The fake kernel never sees a physical device."""
     import ctypes
-    import os
     from pathlib import Path
     from disktest import linux_station, linux_owner, sas_wire, workshop
     from disktest.diagnostics import recording
@@ -135,7 +135,7 @@ class Operator(TestCase):
                 program.write_text("import sys\nsys.path.insert(0,%r)\n"
                     "from tests.engine.test_station_picker import _operator\n_operator(%r)\n" %
                     (str(Path(__file__).resolve().parents[2]),branch))
-                with patch.object(measure_terminals,"SCRIPT",program):
+                with patch.object(measure_terminals,"SCRIPT",program), patch.dict(os.environ, TERM="xterm-256color"):
                     t = measure_terminals.Terminal(tmp,1)
                 try:
                     t.resize(80)

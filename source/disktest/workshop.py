@@ -1,8 +1,15 @@
 """Drive-first native intake. No catalogue, scripted consent or device argument."""
 import json
+import os
+from pathlib import Path
+from tempfile import mkdtemp
 from pkgutil import get_data
 
-from . import discovery, sas_order
+from . import discovery, sas_order, workflow
+from .echo import field
+from .evidence import _open_directory
+from .preferences import private
+from .terminal import say, ask
 from .evidence import segments_for
 from .linux_station import LinuxLease, attachment
 from .model import LayoutObservation, LayoutState, Order
@@ -11,6 +18,9 @@ from .policy import _unique, plan
 
 _TEMPLATE = get_data(__name__.rpartition(".")[0], "workshop.json")
 _WORKLOADS = ("auto","write","read","verify")
+
+
+LEASES = Path("/run/disktest")
 
 
 def _rules(target):
@@ -72,3 +82,57 @@ class Workshop:
         if attachment(sas_order.SYSFS,row.drive.device) != link:
             raise PermissionError("connection changed after discovery")
         return row, _station(row,profile,link)
+
+
+def _require_host():
+    if os.geteuid() != 0:
+        raise PermissionError("Linux device custody requires administrator access")
+
+
+def _pick(host, trace):
+    while True:
+        snapshot = host.refresh()
+        workflow.present_drives(snapshot,trace)
+        while True:
+            reply = ask("Select drive  [number | hidden | refresh | exit]  ").strip().lower()
+            if reply in ("exit","e"):
+                return None
+            if reply in ("refresh","r"):
+                break
+            if reply in ("hidden","h"):
+                for name, reason in snapshot.excluded:
+                    say(field(name,reason,"note"))
+                continue
+            if reply.isascii() and reply.isdecimal() and len(reply) <= len(str(len(snapshot.rows))):
+                index = int(reply)
+                if 1 <= index <= len(snapshot.rows):
+                    return host.select(snapshot,index)
+            if reply:
+                say("  Choose a listed drive number",role="warning")
+
+
+def foreground(defaults, trace):
+    """Internal provider boundary. No scripted answers or caller-supplied device."""
+    workflow.require_terminal()
+    _require_host()
+    directory = private(defaults.directory("state"))
+    selection = _pick(Workshop(directory), trace)
+    if selection is None:
+        trace.event("cancelled",stage="picker")
+        return 0
+    row, station = selection
+    if defaults.long_step not in station.profile.workloads:
+        say(field("Unavailable",defaults.long_step,"warning"))
+        return 2
+    leases = private(LEASES)
+    folder = _open_directory(directory)
+    try:
+        records = Path(mkdtemp(prefix="order-",dir=directory))
+        os.fsync(folder)
+    finally:
+        os.close(folder)
+    trace.event("selected",drive=vars(row.drive.target),evidence=str(records))
+    say(field("Selected",row.describe(),"strong"),field("Private evidence",records,"note"))
+    with sas_order.acquire_native(row,leases,records,station=station) as provider:
+        ui = provider.intake(long_step=defaults.long_step)
+        return workflow.conduct(provider,ui,trace,defaults)

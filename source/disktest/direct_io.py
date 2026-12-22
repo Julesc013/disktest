@@ -24,10 +24,10 @@ from .model import Report, LayoutState
 from .procedure import METHODS
 
 
-def _read(owner, offset, length):
+def _read(owner, offset, length, *, before=None):
     with mmap.mmap(-1, length) as buffer:
         owner.check_dispatch()
-        if call(os.preadv, owner.disk_fd, [buffer], offset) != length:
+        if call(os.preadv, owner.disk_fd, [buffer], offset, before=before) != length:
             raise OSError("incomplete aligned read")
         return buffer[:]
 
@@ -85,6 +85,10 @@ class _GateClosed(Exception):
         self.lost = lost
 
 
+class _ReadStopped(Exception):
+    """Last successful principal byte. The suffix has never been submitted."""
+
+
 class _InterruptedWrite(Exception):
     """One returned EIO with a settled worker and exact submitted range."""
 
@@ -136,6 +140,15 @@ class _Transfer(_ByteWorker):
 
     def read(self, offset, length):
         self._window(offset, length, False)
+        def continuing():
+            # End and Skip drain just the outstanding request. Finish retains
+            # its agreed checkpoint. Do not suppress independent closure reads.
+            if self.session.actor is Actor.DRAINING:
+                raise _ReadStopped(offset)
+        if self.ticket.action.method in ("read","readback"):
+            continuing()
+            self._idle()
+            return _read(self.owner, offset, length, before=continuing)
         self._idle()
         return _read(self.owner, offset, length)
 
@@ -220,6 +233,9 @@ class _Transfer(_ByteWorker):
             s.observe_resumed(ticket, s.actor_revision)
         try:
             count = next(self.stream)
+        except _ReadStopped as stop:
+            report = Report(s.plan.target, "interrupted-read", captured_for=ticket,
+                            hole=(stop.args[0]//self.unit, ticket.action.span[1]))
         except _InterruptedWrite as cut:
             offset, length = cut.args
             report = Report(s.plan.target, "interrupted-write", captured_for=ticket,

@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 import os
 import select
+import signal
 import sys
 import termios
 import tty
@@ -23,7 +24,10 @@ def _byte(fd):
 
 def _key(fd):
     key = _byte(fd)
-    if key != b"\x1b":
+    orphan = key == b"["
+    if orphan:
+        key = b"\x1b["
+    if key != b"\x1b" and not orphan:
         return key
     while PASTE.startswith(key) or key == b"\x1bO":
         if key == PASTE:
@@ -31,12 +35,14 @@ def _key(fd):
             while end != PASTE_END:
                 end = (end + _byte(fd))[-len(PASTE_END):]
             return "paste"
-        if not select.select([fd], [], [], .1)[0]:
-            return "escape" if len(key) == 1 else "invalid"
+        # Once a control sequence has started, never time it out into
+        # ordinary input. Only a lone Escape can cancel a draft.
+        if len(key) == 1 and not select.select([fd], [], [], .1)[0]:
+            return "escape"
         key += _byte(fd)
         if key[-1:] in (b"\n", b"\r"):
             return "paste"
-    if len(key) == 3 and key[1] in b"[O":
+    if not orphan and len(key) == 3 and key[1] in b"[O":
         return ARROWS.get(key[-1:], "invalid")
     return "invalid"
 
@@ -50,12 +56,25 @@ def _input():
     if not old[3] & termios.ICANON or os.tcgetpgrp(fd) != os.getpgrp():
         raise PermissionError("the terminal must belong to this foreground job")
     sys.stdout.flush()
-    tty.setcbreak(fd, termios.TCSAFLUSH)
+    resized = False
+
+    def resize(*_):
+        nonlocal resized
+        resized = True
+
+    def changed():
+        nonlocal resized
+        value, resized = resized, False
+        return value
+
+    handler = signal.signal(signal.SIGWINCH, resize)
     try:
+        tty.setcbreak(fd, termios.TCSAFLUSH)
         if capable(sys.stdout):
             print("\x1b[?2004h", end="")
-        yield fd
+        yield fd, changed
     finally:
+        signal.signal(signal.SIGWINCH, handler)
         termios.tcsetattr(fd, termios.TCSAFLUSH, old)
         if capable(sys.stdout):
             print("\x1b[?2004l", end="", flush=True)
@@ -75,13 +94,20 @@ def _move(index, direction, count):
     return max(0, min(count-1, index+direction))
 
 
-def _commands(fd, allowed):
+def _commands(fd, allowed, resized=None):
     """Read exact commands, disallow mixing typed tokens and navigation."""
     limit = max(map(len, allowed))
     word = ""
     moved = bad = False
     while True:
         key = _key(fd)
+        if resized and resized():
+            dirty = bool(word) or moved or bad
+            word = ""
+            moved = bad = False
+            yield "invalid"
+            if dirty:
+                continue
         if key == "escape":
             yield "cancel"
             return
@@ -120,10 +146,14 @@ def choose(label, choices=START, default="no"):
     def draw():
         parts = [_paint("strong", "["+_label(v)+"]") if n == index else _paint("choice", _label(v))
                  for n, v in enumerate(choices)]
-        _draw([_paint("field", "  "+label.ljust(22)) + separator.join(parts)])
-    with _input() as fd:
+        prefix = _paint("field", "  "+label.ljust(22))
+        _draw([prefix + separator.join(parts)] if not narrow else ["  "+separator.join(parts)])
+    with _input() as (fd, resized):
+        narrow = (terminal_width(sys.stdout) or 80) < 54
+        if narrow:
+            print(_paint("field", "  "+label))
         draw()
-        for token in _commands(fd, names):
+        for token in _commands(fd, names, resized):
             if token == "cancel":
                 token = default
             if token in ARROWS.values():
@@ -172,7 +202,7 @@ def change(rows, current):
         if not rich:
             lines.append("  Type a setting and value, Apply or Cancel")
         _draw(lines, previous)
-    with _input() as fd:
+    with _input() as (fd, _):
         draw()
         for token in _commands(fd, tokens | set(edits)):
             key, _, values = slots[focus]

@@ -106,8 +106,8 @@ def ask(prompt, *, transient=False):
     raw = os.read(fd, 4096)
     if not raw:
         raise EOFError
-    if len(raw) > 512 or not raw.endswith(b"\n"):
-        return ""
+    if not raw.endswith(b"\n"):
+        raise ValueError("incomplete terminal line")
     answer = raw[:-1].decode(sys.stdin.encoding or "utf-8", "strict")
     # Only erase our own single echoed navigation line. Never erase consent,
     # scroll back into a report, or move up after a resize or wrapped input.

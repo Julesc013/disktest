@@ -378,6 +378,14 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                 say("  Rehearsal closed", role="heading")
                 return 0
             display, level, save_report = settings["display"], settings["recording"], settings["report"]
+        for key, path in (("log", logs), ("report", reports)):
+            if key in pins:
+                current_fd = open_output(path)
+                try:
+                    if not os.path.samestat(os.fstat(current_fd), os.fstat(pins[key])):
+                        raise PermissionError("output path changed since preview")
+                finally:
+                    os.close(current_fd)
         stream = None
         if level != "none":
             path, stream = stack.enter_context(activity_file(logs, ui.number,

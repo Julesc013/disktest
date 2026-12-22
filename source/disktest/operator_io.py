@@ -1,5 +1,6 @@
 """Optional operator text sinks. Private evidence is owned by the session."""
 from contextlib import contextmanager
+from copy import deepcopy
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import re
 from .console import progress_row, render, safe_text
 from .echo import Echo, LEVELS, Line
 from .locations import open_output
+from .records import Preview
 from .report import export, export_prefix, verify_saved_report
 
 
@@ -75,6 +77,7 @@ class Output:
         self.lost = set()
         self.view = Echo()
         self.before_screen = None
+        self.inspection = None
 
     def set_display(self, level):
         if level not in LEVELS[1:]:
@@ -87,11 +90,12 @@ class Output:
             raise ValueError("need a new operator recording")
         self.level = level
         self.sinks = (self.sinks[0], ("recording", level, stream))
-        commands = self.trace.commands if self.trace else None
-        self.publish(tuple(Echo().rows(header, commands)), recording_only=True)
+        self.publish(tuple(Echo().rows(header, self.inspection)), recording_only=True)
 
     def emit(self, row, sequence):
         commands = self.trace.commands if self.trace is not None else None
+        if isinstance(row, Preview) and self.view.initial:
+            self.inspection = deepcopy(commands)
         self.publish(tuple(self.view.rows(row, commands)), sequence)
 
     def finish(self):

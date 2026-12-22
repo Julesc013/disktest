@@ -5,6 +5,7 @@ from typing import NamedTuple
 
 from .console import method_name
 from .controls import Command
+from .procedure import FIRMWARE
 from .progress import LABEL_WIDTH, duration
 from .records import Preview, Review
 from .report import exposure_lines
@@ -137,7 +138,8 @@ def plan_rows(row):
                          ("Finish checks", ("discard", "verify", "post"))):
         selected = [name_of(m) for m in group if m in methods]
         if selected:
-            yield field(label, " / ".join(selected), detail=NORMAL)
+            diagnostic = any(name in FIRMWARE and name in methods for name in group)
+            yield field(label, " / ".join(selected), detail=CONCISE if diagnostic else NORMAL)
             methods.difference_update(group)
     if methods:
         yield field("Additional checks", " / ".join(map(name_of, sorted(methods))), detail=NORMAL)
@@ -157,7 +159,7 @@ def _preview(row, initial, commands):
         yield field("Health", health_text(row.health), "warning" if row.health.media_errors else "field")
         if row.health.advisory:
             yield field("Advisory", row.health.advisory, "warning")
-        yield field("Session", row.session, "note", NORMAL)
+        yield field("Session", row.session, "note")
         yield field("Build", row.build, "note", VERBOSE)
     yield from heading("Test plan" if initial else "Revised plan")
     yield from plan_rows(row)

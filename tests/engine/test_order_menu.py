@@ -99,7 +99,7 @@ class OrderMenu(TestCase):
                 self.assertIn(b"Rehearsal closed", t.pending)
 
     def test_resize_cancels_focused_and_partial_consent(self):
-        for action in (b"\x1b[D", b"yes"):
+        for action in (b"\x1b[D", b"yes", b"\x1b[A"):
             with self.subTest(action=action):
                 t, _ = self.guided(110)
                 t.expect(b"[No]")
@@ -108,6 +108,8 @@ class OrderMenu(TestCase):
                     t.expect(b"[Yes]")
                 time.sleep(.1)
                 t.resize(60)
+                if action == b"\x1b[A":
+                    t.resize(110)
                 time.sleep(.2)
                 t.send(b"\n")
                 time.sleep(.3)

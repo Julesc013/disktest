@@ -71,7 +71,7 @@ class OperatorWorkflow(TestCase):
                 program.write_text("import sys\nsys.path.insert(0,%r)\n"
                                    "from tests.engine.test_workflow import foreground\n"
                                    "foreground(%r)\n" % (str(Path(__file__).resolve().parents[2]), branch))
-                with patch.object(measure_terminals, "SCRIPT", program):
+                with patch.object(measure_terminals, "SCRIPT", program), patch.dict(os.environ, TERM="xterm-256color"):
                     t = measure_terminals.Terminal(tmp, 1)
                 try:
                     t.resize(100)
@@ -86,5 +86,7 @@ class OperatorWorkflow(TestCase):
                         t.expect(b"Details, report")
                         t.send(b"\x04")
                     t.expect(b"Verified and released")
+                except OSError as error:
+                    self.fail((error, t.pending[-680:]))
                 finally:
                     t.close()

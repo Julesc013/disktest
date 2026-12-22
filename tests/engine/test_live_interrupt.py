@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
+from disktest import workflow
 from disktest.simulation import rehearse
 from .test_file_workloads import exercise, report
 from disktest.controls import Actor
@@ -57,12 +58,13 @@ class LiveInterrupt(TestCase):
 
         with exercise("write") as (s, worker, root, file), redirect_stdout(StringIO()), \
                 patch.object(Transfer, "poll", observe), patch.object(rehearse, "supervised_write", launch), \
-                patch.object(rehearse, "show_panel", panel), patch.object(rehearse, "sleep"), \
-                patch.object(rehearse, "ask", return_value="end"):
+                patch.object(workflow, "show_panel", panel), patch.object(rehearse, "sleep"), \
+                patch.object(workflow, "ask", return_value="end"):
             def dispatch(worker, ticket, now):
                 s.settle(ticket, report(s, worker, ticket), now)
-            provider = SimpleNamespace(attach=lambda *_: None, dispatch=dispatch)
-            rehearse.run(SimpleNamespace(session=s), file, True, provider)
+            source = SimpleNamespace(drive=None, recorder=None, attach=lambda *_: None, dispatch=dispatch)
+            provider = rehearse.FileOrder(source, file, None, None)
+            workflow.run(SimpleNamespace(session=s), True, provider)
             self.assertTrue(seen)
             self.assertEqual(seen[0], (Actor.PAUSE_REQUESTED, 1, True))
             # The original panel must refresh when the worker settles,

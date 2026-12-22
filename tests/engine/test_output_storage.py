@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
+from disktest import workflow
 from disktest.simulation.direct_fixture import trial
 from disktest.simulation.host_fixture import ImageHost
 from disktest.simulation.rehearse import exercise
@@ -26,9 +27,10 @@ class OutputStorage(TestCase):
                 reports.rename(reports.with_name("old"))
                 reports.mkdir(mode=0o700)
                 return "yes"
-            with patch.object(rehearse, "choose", side_effect=replace_path), \
-                    patch.object(rehearse, "ask_order", return_value="000007"), \
-                    patch.object(rehearse, "ask", side_effect=("1", "HPE", "exit")), \
+            with patch.object(workflow, "choose", side_effect=replace_path), \
+                    patch.object(workflow, "ask_order", return_value="000007"), \
+                    patch.object(rehearse, "ask", return_value="1"), \
+                    patch.object(workflow, "ask", side_effect=("HPE", "exit")), \
                     patch.object(rehearse, "sleep"), redirect_stdout(StringIO()):
                 with self.assertRaises(PermissionError):
                     exercise(None, save_report=True, fixture="sas-direct", defaults=prefs)

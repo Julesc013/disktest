@@ -9,7 +9,6 @@ import secrets
 import signal
 import sys
 from tempfile import TemporaryDirectory
-import termios
 from time import sleep
 
 if not __package__:
@@ -17,12 +16,8 @@ if not __package__:
     __package__ = "disktest.simulation"
 
 from ..binding import guard, OpenView
-from ..console import Display
 from ..echo import field
-from ..menu import choose, change
-from ..terminal import ScriptedOutput, ask, ask_order, say, show_panel
-from ..controls import Command
-from ..execution import control, run_session
+from ..terminal import ScriptedOutput, ask, say
 from ..disposable import disposable_file
 from ..diagnostics import recording
 from ..file_provider import FileWorker
@@ -30,185 +25,49 @@ from ..supervision import supervised_read, supervised_write
 from ..intake import Intake
 from ..layout import inspect
 from ..model import LayoutObservation, LONG_STEPS
-from ..operator_io import LEVELS, Output, activity_file, export_prefix
-from ..report import exposure_lines, verified_review
-from ..records import RevisedWork
+from ..operator_io import LEVELS
+from ..workflow import conduct
 from ..picker import Drive, Picker
 from ..preferences import current, private, Preferences
 from ..evidence import new_journal
-from ..locations import open_output
 from .defaults import HDD, ORDER, RULES, DRIVES, DIRECT, FILE_CHECKPOINTS
 from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
 
 
-def confirmation(prompt, **options):
-    if sys.stdin.isatty():
-        sys.stdout.flush()
-        termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
-    return ask(prompt, **options).strip().lower()
+class FileOrder:
+    """The disposable-file implementation of the same order operations."""
+    native = False
+    workloads = LONG_STEPS
 
+    def __init__(self, trial, file, layout, prepare_records):
+        self.trial, self.file = trial, file
+        self.drive, self.layout = trial.drive, layout
+        self.prepare_records = prepare_records
 
-def review_order(ui, workloads, settings, reserve, reports, logs):
-    rows = [("long_step", "Workload", workloads), ("tail_sample", "Tail sample", (False, True))]
-    if ui.target.short_self_test_supported:
-        rows.append(("short_self_test", "Short SMART", (False, True)))
-    if ui.target.extended_self_test_supported:
-        rows.append(("extended_self_test", "Extended SMART", (False, True)))
-    if ui.target.discard_supported:
-        rows.append(("discard", "Discard", (False, True)))
-    rows.extend((("display", "Display", LEVELS[1:]), ("recording", "Recording", LEVELS),
-                 ("report", "Report", (False, True))))
-    while True:
-        reserve(settings)
-        summary = "Display  %s   Recording  %s   Report  %s" % (
-            settings["display"], settings["recording"], "on" if settings["report"] else "off")
-        output = [field("Output", summary)]
-        if settings["recording"] != "none":
-            output.append(field("Log folder", logs, "note"))
-        if settings["report"]:
-            output.append(field("Report folder", reports, "note"))
-        ui.output.publish(output)
-        if "screen" in ui.output.lost:
-            raise PermissionError("cannot approve an incomplete or hidden preview")
-        answer = choose("Start or change")
-        if answer in ("yes", "exit"):
-            return answer == "yes"
-        if answer != "change":
-            continue
-        changes = change(rows, dict(asdict(ui.preview.order), **settings))
-        procedure = {key: value for key, value in changes.items() if key not in settings}
-        if procedure:
-            try:
-                ui.edit(**procedure)
-            except PermissionError as exc:
-                ui.output.trace.event("change-refused", reason=str(exc))
-                say(field("Change refused", str(exc), "warning"))
-                continue
-        settings.update((key, value) for key, value in changes.items() if key in settings)
-        ui.output.set_display(settings["display"])
+    @property
+    def recorder(self):
+        return self.trial.recorder
 
+    def pin_outputs(self, directories):
+        # The target is a dedicated regular file. No block device is selectable.
+        pass
 
-def retry(s, command):
-    request = command.split()
-    available = s.review_options()
-    if request == ["retry", "skipped"] and len(available) == 1 and available[0]:
-        request = ["retry", available[0]]
-    method = request[1] if len(request) == 2 else None
-    if (not available or method not in available or
-            (request != ["reopen"] if method is None else request != ["retry", method])):
-        say("No eligible continuation for that request.",
-            "Remaining sample allowance  %d blocks" % s.surface.write_budget)
-        return False
-    if not control(s, Command.REOPEN, method):
-        return False
-    try:
-        preview = s.preview_reopen()
-        show_panel(s, s.clock)
-        say(*exposure_lines(RevisedWork.from_plan(preview.plan, s.content_generation)))
-        say("Remaining sample allowance  %d blocks   Retry allowance  %d blocks" %
-            (s.surface.write_budget, s.surface.retry_budget))
-        if method:
-            say("Restore skipped method  " + method)
-        try:
-            answer = confirmation("Approve remaining work  [approve / no]  ")
-        except (KeyboardInterrupt, EOFError):
-            say("Approval declined. Returning to review.")
-            answer = "no"
-        if answer == "approve":
-            s.approve_reopen(preview)
-            return True
-    except PermissionError as exc:
-        say("Reopen refused  " + str(exc), role="warning")
-    if s.reopening:
-        control(s, Command.DECLINE)
-    return False
-
-
-def review_command(s):
-    choices = ["Details", "report"] + ["retry "+name if name else "reopen" for name in s.review_options()]
-    try:
-        answer = ask(", ".join(choices)+" or exit  ", transient=True).strip().lower()
-        return {"d": "details", "p": "report", "x": "exit", "": "details"}.get(answer, answer)
-    except KeyboardInterrupt:
-        return "details"
-    except EOFError:
-        # Only reached after verified settlement. Preserve requested exports
-        # exactly as for Exit, without answering any approval prompt.
-        return "exit"
-
-
-def run(ui, file, interactive, provider, *, recorder=None):
-    display = Display(sys.stdout)
-    s = worker = None
-
-    def begin():
-        nonlocal s, worker
-        if file is None:
-            if ui.session is None:
-                provider.start(ui, ui.preview)
-            return ui.session
+    def begin(self, ui):
         if ui.session is None:
             ui.start(ui.preview)
-        s = ui.session
-        worker = FileWorker(s, file)
-        provider.attach(s, file)
-        return s
+        # Reopening changes the evidence scope. Rebind both the worker
+        # and the health stream without carrying over the old receipt.
+        self.worker = FileWorker(ui.session, self.file)
+        self.trial.attach(ui.session, self.file)
+        return ui.session
 
-    def submit(ticket, now):
-        if file is None:
-            return provider.submit(ticket, now)
-        return provider.dispatch(worker, ticket, now)
+    def submit(self, ticket, now):
+        return self.trial.dispatch(self.worker, ticket, now)
 
-    def suspend(session):
-        if recorder is not None:
-            recorder.check()
-        # A fixed fictional source cannot rediscover a lost drive or
-        # establish a new counter domain. Preserve the settled prefix.
-        if session.lost or session.effect_ticket is not None or "native-warning" in session.concerns:
-            return True
-        if (not interactive and session.stop is None and session._current_post()
-                and (session.concerns or session.failures)):
-            control(session, Command.END)
-        return False
-
-    def transfer(ticket, cancelled):
-        if file is None:
-            return provider.transfer(ticket, cancelled)
+    def transfer(self, ticket, cancelled):
         launch = supervised_read if ticket.action.method in ("read", "readback") else supervised_write
-        return launch(s, ticket, file, cancelled=cancelled)
-
-    def repaint(session, now):
-        display.repaint(session, now)
-        # Provide time to practise an interrupt between indivisible units.
-        sleep(0.18)
-
-    def show(session, now):
-        display.finish()
-        show_panel(session, now)
-
-    def navigation(prompt):
-        return ask(prompt, transient=True)
-
-    def settled(session, ticket, now):
-        if output is None:
-            return
-        row = session.journal.history.review
-        if (row and row.ticket == ticket.sequence and row.method == ticket.action.method
-                and (row.result != "ok" or row.next_action.method != row.method)):
-            output.snapshot(session, now, phase=row.method)
-
-    output = getattr(ui, "output", None)
-    if output is not None:
-        output.before_screen = display.finish
-    try:
-        run_session(begin, submit=submit, transfer=transfer, show=show, prompt=navigation,
-                    repaint=repaint, pulse=display.pulse, interactive=interactive, suspend=suspend,
-                    fixed_input=not interactive, settled=settled)
-    finally:
-        display.finish()
-        if output is not None:
-            output.before_screen = None
+        return launch(self.worker.session, ticket, self.file, cancelled=cancelled)
 
 
 def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_sample=False, keep=None,
@@ -276,9 +135,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
             trial = stack.enter_context(scripted_order(records, select_drive, drive_case))
             ui = trial.intake(long_step=scripted or defaults.long_step, tail_sample=tail_sample,
                               short_self_test=short_test)
-            file = None
-            initial, received = trial.initial, trial.layout
-            drive, session_id = trial.drive, trial.recorder.session
+            provider = trial
         else:
             session_id = secrets.token_hex(16)
             target = replace(HDD, identity="naa.5000000000000001", instance=4, extended_self_test_supported=True,
@@ -315,128 +172,26 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                 from ..sas_record import batch
                 batch(2, session_id, None, trial.initial.observations, trial.initial)
             ui.answer(initial, layout=LayoutObservation(disk, received.state))
-        trace.event("inspection", session=session_id, drive=asdict(drive), health=asdict(initial),
-                    non_medium=initial.non_medium, layout=received.kind)
-        if initial.media_errors:
-            say("  Initial health  media errors %d   Non-medium %d   Layout %s" %
-                (initial.media_errors, initial.non_medium, received.kind), role="warning")
-        elif not scripted:
-            say(field("Health", "Media errors %d   Non-medium %d   Layout %s" %
-                      (initial.media_errors, initial.non_medium, received.kind)))
-        ui.answer(ORDER.number if scripted else ask_order(defaults.prefix, optional=ui.optional_reference))
-        if scripted:
-            ui.answer(ORDER.brand)
-        else:
-            suggested = ui.suggested_brand
-            hint = "  [%s observed]" % suggested if suggested else ""
-            while ui.prompt == "order-brand":
-                brand = ask("Brand on Quality Order"+hint+"  ")
-                if brand.strip() or (brand == "" and suggested):
-                    ui.answer(brand)
-                else:
-                    say("Brand required", role="warning")
-        if ui.preview.transfer:
-            trace.event("transfer", reason=ui.preview.transfer)
-            say("STOP  " + ui.preview.transfer, file=report_to or sys.stdout, role="error")
-            return 4
-        if file is not None:
-            records = evidence_directory()
-            journal = stack.enter_context(new_journal(records, segments=4))
-            if keep_native:
-                if not keep:
-                    raise ValueError("native bodies require retained evidence")
-                from ..sas_record import new_record
-                trial.recorder = stack.enter_context(new_record(records, session_id))
-                trial.recorder.record(None, trial.initial.observations, trial.initial)
-            ui.journal = journal
-        level = defaults.recording if record is None else record
-        if level not in LEVELS:
-            raise ValueError("choose " + ", ".join(LEVELS))
-        reports = defaults.directory("report")
-        logs = log_directory or defaults.directory("log")
-        pins = {}
-        directories = [] if trace.directory_fd is None else [trace.directory_fd]
-        settings = {"display": display or defaults.display, "recording": level, "report": save_report}
 
-        def reserve(selection):
-            before = len(directories)
-            for key, active, folder_path, create in (
-                    ("log", selection["recording"] != "none", logs, log_directory is None),
-                    ("report", selection["report"], reports, True)):
-                if active and key not in pins:
-                    fd = open_output(folder_path, create=create)
-                    stack.callback(os.close, fd)
-                    directories.append(fd)
-                    pins[key] = fd
-            if file is None and (trial.owner.destinations is None or len(directories) != before):
-                trial.pin_outputs(directories)
+            def prepare_records(ui):
+                records = evidence_directory()
+                ui.journal = stack.enter_context(new_journal(records, segments=4))
+                if keep_native:
+                    if not keep:
+                        raise ValueError("native bodies require retained evidence")
+                    from ..sas_record import new_record
+                    trial.recorder = stack.enter_context(new_record(records, session_id))
+                    trial.recorder.record(None, trial.initial.observations, trial.initial)
+                return records
 
-        reserve(settings)
-        if not scripted:
-            ui.output = Output(settings["display"], sys.stdout, "none", None, trace=trace)
-            ui.answer("none")
-            choices = trial.owner.station.profile.workloads if file is None else LONG_STEPS
-            if not review_order(ui, choices, settings, reserve, reports, logs):
-                trace.event("cancelled", stage="preview")
-                say("  Rehearsal closed", role="heading")
-                return 0
-            display, level, save_report = settings["display"], settings["recording"], settings["report"]
-        for key, path in (("log", logs), ("report", reports)):
-            if key in pins:
-                current_fd = open_output(path)
-                try:
-                    if not os.path.samestat(os.fstat(current_fd), os.fstat(pins[key])):
-                        raise PermissionError("output path changed since preview")
-                finally:
-                    os.close(current_fd)
-        stream = None
-        if level != "none":
-            path, stream = stack.enter_context(activity_file(logs, ui.number,
-                                                              ui.preview.order.brand, drive.model,
-                                                              drive.serial, session_id, directory_fd=pins["log"]))
-            say(field("Recording", path, "note"))
-        trace.event("recording", level=level)
-        if scripted:
-            ui.output = Output(display or defaults.display, sys.stdout, level, stream, trace=trace)
-            say("")
-            ui.answer(level)
-        elif level != "none":
-            ui.output.attach_recording(level, stream, ui.journal.history.preview)
-            ui.level = level
-        run(ui, file, not scripted, trial, recorder=trial.recorder)
-        s = ui.session
-        reason, pending = verified_review(records, s)
-        while not scripted and not reason:
-            command = review_command(s)
-            if command == "exit":
-                break
-            if command == "reopen" or command == "retry" or command.startswith("retry "):
-                if retry(s, command):
-                    run(ui, file, True, trial, recorder=trial.recorder)
-                    reason, pending = verified_review(records, s)
-            elif command == "report":
-                export_prefix(records, s.journal_witness, sys.stdout, native=trial.recorder)
-            else:
-                show_panel(s, s.clock)
-        if reason:
-            trace.event("incomplete", reason=reason)
-            ui.output.incomplete(s, reason, pending)
-        elif not control(s, Command.EXIT):
-            raise RuntimeError("session not ready to exit")
-        if report_to is not None:
-            export_prefix(records, s.journal_witness, report_to, native=trial.recorder)
-        if save_report:
-            with activity_file(reports, ui.number, ui.preview.order.brand, drive.model,
-                               drive.serial, session_id, report=True, directory_fd=pins["report"]) as (path, stream):
-                export_prefix(records, s.journal_witness, stream, native=trial.recorder)
-            trace.event("saved-report")
-            say(field("Saved report", path, "note"))
-            if keep:
-                say(field("Private evidence", records, "note"))
-        if "recording" in ui.output.lost and (report_to or display == "none" or "screen" in ui.output.lost):
-            say("Recording incomplete. Check the private evidence.", file=sys.stderr)
-        say("  Rehearsal closed", role="heading")
-        return 0 if not reason and s.decision().grade == "PASS" else 3
+            provider = FileOrder(trial, file, received, prepare_records)
+        code = conduct(provider, ui, trace, defaults, scripted=ORDER if scripted else None,
+                       display=display, record=record, log_directory=log_directory,
+                       report_to=report_to, save_report=save_report, retained=bool(keep),
+                       practice=lambda: sleep(0.18))
+        if code != 4:
+            say("  Rehearsal closed", role="heading")
+        return code
 
 
 def main(argv=None):

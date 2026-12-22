@@ -168,6 +168,7 @@ class GuidedApproval(TestCase):
         from contextlib import redirect_stdout
         from io import StringIO
         from unittest.mock import patch
+        from disktest import workflow
         from disktest.simulation import rehearse
 
         class Screen(StringIO):
@@ -183,11 +184,12 @@ class GuidedApproval(TestCase):
                                  ("Baseline health       OK", True), ("no such output", True)):
             with self.subTest(missing=missing), TemporaryDirectory() as root:
                 screen = Screen()
-                answers = iter(("1", "HPE", "exit"))
-                with patch.object(rehearse, "ask", side_effect=lambda _, **options: next(answers)), \
-                        patch.object(rehearse, "ask_order", return_value="QO000001"), \
-                        patch.object(rehearse, "choose", side_effect=("change", "yes")), \
-                        patch.object(rehearse, "change", return_value={"long_step": "verify"}), \
+                answers = iter(("HPE", "exit"))
+                with patch.object(rehearse, "ask", return_value="1"), \
+                        patch.object(workflow, "ask", side_effect=lambda _, **options: next(answers)), \
+                        patch.object(workflow, "ask_order", return_value="QO000001"), \
+                        patch.object(workflow, "choose", side_effect=("change", "yes")), \
+                        patch.object(workflow, "change", return_value={"long_step": "verify"}), \
                         patch.object(rehearse, "sleep"), redirect_stdout(screen):
                     def exercise():
                         return rehearse.exercise(None, fixture="sas-direct", record="normal", log_directory=root)

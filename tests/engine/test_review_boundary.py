@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
+from disktest import workflow
 from disktest.simulation import rehearse
 from .measure_terminals import Terminal
 from .test_file_workloads import exercise
@@ -39,7 +40,7 @@ class Foreground(TestCase):
                 defaults = Preferences(report_directory=root, debug_directory=root+"/diagnostics")
                 screen = StringIO()
                 with patch("builtins.input", side_effect=["1", "000007", "HPE", answer, "exit"]), \
-                        patch.object(rehearse, "sleep"), patch.object(rehearse, "choose", return_value="yes"), \
+                        patch.object(rehearse, "sleep"), patch.object(workflow, "choose", return_value="yes"), \
                         redirect_stdout(screen):
                     self.assertEqual(rehearse.exercise(None, defaults=defaults, save_report=True), 0)
                 saved, = Path(root).glob("*.report.txt")
@@ -49,7 +50,7 @@ class Foreground(TestCase):
                 self.assertEqual(report.count(b"Approved  "), 1)
         with TemporaryDirectory() as root, redirect_stdout(StringIO()), \
                 patch("builtins.input", side_effect=["1", "000007", "HPE"]), \
-                patch.object(rehearse, "choose", side_effect=EOFError):
+                patch.object(workflow, "choose", side_effect=EOFError):
             defaults = Preferences(report_directory=root, debug_directory=root+"/diagnostics")
             with self.assertRaises(EOFError):
                 rehearse.exercise(None, defaults=defaults, save_report=True)
@@ -90,8 +91,8 @@ class Foreground(TestCase):
         with exercise("write") as (s, w, _, _), redirect_stdout(StringIO()):
             finish(s, w)
             before = s.journal_witness
-            with patch.object(rehearse, "ask", return_value="approve") as prompt:
-                self.assertFalse(rehearse.retry(s, "reopen"))
+            with patch.object(workflow, "ask", return_value="approve") as prompt:
+                self.assertFalse(workflow.retry(s, "reopen"))
                 prompt.assert_not_called()
             self.assertEqual(s.journal_witness, before)
             self.assertEqual(s.decision().grade, "PASS")
@@ -116,8 +117,8 @@ class Foreground(TestCase):
 
             screen = StringIO()
             inputs = ["1", "000007", "HPE", "exit"]
-            with patch.object(rehearse, "activity_file", fake), patch.object(rehearse, "sleep"), \
-                    patch("builtins.input", side_effect=inputs), patch.object(rehearse, "choose", return_value="yes"), redirect_stdout(screen):
+            with patch.object(workflow, "activity_file", fake), patch.object(rehearse, "sleep"), \
+                    patch("builtins.input", side_effect=inputs), patch.object(workflow, "choose", return_value="yes"), redirect_stdout(screen):
                 self.assertEqual(rehearse.exercise(None, record="verbose"), 0)
             self.assertIn("Result                PASS", screen.getvalue())
             self.assertEqual(screen.getvalue().count("Recording incomplete"), 1)

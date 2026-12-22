@@ -292,6 +292,27 @@ class _Order:
         if self.layout.state not in (LayoutState.BLANK, LayoutState.TEST_DATA):
             raise PermissionError("unknown or existing layout needs a separate ownership review")
 
+    @property
+    def native(self):
+        return self.owner.host_access is None
+
+    @property
+    def workloads(self):
+        return self.owner.station.profile.workloads
+
+    def begin(self, ui):
+        if self.session is None:
+            return self.start(ui, ui.preview)
+        if ui is not self.prepared or ui.session is not self.session:
+            raise PermissionError("different order during continuation")
+        return self.session
+
+    def prepare_records(self, ui):
+        if ui is not self.prepared or ui.journal is not self.owner.journal:
+            raise PermissionError("different order or journal")
+        self.owner.check()
+        return self.recorder.directory
+
     def pin_outputs(self, directories):
         """Pin before preview. Drafts can add destinations but never release earlier pins."""
         owner = self.owner

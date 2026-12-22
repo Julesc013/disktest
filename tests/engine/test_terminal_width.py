@@ -11,7 +11,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .test_file_workloads import exercise, report
-from disktest.simulation import rehearse
+from disktest import workflow
 from disktest.operator_io import Output
 
 
@@ -67,7 +67,7 @@ class TerminalWidth(TestCase):
             for n in (58, 56, 57):
                 resize(n)
                 with patch("sys.stdout", tty), patch("builtins.input", return_value="no"):
-                    self.assertFalse(rehearse.retry(s, "reopen"))
+                    self.assertFalse(workflow.retry(s, "reopen"))
                 tty.flush()
                 shown = collect()
                 self.assertIn("Remaining sample allowance", shown)

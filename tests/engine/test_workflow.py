@@ -20,12 +20,18 @@ def foreground(branch):
     root = Path.cwd()
     settings = Preferences(report_directory=str(root), log_directory=str(root),
                            debug_directory=str(root/"debug"), recording="verbose")
-    lease = Lease()
+    class ObservedLease(Lease):
+        def observe_activity(self, scope, sequence, drive, ordinal):
+            # Conflict first appears at the approved baseline. Both earlier
+            # independent observations were quiet.
+            self.busy = sequence > 0 and branch == "busy"
+            return super().observe_activity(scope, sequence, drive, ordinal)
+
+    lease = ObservedLease()
     with recording(settings, "guided") as trace, patch.object(sas_order, "acquire", kernel), \
             trial(external=lease, unit=4096) as (order, image, records, *_):
         assert order.owner.host_access is None and lease.held
         ui = order.intake(long_step="verify")
-        lease.busy = branch == "busy"
         trace.code = conduct(order, ui, trace, settings, save_report=True)
         assert lease.held
         if branch == "decline":
@@ -47,6 +53,34 @@ def foreground(branch):
 
 
 class OperatorWorkflow(TestCase):
+    def test_busy_at_inspection_or_before_consent_never_reaches_approval(self):
+        from disktest.simulation.direct_fixture import Station
+        for issue in ("busy", "active", "foreign", "missing", "changed", None):
+            station = Station(None if issue == "changed" else issue)
+            with self.subTest(issue=issue), trial(firmware=station) as (order, image, records, *_):
+                ui = order.intake(long_step="verify")
+                ui.answer("000123")
+                ui.answer("HPE")
+                if issue in ("busy", "active", "foreign", "missing"):
+                    with self.assertRaises(PermissionError):
+                        order.prepare_records(ui)
+                    self.assertIsNone(ui.preview_witness)
+                else:
+                    self.assertEqual(order.prepare_records(ui), records)
+                    ui.answer("none")
+                    if issue:
+                        station.issue = "busy"
+                        with self.assertRaises(PermissionError):
+                            order.begin(ui)
+                    else:
+                        with patch.object(order, "start", return_value="approved") as start:
+                            self.assertEqual(order.begin(ui), "approved")
+                            start.assert_called_once_with(ui, ui.preview)
+                        self.assertEqual(station.events, [(0, 1), (0, 2)])
+                self.assertIsNone(ui.session)
+                self.assertFalse(any(image.read_bytes()))
+                self.assertFalse(station.commands)
+
     def test_held_order_cannot_use_scripted_approval_or_a_hidden_display(self):
         from disktest.workflow import conduct
         from disktest.simulation.defaults import ORDER

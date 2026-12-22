@@ -279,6 +279,44 @@ class DiagnosticContinuity(TestCase):
 
 
 class NativeStoreLoss(TestCase):
+    def test_store_full_while_polling_keeps_room_for_a_verified_withdrawal(self):
+        from unittest.mock import patch
+        from disktest import sas_record
+
+        class Busy(Station):
+            def submit(self,raw,header):
+                if self.running and self.polls < 25:
+                    response = page(entry(15,code=self.running,hours=0),*self.history)
+                    self.polls += 1
+                    ctypes.memmove(header.dxferp,response,len(response))
+                    header.resid = header.dxfer_len-len(response)
+                    return 0
+                return super().submit(raw,header)
+
+        for initial in (3040,4096):
+            station = Busy()
+            with self.subTest(initial=initial), patch.object(sas_record,"_LIMIT",initial), \
+                    trial(firmware=station,polls=1) as (order,image,root,*_):
+                s = start(order,station)
+                step(order,s)
+                ticket = launch(s)
+                poll = order.submit(ticket,s.clock)
+                with patch.object(sas_record,"_allocate",side_effect=OSError(28,"full")) as grow:
+                    with self.assertRaises(OSError):
+                        for turn in range(1,41):
+                            poll(s.clock+1800*turn)
+                    self.assertTrue(grow.called)
+                self.assertEqual(len(station.commands),1)
+                self.assertTrue(s.lost and s.possible)
+                self.assertIsNone(s.decision().grade)
+                self.assertFalse(any(image.read_bytes()))
+                data = StringIO()
+                export_prefix(root,s.journal_witness,data,native=order.recorder)
+                body = data.getvalue().encode()
+                verify_saved_report(root,BytesIO(body),incomplete=True)
+                with self.assertRaises(ValueError):
+                    verify_saved_report(root,BytesIO(body))
+
     def test_lost_append_cannot_leave_a_retryable_callback_or_commit_a_ghost_reading(self):
         import os
         from unittest.mock import patch

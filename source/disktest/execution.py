@@ -2,6 +2,7 @@
 import select
 import signal
 import sys
+import termios
 from time import monotonic, sleep
 
 from .controls import Command, ControlRequest
@@ -36,7 +37,7 @@ def _ready():
 def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive, suspend=None,
                 fixed_input=False, pulse=None, settled=None):
     """Keep selection, active custody and UI requests on the owning thread."""
-    interrupted = waiting_at_menu = False
+    interrupted = waiting_at_menu = disconnected = False
     announced = None
 
     def request(signum, frame):
@@ -50,8 +51,22 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
     def current():
         return max(s.clock, int(monotonic() - start))
 
+    def terminal(callback, *args):
+        nonlocal disconnected
+        try:
+            return callback(*args)
+        except (OSError, termios.error, EOFError, UnicodeError):
+            # Loss of the interactive panel requests End. Keep consuming
+            # the original worker's receipt, including accepted firmware.
+            disconnected = True
+            control(s, Command.END)
+            return None
+
     def service(*, live=False):
         nonlocal interrupted, waiting_at_menu, announced
+        if disconnected:
+            interrupted = False
+            return False
         if interrupted:
             interrupted = False
             if not interactive:
@@ -62,23 +77,26 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
         if not s.panel_open:
             announced = None
             if live and pulse is not None:
-                pulse(s, current())
+                terminal(pulse, s, current())
             return False
         # An interrupt requests a state change. A worker may acknowledge the
         # pause or settle normally. Refresh once per transition before input.
         if s.actor != announced:
-            show(s, current())
+            terminal(show, s, current())
+            if disconnected:
+                return True
             announced = s.actor
         if live and not _ready():
             return False
         try:
             waiting_at_menu = not live
-            reply = prompt("" if live else "Resume, details, finish, end or eligible skip  [r / d / f / e / s]  ").strip().lower()
+            answer = terminal(prompt, "" if live else "Resume, details, finish, end or eligible skip  [r / d / f / e / s]  ")
+            if disconnected:
+                return True
+            reply = answer.strip().lower()
         except KeyboardInterrupt:
             interrupted = True
             return True
-        except EOFError:
-            reply = "end"
         finally:
             waiting_at_menu = False
         reply = {"finish unit": "finish", "end run": "end", "r": "resume",
@@ -89,7 +107,7 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
                 return True
         if reply in ("resume", "finish", "end") and control(s, Command(reply)):
             return True
-        show(s, current())
+        terminal(show, s, current())
         return True
 
     def run():
@@ -114,12 +132,14 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
                 if s.output is not None:
                     s.output.finish()
                 return
-            if interactive:
-                repaint(s, now)
+            if interactive and not disconnected:
+                terminal(repaint, s, now)
+                if disconnected:
+                    continue
             if service():
                 continue
             if action.method == "wait":
-                if fixed_input and action.needs_input:
+                if (fixed_input or disconnected) and action.needs_input:
                     # Preserve genuine retry deadlines and active observation.
                     # Only an exhausted fixed source can request automatic end.
                     if (s.stop is not None and ("post" not in s.blocked_routes() or s.end_without_post)
@@ -166,7 +186,8 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
         start = monotonic() - s.clock
         if interactive:
             with Foreground(service):
-                return run()
+                run()
+            return not disconnected
         return run()
     finally:
         signal.signal(signal.SIGINT, old)

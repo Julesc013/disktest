@@ -172,7 +172,7 @@ def run(ui, interactive, provider, *, practice=None):
     if output is not None:
         output.before_screen = display.finish
     try:
-        run_session(begin, submit=provider.submit, transfer=provider.transfer, show=show, prompt=navigation,
+        return run_session(begin, submit=provider.submit, transfer=provider.transfer, show=show, prompt=navigation,
                     repaint=repaint, pulse=display.pulse, interactive=interactive, suspend=suspend,
                     fixed_input=not interactive, settled=settled)
     finally:
@@ -277,16 +277,16 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
         elif level != "none":
             ui.output.attach_recording(level, stream, ui.journal.history.preview)
             ui.level = level
-        run(ui, not scripted, provider, practice=practice)
+        connected = run(ui, not scripted, provider, practice=practice)
         s = ui.session
         reason, pending = verified_review(records, s)
-        while not scripted and not reason:
+        while not scripted and connected is not False and not reason:
             command = review_command(s)
             if command == "exit":
                 break
             if command == "reopen" or command == "retry" or command.startswith("retry "):
                 if retry(s, command):
-                    run(ui, True, provider, practice=practice)
+                    connected = run(ui, True, provider, practice=practice)
                 # A rejected continuation can itself record custody loss.
                 # Only the latest verified review determines closeout.
                 reason, pending = verified_review(records, s)
@@ -306,9 +306,10 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                                drive.serial, session_id, report=True, directory_fd=pins["report"]) as (path, stream):
                 export_prefix(records, s.journal_witness, stream, native=provider.recorder)
             trace.event("saved-report")
-            say(field("Saved report", path, "note"))
-            if retained:
-                say(field("Private evidence", records, "note"))
+            if connected is not False:
+                say(field("Saved report", path, "note"))
+                if retained:
+                    say(field("Private evidence", records, "note"))
         if "recording" in ui.output.lost and (report_to or display == "none" or "screen" in ui.output.lost):
             say("Recording incomplete. Check the private evidence.", file=sys.stderr)
         return 0 if not reason and s.decision().grade == "PASS" else 3

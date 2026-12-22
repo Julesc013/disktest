@@ -128,6 +128,10 @@ class _Guard:
             return  # Lost evidence can withdraw credit, never add any.
         raise PermissionError("file outcome differs from the issuing worker")
 
+    def direct_outcome(self, ticket, report):
+        return (isinstance(self.opened.handle, DirectOwner)
+                and self._claimed is ticket and self._observed is report)
+
     def check_effect(self, ticket, effect):
         if ((type(self.opened.handle) is not _DisposableFile and not isinstance(self.opened.handle, DirectOwner))
                 or METHODS[ticket.action.method].effect != "write"):

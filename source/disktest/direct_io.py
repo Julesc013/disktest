@@ -8,6 +8,7 @@ https://man7.org/linux/man-pages/man2/write.2.html
 https://docs.kernel.org/block/writeback_cache_control.html
 """
 from contextlib import contextmanager
+import errno
 import hashlib
 import mmap
 import os
@@ -83,6 +84,10 @@ class _GateClosed(Exception):
         self.lost = lost
 
 
+class _InterruptedWrite(Exception):
+    """One returned EIO with a settled worker and exact submitted range."""
+
+
 class _Transfer(_ByteWorker):
     provider = "direct"
 
@@ -154,11 +159,35 @@ class _Transfer(_ByteWorker):
             self._write_gate()
             # Never issue the remainder of a short direct write.
             self.submitted = True
-            if os.pwritev(self.owner.disk_fd,[buffer],offset) != length:
+            try:
+                written = os.pwritev(self.owner.disk_fd, [buffer], offset)
+            except OSError as exc:
+                if (exc.errno != errno.EIO or self.ticket.action.method not in ("zero", "pattern")
+                        or self.ticket.retry):
+                    raise
+                # An EIO may have changed any part of this request. Do not
+                # infer its content, its absence or an unsubmitted suffix
+                # inside the request. No second write on the same ticket.
+                self._fence()
+                raise _InterruptedWrite(offset, length) from exc
+            if written != length:
                 raise OSError("unsettled direct write")
+            if self.ticket.retry:
+                # Even the zero-only workload checks a corrective write.
+                self._fence()
+                self._idle()
+                if _read(self.owner, offset, length) != data:
+                    raise OSError("corrective readback differs")
         self.completed += length
         self.span = offset, offset+length
         return self
+
+    def _fence(self):
+        self._idle()
+        self.session.check_pending_intent(self.ticket)
+        self.owner.check_dispatch()
+        os.fsync(self.owner.disk_fd)
+        self.owner.check_dispatch()
 
     def barrier(self):
         self._recheck(self.ticket)
@@ -182,6 +211,10 @@ class _Transfer(_ByteWorker):
             s.observe_resumed(ticket, s.actor_revision)
         try:
             count = next(self.stream)
+        except _InterruptedWrite as cut:
+            offset, length = cut.args
+            report = Report(s.plan.target, "interrupted-write", captured_for=ticket,
+                            hole=(offset//self.unit, (offset+length)//self.unit))
         except _GateClosed as stop:
             self.settled = True
             if stop.lost:

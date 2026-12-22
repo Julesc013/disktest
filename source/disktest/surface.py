@@ -178,11 +178,11 @@ class Surface:
         method, span = action.method, action.span
         if method == self.plan.surface:
             lo, hi = span
-            hole = report.hole if report.result == "fault" else None
+            hole = report.hole if report.result in ("fault", "interrupted-write") else None
             if method == "read":
                 self._partition_read(span, hole)
             self._advance(span, hole)
-            if report.result == "fault":
+            if hole is not None:
                 # The provider guarantees the exact settled prefix and the
                 # implicated interval. The suffix was never attempted.
                 bad, end = report.hole

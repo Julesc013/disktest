@@ -20,6 +20,26 @@ COMPLETE = Settlement(INTENT, "complete", (3, 7))
 
 
 class AppendEvidence(unittest.TestCase):
+    def test_interrupted_direct_write_separates_charged_and_completed_bytes(self):
+        from disktest.evidence import _History
+        intent = replace(INTENT, span=(4096, 32768), logical=512)
+        interrupted = Settlement(intent, "interrupted", (4096, 16384), failed_from=12288)
+        for bad in (
+            replace(interrupted, effect="complete", span=intent.span),
+            replace(interrupted, failed_from=True), replace(interrupted, failed_from=None),
+            replace(interrupted, failed_from=0), replace(interrupted, failed_from=16384),
+            replace(interrupted, failed_from=12289), replace(interrupted, span=(0, 16384)),
+            replace(interrupted, span=(4096, 33280)),
+            replace(interrupted, intent=replace(intent, method="write")),
+            replace(interrupted, intent=replace(intent, retry=True)),
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                _History().accept(bad.intent).accept(bad)
+        history = _History().accept(intent).accept(interrupted)
+        self.assertEqual(history.principal_bytes, 8192)
+        self.assertEqual(history.interrupted_bytes, 4096)
+        self.assertFalse(history.outstanding or history.unresolved)
+
     def test_synced_intent_and_settlement_replay_against_independent_witness(self):
         raw_sync = os.fsync
         with TemporaryDirectory() as directory:

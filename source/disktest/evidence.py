@@ -123,6 +123,7 @@ class _History:
     # Cumulative observed bytes, never a claim of unique coverage or persistence.
     principal_bytes: int = 0
     initial_write_bytes: int = 0
+    interrupted_bytes: int = 0
     metadata_bytes: int = 0
     last_metadata_bytes: int = 0
     sample_bytes: int = 0
@@ -283,7 +284,19 @@ class _History:
         if type(record) is Resolution and self.last_metadata_bytes and (
                 record.effect == "absent" or self.last_metadata_bytes != pair):
             raise ValueError("resolution contradicts the witnessed scratch writes")
-        if record.effect in ("absent", "unknown"):
+        interrupted = 0
+        if type(record) is Settlement and record.failed_from is not None and record.effect != "interrupted":
+            raise ValueError("unexpected write interruption")
+        if record.effect == "interrupted":
+            valid = (type(record) is Settlement and not record.intent.retry
+                     and record.intent.method in ("zero", "pattern") and record.intent.logical != 1
+                     and _interval(record.span) and type(record.failed_from) is int
+                     and record.span[0] == record.intent.span[0] <= record.failed_from
+                     < record.span[1] <= record.intent.span[1]
+                     and record.failed_from % record.intent.logical == 0)
+            if valid:
+                interrupted = record.span[1] - record.failed_from
+        elif record.effect in ("absent", "unknown"):
             valid = record.span is None
         elif record.effect in ("complete", "partial") and _interval(record.span):
             lo, hi = record.intent.span
@@ -304,10 +317,11 @@ class _History:
             amount = record.span[1] - record.span[0]
         initial = principal_change(record.intent.method, record.span, record.intent.retry)
         return replace(self, outstanding=False, unresolved=record.effect == "unknown",
-                       initial_write_bytes=self.initial_write_bytes + initial,
+                       initial_write_bytes=self.initial_write_bytes + initial - interrupted,
+                       interrupted_bytes=self.interrupted_bytes + interrupted,
                        metadata_bytes=self.metadata_bytes + metadata,
                        last_metadata_bytes=metadata or self.last_metadata_bytes,
-                       resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount,
+                       resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount - interrupted,
                        sample_bytes=self.sample_bytes-samples, retry_bytes=self.retry_bytes-retries)
 
 
@@ -330,6 +344,8 @@ def _body(record):
         value = {"kind": "resolution", "value": asdict(record)}
     else:
         value = {"kind": "settlement", "value": asdict(record)}
+        if record.failed_from is None:
+            del value["value"]["failed_from"]
         if not record.metadata_bytes:
             del value["value"]["metadata_bytes"]
     exposure = value["value"] if type(record) is Preview else value["value"].get("work")

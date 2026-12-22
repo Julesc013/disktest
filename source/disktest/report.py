@@ -98,6 +98,8 @@ def lines(row, sequence, *, header=True):
         yield "Intent  #%d %s  bytes [%d, %d)  %s" % (row.ticket, label, *row.span, row.route)
     else:
         yield "Effect  #%d %s  %s" % (row.intent.ticket, row.effect, row.span)
+        if row.effect == "interrupted":
+            yield "Uncredited write  bytes [%d, %d)" % (row.failed_from, row.span[1])
         if type(row) is Resolution:
             yield "Resolution witness  " + row.witness
     yield "Evidence frame %d  %s" % (sequence, type(row).__name__)
@@ -173,6 +175,8 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
     label = "Initial sweep" if legacy else "Initial writes"
     emit("Written principal  %d bytes  %s  %d bytes" % (
         history.principal_bytes, label, history.initial_write_bytes))
+    if history.interrupted_bytes:
+        emit("Additional uncredited write exposure  %d bytes" % history.interrupted_bytes)
     if not legacy:
         emit("Successful reads  %d bytes  Successful readback  %d bytes" % (
             reads["read"], reads["readback"]))

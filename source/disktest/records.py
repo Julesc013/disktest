@@ -88,6 +88,9 @@ class Settlement:
     span: Optional[_Interval] = None
     attempted_cut: bool = False
     metadata_bytes: int = 0
+    # Only an interrupted direct write carries this byte boundary. Everything
+    # from here to span[1] was exposed but earns no coverage.
+    failed_from: Optional[int] = None
 
 
 @dataclass(frozen=True)

@@ -688,6 +688,7 @@ class InterruptedWrite(TestCase):
                 self.assertEqual(state.review.decision, s.decision())
                 self.assertEqual((state.principal_bytes, state.retry_bytes), (65536, 4096))
                 self.assertEqual(state.interrupted_bytes, 4096)
+                self.assertTrue(control(s, Command.EXIT))
                 out = StringIO()
                 export_prefix(root, s.journal_witness, out, native=order.recorder)
                 self.assertIn("Uncredited write  bytes [12288, 16384)", out.getvalue())
@@ -709,4 +710,29 @@ class InterruptedWrite(TestCase):
             self.assertEqual(s.choose(86400).method, "reconcile")
             self.assertEqual(s.surface.coverage.count("written"), 0)
             self.assertTrue(replay(root, s.journal_witness).history.unresolved)
+            self.assertIsNone(s.decision().grade)
+
+    def test_first_fault_and_mismatching_corrective_read_never_establish_coverage(self):
+        import errno
+        with trial(request_bytes=4096) as (order, image, root, *_):
+            s = self.prepare(order, "write")
+            with patch("os.pwritev", side_effect=OSError(errno.EIO, "media or path")):
+                step(order, s)
+            self.assertEqual(s.surface.coverage.count("written"), 0)
+            self.assertEqual(s.principal_blocks, 8)
+            self.assertEqual(s.choose(0).span, (8,128))
+            self.assertEqual(step(order, s), "zero")
+            self.assertEqual(step(order, s), "zero")
+            self.assertEqual(s.choose(0).span, (0,8))
+            def corrupt(fd, buffers, offset):
+                self.assertEqual(offset, 0)
+                buffers[0][:] = b"!"*4096
+                return 4096
+            with patch("os.preadv", side_effect=corrupt):
+                step(order, s)
+            self.assertEqual(s.choose(86400).method, "reconcile")
+            self.assertEqual(s.surface.coverage.count("written"), 120)
+            state = replay(root, s.journal_witness).history
+            self.assertTrue(state.unresolved)
+            self.assertEqual(state.retry_bytes, 4096)
             self.assertIsNone(s.decision().grade)

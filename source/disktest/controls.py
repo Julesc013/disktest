@@ -57,6 +57,7 @@ class Effect(Enum):
     ABSENT = "absent"
     COMPLETE = "complete"
     PARTIAL = "partial"
+    INTERRUPTED = "interrupted"
     UNKNOWN = "unknown"
 
 

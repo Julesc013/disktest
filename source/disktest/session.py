@@ -694,12 +694,13 @@ class Session:
     def _account_principal(self, ticket, effect, end=None):
         # An unknown result prevents all replanning until resolved. Only a
         # witnessed exact prefix releases the unsubmitted part for another use.
-        if effect not in (Effect.COMPLETE, Effect.PARTIAL):
+        if effect not in (Effect.COMPLETE, Effect.PARTIAL, Effect.INTERRUPTED):
             return
         if ticket.action.method == "discard" and effect is Effect.COMPLETE:
             self.discard_completed = True
         if self.journal is not None:
-            self.principal_blocks = self.journal.history.initial_write_bytes // self.plan.target.logical
+            history = self.journal.history
+            self.principal_blocks = (history.initial_write_bytes + history.interrupted_bytes) // self.plan.target.logical
         else:
             span = ticket.action.span
             if effect is Effect.PARTIAL:
@@ -826,7 +827,8 @@ class Session:
                 or (self.lost and not self.actor_settled)
                 or not bound or not bound.matches(receipt.target)
                 or receipt.ticket is not self.effect_ticket or receipt.worker_settled is not True
-                or type(receipt.effect) is not Effect or type(receipt.witness) is not str
+                or type(receipt.effect) is not Effect or receipt.effect is Effect.INTERRUPTED
+                or type(receipt.witness) is not str
                 or not receipt.witness.strip()):
             raise PermissionError("effect receipt does not match the unresolved operation")
         if receipt.effect is Effect.PARTIAL:
@@ -992,6 +994,12 @@ class Session:
                 or type(report.result) is not str or report.self_test is not None
                 or (report.captured_for is not None and report.captured_for is not ticket)):
             return Effect.UNKNOWN
+        if (report.result == "interrupted-write" and report.captured_for is ticket
+                and action.method == self.plan.surface and action.method in ("zero", "pattern")
+                and not ticket.retry and self._valid_hole(action, report.hole)
+                and report.unsubmitted is None and report.health is None and report.counters is None
+                and self.binding is not None and self.binding.direct_outcome(ticket, report)):
+            return Effect.INTERRUPTED
         if report.hole is None and report.unsubmitted is None:
             if report.result == "ok":
                 return Effect.COMPLETE
@@ -1010,15 +1018,18 @@ class Session:
         intent = self.journal_intent
         if intent is None or intent.ticket != ticket.sequence or intent.method != ticket.action.method:
             raise ValueError("outcome must belong to the dispatched intent")
-        span = None
-        if effect is Effect.COMPLETE:
+        span = failed_from = None
+        if effect is Effect.INTERRUPTED:
+            failed_from, end = (block*self.plan.target.logical for block in report.hole)
+            span = intent.span[0], end
+        elif effect is Effect.COMPLETE:
             span = intent.span
         elif effect is Effect.PARTIAL:
             span = intent.span[0], report.hole[0] * self.plan.target.logical
         try:
             cut = effect is Effect.ABSENT and report.result == "fault"
             metadata = self.binding.metadata_bytes(ticket) if self.binding is not None else 0
-            self.journal_witness = self.journal.settlement(Settlement(intent, effect.value, span, cut, metadata))
+            self.journal_witness = self.journal.settlement(Settlement(intent, effect.value, span, cut, metadata, failed_from))
         except (OSError, ValueError):
             self.journal_failed = True
             raise
@@ -1454,7 +1465,8 @@ class Session:
             settled = self.diagnostics.get(ticket.action.method)
             if settled is not None and settled.ticket is ticket:
                 result = settled.outcome.value
-            self._review(ticket.action.method, result, span=ticket.action.span, health=report.health,
+            extent = report.hole if result == "interrupted-write" and not self.possible else ticket.action.span
+            self._review(ticket.action.method, result, span=extent, health=report.health,
                          counter=self.counter_link, content=report.content,
                          read_hole=report.hole if method == "read" and result in ("fault", "medium", "interrupted-read") else None)
 
@@ -1581,7 +1593,7 @@ class Session:
                 # whole zero to run instead of re-reading the same bytes forever.
                 del self.surface.samples[action.span]
                 return
-        fault = (report.result == "fault" and method == self.plan.surface
+        fault = effect is Effect.INTERRUPTED or (report.result == "fault" and method == self.plan.surface
                  and self._valid_hole(action, report.hole))
         if method == "write" and effect is Effect.COMPLETE:
             self.surface.invalidate_sample(action.span)
@@ -1595,7 +1607,7 @@ class Session:
             if not self._health(method, report.health, report.counters):
                 self._defer(action, now)
                 return
-        if method in MUTATIONS and effect in (Effect.COMPLETE, Effect.PARTIAL):
+        if method in MUTATIONS and effect in (Effect.COMPLETE, Effect.PARTIAL, Effect.INTERRUPTED):
             # A previously observed label may now be gone. Non-submissions
             # and capability-only changes still retain their quiet periods.
             self.backoff.pop(("verify", None), None)

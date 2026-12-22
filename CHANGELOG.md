@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Fixed late layout retries repeatedly taking the turn needed for final health and review. A gap remains outstanding after an early End. A later successful layout still requires fresh final health.
+- Moved the phase and percentage ahead of a confirmed-only bar. Kept elapsed time in Details at 60 columns. Replaced repeated unchanged observations with counts, removed speculative next commands from the activity stream and separated the live fault reason from missing proof.
+
 - Added `--settings` with preview, selective reset and per-installation storage. Restored XDG diagnostics and optional text files directly under the account home. Portable defaults move with the managed prefix.
 - Aligned order, assessment and output paths. Live and frozen progress use the same whole ten-cell groups with elapsed time, ETA and rate. Worker motion stays separate from credited coverage.
 

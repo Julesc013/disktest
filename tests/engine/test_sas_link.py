@@ -1,0 +1,60 @@
+"""W14-03/04 · A04/A09/A12/A18. Independent SAS link and sense bytes."""
+from unittest import TestCase
+
+from disktest.simulation.host_fixture import PORT
+
+HBA = "5000aabbcc11eeee"
+SECOND = "5000aabbcc112235"
+QUIET = bytes.fromhex("700000000000000a") + bytes(10)
+BUSY = bytes.fromhex("700002000000000a00000000040900804000")
+
+
+def port(number=1, target=PORT, host=HBA, *, attached=1, rate=10, phy=3, events=0):
+    # SAS protocol specific port parameter. One phy, 52 + 12n bytes.
+    data = bytearray(52 + events*12)
+    data[1] = number-1
+    data[3:8] = bytes((len(data)-4, attached << 4, rate, 8 if host else 0, 0))
+    data[8:16] = bytes.fromhex(target)
+    if host:
+        data[16:24] = bytes.fromhex(host)
+        data[24] = phy
+    data[51] = events
+    return bytes((0,number,3,len(data)+4,6,0,9,1)) + bytes(data)
+
+
+def page(*params):
+    body = b"".join(params)
+    return bytes((0x18, 0))+len(body).to_bytes(2, "big")+body
+
+
+class LinkEvidence(TestCase):
+    def test_port_requires_one_local_peer_and_no_ambiguous_second_link(self):
+        from disktest.sas_link import peer
+        live = port(events=2)
+        vacant = port(2, SECOND, None, attached=0, rate=1)
+        expected = ("naa."+PORT, "naa."+HBA, 3)
+        for body in (page(live), page(live,vacant), page(vacant,live)):
+            self.assertEqual(peer(body), expected)
+        for body in (page(), page(vacant), page(live,port(2,SECOND)), page(live,live),
+                     page(port(attached=2)), page(port(rate=5)), page(port(host=PORT)),
+                     page(live,port(2, SECOND, attached=0)), page(live,port(2,SECOND,None,attached=0,rate=10)),
+                     page(live,port(2,PORT,None,attached=0,rate=1))):
+            with self.subTest(body=body.hex()), self.assertRaises(ValueError):
+                peer(body)
+
+    def test_torn_or_unrelated_port_descriptors_cannot_establish_exclusion(self):
+        from disktest.sas_link import peer
+        body = page(port())
+        for bad in (body[:-1], body+b"x", page(port()[:-1]), page(port()+b"x"),
+                    page(port()[:7]+bytes([2])+port()[8:]), page(port()[:-1]+b"\x01"),
+                    page(port()[:4]+b"\x05"+port()[5:]), b"\x19"+body[1:]):
+            with self.assertRaises(ValueError):
+                peer(bad)
+
+    def test_only_unambiguous_current_sense_can_confirm_quiescence(self):
+        from disktest.sas_link import quiet
+        for value in (QUIET, b"\x72"+bytes(7)):
+            self.assertTrue(quiet(value))
+        for value in (None, BUSY, b"", QUIET[:-1], QUIET+b"x", b"\x71"+QUIET[1:],
+                      QUIET[:-3]+b"\x80\x00\x00", bytes.fromhex("72000000000000080a06000000001234")):
+            self.assertFalse(quiet(value))

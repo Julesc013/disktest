@@ -5,13 +5,12 @@ from typing import NamedTuple
 
 from .console import method_name
 from .controls import Command
-from .progress import duration
+from .progress import LABEL_WIDTH, duration
 from .records import Preview, Review
 from .report import exposure_lines
 
 LEVELS = ("none", "concise", "normal", "verbose")
 OFF, CONCISE, NORMAL, VERBOSE = range(len(LEVELS))
-LABEL_WIDTH = 20
 OUTCOME_WIDTH = 8
 _APPROVAL = ("approve", "reapprove", "approve-return")
 _CONTROLS = frozenset(c.value for c in Command)

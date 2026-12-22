@@ -5,7 +5,7 @@ import re
 from unittest import TestCase
 from unittest.mock import patch
 
-from disktest.console import Display, TTY_MARGIN, progress
+from disktest.console import Display, TTY_MARGIN, panel, progress
 from disktest.operator_io import Output
 from .bench import Bench, HDD
 from .test_terminal_width import screen
@@ -44,7 +44,9 @@ class ProgressLayout(TestCase):
                     self.assertIn("ETA ", row)
                     self.assertIn("/s", row)
                     if seconds == 34*3600+8:
-                        self.assertEqual(row.count("34:00:08"), 2)
+                        # Keep the phase at 60 columns. Details retains the elapsed time.
+                        self.assertEqual(row.count("34:00:08"), 1 if columns == 60 else 2)
+                        self.assertIn("Elapsed  34:00:08", panel(session, seconds, width=columns))
                     positions.add((row.index(left), row.index("%"), row.index("ETA"), row.index("/s")))
                 self.assertEqual(len(positions), 1)
 

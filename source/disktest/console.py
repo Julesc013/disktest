@@ -4,7 +4,7 @@ import textwrap
 from time import monotonic
 from unicodedata import category, combining, east_asian_width
 
-from .progress import progress
+from .progress import duration, progress
 
 
 def method_name(method):
@@ -112,7 +112,7 @@ def status_rows(session, now):
     status, result = session.control_status(), session.decision()
     step, work = session.choose(now), session.surface
     rows = ["Result  " + (result.grade or "No grade"), "Why  " + result.explanation(),
-            result.procedure_status(),
+            result.procedure_status(), "Elapsed  " + duration(now),
             "Next  " + method_name(step.method) + "  " + step.reason]
     if status.panel_open:
         resumed = session.on_resume(now)

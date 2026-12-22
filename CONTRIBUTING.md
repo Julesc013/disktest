@@ -61,7 +61,9 @@ python3 -B tools/check_rc14_lineage.py
 
 In the Git checkout, also run `python3 -B .github/check_qualification.py`. Packaged source excludes workflow metadata. Test each supported Python interpreter independently, including the minimum version. Record any skipped cases and keep the source SHA with every result. See the [live development workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/workshop.yml) and [recovery commands](docs/0.9.0/rc14/HANDOFF.md). Keep private output outside this checkout.
 
-The old `tests/run_suite_08.py`, `tools/validate_cli08.py` and RC5/RC7 capture commands depend on retired modules. Reproduce those contracts in the [frozen archive](https://github.com/Julesc013/disktest/tree/96324e1034fe9fab13fee9b3ad503ff78c84dd06) only. Keep the qualification workflow blocked until its consumers can verify current receipts together with preserved historical evidence. A successful development run grants no permission to publish.
+From a clean Git checkout, create a private directory outside the tree with `directory=$(mktemp -d)`. Run `python3 -IB tests/run_suite_08.py --application --verbose --report-json "$directory/application.json"`. The development workflow supplies `--expected-python` with the exact reported build and keeps each interpreter's receipt for seven days. A skipped test makes this receipt unsuccessful even when unittest exits successfully. Check the observed version, source commit, input hashes and individual outcomes.
+
+The unscoped `tests/run_suite_08.py`, `tools/validate_cli08.py` and RC5/RC7 capture commands depend on retired modules. Reproduce those contracts in the [frozen archive](https://github.com/Julesc013/disktest/tree/96324e1034fe9fab13fee9b3ad503ff78c84dd06) only. Keep the qualification workflow blocked until its consumers can verify current receipts together with preserved historical evidence. A successful development run grants no permission to publish.
 
 ### Reproduce the operator's task
 

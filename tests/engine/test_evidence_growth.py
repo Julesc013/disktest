@@ -66,3 +66,46 @@ class LargeOrders(TestCase):
                 self.assertEqual(evidence.replay(where,first,collect=False).verified, attack=="full")
                 with self.assertRaises(evidence.JournalUncertain):
                     dispatch(store,21)
+
+
+class NativeGrowth(TestCase):
+    def test_an_initial_projection_is_no_poll_or_total_history_limit(self):
+        from disktest import sas_record
+        from .test_direct_order import trial, prepare, run
+        self.assertGreater(sas_record.native_reservation(2*65537),sas_record.native_reservation(2*65536))
+        with patch.object(sas_record,"_LIMIT",4096), trial() as (order, image, root, *_):
+            recorder = order.recorder
+            session = run(order,prepare(order,"verify",tail=True))
+            self.assertTrue(session.decision().complete)
+            self.assertGreater(recorder.size,4096)
+            self.assertGreaterEqual(recorder.limit,recorder.size)
+            self.assertEqual(recorder.size,(root/"sas.jsonl").stat().st_size)
+            recorder.verify()
+
+    def test_growth_verifies_preceding_responses_and_refuses_a_failed_reservation(self):
+        from disktest import sas_record
+        for attack in ("full","changed"):
+            with self.subTest(attack=attack), TemporaryDirectory() as where, \
+                    sas_record.new_record(where,"a"*32,reserve=True) as stream:
+                stream.record(None,(),None)
+                path = Path(where)/"sas.jsonl"
+                original = path.read_bytes()
+                stream.limit = len(original)
+                allocate = sas_record._allocate
+                def extend(fd,size):
+                    if attack == "full":
+                        raise OSError(errno.ENOSPC,"full")
+                    allocate(fd,size)
+                    with path.open("r+b") as changed:
+                        changed.write(b"!")
+                with patch.object(sas_record,"_allocate",side_effect=extend) as call:
+                    with self.assertRaises(OSError):
+                        stream.record(None,(),None)
+                    call.assert_called_once()
+                self.assertEqual(path.stat().st_size,len(original))
+                self.assertEqual(stream.size,len(original))
+                if attack == "changed":
+                    with self.assertRaises(PermissionError):
+                        stream.check()
+                else:
+                    self.assertEqual(path.read_bytes(),original)

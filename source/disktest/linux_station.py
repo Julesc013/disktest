@@ -163,17 +163,20 @@ class LinuxLease:
         wire = tuple(map(encode_reply,replies))
         digest = sha256(json.dumps(wire,separators=(",",":")).encode("ascii")).hexdigest()
         trace = observer.get()
-        if trace is not None:
-            trace.commands.observe(replies)
-            trace.event("sas-station", session=scope, ticket=sequence, ordinal=ordinal,
-                        replies=wire, evidence=digest)
         try:
             linked = ports.clean and sas_link.peer(ports.payload) == self.route.peer
         except ValueError:
             linked = False
+        if trace is not None:
+            trace.commands.observe(((log,) if history else ()) + replies)
+            # A failed link has no ActivityEvent. Standalone diagnostic polls
+            # are also recorded here. Idle batches travel together to Trace.
+            if not linked or not history:
+                trace.event("sas-station", session=scope, ticket=sequence, ordinal=ordinal,
+                            replies=wire, evidence=digest, history=encode_reply(log) if history else None)
         if not linked:
             self.owner.revoke()
             raise PermissionError("live SAS link disagrees with host attachment")
         idle = sense.clean and sas_link.quiet(sense.payload)
         return log, ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
-                             drive.namespace,ordinal,idle,digest)
+                             drive.namespace,ordinal,idle,digest), wire

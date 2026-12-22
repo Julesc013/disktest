@@ -145,16 +145,17 @@ class Trace:
         self.failed = False
         self.path = None
 
-    def activity(self, witness, reply):
+    def activity(self, witness, reply, *, station=None):
         # Reference only consecutive identical observations, including duration
         # and station evidence. Never elide a new or conflicting response.
         ordinal = witness["ordinal"]
-        key = ({k:v for k,v in witness.items() if k != "ordinal"}, reply)
+        key = ({k:v for k,v in witness.items() if k != "ordinal"}, reply, station)
         if (witness["idle"] is True and self.activity_key == key and ordinal == self.ordinal+1):
             self.ordinal = ordinal
             self.repeated += 1
             return
-        self.event("activity", witness=witness, reply=reply)
+        fields = {} if station is None else {"station":station}
+        self.event("activity", witness=witness, reply=reply, **fields)
         self.activity_key, self.ordinal = key, ordinal
 
     def event(self, event, **values):

@@ -30,7 +30,7 @@ _OUTCOMES = {"ok": "OK", "passed": "PASS", "blank": "blank"}
 
 # Group at the observation boundary. Even a long firmware poll occupies one
 # set of counters in the human view. The trace retains every individual reply.
-_SCSI = {0x12:"INQUIRY", 0x9e:"READ CAPACITY", 0x4d:"LOG SENSE", 0x1d:"SEND DIAGNOSTIC"}
+_SCSI = {0x03:"REQUEST SENSE", 0x12:"INQUIRY", 0x9e:"READ CAPACITY", 0x4d:"LOG SENSE", 0x1d:"SEND DIAGNOSTIC"}
 
 
 class CommandStats:

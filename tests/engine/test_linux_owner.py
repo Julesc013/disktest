@@ -185,3 +185,21 @@ class ReadCustody(TestCase):
                     lease.check()
             with self.assertRaises(PermissionError):
                 lease.check()
+
+    def test_zombie_without_namespace_can_retire_only_with_an_empty_file_table(self):
+        # A04/A12. An unreaped sibling is not a missing live namespace.
+        for state, leak, allow in (("Z (zombie)",False,True), ("S (sleeping)",False,False),
+                                   ("Z (zombie)",True,False), ("Z",False,False)):
+            with self.subTest(state=state, leak=leak), station() as (acquire, root, *_):
+                late = task(root/"proc", 203, root/"ns")
+                (late/"ns"/"mnt").unlink()
+                (late/"mountinfo").unlink()
+                (late/"status").write_text("Name:\ttest\nState:\t"+state+"\nPid:\t203\n")
+                if leak:
+                    (late/"fd"/"9").touch()
+                if allow:
+                    with acquire() as lease:
+                        lease.check()
+                else:
+                    with self.assertRaises(OSError), acquire():
+                        self.fail("unknown visibility granted custody")

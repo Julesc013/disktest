@@ -21,6 +21,18 @@ Run `python3 -IB tests/engine/measure_sessions.py --supervised`. All 74 sessions
 
 Run `python3 -IB tests/engine/measure_orders.py` and `python3 -IB tests/engine/measure_terminals.py`. The orders reached 16 simultaneous admissions, 140 passes and eight expected stops with 843,210 bytes of output in 24.344 s wall and 76.539 s aggregate CPU. Across 72 foreground terminals, 36 uninterrupted and 18 resumed orders passed. The other 18 explicitly ended without a grade. They took 31.181 s wall and 36.787 s aggregate CPU. No real bus, controller or disk was involved.
 
+### Task inventory during a direct read
+
+Run `python3 -IB tests/engine/measure_mounts.py` from [de3fecb8](https://github.com/Julesc013/disktest/tree/de3fecb81c802423a9f7f1f2594917df76262b72) as an ordinary user. The simulated Linux provider adds 62 tasks to two existing tasks and gives each task and the observer an identical 128-row mount table. Compare the first 8 MiB read after baseline with one 8 MiB request or eight 1 MiB requests. Both cover the same range. The eight-request shape makes eight firmware observations and 38 use checks.
+
+| Shape | Mount table reads | Parses before and after | Median seconds before and after |
+| --- | ---: | ---: | ---: |
+| Two tasks, two rows, one request | 30 | 30 → 10 | 0.043 → 0.040 |
+| 64 tasks, 128 rows, one request | 650 | 650 → 10 | 0.985 → 0.094 |
+| 64 tasks, 128 rows, eight requests | 2,470 | 2,470 → 38 | 2.996 → 0.322 |
+
+The three-run development probe used [4b2c4340](https://github.com/Julesc013/disktest/tree/4b2c4340d205399504c79557a30256facb0217b8) and [1ce38b69](https://github.com/Julesc013/disktest/tree/1ce38b698235f132d5e577ac8df31f6c7d6427aa). In the last row median CPU time was 2.995 and 0.322 seconds. Peak process memory reached 55,268 and 54,724 KiB respectively. Times include checks and an ordinary file transfer under changing concurrent load. They cannot predict drive throughput. The [paired controls](../../../tests/engine/test_linux_view.py) require every fresh read. The only reused result is the contribution of the immediately preceding identical table in the current sweep. A single different first, interior or last entry still exposes a mounted child or rejects an incomplete table. No result survives to the next sweep. The [regression](https://github.com/Julesc013/disktest/tree/f850ca8d9358d502fea790a153d4084c32a82546) first counted 130 parses where two were needed. All 38 focused host, discovery, owner and operator methods passed after correction. The cost of walking every descriptor remains to be measured on the delivered bench.
+
 ## First simulated checks
 
 The [virtual shift](../../../tests/engine/test_fairness.py) interleaves eight sessions. Requests are selected from the actual session objects. An external harness withholds selected completions or the opportunity to launch. The long read alone let seven other sessions finish. Combining it with a delayed activity check and an unavailable intent writer let five finish before the clock advanced. Reversing slot order preserved the per-target operations. The simulation establishes independent state and dispatch only. Controller groups, competing leases, kernel events, elapsed time and throughput still need the trials below.

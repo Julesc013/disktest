@@ -152,20 +152,12 @@ class _Transfer(_ByteWorker):
         self._idle()
         return _read(self.owner, offset, length)
 
-    def _write_gate(self):
+    def _admit_write(self):
         s, t = self.session, self.ticket
         try:
             s.check_pending_intent(t)
             self._idle()
             self.owner.check_dispatch()
-        except (BindingChanged, OSError, ValueError) as exc:
-            raise _GateClosed(True) from exc
-
-    def _admit_write(self):
-        s, t = self.session, self.ticket
-        try:
-            s.check_pending_intent(t)
-            self.owner.check_descriptor()
             cancelled = self.cancelled()
         except (BindingChanged, OSError, ValueError) as exc:
             raise _GateClosed(True) from exc
@@ -179,10 +171,10 @@ class _Transfer(_ByteWorker):
         self._window(offset, length, True)
         with mmap.mmap(-1, length) as buffer:
             buffer[:] = data
-            self._write_gate()
             # Never issue the remainder of a short direct write.
             try:
-                written = call(os.pwritev, self.owner.disk_fd, [buffer], offset, before=self._admit_write)
+                written = call(os.pwritev, self.owner.disk_fd, [buffer], offset,
+                               before=self._admit_write, proc=self.owner._proc)
             except OSError as exc:
                 if (exc.errno != errno.EIO or self.ticket.action.method not in ("zero", "pattern")
                         or self.ticket.retry):

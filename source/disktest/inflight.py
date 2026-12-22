@@ -12,20 +12,22 @@ POLL_SECONDS = 0.05
 _current = ContextVar("direct_request", default=None)
 
 
-def call(function, *args, before=None):
+def call(function, *args, before=None, proc=None, observation=False):
     lane = _current.get()
     if lane is None:
         if before is not None:
             before()
         return function(*args)
-    return lane.invoke(function, args, before)
+    if observation and lane.observations is not None and before is None:
+        return lane.observe(function, args)
+    return lane.invoke(function, args, before, proc)
 
 
 class Foreground:
     def __init__(self, service):
         self.service = service
         self.helper = None
-        self.pool = None
+        self.pool = self.observations = None
         self.busy = False
 
     def __enter__(self):
@@ -47,8 +49,25 @@ class Foreground:
         except Exception as exc:
             raise RuntimeError("control panel interrupted during direct request") from exc
 
-    def invoke(self, function, args, before):
-        from concurrent.futures import ThreadPoolExecutor, wait
+    def _await(self, result):
+        from concurrent.futures import wait
+        while not result.done():
+            _, pending = wait((result,), timeout=POLL_SECONDS)
+            if pending:
+                self._service()
+        return result.result()
+
+    def observe(self, function, args):
+        # The owner is checking a waiting request. Use the same parked
+        # helper for each required data-in command, one at a time.
+        from concurrent.futures import Future
+        result = Future()
+        self.observations.put((result, function, args))
+        return self._await(result)
+
+    def invoke(self, function, args, before, proc):
+        from concurrent.futures import ThreadPoolExecutor
+        from queue import Queue
         if self.busy:
             raise RuntimeError("one direct call is still active")
         self.busy = True
@@ -56,14 +75,18 @@ class Foreground:
             if self.pool is None:
                 self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="disktest-io")
 
-            ready, release = threading.Event(), threading.Event()
-            admitted = False
+            ready, commands = threading.Event(), Queue(maxsize=1)
+            admitted = inline = False
 
             def perform():
                 self.helper = threading.current_thread()
                 if before is not None:
                     ready.set()
-                    release.wait()
+                    for future, observe, values in iter(commands.get, None):
+                        try:
+                            future.set_result(observe(*values))
+                        except BaseException as exc:
+                            future.set_exception(exc)
                     if not admitted:
                         return
                 return function(*args)
@@ -77,19 +100,32 @@ class Foreground:
                         if result.done():
                             raise RuntimeError("direct helper unavailable")
                         self._service()
-                    before()
-                    admitted = True
+                    # Never excuse an unproven handle in a visible task. On
+                    # such a host retire the helper before the final checks.
+                    tid = self.helper.native_id
+                    inline = (proc is not None and not _shared_files(tid)
+                              and (proc/str(os.getpid())/"task"/str(tid)).exists())
+                    if not inline:
+                        self.observations = commands
+                        before()
+                        admitted = True
             finally:
-                release.set()
-            while not result.done():
-                _, pending = wait((result,), timeout=POLL_SECONDS)
-                if pending:
-                    self._service()
+                self.observations = None
+                commands.put(None)
+            value = self._await(result)
             # Without proof of a shared file table, join this helper before
             # the caller performs any further ownership or dispatch checks.
             if not self.helper.is_alive() or not _shared_files(self.helper.native_id):
                 self.close()
-            return result.result()
+            if inline:
+                self.close()
+                token = _current.set(None)
+                try:
+                    before()
+                    return function(*args)
+                finally:
+                    _current.reset(token)
+            return value
         except BaseException:
             # On a panel failure, join before even the buffer's context exits.
             self.close()
@@ -101,7 +137,8 @@ class Foreground:
 def parked_helper(group, tid):
     """Only the exact idle thread whose file table is shared with this caller."""
     lane = _current.get()
-    if lane is None or lane.busy or lane.helper is None or group != str(os.getpid()):
+    if (lane is None or (lane.busy and lane.observations is None)
+            or lane.helper is None or group != str(os.getpid())):
         return False
     helper = lane.helper
     return (tid == str(helper.native_id) and helper.is_alive()

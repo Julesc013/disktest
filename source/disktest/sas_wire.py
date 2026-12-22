@@ -85,7 +85,8 @@ def _submit(fd, header):
 
 def _dispatch(owner, header, *, before=None):
     submit = _submit if owner.host_access is None else owner.host_access.submit
-    return call(_checked, submit, owner.disk_fd, header, before=before)
+    return call(_checked, submit, owner.disk_fd, header, before=before,
+                proc=owner._proc, observation=before is None)
 
 
 def _checked(submit, fd, header):
@@ -274,15 +275,13 @@ def start_diagnostic(owner, run, *, ordinal=None):
     sense = C.create_string_buffer(SENSE_BYTES)
     header = _Header(interface_id=ord("S"),dxfer_direction=-1,cmd_len=len(command),
                      mx_sb_len=len(sense),timeout=COMMAND_TIMEOUT_MS,cmdp=C.addressof(raw),sbp=C.addressof(sense))
-    s.check_pending_intent(t)
-    if owner.command_pins:
-        if type(ordinal) is not int or ordinal < 2:
-            raise PermissionError("missing final activity sequence")
-        owner.require_idle(s,t,ordinal)
-    owner.check_dispatch()
     def admit():
         s.check_pending_intent(t)
-        owner.check_descriptor()
+        if owner.command_pins:
+            if type(ordinal) is not int or ordinal < 2:
+                raise PermissionError("missing final activity sequence")
+            owner.require_idle(s,t,ordinal)
+        owner.check_dispatch()
         if (s.actor is not Actor.RUNNING or not s.approved or s.lost or s.journal_failed
                 or s.submission_cancelled(t)):
             raise PermissionError("diagnostic start withdrawn")

@@ -1407,11 +1407,16 @@ class Session:
         # residue. Do this before both live settlement and the recorded review.
         # A contradictory firmware receipt cannot prove quiescence.
         method = ticket.action.method
+        if report.result == "interrupted-read" and not (
+                method == self.plan.surface == "read" and self.transfer_blocks is not None
+                and report.captured_for is ticket and self._valid_hole(ticket.action, report.hole)
+                and report.health is None and report.counters is None):
+            report = Report(report.target, "unknown")
         if method not in MUTATIONS and report.result != "lost" and (
                 report.unsubmitted is not None
                 or (report.self_test is not None and method not in FIRMWARE)
                 or (report.hole is not None and not (
-                    method == "read" and report.result in ("fault", "medium")
+                    method == "read" and report.result in ("fault", "medium", "interrupted-read")
                     and self._valid_hole(ticket.action, report.hole)))):
             report = Report(report.target, "unknown", report.health, captured_for=report.captured_for,
                             counters=report.counters)
@@ -1440,7 +1445,7 @@ class Session:
                 result = settled.outcome.value
             self._review(ticket.action.method, result, span=ticket.action.span, health=report.health,
                          counter=self.counter_link, content=report.content,
-                         read_hole=report.hole if method == "read" and result in ("fault", "medium") else None)
+                         read_hole=report.hole if method == "read" and result in ("fault", "medium", "interrupted-read") else None)
 
     def _settle(self, ticket, report, now):
         self._check_time(now)
@@ -1527,12 +1532,16 @@ class Session:
             return
         if method in HEALTH and report.result != "ok":
             self._uncertain(report.health)
-        if (method == "read" == self.plan.surface and report.result == "unknown"
+        if (method == "read" == self.plan.surface and report.result in ("unknown", "interrupted-read")
                 and report.captured_for is ticket and self.transfer_blocks is not None):
             # This is missing coverage without an attributed media incident.
             # A host failure confers no authority to issue a repair write.
-            self.surface.defer_read(action.span)
-            self._defer(action, now)
+            gap = report.hole or action.span
+            self.surface.defer_read(action.span, gap)
+            if action.span[0] < gap[0]:
+                self._invalidate_post()
+                self.backoff.pop(self._key(action), None)
+            self._defer(replace(action, span=gap), now)
             return
         if method == "flush" and report.result == "unknown":
             self.probe = Action("probe", "investigate missing barrier receipt", action.span)

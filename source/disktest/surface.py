@@ -62,10 +62,20 @@ class Surface:
         if hole:
             self.deferred[hole[0]] = hole[1]
 
-    def defer_read(self, span):
+    def defer_read(self, span, gap=None):
         if self.plan.surface != "read":
             raise ValueError("only principal reads can defer a host outage")
-        self._advance(span,span)
+        gap = gap or span
+        # A host error supplies no new medium evidence. If a previously
+        # disputed interval is split, retain its prior challenge on each part.
+        previous = (span[0], self.deferred.get(span[0]))
+        attempts = self.incidents.get(previous)
+        if attempts and previous != gap and previous not in self.stability:
+            self._partition_read(span, gap)
+            self.incidents[gap] = attempts
+        self._advance(span, gap)
+        if span[0] < gap[0]:
+            self.coverage.record("read", span[0], gap[0])
 
     def _partition_read(self, span, hole):
         # A successful prefix still owes the challenge from the wider report.

@@ -137,9 +137,9 @@ class _Transfer(_ByteWorker):
         s, t = self.session, self.ticket
         try:
             self._idle()
-            cancelled = self.cancelled()
             s.check_pending_intent(t)
             self.owner.check_dispatch()
+            cancelled = self.cancelled()
         except (BindingChanged, OSError, ValueError) as exc:
             raise _GateClosed(True) from exc
         if (s.actor is not Actor.RUNNING or cancelled or s.submission_cancelled(t)

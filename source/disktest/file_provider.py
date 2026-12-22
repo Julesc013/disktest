@@ -96,7 +96,19 @@ class _ByteWorker:
     def _layout(self, ticket):
         s = self.session
         try:
-            media = boundaries(self.storage.capacity, s.plan.target.logical, self.storage.read,
+            # Layout ranges may span several approved requests. Use the same
+            # guarded reader for each piece, including the short final piece.
+            request = getattr(self, "request_bytes", _MAX_CHUNK)
+            def read(offset, length):
+                chunks = []
+                for delta in range(0, length, request):
+                    size = min(request, length-delta)
+                    chunk = self.storage.read(offset+delta, size)
+                    if type(chunk) is not bytes or len(chunk) != size:
+                        raise OSError("short layout read")
+                    chunks.append(chunk)
+                return b"".join(chunks)
+            media = boundaries(self.storage.capacity, s.plan.target.logical, read,
                                expected=self._expected)
         except BindingChanged:
             return Report(None, "lost")
@@ -140,8 +152,17 @@ class _ByteWorker:
                             return Report(target, "unknown", captured_for=ticket)
                         actual.update(data)
                     else:
-                        data = self.storage.read(offset, length)
-                        if type(data) is not bytes or len(data) != length:
+                        try:
+                            data = self.storage.read(offset, length)
+                            if type(data) is not bytes or len(data) != length:
+                                raise OSError("incomplete request")
+                        except BindingChanged:
+                            raise
+                        except OSError:
+                            if (method == s.plan.surface == "read" and s.transfer_blocks is not None
+                                    and count < hi-lo):
+                                return Report(target, "interrupted-read", hole=(first, first+count),
+                                              captured_for=ticket)
                             return Report(target, "unknown", captured_for=ticket)
                         if method == "read":
                             yield (first+count-lo)*unit

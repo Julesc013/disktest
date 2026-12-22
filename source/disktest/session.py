@@ -1607,6 +1607,10 @@ class Session:
                 self.failures.setdefault(cause, ticket.sequence)
         if report.result == "mismatch" and method in ("compare", "readback", "stability"):
             self._retain("comparison", report)
+            if method == "readback":
+                # A full-ticket discrepancy still needs the independent
+                # adjudication above. It does not own the next turn.
+                self.surface.defer_comparison(action.span, action.span)
             if method == "compare" and self.plan.surface == "zero" and report.content is None:
                 # The settled failed sample remains adverse. Allow the approved
                 # whole zero to run instead of re-reading the same bytes forever.

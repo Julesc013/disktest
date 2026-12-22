@@ -299,7 +299,8 @@ def _missing(session):
         yield "scratch layout"
     if "label" in session.plan.procedure.required and "health" not in session.proofs:
         yield "setup health"
-    if "comparison" in session.concerns:
+    if ("comparison" in session.concerns and any(
+            span not in session.surface.confirmed_samples for span in session.plan.procedure.samples)):
         yield "functional sample"
     yield from session.surface.missing()
     for method in session.plan.procedure.required:

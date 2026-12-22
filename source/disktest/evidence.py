@@ -450,9 +450,16 @@ def _record(payload):
     raise ValueError("Unrecognised evidence record")
 
 
+def _payload_limit(record):
+    # A revision contains the complete replacement workload. A settled review
+    # can also carry health, provenance and several outstanding obligations.
+    # Neither can consume the slots reserved for an outstanding effect.
+    return _MAX_PREVIEW if type(record) in (Preview, Review) else _MAX_PAYLOAD
+
+
 def _frame(sequence, record):
     body = _body(record)
-    if len(body) > (_MAX_PREVIEW if type(record) is Preview else _MAX_PAYLOAD):
+    if len(body) > _payload_limit(record):
         raise ValueError("Evidence record exceeds payload limit")
     head = struct.pack(">4sQI", _MAGIC, sequence, len(body))
     return head + struct.pack(">I", zlib.crc32(head + body)) + body
@@ -995,7 +1002,7 @@ def _scan(directory, witness, collect, copy=None, *, exact=False):
                         return finish("checksum")
                     try:
                         record = _record(body)
-                        if size > _MAX_PAYLOAD and type(record) is not Preview:
+                        if size > _payload_limit(record):
                             return finish("invalid-header")
                         if offset == start and type(record) not in (Intent, Preview, Review):
                             return finish("invalid-segment")

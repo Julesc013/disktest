@@ -92,7 +92,7 @@ def work(session):
             yield Action("read", "diagnose unavailable zero", media.whole)
         if monitoring:
             yield Action("monitor", "recheck health while retry write scope is exhausted")
-        if session.plan.surface == "read" and "read" in session.skipped and session.plan.sample_alternative:
+        if session.plan.surface == "read" and "read" in session.skipped:
             # The operator excluded the sweep, not independent approved
             # samples. Respect dependencies before attempting a fallback.
             yield from _follow_up(session, pending=False)

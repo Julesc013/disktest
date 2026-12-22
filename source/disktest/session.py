@@ -645,6 +645,10 @@ class Session:
                 method = candidate.method
                 if method in self.skipped:
                     continue
+                if method == "review" and wait is not None and self.stop is None:
+                    # A deferred sample may add a manual review to the
+                    # same agenda as a retry of an independent observation.
+                    continue
                 if method not in CONTROLS:
                     route = self.plan.procedure.route(method, self.unavailable)
                     if route is None:

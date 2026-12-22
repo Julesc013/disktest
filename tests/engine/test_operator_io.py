@@ -146,6 +146,22 @@ class OperatorIO(TestCase):
             with self.assertRaises(PermissionError):
                 ui.edit(long_step="write")
 
+    def test_same_session_stem_survives_eight_reversed_closeouts(self):
+        from disktest.operator_io import activity_file
+        with TemporaryDirectory() as home:
+            names = {}
+            for report in (False, True):
+                order = tuple(range(8))
+                for i in reversed(order) if report else order:
+                    session = "%032x" % (i+1)
+                    with activity_file(home, None, "HPE", "M", "S", session, report=report) as (path, _):
+                        stem = path.name.rsplit(".", 2)[0]
+                        if report:
+                            self.assertEqual(names[i], stem)
+                        else:
+                            names[i] = stem
+            self.assertEqual(len(set(names.values())), 8)
+
     def test_filename_collisions_and_preexisting_links(self):
         from disktest.operator_io import activity_file
         with TemporaryDirectory() as d:

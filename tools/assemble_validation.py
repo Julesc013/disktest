@@ -79,13 +79,23 @@ def validate_suite(report, root, source_hash, python_version):
     _check_methods(report,root,source_hash,python_version,test_catalog(root))
 
 
+def require_tracked_inputs(root, names):
+    tracked = set(git(root,"ls-files","-z").decode("utf-8").split("\0"))
+    extras = sorted(set(names) - tracked)
+    require(not extras, "Untracked application input " + repr(extras[:1]))
+
+
 def validate_application_suite(report, root, python_version):
     """Verify an application-only run. This cannot satisfy the historic release catalog."""
     require(report.get("schema") == 4 and report.get("suite") == "tests.engine"
             and report.get("physical_qualification_performed") is False
             and report.get("source_commit") == clean_snapshot(root),
             "Application receipt has the wrong identity, revision or scope")
-    _check_methods(report,root,digest(root/"run.py"),python_version,test_catalog(root,application=True))
+    groups = _check_methods(report,root,digest(root/"run.py"),python_version,test_catalog(root,application=True))
+    names = set(report["runtime_source_hashes"])
+    for paths in groups.values():
+        names.update(paths)
+    require_tracked_inputs(root,names)
 
 
 def _check_methods(report, root, source_hash, python_version, catalog):
@@ -111,9 +121,11 @@ def _check_methods(report, root, source_hash, python_version, catalog):
             "Every released test method must have one explicit passing outcome")
     require(set(identifiers) == set(catalog),
             "Release outcomes do not cover the complete current test catalog")
-    for name, expected in expected_inputs(root).items():
+    groups = expected_inputs(root)
+    for name, expected in groups.items():
         require(report.get(name) == expected,
                 "Suite receipt does not bind the complete current " + name)
+    return groups
 
 
 def validate_cli(report, directory, root, source_hash, python_version):

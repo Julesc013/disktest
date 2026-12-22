@@ -150,11 +150,16 @@ def main():
                         help="run only the current tests.engine catalog in a clean Git checkout")
     args = parser.parse_args()
     if args.application:
-        from assemble_validation import validate_application_suite, ReceiptError
+        from assemble_validation import validate_application_suite, ReceiptError, require_tracked_inputs
         from qualify_software083 import test_catalog
         commit = clean_snapshot(ROOT)
-        catalog = test_catalog(ROOT, application=True)
     before = revision()
+    if args.application:
+        try:
+            require_tracked_inputs(ROOT,before)
+        except ReceiptError as exc:
+            parser.error(str(exc))
+        catalog = test_catalog(ROOT, application=True)
     runtime_before = runtime_binding(ROOT)
     started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     tick = time.monotonic()

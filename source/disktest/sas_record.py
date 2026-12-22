@@ -91,14 +91,19 @@ class Recorder:
             raise OSError("SAS evidence exceeds the Linux file offset range")
         size = min(MAX_OFFSET, max(needed, self.limit + _LIMIT))
         self.check()
-        _allocate(self.fd, size)
-        self.limit = size
-        self.stamp = os.fstat(self.fd).st_ctime_ns
         try:
-            self.verify()
-        except BaseException:
-            self.stamp = None
-            raise
+            _allocate(self.fd, size)
+            self.limit = size
+        finally:
+            # Even ENOSPC can change ctime through partial allocation. Keep
+            # only the old allowance on failure. Recheck every acknowledged
+            # byte, identity and extent before using the withdrawal reserve.
+            try:
+                self.stamp = os.fstat(self.fd).st_ctime_ns
+                self.verify()
+            except BaseException:
+                self.stamp = None
+                raise
 
     def record(self, ticket, replies, sample, result=None, *, phase=None, quiet=None, event=None):
         self.check()

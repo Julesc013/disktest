@@ -1,8 +1,8 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## DiskTest 0.9 RC14 · 20 December 2026 AEDT
+## DiskTest 0.9 RC14 · 23 December 2026 AEDT
 
-**Offline evaluation only.** [Root queue](../../TODO.md) · [Observed failures](rc14/REVIEW.md) · [Acceptance cases](rc14/ACCEPTANCE.md) · [Delivery gates](rc14/HANDOFF.md#cutover-and-delivery). No installable RC14, completed release gate or physical qualification follows from the passing model tests. The candidate-specific predecessor binding is still absent. The installed program remains RC13.
+**Offline evaluation only.** [Root queue](../../TODO.md) · [Current engineering checks](../WORK_0.9.0.md#23-december-2026-aedt--overnight-operation-and-delivery) · [Acceptance cases](rc14/ACCEPTANCE.md) · [Delivery gates](rc14/HANDOFF.md#cutover-and-delivery). The authored launcher, managed installation and four development formats use the RC14 application. The public CLI supports fictional orders and metadata discovery. The Linux order entry has been exercised through a foreground terminal with the host and device substituted. A real station owner, production device integration and final qualification are outstanding. The historical comparison is bound separately. All nine software gates remain open in the unsealed [register](rc5/RELEASE-READINESS.json). No physical testing or release has been approved.
 
 <details>
 <summary>Historical candidate decisions through RC13</summary>

@@ -79,3 +79,86 @@ class Selection(TestCase):
             with self.assertRaises(PermissionError):
                 host.select(view,1)
             self.assertFalse(any(image.read_bytes()))
+
+def _operator(branch):
+    """The interface is real. The fake kernel never sees a physical device."""
+    import ctypes
+    import os
+    from pathlib import Path
+    from disktest import linux_station, linux_owner, sas_wire, workshop
+    from disktest.diagnostics import recording
+    from disktest.preferences import Preferences
+    from disktest.simulation.direct_fixture import fixture, page as history, reply
+    from .test_sas_link import port, page, QUIET
+    folder = Path.cwd()
+    defaults = Preferences(debug_directory=str(folder/"debug"), state_directory=str(folder/"orders"),
+                           recording="verbose",log_directory=str(folder),long_step="verify")
+    generic = folder/"generic"
+    generic.touch()
+    values = fixture()
+    values.update({name:reply(name,value) for name,value in (
+        ("diagnostics",history()),("ports",page(port())),("request-sense",QUIET))})
+    bodies = {value.command:value.payload for value in values.values()}
+    with bench(blocks=32) as (host,root,disk,image,phy), recording(defaults,"guided") as trace:
+        opened = []
+        def submit(fd, header):
+            data = bodies[ctypes.string_at(header.cmdp,header.cmd_len)]
+            assert os.path.samestat(os.fstat(fd),image.stat())
+            ctypes.memmove(header.dxferp,data,len(data))
+            header.resid = header.dxfer_len-len(data)
+            return 0
+        def open_disk(drive, flags):
+            assert flags == os.O_RDWR|os.O_DIRECT
+            opened.append(drive.path)
+            return os.open(image,flags)
+        with patch.object(workshop,"LEASES",root/"leases"), patch.object(workshop,"_require_host"), \
+                patch.object(linux_station,"_open_generic", lambda *_:os.open(generic,os.O_RDWR)), \
+                patch.object(linux_station,"_named_generic",lambda fd,*_:os.path.samestat(os.fstat(fd),generic.stat())), \
+                patch.object(linux_owner,"_open_node",open_disk),patch.object(sas_wire,"_submit",submit):
+            result = workshop.foreground(defaults,trace)
+            assert result == 0
+            assert len(opened) == int(branch != "exit")
+            assert any(image.read_bytes()) == (branch == "verify")
+            assert bool(list(folder.glob("*.log.txt"))) == (branch == "verify")
+        trace.code = result
+    print("Closed and checked",flush=True)
+
+
+class Operator(TestCase):
+    def test_real_picker_refresh_hidden_drives_decline_and_complete_verify(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from . import measure_terminals
+        for branch in ("exit","decline","verify"):
+            with self.subTest(branch=branch), TemporaryDirectory() as tmp:
+                program = Path(tmp,"run_station.py")
+                program.write_text("import sys\nsys.path.insert(0,%r)\n"
+                    "from tests.engine.test_station_picker import _operator\n_operator(%r)\n" %
+                    (str(Path(__file__).resolve().parents[2]),branch))
+                with patch.object(measure_terminals,"SCRIPT",program):
+                    t = measure_terminals.Terminal(tmp,1)
+                try:
+                    t.resize(80)
+                    t.expect(b"Select drive")
+                    t.send(b"hidden\n")
+                    t.expect(b"/dev/sdb")
+                    t.expect(b"Select drive")
+                    t.send(b"refresh\n")
+                    t.expect(b"Select drive")
+                    t.send(b"exit\n" if branch=="exit" else b"1\n")
+                    if branch != "exit":
+                        t.expect(b"Quality Order")
+                        t.send(b"\n")
+                        t.expect(b"Brand on Quality Order")
+                        t.send(b"\n")
+                        t.expect(b"Start or change")
+                        t.expect(b"Exit")
+                        t.send(b"exit\n" if branch=="decline" else b"\x1b[D\n")
+                    if branch == "verify":
+                        t.expect(b"Details, report")
+                        t.send(b"\x04")
+                    t.expect(b"Closed and checked")
+                except (OSError,AssertionError) as error:
+                    self.fail((error,t.pending[-800:]))
+                finally:
+                    t.close()

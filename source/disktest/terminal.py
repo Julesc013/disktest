@@ -98,8 +98,24 @@ def say(*rows, file=None, role="value"):
             print(line, file=stream)
 
 
+def _live_reply(fd):
+    # A second interrupt can flush the canonical reply after poll. Dup would
+    # share O_NONBLOCK with the original shell, so open an independent handle.
+    reader = os.open("/proc/self/fd/%d" % fd, os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        if not os.path.samestat(os.fstat(fd),os.fstat(reader)) or not os.isatty(reader):
+            raise OSError("terminal changed during live input")
+        try:
+            return os.read(reader,4096)
+        except BlockingIOError:
+            return None
+    finally:
+        os.close(reader)
+
+
 def ask(prompt, *, transient=False):
-    if terminal_width(sys.stdout) is None or not sys.stdin.isatty():
+    live = transient and not prompt
+    if not live and (terminal_width(sys.stdout) is None or not sys.stdin.isatty()):
         return input(prompt)
     fd = sys.stdin.fileno()
     attributes = termios.tcgetattr(fd)
@@ -111,12 +127,17 @@ def ask(prompt, *, transient=False):
     text = "\n".join(screen_lines(sys.stdout, prompt.rstrip(), reserve=2))+"  "
     if prompt and len(text.rsplit("\n", 1)[-1])+10 > (terminal_width(sys.stdout) or 80):
         text = text.rstrip()+"\n> "
-    print(colour(sys.stdout, "choice", text), end="", flush=True)
-    raw = os.read(fd, 4096)
+    if live:
+        raw = _live_reply(fd)
+        if raw is None:
+            return ""
+    else:
+        print(colour(sys.stdout, "choice", text), end="", flush=True)
+        raw = os.read(fd, 4096)
     if not raw:
         raise EOFError
     if not raw.endswith(b"\n"):
-        raise ValueError("incomplete terminal line")
+        raise EOFError("incomplete terminal line")
     answer = raw[:-1].decode(sys.stdin.encoding or "utf-8", "strict")
     # Only erase our own single echoed navigation line. Never erase consent,
     # scroll back into a report, or move up after a resize or wrapped input.

@@ -97,6 +97,8 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             if disconnected:
                 return True
             reply = answer.strip().lower()
+            if live and not reply:
+                return False
         except KeyboardInterrupt:
             interrupted = True
             return True

@@ -77,3 +77,26 @@ class Collection(TestCase):
         with patch("os.geteuid",return_value=0),patch("disktest.preferences.current") as settings:
             self.assertEqual(main(["--collect","a"*32]),3)
             settings.assert_not_called()
+
+    def test_active_or_changing_trace_never_publishes_a_partial_copy(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from disktest.collect import command
+        from disktest.diagnostics import recording
+        from disktest.preferences import Preferences
+        self.debug.mkdir(parents=True,mode=0o700)
+        folder = self.home/"destination"
+        folder.mkdir(mode=0o700)
+        with recording(Preferences(debug_directory=str(self.debug)),"collection") as trace:
+            args = ["--collect",trace.identity,"--destination",str(folder)]
+            self.invoke(*args,code=3)
+            self.assertFalse(list(folder.iterdir()))
+        testzip = ZipFile.testzip
+        def conflict(archive):
+            with trace.path.open("ab") as changed:
+                changed.write(b"x")
+            return testzip(archive)
+        with patch.dict(os.environ,self.environment),patch.object(ZipFile,"testzip",conflict), \
+                redirect_stderr(StringIO()):
+            self.assertEqual(command(args),3)
+        self.assertFalse(list(folder.iterdir()))

@@ -12,6 +12,9 @@ def main(argv=None):
     if args == ["--version"]:
         print("disktest " + VERSION)
         return 0
+    if any(arg.split("=",1)[0]=="--collect" for arg in args):
+        from .collect import command
+        return command(args)
     if any(mode in args for mode in ("--settings", "--save-defaults", "--show-defaults")):
         from .settings import command
         return command(args)
@@ -51,6 +54,7 @@ def main(argv=None):
         print("DiskTest " + VERSION + " development build. OFFLINE orders only.")
         print("Use --inventory [--json] for Linux metadata. No physical drive testing.")
         print("Use --settings or --settings --help for persistent choices and folders.")
+        print("Use --collect SESSION to copy private diagnostics, log and report for one run into a local ZIP.")
         print("Use --version for the authored version. The options below run fictional orders.")
     from .simulation import rehearse
     return rehearse.main(args)

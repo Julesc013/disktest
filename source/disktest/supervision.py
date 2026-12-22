@@ -354,17 +354,24 @@ def supervised_write(session, ticket, storage, *, hold=False, noise=0, cancelled
     return _supervised(session, ticket, storage, True, hold, noise, cancelled)
 
 
+# Capture the launcher's own module once. A long order must not reload a
+# different worker protocol from an upgraded directory or portable archive.
+_HELPER = None if __name__ == "__main__" else __spec__.loader.get_data(__file__)
+
+
 def _helper(stack):
-    """Keep the exact packaged helper available until the last descendant exits."""
-    from importlib import resources
-    package = __name__.rpartition(".")[0]
-    if hasattr(resources, "files"):
-        resource = resources.files(package).joinpath("supervision.py")
-        path = stack.enter_context(resources.as_file(resource))
-    else:
-        # Python 3.8 has the context-managed path API only.
-        path = stack.enter_context(resources.path(package, "supervision.py"))
-    return str(path.resolve(strict=True))
+    """Pass only a read-only snapshot of the imported provider to the worker."""
+    try:
+        stage = os.fdopen(os.memfd_create("disktest-supervision"), "wb")
+    except (AttributeError, OSError):
+        stage = TemporaryFile()
+    with stage:
+        if stage.write(_HELPER) != len(_HELPER):
+            raise OSError("incomplete worker program")
+        stage.flush()
+        fd = os.open("/proc/self/fd/%d" % stage.fileno(), os.O_RDONLY)
+        stack.callback(os.close, fd)
+    return fd
 
 
 @contextmanager
@@ -426,10 +433,11 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
                     locks += (sender,)
             args = (fd, offset, length, int(hold), noise, folder, storage.capacity, target.logical,
                     source, digest, sender)
-            command = [sys.executable, "-I", "-B", "-S", _helper(stack), *map(str, args)]
+            helper = _helper(stack)
+            command = [sys.executable, "-I", "-B", "-S", "/proc/self/fd/%d" % helper, *map(str, args)]
             proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, bufsize=0, start_new_session=True,
-                                    close_fds=True, pass_fds=(fd,) + locks)
+                                    close_fds=True, pass_fds=(fd,) + locks + (helper,))
             job = Transfer(session, ticket, receiver, proc, hold, confirm, meter)
         except (BindingChanged, OSError, ValueError) as error:
             # Even an unusable stream set belongs to the parent. No gate

@@ -78,7 +78,11 @@ class WriterGate(TestCase):
                                             ("hpe-ssd", "read", 1, 1)):
             seen = []
             def record(command, **options):
-                self.assertTrue(command[4].endswith("/supervision.py"))
+                from disktest.supervision import _HELPER
+                helper = options["pass_fds"][-1]
+                self.assertEqual(command[4],"/proc/self/fd/%d" % helper)
+                self.assertEqual(os.pread(helper,len(_HELPER)+1,0),_HELPER)
+                self.assertEqual(fcntl.fcntl(helper,fcntl.F_GETFL) & os.O_ACCMODE,os.O_RDONLY)
                 self.assertTrue(options["start_new_session"])
                 self.assertTrue(options["close_fds"])
                 seen.append((fcntl.fcntl(options["pass_fds"][0], fcntl.F_GETFL) & os.O_ACCMODE) == os.O_RDWR)

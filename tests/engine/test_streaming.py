@@ -29,7 +29,11 @@ class Streaming(TestCase):
             commands = []
             spawn = subprocess.Popen
             def record(argv, **kwargs):
-                for fd in kwargs["pass_fds"]:
+                from disktest.supervision import _HELPER
+                helper = kwargs["pass_fds"][-1]
+                self.assertEqual(argv[4], "/proc/self/fd/%d" % helper)
+                self.assertEqual(os.pread(helper,len(_HELPER)+1,0),_HELPER)
+                for fd in kwargs["pass_fds"][:-1]:
                     info = os.fstat(fd)
                     if info.st_nlink == 0:
                         self.assertLessEqual(info.st_size, 256)

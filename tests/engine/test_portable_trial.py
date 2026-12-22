@@ -70,3 +70,16 @@ raise SystemExit(exercise('verify'))
                         timeout=30)
                     self.assertEqual(out.returncode,0,out.stderr[-500:])
                     self.assertIn(b"Result                PASS",out.stdout)
+
+    def test_unavailable_memory_file_uses_the_same_private_program(self):
+        from contextlib import ExitStack
+        import fcntl
+        from unittest.mock import patch
+        from disktest import supervision
+        with ExitStack() as stack, patch.object(os,"memfd_create",create=True,side_effect=OSError("unsupported")):
+            fd = supervision._helper(stack)
+            self.assertEqual(os.fstat(fd).st_nlink,0)
+            self.assertEqual(fcntl.fcntl(fd,fcntl.F_GETFL) & os.O_ACCMODE,os.O_RDONLY)
+            self.assertEqual(os.pread(fd,len(supervision._HELPER)+1,0),supervision._HELPER)
+        with self.assertRaises(OSError):
+            os.fstat(fd)

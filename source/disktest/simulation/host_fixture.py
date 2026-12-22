@@ -1,6 +1,8 @@
 """Fictional Linux inventory shared by the offline tests and disposable rehearsal."""
 from contextlib import contextmanager
 from dataclasses import replace
+import errno
+import mmap
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -52,11 +54,49 @@ class ImageHost:
         return (253, 0)
 
 
+def _probe(directory, unit):
+    """The probe is a new file, never the selected image or a device."""
+    name = directory / "alignment"
+    flags = os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_RDWR | os.O_DIRECT
+    fd = os.open(name, flags, 0o600)
+    try:
+        os.unlink(name)
+        with mmap.mmap(-1, unit) as buffer:
+            buffer[0] = 0x5a
+            os.lseek(fd,unit,os.SEEK_SET)
+            if os.writev(fd,[buffer]) != unit:
+                raise OSError("short temporary storage probe")
+            buffer[0] = 0
+            os.lseek(fd,unit,os.SEEK_SET)
+            if os.readv(fd,[buffer]) != unit or buffer[0] != 0x5a:
+                raise OSError("unverified temporary storage probe")
+    finally:
+        os.close(fd)
+
+
 @contextmanager
-def host(access=None):
+def _workspace(unit):
+    for base in (None, "/dev/shm"):
+        with TemporaryDirectory(dir=base) as directory:
+            root = Path(directory)
+            if unit is not None:
+                try:
+                    _probe(root, unit)
+                except OSError as exc:
+                    if exc.errno not in (errno.EINVAL, errno.EOPNOTSUPP):
+                        raise
+                    if base is not None:
+                        raise OSError("no temporary store supports the fictional direct I/O unit") from exc
+                    continue
+            # Never restart an accepted trial on any storage error.
+            yield root
+            return
+
+
+@contextmanager
+def host(access=None, *, direct_unit=None):
     from ..linux_view import LinuxView, Opened
-    with TemporaryDirectory() as d:
-        root = Path(d)
+    with _workspace(direct_unit) as root:
         (root/"dev"/"block").mkdir(parents=True)
         selected = node(root, "sda", "8:0", TARGET.identity, 42)
         part = node(root, "sda1", "8:1", None, None, selected)
@@ -92,9 +132,9 @@ def task(proc, pid, ns):
 
 
 @contextmanager
-def station(access=None):
+def station(access=None, *, direct_unit=None):
     from .. import linux_owner as owner
-    with host(access) as (view, root, disk, part, dm, opened, backing):
+    with host(access, direct_unit=direct_unit) as (view, root, disk, part, dm, opened, backing):
         proc = root/"proc"
         (proc/"self").mkdir(parents=True)
         (proc/"swaps").write_text((root/"swaps").read_text())
@@ -162,7 +202,7 @@ def rig(*, logical=512, blocks=128, ssd=False, physical=None, access=None,
 
     physical = logical if physical is None else physical
     from .. import discovery
-    with station(access) as (_, root, first, second, disk, opened, image):
+    with station(access, direct_unit=logical if access is not None else None) as (_, root, first, second, disk, opened, image):
         (root/"dev"/"block"/"8:1").unlink()
         child = disk/"sda1"
         for path in child.iterdir():

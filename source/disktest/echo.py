@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 from .console import method_name
 from .controls import Command
+from .progress import duration
 from .records import Preview, Review
 from .report import exposure_lines
 
@@ -165,7 +166,7 @@ def _preview(row, initial, commands):
 def _assessment(decision):
     yield from heading("Assessment")
     role = {"PASS": "success", "FAIL": "error"}.get(decision.grade, "warning")
-    yield Line(role, "  Result  " + (decision.grade or "No grade"))
+    yield field("Result", decision.grade or "No grade", role)
     yield field("Procedure", "complete" if decision.complete else "incomplete",
                 "field" if decision.complete else "warning")
     if decision.failures:
@@ -239,7 +240,7 @@ class Echo:
         if self.last_review is not None:
             row, self.last_review = self.last_review, None
             yield from _assessment(row.decision)
-            yield field("Elapsed", "%d s" % row.clock, "note", NORMAL)
+            yield field("Elapsed", duration(row.clock), "note", NORMAL)
 
     def rows(self, row, commands=None):
         if commands is None:
@@ -278,7 +279,7 @@ class Echo:
             yield from self.flush()
         elif row.method in _APPROVAL:
             yield from heading("Execution")
-            yield Line("success", "  Approved  revision %d" % row.revision)
+            yield field("Order", "Approved  revision %d" % row.revision, "success")
             yield field("Approval SHA-256", row.approval, "note", VERBOSE)
             if row.work:
                 yield from plan_rows(row.work)

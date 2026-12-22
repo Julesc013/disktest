@@ -43,7 +43,8 @@ class Foreground(TestCase):
             t.expect(b"Approve remaining work")
             t.send(b"approve\n")
             t.expect(b"Approved  revision 2")
-            t.expect(b"Result  PASS")
+            t.expect(b"Result")
+            t.expect(b"PASS")
             t.finish("resume", revisions=2)
 
     def test_repeated_interrupt_refreshes_without_stacking_a_second_pause(self):
@@ -52,7 +53,8 @@ class Foreground(TestCase):
             self.assertTrue(select.select([t.fd], [], [], 2)[0], "interrupt did not refresh")
             t.expect(b"Resume, details")
             t.send(b"resume\n")
-            t.expect(b"Result  PASS")
+            t.expect(b"Result")
+            t.expect(b"PASS")
             t.expect(b"Details, report")
             t.expect(b"or exit  ")
             t.send(b"\x03")
@@ -92,6 +94,6 @@ class Foreground(TestCase):
             with patch.object(rehearse, "activity_file", fake), patch.object(rehearse, "sleep"), \
                     patch("builtins.input", side_effect=inputs), redirect_stdout(screen):
                 self.assertEqual(rehearse.exercise(None), 0)
-            self.assertIn("Result  PASS", screen.getvalue())
+            self.assertIn("Result                PASS", screen.getvalue())
             self.assertEqual(screen.getvalue().count("Recording incomplete"), 1)
             self.assertEqual(len(writes), 1)

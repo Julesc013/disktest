@@ -48,7 +48,7 @@ class Defaults(TestCase):
         with ThreadPoolExecutor(2) as pool:
             runs = list(pool.map(lambda level:self.invoke("--scripted","verify","--record",level,
                                "--save-report","--keep-state"), ("normal","verbose")))
-        self.assertTrue(all(b"Result  PASS" in body for body in runs))
+        self.assertTrue(all(b"Result                PASS" in body for body in runs))
         self.assertEqual([len(list(p.iterdir())) for p in roots], [2,2,2,2])
         self.assertEqual(len(list(roots[1].glob("*.log.txt"))), 0)
         self.assertEqual(len(list(roots[1].glob("*.debug.jsonl.*"))), 2)
@@ -105,7 +105,7 @@ class Defaults(TestCase):
         log, = self.home.glob("*.log.txt")
         self.assertEqual(log.stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.home.stat().st_mode & 0o777, 0o755)
-        self.assertIn(b"Result  PASS", log.read_bytes())
+        self.assertIn(b"Result                PASS", log.read_bytes())
         self.home.chmod(0o777)
         self.invoke("--scripted", "read", "--record", "normal", expected=3)
         self.assertEqual(list(self.home.glob("*.log.txt")), [log])

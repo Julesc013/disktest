@@ -18,6 +18,7 @@ if not __package__:
 
 from ..binding import guard, OpenView
 from ..console import Display
+from ..echo import field
 from ..terminal import ScriptedOutput, ask, ask_order, choices_line, say, show_panel
 from ..controls import Command
 from ..execution import control, run_session
@@ -195,7 +196,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                             log_directory=log_directory, keep_native=keep_native,
                             save_report=save_report, defaults=defaults)
     if trace.path and not trace.failed:
-        say("  Diagnostic file  " + str(trace.path), role="note")
+        say(field("Diagnostic file", trace.path, "note"))
     return trace.code
 
 
@@ -204,7 +205,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
     say("  DISKTEST   0.9 RC14     OFFLINE   /   Disposable file only", role="heading")
     say("  Fictional identity, health, topology and firmware.", role="note")
     if not trace.failed and not scripted:
-        say("  Private diagnostics  " + str(trace.path.parent), role="note")
+        say(field("Private diagnostics", trace.path.parent, "note"))
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
         def select_drive(inventory):
@@ -294,8 +295,8 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
             say("  Initial health  media errors %d   Non-medium %d   Layout %s" %
                 (initial.media_errors, initial.non_medium, received.kind), role="warning")
         elif not scripted:
-            say("  Health   Media errors %d   Non-medium %d   Layout %s" %
-                (initial.media_errors, initial.non_medium, received.kind), role="field")
+            say(field("Health", "Media errors %d   Non-medium %d   Layout %s" %
+                      (initial.media_errors, initial.non_medium, received.kind)))
         ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))
         ui.answer(ORDER.brand if scripted else ask("Brand on Quality Order  "))
         if ui.preview.transfer:
@@ -341,11 +342,10 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
             path, stream = stack.enter_context(activity_file(log_directory, ui.number,
                                                               ui.preview.order.brand, drive.model,
                                                               drive.serial, session_id, directory_fd=log_fd))
-            say("  Recording  " + str(path), role="note")
+            say(field("Recording", path, "note"))
         trace.event("recording", level=level)
         ui.output = Output(display or defaults.display, sys.stdout, level, stream, trace=trace)
-        if not scripted:
-            say("")
+        say("")
         ui.answer(level)
         if not scripted:
             choices = trial.owner.station.profile.workloads if file is None else LONG_STEPS
@@ -353,7 +353,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                 if "screen" in ui.output.lost or ui.output.sinks[0][1] == "none":
                     raise PermissionError("cannot approve an incomplete or hidden preview")
                 selected = ui.preview.order.long_step
-                say("  Workload   " + choices_line(choices), role="choice")
+                say(field("Workload", choices_line(choices), "choice"))
                 answer = confirmation("Start or change  [type start / choice / exit]  ",
                                       choices=choices, default=selected)
                 answer = shortcut(answer, choices, selected)
@@ -435,9 +435,9 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                                drive.serial, session_id, report=True, directory_fd=report_fd) as (path, stream):
                 export_prefix(records, s.journal_witness, stream, native=trial.recorder)
             trace.event("saved-report")
-            say("  Saved report  " + str(path), role="note")
+            say(field("Saved report", path, "note"))
             if keep:
-                say("  Private evidence  " + str(records), role="note")
+                say(field("Private evidence", records, "note"))
         if "recording" in ui.output.lost and (report_to or display == "none" or "screen" in ui.output.lost):
             say("Recording incomplete. Check the private evidence.", file=sys.stderr)
         say("  Rehearsal closed", role="heading")

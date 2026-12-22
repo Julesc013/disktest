@@ -84,7 +84,8 @@ class ScriptedOutput:
 def say(*rows, file=None, role="value"):
     stream = sys.stdout if file is None else file
     for row in rows:
-        for line in render(stream, row, role):
+        item = row if isinstance(row, Line) else Line(role, row)
+        for line in render(stream, item.text, item.role, item.key):
             print(line, file=stream)
 
 

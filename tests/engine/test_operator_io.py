@@ -53,7 +53,7 @@ class OperatorIO(TestCase):
                             self.assertNotIn("\x1b", data)
                             self.assertEqual(data.count("QO000007"), 1)
                             self.assertTrue(data.index("Long step") < data.index("Approved"))
-                            self.assertIn("Result  PASS", data)
+                            self.assertIn("Result                PASS", data)
                             self.assertNotIn("Evidence frame", data)
                             self.assertEqual("Approval SHA-256" in data, selected == "verbose")
                         output = StringIO()

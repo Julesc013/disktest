@@ -62,7 +62,7 @@ class Entry(TestCase):
                 data = file.read_bytes()
                 self.assertEqual(data.count(b"Approved  revision 1"), 1)
                 self.assertIn(b"Approval SHA-256", data)
-                self.assertIn(b"Result  PASS", data)
+                self.assertIn(b"Result                PASS", data)
                 self.assertNotIn(b"\x1b", data)
                 self.assertEqual(sum(out.stdout.split(b"Session  ")[1][:32] in data for out in runs), 1)
 
@@ -216,7 +216,7 @@ class IdentityAndWear(TestCase):
                 with self.subTest(output=name):
                     self.assertIn(b"Model Example SSD Serial FICTION-0001", b" ".join(data.split()))
                     self.assertIn(b"SSD wear warning 50% used Warning at 50% Reject at 100%", b" ".join(data.split()))
-                    self.assertIn(b"Result  PASS", data)
+                    self.assertIn(b"Result  PASS" if name == "report" else b"Result".ljust(22)+b"PASS", data)
                     self.assertLess(data.index(b"Model  "), data.index(b"Approved  "))
 
     def test_archived_pi2_rehearsal_uses_the_same_offline_cli_and_verifier(self):

@@ -133,7 +133,7 @@ class Contract(TestCase):
             term.send(b"\x03")
             screen = term.expect(b"Resume, details")
             term.send(b"r\n")
-            screen += term.expect(b"Result  PASS")
+            screen += term.expect(b"Result") + term.expect(b"PASS")
             term.finish("resume")
             logfile, = Path(home).glob("*.log.txt")
             log = logfile.read_text()

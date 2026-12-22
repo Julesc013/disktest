@@ -107,8 +107,9 @@ def check_direct(cmd, cwd, *, env=None):
                 [reply[0] for reply in rows[-1]["replies"]].count("4d005000000000100000") != 1):
             raise ValueError("inconsistent diagnostic commands or final history")
         if (any(c.encode() in report+log for c in accepted) or
+                b"Result  PASS" not in report or b"Result".ljust(22)+b"PASS" not in log or
                 any(token not in report or token not in log for token in
-                    (rows[0]["session"].encode(), b"Approved  revision 1", b"Result  PASS"))):
+                    (rows[0]["session"].encode(), b"Approved  revision 1"))):
             raise ValueError("leaked commands or divergent recording")
         verify = ["--verify-report", evidence]
         if b"matches" not in run(verify, data=report):

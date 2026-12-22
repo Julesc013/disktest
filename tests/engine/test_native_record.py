@@ -222,7 +222,7 @@ class NativeBodies(TestCase):
                     self.assertEqual(code,3)
                     if case.startswith("preexisting"):
                         self.assertEqual(len(seen), 1)
-                    self.assertNotIn(b"Result  PASS",operator)
+                    self.assertNotIn(b"Result                PASS",operator)
                     self.assertIn(b"Result  No grade",data)
                     self.assertEqual(phases[-1],"lost")
                     if case == "opening-port" or case.startswith("preexisting"):
@@ -237,7 +237,7 @@ class NativeBodies(TestCase):
                     self.assertNotEqual(replay(tmp,directory,data).returncode,0)
                 else:
                     self.assertEqual(code,0)
-                    self.assertIn(b"Result  PASS",operator)
+                    self.assertIn(b"Result                PASS",operator)
                     self.assertIn(b"Result  PASS",data)
                     self.assertEqual(phases,["before","active","active" if case=="active" else "pending","terminal"])
                     self.assertEqual(replay(tmp,directory,data).returncode,0)

@@ -22,7 +22,7 @@ class Rehearsal(TestCase):
                 self.assertEqual(run.returncode, 0, run.stderr)
                 self.assertIn("OFFLINE", run.stdout)
                 self.assertLess(run.stdout.index("Long step"), run.stdout.index("Approved"))
-                self.assertEqual(run.stdout.count("Result  PASS"), 1)
+                self.assertEqual(run.stdout.count("Result                PASS"), 1)
                 self.assertNotIn("\x1b", run.stdout)
             self.assertEqual(list(Path(cwd).iterdir()), [])
             refused = subprocess.run([sys.executable, "-IB", str(SCRIPT), "--scripted", "/dev/not-a-target"],
@@ -53,7 +53,10 @@ class Rehearsal(TestCase):
                                    (b"Brand on Quality Order", b"Dell\n"), (b"Recording", b"none\n"),
                                    (b"Start or change", b"verify\n"), (b"Start or change", b"start\n"),
                                    (b"Approved", b"\x03"), (b"Resume", b"resume\n"),
-                                   (b"Result  PASS", b"exit\n")):
+                                   (b"Details, report", b"exit\n")):
+                if prompt == b"Details, report":
+                    wait_for(b"Result")
+                    wait_for(b"PASS")
                 wait_for(prompt)
                 os.write(master, answer)
             wait_for(b"Rehearsal closed")

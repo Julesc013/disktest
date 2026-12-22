@@ -86,5 +86,5 @@ class WriterGate(TestCase):
             out = StringIO()
             with self.subTest(fixture=fixture, mode=mode), patch("subprocess.Popen", record), redirect_stdout(out), redirect_stderr(out):
                 self.assertEqual(exercise(mode, fixture=fixture), 0)
-                self.assertIn("Result  PASS", out.getvalue())
+                self.assertIn("Result                PASS", out.getvalue())
                 self.assertEqual((seen.count(True), seen.count(False)), (writes, reads))

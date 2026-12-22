@@ -150,3 +150,73 @@ class EightSessions(unittest.TestCase):
                     self.assertEqual(finish, {i: 50_400 if i in held and i != 2 else 0
                                               for i in range(8)})
                     self.assertEqual(reference, trace)
+
+
+class ClosingTurns(unittest.TestCase):
+    """W14-02 A21-A24. A late callback must not invert independent closeout work."""
+
+    def test_end_with_nonblank_content_and_delayed_dispatch(self):
+        from .test_file_workloads import exercise, report
+        from disktest.controls import Command
+        from disktest.execution import control
+
+        for gap in (0, 1, 2, 59, 60, 61, 43200):
+            with self.subTest(gap=gap), exercise("write") as (s, worker, _, disk):
+                for tick, method in enumerate(("baseline", "write", "flush", "compare")):
+                    action = s.choose(tick)
+                    self.assertEqual(action.method, method)
+                    ticket = s.launch(action, s.plan.target, tick)
+                    s.settle(ticket, report(s, worker, ticket), tick)
+                before = disk.read(0, disk.capacity)
+                self.assertTrue(control(s, Command.END))
+                for tick, method in ((4, "verify"), (4 + gap, "post")):
+                    action = s.choose(tick)
+                    self.assertEqual(action.method, method)
+                    ticket = s.launch(action, s.plan.target, tick)
+                    result = report(s, worker, ticket)
+                    if method == "verify":
+                        self.assertEqual(result.result, "unrecognised-content")
+                    s.settle(ticket, result, tick)
+                self.assertEqual(s.choose(4 + 2*gap).method, "review")
+                self.assertEqual(disk.read(0, disk.capacity), before)
+                self.assertIn("end layout", s.decision().missing)
+                self.assertNotIn("final health", s.decision().missing)
+                self.assertIsNone(s.decision().grade)
+
+    def test_late_layout_recovery_needs_new_health_even_after_a_clean_observation(self):
+        b = Bench()
+        b.admit()
+        b.inject("verify", "unknown")
+        b.expect("baseline write flush compare zero flush verify")
+        b.now += 60
+        b.expect("post")
+        self.assertIsNone(b.session.decision().grade)
+        b.expect("verify")
+        self.assertIn("final health", b.session.decision().missing)
+        b.expect("post review")
+        self.assertTrue(b.session.decision().complete)
+
+    def test_two_overdue_checks_both_keep_running_until_evidence_changes(self):
+        b = Bench()
+        b.admit()
+        b.expect("baseline write flush compare zero flush")
+        # A 12-hour simulated outage. Each decision arrives after both deadlines.
+        for _ in range(360):
+            for method in ("verify", "post"):
+                b.inject(method, "unknown")
+                b.expect(method)
+                self.assertIsNone(b.session.decision().grade)
+                b.now += 60
+        b.expect("verify post review")
+        self.assertTrue(b.session.decision().complete)
+
+    def test_clean_closeout_does_not_repeat_or_skip_proofs_after_late_callbacks(self):
+        b = Bench()
+        b.admit()
+        b.expect("baseline write flush compare zero flush")
+        for method in ("verify", "post", "review"):
+            b.now += 43200
+            b.expect(method)
+        self.assertEqual(b.session.decision().grade, "PASS")
+        self.assertEqual(len(b.spans("verify")), 1)
+        self.assertEqual(len(b.spans("post")), 1)

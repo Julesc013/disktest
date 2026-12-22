@@ -100,7 +100,9 @@ def _operator(branch):
     values.update({name:reply(name,value) for name,value in (
         ("supported",ALL),("diagnostics",history()),("ports",page(port())),("request-sense",QUIET))})
     bodies = {value.command:value.payload for value in values.values()}
-    with bench(blocks=32) as (host,root,disk,image,phy), recording(defaults,"guided") as trace:
+    from disktest.simulation import host_fixture
+    with patch.object(host_fixture,"_probe",wraps=host_fixture._probe) as probe, \
+            bench(blocks=32) as (host,root,disk,image,phy), recording(defaults,"guided") as trace:
         opened = []
         def submit(fd, header):
             data = bodies[ctypes.string_at(header.cmdp,header.cmd_len)]
@@ -110,6 +112,7 @@ def _operator(branch):
             return 0
         def open_disk(drive, flags):
             assert flags == os.O_RDWR|os.O_DIRECT
+            assert probe.called and probe.call_args[0]==(root,drive.target.logical), "unproven image alignment"
             opened.append(drive.path)
             return os.open(image,flags)
         with patch.object(workshop,"LEASES",root/"leases"), patch.object(linux_owner,"require_host"), \

@@ -279,6 +279,38 @@ class FullPreview(unittest.TestCase):
                     self.assertEqual(replay(root, stamp).synced, (preview,))
                 self.assertEqual(preview.principal_bytes, 28000000000000)
 
+    def test_large_revised_order_preserves_the_whole_remaining_procedure(self):
+        from .bench import SSD, GOOD
+        from .test_class_limits import limits, resolve
+        from disktest.records import Preview, Review, RevisedWork
+        from disktest.session import Session
+
+        target = replace(SSD,logical=4096,blocks=3417968750,pi=0,io_pi=0,instance=21004,
+                         short_self_test_supported=True)
+        rules = limits()
+        rules["profiles"]["ssd"].update(principal_write_bytes=14000000000000, retry_bytes=1<<30,
+                                         sample_bytes=8192, stability_seconds=86400)
+        initial = resolve(target,rules,long_step="read")
+        revised = resolve(target,rules,long_step="verify",short_self_test=True,tail_sample=True)
+        with TemporaryDirectory() as root, new_journal(root) as journal:
+            preview = Preview.from_plan("f"*32, initial, GOOD)
+            journal.preview(preview)
+            for version, plan in enumerate((initial,revised),1):
+                session = Session(plan)
+                session.approve(plan)
+                row = Review(preview.session,plan.scope_digest,version,0,86400*(version-1),
+                             "approve" if version==1 else "reapprove","ok",None,
+                             GOOD if version==1 else None,session.decision(),session.choose(0),
+                             work=RevisedWork.from_plan(revised,2) if version==2 else None)
+                tail = journal.review(row)
+            self.assertEqual(replay(root,tail).synced[-1],row)
+            self.assertIn("short-self-test",row.work.required)
+            self.assertEqual(row.work.principal_bytes,28000000000000)
+            before = Path(root,EVIDENCE_NAME).read_bytes()
+            with self.assertRaises(ValueError):
+                journal.review(replace(row,revision=3,decision=replace(row.decision,missing=("x"*9000,))))
+            self.assertEqual(Path(root,EVIDENCE_NAME).read_bytes(),before)
+
     def test_larger_preview_does_not_relax_other_frame_limits(self):
         from disktest.evidence import _body
         with TemporaryDirectory() as root, new_journal(root) as journal:

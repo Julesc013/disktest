@@ -71,6 +71,25 @@ class Rehearsal(TestCase):
                 os.waitpid(pid, 0)
             os.close(master)
 
+    def test_absent_stdout_preserves_independent_saved_report(self):
+        from hashlib import sha256
+        if os.geteuid() == 0:
+            self.skipTest("isolated user home required")
+        for stream, warning in ((False, True), (True, True), (True, False)):
+            with self.subTest(report=stream, stderr=warning), TemporaryDirectory() as home:
+                cmd = 'exec "$@" 1>&-' + ('' if warning else ' 2>&-')
+                args = ["/bin/sh", "-c", cmd, "disktest", sys.executable, "-IBS", str(SCRIPT),
+                        "--display", "none", "--record", "none", "--save-report", "--scripted", "verify"]
+                result = subprocess.run(args+(["--report"] if stream else []), capture_output=True,
+                                        env=dict(os.environ, HOME=home, XDG_STATE_HOME=home+"/state",
+                                                 XDG_CONFIG_HOME=home+"/config", TMPDIR=home), timeout=12)
+                self.assertEqual(result.returncode, 3 if stream else 0, result.stderr)
+                self.assertEqual(b"Report incomplete" in result.stderr, stream and warning)
+                path, = Path(home).glob("*.report.txt")
+                body, _, digest = path.read_bytes().rpartition(b"Report SHA-256  ")
+                self.assertEqual(digest.strip(), sha256(body).hexdigest().encode())
+                self.assertIn(b"Result  PASS", body)
+
     def test_scripted_session_survives_a_real_closed_pipe(self):
         read, write = os.pipe()
         os.close(read)

@@ -220,9 +220,18 @@ class LocalStation(TestCase):
                 self.assertEqual(b"OFFLINE" in data,not physical)
                 self.assertEqual(b"Linux SAS" in data,physical)
                 verify_saved_report(folder,BytesIO(data))
+                from .test_retained_report import replay
+                verified = replay(folder.parent,folder,data)
+                self.assertEqual(verified.returncode,0,verified.stderr)
+                self.assertIn(b"Linux SAS" if physical else b"offline",verified.stdout)
+                self.assertEqual(b"offline" in verified.stdout,not physical)
                 fake = data.replace(b"Linux SAS",b"OFFLINE") if physical else data.replace(b"OFFLINE",b"Linux SAS")
                 with self.assertRaises(ValueError):
                     verify_saved_report(folder,BytesIO(fake))
+                changed = replay(folder.parent,folder,fake)
+                self.assertEqual(changed.returncode,3)
+                self.assertIn(b"Report verification",changed.stderr)
+                self.assertNotIn(b"Rehearsal",changed.stderr)
                 if physical:
                     (folder/"sas.jsonl").rename(folder/"renamed")
                     with self.assertRaises(ValueError):

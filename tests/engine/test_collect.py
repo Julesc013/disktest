@@ -67,7 +67,7 @@ class Collection(TestCase):
         self.invoke(*args,code=3)
         extra.unlink()
         self.assertEqual(list(folder.iterdir()),[])
-        self.invoke(*args)
+        self.assertIn(b"--destination",self.invoke(*args).stdout)
         target, = folder.iterdir()
         with ZipFile(target) as archive:
             self.assertEqual(archive.namelist(),[trace.name])
@@ -91,6 +91,21 @@ class Collection(TestCase):
                              {n:bundle.read(n) for n in bundle.namelist()})
         self.invoke("--collect",identity,code=3)
         self.assertIn(str(self.home/"future").encode(),self.invoke("--settings","--json").stdout)
+
+    def test_explicit_sources_remain_usable_when_the_saved_settings_are_broken(self):
+        self.invoke("--settings","--display","concise")
+        saved = self.home/"config/disktest/preferences.json"
+        saved.write_bytes(b"{")
+        self.invoke("--scripted","verify","--record","normal","--save-report")
+        trace, = self.debug.iterdir()
+        args = ("--collect", trace.name[8:40],"--debug-directory",self.debug,"--log-directory",self.home)
+        self.invoke(*args,code=3)
+        self.invoke(*args,"--report-directory",self.home)
+        target, = self.home.glob("*.zip")
+        with ZipFile(target) as bundle:
+            self.assertEqual(len(bundle.namelist()),3)
+            self.assertEqual(bundle.read(trace.name),trace.read_bytes())
+        self.assertEqual(saved.read_bytes(),b"{")
 
     def test_collector_never_resolves_paths_as_administrator(self):
         from disktest.engine import main

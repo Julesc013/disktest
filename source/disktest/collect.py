@@ -89,6 +89,9 @@ def command(args):
     parser.add_argument("--destination",type=Path,help="existing private directory, default home")
     for role in _INPUTS:
         parser.add_argument("--"+role+"-directory", help="require the %s file in this original directory" % role)
+    if args in (["--collect","--help"], ["--collect","-h"]):
+        parser.print_help()
+        return 0
     options = parser.parse_args(args)
     if not re.fullmatch("[0-9a-f]{32}",options.collect):
         parser.error("expected a complete session ID")

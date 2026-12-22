@@ -216,3 +216,60 @@ class PrincipalBoundary(TestCase):
                     out = StringIO()
                     export_prefix(root,s.journal_witness,out,native=order.recorder)
                     verify_saved_report(root,BytesIO(out.getvalue().encode()))
+
+
+class TerminalLoss(TestCase):
+    def test_lost_panel_drains_accepted_diagnostic_and_health_observations(self):
+        import ctypes
+        from disktest.evidence import replay
+        from disktest.report import export_prefix,verify_saved_report
+        from io import BytesIO, StringIO
+        from .test_direct_diagnostic import Station
+        for method in ("short-self-test","baseline","post"):
+            station = Station() if method == "short-self-test" else None
+            with self.subTest(method=method), trial(firmware=station) as (order,image,root,*_):
+                ui = prepare(order,"smart" if station else "write")
+                if station:
+                    ui.edit(short_self_test=True)
+                    station.read_session = lambda:order.session
+                submit = order.owner.host_access.submit
+                released = threading.Event()
+                panels = []
+
+                def slow(fd,header):
+                    reply = submit(fd,header)
+                    command = ctypes.string_at(header.cmdp,header.cmd_len)
+                    s = ui.session
+                    if (s and s.active and s.active.action.method == method and not released.is_set()
+                            and (not station or command[0] == 0x1d)):
+                        os.kill(os.getpid(),signal.SIGINT)
+                        self.assertTrue(released.wait(2))
+                    return reply
+
+                def broken(s, now):
+                    panels.append(s.active.action.method)
+                    released.set()
+                    raise BrokenPipeError("lost terminal")
+
+                with patch.object(order.owner,"host_access",replace(order.owner.host_access,submit=slow)):
+                    connected = execution.run_session(lambda:order.start(ui,ui.preview),submit=order.submit,
+                        transfer=order.transfer,show=broken,prompt=self.fail,repaint=lambda *a:None,
+                        interactive=True,suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>32)
+                s = ui.session
+                self.assertIs(connected,False)
+                self.assertEqual(panels,[method])
+                self.assertIs(s.stop,execution.Command.END)
+                self.assertIsNone(s.active)
+                if station:
+                    self.assertEqual(station.commands,["1d2000000000"])
+                    self.assertIsNone(station.running)
+                if method != "post":
+                    self.assertFalse(any(image.read_bytes()))
+                    self.assertIsNone(s.decision().grade)
+                self.assertTrue(execution.control(s,execution.Command.EXIT))
+                result = replay(root,s.journal_witness)
+                self.assertTrue(result.verified)
+                self.assertFalse(result.history.outstanding or result.history.unresolved)
+                out = StringIO()
+                export_prefix(root,s.journal_witness,out,native=order.recorder)
+                verify_saved_report(root,BytesIO(out.getvalue().encode()))

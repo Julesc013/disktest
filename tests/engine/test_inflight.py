@@ -447,3 +447,83 @@ class FinishDuringLink(TestCase):
                 length = 8192 if reply=="end" else 65536
                 self.assertEqual(writes,[(seen[0],n) for n in range(0,length,8192)])
                 self.assertIsNone(ui.session.active)
+
+
+class FileTableProof(TestCase):
+    """An unavailable comparison must not force a blind inline request."""
+
+    def kernel(self, value=-1, error=None):
+        import ctypes
+        import errno
+        lib = patch("ctypes.CDLL")
+        self.addCleanup(lib.stop)
+        syscall = lib.start()
+        def compare(*args):
+            ctypes.set_errno(errno.ENOSYS if error is None else error)
+            return value
+        syscall.return_value.syscall.side_effect = compare
+
+    def test_unavailable_query_keeps_real_parked_helper_interactive(self):
+        from disktest import inflight
+        from pathlib import Path
+        entered = threading.Event()
+        release = threading.Event()
+        owner = threading.get_native_id()
+        tasks = []
+        def check():
+            helper = lane.helper
+            self.assertIsNotNone(helper)
+            self.assertTrue(inflight.parked_helper(str(os.getpid()),str(helper.native_id)))
+            tasks.append(helper.native_id)
+
+        def blocked():
+            entered.set()
+            self.assertTrue(release.wait(2))
+            return threading.get_native_id()
+
+        def service(*,live):
+            self.assertEqual(threading.get_native_id(),owner)
+            if live and entered.is_set():
+                release.set()
+
+        with inflight.Foreground(service) as lane:
+            self.kernel()
+            for _ in range(2):
+                release.clear()
+                entered.clear()
+                tid = inflight.call(blocked,before=check,proc=Path("/proc"))
+                self.assertNotEqual(tid,owner)
+                self.assertEqual(tid,tasks[0])
+                self.assertTrue(release.is_set())
+            self.assertEqual(len(tasks),2)
+
+    def test_distinct_or_denied_table_never_consults_a_marker(self):
+        import errno
+        from disktest import inflight
+        for value,error in ((1,0),(2,0),(3,0),(-1,errno.EPERM),(-1,errno.EACCES),(-1,errno.ESRCH)):
+            with self.subTest(result=value,err=error), patch.object(os,"memfd_create",create=True) as opened:
+                self.kernel(value,error)
+                self.assertFalse(inflight._shared_files(threading.get_native_id()))
+                opened.assert_not_called()
+
+    def test_same_descriptor_number_is_insufficient_and_every_marker_is_retired(self):
+        from disktest import inflight
+        import tempfile
+        self.kernel()
+        tid = threading.get_native_id()
+        with tempfile.TemporaryFile() as unrelated:
+            marker = os.memfd_create
+            allocated = []
+            def create(*args):
+                allocated.append(marker(*args))
+                return allocated[-1]
+            with patch.object(os,"memfd_create",create), patch.object(os,"stat",return_value=os.fstat(unrelated.fileno())):
+                self.assertFalse(inflight._shared_files(tid))
+            with patch.object(os,"memfd_create",create), patch.object(os,"stat",side_effect=FileNotFoundError):
+                self.assertFalse(inflight._shared_files(tid))
+            self.assertEqual(len(allocated),2)
+            for fd in allocated:
+                with self.assertRaises(OSError):
+                    os.fstat(fd)
+            with patch.object(os,"memfd_create",side_effect=OSError):
+                self.assertFalse(inflight._shared_files(tid))

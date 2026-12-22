@@ -1,0 +1,136 @@
+"""A04/A09/A12/A18. A whole fictional SAS host, including the generic endpoint."""
+from contextlib import contextmanager
+import ctypes
+from dataclasses import replace
+import os
+from unittest import TestCase
+from unittest.mock import patch
+
+from disktest import sas_order, sas_wire
+from disktest.simulation.direct_fixture import page as history, trial
+from disktest.simulation.host_fixture import rig
+from .test_direct_order import prepare, run
+from .test_native_order import kernel
+from .test_sas_link import BUSY, HBA, PORT, QUIET, SECOND, page, port
+
+
+def connect(root):
+    host = root/"devices"/"host0"
+    path = host/"port-0:3"
+    target = path/"end_device-0:3"
+    unit = target/"target0:0:0"/"0:0:0:3"
+    unit.parent.mkdir(parents=True)
+    original = root/"devices"/unit.name
+    original.rename(unit)
+    original.symlink_to(unit)
+    phy = host/"phy-0:3"
+    phy.mkdir()
+    (path/phy.name).symlink_to(phy)
+    (phy/"port").symlink_to(path)
+    for kind, node, values in (("sas_phy",phy,{"phy_identifier":"3","sas_address":"0x"+HBA}),
+                               ("sas_port",path,{"num_phys":"1"}),
+                               ("sas_device",target,{"sas_address":"0x"+PORT})):
+        device = node/kind/node.name
+        device.mkdir(parents=True)
+        folder = root/"class"/kind
+        folder.mkdir()
+        (folder/node.name).symlink_to(device)
+        for name, value in values.items():
+            (device/name).write_text(value+"\n")
+    return phy
+
+
+@contextmanager
+def connected(*, issue=None, **options):
+    from disktest import linux_station as station
+    lease = station.LinuxLease()
+    state = {"request-sense":QUIET, "ports":page(port()), "diagnostics":history()}
+    if issue:
+        state.update(issue)
+    requests = []
+    def claimed(row, leases, records, *, proc, sysfs, station, transport):
+        state["phy"] = connect(sysfs)
+        state["generic"] = sysfs/"generic"
+        state["generic"].touch()
+        def submit(fd, header):
+            cdb = ctypes.string_at(header.cmdp, header.cmd_len)
+            for name in ("ports", "request-sense", "diagnostics"):
+                if cdb == sas_wire.COMMANDS[name][0]:
+                    requests.append(name)
+                    data = state[name]
+                    ctypes.memmove(header.dxferp, data, len(data))
+                    header.resid = header.dxfer_len-len(data)
+                    return 0
+            return transport.submit(fd, header)
+        return kernel(row, leases, records, proc=proc, sysfs=sysfs, station=station,
+                      transport=replace(transport, submit=submit))
+    def generic(path, number):
+        if str(path) != "/dev/sg0" or number != (21,0):
+            raise AssertionError("incorrect command endpoint")
+        return os.open(state["generic"], os.O_RDWR)
+    def valid(fd, path, number):
+        return os.path.samestat(os.fstat(fd), state["generic"].stat())
+    with patch.object(station, "_open_generic", generic), patch.object(station, "_named_generic", valid), \
+            patch.object(sas_order, "acquire", claimed), trial(external=lease, **options) as values:
+        yield values[0], values[1], lease, state, requests
+
+
+class LocalStation(TestCase):
+    def test_exclusive_generic_claim_only_on_the_selected_scsi_node(self):
+        from disktest.linux_station import _open_generic
+        from types import SimpleNamespace
+        import stat
+        node = SimpleNamespace(st_mode=stat.S_IFCHR, st_rdev=os.makedev(21, 0))
+        with patch("os.lstat",return_value=node), patch("os.open",side_effect=BlockingIOError) as call:
+            with self.assertRaises(PermissionError):
+                _open_generic("/dev/sg0", (21, 1))
+            call.assert_not_called()
+            with self.assertRaises(BlockingIOError):
+                _open_generic("/dev/sg0",(21, 0))
+            flags = call.call_args[0][1]
+            self.assertEqual(flags & os.O_ACCMODE, os.O_RDWR)
+            for bit in (os.O_EXCL, os.O_NOFOLLOW, os.O_CLOEXEC, os.O_NONBLOCK):
+                self.assertTrue(flags & bit)
+            self.assertFalse(flags & (os.O_TRUNC | os.O_CREAT))
+
+    def test_real_lease_lifetime_and_current_activity_around_a_complete_order(self):
+        with connected(unit=4096) as (order, image, lease, state, requests):
+            self.assertTrue(lease.held)
+            with self.assertRaises(BlockingIOError), lease.hold(order.drive):
+                self.fail("duplicate generic lease")
+            self.assertIn("request-sense", requests)
+            done = run(order, prepare(order,"verify"))
+            self.assertEqual(done.decision().grade, "PASS")
+            self.assertTrue(done.decision().complete)
+            self.assertEqual(requests.count("request-sense"), requests.count("ports"))
+            self.assertGreater(requests.count("ports"), 4)
+        self.assertFalse(lease.held)
+        with self.assertRaises(PermissionError):
+            lease.check(order.drive)
+
+    def test_no_layout_read_if_firmware_busy_or_remote_link_disagrees(self):
+        from disktest.simulation.direct_fixture import entry
+        for issue in ({"request-sense":BUSY},{"diagnostics":history(entry(15,hours=0))},
+                      {"ports":page(port(),port(2,SECOND))}, {"ports":page(port(phy=1))},
+                      {"ports":page(port(host=SECOND))}, {"ports":page(port(target=SECOND))}):
+            with self.subTest(issue=list(issue)), patch("disktest.direct_io.initial_layout") as read:
+                with self.assertRaises(PermissionError), connected(issue=issue):
+                    self.fail("unconfirmed attachment accepted")
+                read.assert_not_called()
+
+    def test_lost_or_changed_command_endpoint_and_host_phy_withdraw_approval(self):
+        for change in ("node", "phy", "fd"):
+            with self.subTest(change=change), connected() as (order,image,lease,state,requests):
+                ui = prepare(order)
+                if change == "node":
+                    state["generic"].rename(state["generic"].with_suffix(".old"))
+                    state["generic"].touch()
+                elif change == "phy":
+                    phy = state["phy"]
+                    (phy/"sas_phy"/phy.name/"sas_address").write_text("0x"+SECOND+"\n")
+                else:
+                    with state["generic"].open("r+b") as other:
+                        os.dup2(other.fileno(),lease.fd,inheritable=False)
+                with self.assertRaises(PermissionError):
+                    order.begin(ui)
+                self.assertFalse(any(image.read_bytes()))

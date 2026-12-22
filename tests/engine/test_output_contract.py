@@ -141,7 +141,7 @@ class Contract(TestCase):
             self.assertNotIn("Approval SHA-256", log)
             self.assertIn("Paused between steps", log)
             self.assertIn("If ended now", log)
-            bars = [line for line in log.splitlines() if "ETA " in line and "[" in line]
+            bars = [line for line in log.splitlines() if "ETA " in line and ("│" in line or "[" in line)]
             self.assertEqual(len(bars), 3, bars)
             for line in bars:
                 self.assertIn(line.strip().encode(), screen)

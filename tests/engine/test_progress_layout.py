@@ -24,7 +24,7 @@ class ProgressLayout(TestCase):
         self.ticket = self.session.launch(self.session.choose(0), HDD, 0, limit=16)
         self.bench = bench
 
-    def test_all_widths_start_with_whole_decades_and_leave_interrupt_headroom(self):
+    def test_phase_leads_whole_decades_and_leaves_interrupt_headroom(self):
         session = self.session
         session.settle(self.ticket, self.bench.perform(self.ticket.action), 2)
         for columns, cells in ((60,10), (80,20), (100,30), (120,50), (160,60)):
@@ -33,8 +33,11 @@ class ProgressLayout(TestCase):
                 for seconds in (2, 1804, 34*3600+8, 64*3600+10):
                     width = columns - TTY_MARGIN - 2
                     row = progress(session, seconds, width, unicode=utf)
-                    self.assertTrue(row.startswith("["), row)
-                    self.assertEqual(row.index("]"), cells+1)
+                    left, right = ("│", "│") if utf else ("[", "]")
+                    self.assertTrue(row.startswith("Write"), row)
+                    self.assertLess(row.index("%"), row.index(left))
+                    self.assertEqual(row.rindex(right) - row.index(left) - 1, cells)
+                    self.assertNotIn("›" if utf else ">", row)
                     self.assertEqual(row.count("█" if utf else "#"), cells//2)
                     self.assertLessEqual(len(row), width)
                     self.assertIn("50%", row)
@@ -42,7 +45,7 @@ class ProgressLayout(TestCase):
                     self.assertIn("/s", row)
                     if seconds == 34*3600+8:
                         self.assertEqual(row.count("34:00:08"), 2)
-                    positions.add((row.index("%"), row.index("ETA"), row.index("/s")))
+                    positions.add((row.index(left), row.index("%"), row.index("ETA"), row.index("/s")))
                 self.assertEqual(len(positions), 1)
 
     def test_live_and_saved_rows_match_after_resize_even_with_colour_off(self):
@@ -62,7 +65,7 @@ class ProgressLayout(TestCase):
                         Output("normal", tty, "verbose", log).snapshot(self.session, 5)
                         saved = collect()
                         self.assertEqual(plain(saved), log.getvalue())
-                        self.assertTrue(log.getvalue().startswith("  ["))
+                        self.assertTrue(log.getvalue().startswith("  Write"))
                         if live:
                             self.assertEqual(plain(live.split("\x1b[2K")[-1])+"\n", log.getvalue())
                         else:
@@ -70,10 +73,12 @@ class ProgressLayout(TestCase):
                             self.assertNotIn("\x1b", saved)
 
     def test_unconfirmed_work_is_never_credited_or_given_a_completion_eta(self):
+        idle = {width: progress(self.session, 19, width) for width in range(1, 202)}
         self.session.progress(self.ticket, 8192)
         for width in range(1,202):
             text = progress(self.session, 19, width)
             self.assertLessEqual(len(text),width)
+            self.assertEqual(text, idle[width])
             self.assertTrue(text.isascii())
             if "[" in text:
                 self.assertEqual((text.index("]")-text.index("[")-1)%10, 0)

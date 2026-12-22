@@ -107,7 +107,7 @@ class Streaming(TestCase):
                         job.release(success=success)
                         observe(job, lambda: job.settled)
                     self.assertEqual(moved, target.blocks*target.logical)
-                    self.assertIn(">", before)
+                    self.assertNotIn(">", before)
                     self.assertIn("  0%", before)
                     self.assertNotIn("#", before)
                     self.assertNotIn(">", progress(s, 2, 75))

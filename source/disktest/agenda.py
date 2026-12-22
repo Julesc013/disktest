@@ -152,12 +152,22 @@ def closing(session, *, manual=False, pending=False):
             else:
                 yield Action("clear", "reconcile temporary label")
             return
+    # Only these closeout observations can trade places. A late callback
+    # must not let a layout retry starve fresh health or an explicit End.
+    # Session still checks the route, deadline and authorisation at dispatch.
+    checks = []
     if "verify" not in done:
-        yield Action("verify", "verify blank layout and geometry")
+        checks.append(Action("verify", "verify blank layout and geometry"))
     if not session._current_post() or (not (manual or pending) and (session.failures or session.concerns)):
-        yield Action("post", "fresh final health")
+        checks.append(Action("post", "fresh final health"))
     elif manual or (not pending and session.decision().complete):
-        yield Action("review", "review settled evidence and outstanding work")
+        checks.append(Action("review", "review settled evidence and outstanding work"))
+
+    def priority(action):
+        retry = session.backoff.get(session._key(action))
+        return (True, retry.due) if retry else (False, 0)
+
+    yield from sorted(checks, key=priority)
 
 
 def _follow_up(session, *, pending):

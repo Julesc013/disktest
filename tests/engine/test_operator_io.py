@@ -19,6 +19,51 @@ class Broken:
 
 
 class OperatorIO(TestCase):
+    def test_missing_reference_and_observed_maker_survive_preview_and_replay(self):
+        import json
+        from dataclasses import replace
+        from disktest.operator_io import Output, activity_file
+        from disktest.policy import plan
+        live = scope()
+        rules = json.dumps(dict(json.loads(RULES), allow_missing_order=True))
+        screen, log = StringIO(), StringIO()
+        with TemporaryDirectory() as d, new_journal(d) as journal, guard(d, lambda: live) as held:
+            ui = Intake(rules, allow_writes=True, journal=journal, binding=held,
+                        session_id="missing", output=Output("normal", screen, "normal", log))
+            for value in (DISK, GOOD, "", "", "normal"):
+                ui.answer(value)
+            saved = replay(d, ui.preview_witness)
+            self.assertTrue(saved.verified)
+            header = saved.synced[0]
+            self.assertIsNone(header.order)
+            self.assertTrue(header.observed_brand)
+            self.assertEqual(header.brand, DISK.brand)
+            self.assertIn("No reference", log.getvalue())
+            self.assertIn("observed", screen.getvalue())
+            actual = ui.preview.order
+            self.assertNotEqual(plan(DISK, replace(actual, observed_brand=False), rules).scope_digest,
+                                ui.preview.scope_digest)
+            with self.assertRaises(ValueError):
+                plan(DISK, replace(actual, brand="different"), rules)
+            with self.assertRaises(ValueError):
+                plan(DISK, actual, json.dumps(dict(json.loads(rules), allow_missing_order=False)))
+            with activity_file(d, None, DISK.brand, "model", "serial", "missing") as (path, _):
+                self.assertTrue(Path(path).name.startswith("ORDER_"))
+
+    def test_reference_and_maker_defaults_do_not_weaken_restrictions(self):
+        from dataclasses import replace
+        import json
+        for maker, entered in (("EMC", ""), (DISK.brand, "SUN")):
+            intake = Intake(json.dumps(dict(json.loads(RULES), allow_missing_order=True)), allow_writes=True)
+            for value in (replace(DISK, brand=maker), GOOD):
+                intake.answer(value)
+            with self.assertRaises(ValueError):
+                intake.answer("QO000")
+            intake.answer("000001")
+            intake.answer(entered)
+            self.assertEqual(intake.prompt, "transfer")
+            self.assertEqual(intake.number, "QO000001")
+
     def test_all_16_views_and_closed_pipes_keep_private_evidence(self):
         from disktest.operator_io import Output, export
         live = scope()

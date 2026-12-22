@@ -31,6 +31,7 @@ import zipfile
 
 SCHEMA = 1
 PRODUCTS = ("disktest", "lsblk-auto")
+STORAGE_SCOPES = ("user", "system", "portable", "custom")
 COMPANION_SHA256 = "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367"
 COMPANION_RUNTIME_SHA256 = "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad"
 MAX_FILE = 64 * 1024 * 1024
@@ -892,7 +893,7 @@ class Planner:
         marker = b""
         if "source/disktest/locations.py" in modules:
             storage_scope = storage_scope or previous.get("storage_scope") or "custom"
-            if storage_scope not in ("user", "system", "custom", "portable"):
+            if storage_scope not in STORAGE_SCOPES:
                 raise InstallError("Unknown recorded DiskTest storage scope")
             marker = (storage_scope + "\n").encode("ascii")
         identity = digest(runtime + launcher + installer + config + custody_sidecar + json_bytes(module_hashes) + marker)[:16]
@@ -1422,7 +1423,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
     parser.add_argument("action", nargs="?", default="setup" if argv is None and len(sys.argv) == 1 and sys.stdin.isatty() else "install",
                         choices=("setup", "install", "upgrade", "reinstall", "repair", "reset", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback", "purge"))
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
-    parser.add_argument("--scope", choices=("user", "system", "portable", "custom"),
+    parser.add_argument("--scope", choices=STORAGE_SCOPES,
                         help="Interactive setup discovers standard copies; noninteractive ordinary accounts default to user")
     parser.add_argument("--prefix", type=Path, help="Explicit destination; custom Scripts directories are supported")
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parent, help="Local DiskTest source directory or verified release ZIP")
@@ -1494,6 +1495,10 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                     args.no_inventory or args.inventory_mode or args.disktest_shell or args.lsblk_auto_shell):
                 raise InstallError("Status is read-only and does not accept install/recovery selections")
             result = observe_status(prefix, args.scope, products)
+            if explicit_scope is None and products == ["disktest"]:
+                recorded_scope = result["products"][0].get("storage_scope")
+                if recorded_scope in STORAGE_SCOPES:
+                    result["scope"] = recorded_scope
             if args.action == "doctor":
                 result["action"] = "doctor"
                 result["checks"] = []
@@ -1522,7 +1527,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                 print(json.dumps(result, indent=2, sort_keys=True))
             else:
                 print("DiskTest " + args.action + " — " + str(prefix))
-                print("Scope: " + args.scope)
+                print("Scope: " + result["scope"])
                 for row in result["products"]:
                     print("%s: %s (recorded version %s)" % (row["product"], row["state"], json.dumps(row.get("version"))))
                     if row.get("reason"):

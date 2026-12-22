@@ -718,7 +718,7 @@ class Planner:
             if any("bin/" + name not in value["files"] for name in entries):
                 raise InstallError("Managed status has an unrecorded product entrypoint")
             result.update({name: value.get(name) for name in ("version", "interpreter", "active_version_directory",
-                "configuration_sources", "provider", "core_inventory", "inventory", "inventory_policy", "launcher_schema")})
+                "configuration_sources", "provider", "core_inventory", "inventory", "inventory_policy", "launcher_schema", "storage_scope")})
             if product == "disktest" and result["core_inventory"] is None:
                 result["core_inventory"] = "auto (legacy manifest: core choice not recorded)"
             if product == "disktest":
@@ -797,7 +797,7 @@ class Planner:
         self.actions.append(Action(path, json_bytes(value), 0o600, file_hash(path), product, "ownership manifest"))
 
     def install_disktest(self, source, interpreter, provider=None, inventory=None, shell_files=(), core_inventory=None,
-                         repair=False, replace_modified=False):
+                         repair=False, replace_modified=False, storage_scope=None):
         product = "disktest"
         drift = self.verify_owned(product, repair=repair, replace_modified=replace_modified)
         source = Path(source)
@@ -887,7 +887,15 @@ class Planner:
             launch_config["core_inventory"] = core_inventory
         config = json_bytes(launch_config)
         module_hashes = {name: digest(data) for name, data in sorted(modules.items())}
-        identity = digest(runtime + launcher + installer + config + custody_sidecar + json_bytes(module_hashes))[:16]
+        # A managed copy must remain relocatable. Keep only the scope in the
+        # version identity. Mutable preferences and logs are never owned files.
+        marker = b""
+        if "source/disktest/locations.py" in modules:
+            storage_scope = storage_scope or previous.get("storage_scope") or "custom"
+            if storage_scope not in ("user", "system", "custom", "portable"):
+                raise InstallError("Unknown recorded DiskTest storage scope")
+            marker = (storage_scope + "\n").encode("ascii")
+        identity = digest(runtime + launcher + installer + config + custody_sidecar + json_bytes(module_hashes) + marker)[:16]
         base = "share/disktest/versions/" + version + "-" + identity
         if repair and base != previous.get("active_version_directory"):
             raise InstallError("Repair source or launcher selections differ from the recorded active version; choose its exact verified source")
@@ -895,6 +903,9 @@ class Planner:
         for name, data, mode in ((entry, runtime, 0o644), ("launcher.py", launcher, 0o644),
                                  ("launcher.json", config, 0o644), ("install.py", installer, 0o644)):
             self.add(product, base + "/" + name, data, mode, "staged complete version", files, repair, replace_modified)
+        if marker:
+            self.add(product, base + "/storage-scope", marker, 0o644,
+                     "install-relative storage policy", files, repair, replace_modified)
         for name, data in sorted(modules.items()):
             self.add(product, base + "/" + name, data, 0o644, "staged application module/resource", files, repair, replace_modified)
         if custody_sidecar:
@@ -913,7 +924,8 @@ class Planner:
                               "provider": selected, "configuration_sources": [base + "/launcher.json"],
                               "runtime_sha256": digest(runtime), "runtime_module_hashes": module_hashes,
                               "inventory": bool(inventory), "inventory_policy": "explicit-only",
-                              "launcher_schema": launcher_schema, "core_inventory": core_inventory})
+                              "launcher_schema": launcher_schema, "core_inventory": core_inventory,
+                              "storage_scope": storage_scope if marker else None})
 
     def install_companion(self, package, interpreter, shell_files=()):
         product = "lsblk-auto"
@@ -1450,6 +1462,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
             raise InstallError("--replace-modified is reserved for explicit same-version repair")
         if args.smoke and args.action != "doctor":
             raise InstallError("--smoke applies only to doctor")
+        explicit_scope = args.scope
         if args.scope is None:
             if args.prefix is not None:
                 args.scope = "custom"
@@ -1463,13 +1476,18 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                 raise InstallError("Root installation requires explicit --scope system/user/portable or --prefix")
             else:
                 args.scope = "user"
-        if args.scope == "system" and os.geteuid() != 0 and args.action not in ("status", "doctor"):
-            raise InstallError("System installation requires an explicitly elevated invocation")
         if args.scope == "custom" and args.prefix is None:
             raise InstallError("Custom installation requires --prefix")
         prefix = args.prefix or ({"user": Path.home() / ".local", "system": Path("/usr/local"),
                                   "portable": Path.cwd() / "disktools"}.get(args.scope))
         prefix = checked_path(prefix)
+        if (explicit_scope is None and args.prefix is not None and args.product != "lsblk-auto"
+                and args.action in ("install", "upgrade", "repair", "reinstall", "setup", "reset")):
+            # disktest-manage re-enters through --prefix. That does not mean
+            # the operator requested a different storage layout.
+            args.scope = Planner(prefix).load("disktest").get("storage_scope") or args.scope
+        if args.scope == "system" and os.geteuid() != 0 and args.action not in ("status", "doctor"):
+            raise InstallError("System installation requires an explicitly elevated invocation")
         products = list(PRODUCTS) if args.product == "both" else [args.product]
         if args.action in ("status", "doctor"):
             if (args.apply or args.transaction or args.download_tag or args.provider or args.native_inventory or
@@ -1668,9 +1686,10 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                     planner.install_disktest(source, interpreter, "" if args.native_inventory or resetting else args.provider,
                                              False if args.no_inventory or resetting else None, shells,
                                              "auto" if resetting else args.inventory_mode, repair=args.action == "repair",
-                                             replace_modified=args.replace_modified)
+                                             replace_modified=args.replace_modified, storage_scope=args.scope)
                 planned = next(action for action in planner.actions if action.path == planner.manifest_path(product))
-                selected_version = load_record(planned.data)["version"]
+                manifest = load_record(planned.data)
+                selected_version = manifest["version"]
                 if maintaining and selected_version != previous_version:
                     raise InstallError(args.action.capitalize() + " requires the recorded version " + previous_version +
                                        "; use upgrade or select the exact matching release")
@@ -1682,6 +1701,8 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                         raise InstallError("Selected release is older; review and specify --allow-downgrade")
                 selected_products.append({"product": product, "recorded_version": previous_version,
                                           "selected_version": selected_version})
+                if manifest.get("storage_scope"):
+                    selected_products[-1]["storage_scope"] = manifest["storage_scope"]
             result = {"schema": SCHEMA, "status": "preview", "action": args.action, "prefix": str(prefix),
                       "scope": args.scope, "products": products, "interpreter": interpreter,
                       "selected_products": selected_products,
@@ -1699,6 +1720,9 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                 for selection in selected_products:
                     print("Product: %s | recorded version: %s | selected version: %s" % (selection["product"],
                           selection["recorded_version"] or "none", selection["selected_version"] or "remove recorded product"))
+                    if selection.get("storage_scope"):
+                        print("DiskTest storage scope: " + selection["storage_scope"] +
+                              " (preferences and output files retained)")
                 for reference in planner.external:
                     print("Keep external reference: " + reference["path"])
                 counts = {}
@@ -1743,6 +1767,8 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                     if "disktest" in products and args.action not in ("uninstall", "cleanup"):
                         print("Check installation: " + shlex.quote(str(prefix / "bin/disktest")) + " --version")
                         print("Manage installation: " + shlex.quote(str(prefix / "bin/disktest-manage")) + " status")
+                        if any(row.get("storage_scope") for row in selected_products):
+                            print("Review saved settings: " + shlex.quote(str(prefix / "bin/disktest")) + " --settings")
                         if args.scope == "portable":
                             print("To move it, finish all work and move the whole folder. Use the new bin path afterwards.")
                 if result.get("transaction"):

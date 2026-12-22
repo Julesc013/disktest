@@ -38,14 +38,39 @@ def _base(name, fallback):
     return fallback
 
 
+def _installation():
+    """Only managed trees have a version-relative marker. Never trust a cwd or env prefix."""
+    version = Path(__file__).resolve().parents[2]
+    if version.parent.parts[-3:] != ("share", "disktest", "versions"):
+        return "user", None
+    marker = version / "storage-scope"
+    try:
+        fd = os.open(marker, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        # An older installer could stage the new Python package without metadata.
+        return "user", None
+    with os.fdopen(fd, "rb") as source:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError("invalid installation marker")
+        value = source.read(16)
+    if value not in (b"user\n", b"portable\n", b"custom\n", b"system\n"):
+        raise ValueError("invalid installation storage scope")
+    return value.decode("ascii").strip(), version.parents[3]
+
+
 def locations():
+    scope, prefix = _installation()
+    if scope == "portable":
+        state = prefix / "state/disktest"
+        return Locations(scope, prefix/"config/disktest", prefix/"logs", state/"logs",
+                         prefix/"reports", state/"jobs")
     home = account_home()
     if os.geteuid() == 0:
         return Locations("administrator", home/".config/disktest", home,
                          Path("/var/log/disktest"), home, Path("/var/lib/disktest/jobs"))
     state = _base("XDG_STATE_HOME", home/".local/state") / "disktest"
     config = _base("XDG_CONFIG_HOME", home/".config") / "disktest"
-    return Locations("user", config, home, state/"logs", home, state/"jobs")
+    return Locations(scope, config, home, state/"logs", home, state/"jobs")
 
 
 def open_output(directory, *, create=False):

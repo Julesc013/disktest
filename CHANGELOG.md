@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Moved operator choices, controls and closeout into one workflow for file and SAS orders. Exercise it through a substituted Linux device in a foreground terminal.
+- Save requested reports on incomplete orders and on EOF at final review. Prevent absent standard streams from displacing private worker files.
+
 - Replaced typed Start and the separate recording prompt with a neutral Yes, No, Change and Exit row, keyboard navigation and one settings draft. Accepted optional references keep their missing status. Human logs and reports use the same full session suffix.
 - Kept deferred health and setup work eligible during retries, interruptions, skipped steps and closeout. A persistent comparison error no longer monopolises a sweep. A later short read or I/O error cannot erase a discrepancy or produce a false PASS on clean retry.
 - Separated unsubmitted bytes from failed write exposure. Resume continues at the next untouched block. The direct provider checks a returned write error before permitting an authorised correction. Failed settlement remains unresolved.

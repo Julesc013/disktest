@@ -204,6 +204,10 @@ See [the root work queue](../../TODO.md), [recovery commands](../../docs/0.9.0/r
 
 ## What runs
 
+The [foreground workflow](workflow.py) owns the operator interaction from the inspected device to the saved assessment. The [fixture launcher](simulation/rehearse.py) supplies fictional selection, a temporary file and optional fixed input. The [SAS order](sas_order.py) supplies identity, activity observations, transfers and settlement. For a native order the workflow requires one visible terminal and rejects scripted input. Linux operations in the [foreground test](../../tests/engine/test_workflow.py) use a substituted observer, private file and synthetic kernel responses. No production station or CLI switch is available.
+
+At final review, Ctrl+D closes the settled order and preserves a requested file. It cannot approve a new order or restore skipped work. A scripted command can save its file with standard output closed. If a requested standard output report cannot be delivered, the command returns status 3 and the independent file remains available.
+
 [Admission](intake.py) turns the inspection and order into a [validated preview](policy.py). A deliberate start creates one [session](session.py). Each choice names the work, reason, range and earliest eligible time where applicable. The session correlates a report with its active ticket and binding. [Surface work](surface.py) preserves the completed prefix, defers disputed ranges and schedules challenges. [Coverage](coverage.py) keeps historical reads, writes, persistence and comparisons distinct. The [recording bench](../../tests/engine/bench.py) simulates actions. The [ordinary-file adapter](../../tests/engine/test_disposable_sessions.py) checks a subset with real file bytes. Neither proves device access.
 
 ## Guarded intake and evidence

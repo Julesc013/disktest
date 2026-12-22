@@ -155,7 +155,7 @@ def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys"), b
                 result = _survey(picker, fd, profiles, proc, sysfs, backing)
                 if result is not None:
                     return result
-            except FileNotFoundError as exc:
+            except OSError as exc:
                 if not _retired(proc, exc):
                     raise
             if monotonic() >= deadline:

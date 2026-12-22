@@ -12,6 +12,7 @@ https://man7.org/linux/man-pages/man5/proc_pid_task.5.html
 """
 from contextlib import ExitStack, contextmanager
 from dataclasses import replace
+import errno
 import fcntl
 import os
 from pathlib import Path
@@ -34,11 +35,16 @@ TASK_SETTLE_SECONDS = 2.0
 
 def _retired(proc, exc):
     """Only the loss of a named task or fd can invalidate a partial scan."""
-    if not exc.filename:
+    if (not exc.filename or (not isinstance(exc,FileNotFoundError)
+            and exc.errno not in (errno.ESRCH, errno.EINVAL))):
         return False
     try:
         parts = Path(exc.filename).relative_to(proc).parts
     except ValueError:
+        return False
+    # Linux mounts_open_common can return EINVAL when the task or
+    # namespace went away. Only task mountinfo has this interpretation.
+    if exc.errno == errno.EINVAL and (len(parts) != 4 or parts[-1] != "mountinfo"):
         return False
     if len(parts) < 2 or not parts[0].isdecimal() or parts[1] != "task":
         return False
@@ -253,7 +259,7 @@ class _Custody:
                         self._verify()
                         self._scope = scope
                         return replace(snapshot, handle=self, observation_only=self.observation_only)
-                except FileNotFoundError as exc:
+                except OSError as exc:
                     if not _retired(self._proc, exc):
                         raise
                 # A task appeared or retired. Discard the whole sample and

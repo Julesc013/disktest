@@ -15,6 +15,21 @@ from .test_diagnostics import entries
 
 
 class OutputStorage(TestCase):
+    def test_only_additional_destinations_can_be_pinned_during_review(self):
+        with trial() as (order, *_), TemporaryDirectory() as d, TemporaryDirectory() as e:
+            first, second = [os.open(p, os.O_DIRECTORY | os.O_RDONLY) for p in (d, e)]
+            self.addCleanup(os.close, first)
+            self.addCleanup(os.close, second)
+            order.pin_outputs((first,))
+            ui = prepare(order)
+            with self.assertRaises(PermissionError):
+                order.pin_outputs((second,))
+            order.pin_outputs((first, second))
+            self.assertEqual([fd for fd, _ in order.owner.destinations], [first, second])
+            order.start(ui, ui.preview)
+            with self.assertRaises(PermissionError):
+                order.pin_outputs((first, second, order.owner._folder))
+
     def test_each_output_volume_is_checked_against_the_same_approved_drive(self):
         for role in ("debug", "logs", "reports", None):
             with self.subTest(role=role), TemporaryDirectory() as home:

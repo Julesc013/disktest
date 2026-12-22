@@ -228,3 +228,72 @@ class Contract(TestCase):
                 for key, value in expected.items():
                     with self.subTest(screen=screen, field=key):
                         self.assertEqual(sum(r.startswith("  "+key.ljust(22)+value) for r in rows), 1)
+
+
+class OperatorObservations(TestCase):
+    """A21/A24–A29. Preserve facts without replaying forecasts or unchanged polls."""
+
+    def observation(self):
+        from disktest.model import Action, Decision
+        with exercise("read") as (s, _, _, _):
+            return replace(s.journal.history.review, ticket=10, clock=0, method="verify",
+                           result="unrecognised-content", span=None, health=None,
+                           decision=Decision("FAIL", ("end layout", "final health"), ("medium fault",)),
+                           next_action=Action("post", "fresh final health"))
+
+    def test_unfinished_checks_are_not_failure_reasons_or_announced_as_launched(self):
+        row = self.observation()
+        for level in LEVELS[1:]:
+            with self.subTest(level=level):
+                screen, log = StringIO(), StringIO()
+                output = Output(level, screen, level, log)
+                output.emit(row, 1)
+                live = log.getvalue()
+                self.assertIn("FAIL   medium fault", live)
+                self.assertNotIn("fault, end layout", live)
+                self.assertNotIn("fresh final health", live)
+                output.finish()
+                self.assertIn("Outstanding", log.getvalue())
+                self.assertIn("end layout, final health", log.getvalue())
+                self.assertEqual(screen.getvalue(), log.getvalue())
+
+    def test_same_observation_is_immediate_then_counted_until_a_change(self):
+        from disktest.model import Action
+        row = self.observation()
+        for level in LEVELS[1:]:
+            with self.subTest(level=level):
+                screen, log = StringIO(), StringIO()
+                output = Output(level, screen, level, log)
+                for i in range(721):
+                    wait = Action("wait", "await path", wake=60*(i+1))
+                    output.emit(replace(row, ticket=10+i, clock=60*i, next_action=wait), i+1)
+                    if i == 0:
+                        self.assertIn(row.result, log.getvalue())
+                        self.assertIn("await path", log.getvalue())
+                output.emit(replace(row, ticket=731, clock=43201, result="blank"), 722)
+                output.finish()
+                body = log.getvalue()
+                self.assertEqual(screen.getvalue(), body)
+                self.assertEqual(body.count(row.result), 1)
+                self.assertEqual(body.count("await path"), 1)
+                self.assertIn("+720", body)
+                self.assertIn("12:00:00", body)
+                self.assertLess(body.index("+720"), body.index("blank"))
+
+    def test_scope_changes_and_intervening_events_break_a_repeat(self):
+        from disktest.echo import Echo
+        from disktest.model import Action
+        row = self.observation()
+        for change in (dict(approval="renewed"), dict(revision=2), dict(session="another"),
+                       dict(ticket=12), dict(next_action=Action("post", "different")),
+                       dict(decision=replace(row.decision, failures=("different fault",)))):
+            with self.subTest(change=change):
+                echo = Echo()
+                tuple(echo.rows(row))
+                other = replace(replace(row, ticket=11), **change)
+                self.assertIn(row.result, " ".join(line.text for line in echo.rows(other)))
+        echo = Echo()
+        tuple(echo.rows(row))
+        tuple(echo.rows(replace(row, ticket=11)))
+        self.assertIn("+1", " ".join(line.text for line in echo.flush()))
+        self.assertIn(row.result, " ".join(line.text for line in echo.rows(replace(row, ticket=12))))

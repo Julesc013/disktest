@@ -124,6 +124,11 @@ def _operator(branch):
             assert len(opened) == int(branch not in ("exit","replace-exit"))
             for saved in (any(image.read_bytes()),bool(list(folder.glob("*.log.txt")))):
                 assert saved == (branch in ("verify","replace-verify"))
+            if branch in ("verify","replace-verify"):
+                log, = folder.glob("*.log.txt")
+                identifier = log.name[:-len(".log.txt")].rsplit("-",1)[1]
+                assert trace.path.name.startswith("session-"+identifier+".")
+                assert (folder/"orders"/identifier/"sas.jsonl").is_file()
             if branch.startswith("replace"):
                 assert defaults.long_step == "smart"
         trace.code = result

@@ -165,3 +165,32 @@ class RequestedReport(TestCase):
                     verify_saved_report(root/"evidence",BytesIO(body),incomplete=incomplete)
                     with self.assertRaises(ValueError):
                         verify_saved_report(root/"evidence",BytesIO(body),incomplete=not incomplete)
+
+class RunIdentity(TestCase):
+    def test_files_and_private_jobs_share_one_fresh_identifier(self):
+        import json
+        import subprocess
+        from .test_retained_report import CLI
+        with TemporaryDirectory() as root:
+            home = Path(root)
+            env = dict(os.environ,HOME=root,XDG_STATE_HOME=root+"/state",XDG_CONFIG_HOME=root+"/cfg")
+            seen = set()
+            for fixture in ("hdd","sas-direct","sas-direct"):
+                p = subprocess.run(CLI+["--fixture",fixture,"--scripted","verify","--keep-state",
+                                        "--keep-native","--save-report","--record","verbose"],
+                                   env=env,cwd=root,capture_output=True,timeout=40)
+                self.assertEqual(p.returncode,0,p.stderr)
+                fresh, = set(home.glob("*.report.txt"))-seen
+                seen.add(fresh)
+                session = fresh.name[:-len(".report.txt")].rsplit("-",1)[1]
+                self.assertRegex(session,r"^[0-9a-f]{32}$")
+                self.assertTrue(list(home.glob("*-"+session+".log.txt")))
+                private = home/"state/disktest"
+                self.assertIn("Session  "+session,fresh.read_text())
+                trace, = (private/"logs").glob("session-"+session+".debug.jsonl*")
+                self.assertEqual(entries(trace)[0]["id"],session)
+                folder = private/"jobs"/session
+                self.assertEqual(json.loads((folder/"sas.jsonl").read_text().splitlines()[0])["session"],session)
+                self.assertEqual(subprocess.run(CLI+["--verify-report",str(folder)],input=fresh.read_bytes(),
+                    env=env,cwd=root,capture_output=True,timeout=10).returncode,0)
+            self.assertEqual(len(seen),3)

@@ -222,6 +222,8 @@ class _Owned(_Custody, DirectOwner):
         # During an accepted command only collection is allowed. Every
         # observation checks custody and the live file stamp, then reads back
         # its own append. Settlement and every new effect verify the prefix.
+        if self.host_access is None:
+            linux_owner.require_host(self._proc)
         session = self.binding._session if self.recorder else None
         run = session._diagnostic if session is not None else None
         observing = (run is not None and run.accepted and not run.finished
@@ -686,6 +688,7 @@ def acquire_native(row, leases, records, *, station):
         station.check(drive)
         return linux_owner._open_node(drive, os.O_RDWR | os.O_DIRECT)
 
+    linux_owner.require_host(PROC)
     with hold(row.drive) as lease:
         if lease is not station.exclusion:
             raise PermissionError("exclusion observer differs from held lease")

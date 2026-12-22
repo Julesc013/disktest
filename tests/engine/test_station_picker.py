@@ -112,7 +112,7 @@ def _operator(branch):
             assert flags == os.O_RDWR|os.O_DIRECT
             opened.append(drive.path)
             return os.open(image,flags)
-        with patch.object(workshop,"LEASES",root/"leases"), patch.object(workshop,"_require_host"), \
+        with patch.object(workshop,"LEASES",root/"leases"), patch.object(linux_owner,"require_host"), \
                 patch.object(linux_station,"_open_generic", lambda *_:os.open(generic,os.O_RDWR)), \
                 patch.object(linux_station,"_named_generic",lambda fd,*_:os.path.samestat(os.fstat(fd),generic.stat())), \
                 patch.object(linux_owner,"_open_node",open_disk),patch.object(sas_wire,"_submit",submit):

@@ -32,6 +32,20 @@ from .topology import admit
 # clearance when a busy host cannot supply one.
 TASK_SETTLE_SECONDS = 2.0
 
+# Linux include/linux/proc_ns.h, PROC_PID_INIT_INO and PROC_USER_INIT_INO.
+# Checking self alone can miss a procfs mounted for a child PID namespace.
+_HOST_NAMESPACES = (("pid",0xEFFFFFFC),("user",0xEFFFFFFD))
+
+
+def require_host(proc):
+    if os.geteuid() != 0:
+        raise PermissionError("Linux device custody requires administrator access")
+    for name, inode in _HOST_NAMESPACES:
+        own = _identity((proc/"self"/"ns"/name).stat())
+        first = _identity((proc/"1"/"ns"/name).stat())
+        if own != first or own[1] != inode:
+            raise PermissionError("need the initial Linux %s namespace and host procfs" % name)
+
 
 def _retired(proc, exc):
     """Only the loss of a named task or fd can invalidate a partial scan."""

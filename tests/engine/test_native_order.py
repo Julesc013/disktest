@@ -46,7 +46,8 @@ def kernel(row, leases, records, *, proc, sysfs, station, transport):
             raise AssertionError("opened before the lease")
         return transport.open(drive)
 
-    with patch.object(linux_owner, "_open_node", side_effect=opened), \
+    with patch.object(linux_owner, "require_host"), \
+            patch.object(linux_owner, "_open_node", side_effect=opened), \
             patch.object(linux_view, "opened_disk", transport.opened_disk), \
             patch.object(linux_view, "backing_device", transport.backing_device), \
             patch.object(sas_wire, "_submit", transport.submit), \

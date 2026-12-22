@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import mkdtemp
 from pkgutil import get_data
 
-from . import discovery, sas_order, workflow
+from . import discovery, linux_owner, sas_order, workflow
 from .echo import field
 from .menu import choose
 from .evidence import _open_directory
@@ -86,8 +86,7 @@ class Workshop:
 
 
 def _require_host():
-    if os.geteuid() != 0:
-        raise PermissionError("Linux device custody requires administrator access")
+    linux_owner.require_host(sas_order.PROC)
 
 
 def _pick(host, trace):

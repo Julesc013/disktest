@@ -232,7 +232,7 @@ class Echo:
         self.window = CommandStats()
         self.logical = self.last_health = None
         self.pending = self.condition = self.last_review = self.warning = None
-        self.first_poll = None
+        self.first_poll = self.custody_wait = None
 
     def _observations(self):
         first, self.first_poll = self.first_poll, None
@@ -272,6 +272,17 @@ class Echo:
             return
         if not isinstance(row, Review):
             return
+        # A pause and an End can restate one loss. Preserve the underlying
+        # reviews and any new reason, command, evidence, ticket or decision.
+        last = self.last_review
+        if row.method == "custody" and last and not commands.names:
+            if row == replace(last, clock=row.clock, next_action=row.next_action):
+                self.last_review = row
+                if row.next_action.method == "wait" and row.next_action.reason != self.custody_wait:
+                    self.custody_wait = row.next_action.reason
+                    yield field("Wait", self.custody_wait, "note")
+                return
+        self.custody_wait = row.next_action.reason if row.next_action.method == "wait" else None
         # Ignore only the advancing clock, consecutive ticket and wake time.
         # Never merge a command batch, an effect, a change of scope or a gap.
         poll = row.method in _OBSERVATIONS and not commands.names

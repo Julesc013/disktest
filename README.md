@@ -14,7 +14,7 @@ python3 -IBS run.py --help
 python3 -IBS run.py
 ```
 
-The guided order uses a disposable file and fictional hardware responses. To run a complete order without terminal prompts, choose a workload and print its report.
+The guided run uses a disposable file and fictional hardware responses. Select the listed drive. Press Enter for an optional order reference and again to accept an unambiguous observed maker. At `Yes │ [No] │ Change │ Exit`, Enter on No leaves the screen unchanged. Left then Enter approves the displayed rehearsal. Right then Enter opens Change. To run a fictional order without prompts, choose a workload and print its report.
 
 ```sh
 python3 -IBS run.py --scripted verify --report

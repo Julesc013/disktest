@@ -14,7 +14,9 @@ The [earlier design examples](../../docs/0.9.0/rc14/ACCEPTANCE.md) remain indepe
 
 From a Linux checkout run `python3 -IBS run.py` for the guided terminal or `python3 -IBS run.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. By default the disposable medium and journal expire at exit. A separate private diagnostic is retained. Only an explicit request retains the journal. Health, firmware and inventory are injected. Intake and closure inspect bytes in the temporary file. A simulated PASS has no hardware meaning.
 
-For a guided example select 1, enter a fictional six-digit order and its brand, choose a recording level, change the long step if desired and type `start` at the current preview. Ctrl+C opens the control panel between steps and while a supervised helper is active. An unsubmitted elective effect can be cancelled. A running helper stays owned until settlement. The panel distinguishes a pause request from a confirmed pause. Resume continues the current order. Finish or End preserves outstanding claims and enters review after safe settlement. If the panel offers a method, `skip` defers that method. At review use `details`, `report`, `retry METHOD`, `reopen` or `exit`. For example, after deferring the write sample, type `retry write` and review the remaining allowance. Only `approve` accepts the retry. Declining leaves the prior review intact. The installed launcher is unchanged.
+For the guided example press Enter to select the sole fictional drive. At Quality Order, Enter keeps the reference empty if allowed. At Brand, Enter accepts the displayed observation when available. A supplied order brand and the observed maker remain separate. Review the effects, requested checks and output destinations. The [keyboard guide](#scrolling-console-and-automatic-diagnostics) describes changes and approval.
+
+Ctrl+C opens the control panel between steps and during a supervised transfer. An unsubmitted elective effect can be cancelled. A running worker stays owned until settlement. The panel distinguishes a pause request from a confirmed pause. Resume continues the order. Finish and End preserve outstanding work through closeout. If the panel offers a method, `skip` defers it. At review use `details`, `report`, `retry METHOD`, `reopen` or `exit`. After deferring the write sample, for example, use `retry write` and check the remaining allowance. Declining the proposed continuation leaves the previous review intact.
 
 To print just the private text report, run this from the checkout.
 
@@ -119,7 +121,15 @@ The first command with `run.py` checks the planned space before approval. An ine
 
 ### Scrolling console and automatic diagnostics
 
-Normal is the default screen. Run `python3 -IBS run.py --display normal --record verbose` for normal scrollback and a separate verbose activity log. Select a single listed drive with Enter or type its number. At Recording use the arrow keys on either axis and Enter, a name, or a shortcut from 1 through 4. The first choice is None, followed by Concise, Normal and Verbose. Enter with no change accepts the saved choice. Zero returns to the current default. The workload selector follows the same rule. An arrow changes focus only. On a basic terminal type the name or number. The visible levels are Concise, Normal and Verbose. Choose None to silence a destination. Old human Debug preferences load as Verbose without rewriting the saved file. At the workload menu use a displayed number or name to revise the plan. A blank answer never starts an order. Type `start` after reviewing the actual plan and `approve` after reviewing any proposed continuation.
+Normal is the default screen. Run `python3 -IBS run.py --display normal --record verbose` for normal scrollback and a separate verbose activity log. Choose None, Concise, Normal or Verbose independently for each output. The guided preview needs a visible screen. Old human Debug preferences load as Verbose. Automatic diagnostics remain machine-readable.
+
+| At the preview | Action |
+| --- | --- |
+| `Yes │ [No] │ Change │ Exit` | Enter, `n` or `no` on the default stays put. Arrow keys move focus one position. Left or Up followed by Enter approves this plan. Right or Down followed by Enter opens the editor. |
+| Typed input | Type `yes`, `no`, `change` or `exit`, or their first letters, then Enter. Numeric choices and `start` cannot approve. An interrupted line or redraw cannot supply fresh approval. |
+| Change | Up and Down select a row. Left and Right change a value. Use Apply to review changes or Cancel to discard them. On a plain terminal type `workload verify` or `recording verbose`, then `apply`. Review returns to No. |
+| Output | Recording opens for the accepted session. The file begins with the intake and reviewed order. Navigation and discarded drafts stay out of the human log. The log and optional report share the full session suffix. `ORDER` in the filename denotes a missing reference. |
+| Review | Reopen and retry are separate from the first approval. Type `approve` only at the fresh continuation prompt. |
 
 | In the terminal | Meaning |
 | --- | --- |

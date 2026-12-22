@@ -316,3 +316,21 @@ class LocalStation(TestCase):
         self.assertEqual(adverse["replies"][0][1],state["ports"].hex())
         self.assertEqual(adverse["history"][1],history().hex())
         self.assertEqual(rows[-1]["dropped"],0)
+
+    def test_numbered_empty_history_does_not_hide_an_active_or_mixed_tail(self):
+        from disktest.simulation.direct_fixture import entry
+        from disktest.sas_activity import results
+        empty = bytes(16)
+        prior = entry(0)
+        def indexed(*rows):
+            return history(*rows,*([empty]*(20-len(rows))))
+        for page10 in (indexed(),indexed(prior)):
+            self.assertEqual(len(results(page10)),int(page10==indexed(prior)))
+            with connected(issue={"diagnostics":page10}) as (order,image,*_):
+                self.assertEqual(run(order,prepare(order,"read")).decision().grade,"PASS")
+        for page10 in (indexed(empty,prior),indexed(empty,entry(15,hours=0)),
+                       indexed(empty,empty[:-1]+b"X"), history(empty),
+                       indexed()[:-20]+bytes(20),indexed()[:24]+indexed()[4:24]+indexed()[44:]):
+            self.assertIsNone(results(page10))
+            with self.assertRaises(PermissionError),connected(issue={"diagnostics":page10}):
+                self.fail("malformed history was used for approval")

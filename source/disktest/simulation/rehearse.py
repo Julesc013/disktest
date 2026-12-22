@@ -50,7 +50,7 @@ def confirmation(prompt, **options):
     return ask(prompt, **options).strip().lower()
 
 
-def review_order(ui, workloads, settings, defaults, log_directory):
+def review_order(ui, workloads, settings, reserve, reports, logs):
     rows = [("long_step", "Workload", workloads), ("tail_sample", "Tail sample", (False, True))]
     if ui.target.short_self_test_supported:
         rows.append(("short_self_test", "Short SMART", (False, True)))
@@ -61,13 +61,17 @@ def review_order(ui, workloads, settings, defaults, log_directory):
     rows.extend((("display", "Display", LEVELS[1:]), ("recording", "Recording", LEVELS),
                  ("report", "Report", (False, True))))
     while True:
+        reserve(settings)
+        summary = "Display  %s   Recording  %s   Report  %s" % (
+            settings["display"], settings["recording"], "on" if settings["report"] else "off")
+        output = [field("Output", summary)]
+        if settings["recording"] != "none":
+            output.append(field("Log folder", logs, "note"))
+        if settings["report"]:
+            output.append(field("Report folder", reports, "note"))
+        ui.output.publish(output)
         if "screen" in ui.output.lost:
             raise PermissionError("cannot approve an incomplete or hidden preview")
-        say(field("Output", "Display  {display}   Recording  {recording}   Report  {report}".format(**settings)))
-        if settings["recording"] != "none":
-            say(field("Log folder", log_directory or defaults.directory("log"), "note"))
-        if settings["report"]:
-            say(field("Report folder", defaults.directory("report"), "note"))
         answer = choose("Start or change")
         if answer in ("yes", "exit"):
             return answer == "yes"
@@ -345,40 +349,40 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
         level = defaults.recording if record is None else record
         if level not in LEVELS:
             raise ValueError("choose " + ", ".join(LEVELS))
-        directories = []
-        if trace.directory_fd is not None:
-            directories.append(trace.directory_fd)
+        reports = defaults.directory("report")
+        logs = log_directory or defaults.directory("log")
+        pins = {}
+        directories = [] if trace.directory_fd is None else [trace.directory_fd]
+        settings = {"display": display or defaults.display, "recording": level, "report": save_report}
 
-        def pin(directory, *, create=True):
-            fd = open_output(directory, create=create)
-            stack.callback(os.close, fd)
-            directories.append(fd)
-            return fd
+        def reserve(selection):
+            before = len(directories)
+            for key, active, folder_path, create in (
+                    ("log", selection["recording"] != "none", logs, log_directory is None),
+                    ("report", selection["report"], reports, True)):
+                if active and key not in pins:
+                    fd = open_output(folder_path, create=create)
+                    stack.callback(os.close, fd)
+                    directories.append(fd)
+                    pins[key] = fd
+            if file is None and (trial.owner.destinations is None or len(directories) != before):
+                trial.pin_outputs(directories)
 
+        reserve(settings)
         if not scripted:
-            ui.output = Output(display or defaults.display, sys.stdout, "none", None, trace=trace)
+            ui.output = Output(settings["display"], sys.stdout, "none", None, trace=trace)
             ui.answer("none")
             choices = trial.owner.station.profile.workloads if file is None else LONG_STEPS
-            settings = {"display": display or defaults.display, "recording": level, "report": save_report}
-            if not review_order(ui, choices, settings, defaults, log_directory):
+            if not review_order(ui, choices, settings, reserve, reports, logs):
                 trace.event("cancelled", stage="preview")
                 say("  Rehearsal closed", role="heading")
                 return 0
             display, level, save_report = settings["display"], settings["recording"], settings["report"]
-        if save_report:
-            reports = defaults.directory("report")
-            report_fd = pin(reports)
-        if level != "none":
-            custom_log = log_directory is not None
-            log_directory = log_directory or defaults.directory("log")
-            log_fd = pin(log_directory, create=not custom_log)
-        if file is None:
-            trial.pin_outputs(directories)
         stream = None
         if level != "none":
-            path, stream = stack.enter_context(activity_file(log_directory, ui.number,
+            path, stream = stack.enter_context(activity_file(logs, ui.number,
                                                               ui.preview.order.brand, drive.model,
-                                                              drive.serial, session_id, directory_fd=log_fd))
+                                                              drive.serial, session_id, directory_fd=pins["log"]))
             say(field("Recording", path, "note"))
         trace.event("recording", level=level)
         if scripted:
@@ -448,7 +452,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
             export_prefix(records, s.journal_witness, report_to, native=trial.recorder)
         if save_report:
             with activity_file(reports, ui.number, ui.preview.order.brand, drive.model,
-                               drive.serial, session_id, report=True, directory_fd=report_fd) as (path, stream):
+                               drive.serial, session_id, report=True, directory_fd=pins["report"]) as (path, stream):
                 export_prefix(records, s.journal_witness, stream, native=trial.recorder)
             trace.event("saved-report")
             say(field("Saved report", path, "note"))

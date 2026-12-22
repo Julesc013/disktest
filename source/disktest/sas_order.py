@@ -284,15 +284,20 @@ class _Order:
             raise PermissionError("unknown or existing layout needs a separate ownership review")
 
     def pin_outputs(self, directories):
-        """Borrow pinned descriptors for the lifetime of the order, before preview."""
+        """Pin before preview. Drafts can add destinations but never release earlier pins."""
         owner = self.owner
-        if (owner.destinations is not None or self.session is not None
-                or (self.prepared is not None and self.prepared.preview_witness is not None)):
-            raise PermissionError("output destinations must be fixed before preview")
+        before = owner.destinations or ()
+        directories = tuple(directories)
+        if (self.session is not None or owner.approved_input is not None
+                or directories[:len(before)] != tuple(fd for fd, _ in before)
+                or (owner.destinations is not None and len(directories) <= len(before))
+                or (owner.destinations is None and self.prepared and self.prepared.preview_witness)):
+            raise PermissionError("output destinations must extend the pre-approval set")
         owner.check()
         snapshot = owner._view()
-        owner.destinations = tuple((fd, linux_view.output_backing(snapshot, fd, owner.host_access.backing_device))
-                                   for fd in directories)
+        owner.destinations = before + tuple(
+            (fd, linux_view.output_backing(snapshot, fd, owner.host_access.backing_device))
+            for fd in directories[len(before):])
 
     def _spare(self, sequence):
         if self.drive.target.media != "ssd":

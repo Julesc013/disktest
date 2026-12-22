@@ -189,7 +189,7 @@ def verify_record(directory, expected=None):
             digest.update(data)
             return record.get("phase")
 
-        def diagnostic(row, *, lost=False):
+        def diagnostic(row, *, lost=False, withdrawal=None):
             def read():
                 return take(row, row.method, row.ticket, None)
             phase = read()
@@ -209,7 +209,11 @@ def verify_record(directory, expected=None):
                 active |= phase == "active"
                 phase = read()
             if lost and schema == 3 and active and phase == "terminal":
-                # An unresolved settlement still needs the subsequent loss.
+                # The terminal log is a device observation. Only a matching
+                # unresolved settlement can attest later withdrawal. Older
+                # unbound recordings need an explicit subsequent loss row.
+                if withdrawal is not None and withdrawal == digest.hexdigest():
+                    return
                 phase = read()
             expected = "lost" if lost else "terminal"
             if phase != expected or (not lost and not active):
@@ -243,7 +247,7 @@ def verify_record(directory, expected=None):
                     diagnostic(row)
             elif (schema in (2,3) and type(row) is Settlement and row.intent.method in FIRMWARE
                   and row.effect == "unknown"):
-                diagnostic(row.intent, lost=True)
+                diagnostic(row.intent, lost=True, withdrawal=row.native_digest)
 
         yield consume, digest
         final = os.stat(_NAME, dir_fd=root, follow_symlinks=False)

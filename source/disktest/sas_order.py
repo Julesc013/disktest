@@ -615,10 +615,8 @@ class _Order:
             s.settle(ticket,s.binding.witnessed(ticket,result),clock)
             if not s.lost and ticket.action.method in s.diagnostics:
                 self.owner.quiet_log = data[0].log
-            if s.lost and s.possible:
-                # A real terminal observation can precede a failed final
-                # binding check. Keep both facts and no completion credit.
-                record((),None,phase="lost")
+            # A late withdrawal is recorded by the unknown settlement itself.
+            # Its digest already binds the observed terminal response.
         return poll
 
     def submit(self,ticket,now):

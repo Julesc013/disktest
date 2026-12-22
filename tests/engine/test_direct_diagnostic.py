@@ -239,6 +239,45 @@ class DiagnosticContinuity(TestCase):
                     verify_saved_report(root,BytesIO(body.getvalue().encode()))
 
 
+    def test_revocation_after_terminal_capture_keeps_a_verifiable_unknown_effect(self):
+        from unittest.mock import patch
+        from disktest.sas_record import Recorder
+        for lose in (True,False):
+            station = Station()
+            with self.subTest(lose=lose), trial(firmware=station) as (order,image,root,*_):
+                s = start(order,station)
+                step(order,s)
+                t = launch(s)
+                poll = order.submit(t,s.clock)
+                poll(1)
+                original = Recorder.record
+                def observe(self,*args,**kwargs):
+                    original(self,*args,**kwargs)
+                    if lose and kwargs.get("phase") == "terminal":
+                        station.live = False
+                with patch.object(Recorder,"record",observe):
+                    poll(2)
+                self.assertFalse(any(image.read_bytes()))
+                self.assertEqual(bool(s.lost and s.possible),lose)
+                self.assertEqual(t.action.method in s.diagnostics,not lose)
+                self.assertEqual(bool(replay(root,s.journal_witness).history.unresolved),lose)
+                self.assertIsNone(s.decision().grade)
+                out = StringIO()
+                export_prefix(root,s.journal_witness,out,native=order.recorder)
+                body = out.getvalue().encode()
+                if lose:
+                    verify_saved_report(root,BytesIO(body),incomplete=True)
+                else:
+                    with self.assertRaises(ValueError):
+                        verify_saved_report(root,BytesIO(body),incomplete=True)
+                with self.assertRaises(ValueError):
+                    verify_saved_report(root,BytesIO(body))
+                path = root/"sas.jsonl"
+                path.write_bytes(path.read_bytes().replace(b'"terminal"',b'"inactive"'))
+                with self.assertRaises(ValueError):
+                    verify_saved_report(root,BytesIO(body),incomplete=True)
+
+
 class NativeStoreLoss(TestCase):
     def test_lost_append_cannot_leave_a_retryable_callback_or_commit_a_ghost_reading(self):
         import os

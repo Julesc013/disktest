@@ -34,7 +34,8 @@ from ..records import RevisedWork
 from ..picker import Drive, Picker
 from ..preferences import current, private, Preferences
 from ..procedure import FIRMWARE
-from ..evidence import _open_directory, new_journal, replay
+from ..evidence import new_journal, replay
+from ..locations import open_output
 from .defaults import HDD, ORDER, RULES, DRIVES, DIRECT, FILE_CHECKPOINTS
 from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
@@ -320,18 +321,19 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
         if trace.directory_fd is not None:
             directories.append(trace.directory_fd)
 
-        def pin(directory):
-            fd = _open_directory(directory)
+        def pin(directory, *, create=True):
+            fd = open_output(directory, create=create)
             stack.callback(os.close, fd)
             directories.append(fd)
             return fd
 
         if save_report:
-            reports = private(defaults.directory("report"))
+            reports = defaults.directory("report")
             report_fd = pin(reports)
         if level != "none":
-            log_directory = log_directory or private(defaults.directory("log"))
-            log_fd = pin(log_directory)
+            custom_log = log_directory is not None
+            log_directory = log_directory or defaults.directory("log")
+            log_fd = pin(log_directory, create=not custom_log)
         if file is None:
             trial.pin_outputs(directories)
         stream = None
@@ -446,7 +448,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--display", choices=LEVELS, help="Operator screen level")
     parser.add_argument("--record", choices=LEVELS, help="Separate operator file level")
-    parser.add_argument("--log-directory", help="Existing private directory for new operator logs")
+    parser.add_argument("--log-directory", help="Existing private directory or your home for new operator logs")
     parser.add_argument("--fixture", choices=tuple(FILE_CHECKPOINTS)+DIRECT,
                         help="Fictional HDD, SSD with scratch metadata or aligned SAS file with synthetic firmware")
     parser.add_argument("--scripted", choices=LONG_STEPS, help="Use a complete fictional order with the selected workload")

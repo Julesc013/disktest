@@ -31,7 +31,7 @@ class Defaults(TestCase):
         self.assertIn(b"Result  PASS",output)
         files = [p for p in self.home.rglob("*") if p.is_file()]
         self.assertEqual(len(files), 1)
-        self.assertEqual(files[0].parent, self.home/"DiskTest"/"debug")
+        self.assertEqual(files[0].parent, self.home/".local/state/disktest/logs")
         self.assertIn(".debug.jsonl.", files[0].name)
         self.assertEqual(json.loads(self.invoke("--show-defaults"))["version"],0)
         self.assertEqual([p for p in self.home.rglob("*") if p.is_file()], files)
@@ -77,10 +77,10 @@ class Defaults(TestCase):
         self.invoke("--save-defaults", "--display", "normal",expected=2)
         self.assertEqual(self.config.read_text(),'{"schema":9001}')
 
-    def test_first_run_log_goes_to_private_directory_without_persisting_a_preference(self):
+    def test_first_run_log_goes_to_home_without_persisting_a_preference(self):
         self.invoke("--scripted", "read", "--record", "normal")
-        root = self.home/"DiskTest"/"logs"
-        log, = root.iterdir()
+        root = self.home
+        log, = root.glob("*.log.txt")
         self.assertEqual(root.stat().st_mode & 0o777, 0o700)
         self.assertEqual(log.stat().st_mode & 0o777, 0o600)
         self.assertIn(b"PASS", log.read_bytes())
@@ -94,7 +94,7 @@ class Defaults(TestCase):
         body = self.invoke("--scripted", "read", "--report")
         self.assertIn(b"Result  PASS", body)
         self.assertIn(b"Using built-in defaults", self.last_error)
-        self.assertEqual(list((self.home/"DiskTest").iterdir()), [self.home/"DiskTest"/"debug"])
+        self.assertEqual(list((self.home/".local/state/disktest").iterdir()), [self.home/".local/state/disktest/logs"])
         self.assertEqual(self.config.read_bytes(), future)
         self.invoke("--show-defaults", expected=2)
         self.assertEqual(self.config.read_bytes(), future)

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from .evidence import _check_file, _open_directory
+from .locations import DIRECTORIES, locations
 from .operator_io import LEVELS
 from .model import LONG_STEPS
 from .policy import _unique
@@ -16,7 +17,6 @@ from .policy import _unique
 
 _NAME = "preferences.json"
 _ORIGINAL = frozenset(("display", "recording", "prefix", "long_step"))
-DIRECTORIES = ("log", "debug", "report", "state")
 _PATHS = tuple(role + "_directory" for role in DIRECTORIES)
 _FIELDS = _ORIGINAL.union(_PATHS)
 _SCHEMA = 2
@@ -53,18 +53,11 @@ class Preferences:
         override = getattr(self, role+"_directory")
         if override:
             return Path(override)
-        if role == "state":
-            return _base("XDG_STATE_HOME", ".local/state")/"disktest"
-        return Path.home()/"DiskTest"/{"report":"reports","debug":"debug","log":"logs"}[role]
-
-
-def _base(key, fallback):
-    configured = Path(os.environ.get(key,""))
-    return configured if configured.is_absolute() else Path.home()/fallback
+        return getattr(locations(), role)
 
 
 def location():
-    return _base("XDG_CONFIG_HOME",".config")/"disktest"
+    return locations().config
 
 
 def private(directory):

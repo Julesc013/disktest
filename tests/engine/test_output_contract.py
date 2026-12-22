@@ -135,7 +135,7 @@ class Contract(TestCase):
             term.send(b"r\n")
             screen += term.expect(b"Result  PASS")
             term.finish("resume")
-            logfile, = (Path(home)/"DiskTest"/"logs").glob("*.log.txt")
+            logfile, = Path(home).glob("*.log.txt")
             log = logfile.read_text()
             self.assertNotIn("\x1b", log)
             self.assertNotIn("Approval SHA-256", log)

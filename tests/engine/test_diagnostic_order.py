@@ -21,7 +21,7 @@ class Order(TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.home = Path(temp.name)
-        self.debug = self.home/"DiskTest"/"debug"
+        self.debug = self.home/".local/state/disktest/logs"
 
     def launch(self, *args):
         return subprocess.run([sys.executable, "-IBS", SCRIPT, *args],
@@ -38,7 +38,7 @@ class Order(TestCase):
         self.assertEqual(list(self.debug.iterdir()), paths)
 
     def test_directory_failure_preserves_the_verified_report_and_existing_file(self):
-        self.debug.parent.mkdir()
+        self.debug.parent.mkdir(parents=True)
         self.debug.write_bytes(b"other")
         p = self.launch("--scripted", "read", "--report")
         self.assertEqual(p.returncode, 0)
@@ -65,7 +65,7 @@ class Order(TestCase):
         from .measure_terminals import Terminal
         from .test_diagnostics import entries
         with patch.dict(os.environ, TERM="xterm-256color", NO_COLOR="", HOME=str(self.home),
-                        XDG_CONFIG_HOME=str(self.home/"config")):
+                        XDG_STATE_HOME="", XDG_CONFIG_HOME=str(self.home/"config")):
             t = Terminal(str(self.home), 12)
         self.addCleanup(t.close)
         t.resize(60)
@@ -102,7 +102,7 @@ class Order(TestCase):
         t.send(b"r\n")
         t.expect(b"Result  PASS")
         t.finish("resume")
-        log, = (self.home/"DiskTest"/"logs").glob("*.log.txt")
+        log, = self.home.glob("*.log.txt")
         self.assertNotIn(b"\x1b", log.read_bytes())
         self.assertNotIn(b"Start or change", log.read_bytes())
         self.assertIn(b"Approval SHA-256", log.read_bytes())
@@ -117,7 +117,7 @@ class Order(TestCase):
     def test_cancel_before_selection_has_no_approval_and_does_have_diagnostics(self):
         from .measure_terminals import Terminal
         from .test_diagnostics import entries
-        with patch.dict(os.environ, HOME=str(self.home), XDG_CONFIG_HOME=str(self.home/"config")):
+        with patch.dict(os.environ, HOME=str(self.home), XDG_STATE_HOME="", XDG_CONFIG_HOME=str(self.home/"config")):
             t = Terminal(str(self.home), 15)
         self.addCleanup(t.close)
         t.expect(b"Select a fictional drive")

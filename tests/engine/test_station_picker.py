@@ -210,3 +210,24 @@ class Neighbours(TestCase):
                         host.refresh()
                     self.assertIn(fs,str(raised.exception))
                     self.assertIn("/mnt/other",str(raised.exception))
+
+    def test_uid_zero_must_see_the_host_users_and_processes(self):
+        from pathlib import Path
+        from types import SimpleNamespace
+        from disktest import workshop
+        for changed in ("self/ns/pid","self/ns/user","1/ns/pid","1/ns/user","missing","uid",None):
+            with self.subTest(changed=changed):
+                def namespace(path):
+                    name = str(path.relative_to(sas_order.PROC))
+                    self.assertIn(name,("self/ns/pid","self/ns/user","1/ns/pid","1/ns/user"))
+                    if changed=="missing":
+                        raise FileNotFoundError
+                    inode = 4026531836 if path.name=="pid" else 4026531837
+                    return SimpleNamespace(st_ino=inode+int(changed==name),st_dev=4)
+                with patch.object(os,"geteuid",return_value=int(changed=="uid")), \
+                        patch.object(Path,"stat",namespace):
+                    if changed is None:
+                        workshop._require_host()
+                    else:
+                        with self.assertRaises(OSError):
+                            workshop._require_host()

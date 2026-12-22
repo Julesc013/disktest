@@ -118,9 +118,14 @@ class DirectDiagnostic(TestCase):
                 with self.assertRaises((ValueError,PermissionError)):
                     order.submit(t,s.clock)
                 self.assertEqual(len(station.commands),int(possible))
+                # An explicit End before submission previously looked like
+                # loss of the device. An unknown effect is still incomplete.
+                if issue == "end":
+                    self.assertFalse(s.lost)
+                    self.assertTrue(control(s,Command.EXIT))
                 report = StringIO()
                 export_prefix(root,s.journal_witness,report,native=order.recorder)
-                verify_saved_report(root,BytesIO(report.getvalue().encode()),incomplete=True)
+                verify_saved_report(root,BytesIO(report.getvalue().encode()),incomplete=issue!="end")
 
 
 class DiagnosticSpace(TestCase):
@@ -568,3 +573,42 @@ class StreamCost(TestCase):
             self.assertEqual(s.surface.coverage.count("read"), 0)
             self.assertIsNone(s.decision().grade)
             self.assertFalse(any(image.read_bytes()))
+
+
+class AbsentDiagnostic(TestCase):
+    def test_end_while_awaiting_dispatch_distinguishes_unissued_and_lost(self):
+        from unittest.mock import patch
+        from disktest import sas_wire
+        from disktest.simulation.host_fixture import ROOT
+        for changed in (False,True):
+            station = Station()
+            with self.subTest(changed=changed), trial(firmware=station) as (order,image,root,*_):
+                s = start(order,station)
+                self.assertEqual(step(order,s),"baseline")
+                t = launch(s)
+                dispatch = sas_wire._dispatch
+
+                def queued(owner,header,**kwargs):
+                    if header.dxfer_direction == -1:
+                        self.assertTrue(control(s,Command.END))
+                        if changed:
+                            (root.parent/"proc/101/task/101/mountinfo").write_text(
+                                ROOT+"34 31 8:0 / /mnt rw - ext4 /dev/sda rw\n")
+                    return dispatch(owner,header,**kwargs)
+
+                with patch.object(sas_wire,"_dispatch",queued):
+                    order.submit(t,s.clock)
+                self.assertEqual(station.commands,[])
+                self.assertIsNone(s.active)
+                self.assertIsNone(s.possible)
+                self.assertEqual(s.lost,changed)
+                self.assertIsNone(s.decision().grade)
+                self.assertFalse(replay(root,s.journal_witness).history.outstanding)
+                with self.assertRaises((PermissionError,ValueError)):
+                    order.submit(t,s.clock)
+                if not changed:
+                    self.assertIsNone(s._diagnostic)
+                    self.assertTrue(control(s,Command.EXIT))
+                text = StringIO()
+                export_prefix(root,s.journal_witness,text,native=order.recorder)
+                verify_saved_report(root,BytesIO(text.getvalue().encode()),incomplete=changed)

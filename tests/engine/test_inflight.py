@@ -369,3 +369,35 @@ class ChangedDuringHandoff(TestCase):
                         self.assertIsNone(station.running)
                     elif not expected:
                         self.assertFalse(any(image.read_bytes()))
+
+
+class PanelInput(TestCase):
+    def test_partial_eof_cannot_answer_an_active_prompt(self):
+        import pty
+        from disktest import terminal
+        master,slave = pty.openpty()
+        self.addCleanup(os.close,master)
+        self.addCleanup(os.close,slave)
+        with os.fdopen(os.dup(slave),"r") as reader, patch("sys.stdin",reader), \
+                patch.object(terminal,"terminal_width",return_value=80):
+            os.write(master,b"x\x04")
+            with self.assertRaises(EOFError):
+                terminal.ask("",transient=True)
+
+    def test_empty_after_poll_never_blocks_or_changes_the_shared_terminal(self):
+        import pty
+        from disktest import terminal
+        master,slave = pty.openpty()
+        self.addCleanup(os.close,master)
+        self.addCleanup(os.close,slave)
+        original = os.read
+        def checked(fd,size):
+            self.assertFalse(os.get_blocking(fd))
+            self.assertTrue(os.get_blocking(slave))
+            return original(fd,size)
+        with os.fdopen(os.dup(slave),"r") as reader, patch("sys.stdin",reader), \
+                patch.object(terminal,"terminal_width",return_value=80), patch.object(os,"read",checked):
+            self.assertEqual(terminal.ask("",transient=True),"")
+            os.write(master,b"end\n")
+            self.assertEqual(terminal.ask("",transient=True),"end")
+            self.assertTrue(os.get_blocking(slave))

@@ -188,8 +188,14 @@ _PSEUDO = frozenset(("proc", "sysfs", "tmpfs", "devtmpfs", "devpts", "ramfs", "c
 
 def _uses(mounts, swaps, records, known):
     visible = set()
+    previous = None
     for mount in mounts:
+        # Read every task, even within a shared namespace. Only identical
+        # adjacent text has already contributed all its uses to this sweep.
         body = _read(mount, 8 << 20)
+        if body == previous:
+            continue
+        previous = body
         mounted_objects(body)
         for line in body.splitlines():
             fields = line.split()

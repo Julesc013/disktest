@@ -30,6 +30,31 @@ def interactive(*, inherited_ignore=False):
 
 
 class Foreground(TestCase):
+    def test_eof_at_review_saves_the_same_report_as_exit_but_never_approves(self):
+        from hashlib import sha256
+        from pathlib import Path
+        from disktest.preferences import Preferences
+        for answer in ("exit", EOFError(), KeyboardInterrupt()):
+            with self.subTest(answer=answer), TemporaryDirectory() as root:
+                defaults = Preferences(report_directory=root, debug_directory=root+"/diagnostics")
+                screen = StringIO()
+                with patch("builtins.input", side_effect=["1", "000007", "HPE", answer, "exit"]), \
+                        patch.object(rehearse, "sleep"), patch.object(rehearse, "choose", return_value="yes"), \
+                        redirect_stdout(screen):
+                    self.assertEqual(rehearse.exercise(None, defaults=defaults, save_report=True), 0)
+                saved, = Path(root).glob("*.report.txt")
+                report, _, digest = saved.read_bytes().rpartition(b"Report SHA-256  ")
+                self.assertEqual(digest.strip(), sha256(report).hexdigest().encode())
+                self.assertIn(b"Result  PASS", report)
+                self.assertEqual(report.count(b"Approved  "), 1)
+        with TemporaryDirectory() as root, redirect_stdout(StringIO()), \
+                patch("builtins.input", side_effect=["1", "000007", "HPE"]), \
+                patch.object(rehearse, "choose", side_effect=EOFError):
+            defaults = Preferences(report_directory=root, debug_directory=root+"/diagnostics")
+            with self.assertRaises(EOFError):
+                rehearse.exercise(None, defaults=defaults, save_report=True)
+            self.assertFalse(list(Path(root).glob("*.report.txt")))
+
     def test_queued_retry_requires_input_after_its_own_preview(self):
         with interactive() as t:
             t.send(b"skip write\nretry write\napprove\n")

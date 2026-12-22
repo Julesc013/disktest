@@ -416,7 +416,8 @@ class Session:
         plan = self.plan if plan is None else plan
         if (type(plan) is not type(self.plan) or plan.transfer
                 or not self.plan.target.matches(plan.target)
-                or plan.order.number != self.plan.order.number or plan.order.brand != self.plan.order.brand):
+                or plan.order.number != self.plan.order.number or plan.order.brand != self.plan.order.brand
+                or plan.order.observed_brand != self.plan.order.observed_brand):
             raise PermissionError("reopening must keep the same eligible target and order")
         self._guard_reopen(now)
         self._revised_work(plan)

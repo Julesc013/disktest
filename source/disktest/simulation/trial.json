@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "revision": "synthetic-4",
+  "allow_missing_order": true,
   "transfer": [],
   "profiles": {
     "hdd": {"surface": "zero", "readback": false},

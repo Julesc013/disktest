@@ -5,7 +5,7 @@ from .operator_io import edit_order, LEVELS
 from .records import Preview
 
 from .model import Health, Order, Target
-from .policy import plan
+from .policy import plan, _read
 from .session import Session
 
 
@@ -25,6 +25,18 @@ class Intake:
         self.session = None
         self.layout = None
 
+    @property
+    def optional_reference(self):
+        return _read(self._rules)[0].get("allow_missing_order", False)
+
+    @property
+    def suggested_brand(self):
+        value = self.target.brand
+        if (type(value) is str and value.isprintable() and value.strip() == value
+                and value.casefold() not in ("", "-", "n/a", "unknown", "generic", "none")):
+            return value
+        return None
+
     def answer(self, value, *, layout=None):
         if layout is not None and (self.prompt != "inspect" or not isinstance(value, Health)):
             raise ValueError("layout belongs to the inspection response")
@@ -36,10 +48,13 @@ class Intake:
             self.layout = layout
             self.prompt = "quality-order"
         elif self.prompt == "quality-order" and isinstance(value, str):
-            self.number = edit_order(value)
+            self.number = None if value == "" and self.optional_reference else edit_order(value)
             self.prompt = "order-brand"
-        elif self.prompt == "order-brand" and isinstance(value, str) and value.strip():
-            order = Order(self.number, value, *self._requested)
+        elif self.prompt == "order-brand" and isinstance(value, str):
+            maker = self.suggested_brand if value == "" else value.strip()
+            if not maker or not maker.isprintable():
+                raise ValueError("enter a brand")
+            order = Order(self.number, maker, *self._requested, observed_brand=value == "")
             self.preview = plan(self.target, order, self._rules, layout=self.layout)
             self.prompt = "transfer" if self.preview.transfer else "recording"
         elif self.prompt == "recording" and value in LEVELS:

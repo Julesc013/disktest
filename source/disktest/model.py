@@ -65,7 +65,7 @@ class LayoutObservation:
 
 @dataclass(frozen=True)
 class Order:
-    number: str
+    number: Optional[str]
     brand: str
     allow_writes: bool
     scratch: bool = False
@@ -74,6 +74,7 @@ class Order:
     extended_self_test: bool = False
     tail_sample: bool = False
     short_self_test: bool = False
+    observed_brand: bool = False
 
 
 @dataclass(frozen=True)

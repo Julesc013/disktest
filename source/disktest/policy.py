@@ -99,6 +99,10 @@ def _read(text):
         names += " stability_seconds retry_write_blocks"
     if type(rules) is dict and "providers" in rules:
         names += " providers"
+    if type(rules) is dict and "allow_missing_order" in rules:
+        names += " allow_missing_order"
+        if type(rules["allow_missing_order"]) is not bool:
+            raise ValueError("allow_missing_order must be boolean")
     _fields(rules, names)
     if not _integer(rules["schema"], 1, 2):
         raise ValueError("unknown schema")
@@ -218,7 +222,10 @@ def plan(target, order, text, *, layout=None):
                                or not target.matches(layout.target)):
         raise ValueError("layout observation does not describe the selected attachment")
     received_layout = layout.state if layout is not None else LayoutState.UNKNOWN
-    if (type(order.number) is not str or not re.fullmatch(r"QO[0-9]{6}", order.number)
+    valid_number = (rules.get("allow_missing_order", False) if order.number is None else
+                    type(order.number) is str and re.fullmatch(r"QO[0-9]{6}", order.number))
+    if (not valid_number or type(order.observed_brand) is not bool
+            or (order.observed_brand and order.brand != target.brand)
             or any(type(x) is not bool for x in
                    (order.scratch, order.discard, order.allow_writes, order.extended_self_test, order.tail_sample,
                     order.short_self_test))):

@@ -41,7 +41,8 @@ def _component(value):
 @contextmanager
 def activity_file(directory, order, brand, model, serial, session, *, report=False, directory_fd=None):
     """Exclusive output beneath a caller-approved off-target folder."""
-    stem = "_".join((edit_order(order), _component(brand), _component(model), _component(serial)))
+    reference = "ORDER" if order is None else edit_order(order)
+    stem = "_".join((reference, _component(brand), _component(model), _component(serial)))
     suffix = "-" + _component(session)[:12]
     root = Path(directory).absolute()
     folder = open_output(root) if directory_fd is None else os.dup(directory_fd)

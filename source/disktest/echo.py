@@ -147,7 +147,7 @@ def plan_rows(row):
 def _preview(row, initial, commands):
     if initial:
         yield Line("heading", "  Order and drive")
-        yield field("Quality Order", row.order+"  "+row.brand, "strong")
+        yield field("Quality Order", row.reference, "strong")
         if row.model is not None:
             yield field("Model", "%s  Serial  %s" % (row.model, row.serial), "strong")
         yield field("Drive", "%s   %s   %s" % (row.identity, row.maker, row.media.upper()))

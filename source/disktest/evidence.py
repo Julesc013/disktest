@@ -208,7 +208,11 @@ class _History:
         if type(record) is Preview:
             if (self.last or self.review or not _token(record.session, 80)
                     or (self.preview and self.preview.session != record.session)
-                    or type(record.order) is not str or not re.fullmatch("QO[0-9]{6}", record.order)
+                    or (record.order is not None and
+                        (type(record.order) is not str or not re.fullmatch("QO[0-9]{6}", record.order)))
+                    or type(record.observed_brand) is not bool
+                    or (record.observed_brand and record.maker != record.brand)
+                    or type(record.brand) is not str or not record.brand.strip() or not record.brand.isprintable()
                     or type(record.approval) is not str or not re.fullmatch("[0-9a-f]{64}", record.approval)
                     or type(record.health) is not Health or type(record.required) is not tuple
                     or ((record.model is not None or record.serial is not None) and any(

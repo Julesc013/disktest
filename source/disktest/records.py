@@ -179,7 +179,7 @@ class Preview:
     """Intake evidence from before approval. Contains no permission to launch."""
     session: str
     approval: str
-    order: str
+    order: Optional[str]
     brand: str
     identity: str
     maker: str
@@ -206,6 +206,13 @@ class Preview:
     stability_seconds: Optional[int] = None
     sample_alternative: Optional[str] = None
 
+    observed_brand: bool = False
+
+    @property
+    def reference(self):
+        origin = " (observed)" if self.observed_brand else ""
+        return (self.order or "No reference") + "  " + self.brand + origin
+
     @classmethod
     def from_plan(cls, session, plan, health, *, scratch=None):
         target = plan.target
@@ -216,4 +223,4 @@ class Preview:
                    target.blocks, target.logical, target.pi, target.discard_supported, scratch=scratch,
                    tail_sample=plan.order.tail_sample, model=target.model, serial=target.serial,
                    principal_write_limit=plan.principal_write_limit, stability_seconds=plan.stability_seconds,
-                   sample_alternative=plan.sample_alternative)
+                   sample_alternative=plan.sample_alternative, observed_brand=plan.order.observed_brand)

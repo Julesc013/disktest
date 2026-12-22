@@ -32,7 +32,7 @@ def lines(row, sequence, *, header=True):
     """Frozen report fields. The report verifier compares these bytes exactly."""
     if type(row) is Preview:
         if header:
-            yield "Quality Order  %s  %s" % (row.order, row.brand)
+            yield "Quality Order  %s" % row.reference
             yield "Drive  %s  %s  %s" % (row.identity, row.maker, row.media)
             if row.model is not None:
                 yield "Model  %s  Serial  %s" % (row.model, row.serial)

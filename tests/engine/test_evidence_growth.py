@@ -109,3 +109,55 @@ class NativeGrowth(TestCase):
                         stream.check()
                 else:
                     self.assertEqual(path.read_bytes(),original)
+
+
+class ObservationLoss(TestCase):
+    def check_loss(self, order, session):
+        from io import BytesIO, StringIO
+        from disktest.report import export_prefix, verify_saved_report
+        self.assertIsNone(session.active)
+        self.assertTrue(session.lost)
+        self.assertIsNone(session.decision().grade)
+        self.assertNotIn(session.choose(session.clock).method,("zero","pattern","write","read"))
+        text = StringIO()
+        root = order.recorder.directory
+        export_prefix(root,session.journal_witness,text,native=order.recorder)
+        body = text.getvalue().encode()
+        verify_saved_report(root,BytesIO(body),incomplete=True)
+        with self.assertRaises(ValueError):
+            verify_saved_report(root,BytesIO(body))
+
+    def test_full_store_at_baseline_and_post_cannot_strand_a_worker(self):
+        from disktest import sas_record
+        from .test_linux_station import connected,prepare,run
+        for size, stage in ((4096,"baseline"),(6144,"post"),(8192,None)):
+            with self.subTest(stage=stage), patch.object(sas_record,"_LIMIT",size), connected() as args:
+                order, image, *_ = args
+                ui = prepare(order,"verify")
+                with patch.object(sas_record,"_allocate",side_effect=OSError(errno.ENOSPC,"full")) as grow:
+                    s = run(order,ui)
+                    self.assertEqual(grow.called,stage is not None)
+                if stage:
+                    self.check_loss(order,s)
+                    self.assertEqual("baseline" in s.proofs,stage=="post")
+                    self.assertNotIn("post",s.proofs)
+                    self.assertEqual(any(image.read_bytes()),stage=="post")
+                else:
+                    self.assertTrue(s.decision().complete)
+
+    def test_path_observation_storage_failure_withdraws_its_claim(self):
+        from .test_direct_order import trial, prepare, step, reply
+        with trial() as (order, image, root, external, pages, *_):
+            ui = prepare(order,"read")
+            session = order.start(ui,ui.preview)
+            step(order,session)
+            data = pages["non-medium"].payload
+            pages["non-medium"] = reply("non-medium",data[:-1]+bytes([11]))
+            for _ in range(14):
+                if session.choose(0).method == "path":
+                    break
+                step(order,session)
+            self.assertEqual(session.counter_change,(10,11))
+            with patch.object(order.recorder,"record",side_effect=OSError(errno.ENOSPC,"full")):
+                self.assertEqual(step(order,session),"path")
+            self.check_loss(order,session)

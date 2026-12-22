@@ -111,6 +111,21 @@ def check_direct(cmd, cwd, *, env=None):
                 any(token not in report or token not in log for token in
                     (rows[0]["session"].encode(), b"Approved  revision 1"))):
             raise ValueError("leaked commands or divergent recording")
+        # This order overrides the configured log directory. An explicit request
+        # for the wrong folder must leave the same destination available.
+        session = rows[0]["session"]
+        collect = ["--collect",session,"--destination",logs,"--log-directory"]
+        run(collect+[cwd], 3)
+        receipt = run(collect+[logs])
+        bundle = logs/("DiskTest-"+session+".zip")
+        if (b"No matching report" not in receipt or bundle.stat().st_mode & 0o777 != 0o600):
+            raise ValueError("support copy did not identify the missing optional output")
+        with ZipFile(bundle) as archive:
+            names = archive.namelist()
+            if (len(names) != 2 or archive.read(path.name) != log or archive.testzip() is not None
+                    or not any(n.startswith("session-"+session+".debug.jsonl") for n in names)):
+                raise ValueError("support copy lost a run or mixed outputs")
+        run(collect+[logs], 3)
         verify = ["--verify-report", evidence]
         if b"matches" not in run(verify, data=report):
             raise ValueError("direct record not verified")
@@ -134,7 +149,7 @@ def check_direct(cmd, cwd, *, env=None):
         native.write_bytes(raw[:-1])
         run(verify, 3, report)
         return {"result":"PASS", "native_rows":len(rows), "report_bytes":len(report),
-                "native_bytes":len(raw), "log_bytes":len(log), "refusals":7, "ssd":checked, "pi2":"PASS"}
+                "native_bytes":len(raw), "log_bytes":len(log), "refusals":9, "support_copy":"PASS", "ssd":checked, "pi2":"PASS"}
 
 
 def measure():

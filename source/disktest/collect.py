@@ -1,5 +1,6 @@
 """One ordinary user's local support copy. No journal replay or device access."""
 from contextlib import ExitStack
+from dataclasses import replace
 import argparse
 import fcntl
 import os
@@ -16,7 +17,10 @@ from .locations import account_home, open_output
 from . import preferences
 
 
-def _sources(stack, defaults, session):
+_INPUTS = ("debug", "log", "report")
+
+
+def _sources(stack, defaults, session, required):
     trace = r"session-"+session+r"\.debug\.jsonl(?:\.zst|\.gz)?"
     stem = r"[A-Za-z0-9_-]+-"+session+r"(?:-[0-9]+)?"
     for role, pattern in (("debug",trace), ("log",stem+r"\.log\.txt"), ("report",stem+r"\.report\.txt")):
@@ -24,13 +28,13 @@ def _sources(stack, defaults, session):
         try:
             parent = (_open_directory if role == "debug" else open_output)(folder)
         except FileNotFoundError:
-            if role == "debug":
+            if role in required:
                 raise
             continue
         stack.callback(os.close,parent)
         with os.scandir(parent) as files:
             names = [item.name for item in files if re.fullmatch(pattern,item.name)]
-        if not names and role != "debug":
+        if not names and role not in required:
             continue
         if len(names) != 1:
             raise ValueError("expected one matching %s file in %s" % (role,folder))
@@ -42,7 +46,7 @@ def _sources(stack, defaults, session):
         fcntl.flock(fd,fcntl.LOCK_SH|fcntl.LOCK_NB)
         if not os.path.samestat(initial,os.fstat(fd)):
             raise ValueError("output changed during selection")
-        yield parent, name, initial, source
+        yield role, (parent, name, initial, source)
 
 
 def _copy(folder, session, sources):
@@ -83,6 +87,8 @@ def command(args):
         "May contain serial numbers, order details and raw command responses. Nothing is uploaded."))
     parser.add_argument("--collect",metavar="SESSION",required=True,help="32-character run ID")
     parser.add_argument("--destination",type=Path,help="existing private directory, default home")
+    for role in _INPUTS:
+        parser.add_argument("--"+role+"-directory", help="require the %s file in this original directory" % role)
     options = parser.parse_args(args)
     if not re.fullmatch("[0-9a-f]{32}",options.collect):
         parser.error("expected a complete session ID")
@@ -90,12 +96,19 @@ def command(args):
         if not os.geteuid() or os.geteuid()!=os.getuid():
             raise PermissionError("collect as the ordinary account that owns the run")
         with ExitStack() as stack:
-            sources = list(_sources(stack,preferences.current(),options.collect))
+            chosen = {k:v for k,v in vars(options).items() if k.endswith("_directory") and v is not None}
+            folders = replace(preferences.current(), **chosen)
+            needed = {"debug"} | {role for role in _INPUTS if role+"_directory" in chosen}
+            sources = dict(_sources(stack,folders,options.collect,needed))
             destination = (options.destination or account_home()).absolute()
             folder = open_output(destination)
             stack.callback(os.close,folder)
-            name = _copy(folder,options.collect,sources)
-        print("Private support copy  %s  (%d files)" % (destination/name,len(sources)))
+            name = _copy(folder,options.collect,sources.values())
+        print("Private support copy  %s  (%s)" % (destination/name,", ".join(sources)))
+        for role in _INPUTS:
+            if role not in sources:
+                print("No matching %s in %s  Use --%s-directory for another location." %
+                      (role,folders.directory(role),role))
         return 0
     except (OSError, ValueError, BadZipFile) as exc:
         print("Collection failed  %s" % exc,file=sys.stderr)

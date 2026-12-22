@@ -20,7 +20,7 @@ import stat
 import threading
 from time import monotonic
 
-from .binding import guard, ObservationOnly
+from .binding import guard, ObservationOnly, _same_description, _has_lock
 from .evidence import _open_directory, _identity, _private
 from .linux_view import LinuxView, _dev, _number, _read
 from .picker import Row
@@ -186,22 +186,6 @@ def _visible(proc, forbidden, owned, *, observed=None):
     # PIDs live only for one collection. A newly launched peer in the
     # same namespace must still have every descriptor and mount checked.
     return (current, tuple(views)), (mounts,) + tuple(path for _, path in views)
-
-
-def _same_description(fd, pin):
-    # Linux fcntl.h, F_LINUX_SPECIFIC_BASE + 3. Equal dev/inode pairs
-    # alone would accept an independent reopen without the original claim.
-    return fcntl.fcntl(fd, getattr(fcntl, "F_DUPFD_QUERY", 1027), pin) == 1
-
-
-def _has_lock(fd):
-    # Re-taking an unlocked flock would hide a lapse in custody. Check
-    # the kernel record for this open description without acquiring it.
-    lines = _read(Path("/proc/thread-self/fdinfo")/str(fd)).splitlines()
-    locks = [line.split() for line in lines if line.startswith("lock:")]
-    return (len(locks) == 1 and len(locks[0]) == 9
-            and locks[0][2:6] == ["FLOCK", "ADVISORY", "WRITE", str(os.getpid())]
-            and locks[0][-2:] == ["0", "EOF"])
 
 
 class _Custody:

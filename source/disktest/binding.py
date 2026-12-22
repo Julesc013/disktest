@@ -24,6 +24,24 @@ from .topology import DeviceNumber, Edge, Topology, _devnum, admit, physical_key
 from .scratch import Reservation, matches
 
 
+def _same_description(fd, pin):
+    # Linux fcntl.h, F_LINUX_SPECIFIC_BASE + 3. Equal dev/inode pairs
+    # alone would accept an independent reopen without the original claim.
+    return fcntl.fcntl(fd, getattr(fcntl, "F_DUPFD_QUERY", 1027), pin) == 1
+
+
+def _has_lock(fd, mode=fcntl.LOCK_EX):
+    # Re-taking an unlocked flock would hide a lapse in custody. Check
+    # the kernel record for this open description without acquiring it.
+    with (Path("/proc/thread-self/fdinfo")/str(fd)).open("rb") as info:
+        lines = info.read().decode("ascii").splitlines()
+    expected = "WRITE" if mode == fcntl.LOCK_EX else "READ"
+    locks = [line.split() for line in lines if line.startswith("lock:")]
+    return (len(locks) == 1 and len(locks[0]) == 9
+            and locks[0][2:6] == ["FLOCK", "ADVISORY", expected, str(os.getpid())]
+            and locks[0][-2:] == ["0", "EOF"])
+
+
 class DirectOwner:
     """Require provider-specific admission and receipts on direct byte routes."""
 
@@ -81,6 +99,19 @@ class _Guard:
         self._admission = Lock()
         self._session = None
         self.object_lock = None
+        self._pins = {}
+
+    def pin(self, fd, mode, stack):
+        pin = os.dup(fd)
+        stack.callback(os.close, pin)
+        self._pins[fd] = pin, mode
+
+    def _check_locks(self):
+        for fd, (pin, mode) in self._pins.items():
+            if (not _same_description(fd,pin) or os.get_inheritable(fd)
+                    or os.get_inheritable(pin) or not _has_lock(fd,mode)):
+                self.closed = True
+                raise PermissionError("lost original lease or changed lock mode")
 
     def bind(self, session):
         """One lifetime owner even if a caller supplies a second journal."""
@@ -253,6 +284,7 @@ class _Guard:
                 raise PermissionError("target name or opened object changed") from exc
             if _identity(os.fstat(self.object_lock)) != self.opened.handle._directory_id:
                 raise PermissionError("target lease no longer bound")
+        self._check_locks()
         root = self.root.lstat()
         if not _private(root, stat.S_ISDIR, 0o700) or _identity(root) != _identity(os.fstat(self.folder)):
             raise PermissionError("lease directory replaced")
@@ -301,6 +333,8 @@ def guard(directory, observe, *, reserve=None):
             fcntl.flock(fd, keys[key] | fcntl.LOCK_NB)
             locks.append((name, fd))
         held = _Guard(root, folder, observe, opened, scope, tuple(locks), reserve)
+        for key, (_, fd) in zip(sorted(keys), locks):
+            held.pin(fd, keys[key], stack)
         if type(opened.handle) is _DisposableFile:
             # The private directory owns exactly one disposable target.
             # Every contender needs a fresh open description, including
@@ -314,6 +348,7 @@ def guard(directory, observe, *, reserve=None):
             if _identity(os.fstat(fd)) != target._directory_id:
                 raise PermissionError("target lease identity changed")
             held.object_lock = fd
+            held.pin(fd, fcntl.LOCK_EX, stack)
         held.check(opened.target)
         try:
             yield held

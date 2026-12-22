@@ -15,7 +15,7 @@ import stat
 
 from . import sas_link, sas_wire
 from .evidence import observer
-from .linux_owner import _same_description
+from .binding import _same_description
 from .linux_view import _dev, _number, _read, _scalar
 from .sas_capture import encode_reply
 

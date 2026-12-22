@@ -30,6 +30,7 @@ class OrderMenu(TestCase):
         self.assertIn(b"No reference", preview)
         self.assertIn(b"(observed)", preview)
         self.assertNotIn(b"1 Write", preview)
+        self.preview_text = preview.decode("utf-8")
         return t, Path(home)
 
     def test_enter_and_no_stay_quiet_arrow_enter_commits_current_plan(self):
@@ -171,11 +172,27 @@ class OrderMenu(TestCase):
         t, home = self.guided(120, args=("--fixture", "sas-direct", "--display", "verbose",
                                         "--record", "verbose"))
         t.send(b"yes\n")
-        t.expect(b"Approved  revision")
-        log, = home.glob("*.log.txt")
-        self.assertIn("14 replies", log.read_text())
+        accepted = t.expect(b"Approved  revision").decode("utf-8")
         t.expect(b"Result")
         t.expect(b"PASS")
+        log, = home.glob("*.log.txt")
+
+        def summaries(text):
+            return [" ".join(row.split()) for row in text.splitlines()
+                    if row.strip().startswith(("SCSI commands", "SCSI result"))]
+
+        # Discovery + inspection, then a separate idle log. Acceptance reads
+        # another idle log and refreshes identity. Compare both sinks before
+        # the first worker, including the observed bytes and elapsed time.
+        inspection, approval = summaries(self.preview_text), summaries(accepted)
+        self.assertEqual(len(inspection), 2)
+        self.assertEqual(len(approval), 2)
+        self.assertEqual(inspection[0], "SCSI commands INQUIRY x8 READ CAPACITY x2 LOG SENSE x5")
+        self.assertEqual(approval[0], "SCSI commands LOG SENSE x1 INQUIRY x4 READ CAPACITY x1")
+        self.assertTrue(inspection[1].startswith("SCSI result 15 replies "))
+        self.assertTrue(approval[1].startswith("SCSI result 6 replies "))
+        header = log.read_text().split("Approved  revision", 1)[0]
+        self.assertEqual(summaries(header), inspection + approval)
         t.send(b"exit\n")
         t.expect(b"Rehearsal closed")
 

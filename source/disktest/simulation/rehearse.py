@@ -527,7 +527,8 @@ def main(argv=None):
                     else:
                         warning.write("Display degraded. Optional output was unavailable.\n")
                 sys.exit(code)
-        if not sys.stdin.isatty() or not sys.stdout.isatty() or options.display == "none":
+        if (sys.stdin is None or sys.stdout is None or not sys.stdin.isatty()
+                or not sys.stdout.isatty() or options.display == "none"):
             parser.error("guided approval needs a visible terminal. Use --scripted for disposable automation")
         old = signal.signal(signal.SIGINT, signal.default_int_handler)
         try:

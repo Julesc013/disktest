@@ -16,10 +16,17 @@ from .operator_io import Output, edit_order
 class ScriptedOutput:
     """No buffered bytes left for interpreter shutdown after a pipe closes."""
     def __init__(self, stream):
-        self.fd = stream.fileno()
-        self.encoding = stream.encoding or "utf-8"
+        self.encoding = getattr(stream, "encoding", None) or "utf-8"
         self.lost = self.stalled = self.owned = False
-        original = os.fstat(self.fd)
+        # Python uses None for a descriptor closed before startup. Never
+        # guess its number, which may now belong to an evidence file.
+        try:
+            self.fd = stream.fileno()
+            original = os.fstat(self.fd)
+        except (AttributeError, OSError, ValueError):
+            self.fd = None
+            self.lost = True
+            return
         if stat.S_ISFIFO(original.st_mode):
             # dup shares O_NONBLOCK with the calling shell. Use a separate
             # open description for precisely this pipe and verify its identity.
@@ -44,6 +51,8 @@ class ScriptedOutput:
             os.close(self.fd)
 
     def fileno(self):
+        if self.fd is None:
+            raise OSError("no output descriptor")
         return self.fd
 
     def isatty(self):

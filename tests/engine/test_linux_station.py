@@ -165,9 +165,11 @@ class LocalStation(TestCase):
                     ticket = launch(session)
                     requests.clear()
                     original = session.check_pending_intent
+                    reads = []
                     def check(current):
                         original(current)
-                        if late and ("ports" in requests or session._diagnostic is not None):
+                        reads.append(current)
+                        if late and ((not diagnostic and len(reads) >= 2) or session._diagnostic is not None):
                             state["ports"] = page(port(),port(2,SECOND))
                     with patch.object(session, "check_pending_intent", check):
                         if diagnostic:
@@ -178,7 +180,9 @@ class LocalStation(TestCase):
                         else:
                             with order.transfer(ticket,lambda:False) as job:
                                 requests.clear()
+                                reads.clear()
                                 job.poll(session.clock)
+                                self.assertGreaterEqual(len(reads),2)
                             self.assertEqual(any(image.read_bytes()), not late)
                     if late:
                         self.assertIsNone(session.decision().grade)

@@ -226,7 +226,7 @@ def identify(drive, replies):
     return identity
 
 
-def start_diagnostic(owner, run):
+def start_diagnostic(owner, run, *, ordinal=None):
     """Issue at most one background test. Seagate 100293068J §3.46, tables 187–188."""
     from .controls import Actor
     from .procedure import EXTENDED_SELF_TEST, SHORT_SELF_TEST
@@ -247,6 +247,10 @@ def start_diagnostic(owner, run):
     header = _Header(interface_id=ord("S"),dxfer_direction=-1,cmd_len=len(command),
                      mx_sb_len=len(sense),timeout=COMMAND_TIMEOUT_MS,cmdp=C.addressof(raw),sbp=C.addressof(sense))
     s.check_pending_intent(t)
+    if owner.command_pins:
+        if type(ordinal) is not int or ordinal < 2:
+            raise PermissionError("missing final activity sequence")
+        owner.require_idle(s,t,ordinal)
     owner.check_dispatch()
     if (s.actor is not Actor.RUNNING or not s.approved or s.lost or s.journal_failed
             or s.submission_cancelled(t)):

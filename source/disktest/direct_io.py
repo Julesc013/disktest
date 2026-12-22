@@ -141,8 +141,8 @@ class _Transfer(_ByteWorker):
     def _write_gate(self):
         s, t = self.session, self.ticket
         try:
-            self._idle()
             s.check_pending_intent(t)
+            self._idle()
             self.owner.check_dispatch()
             cancelled = self.cancelled()
         except (BindingChanged, OSError, ValueError) as exc:
@@ -183,8 +183,8 @@ class _Transfer(_ByteWorker):
         return self
 
     def _fence(self):
-        self._idle()
         self.session.check_pending_intent(self.ticket)
+        self._idle()
         self.owner.check_dispatch()
         os.fsync(self.owner.disk_fd)
         self.owner.check_dispatch()

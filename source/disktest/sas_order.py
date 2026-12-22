@@ -550,7 +550,11 @@ class _Order:
             s._review("custody","lost")
             return
         try:
-            reply = sas_wire.start_diagnostic(self.owner,run)
+            # The final live check is independent of the earlier log sample.
+            # Consume its ordinal so the first poll can never reuse it.
+            if self.owner.command_pins:
+                ordinal += 1
+            reply = sas_wire.start_diagnostic(self.owner,run,ordinal=ordinal)
         except (BindingChanged,OSError,ValueError):
             if not run.submitted:
                 s._deny_dispatch(ticket,now)

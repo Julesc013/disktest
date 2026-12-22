@@ -4,6 +4,11 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Replaced typed Start and the separate recording prompt with a neutral Yes, No, Change and Exit row, keyboard navigation and one settings draft. Accepted optional references keep their missing status. Human logs and reports use the same full session suffix.
+- Kept deferred health and setup work eligible during retries, interruptions, skipped steps and closeout. A persistent comparison error no longer monopolises a sweep. A later short read or I/O error cannot erase a discrepancy or produce a false PASS on clean retry.
+- Separated unsubmitted bytes from failed write exposure. Resume continues at the next untouched block. The direct provider checks a returned write error before permitting an authorised correction. Failed settlement remains unresolved.
+- Added a separate guarded Linux SAS entry under simulated kernel tests. Kept the launcher offline. Reduced repeated archive scans during reads, kept the original worker program across installation changes and probed the fictional filesystem’s alignment before acquisition.
+
 - Fixed late layout retries repeatedly taking the turn needed for final health and review. A gap remains outstanding after an early End. A later successful layout still requires fresh final health.
 - Moved the phase and percentage ahead of a confirmed-only bar. Kept elapsed time in Details at 60 columns. Replaced repeated unchanged observations with counts, removed speculative next commands from the activity stream and separated the live fault reason from missing proof.
 

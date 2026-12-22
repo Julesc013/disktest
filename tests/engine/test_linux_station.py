@@ -288,3 +288,31 @@ class LocalStation(TestCase):
                 else:
                     self.assertIsNone(result.decision().grade)
                 self.assertFalse(any(image.read_bytes()))
+
+    def test_idle_batch_is_recoverable_once_with_exact_repeats_and_changes(self):
+        from tempfile import TemporaryDirectory
+        from disktest.diagnostics import recording
+        from disktest.preferences import Preferences
+        from .test_diagnostics import entries
+        with TemporaryDirectory() as root, connected() as (order,image,lease,state,issued):
+            with recording(Preferences(debug_directory=root),"station") as trace:
+                for _ in range(5):
+                    order.owner.inspect_idle(order.recorder.session)
+                state["request-sense"] = BUSY
+                with self.assertRaises(PermissionError):
+                    order.owner.inspect_idle(order.recorder.session)
+                self.assertEqual(sum(trace.commands.names.values()),18)
+                state["ports"] = page(port(host=SECOND))
+                with self.assertRaises(PermissionError):
+                    order.owner.inspect_idle(order.recorder.session)
+            rows = entries(trace.path)
+        batches = [r for r in rows if r["event"]=="activity"]
+        self.assertEqual([r["witness"]["idle"] for r in batches],[True,False])
+        self.assertEqual([r["station"][1][1] for r in batches],[QUIET.hex(),BUSY.hex()])
+        self.assertEqual(batches[0]["reply"][1],history().hex())
+        self.assertEqual([(r["source"],r["additional"],r["last_ordinal"])
+                          for r in rows if r["event"]=="activity-repeat"],[(2,4,6)])
+        adverse, = [r for r in rows if r["event"]=="sas-station"]
+        self.assertEqual(adverse["replies"][0][1],state["ports"].hex())
+        self.assertEqual(adverse["history"][1],history().hex())
+        self.assertEqual(rows[-1]["dropped"],0)

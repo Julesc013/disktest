@@ -437,3 +437,49 @@ class IdleBoundary(TestCase):
                     out = StringIO()
                     export_prefix(root, s.journal_witness, out, native=order.recorder)
                     verify_saved_report(root, BytesIO(out.getvalue().encode()), incomplete=True)
+
+
+class StreamCost(TestCase):
+    def test_full_native_verification_at_read_boundaries_not_per_request(self):
+        from unittest.mock import patch
+        from disktest import linux_owner
+        for firmware in (None, Station()):
+            with self.subTest(diagnostics=bool(firmware)), trial(
+                    firmware=firmware, request_bytes=8192, window=65536) as (order, image, *_):
+                ui = prepare(order, "read")
+                s = order.start(ui, ui.preview)
+                step(order, s)
+                rec = order.recorder
+                with patch.object(rec, "verify", wraps=rec.verify) as proof, \
+                        patch.object(linux_owner, "_visible", wraps=linux_owner._visible) as scans:
+                    self.assertEqual(step(order, s), "read")
+                self.assertEqual(s.surface.coverage.count("read"), 128)
+                self.assertGreaterEqual(proof.call_count, 2)
+                self.assertLessEqual(proof.call_count, 4)
+                # Two inventory observations at each gate. There must
+                # still be a current dispatch gate on all eight requests.
+                self.assertGreaterEqual(scans.call_count, 16)
+                self.assertLessEqual(scans.call_count, (32 if firmware else 16)+8)
+                if firmware:
+                    self.assertEqual(len(firmware.events), 8)
+
+    def test_full_digest_is_still_checked_before_credit_on_a_read_ticket(self):
+        import os
+        with trial(request_bytes=8192, window=65536) as (order, image, *_):
+            ui = prepare(order, "read")
+            s = order.start(ui, ui.preview)
+            step(order, s)
+            t = launch(s)
+            with order.transfer(t, lambda: False) as job:
+                job.poll(0)
+                rec = order.recorder
+                os.pwrite(rec.fd, b"!", 0)
+                # Mimic an unchanged metadata stamp. Only the full digest can detect this.
+                rec.stamp = os.fstat(rec.fd).st_ctime_ns
+                for _ in range(9):
+                    if not job.settled:
+                        job.poll(0)
+            self.assertTrue(s.lost)
+            self.assertEqual(s.surface.coverage.count("read"), 0)
+            self.assertIsNone(s.decision().grade)
+            self.assertFalse(any(image.read_bytes()))

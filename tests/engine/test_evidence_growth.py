@@ -84,7 +84,7 @@ class NativeGrowth(TestCase):
 
     def test_growth_verifies_preceding_responses_and_refuses_a_failed_reservation(self):
         from disktest import sas_record
-        for attack in ("full","changed"):
+        for attack in ("full","changed","partial-edited"):
             with self.subTest(attack=attack), TemporaryDirectory() as where, \
                     sas_record.new_record(where,"a"*32,reserve=True) as stream:
                 stream.record(None,(),None)
@@ -98,13 +98,15 @@ class NativeGrowth(TestCase):
                     allocate(fd,size)
                     with path.open("r+b") as changed:
                         changed.write(b"!")
+                    if attack == "partial-edited":
+                        raise OSError(errno.ENOSPC,"partial allocation")
                 with patch.object(sas_record,"_allocate",side_effect=extend) as call:
                     with self.assertRaises(OSError):
                         stream.record(None,(),None)
                     call.assert_called_once()
                 self.assertEqual(path.stat().st_size,len(original))
                 self.assertEqual(stream.size,len(original))
-                if attack == "changed":
+                if attack != "full":
                     with self.assertRaises(PermissionError):
                         stream.check()
                 else:

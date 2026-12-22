@@ -293,15 +293,20 @@ class NativeStoreLoss(TestCase):
                     return 0
                 return super().submit(raw,header)
 
-        for initial in (3040,4096):
+        for initial,partial in ((3040,False),(4096,False),(3040,True)):
             station = Busy()
-            with self.subTest(initial=initial), patch.object(sas_record,"_LIMIT",initial), \
+            with self.subTest(initial=initial,partial=partial), patch.object(sas_record,"_LIMIT",initial), \
                     trial(firmware=station,polls=1) as (order,image,root,*_):
                 s = start(order,station)
                 step(order,s)
                 ticket = launch(s)
                 poll = order.submit(ticket,s.clock)
-                with patch.object(sas_record,"_allocate",side_effect=OSError(28,"full")) as grow:
+                allocate = sas_record._allocate
+                def stop(fd,size):
+                    if partial:
+                        allocate(fd,min(size,order.recorder.limit+2300))
+                    raise OSError(28,"full")
+                with patch.object(sas_record,"_allocate",side_effect=stop) as grow:
                     with self.assertRaises(OSError):
                         for turn in range(1,41):
                             poll(s.clock+1800*turn)

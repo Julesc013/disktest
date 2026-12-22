@@ -132,6 +132,10 @@ def review_command(s):
         return {"d": "details", "p": "report", "x": "exit", "": "details"}.get(answer, answer)
     except KeyboardInterrupt:
         return "details"
+    except EOFError:
+        # Only reached after verified settlement. Preserve requested exports
+        # exactly as for Exit, without answering any approval prompt.
+        return "exit"
 
 
 def run(ui, file, interactive, provider, *, recorder=None):

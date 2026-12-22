@@ -19,7 +19,8 @@ if not __package__:
 from ..binding import guard, OpenView
 from ..console import Display
 from ..echo import field
-from ..terminal import ScriptedOutput, ask, ask_order, choices_line, say, show_panel
+from ..menu import choose, change
+from ..terminal import ScriptedOutput, ask, ask_order, say, show_panel
 from ..controls import Command
 from ..execution import control, run_session
 from ..disposable import disposable_file
@@ -42,29 +43,47 @@ from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
 
 
-def choose_recording(default):
-    say("  "+choices_line(LEVELS), role="choice")
-    while True:
-        reply = ask("Recording  [%s]  " % default, choices=LEVELS, default=default).strip().lower()
-        reply = shortcut(reply, LEVELS, default)
-        if reply in LEVELS:
-            return reply
-        say("Choose a listed number or level name.", role="warning")
-
-
-def shortcut(reply, choices, default):
-    if reply in ("", "0"):
-        return default
-    if reply in "123456789" and len(reply) == 1 and int(reply) <= len(choices):
-        return choices[int(reply)-1]
-    return reply
-
-
 def confirmation(prompt, **options):
     if sys.stdin.isatty():
         sys.stdout.flush()
         termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
     return ask(prompt, **options).strip().lower()
+
+
+def review_order(ui, workloads, settings, defaults, log_directory):
+    rows = [("long_step", "Workload", workloads), ("tail_sample", "Tail sample", (False, True))]
+    if ui.target.short_self_test_supported:
+        rows.append(("short_self_test", "Short SMART", (False, True)))
+    if ui.target.extended_self_test_supported:
+        rows.append(("extended_self_test", "Extended SMART", (False, True)))
+    if ui.target.discard_supported:
+        rows.append(("discard", "Discard", (False, True)))
+    rows.extend((("display", "Display", LEVELS[1:]), ("recording", "Recording", LEVELS),
+                 ("report", "Report", (False, True))))
+    while True:
+        if "screen" in ui.output.lost:
+            raise PermissionError("cannot approve an incomplete or hidden preview")
+        say(field("Output", "Display  {display}   Recording  {recording}   Report  {report}".format(**settings)))
+        if settings["recording"] != "none":
+            say(field("Log folder", log_directory or defaults.directory("log"), "note"))
+        if settings["report"]:
+            say(field("Report folder", defaults.directory("report"), "note"))
+        answer = choose("Start or change")
+        if answer in ("yes", "exit"):
+            return answer == "yes"
+        if answer != "change":
+            continue
+        changes = change(rows, dict(asdict(ui.preview.order), **settings))
+        procedure = {key: value for key, value in changes.items() if key not in settings}
+        if procedure:
+            try:
+                ui.edit(**procedure)
+            except PermissionError as exc:
+                ui.output.trace.event("change-refused", reason=str(exc))
+                say(field("Change refused", str(exc), "warning"))
+                continue
+        settings.update((key, value) for key, value in changes.items() if key in settings)
+        ui.output.set_display(settings["display"])
 
 
 def retry(s, command):
@@ -297,8 +316,18 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
         elif not scripted:
             say(field("Health", "Media errors %d   Non-medium %d   Layout %s" %
                       (initial.media_errors, initial.non_medium, received.kind)))
-        ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))
-        ui.answer(ORDER.brand if scripted else ask("Brand on Quality Order  "))
+        ui.answer(ORDER.number if scripted else ask_order(defaults.prefix, optional=ui.optional_reference))
+        if scripted:
+            ui.answer(ORDER.brand)
+        else:
+            suggested = ui.suggested_brand
+            hint = "  [%s observed]" % suggested if suggested else ""
+            while ui.prompt == "order-brand":
+                brand = ask("Brand on Quality Order"+hint+"  ")
+                if brand.strip() or (brand == "" and suggested):
+                    ui.answer(brand)
+                else:
+                    say("Brand required", role="warning")
         if ui.preview.transfer:
             trace.event("transfer", reason=ui.preview.transfer)
             say("STOP  " + ui.preview.transfer, file=report_to or sys.stdout, role="error")
@@ -313,9 +342,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                 trial.recorder = stack.enter_context(new_record(records, session_id))
                 trial.recorder.record(None, trial.initial.observations, trial.initial)
             ui.journal = journal
-        level = record
-        if level is None:
-            level = defaults.recording if scripted else choose_recording(defaults.recording)
+        level = defaults.recording if record is None else record
         if level not in LEVELS:
             raise ValueError("choose " + ", ".join(LEVELS))
         directories = []
@@ -328,6 +355,16 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
             directories.append(fd)
             return fd
 
+        if not scripted:
+            ui.output = Output(display or defaults.display, sys.stdout, "none", None, trace=trace)
+            ui.answer("none")
+            choices = trial.owner.station.profile.workloads if file is None else LONG_STEPS
+            settings = {"display": display or defaults.display, "recording": level, "report": save_report}
+            if not review_order(ui, choices, settings, defaults, log_directory):
+                trace.event("cancelled", stage="preview")
+                say("  Rehearsal closed", role="heading")
+                return 0
+            display, level, save_report = settings["display"], settings["recording"], settings["report"]
         if save_report:
             reports = defaults.directory("report")
             report_fd = pin(reports)
@@ -344,34 +381,13 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                                                               drive.serial, session_id, directory_fd=log_fd))
             say(field("Recording", path, "note"))
         trace.event("recording", level=level)
-        ui.output = Output(display or defaults.display, sys.stdout, level, stream, trace=trace)
-        say("")
-        ui.answer(level)
-        if not scripted:
-            choices = trial.owner.station.profile.workloads if file is None else LONG_STEPS
-            while True:
-                if "screen" in ui.output.lost or ui.output.sinks[0][1] == "none":
-                    raise PermissionError("cannot approve an incomplete or hidden preview")
-                selected = ui.preview.order.long_step
-                say(field("Workload", choices_line(choices), "choice"))
-                answer = confirmation("Start or change  [type start / choice / exit]  ",
-                                      choices=choices, default=selected)
-                answer = shortcut(answer, choices, selected)
-                if answer == selected:
-                    continue
-                if answer == "start":
-                    break
-                if answer == "exit":
-                    trace.event("cancelled", stage="preview")
-                    return 0
-                if answer in choices:
-                    try:
-                        ui.edit(long_step=answer)
-                    except PermissionError as exc:
-                        trace.event("change-refused", reason=str(exc))
-                        say("Change refused  " + str(exc), role="warning")
-                elif answer:
-                    say("Choose a listed workload, type start or exit.", role="warning")
+        if scripted:
+            ui.output = Output(display or defaults.display, sys.stdout, level, stream, trace=trace)
+            say("")
+            ui.answer(level)
+        elif level != "none":
+            ui.output.attach_recording(level, stream, ui.journal.history.preview)
+            ui.level = level
         run(ui, file, not scripted, trial, recorder=trial.recorder)
         s = ui.session
         def incomplete():

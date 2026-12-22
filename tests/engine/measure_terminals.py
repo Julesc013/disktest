@@ -70,14 +70,14 @@ class Terminal:
     def prepare(self):
         self.resize(self.width)
         for prompt, answer in ((b"Select a fictional drive", b"1"), (b"Quality Order", self.order.encode()),
-                               (b"Brand on Quality Order", b"HPE"), (b"Recording", b"none"),
-                               (b"Start or change", b"verify")):
+                               (b"Brand on Quality Order", b"HPE"),
+                               (b"Start or change", b"c"), (b"Apply", b"verify\napply")):
             self.expect(prompt)
             self.send(answer+b"\n")
         self.expect(b"Start or change")
 
     def pause(self):
-        self.send(b"start\n")
+        self.send(b"yes\n")
         self.expect(b"Approved")
         self.send(b"\x03")
         self.expect(b"Resume")
@@ -140,7 +140,7 @@ def batch(width, reverse):
             for _, t in held:
                 t.pause()
             for t in running:
-                t.send(b"start\n")
+                t.send(b"yes\n")
             results.extend(t.finish("none") for t in running)
             for i, t in held:
                 t.resize(58-i%3)

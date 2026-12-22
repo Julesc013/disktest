@@ -117,18 +117,19 @@ class Contract(TestCase):
             term.resize(80)
             for expected, reply in ((b"Select a fictional drive", b"\n"),
                                     (b"Quality Order", term.order.encode()+b"\n"),
-                                    (b"Brand on Quality Order", b"HPE\n"),
-                                    (b"Recording  [", b"\x1b[C\x1b[B\n")):
+                                    (b"Brand on Quality Order", b"HPE\n")):
                 term.expect(expected)
                 term.send(reply)
             term.expect(b"Start or change")
             term.send(b"0\n")
             self.assertNotIn(b"Approved", term.expect(b"Start or change"))
-            term.send(b"\x1b[D\x1b[A\n")
+            term.send(b"\x1b[B\n")
+            term.expect(b"Apply")
+            term.send(b"\x1b[C"*3 + b"\nrecording normal\napply\n")
             preview = term.expect(b"Start or change")
             self.assertIn(b"Verify", preview)
             self.assertNotIn(b"Approved", preview)
-            term.send(b"start\n")
+            term.send(b"yes\n")
             term.expect(b"Approved  revision 1")
             term.send(b"\x03")
             screen = term.expect(b"Resume, details")

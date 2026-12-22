@@ -54,8 +54,8 @@ class ReviewControls(TestCase):
                 os.write(master, data)
         try:
             for prompt, data in ((b"Select", b"1\n"), (b"Quality Order", b"000007\n"),
-                                 (b"Brand on Quality Order", b"HPE\n"), (b"Recording", b"none\n"),
-                                 (b"Start or change", b"start\n"), (b"Baseline health", b"\x03"),
+                                 (b"Brand on Quality Order", b"HPE\n"),
+                                 (b"Start or change", b"yes\n"), (b"Baseline health", b"\x03"),
                                  (b"Resume", b"skip\n"), (b"Details, report", b"retry write\n"),
                                  (b"Approve remaining", b"no\n"), (b"Details, report", b"retry write\n"),
                                  (b"Approve remaining", b"approve\n"),

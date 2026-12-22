@@ -183,9 +183,11 @@ class GuidedApproval(TestCase):
                                  ("Baseline health       OK", True), ("no such output", True)):
             with self.subTest(missing=missing), TemporaryDirectory() as root:
                 screen = Screen()
-                answers = iter(("1", "HPE", "verify", "start", "exit"))
+                answers = iter(("1", "HPE", "exit"))
                 with patch.object(rehearse, "ask", side_effect=lambda _, **options: next(answers)), \
                         patch.object(rehearse, "ask_order", return_value="QO000001"), \
+                        patch.object(rehearse, "choose", side_effect=("change", "yes")), \
+                        patch.object(rehearse, "change", return_value={"long_step": "verify"}), \
                         patch.object(rehearse, "sleep"), redirect_stdout(screen):
                     def exercise():
                         return rehearse.exercise(None, fixture="sas-direct", record="normal", log_directory=root)
@@ -195,8 +197,10 @@ class GuidedApproval(TestCase):
                         with self.assertRaisesRegex(PermissionError, "preview"):
                             exercise()
                 self.assertEqual(screen.failed, missing != "no such output")
-                log, = Path(root).glob("*.log.txt")
-                self.assertEqual("Approved  revision" in log.read_text(), approve)
+                logs = list(Path(root).glob("*.log.txt"))
+                self.assertEqual(len(logs), int(approve))
+                if approve:
+                    self.assertIn("Approved  revision", logs[0].read_text())
 
 
 class IdentityAndWear(TestCase):

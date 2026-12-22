@@ -10,7 +10,7 @@ from .measure_terminals import Terminal
 
 
 class OrderMenu(TestCase):
-    def guided(self, width=80, term="xterm", *, recording=None):
+    def guided(self, width=80, term="xterm"):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         home = directory.name
@@ -66,7 +66,7 @@ class OrderMenu(TestCase):
         t, home = self.guided(120)
         t.send(b"\x1b[C\n")
         t.expect(b"Apply")
-        t.send(b"\x1b[C"*3 + b"apply\nyes\n")
+        t.send(b"\x1b[C"*3 + b"\napply\nyes\n")
         preview = t.expect(b"Start or change")
         self.assertEqual(preview.count(b"Revised plan"), 1)
         self.assertIn(b"Compare surface", preview)

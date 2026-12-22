@@ -85,6 +85,8 @@ class Intake:
         if not changes or set(changes) - {"long_step", "scratch", "discard", "extended_self_test", "tail_sample", "short_self_test"}:
             raise ValueError("only workload choices can change in the preview")
         order = replace(self.preview.order, **changes)
+        if order == self.preview.order:
+            return self.preview
         proposed = plan(self.target, order, self._rules, layout=self.layout)
         if proposed.transfer:
             raise PermissionError(proposed.transfer)

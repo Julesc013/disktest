@@ -89,73 +89,7 @@ def say(*rows, file=None, role="value"):
             print(line, file=stream)
 
 
-def choice_name(value):
-    return "SMART" if value == "smart" else value.title()
-
-
-def choices_line(items):
-    return "   ".join("%d %s" % (n, choice_name(item)) for n, item in enumerate(items, 1))
-
-
-def _menu(fd, attributes, text, choices, default):
-    """Arrow focus is a named choice only. Approval stays a separate typed word."""
-    index = choices.index(default)
-    focused = invalid = False
-    value = ""
-    try:
-        tty.setcbreak(fd, termios.TCSANOW)
-        print(colour(sys.stdout, "choice", text), end="", flush=True)
-        while True:
-            key = os.read(fd, 1)
-            if not key or key == b"\x04":
-                raise EOFError
-            if key in (b"\r", b"\n"):
-                print(flush=True)
-                if invalid:
-                    return "?"
-                return choices[index] if focused else value
-            if key == b"\x1b":
-                # Never block waiting for a terminal sequence after a lone Esc.
-                seq = key
-                while len(seq) < 3 and select.select([fd], [], [], 0.1)[0]:
-                    part = os.read(fd, 1)
-                    if not part:
-                        raise EOFError
-                    if part in (b"\r", b"\n"):
-                        print()
-                        return "?"
-                    seq += part
-                if (len(seq) != 3 or seq[1] not in b"[O" or seq[2] not in b"ABCD"
-                        or value or invalid):
-                    invalid = True
-                    continue
-                index = (index + (1 if seq[2] in b"BC" else -1)) % len(choices)
-                focused = True
-                name = choice_name(choices[index])
-                label = "  > %s   [Enter]" % name
-                if len(label) >= (terminal_width(sys.stdout) or 80):
-                    label = name
-                print(CLEAR + colour(sys.stdout, "choice", label), end="", flush=True)
-            elif focused or invalid:
-                invalid = True
-            elif key in (b"\x08", b"\x7f"):
-                if value:
-                    value = value[:-1]
-                    print("\b \b", end="", flush=True)
-            elif key.isalnum() or key in (b"-", b" "):
-                # Stop retaining invalid input. It must never turn into consent.
-                if len(value) >= max(map(len, choices + ("start", "exit"))):
-                    invalid = True
-                    continue
-                value += key.decode("ascii")
-                print(colour(sys.stdout, "choice", value[-1]), end="", flush=True)
-            else:
-                invalid = True
-    finally:
-        termios.tcsetattr(fd, termios.TCSANOW, attributes)
-
-
-def ask(prompt, *, transient=False, choices=(), default=None):
+def ask(prompt, *, transient=False):
     if terminal_width(sys.stdout) is None or not sys.stdin.isatty():
         return input(prompt)
     fd = sys.stdin.fileno()
@@ -168,8 +102,6 @@ def ask(prompt, *, transient=False, choices=(), default=None):
     text = "\n".join(screen_lines(sys.stdout, prompt.rstrip(), reserve=2))+"  "
     if prompt and len(text.rsplit("\n", 1)[-1])+10 > (terminal_width(sys.stdout) or 80):
         text = text.rstrip()+"\n> "
-    if choices and default in choices and capable(sys.stdout):
-        return _menu(fd, attributes, text, tuple(choices), default)
     print(colour(sys.stdout, "choice", text), end="", flush=True)
     raw = os.read(fd, 4096)
     if not raw:
@@ -220,7 +152,7 @@ def show_panel(s, now):
         say("  " + "   ".join(choices), role="choice")
 
 
-def ask_order(prefix):
+def ask_order(prefix, *, optional=False):
     if not sys.stdin.isatty():
         return edit_order(input("Quality Order  "), prefix)
     fd = sys.stdin.fileno()
@@ -242,8 +174,16 @@ def ask_order(prefix):
             if not data or data == b"\x04":
                 raise EOFError
             if data in (b"\n", b"\r"):
+                if optional and value in ("", prefix):
+                    print()
+                    return ""
+                try:
+                    reference = edit_order(value)
+                except ValueError:
+                    print("\a", end="", flush=True)
+                    continue
                 print()
-                return edit_order(value, "")
+                return reference
             if data in (b"\x08", b"\x7f"):
                 value = value[:-1]
             elif data.isalnum():

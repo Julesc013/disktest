@@ -20,7 +20,7 @@ def interactive(*, inherited_ignore=False):
         try:
             t.prepare()
             t.resize(100)
-            t.send(b"start\n")
+            t.send(b"yes\n")
             t.expect(b"Baseline health")
             t.send(b"\x03")
             t.expect(b"Resume, details")
@@ -90,10 +90,10 @@ class Foreground(TestCase):
                 yield Path("example.log"), Sink()
 
             screen = StringIO()
-            inputs = ["1", "000007", "HPE", "verbose", "start", "exit"]
+            inputs = ["1", "000007", "HPE", "exit"]
             with patch.object(rehearse, "activity_file", fake), patch.object(rehearse, "sleep"), \
-                    patch("builtins.input", side_effect=inputs), redirect_stdout(screen):
-                self.assertEqual(rehearse.exercise(None), 0)
+                    patch("builtins.input", side_effect=inputs), patch.object(rehearse, "choose", return_value="yes"), redirect_stdout(screen):
+                self.assertEqual(rehearse.exercise(None, record="verbose"), 0)
             self.assertIn("Result                PASS", screen.getvalue())
             self.assertEqual(screen.getvalue().count("Recording incomplete"), 1)
             self.assertEqual(len(writes), 1)

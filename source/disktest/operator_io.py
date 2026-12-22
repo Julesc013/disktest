@@ -76,6 +76,20 @@ class Output:
         self.view = Echo()
         self.before_screen = None
 
+    def set_display(self, level):
+        if level not in LEVELS[1:]:
+            raise ValueError("guided approval needs a visible display")
+        self.sinks = (("screen", level, self.sinks[0][2]), self.sinks[1])
+
+    def attach_recording(self, level, stream, header):
+        """Open an elected human log on the final reviewed snapshot, once."""
+        if self.level != "none" or level not in LEVELS[1:] or stream is None:
+            raise ValueError("need a new operator recording")
+        self.level = level
+        self.sinks = (self.sinks[0], ("recording", level, stream))
+        commands = self.trace.commands if self.trace else None
+        self.publish(tuple(Echo().rows(header, commands)), recording_only=True)
+
     def emit(self, row, sequence):
         commands = self.trace.commands if self.trace is not None else None
         self.publish(tuple(self.view.rows(row, commands)), sequence)
@@ -93,10 +107,12 @@ class Output:
                              reported=session.last_progress, coverage=session.surface.coverage.count(
                                  session.surface.proof), compared=session.surface.coverage.count("compared"))
 
-    def publish(self, rows, sequence=None):
+    def publish(self, rows, sequence=None, *, recording_only=False):
         if not rows:
             return
         for name, level, stream in self.sinks:
+            if recording_only and name == "screen":
+                continue
             if name in self.lost or not any(line.detail <= LEVELS.index(level) for line in rows):
                 continue
             try:

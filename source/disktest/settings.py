@@ -6,7 +6,7 @@ import sys
 
 from .console import render
 from .echo import LEVELS, Line, field
-from .locations import DIRECTORIES, locations
+from .locations import DIRECTORIES, check_selection, locations
 from .model import LONG_STEPS
 from .preferences import Preferences, current, private, save, selected_path
 
@@ -35,11 +35,15 @@ def _parser():
     parser.add_argument("--preview", action="store_true", help="show proposed changes without saving")
     parser.add_argument("--json", action="store_true", help="print effective settings as JSON")
     for option, (label, choices) in _OPTIONS.items():
-        details = dict(choices=choices) if choices else dict(type=selected_path, metavar="PATH",
-                    help=label+" (absolute or ~/path)")
+        if choices:
+            details = dict(choices=choices, help=label)
+            if option == "prefix":
+                details.update(metavar="PREFIX", help="Order prefix QO, Q or an empty string")
+        else:
+            details = dict(type=selected_path, metavar="PATH", help=label+" (absolute or ~/path)")
         parser.add_argument("--"+option, dest=_key(option), **details)
-    parser.add_argument("--reset", action="append", choices=(*_OPTIONS, "all"), default=[],
-                        help="restore a default, repeat for more fields")
+    parser.add_argument("--reset", action="append", choices=(*_OPTIONS, "all"), default=[], metavar="FIELD",
+                        help="restore one field such as debug-directory, or all. Repeat to reset more fields")
     return parser
 
 
@@ -51,7 +55,7 @@ def _rows(values, layout, title, overrides):
         key = _key(option)
         value = values[key] or "(empty)"
         if not choices:
-            value += "  [saved]" if key in overrides else "  [default]"
+            value += "  [override]" if key in overrides else "  [default]"
         yield field(label, value, "strong" if choices else "field")
 
 
@@ -71,11 +75,19 @@ def command(args):
     try:
         layout = locations()
         original = current()
+        proposed = replace(original, **edits)
+        for role in DIRECTORIES:
+            if edits.get(role+"_directory"):
+                path = proposed.directory(role)
+                try:
+                    check_selection(role, path)
+                except (OSError, ValueError) as exc:
+                    raise ValueError("%s directory %s. %s" % (role.title(), path, exc)) from exc
         if edits and not options.preview:
             prefs = save(private(layout.config), original, **edits)
             title = "Settings saved"
         else:
-            prefs = replace(original, **edits)
+            prefs = proposed
             title = "Settings preview" if options.preview else "Current settings"
         values = asdict(prefs)
         overrides = {key for key, value in values.items() if value is not None}

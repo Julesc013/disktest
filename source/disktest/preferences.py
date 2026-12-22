@@ -90,8 +90,17 @@ def selected_path(value):
 def _locked(directory, mode):
     root = _open_directory(directory)
     try:
-        fd = os.open("preferences.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK,
-                     0o600, dir_fd=root)
+        flags = os.O_RDWR | os.O_CREAT if mode == fcntl.LOCK_EX else os.O_RDONLY
+        try:
+            fd = os.open("preferences.lock", flags | os.O_NOFOLLOW | os.O_NONBLOCK,
+                         0o600, dir_fd=root)
+        except FileNotFoundError:
+            if mode != fcntl.LOCK_SH:
+                raise
+            # A read-only lookup before the first edit can observe either
+            # complete file across atomic replacement, without creating a lock.
+            yield root
+            return
         try:
             _check_file(os.fstat(fd))
             fcntl.flock(fd, mode)

@@ -89,3 +89,22 @@ def open_output(directory, *, create=False):
     except BaseException:
         os.close(fd)
         raise
+
+
+def check_selection(role, path):
+    """Read-only feedback at edit time. The run still pins and checks its own descriptors."""
+    path = Path(path)
+    for component in (*reversed(path.parents), path):
+        try:
+            info = component.lstat()
+        except FileNotFoundError:
+            parent = component.parent
+            if not os.access(parent, os.W_OK | os.X_OK, effective_ids=True):
+                raise PermissionError("cannot create below " + str(parent))
+            return
+        if not stat.S_ISDIR(info.st_mode):
+            raise ValueError("expected an ordinary directory at " + str(component))
+    opener = open_output if role in ("log", "report") else _open_directory
+    os.close(opener(path))
+    if not os.access(path, os.W_OK | os.X_OK, effective_ids=True):
+        raise PermissionError("not writable by this account")

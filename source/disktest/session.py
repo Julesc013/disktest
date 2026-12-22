@@ -1061,19 +1061,26 @@ class Session:
         self._account(None, refund=True)
         self.journal_intent = self.denied = None
 
+    def _retire_unissued(self, ticket):
+        owner = self._diagnostic
+        if (self._diagnostic_result is not None
+                or (owner and (owner.ticket is not ticket or owner.submitted))
+                or (self.active is not ticket
+                    and (self.active is not None or ticket.sequence != self.sequence+1))):
+            raise PermissionError("cannot withdraw a submitted or stale diagnostic")
+        self._diagnostic = None
+        self.active = None
+        self.actor = Actor.IDLE
+
     def _cancel_unissued(self, ticket, now, *, observed=False):
         """A cancelled intent has no effect. Never retract a submitted command."""
         self._check_ticket(ticket)
         self._check_time(now)
         owner = self._diagnostic
-        if (self._receiver is not None or self._diagnostic_result is not None
-                or (self.worker_sequence >= ticket.sequence and not owner)
-                or (owner and (owner.ticket is not ticket or owner.submitted or not observed))
-                or (observed and ticket.action.method not in FIRMWARE)):
+        if (self._receiver is not None or (self.worker_sequence >= ticket.sequence and not owner)
+                or (owner and not observed) or (observed and ticket.action.method not in FIRMWARE)):
             raise PermissionError("cannot cancel a claimed or submitted effect")
-        self._diagnostic = None
-        self.active = None
-        self.actor = Actor.IDLE
+        self._retire_unissued(ticket)
         self.control_revision += 1
         self.actor_revision = self.control_revision
         if self.journal_intent is not None:
@@ -1088,8 +1095,7 @@ class Session:
     def _deny_dispatch(self, ticket, now):
         # Both guards run before a worker can enter. This is positive
         # non-submission even when the lease itself is no longer usable.
-        self.active = None
-        self.actor = Actor.IDLE
+        self._retire_unissued(ticket)
         self._lose(now)
         if self.journal_intent is not None:
             self.sequence = ticket.sequence

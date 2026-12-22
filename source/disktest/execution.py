@@ -5,7 +5,7 @@ import sys
 from time import monotonic, sleep
 
 from .controls import Command, ControlRequest
-from .scheduling import deferred
+from .scheduling import OBSERVATION_PERIOD, deferred
 
 
 def control(session, command, method=None):
@@ -96,13 +96,22 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
         # Install before approval becomes visible on the foreground TTY.
         s = open_session()
         start = monotonic() - s.clock
-        revisit = None
+        revisit = {}
         while True:
             now = current()
             if service():
                 continue
             if suspend is not None and not s.active and suspend(s):
                 return
+            # Deadlines belong to the blocked methods. Unrelated launches,
+            # redraws and short sleeps do not reset an overnight observation.
+            if not fixed_input and (revisit or s.unavailable):
+                revisit = {m: revisit.get(m, now + OBSERVATION_PERIOD) for m in s.blocked_routes()}
+                due = {m for m, wake in revisit.items() if now >= wake}
+                if due:
+                    s.retry_routes(due)
+                    for m in due:
+                        del revisit[m]
             action = s.choose(now)
             if action.method == "review":
                 if s.output is not None:
@@ -116,23 +125,15 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
                 if fixed_input and action.needs_input:
                     # Preserve genuine retry deadlines and active observation.
                     # Only an exhausted fixed source can request automatic end.
-                    if s.stop is not None or not control(s, Command.END):
+                    if (s.stop is not None and ("post" not in s.blocked_routes() or s.end_without_post)
+                            or not control(s, Command.END)):
                         raise RuntimeError("unable to close without additional evidence")
                     continue
                 if action.wake is None:
                     raise RuntimeError(action.reason)
-                if action.needs_input and s.unavailable and s.stop is None:
-                    if revisit is None:
-                        revisit = action.wake
-                    if now >= revisit:
-                        s.retry_routes()
-                        revisit = None
-                        continue
-                else:
-                    revisit = None
-                sleep(min(1, max(0, (revisit or action.wake)-current())))
+                wake = min(action.wake, min(revisit.values(), default=action.wake))
+                sleep(min(1, max(0, wake-current())))
                 continue
-            revisit = None
             if action.method in ("approve", "reconcile", "paused", "settle", "closed"):
                 raise RuntimeError(action.reason)
             ticket = s.launch(action, s.plan.target, now, cancelled=lambda: interrupted)

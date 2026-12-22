@@ -129,6 +129,7 @@ class Session:
         self.actor_revision = 0
         self.panel_open = False
         self.stop = None
+        self.end_without_post = False
         self.closed = False
         self.skipped = set()
         self.reopening = False
@@ -294,6 +295,10 @@ class Session:
                     and self.active.action.method not in FIRMWARE):
                 self.actor = Actor.PAUSE_REQUESTED
         elif command is Command.END:
+            # A second explicit End can acknowledge exhausted final telemetry.
+            # No proof is produced. Persistence and cleanup still precede review.
+            if self.stop and not self.active and "post" in self.blocked_routes():
+                self.end_without_post = True
             self.reopening = False
             self.reopen_preview = None
             self.stop = command
@@ -548,6 +553,7 @@ class Session:
         self.reopening = False
         self.reopen_preview = None
         self.stop = None
+        self.end_without_post = False
         self.control_revision += 1
         self._review("reapprove")
 
@@ -586,12 +592,21 @@ class Session:
         """A scoped capability-change notification, never a retry counter."""
         self.unavailable.clear()
 
-    def retry_routes(self):
+    def blocked_routes(self):
+        """Only obligations still eligible to be revisited in this revision."""
+        if not self.unavailable:
+            return set()
+        blocked = set(self.plan.procedure.blocked(self.unavailable)) - self.skipped
+        if self.stop is not None:
+            blocked.intersection_update(("flush", "clear", "activity", "verify", "post"))
+        return blocked
+
+    def retry_routes(self, due):
         """Revisit exhausted approved methods only at a settled idle boundary."""
-        if (not self.approved or self.active or self.stop is not None or self.lost or self.possible
+        if (not self.approved or self.active or self.lost or self.possible
                 or self.journal_failed or self.panel_open or self.effect_conflict):
             return
-        blocked = set(self.plan.procedure.blocked(self.unavailable)) - self.skipped
+        blocked = self.blocked_routes().intersection(due)
         self.unavailable = {key for key in self.unavailable if key[0] not in blocked}
 
     def choose(self, now):

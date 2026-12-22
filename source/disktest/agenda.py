@@ -156,11 +156,14 @@ def closing(session, *, manual=False, pending=False):
     # must not let a layout retry starve fresh health or an explicit End.
     # Session still checks the route, deadline and authorisation at dispatch.
     checks = []
-    if "verify" not in done:
+    stopping = session.stop is not None
+    if "verify" not in done and not (stopping and ("verify", None) in session.backoff):
         checks.append(Action("verify", "verify blank layout and geometry"))
-    if not session._current_post() or (not (manual or pending) and (session.failures or session.concerns)):
+    closing_gap = stopping and session.end_without_post and "post" in session.blocked_routes()
+    if not closing_gap and (not session._current_post()
+                            or (not (manual or pending) and (session.failures or session.concerns))):
         checks.append(Action("post", "fresh final health"))
-    elif manual or (not pending and session.decision().complete):
+    elif (manual and (stopping or not session.blocked_routes())) or (not pending and session.decision().complete):
         checks.append(Action("review", "review settled evidence and outstanding work"))
 
     def priority(action):

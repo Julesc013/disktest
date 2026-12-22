@@ -8,7 +8,7 @@ from .bench import Bench, ORDER, SSD
 
 
 class Overnight(TestCase):
-    def resume(self, bench, limit, *, fixed=False):
+    def resume(self, bench, limit, *, fixed=False, observe_until=None):
         now = 0
         calls = []
         def sleep(seconds):
@@ -23,7 +23,8 @@ class Overnight(TestCase):
         with patch.object(execution, "monotonic", side_effect=lambda: now), \
                 patch.object(execution, "sleep", side_effect=sleep):
             execution.run_session(lambda: bench.session, submit=submit, transfer=None,
-                                  show=None, repaint=None, prompt=None, interactive=False, fixed_input=fixed)
+                                  show=None, repaint=None, prompt=None, interactive=False, fixed_input=fixed,
+                                  suspend=lambda s: observe_until is not None and now >= observe_until)
         return calls
 
     def unresolved(self):
@@ -117,8 +118,8 @@ class ClosingRoutes(TestCase):
         b.health = replace(b.health, spare=0)
         b.expect("wear verify post")
         self.assertEqual(b.session.decision().grade, "FAIL")
-        with self.assertRaisesRegex(AssertionError, "unattended job still waiting"):
-            self.resume(b, 125)
+        calls = self.resume(b, 125, observe_until=125)
+        self.assertIn((60, "health", "primary"), calls)
         self.assertEqual(len(b.spans("health")), 3)
         self.assertNotIn("setup health", b.session.decision().missing)
         self.assertEqual(b.session.decision().grade, "FAIL")

@@ -79,8 +79,11 @@ def measure():
         current = ("disktest "+VERSION+"\n").encode()
         require(invoke([entry, "--version"]) == current, "installed version mismatch")
         settings = home/".config"/"disktest"/"preferences.json"
-        defaults = invoke([entry, "--save-defaults", "--display", "normal", "--record", "none",
-                           "--report-directory", home/"custom reports"])
+        settings_args = [entry, "--settings", "--json"]
+        destinations = [home/("custom "+name) for name in ("reports","logs","debug","jobs")]
+        defaults = invoke(settings_args + ["--display", "normal", "--record", "none",
+                          "--report-directory", destinations[0], "--log-directory", destinations[1],
+                          "--debug-directory", destinations[2], "--state-directory", destinations[3]])
         stored = settings.read_bytes()
         rollback = ("--transaction", changed["transaction"])
         manage("rollback", "preview", *rollback)
@@ -88,10 +91,12 @@ def measure():
         require(invoke([entry, "--version"]) == previous, "rollback did not restore old version")
         manage("upgrade", "committed", *source, "--apply")
         manage("recover", "unchanged", "--apply")
-        require(invoke([entry, "--show-defaults"]) == defaults and settings.read_bytes() == stored,
+        require(invoke(settings_args) == defaults and settings.read_bytes() == stored,
                 "rollback or upgrade lost compatible preferences")
-        invoke([entry, "--scripted", "read", "--save-report"])
-        report, = (home/"custom reports").iterdir()
+        invoke([entry, "--scripted", "read", "--save-report", "--record", "verbose", "--keep-state"])
+        require(all(len(list(folder.iterdir())) == 1 for folder in destinations),
+                "upgraded application ignored an output folder")
+        report, = destinations[0].iterdir()
         report_body = report.read_bytes()
         require(b"Result  PASS" in report_body, "installed application ignored report location")
         archive.unlink()
@@ -139,11 +144,12 @@ def measure():
         manage("uninstall", "committed", "--apply")
         manage("uninstall", "unchanged", "--apply")
         require(not entry.exists() and all(p.read_bytes() == b for p,b in saved.items()), "uninstall residue")
+        require(all(any(folder.iterdir()) for folder in destinations), "uninstall removed user data")
         require(settings.read_bytes() == stored and report.read_bytes() == report_body,
                 "uninstall changed operator preferences or report")
         require(all(p.read_bytes() == b"# preserve local settings\n" for p in profiles), "profile drift")
         clean_snapshot(ROOT, revision)
-        return dict(source=revision, preferences_preserved=True, archive_sha256=digest, transitions=transitions, direct=direct,
+        return dict(source=revision, preferences_preserved=True, saved_destinations=len(destinations), archive_sha256=digest, transitions=transitions, direct=direct,
                     shells=shell_results+["dash"], results=[r for r,_ in results], operator_files=len(saved),
                     matched_reports=8, refused_cross_read=True, refused_wrong_archive=True, scope="Private prefix, fictional orders only")
 

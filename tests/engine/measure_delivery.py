@@ -151,13 +151,37 @@ def measure():
         if hashes != {p.name:sha256(p.read_bytes()).hexdigest() for p in second.iterdir()}:
             raise ValueError("different rebuild")
         commands = _commands(root, first)
-        results, problems, direct = {}, [], {}
+        results, problems, direct, settings = {}, [], {}, {}
         for name, cmd in commands.items():
+            home = root / ("account-"+name)
+            home.mkdir(mode=0o750)
+            env = dict(os.environ, HOME=str(home), XDG_STATE_HOME=str(home/"state"),
+                       XDG_CONFIG_HOME=str(home/"config"))
+            def inspect(*argv):
+                body = subprocess.check_output(cmd+["--settings", "--json", *argv],
+                                               cwd=cwd, env=env, timeout=30)
+                return json.loads(body)
+            if (inspect("--preview", "--record", "verbose")["recording"] != "verbose"
+                    or list(home.iterdir())):
+                raise ValueError("settings preview wrote to the account or ignored the edit")
+            saved = inspect("--display", "normal", "--record", "verbose")
+            if (inspect() != saved or saved["log_directory"] != str(home)
+                    or saved["debug_directory"] != str(home/"state/disktest/logs")
+                    or saved["preferences"] != str(home/"config/disktest/preferences.json")):
+                raise ValueError("packaged application settings drift")
+            result = subprocess.run(cmd+["--scripted", "verify"], cwd=cwd, env=env,
+                                    capture_output=True, check=True, timeout=30)
+            log, = home.glob("*.log.txt")
+            archive, = (home/"state/disktest/logs").glob("*.debug.jsonl.*")
+            if (b"SCSI commands" not in log.read_bytes() or b"SCSI commands" in result.stdout
+                    or not archive.stat().st_size or inspect("--reset", "record")["recording"] != "none"):
+                raise ValueError("packaged logging defaults or reset changed")
+            settings[name] = "normal screen, verbose home log, private archive, reset"
             results[name] = []
-            direct[name] = check_direct(cmd, cwd)
+            direct[name] = check_direct(cmd, cwd, env=env)
             for fixture, mode in (("hdd", "verify"), ("hpe-ssd", "read"), ("hpe-ssd", "verify")):
                 attempt = subprocess.run(cmd+["--report", "--scripted", mode, "--fixture", fixture],
-                                         cwd=cwd, capture_output=True, timeout=30)
+                                         cwd=cwd, env=env, capture_output=True, timeout=30)
                 try:
                     if attempt.stderr:
                         raise ValueError(attempt.stderr.decode(errors="replace")[-260:])
@@ -169,7 +193,7 @@ def measure():
         if problems or list(cwd.iterdir()):
             raise RuntimeError(problems or "unrequested output")
         clean_snapshot(ROOT, revision)
-        return {"source":revision, "rebuild":hashes, "cases":results, "direct":direct,
+        return {"source":revision, "rebuild":hashes, "cases":results, "direct":direct, "settings":settings,
                 "scope":"Exact tracked application with offline workloads, no candidate or release authority"}
 
 

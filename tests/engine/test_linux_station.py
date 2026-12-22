@@ -365,3 +365,44 @@ class LocalStation(TestCase):
                             (other/"mountinfo").unlink()
                     job.poll(s.clock)
                 self.assertEqual(any(image.read_bytes()),change in ("join","leave","move"))
+
+    def test_reexport_cannot_witness_an_edited_or_missing_raw_acquisition(self):
+        from io import BytesIO, StringIO
+        import json
+        from disktest.controls import Command
+        from disktest.execution import control
+        from disktest.report import export_prefix, verify_saved_report
+        from disktest.sas_order import _Owned
+        for physical in (True,False):
+            with self.subTest(physical=physical),connected() as (order,image,*_):
+                with patch.object(_Owned,"physical_evidence",return_value=physical):
+                    s = run(order,prepare(order,"verify"))
+                self.assertTrue(control(s,Command.EXIT))
+                folder = order.recorder.directory
+                original = StringIO()
+                export_prefix(folder,s.journal_witness,original,native=order.recorder)
+                output = StringIO()
+                export_prefix(folder,s.journal_witness,output)
+                self.assertEqual(original.getvalue(),output.getvalue())
+                self.assertIn("Result  PASS",output.getvalue())
+                path = folder/"sas.jsonl"
+                source = path.read_bytes()
+                for pos in (-1,0,1,None):
+                    if pos is None:
+                        path.unlink()
+                    else:
+                        lines = source.splitlines()
+                        data = json.loads(lines[pos])
+                        if pos == -1:
+                            self.assertIs(data["event"]["idle"],True)
+                            data["event"]["idle"] = False
+                        else:
+                            data["replies"][0][-2] += 1
+                        lines[pos] = json.dumps(data,sort_keys=True,separators=(",",":")).encode()
+                        path.write_bytes(b"\n".join(lines)+b"\n")
+                    with self.assertRaises((ValueError,PermissionError)):
+                        verify_saved_report(folder,BytesIO(original.getvalue().encode()))
+                    rejected = StringIO()
+                    with self.assertRaises((ValueError,PermissionError)):
+                        export_prefix(folder,s.journal_witness,rejected)
+                    self.assertEqual(rejected.getvalue(),"")

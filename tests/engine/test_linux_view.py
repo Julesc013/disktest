@@ -11,6 +11,38 @@ from disktest.simulation.host_fixture import SWAPS, ROOT, TARGET, DRIVE, node, d
 
 
 class Host(TestCase):
+    def test_each_task_is_read_even_when_adjacent_mount_tables_are_identical(self):
+        from disktest import linux_view
+
+        with host() as (observe, root, *_):
+            paths = tuple(root/("view%d" % i) for i in range(65))
+            for path in paths:
+                path.write_text(ROOT)
+            view = replace(observe, mountinfo=paths)
+            with patch.object(linux_view, "_read", wraps=linux_view._read) as reads, \
+                    patch.object(linux_view, "mounted_objects", wraps=linux_view.mounted_objects) as parse:
+                snapshot = view()
+                self.assertTrue(Picker().refresh(snapshot.graph, (DRIVE,)).rows)
+                self.assertEqual([c.args[0] for c in reads.call_args_list if c.args[0] in paths], list(paths)*2)
+                # The two observations are independent. No parse survives a sweep.
+                self.assertEqual(parse.call_count, 2)
+
+    def test_one_different_task_table_is_never_hidden_by_matching_neighbours(self):
+        with host() as (observe, root, *_):
+            paths = tuple(root/("view%d" % i) for i in range(5))
+            view = replace(observe, mountinfo=paths)
+            for path in paths:
+                path.write_text(ROOT)
+            for changed in (paths[0], paths[2], paths[-1]):
+                with self.subTest(changed=changed.name):
+                    changed.write_text(ROOT+"41 31 8:1 / /media rw - ext4 /dev/alias rw\n")
+                    self.assertFalse(Picker().refresh(view().graph, (DRIVE,)).rows)
+                    changed.write_text(ROOT+"41 31 8:1 / /media rw - ext4 /dev/alias rw")
+                    with self.assertRaises(ValueError):
+                        view()
+                    changed.write_text(ROOT)
+                    self.assertTrue(Picker().refresh(view().graph, (DRIVE,)).rows)
+
     def test_layered_evidence_and_approved_partition_match_picker_and_guard(self):
         with host() as (observe, root, disk, child, dm, inspect, backing):
             observed = observe()

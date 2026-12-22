@@ -92,7 +92,8 @@ def _operator(branch):
     from .test_sas_link import port, page, QUIET
     folder = Path.cwd()
     defaults = Preferences(debug_directory=str(folder/"debug"), state_directory=str(folder/"orders"),
-                           recording="verbose",log_directory=str(folder),long_step="verify")
+                           recording="verbose",log_directory=str(folder),
+                           long_step="smart" if branch.startswith("replace") else "verify")
     generic = folder/"generic"
     generic.touch()
     values = fixture()
@@ -117,9 +118,11 @@ def _operator(branch):
                 patch.object(linux_owner,"_open_node",open_disk),patch.object(sas_wire,"_submit",submit):
             result = workshop.foreground(defaults,trace)
             assert result == 0
-            assert len(opened) == int(branch != "exit")
-            assert any(image.read_bytes()) == (branch == "verify")
-            assert bool(list(folder.glob("*.log.txt"))) == (branch == "verify")
+            assert len(opened) == int(branch not in ("exit","replace-exit"))
+            for saved in (any(image.read_bytes()),bool(list(folder.glob("*.log.txt")))):
+                assert saved == (branch in ("verify","replace-verify"))
+            if branch.startswith("replace"):
+                assert defaults.long_step == "smart"
         trace.code = result
     print("Closed and checked",flush=True)
 
@@ -129,7 +132,7 @@ class Operator(TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from . import measure_terminals
-        for branch in ("exit","decline","verify"):
+        for branch in ("exit","decline","verify","replace-exit","replace-verify"):
             with self.subTest(branch=branch), TemporaryDirectory() as tmp:
                 program = Path(tmp,"run_station.py")
                 program.write_text("import sys\nsys.path.insert(0,%r)\n"
@@ -146,7 +149,12 @@ class Operator(TestCase):
                     t.send(b"refresh\n")
                     t.expect(b"Select drive")
                     t.send(b"exit\n" if branch=="exit" else b"1\n")
-                    if branch != "exit":
+                    if branch.startswith("replace"):
+                        t.expect(b"Unavailable")
+                        t.expect(b"Use instead")
+                        t.expect(b"Exit")
+                        t.send(b"\n" if branch=="replace-exit" else b"verify\n")
+                    if branch not in ("exit","replace-exit"):
                         t.expect(b"Quality Order")
                         t.send(b"\n")
                         t.expect(b"Brand on Quality Order")
@@ -154,7 +162,7 @@ class Operator(TestCase):
                         t.expect(b"Start or change")
                         t.expect(b"Exit")
                         t.send(b"exit\n" if branch=="decline" else b"\x1b[D\n")
-                    if branch == "verify":
+                    if branch in ("verify","replace-verify"):
                         t.expect(b"Details, report")
                         t.send(b"\x04")
                     t.expect(b"Closed and checked")

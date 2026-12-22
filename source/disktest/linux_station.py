@@ -35,9 +35,9 @@ def _address(node):
     return "naa."+value[2:]
 
 
-def attachment(root, drive):
+def attachment(root, device):
     """Require a single host phy directly linked to this SCSI end device."""
-    source = (root/"dev"/"block"/("%d:%d" % drive.device)/"device").resolve(strict=True)
+    source = (root/"dev"/"block"/("%d:%d" % device)/"device").resolve(strict=True)
     end = source.parent.parent
     port = end.parent
     host = port.parent
@@ -98,13 +98,18 @@ class LinuxLease:
     held = False
     owner = None
 
+    def __init__(self, expected=None):
+        self.expected = expected
+
     @contextmanager
     def hold(self, drive):
         from .sas_order import SYSFS
         if self.held:
             raise BlockingIOError("station already claimed")
         self.drive, self.pid, self.root = drive, os.getpid(), SYSFS
-        self.route = route = attachment(SYSFS, drive)
+        self.route = route = attachment(SYSFS, drive.device)
+        if self.expected is not None and self.expected != route:
+            raise PermissionError("attachment changed before acquisition")
         with ExitStack() as stack:
             self.fd = _open_generic(route.endpoint, route.number)
             stack.callback(os.close, self.fd)
@@ -122,7 +127,7 @@ class LinuxLease:
                 or not _same_description(self.fd, self.pin)
                 or os.get_inheritable(self.fd) or os.get_inheritable(self.pin)
                 or not _named_generic(self.fd, self.route.endpoint, self.route.number)
-                or self.route != attachment(self.root,drive)):
+                or self.route != attachment(self.root,drive.device)):
             raise PermissionError("independent SCSI command custody lost")
         return True
 

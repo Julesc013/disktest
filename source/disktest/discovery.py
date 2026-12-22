@@ -191,7 +191,8 @@ def _survey(picker, fd, profiles, proc, sysfs, backing):
             scope = lookup(number)
             if routes is None:
                 raise PermissionError(route_error)
-            drive, _, _ = candidate(sysfs, node, number, profiles, routes=routes)
+            available = profiles(node,number) if callable(profiles) else profiles
+            drive, _, _ = candidate(sysfs, node, number, available, routes=routes)
             endpoints, _ = _endpoints(sysfs,scope,drive.namespace)
             if endpoints & busy or scope.dependants:
                 raise PermissionError("open endpoint or outstanding child layout")

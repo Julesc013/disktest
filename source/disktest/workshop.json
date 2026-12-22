@@ -1,0 +1,27 @@
+{
+  "schema": 2,
+  "revision": "direct-sas-1",
+  "allow_missing_order": true,
+  "transfer": [],
+  "profiles": {
+    "hdd": {
+      "surface": "zero",
+      "readback": false,
+      "allow_sample_pass": true,
+      "sample_bytes": "two-blocks",
+      "principal_write_bytes": "one-pass",
+      "retry_bytes": 1073741824,
+      "stability_seconds": 60
+    },
+    "ssd": {
+      "surface": "read",
+      "used_warn_at": 50,
+      "used_fail_at": 100,
+      "spare_min": 10,
+      "sample_bytes": "two-blocks",
+      "principal_write_bytes": 0,
+      "retry_bytes": 0,
+      "stability_seconds": 60
+    }
+  }
+}

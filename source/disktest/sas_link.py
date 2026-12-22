@@ -1,6 +1,7 @@
 """Current SAS port and REQUEST SENSE observations, independent of page 10h.
 
 See smartmontools scsiprint.cpp, show_sas_port_param and scsiPrintSelfTest.
+Seagate 100293068J tables 334–335 and T10/08-199r0 table 14 (binary list).
 This describes the peer at observation time. It is not a persistent reservation.
 """
 from .sas_sense import decode_sense
@@ -39,7 +40,8 @@ def peer(data):
     active = None
     rest = data[4:]
     while rest:
-        if len(rest) < 8 or rest[4] != SAS or rest[7] != 1:
+        if (len(rest) < 8 or rest[2] & 0x83 != 3 or rest[4] != SAS
+                or rest[5] or rest[7] != 1):
             raise ValueError("need a complete single-phy SAS port")
         number = int.from_bytes(rest[:2], "big")
         end = 4+rest[3]
@@ -48,7 +50,8 @@ def peer(data):
         seen.add(number)
         phy, rest = rest[8:end], rest[end:]
         if (len(phy) < PHY_BASE or (phy[3]+4 if phy[3] else PHY_BASE) != len(phy)
-                or phy[4] & 0x80):
+                or phy[0] or phy[2] or phy[4] & 0x80 or (phy[6] | phy[7]) & 0xf1
+                or any(phy[25:32]) or any(phy[48:50])):
             raise ValueError("inconsistent SAS phy descriptor")
         if len(phy) != PHY_BASE:
             if (len(phy) < 52 or phy[50] not in (0, EVENT_BYTES)

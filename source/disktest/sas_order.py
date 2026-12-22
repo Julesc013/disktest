@@ -21,13 +21,14 @@ from .binding import DirectOwner
 from .controls import Actor
 from .discovery import Profile, candidate
 from .disposable import BindingChanged
-from .evidence import check_storage, new_journal, MAX_SEGMENTS, observer
+from .evidence import check_storage, new_journal, observer
 from .health_provider import disk_health
 from .intake import Intake
 from .linux_owner import _Custody, _hold
 from .linux_station import LinuxLease
 from .model import LayoutObservation, LayoutState, Report
 from .policy import _read, allowances
+from .geometry import MAX_OFFSET
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, encode_reply
@@ -44,7 +45,7 @@ class Station:
     profile: Profile
     rules: str
     checkpoint: int
-    segments: int
+    evidence_bytes: int
     exclusion: object
     diagnostic_polls: int = 0
 
@@ -68,8 +69,8 @@ class Station:
                 or not callable(getattr(self.exclusion, "observe_activity", None))
                 or (p.media == "ssd" and not callable(getattr(self.exclusion, "observe_spare", None)))
                 or type(self.checkpoint) is not int or not 0 < self.checkpoint <= MAX_CHECKPOINT_BYTES
-                or self.checkpoint % p.logical or type(self.segments) is not int
-                or not 1 <= self.segments <= MAX_SEGMENTS
+                or self.checkpoint % p.logical or type(self.evidence_bytes) is not int
+                or not 1 <= self.evidence_bytes <= MAX_OFFSET
                 or type(self.diagnostic_polls) is not int or not 0 <= self.diagnostic_polls <= MAX_POLLS
                 or bool(p.diagnostics) != bool(self.diagnostic_polls)):
             raise PermissionError("need complete and exact station limits")
@@ -700,13 +701,13 @@ def acquire_native(row, leases, records, *, station):
 def _order(row, leases, records, proc, sysfs, station, opener, transport):
     ports = _match(row,sysfs,station)
     polls = station.diagnostic_polls*len(station.profile.diagnostics)
-    check_storage(records, station.segments, native_reservation(polls))
+    check_storage(records, station.evidence_bytes, native_reservation(polls))
     def factory(*args):
         return _Owned(station,ports,transport,*args)
     with _hold(row,leases,records,proc,sysfs,opener,factory) as owner:
         trace = observer.get()
         name = trace.claim_id() if trace is not None else token_hex(16)
-        with new_journal(records,segments=station.segments,reserve=True) as journal, \
+        with new_journal(records,limit=station.evidence_bytes,reserve=True,grow=True) as journal, \
                 new_record(records,name,reserve=True,polls=polls) as recorder:
             owner.journal, owner.recorder = journal, recorder
             journal.require_reservation(records)

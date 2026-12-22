@@ -20,7 +20,7 @@ class LargeOrders(TestCase):
             self.assertGreater(needed,256<<20)
             self.assertLess(needed,512<<20)
             with TemporaryDirectory() as where:
-                space = SimpleNamespace(f_frsize=4096,f_bavail=needed//4096)
+                space = SimpleNamespace(f_frsize=4096,f_bavail=(needed+4095)//4096)
                 with patch("os.fstatvfs", return_value=space):
                     evidence.check_storage(where,needed,0)
                     with self.assertRaises(PermissionError):

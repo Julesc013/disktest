@@ -116,7 +116,7 @@ def trial(*, unit=512, physical=None, blocks=128, window=None, firmware=None, po
                     settings.pop("full_write_blocks", None)
                     settings.update(sample_bytes=2*unit, retry_bytes=0,
                                     principal_write_bytes=blocks*unit, stability_seconds=2)
-        route = sas_order.Station(profile,json.dumps(rules), window or unit*64, 2, external)
+        route = sas_order.Station(profile,json.dumps(rules), window or unit*64, 2 << 20, external)
         if firmware is not None:
             route = replace(route,diagnostic_polls=8 if polls is None else polls)
         transport = sas_order.ImageTransport(image, access.opened_disk, access.backing_device, submit)

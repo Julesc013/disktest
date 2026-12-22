@@ -181,7 +181,7 @@ def batch(width, fault):
         rules = json.loads(RULES)
         rules["revision"] = profile.policy
         rules["profiles"]["hdd"]["write_limit_blocks"] = 2
-        station = sas_order.Station(profile,json.dumps(rules),64*UNIT,2,External())
+        station = sas_order.Station(profile,json.dumps(rules),64*UNIT,2 << 20,External())
         workers, results = [], []
         try:
             for index in (reversed(range(width)) if fault else range(width)):

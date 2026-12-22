@@ -69,8 +69,8 @@ class Selection(TestCase):
             self.assertIsNone(candidate.transfer)
             count = candidate.procedure.evidence_records(target.blocks,candidate.surface,setup.checkpoint//512)
             self.assertGreater(count,52000)
-            self.assertLess(setup.segments,100)
-            with TemporaryDirectory() as tmp, new_journal(tmp,segments=setup.segments) as journal:
+            self.assertLess(setup.evidence_bytes,100<<20)
+            with TemporaryDirectory() as tmp, new_journal(tmp,limit=setup.evidence_bytes,reserve=True,grow=True) as journal:
                 journal.check_capacity(count)
 
     def test_new_initiator_after_display_cannot_replace_the_selected_peer(self):

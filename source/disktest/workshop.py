@@ -10,7 +10,7 @@ from .menu import choose
 from .evidence import _open_directory
 from .preferences import private
 from .terminal import say, ask
-from .evidence import segments_for
+from .evidence import reservation_bytes
 from .linux_station import LinuxLease, attachment
 from .model import LayoutObservation, LayoutState, Order
 from .picker import Picker
@@ -50,7 +50,7 @@ def _station(row, profile, link):
             raise PermissionError(proposed.transfer)
         counts.append(proposed.procedure.evidence_records(
             target.blocks,proposed.surface,checkpoint//target.logical))
-    return sas_order.Station(profile,rules,checkpoint,segments_for(max(counts)),LinuxLease(link))
+    return sas_order.Station(profile,rules,checkpoint,reservation_bytes(max(counts)),LinuxLease(link))
 
 
 class Workshop:

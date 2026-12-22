@@ -20,7 +20,7 @@ from threading import Lock
 from typing import Optional, Tuple, Union
 import zlib
 
-from .geometry import ALLOCATION_BYTES, SECTOR_BYTES, block_unit, valid_extent
+from .geometry import ALLOCATION_BYTES, MAX_OFFSET, SECTOR_BYTES, block_unit, valid_extent
 from .assessment import evaluate
 from .model import Action, Content, Decision, Health, LONG_STEPS
 from .procedure import METHODS
@@ -49,16 +49,14 @@ def _slots(limit, used=0):
     return max(0, (limit-used)//_MAX_RECORD - 3)
 
 
-def segments_for(records):
-    """Reserve even the largest preview plus a clean procedure before opening."""
+def reservation_bytes(records):
+    """Price the clean order in bytes, including one preview and settlement slack."""
     if type(records) is not int or records < 1:
         raise ValueError("invalid record requirement")
-    remaining = max(0, records-_slots(_MAX_BYTES, _FRAME.size+_MAX_PREVIEW))
-    per = _slots(_MAX_BYTES)
-    count = 1+(remaining+per-1)//per
-    if count > MAX_SEGMENTS:
-        raise PermissionError("planned evidence exceeds the supported segment index")
-    return count
+    size = _FRAME.size + _MAX_PREVIEW + (records + 3)*_MAX_RECORD
+    if size > MAX_OFFSET:
+        raise PermissionError("journal exceeds the Linux file offset range")
+    return size
 
 
 def _name(index):
@@ -484,9 +482,9 @@ def _open_directory(directory):
         raise
 
 
-def check_storage(directory, segments, auxiliary):
+def check_storage(directory, journal_bytes, auxiliary):
     """Reject a known deficit before opening the target. Never grant a reservation."""
-    if (type(segments) is not int or not 1 <= segments <= MAX_SEGMENTS
+    if (type(journal_bytes) is not int or not 1 <= journal_bytes <= MAX_OFFSET
             or type(auxiliary) is not int or auxiliary < 0):
         raise ValueError("invalid private evidence budget")
     folder = _open_directory(directory)
@@ -498,7 +496,7 @@ def check_storage(directory, segments, auxiliary):
     if type(unit) is not int or unit <= 0 or type(space.f_bavail) is not int or space.f_bavail < 0:
         raise PermissionError("unknown private evidence capacity")
     # Round each file separately. Privileged or reserved blocks are excluded.
-    count = segments*((_MAX_BYTES+unit-1)//unit) + (auxiliary+unit-1)//unit
+    count = (journal_bytes+unit-1)//unit + (auxiliary+unit-1)//unit
     if space.f_bavail < count:
         raise PermissionError("insufficient private evidence storage, need %d bytes and have %d bytes" %
                               (count*unit, space.f_bavail*unit))
@@ -524,7 +522,8 @@ def _allocate(fd, size):
 
 
 class _Journal:
-    def __init__(self, directory, directory_fd, file_fd, limit, segments):
+    def __init__(self, directory, directory_fd, file_fd, limit, segments, grow):
+        self._grow = grow
         self._segments = segments
         self._index = self._start = 0
         self._directory = directory
@@ -560,6 +559,28 @@ class _Journal:
         os.fsync(self._dir_fd)
         self._reserved = True
         self._check_allocations()
+
+    def _extend(self, required):
+        """Reserve before a new intent. Never adopt a changed prefix via a new ctime."""
+        self._check(self._tail.end)
+        self._check_allocations()
+        # Growth is infrequent. Replay at this boundary, never once per request.
+        size = min(MAX_OFFSET, max(required, self._limit + _MAX_BYTES))
+        if size < required:
+            raise JournalFull("journal exceeds the Linux file offset range")
+        self._poisoned = True
+        try:
+            _allocate(self._file_fd, size)
+            stamp = self._snapshot(os.fstat(self._file_fd))
+            state = replay(self._directory, self._tail, collect=False)
+            if not state.verified or state.problem or state.history != self._history:
+                raise ValueError("private prefix changed while extending the file")
+            self._limit, self._stamp = size, stamp
+            self._check(self._tail.end)
+            self._check_allocations()
+        except (OSError, ValueError) as exc:
+            raise JournalUncertain("cannot confirm additional private journal space") from exc
+        self._poisoned = False
 
     def _reserved_file(self, index):
         fd, expected = self._future[index]
@@ -664,6 +685,11 @@ class _Journal:
                 if used > self._limit:
                     used = extra
                     future -= 1
+            if self._grow:
+                required = self._tail.end + extra + (records + 3)*_MAX_RECORD
+                if required > self._limit:
+                    self._extend(required)
+                return self._check_allocations()
             available = _slots(self._limit,used) + future*_slots(self._limit)
             if available < records:
                 raise PermissionError("insufficient journal capacity for %d planned records" % records)
@@ -745,6 +771,8 @@ class _Journal:
             sequence = self._tail.sequence + 1
             frame = _frame(sequence, record)
             end = self._tail.end + len(frame)
+            if self._grow and end + reserve > self._limit:
+                self._extend(end + reserve)
             rotate = end - self._start + reserve > self._limit
             if rotate and (type(record) not in (Intent, Preview, Review) or self._index + 1 >= self._segments
                            or len(frame) + reserve > self._limit):
@@ -864,9 +892,11 @@ def _create(root_fd, index):
 
 
 @contextmanager
-def new_journal(directory, *, limit=_MAX_BYTES, segments=1, reserve=False):
-    """Create exclusive segments as required, under a fixed total allowance."""
-    if (type(reserve) is not bool or type(limit) is not int or not 2 * _MAX_RECORD <= limit <= _MAX_BYTES
+def new_journal(directory, *, limit=_MAX_BYTES, segments=1, reserve=False, grow=False):
+    """Use one extensible reservation for direct orders. Fixed stores also model loss."""
+    maximum = MAX_OFFSET if grow else _MAX_BYTES
+    if (type(grow) is not bool or (grow and (not reserve or segments != 1))
+            or type(reserve) is not bool or type(limit) is not int or not 2 * _MAX_RECORD <= limit <= maximum
             or type(segments) is not int or not 1 <= segments <= MAX_SEGMENTS):
         raise ValueError("Invalid test journal capacity")
     directory = Path(directory).absolute()
@@ -877,7 +907,7 @@ def new_journal(directory, *, limit=_MAX_BYTES, segments=1, reserve=False):
             if any(entry.name.startswith(EVIDENCE_NAME + ".") for entry in items):
                 raise FileExistsError("Existing test journal segment")
         fd = _create(root_fd, 0)
-        journal = _Journal(directory, root_fd, fd, limit, segments)
+        journal = _Journal(directory, root_fd, fd, limit, segments, grow)
         try:
             journal._check(0)
             os.fsync(fd)
@@ -956,7 +986,7 @@ def _scan(directory, witness, collect, copy=None, *, exact=False):
                     magic, number, size, checksum = _FRAME.unpack(header)
                     if magic != _MAGIC or number != sequence + 1 or not 0 < size <= _MAX_PREVIEW:
                         return finish("invalid-header")
-                    if offset - start + _FRAME.size + size > _MAX_BYTES:
+                    if offset - start + _FRAME.size + size > (_MAX_BYTES if last else MAX_OFFSET):
                         return finish("capacity")
                     body = stream.read(size)
                     if len(body) != size:

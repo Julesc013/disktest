@@ -157,6 +157,10 @@ class _Transfer(_ByteWorker):
         try:
             s.check_pending_intent(t)
             self._idle()
+            # A fresh command may have been received during the last link
+            # observation. Acknowledge Resume or Finish on this same ticket.
+            if s.actor is Actor.RESUME_REQUESTED:
+                s.observe_resumed(t, s.actor_revision)
             self.owner.check_dispatch()
             cancelled = self.cancelled()
         except (BindingChanged, OSError, ValueError) as exc:

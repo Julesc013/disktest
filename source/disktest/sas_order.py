@@ -485,8 +485,18 @@ class _Order:
         else:
             response = None
         report = Report(None if result=="lost" else s.plan.target,result,captured_for=ticket)
-        self.recorder.record(ticket,attempts,sample,report,phase="path",
-                             event=asdict(response) if response else None)
+        self._settle_observation(ticket,now,attempts,sample,report,response,phase="path")
+
+    def _settle_observation(self,ticket,now,attempts,sample,report,event,*,phase=None):
+        """Close the claim even if the observation cannot be retained."""
+        s = self.session
+        try:
+            self.recorder.record(ticket,attempts,sample,report,phase=phase,
+                                 event=asdict(event) if event else None)
+        except (OSError,ValueError):
+            self.owner.revoke()
+            s.settle(ticket,Report(None,"lost"),now)
+            return
         s.settle(ticket,s.binding.witnessed(ticket,report),now)
 
     def _point(self,ticket,now):
@@ -649,8 +659,7 @@ class _Order:
                 report = self.health.receive(ticket,measurement,point,now=now)
             except (OSError, ValueError):
                 report = Report(None,"lost")
-            self.recorder.record(ticket,attempts,measurement,report, event=asdict(event) if event else None)
-            s.settle(ticket,s.binding.witnessed(ticket,report),now)
+            self._settle_observation(ticket,now,attempts,measurement,report,event)
             return
         with self.transfer(ticket,lambda:False) as job:
             while not job.settled:

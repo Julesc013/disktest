@@ -139,7 +139,9 @@ class ObservationLoss(TestCase):
                     self.assertEqual(grow.called,stage is not None)
                 if stage:
                     self.check_loss(order,s)
-                    self.assertEqual("baseline" in s.proofs,stage=="post")
+                    recorded = evidence.replay(order.recorder.directory,s.journal_witness).synced
+                    self.assertEqual(any(isinstance(row,evidence.Review) and row.method == "baseline"
+                                         for row in recorded),stage=="post")
                     self.assertNotIn("post",s.proofs)
                     self.assertEqual(any(image.read_bytes()),stage=="post")
                 else:

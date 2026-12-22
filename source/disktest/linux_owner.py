@@ -157,8 +157,9 @@ def _visible(proc, forbidden, owned, *, observed=None):
             if not tid.isdecimal():
                 raise PermissionError("unexpected task identity")
             task = threads/tid
+            namespace_path = os.path.join(task,"ns","mnt")
             try:
-                namespace = _identity((task/"ns"/"mnt").stat())
+                namespace = _identity(os.stat(namespace_path))
             except FileNotFoundError as missing:
                 try:
                     if _reaped_resources(task):
@@ -168,23 +169,26 @@ def _visible(proc, forbidden, owned, *, observed=None):
                 raise missing
             views.append((namespace, task/"mountinfo"))
             caller = (group, tid) == own
-            for name in os.listdir(task/"fd"):
-                if not name.isdecimal():
-                    raise PermissionError("unexpected file descriptor")
-                if caller and int(name) in owned:
-                    continue
-                try:
-                    device = _raw_device(task/"fd"/name)
-                except FileNotFoundError:
-                    # Listing our own fd directory opens a transient fd.
-                    if caller:
+            # DirEntry.stat follows the actual procfs link. Never use its
+            # cached type or infer identity from the text of a device name.
+            with os.scandir(task/"fd") as entries:
+                for entry in entries:
+                    name = entry.name
+                    if not name.isdecimal():
+                        raise PermissionError("unexpected file descriptor")
+                    if caller and int(name) in owned:
                         continue
-                    raise
-                if observed is not None and device is not None:
-                    observed.add(device)
-                if device in forbidden:
-                    raise PermissionError("selected disk or command endpoint is already open")
-            if _identity((task/"ns"/"mnt").stat()) != namespace:
+                    try:
+                        device = _raw_device(entry)
+                    except FileNotFoundError:
+                        if caller:
+                            continue
+                        raise
+                    if observed is not None and device is not None:
+                        observed.add(device)
+                    if device in forbidden:
+                        raise PermissionError("selected disk or command endpoint is already open")
+            if _identity(os.stat(namespace_path)) != namespace:
                 raise PermissionError("task namespace changed during observation")
     if not any(ns == current for ns, _ in views):
         raise PermissionError("own namespace missing from visible inventory")

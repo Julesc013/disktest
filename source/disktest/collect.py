@@ -97,7 +97,8 @@ def command(args):
             raise PermissionError("collect as the ordinary account that owns the run")
         with ExitStack() as stack:
             chosen = {k:v for k,v in vars(options).items() if k.endswith("_directory") and v is not None}
-            folders = replace(preferences.current(), **chosen)
+            base = preferences.Preferences() if len(chosen) == len(_INPUTS) else preferences.current()
+            folders = replace(base, **chosen)
             needed = {"debug"} | {role for role in _INPUTS if role+"_directory" in chosen}
             sources = dict(_sources(stack,folders,options.collect,needed))
             destination = (options.destination or account_home()).absolute()
@@ -109,6 +110,8 @@ def command(args):
             if role not in sources:
                 print("No matching %s in %s  Use --%s-directory for another location." %
                       (role,folders.directory(role),role))
+        if len(sources) < len(_INPUTS):
+            print("To collect again, use --destination with a different existing private directory.")
         return 0
     except (OSError, ValueError, BadZipFile) as exc:
         print("Collection failed  %s" % exc,file=sys.stderr)

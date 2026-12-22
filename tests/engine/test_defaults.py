@@ -98,3 +98,58 @@ class Defaults(TestCase):
         self.assertEqual(self.config.read_bytes(), future)
         self.invoke("--show-defaults", expected=2)
         self.assertEqual(self.config.read_bytes(), future)
+
+    def test_home_log_is_private_even_in_a_listable_home(self):
+        self.home.chmod(0o755)
+        self.invoke("--scripted", "read", "--record", "normal")
+        log, = self.home.glob("*.log.txt")
+        self.assertEqual(log.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.home.stat().st_mode & 0o777, 0o755)
+        self.assertIn(b"Result  PASS", log.read_bytes())
+        self.home.chmod(0o777)
+        self.invoke("--scripted", "read", "--record", "normal", expected=3)
+        self.assertEqual(list(self.home.glob("*.log.txt")), [log])
+
+    def test_settings_show_save_and_reset_individual_paths_without_starting_a_drive(self):
+        self.assertIn(b"--debug-directory", self.invoke("--settings", "--help"))
+        shown = self.invoke("--settings")
+        self.assertIn(str(self.config).encode(), shown)
+        self.assertFalse(list(self.home.iterdir()))
+        options = ("--settings", "--record", "verbose", "--debug-directory", "~/diagnostic files")
+        preview = self.invoke(*options, "--preview")
+        self.assertIn(str(self.home/"diagnostic files").encode(), preview)
+        self.assertFalse(list(self.home.iterdir()))
+        self.invoke(*options)
+        before = self.config.read_bytes()
+        for bad in (("--scripted", "verify"), ("--device", "test"), ("--record", "debug"),
+                    ("--debug-directory", "../bad"), ("--reset", "approval"),
+                    ("--reset", "debug-directory", "--debug-directory", "/different")):
+            self.invoke("--settings", *bad, expected=2)
+            self.assertEqual(self.config.read_bytes(), before)
+        self.invoke("--settings", "--reset", "debug-directory")
+        data = json.loads(self.invoke("--settings", "--json"))
+        self.assertEqual(data["recording"], "verbose")
+        self.assertEqual(data["debug_directory"], str(self.home/".local/state/disktest/logs"))
+        self.assertEqual(data["log_directory"], str(self.home))
+        self.assertEqual(data["state_directory"], str(self.home/".local/state/disktest/jobs"))
+        self.assertFalse(list(self.home.rglob("*.jsonl*")))
+        self.invoke("--settings", "--reset", "all")
+        self.assertEqual(json.loads(self.invoke("--show-defaults"))["recording"], "none")
+
+    def test_xdg_and_archived_profile_survive_until_an_explicit_edit(self):
+        self.config.parent.mkdir(mode=0o700,parents=True)
+        legacy = dict(schema_version=4, preferences=dict(operator_log_dir="~/operator",
+            internal_debug_dir="~/traces", recovery_state_dir="~/evidence", qualification_report_dir="~/finished",
+            audit_output="normal",log_level="verbose",fault_rounds=5))
+        raw = json.dumps(legacy).encode()
+        self.config.write_bytes(raw)
+        self.config.chmod(0o600)
+        data = json.loads(self.invoke("--show-defaults"))
+        self.assertEqual([data[role+"_directory"] for role in ("log","debug","state","report")],
+                         [str(self.home/d) for d in ("operator","traces","evidence","finished")])
+        self.assertEqual((data["display"],data["recording"]), ("normal","verbose"))
+        self.assertNotIn("fault_rounds", data)
+        self.assertEqual(self.config.read_bytes(), raw)
+        self.invoke("--settings", "--display", "concise")
+        self.assertEqual(json.loads(self.invoke("--show-defaults"))["log_directory"], str(self.home/"operator"))
+        self.assertEqual((self.config.parent/"preferences.rc13.json").read_bytes(), raw)

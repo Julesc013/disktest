@@ -90,6 +90,21 @@ class Rehearsal(TestCase):
                 self.assertEqual(digest.strip(), sha256(body).hexdigest().encode())
                 self.assertIn(b"Result  PASS", body)
 
+    def test_missing_standard_descriptors_cannot_displace_supervised_files(self):
+        if os.geteuid() == 0:
+            self.skipTest("isolated user home required")
+        for mask in range(8):
+            redirects = " ".join(cmd for i, cmd in enumerate(("0<&-", "1>&-", "2>&-")) if mask & (1 << i))
+            with self.subTest(closed=redirects), TemporaryDirectory() as home:
+                args = ["/bin/sh", "-c", 'exec "$@" '+redirects, "disktest", sys.executable, "-IBS",
+                        str(SCRIPT), "--record", "none", "--save-report", "--scripted", "verify"]
+                result = subprocess.run(args, capture_output=True, timeout=12,
+                                        env=dict(os.environ, HOME=home, XDG_STATE_HOME=home+"/state",
+                                                 XDG_CONFIG_HOME=home+"/config", TMPDIR=home))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                path, = Path(home).glob("*.report.txt")
+                self.assertIn(b"Result  PASS", path.read_bytes())
+
     def test_scripted_session_survives_a_real_closed_pipe(self):
         read, write = os.pipe()
         os.close(read)

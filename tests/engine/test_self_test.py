@@ -93,6 +93,32 @@ class ExtendedSelfTest(unittest.TestCase):
                 self.assertEqual(s.attempts[METHOD], 1)
                 self.assertFalse(b.discarded)
 
+    def test_renewed_approval_retries_only_inconclusive_idle_diagnostics(self):
+        from disktest.controls import Command
+        from disktest.execution import control
+        for outcome in ("UNATTRIBUTED", "ABORTED", "UNSUPPORTED", "MEDIA_FAILURE"):
+            with self.subTest(outcome=outcome):
+                b = self.admit()
+                s = b.session
+                first = self.start(b)
+                s.settle(first, self.witness(b, first, outcome), 0)
+                b.expect("verify post")
+                self.assertTrue(control(s, Command.END))
+                self.assertTrue(control(s, Command.REOPEN))
+                preview = s.preview_reopen()
+                self.assertIs(s.diagnostics[METHOD].ticket, first)
+                s.approve_reopen(preview)
+                if outcome == "MEDIA_FAILURE":
+                    self.assertEqual(s.decision().grade, "FAIL")
+                    self.assertEqual(s.choose(60).method, "post")
+                    continue
+                retry = self.start(b)
+                self.assertNotEqual(first.sequence, retry.sequence)
+                s.settle(retry, self.witness(b, retry, "PASSED"), 0)
+                b.expect("post review")
+                self.assertEqual(s.decision().grade, "PASS")
+                self.assertEqual(len(b.spans("zero")), 1)
+
     def test_attributed_failure_survives_healthy_final_observation(self):
         b = self.admit("read", SSD, discard=True, end="read write flush compare wear")
         s = b.session

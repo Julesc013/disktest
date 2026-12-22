@@ -61,6 +61,29 @@ class Overnight(TestCase):
         self.assertFalse(b.spans("read"))
 
 
+class LateReadback(TestCase):
+    def test_ready_comparison_cannot_starve_layout_and_health(self):
+        for gap in (59, 60, 61, 12*3600):
+            with self.subTest(gap=gap):
+                b = Bench()
+                b.admit(replace(ORDER, long_step="verify"))
+                b.expect("baseline write flush compare pattern flush")
+                b.inject("readback", *(["unknown"]*40))
+                seen = []
+                for _ in range(40):
+                    seen.append(b.step())
+                    b.now += gap
+                self.assertIn("verify", seen)
+                self.assertIn("post", seen)
+                self.assertNotIn("review", seen)
+                self.assertIsNone(b.session.decision().grade)
+                b.program["readback"].clear()
+                b.now += 60
+                b.expect("readback post review")
+                self.assertEqual(b.session.decision().grade, "PASS")
+                self.assertEqual(len(b.spans("pattern")), 1)
+
+
 class ClosingRoutes(TestCase):
     """A19–A24. A stop narrows work to closing, not to one route lookup."""
     resume = Overnight.resume

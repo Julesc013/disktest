@@ -130,6 +130,31 @@ class OrderMenu(TestCase):
         t.send(b"exit\n")
         t.expect(b"Rehearsal closed")
 
+    def test_reject_invalid_brand_instead_of_accepting_a_suggestion(self):
+        with TemporaryDirectory() as home, patch.dict(os.environ, HOME=home, TERM="xterm",
+                                                       XDG_STATE_HOME=home+"/state", XDG_CONFIG_HOME=home+"/cfg"):
+            t = Terminal(home, 4)
+            self.addCleanup(t.close)
+            t.resize(80)
+            for marker in (b"Select a fictional drive", b"Quality Order", b"Brand on Quality Order"):
+                t.expect(marker)
+                if not marker.startswith(b"Brand"):
+                    t.send(b"\n")
+            t.send(b"EMC"+b" "*509+b"\n")
+            time.sleep(.45)
+            if select.select([t.fd], [], [], .5)[0]:
+                t.pending += os.read(t.fd, 8192)
+            self.assertNotIn(b"Start or change", t.pending)
+            self.assertIn(b"STOP", t.pending)
+
+    def test_concise_header_names_diagnostics_and_session(self):
+        t, home = self.guided(80, args=("--short-test", "--display", "concise", "--record", "concise"))
+        t.send(b"y\n")
+        t.expect(b"Approved  revision")
+        log, = home.glob("*.log.txt")
+        for item in ("Session", "Short SMART"):
+            self.assertIn(item, log.read_text())
+
     def test_plain_terminal_fresh_line_can_cancel(self):
         t, _ = self.guided(60, "dumb")
         self.assertNotIn(b"\x1b", t.expect(b"Exit"))

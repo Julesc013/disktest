@@ -15,6 +15,26 @@ from .test_diagnostics import entries
 
 
 class OutputStorage(TestCase):
+    def test_replaced_report_path_invalidates_the_preview_before_start(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from disktest.simulation import rehearse
+        with TemporaryDirectory() as home:
+            reports = Path(home, "reports")
+            prefs = Preferences(debug_directory=home+"/debug", report_directory=str(reports))
+            def replace_path(label):
+                reports.rename(reports.with_name("old"))
+                reports.mkdir(mode=0o700)
+                return "yes"
+            with patch.object(rehearse, "choose", side_effect=replace_path), \
+                    patch.object(rehearse, "ask_order", return_value="000007"), \
+                    patch.object(rehearse, "ask", side_effect=("1", "HPE", "exit")), \
+                    patch.object(rehearse, "sleep"), redirect_stdout(StringIO()):
+                with self.assertRaises(PermissionError):
+                    exercise(None, save_report=True, fixture="sas-direct", defaults=prefs)
+            trace, = Path(home, "debug").iterdir()
+            self.assertFalse(any(r["event"] == "intent" for r in entries(trace)))
+
     def test_only_additional_destinations_can_be_pinned_during_review(self):
         with trial() as (order, *_), TemporaryDirectory() as d, TemporaryDirectory() as e:
             first, second = [os.open(p, os.O_DIRECTORY | os.O_RDONLY) for p in (d, e)]

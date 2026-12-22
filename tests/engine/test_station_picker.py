@@ -8,7 +8,7 @@ from disktest import sas_order
 from disktest.model import LayoutObservation, LayoutState, Order
 from disktest.policy import plan
 from disktest.simulation.host_fixture import rig
-from .test_linux_station import connect
+from .test_linux_station import ALL, connect
 
 
 @contextmanager
@@ -97,7 +97,7 @@ def _operator(branch):
     generic.touch()
     values = fixture()
     values.update({name:reply(name,value) for name,value in (
-        ("diagnostics",history()),("ports",page(port())),("request-sense",QUIET))})
+        ("supported",ALL),("diagnostics",history()),("ports",page(port())),("request-sense",QUIET))})
     bodies = {value.command:value.payload for value in values.values()}
     with bench(blocks=32) as (host,root,disk,image,phy), recording(defaults,"guided") as trace:
         opened = []

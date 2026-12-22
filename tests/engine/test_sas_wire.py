@@ -62,7 +62,8 @@ class Transport(TestCase):
                     "non-medium":"4d004600000000100000", "write-errors":"4d004200000000100000",
                     "read-errors":"4d004300000000100000", "verify-errors":"4d004500000000100000",
                     "diagnostics":"4d005000000000100000", "endurance":"4d005100000000100000",
-                    "request-sense":"03000000fc00", "ports":"4d005800000000100000"}
+                    "request-sense":"03000000fc00", "ports":"4d005800000000100000",
+                    "supported":"4d004000000000100000"}
         self.assertEqual(set(wire.COMMANDS), set(expected))
         with station() as (acquire, *_), acquire() as lease:
             for name, encoded in expected.items():

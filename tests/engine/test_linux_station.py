@@ -14,6 +14,10 @@ from .test_native_order import kernel
 from .test_sas_link import BUSY, HBA, PORT, QUIET, SECOND, page, port
 
 
+ALL = bytes.fromhex("0000000700020305061018")
+NO_VERIFY = bytes.fromhex("00000006000203061018")
+
+
 def connect(root):
     host = root/"devices"/"host0"
     path = host/"port-0:3"
@@ -44,7 +48,7 @@ def connect(root):
 def connected(*, issue=None, **options):
     from disktest import linux_station as station
     lease = station.LinuxLease()
-    state = {"request-sense":QUIET, "ports":page(port()), "diagnostics":history()}
+    state = {"request-sense":QUIET, "ports":page(port()), "diagnostics":history(), "supported":ALL}
     if issue:
         state.update(issue)
     requests = []
@@ -54,7 +58,9 @@ def connected(*, issue=None, **options):
         state["generic"].touch()
         def submit(fd, header):
             cdb = ctypes.string_at(header.cmdp, header.cmd_len)
-            for name in ("ports", "request-sense", "diagnostics"):
+            if cdb == sas_wire.COMMANDS["verify-errors"][0]:
+                requests.append("verify-errors")
+            for name in ("ports", "request-sense", "diagnostics","supported"):
                 if cdb == sas_wire.COMMANDS[name][0]:
                     requests.append(name)
                     data = state[name]
@@ -249,3 +255,36 @@ class LocalStation(TestCase):
                     self.assertEqual(any(image.read_bytes()),not peer)
                     if not peer:
                         self.assertEqual(scans.call_count,4)
+
+    def test_only_declared_absence_can_remove_the_device_verify_counter(self):
+        from io import StringIO
+        from disktest.report import export_prefix
+        for support in (ALL,NO_VERIFY):
+            with self.subTest(support=support),connected(issue={"supported":support}) as (order,image,_,state,issued):
+                s = run(order,prepare(order,"verify"))
+                self.assertEqual(s.decision().grade,"PASS")
+                self.assertEqual(s.surface.coverage.count("readback"),order.drive.target.blocks)
+                self.assertGreaterEqual(issued.count("supported"),3)
+                self.assertEqual(issued.count("verify-errors"),issued.count("supported") if support==ALL else 0)
+                output = StringIO()
+                export_prefix(order.recorder.directory,s.journal_witness,output,native=order.recorder)
+                self.assertIn("Device VERIFY counter  "+("available" if support==ALL else "unsupported"),output.getvalue())
+
+    def test_lost_declared_page_or_bad_directory_never_earns_credit(self):
+        for body in (ALL[:-1], ALL+b"x", bytes.fromhex("00000006000302061018"),
+                     bytes.fromhex("00000006000202061018"),bytes.fromhex("000000050002061018"),
+                     bytes.fromhex("000000050002030610")):
+            with self.subTest(body=body), self.assertRaises((PermissionError,ValueError)), connected(
+                    issue={"supported":body}):
+                self.fail("accepted uncertain health scope")
+        for first,last in ((ALL,NO_VERIFY),(NO_VERIFY,ALL)):
+            with connected(issue={"supported":first}) as (order,image,_,state,issued):
+                ui = prepare(order)
+                state["supported"] = last
+                try:
+                    result = run(order,ui)
+                except PermissionError:
+                    self.assertIsNone(ui.session)
+                else:
+                    self.assertIsNone(result.decision().grade)
+                self.assertFalse(any(image.read_bytes()))

@@ -34,13 +34,22 @@ def results(data):
             or data[1:4] != b"\x00\x01\x90"):
         return None
     records = []
+    indexed_tail = False
     for number in range(1, 21):
         pos = 4 + (number - 1) * 20
         row = data[pos:pos+20]
         if not any(row):
-            return None if any(data[pos:]) else tuple(records)
+            return None if indexed_tail or any(data[pos:]) else tuple(records)
         if (int.from_bytes(row[:2], "big") != number or row[2] & 0x83 != 3
                 or row[3] != 16 or row[4] & 0x10 or row[16] & 0xf0):
+            return None
+        # Some drives preserve the parameter headers in unused slots
+        # (see smartmontools scsiprint.cpp). Require an uninterrupted
+        # series of ordered, empty payloads all the way to slot twenty.
+        if not any(row[4:]):
+            indexed_tail = True
+            continue
+        if indexed_tail:
             return None
         code, result = row[4] >> 5, row[4] & 15
         hours = int.from_bytes(row[6:8], "big")

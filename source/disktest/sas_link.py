@@ -1,0 +1,66 @@
+"""Current SAS port and REQUEST SENSE observations, independent of page 10h.
+
+See smartmontools scsiprint.cpp, show_sas_port_param and scsiPrintSelfTest.
+This describes the peer at observation time. It is not a persistent reservation.
+"""
+from .sas_sense import decode_sense
+
+SAS = 6
+SSP = 8
+END_DEVICE = 1
+NEGOTIATED = frozenset(range(8, 13))  # SAS 1.5 through 22.5 Gbit/s
+PHY_BASE = 48
+EVENT_BYTES = 12
+
+
+def quiet(data):
+    """Require a current empty response. Unknown descriptors may signal work."""
+    sense = decode_sense(data)
+    if (sense.status != "ok" or sense.timing != "current"
+            or (sense.key, sense.asc, sense.ascq) != (0, 0, 0)):
+        return False
+    return (not any(data[1:7]) and not any(data[8:])
+            and ((data[0] == 0x70 and len(data) in (14, 18))
+                 or (data[0] == 0x72 and len(data) == 8)))
+
+
+def _address(raw):
+    if raw[0] >> 4 != 5:
+        raise ValueError("expected a SAS port address")
+    return "naa."+raw.hex()
+
+
+def peer(data):
+    """Decode the single-phy-per-port disk profile. Inspect every parameter."""
+    if (type(data) is not bytes or len(data) < 4 or data[0] & 0x7f != 0x18 or data[1]
+            or int.from_bytes(data[2:4], "big") != len(data)-4):
+        raise ValueError("invalid protocol-specific port page")
+    seen, addresses = set(), set()
+    active = None
+    rest = data[4:]
+    while rest:
+        if len(rest) < 8 or rest[4] & 15 != SAS or rest[7] != 1:
+            raise ValueError("need a complete single-phy SAS port")
+        number = int.from_bytes(rest[:2], "big")
+        end = 4+rest[3]
+        if not number or number in seen or end > len(rest):
+            raise ValueError("ambiguous or truncated SAS port")
+        seen.add(number)
+        phy, rest = rest[8:end], rest[end:]
+        if (len(phy) < PHY_BASE or (phy[3]+4 if phy[3] else PHY_BASE) != len(phy)
+                or (len(phy) != PHY_BASE and (len(phy) < 52 or 52+EVENT_BYTES*phy[51] != len(phy)))):
+            raise ValueError("inconsistent SAS phy or event length")
+        local = _address(phy[8:16])
+        if local in addresses:
+            raise ValueError("repeated target port")
+        addresses.add(local)
+        kind, rate = (phy[4] >> 4) & 7, phy[5] & 15
+        if not kind and rate in (0, 1) and not any(phy[6:8]+phy[16:24]):
+            continue
+        if (active or kind != END_DEVICE or rate not in NEGOTIATED
+                or not phy[6] & SSP or phy[7] & SSP):
+            raise ValueError("another initiator or unknown link state")
+        active = local, _address(phy[16:24]), phy[24]
+    if active is None or active[1] in addresses:
+        raise ValueError("missing or contradictory host port")
+    return active

@@ -61,25 +61,34 @@ Choose a new directory and both `--keep-evidence` and `--keep-native` to retain 
 
 ## Settings and private output
 
-Inspect the effective choices without creating a configuration, then save only the fields you want to change. The recording level is independent of the screen level. Use a private folder for each output type. A per-order `--log-directory` override requires an explicit recording level and an existing private folder.
+Run `disktest --settings` for the active scope, settings file, choices and resolved directories. Use `--settings --help` for all fields or `--settings --json` for machine output. The same arguments follow `python3 -IBS run.py` in a source checkout. No settings command selects a device, opens a target or approves an order.
+
+| Purpose | Ordinary user, including a system installation | Managed portable copy | Direct administrator |
+|---|---|---|---|
+| Preferences | `~/.config/disktest/preferences.json` | `config/disktest/preferences.json` | Account configuration under the administrator home |
+| Operator file | `~/` | `logs/` | Administrator home |
+| Automatic diagnostics | `~/.local/state/disktest/logs/` | `state/disktest/logs/` | `/var/log/disktest/` |
+| Optional report | `~/` | `reports/` | Administrator home |
+| Retained job evidence | `~/.local/state/disktest/jobs/` | `state/disktest/jobs/` | `/var/lib/disktest/jobs/` |
+
+An ordinary account can set absolute `XDG_CONFIG_HOME` and `XDG_STATE_HOME` to replace the two base directories. The [XDG specification](https://specifications.freedesktop.org/basedir/latest/) defines those defaults. Direct administrator runs ignore inherited home and XDG paths. The program uses the effective account, including after elevation. Configure the same account that runs DiskTest. A shared system installation shares executable files. Each account retains its own choices and private archives.
+
+Use `install.py setup --scope portable --prefix PATH` for a self-contained managed folder. Portable paths in the table follow that prefix even after relocation. An explicitly saved absolute path stays fixed. User and custom prefixes, loose source, wheel and standalone pyz use account storage. This lets a read-only application directory work. Older installers did not retain scope. Use the current installer with explicit `--scope portable` on the first upgrade of an old portable tree. Check `--settings` after changing installation type. No existing profile or log is automatically copied between scopes.
+
+The shipping defaults are Normal display, no elected recording, order prefix QO, Auto workload and automatic private diagnostics. An interactive operator chooses the recording level and explicitly approves a plan. The suggested Debian workshop profile uses the same automatic workload and Verbose recording. Inspect the current profile first. The preview changes no files. Omit `--preview` to save the selections.
 
 ```sh
-python3 -IBS run.py --show-defaults
-python3 -IBS run.py --save-defaults --record normal --display concise --prefix QO --long-step auto
-python3 -IBS run.py --save-defaults --log-directory "$HOME/testing/logs" --debug-directory "$HOME/testing/debug"
-python3 -IBS run.py --save-defaults --report-directory "$HOME/testing/reports" --state-directory "$HOME/testing/state"
-python3 -IBS run.py --fixture sas-direct-pi2 --scripted verify --record verbose --save-report --keep-state --keep-native
+disktest --settings
+disktest --settings --preview --display normal --record verbose --log-directory "$HOME"
+disktest --settings --display normal --record verbose --log-directory "$HOME"
+disktest --settings --json
 ```
 
-| Choice | Default location when requested |
-|---|---|
-| Settings | `$XDG_CONFIG_HOME/disktest/preferences.json` or `~/.config/disktest/preferences.json` |
-| Ordinary logs | `~/DiskTest/logs` |
-| Debug logs | `~/DiskTest/debug` |
-| Saved reports | `~/DiskTest/reports` |
-| Retained evidence | `$XDG_STATE_HOME/disktest` or `~/.local/state/disktest` |
+Change only the fields you name. `--settings --reset debug-directory` restores the current installation default. Repeat `--reset FIELD` to reset several fields or use `--reset all` for every preference. An edit can specify an absolute path or a literal `~/path`. Save uses a locked revision check and atomic replacement. Existing folders are checked on selection. New folders are created on use. Storage on a reviewed direct route must still pass the live backing check. A one-off `--log-directory` requires an explicit recording level and an existing suitable folder.
 
-The defaults are normal display, automatic private diagnostics and no optional activity file. `--report` emits an independently verifiable transcript on standard output. `--save-report` creates a private copy. Keep the matching evidence to verify it later. Schema 1 settings upgrade on an explicit edit. An incompatible file stays untouched. A rehearsal warns and uses built-in defaults, while inspection and edits explain the error. Reinstallation and uninstall leave the operator files in place. No preferences can authorise a drive or confer a previous approval.
+Text files are created with mode 0600 and exclusive names. An owner-controlled home can be listable if neither group nor other users can write to it. Names include order and drive identifiers, so use a private log subdirectory if other accounts can list the home. Other destinations require owner-only directories. DiskTest never changes home permissions. `--report` emits an independently verifiable transcript on standard output. `--save-report` creates a private copy. Keep the matching evidence to verify it later.
+
+RC14 schemas 1 and 2 retain compatible choices. A schema 4 RC13 profile supplies only its two human levels and four folder choices. The old Debug selection becomes Verbose. First edit preserves the original RC13 file as `preferences.rc13.json` beside the profile. An existing different backup blocks the edit. Unknown profiles remain untouched. A rehearsal warns and uses built-in defaults. No identity, procedure authority, retry policy or previous consent transfers. Existing archives in older directories stay where they are. Managed upgrade, rollback and uninstall leave preferences and outputs outside the owned application files.
 
 ## Concurrent orders and optional challenges
 
@@ -124,6 +133,8 @@ Normal is the default screen. Run `python3 -IBS run.py --display normal --record
 At the controls type `r`, `d`, `f`, `e` or `s` for resume, details, finish unit, end or an eligible skip. At review use `d`, `p` or `x` for details, report or exit. Full commands still work. A short navigation prompt may clear after input. Approval and permanent results remain in scrollback. Set `NO_COLOR=1` to disable colour. Use `TERM=dumb` or redirect output to avoid cursor moves. The application uses the current terminal width and falls back to ASCII where necessary.
 
 Read the same aligned rows at all three levels. Concise preserves identity, approval, action results, exceptions and the grade. Normal adds grouped check names, transfer and persistence details. Verbose adds SCSI command counts, payload bytes, elapsed command time and technical references. A new observation can confirm unchanged counters. A change still prints the values. A required check list describes scope. The execution section shows the actual order.
+
+The progress row starts with whole ten-cell groups. At 60, 80, 100, 120 and 160 columns it normally uses 10, 20, 30, 50 and 60 cells respectively. The same formatter supplies live and saved rows. The pass number and percentage describe the combined principal transfer, including comparison for Verify. Elapsed time starts at order execution. Rate is confirmed bytes divided by that elapsed time. ETA projects remaining surface work at that average. It excludes later health or firmware work. Unknown estimates show `--:--:--`. A moving `›` or `>` marks a worker report on a contiguous interval. Only settled work fills cells or increases the percentage. The screen leaves space for the terminal to echo Ctrl+C.
 
 The progress row can change several times per second on a terminal. Only a pause or a settled transfer boundary freezes a bar in the text file. Adjacent successful intervals and command totals share a summary. Failures, gaps, changed approval and controls split it. Read the worker state separately from reported and confirmed bytes. Ctrl+C can request a pause while an owned command is still active. The panel refreshes as custody changes. The assessment appears when execution returns to review. A drive grade and procedure completion are distinct.
 

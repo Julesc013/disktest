@@ -6,6 +6,8 @@
 
 ## Decisions already made
 
+- **22 December · W14-05–07.** Use the single aligned presentation at all human levels. Preserve the last progress row at control and settlement boundaries. Show reported motion separately from confirmed coverage. Follow [the installation scope table](../../../source/disktest/README.md#settings-and-private-output) for user, administrator and portable settings. Keep compatible operator paths across upgrades. Device approval remains session-specific.
+
 | ID | Adopted direction | Supersedes |
 | --- | --- | --- |
 | D01 | Start the core from the workshop cases. No 0.8 or 0.9 internal, CLI or data migration requirement. | RC13 incremental replacement and blanket continuity of implementation |

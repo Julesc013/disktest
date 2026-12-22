@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Added `--settings` with preview, selective reset and per-installation storage. Restored XDG diagnostics and optional text files directly under the account home. Portable defaults move with the managed prefix.
+- Aligned order, assessment and output paths. Live and frozen progress use the same whole ten-cell groups with elapsed time, ETA and rate. Worker motion stays separate from credited coverage.
+
 - Screen and plain activity file now share aligned rows with three detail levels and independent silence. Debug runs automatically as verified, compressed JSON Lines. Arrow keys select named options. Ctrl+C shows the worker state and retains progress. A final assessment follows the last attempted check.
 - Continuous rehearsal sweeps avoid relaunching helpers at every small window. The direct SAS rehearsal rechecks output storage against the simulated host graph. The hardware transport remains unavailable.
 

@@ -20,6 +20,8 @@ The latest independently rechecked SAS change is [b2ac8c98](https://github.com/J
 
 **Operator study, 21 December.** [Measured sessions and fixture checks](docs/WORK_0.9.0.md#21-december-2026-aedt--terminal-and-diagnostic-study) exercise the existing product. They do not close the native route. Follow [D24–D26](docs/0.9.0/rc14/DECISIONS.md#operator-study--21-december-2026) within the work units below. No site-specific HP restrictions have been requested. No pre-release hardware catalogue is needed.
 
+**22 December · W14-05–07.** [Settings and storage checks](docs/WORK_0.9.0.md#22-december-2026-aedt--installation-scope-and-progress) cover the XDG and managed portable defaults, archived profile migration, four output locations across rollback, moved-prefix upgrade, bar-first layout and a worker reporting activity before its outcome. The system administrator resolver was exercised with a simulated effective account. Keep real administrator installation, integrated provider work and independent release qualification open. No workshop run is needed before RC delivery.
+
 **Next implementation.** Prove a single live-provider interface through the current launcher with hardware replaced by deterministic observations in tests. Resolve all known capabilities, proof alternatives, ownership, write exposure and storage before the operator sees Start. Continue independent work after recoverable faults. Never issue another write on an uncertain attachment. Cover whole-disk data, partition handling, command settlement, recovery, final health, report replay and controls using the same application. Keep a working development build separate from release approval.
 
 ## Repair order

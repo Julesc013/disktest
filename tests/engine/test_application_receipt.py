@@ -98,3 +98,48 @@ else:raise AssertionError('current-only receipt accepted by historical reader')
             with self.subTest(body=body):
                 result = self.record(body,code=1)
                 self.assertEqual(result["status"],"failed")
+
+    def test_a_green_report_requires_explicit_consistent_nonphysical_outcomes(self):
+        self.record("pass")
+        script = """
+import sys,json
+from pathlib import Path
+sys.path.insert(0,'tools')
+from assemble_validation import ReceiptError,validate_application_suite
+report=json.loads(Path(sys.argv[1]).read_bytes())
+def read(data):
+    validate_application_suite(data,Path.cwd(),'.'.join(map(str,sys.version_info[:2])))
+read(report)
+faults=[]
+for key,wrong in [('scope','physical qualification'),('schema',4.0),('test_methods_run',True),
+                  ('error_entries',False),('failure_entries',0.0),('runtime_source_schema',True),
+                  ('error_tests',['bad']),('failure_tests',['bad']),('changed_files',{}),
+                  ('skips',False),('unexpected_successes',''),('expected_failures',None)]:
+    for bad in (dict(report,**{key:wrong}),{k:v for k,v in report.items() if k!=key}):
+        try:read(bad)
+        except ReceiptError:continue
+        faults.append((key,key in bad))
+if faults:raise AssertionError(faults)
+"""
+        self.command(sys.executable,"-IB","-c",script,self.result)
+
+    def test_bind_external_case_inputs_guide_text_and_drive_observations(self):
+        examples = ("tests/engine/workshop.json","tests/engine/field_models.json",
+                    "docs/0.9.0/rc14/cases/check_controls.py","docs/0.9.0/rc14/cases/ranges.json",
+                    "docs/0.9.0/rc14/ACCEPTANCE.md","docs/0.9.0/rc12/TRACEABILITY.csv",
+                    "docs/0.9.0/rc13/TRACEABILITY.csv","docs/0.9.0/rc14/TRACEABILITY.csv",
+                    "docs/0.9.0/rc5/RELEASE-READINESS.json","README.md","docs/GUIDE.md")
+        for name in examples:
+            path = self.source/name
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text("1")
+        result = self.record("from pathlib import Path; self.assertEqual(Path('tests/engine/workshop.json').read_text(),'1')")
+        for name in examples:
+            category = "fixture_and_config_hashes" if name.startswith("tests/") else "document_hashes"
+            self.assertIn(name,result[category])
+        local = self.source/"tests/engine/site.json"
+        local.write_text("2")
+        self.result.unlink()
+        self.command(sys.executable,"-IB","tests/run_suite_08.py","--application","--report-json",
+                     self.result,code=2)
+        self.assertFalse(self.result.exists())

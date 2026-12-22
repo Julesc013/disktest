@@ -109,8 +109,11 @@ class ActivityEvent:
     evidence: str
 
     def matches(self, session, ticket, drive, ordinal):
+        return self.bound_to(session.evidence_scope, ticket.sequence, drive, ordinal)
+
+    def bound_to(self, scope, sequence, drive, ordinal):
         return (all(type(v) is int for v in (self.ticket,self.instance,self.ordinal))
-                and self.scope == session.evidence_scope and self.ticket == ticket.sequence
+                and self.scope == scope and self.ticket == sequence
                 and self.identity == drive.target.identity and self.instance == drive.target.instance
                 and self.namespace == drive.namespace and self.ordinal == ordinal and type(self.idle) is bool
                 and type(self.evidence) is str and bool(re.fullmatch("[0-9a-f]{64}",self.evidence)))
@@ -166,13 +169,18 @@ class _Owned(_Custody, DirectOwner):
     def require_idle(self, session, ticket, ordinal, *, history=None):
         """Require a fresh external observation and any qualified device log."""
         session._check_ticket(ticket)
+        event = self.observe_idle(session.evidence_scope, ticket.sequence, ordinal, history=history)
+        session._check_ticket(ticket)
+        return event
+
+    def observe_idle(self, scope, sequence, ordinal, *, history=None):
         observe = getattr(self.station.exclusion, "observe_activity", None)
         if not callable(observe):
             raise PermissionError("no independent activity observer")
         sampled = self.station.profile.diagnostics and history is None
         if sampled:
             history = sas_wire.observe(self, "diagnostics", timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
-        event = observe(session.evidence_scope, ticket.sequence, self.row.drive, ordinal)
+        event = observe(scope, sequence, self.row.drive, ordinal)
         trace = observer.get()
         if trace is not None and type(event) is ActivityEvent and type(event.ordinal) is int:
             if sampled:
@@ -184,10 +192,9 @@ class _Owned(_Custody, DirectOwner):
                     or (self.quiet_log is not None and history.payload != self.quiet_log)):
                 raise PermissionError("active, missing or changed diagnostic history")
             self.quiet_log = history.payload
-        if (type(event) is not ActivityEvent or not event.matches(session, ticket, self.row.drive, ordinal)
+        if (type(event) is not ActivityEvent or not event.bound_to(scope, sequence, self.row.drive, ordinal)
                 or not event.idle):
             raise PermissionError("firmware activity is unresolved")
-        session._check_ticket(ticket)
         self.check_descriptor()
         return event
 
@@ -302,6 +309,8 @@ class _Order:
 
     def begin(self, ui):
         if self.session is None:
+            self.owner.check()
+            self.owner.observe_idle(self.recorder.session, 0, 2)
             return self.start(ui, ui.preview)
         if ui is not self.prepared or ui.session is not self.session:
             raise PermissionError("different order during continuation")
@@ -310,6 +319,10 @@ class _Order:
     def prepare_records(self, ui):
         if ui is not self.prepared or ui.journal is not self.owner.journal:
             raise PermissionError("different order or journal")
+        self.owner.check()
+        # Sequence zero is inspection. Its observations can prevent a
+        # preview but never replace the baseline or a worker's idle proof.
+        self.owner.observe_idle(self.recorder.session, 0, 1)
         self.owner.check()
         return self.recorder.directory
 

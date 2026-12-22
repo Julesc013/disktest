@@ -301,3 +301,71 @@ print('settled and verified')
                 out = StringIO()
                 export_prefix(root,s.journal_witness,out,native=order.recorder)
                 verify_saved_report(root,BytesIO(out.getvalue().encode()))
+
+
+class ChangedDuringHandoff(TestCase):
+    def test_refresh_host_and_link_after_queueing_before_the_actual_effect(self):
+        from concurrent.futures import ThreadPoolExecutor
+        import ctypes
+        import inspect
+        from disktest import sas_wire, inflight
+        from disktest.simulation.host_fixture import ROOT
+        from .test_direct_diagnostic import Station
+        from .test_linux_station import connected,page,port,SECOND,BUSY
+
+        submit = ThreadPoolExecutor.submit
+        for command in ("sample","firmware"):
+            changes = ["stable","mount","zoned","diskseq"]
+            if command == "sample":
+                changes.extend(("peer","busy"))
+            for change in changes:
+                station = Station() if command == "firmware" else None
+                with self.subTest(command=command,change=change), (
+                        trial(firmware=station) if station else connected()) as row:
+                    order,image = row[:2]
+                    if station:
+                        root = row[2].parent
+                        ui = prepare(order,"smart")
+                        ui.edit(short_self_test=True)
+                        station.read_session = lambda:order.session
+                    else:
+                        state = row[3]
+                        root = state["generic"].parent
+                        ui = prepare(order,"write")
+                    reached = []
+
+                    def queue(pool,fn,*args,**kwargs):
+                        def worker():
+                            env = inspect.getclosurevars(fn).nonlocals
+                            function = env.get("function")
+                            if not reached and (function is os.pwritev or (function is sas_wire._checked
+                                    and ctypes.string_at(env["args"][-1].cmdp,1)==b"\x1d")):
+                                reached.append(command)
+                                if change == "mount":
+                                    (root/"proc/101/task/101/mountinfo").write_text(
+                                        ROOT+"34 31 8:0 / /mnt rw - ext4 /dev/sda rw\n")
+                                elif change == "zoned":
+                                    (root/"devices/sda/queue/zoned").write_text("host-aware\n")
+                                elif change == "diskseq":
+                                    (root/"devices/sda/diskseq").write_text("47\n")
+                                elif change == "peer":
+                                    state["ports"] = page(port(),port(2,SECOND))
+                                elif change == "busy":
+                                    state["request-sense"] = BUSY
+                            return fn(*args,**kwargs)
+                        return submit(pool,worker)
+
+                    with patch.object(ThreadPoolExecutor,"submit",queue), \
+                            patch.object(inflight,"_shared_files",return_value=True), \
+                            patch.object(os,"pwritev",wraps=os.pwritev) as writes:
+                        execution.run_session(lambda:order.start(ui,ui.preview),submit=order.submit,
+                            transfer=order.transfer,show=self.fail,prompt=self.fail,repaint=lambda *a:None,
+                            interactive=True,suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>=2)
+                    self.assertEqual(reached,[command])
+                    expected = 1 if change=="stable" else 0
+                    self.assertEqual(len(station.commands) if station else writes.call_count,expected)
+                    self.assertIsNone(ui.session.active)
+                    if station:
+                        self.assertIsNone(station.running)
+                    elif not expected:
+                        self.assertFalse(any(image.read_bytes()))

@@ -14,7 +14,8 @@ from pathlib import Path
 from secrets import token_hex
 from time import monotonic_ns
 
-from . import direct_io, linux_view, sas_wire
+from . import direct_io, linux_owner, linux_view, sas_wire
+from .inventory import SYSFS
 from .assessment import Capture
 from .binding import DirectOwner
 from .controls import Actor
@@ -32,6 +33,7 @@ from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, enco
 from .sas_record import MAX_POLLS, batch, native_reservation, new_record
 
 
+PROC = Path('/proc')
 MAX_CHECKPOINT_BYTES = 1 << 30
 
 
@@ -189,6 +191,10 @@ class _Owned(_Custody, DirectOwner):
         self.check_descriptor()
         return event
 
+    @property
+    def host(self):
+        return linux_view if self.host_access is None else self.host_access
+
     def _view(self):
         # During an accepted command only collection is allowed. Every
         # observation checks custody and the live file stamp, then reads back
@@ -209,7 +215,7 @@ class _Owned(_Custody, DirectOwner):
         snapshot = super()._view()
         if self.destinations:
             for fd, original in self.destinations:
-                if linux_view.output_backing(snapshot, fd, self.host_access.backing_device) != original:
+                if linux_view.output_backing(snapshot, fd, self.host.backing_device) != original:
                     self.revoke()
                     raise PermissionError("output backing changed after review")
         return snapshot
@@ -233,7 +239,7 @@ class _Owned(_Custody, DirectOwner):
         t = drive.target
         try:
             self._verify()
-            current = self.host_access.opened_disk(self.disk_fd,drive.path)
+            current = self.host.opened_disk(self.disk_fd,drive.path)
             if current != linux_view.Opened(drive.device,t.instance,t.blocks*t.logical,t.logical,False):
                 raise PermissionError("changed opened drive")
         except (OSError, ValueError) as exc:
@@ -296,7 +302,7 @@ class _Order:
         owner.check()
         snapshot = owner._view()
         owner.destinations = before + tuple(
-            (fd, linux_view.output_backing(snapshot, fd, owner.host_access.backing_device))
+            (fd, linux_view.output_backing(snapshot, fd, owner.host.backing_device))
             for fd in directories[len(before):])
 
     def _spare(self, sequence):
@@ -577,12 +583,45 @@ def acquire(row, leases, records, *, proc=Path("/proc"), sysfs=Path("/sys"),
     """Selection does not grant a single ticket. Intake and approval remain mandatory."""
     if type(station) is not Station or type(transport) is not ImageTransport:
         raise PermissionError("direct orders require their own disposable transport")
+    with _order(row, leases, records, proc, sysfs, station, transport.open, transport) as order:
+        yield order
+
+
+@contextmanager
+def acquire_native(row, leases, records, *, station):
+    """For a privileged provider holding a live, independent station lease.
+
+    Never accept a transport, path override or idle assertion from the UI.
+    The Linux byte path has no separate integrity metadata transfer.
+    """
+    if type(station) is not Station or type(station.profile) is not Profile:
+        raise PermissionError("need an observed SAS station")
+    station.profile.validate()
+    if station.profile.io_pi or row.drive.target.pi:
+        raise PermissionError("integrity transfer unverified on this path")
+    hold = getattr(station.exclusion, "hold", None)
+    if not callable(hold):
+        raise PermissionError("independent custody needed before acquiring a Linux disk")
+
+    def open_direct(drive):
+        station.check(drive)
+        return linux_owner._open_node(drive, os.O_RDWR | os.O_DIRECT)
+
+    with hold(row.drive) as lease:
+        if lease is not station.exclusion:
+            raise PermissionError("exclusion observer differs from held lease")
+        with _order(row, leases, records, PROC, SYSFS, station, open_direct, None) as order:
+            yield order
+
+
+@contextmanager
+def _order(row, leases, records, proc, sysfs, station, opener, transport):
     ports = _match(row,sysfs,station)
     polls = station.diagnostic_polls*len(station.profile.diagnostics)
     check_storage(records, station.segments, native_reservation(polls))
     def factory(*args):
         return _Owned(station,ports,transport,*args)
-    with _hold(row,leases,records,proc,sysfs,transport.open,factory) as owner:
+    with _hold(row,leases,records,proc,sysfs,opener,factory) as owner:
         with new_journal(records,segments=station.segments,reserve=True) as journal, \
                 new_record(records,token_hex(16),reserve=True,polls=polls) as recorder:
             owner.journal, owner.recorder = journal, recorder

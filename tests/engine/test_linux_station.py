@@ -134,3 +134,16 @@ class LocalStation(TestCase):
                 with self.assertRaises(PermissionError):
                     order.begin(ui)
                 self.assertFalse(any(image.read_bytes()))
+
+    def test_a_competitor_holding_an_original_lease_file_blocks_all_submission(self):
+        import fcntl
+        with connected() as (order, image, *_):
+            ui = prepare(order, "verify")
+            guard = order.owner.binding
+            name, fd = guard.locks[0]
+            with open(guard.root/name, "r+b") as competitor:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                fcntl.flock(competitor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                with self.assertRaises(PermissionError):
+                    run(order,ui)
+                self.assertFalse(any(image.read_bytes()))

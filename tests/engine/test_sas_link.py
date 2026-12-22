@@ -18,7 +18,7 @@ def port(number=1, target=PORT, host=HBA, *, attached=1, rate=10, phy=3, events=
     if host:
         data[16:24] = bytes.fromhex(host)
         data[24] = phy
-    data[51] = events
+    data[50:52] = bytes((12,events))
     return bytes((0,number,3,len(data)+4,6,0,9,1)) + bytes(data)
 
 
@@ -58,3 +58,15 @@ class LinkEvidence(TestCase):
         for value in (None, BUSY, b"", QUIET[:-1], QUIET+b"x", b"\x71"+QUIET[1:],
                       QUIET[:-3]+b"\x80\x00\x00", bytes.fromhex("72000000000000080a06000000001234")):
             self.assertFalse(quiet(value))
+
+    def test_reserved_and_inconsistent_phy_fields_do_not_prove_a_local_peer(self):
+        from disktest.sas_link import peer
+        for offset, bad in ((4,0xf6), (8+4,0x90), (8+50,255), (8+50,0)):
+            live = bytearray(port(events=1))
+            live[offset] = bad
+            with self.subTest(offset=offset,bad=bad), self.assertRaises(ValueError):
+                peer(page(bytes(live)))
+        vacant = bytearray(port(2, SECOND, None, attached=0, rate=1))
+        vacant[8+24] = 7
+        with self.assertRaises(ValueError):
+            peer(page(port(),bytes(vacant)))

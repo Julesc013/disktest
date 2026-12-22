@@ -144,3 +144,34 @@ class GuardedDispatch(TestCase):
                 self.assertTrue(s.lost)
                 self.assertFalse(s.approved)
                 self.assertEqual(s.choose(5).method, "identify")
+
+    def test_lock_loss_downgrade_and_relocked_replacement_cannot_retain_a_claim(self):
+        import fcntl
+        import os
+        from disktest.binding import guard
+        current = scope()
+        with TemporaryDirectory() as folder:
+            with guard(folder,lambda:current) as held:
+                count = len(held.locks)
+                held.check(current.target)
+            for i in range(count):
+                for damage in ("loss", "mode", "reopen"):
+                    with self.subTest(i=i,damage=damage), guard(folder,lambda:current) as held:
+                        name, fd = held.locks[i]
+                        with open(held.root/name, "r+b") as other:
+                            with self.assertRaises(BlockingIOError):
+                                fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                            with open("/proc/thread-self/fdinfo/%d" % fd) as info:
+                                exclusive = "WRITE" in info.read().split()
+                            old = fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH
+                            if damage == "loss":
+                                fcntl.flock(fd, fcntl.LOCK_UN)
+                                fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                            elif damage == "mode":
+                                fcntl.flock(fd, fcntl.LOCK_SH if exclusive else fcntl.LOCK_EX)
+                            else:
+                                fcntl.flock(fd,fcntl.LOCK_UN)
+                                fcntl.flock(other,old)
+                                os.dup2(other.fileno(),fd,inheritable=False)
+                            with self.assertRaises(PermissionError):
+                                held.check(current.target)

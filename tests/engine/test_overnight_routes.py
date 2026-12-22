@@ -108,3 +108,18 @@ class ClosingRoutes(TestCase):
         self.assertEqual(b.session.decision().missing, ("wear",))
         self.assertFalse(b.spans("wear"))
         self.assertEqual(len(b.spans("read")), 1)
+
+    def test_busy_adverse_health_does_not_reset_a_different_route_deadline(self):
+        b = Bench(SSD)
+        b.admit(replace(ORDER, scratch=True))
+        b.inject("health", "unsupported", "unsupported")
+        b.expect("baseline label activity health health read clear write flush compare")
+        b.health = replace(b.health, spare=0)
+        b.expect("wear verify post")
+        self.assertEqual(b.session.decision().grade, "FAIL")
+        with self.assertRaisesRegex(AssertionError, "unattended job still waiting"):
+            self.resume(b, 125)
+        self.assertEqual(len(b.spans("health")), 3)
+        self.assertNotIn("setup health", b.session.decision().missing)
+        self.assertEqual(b.session.decision().grade, "FAIL")
+        self.assertEqual(len(b.spans("read")), 1)

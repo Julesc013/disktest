@@ -39,10 +39,18 @@ class History(TestCase):
                 s = b.session
                 receipt = unknown(b, effect)
                 old = s.journal_witness
-                self.assertEqual(s.resolve_effect(receipt), effect is not Effect.UNKNOWN)
+                if effect is Effect.INTERRUPTED:
+                    # Only a bound provider with the actual failed range and
+                    # a successful fence can establish this at submission.
+                    with self.assertRaises(PermissionError):
+                        s.resolve_effect(receipt)
+                    self.assertTrue(replay(d, old).history.unresolved)
+                    self.assertIs(s.effect_ticket, receipt.ticket)
+                else:
+                    self.assertEqual(s.resolve_effect(receipt), effect is not Effect.UNKNOWN)
                 past = replay(d, old).synced
                 self.assertEqual(past[-1].effect, "unknown")
-                if effect is Effect.UNKNOWN:
+                if effect in (Effect.UNKNOWN, Effect.INTERRUPTED):
                     self.assertEqual(s.choose(50000).method, "reconcile")
                     self.assertEqual(old, s.journal_witness)
                     continue

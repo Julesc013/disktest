@@ -43,6 +43,23 @@ _MAX_BYTES = 1024 * 1024
 MAX_SEGMENTS = 256
 
 
+def _slots(limit, used=0):
+    # An intent needs room for its complete settlement in the same segment.
+    return max(0, (limit-used)//_MAX_RECORD - 3)
+
+
+def segments_for(records):
+    """Reserve even the largest preview plus a clean procedure before opening."""
+    if type(records) is not int or records < 1:
+        raise ValueError("invalid record requirement")
+    remaining = max(0, records-_slots(_MAX_BYTES, _FRAME.size+_MAX_PREVIEW))
+    per = _slots(_MAX_BYTES)
+    count = 1+(remaining+per-1)//per
+    if count > MAX_SEGMENTS:
+        raise PermissionError("planned evidence exceeds the supported segment index")
+    return count
+
+
 def _name(index):
     return EVIDENCE_NAME if not index else "%s.%04d" % (EVIDENCE_NAME, index)
 
@@ -616,7 +633,7 @@ class _Journal:
             raise JournalUncertain("no current witnessed intent")
         self._check_frame(intent)
 
-    def check_capacity(self, records):
+    def check_capacity(self, records, *, preview=None):
         """Conservative clean-path admission. Unreserved trials only estimate free space."""
         with self._lock:
             if self._poisoned or type(records) is not int or records <= 0:
@@ -625,16 +642,22 @@ class _Journal:
             # Rotation must always leave three record slots after a new
             # intent. Discard that slack separately in every usable segment.
             used = self._tail.end - self._start
-            here = max(0, (self._limit - used)//_MAX_RECORD - 3)
-            each = max(0, self._limit//_MAX_RECORD - 3)
-            available = here + (self._segments - self._index - 1)*each
+            future = self._segments - self._index - 1
+            extra = 0
+            if preview is not None:
+                extra = len(_frame(self._tail.sequence+1, preview))
+                used += extra
+                if used > self._limit:
+                    used = extra
+                    future -= 1
+            available = _slots(self._limit,used) + future*_slots(self._limit)
             if available < records:
                 raise PermissionError("insufficient journal capacity for %d planned records" % records)
             if self._reserved:
                 self._check_allocations()
                 return
             space = os.fstatvfs(self._file_fd)
-            if space.f_bavail*space.f_frsize < (records + 3)*_MAX_RECORD:
+            if space.f_bavail*space.f_frsize < (records + 3)*_MAX_RECORD + extra:
                 raise PermissionError("insufficient free storage for the planned evidence")
 
     def check_preview(self, preview):

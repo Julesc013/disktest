@@ -197,12 +197,13 @@ SSD_WORKLOADS = ("auto", "read")
 
 
 @contextmanager
-def rig(*, logical=512, blocks=128, ssd=False, physical=None, access=None,
+def rig(*, logical=512, blocks=128, ssd=False, physical=None, access=None, direct=False,
         pi=0, io_pi=0, model=None, revision="E007", vendor="HPE"):
 
     physical = logical if physical is None else physical
     from .. import discovery
-    with station(access, direct_unit=logical if access is not None else None) as (_, root, first, second, disk, opened, image):
+    unit = logical if direct or access is not None else None
+    with station(access, direct_unit=unit) as (_, root, first, second, disk, opened, image):
         (root/"dev"/"block"/"8:1").unlink()
         child = disk/"sda1"
         for path in child.iterdir():

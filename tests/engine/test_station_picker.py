@@ -102,7 +102,7 @@ def _operator(branch):
     bodies = {value.command:value.payload for value in values.values()}
     from disktest.simulation import host_fixture
     with patch.object(host_fixture,"_probe",wraps=host_fixture._probe) as probe, \
-            bench(blocks=32) as (host,root,disk,image,phy), recording(defaults,"guided") as trace:
+            bench(blocks=32,direct=True) as (host,root,disk,image,phy), recording(defaults,"guided") as trace:
         opened = []
         def submit(fd, header):
             data = bodies[ctypes.string_at(header.cmdp,header.cmd_len)]

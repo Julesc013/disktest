@@ -277,6 +277,12 @@ class _Owned(_Custody, DirectOwner):
             self.revoke()
             raise BindingChanged("direct submission lost its approved scope") from exc
 
+    def physical_evidence(self):
+        # A Linux entry with substituted regular files is still a rehearsal.
+        self.check_descriptor()
+        return bool(self.command_pins and self.host_access is None
+                    and stat.S_ISBLK(os.fstat(self.disk_fd).st_mode))
+
     def validate_revision(self, plan):
         if (plan.source != self.station.rules or plan.order.long_step not in self.station.profile.workloads
                 or plan.received_layout is not self.layout.state

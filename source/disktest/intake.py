@@ -2,7 +2,6 @@
 from dataclasses import replace
 
 from .operator_io import edit_order, LEVELS
-from .records import Preview
 
 from .model import Health, Order, Target
 from .policy import plan, _read
@@ -72,9 +71,7 @@ class Intake:
         if self.journal is not None and self.binding is not None:
             self.binding.check(self.target)
             self.journal.check_ready(self.preview_witness)
-            scratch = self.binding.prepare_layout(proposed)
-            header = Preview.from_plan(self.session_id, proposed, self.initial, scratch=scratch)
-            self.binding.validate_revision(proposed)
+            header = self.binding.preview(self.session_id, proposed, self.initial)
             self.journal.check_capacity(proposed.procedure.evidence_records(
                 self.target.blocks, proposed.surface, self.transfer_blocks), preview=header)
             self.preview_witness = self.journal.preview(header)

@@ -4,7 +4,7 @@ The host supplies a fresh view of an already opened object. This module never
 opens the target. Leases coordinate only participants sharing the same folder.
 """
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import fcntl
 import hashlib
 import os
@@ -17,7 +17,7 @@ from .disposable import BindingChanged, _DisposableFile
 from .layout import inspect
 from .model import LayoutState, Report
 from .procedure import METHODS
-from .records import ScratchScope
+from .records import LINUX_BUILD, Preview, ScratchScope
 from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
 from .topology import DeviceNumber, Edge, Topology, _devnum, admit, physical_key
@@ -44,6 +44,9 @@ def _has_lock(fd, mode=fcntl.LOCK_EX):
 
 class DirectOwner:
     """Require provider-specific admission and receipts on direct byte routes."""
+
+    def physical_evidence(self):
+        return False
 
     def validate_session(self, session):
         raise PermissionError("no registered effect provider")
@@ -197,6 +200,14 @@ class _Guard:
                 or not self.opened.target.matches(target, returning=True)):
             raise PermissionError("return requires a new lease for the same namespace and backing")
         successor.check(target)
+
+    def preview(self, session, plan, health):
+        self.validate_revision(plan)
+        header = Preview.from_plan(session,plan,health,scratch=self.prepare_layout(plan))
+        owner = self.opened.handle
+        if isinstance(owner,DirectOwner) and owner.physical_evidence() is True:
+            return replace(header,build=LINUX_BUILD)
+        return header
 
     def prepare_layout(self, plan):
         if not plan.order.scratch:

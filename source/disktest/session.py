@@ -11,7 +11,7 @@ from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, Eff
 from .model import Action, Content, Health, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
 from .procedure import FIRMWARE, HEALTH, MUTATIONS
 from .surface import Surface
-from .records import (CounterLink, Intent, Preview, Resolution, Review, RevisedWork, Settlement, charge,
+from .records import (CounterLink, Intent, Resolution, Review, RevisedWork, Settlement, charge,
                       partial_prefix, principal_change)
 from .scheduling import deferred, OBSERVATION_PERIOD
 
@@ -145,8 +145,7 @@ class Session:
             raise PermissionError("need the current, unused preview")
         if self.binding is not None:
             self.binding.check(preview.target)
-            scratch = self.binding.prepare_layout(preview)
-            expected = Preview.from_plan(self.session_id, preview, self.inspection, scratch=scratch)
+            expected = self.binding.preview(self.session_id, preview, self.inspection)
             self.journal.check_preview(expected)
             self.journal.check_capacity(preview.procedure.evidence_records(
                 preview.target.blocks, preview.surface, self.transfer_blocks))

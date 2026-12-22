@@ -2,7 +2,7 @@
 from hashlib import sha256
 
 from .console import safe_text
-from .records import Intent, Preview, Resolution, Review
+from .records import LINUX_BUILD, Intent, Preview, Resolution, Review
 
 
 def verified_review(records, s):
@@ -188,11 +188,18 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
         if type(row) is Review and row.decision.failures:
             emit("Findings at frame %d  %s" % (seq, ", ".join(row.decision.failures)))
 
-    emit(_REPORT if legacy else _REPORT+" v2")
-    emit("Fictional target and injected provider evidence. No hardware qualification.")
+    physical = checked.history.preview.build == LINUX_BUILD
+    if physical:
+        emit(LINUX_BUILD+"   Private session report v2")
+        emit("Direct Linux SAS order. Results apply to the identified attachment and recorded scope.")
+    else:
+        emit(_REPORT if legacy else _REPORT+" v2")
+        emit("Fictional target and injected provider evidence. No hardware qualification.")
     emit("Acknowledged frames  %d  Journal bytes  %d" % (witness.sequence, witness.end))
     emit("Journal SHA-256  " + witness.digest)
     with verify_record(directory, native) as bodies:
+        if physical and not bodies:
+            raise ValueError("physical order requires its SAS evidence")
         snapshot = _scan(directory, witness, False, render)
     if bodies:
         emit("Native SAS SHA-256  " + bodies[1].hexdigest())

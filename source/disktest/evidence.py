@@ -24,7 +24,8 @@ from .geometry import ALLOCATION_BYTES, SECTOR_BYTES, block_unit, valid_extent
 from .assessment import evaluate
 from .model import Action, Content, Decision, Health, LONG_STEPS
 from .procedure import METHODS
-from .records import (CounterLink, Intent, Preview, Resolution, Review, RevisedWork, ScratchScope, Settlement,
+from .records import (LINUX_BUILD, OFFLINE_BUILD, CounterLink, Intent, Preview, Resolution, Review,
+                      RevisedWork, ScratchScope, Settlement,
                       metadata_sizes, partial_prefix, principal_change)
 
 
@@ -228,7 +229,8 @@ class _History:
             raise ValueError("conflicting evidence requires adjudication")
         if type(record) is Preview:
             if (self.last or self.review or not _token(record.session, 80)
-                    or (self.preview and self.preview.session != record.session)
+                    or record.build not in (OFFLINE_BUILD, LINUX_BUILD)
+                    or (self.preview and (self.preview.session != record.session or self.preview.build != record.build))
                     or (record.order is not None and
                         (type(record.order) is not str or not re.fullmatch("QO[0-9]{6}", record.order)))
                     or type(record.observed_brand) is not bool

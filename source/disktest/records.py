@@ -4,6 +4,10 @@ from typing import Optional, Tuple
 
 from .geometry import array_blocks, block_unit
 from .model import Action, Content, Decision, Health
+from .version import VERSION
+
+OFFLINE_BUILD = "DiskTest 0.9 RC14 offline"
+LINUX_BUILD = "DiskTest "+VERSION+" Linux SAS"
 
 _Interval = Tuple[int, int]
 
@@ -200,7 +204,7 @@ class Preview:
     logical: int
     pi: int
     discard_supported: bool
-    build: str = "DiskTest 0.9 RC14 offline"
+    build: str = OFFLINE_BUILD
     scratch: Optional[ScratchScope] = None
     tail_sample: bool = False
     model: Optional[str] = None

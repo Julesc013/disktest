@@ -198,14 +198,10 @@ class Session:
             self.pending_review = row
             raise
         self.pending_review = None
-        if row.decision.grade == "PASS":
-            # Full replay can take time. Supersede the provisional row with
-            # custody loss before exposing a verdict for a different object.
-            try:
-                self.binding.check(self.plan.target)
-            except (OSError, ValueError):
-                self._lose(self.clock)
-                return
+        # Full replay can take time. Supersede the provisional row before
+        # exposing a verdict for a different object.
+        if row.decision.grade == "PASS" and not self.review_binding(self.clock):
+            return
         # Keep the prior prefix authoritative until custody also passes.
         # If the superseding loss row fails, recovery starts before PASS.
         self.journal_witness = witness
@@ -400,22 +396,28 @@ class Session:
             return tuple(sorted(self.skipped))
         return (None,) if self.stop or self.decision().missing else ()
 
-    def _guard_reopen(self, now):
+    def review_binding(self, now):
+        """Recheck settled custody after a wait. Never reacquire or approve."""
+        if self.lost:
+            return False
         if self.binding is not None:
             try:
                 self.binding.check(self.plan.target)
-            except (OSError, ValueError) as exc:
+            except (OSError, ValueError):
                 self._lose(now)
-                raise PermissionError("opened scope changed during review") from exc
+                return False
+        return True
+
+    def _guard_reopen(self, now):
+        if self.binding is not None:
+            if not self.review_binding(now):
+                raise PermissionError("opened scope changed during review")
             try:
                 self.binding.observe_reopen(self)
             except (OSError, ValueError) as exc:
                 # A busy observer can recover without discarding the order.
                 # Loss of the underlying binding still revokes permission.
-                try:
-                    self.binding.check(self.plan.target)
-                except (OSError, ValueError):
-                    self._lose(now)
+                if not self.review_binding(now):
                     raise PermissionError("opened scope changed during review") from exc
                 raise PermissionError("fresh activity required before continuing") from exc
 

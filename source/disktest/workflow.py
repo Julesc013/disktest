@@ -282,6 +282,11 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
         reason, pending = verified_review(records, s)
         while not scripted and connected is not False and not reason:
             command = review_command(s)
+            # The operator may have been away for hours. Never redisplay or
+            # export a provisional assessment for an attachment since lost.
+            if not s.review_binding(s.clock):
+                reason, pending = verified_review(records, s)
+                break
             if command == "exit":
                 break
             if command == "reopen" or command == "retry" or command.startswith("retry "):
@@ -294,11 +299,14 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                 export_prefix(records, s.journal_witness, sys.stdout, native=provider.recorder)
             else:
                 show_panel(s, s.clock)
+        if not reason:
+            if not control(s, Command.EXIT):
+                raise RuntimeError("session not ready to exit")
+            # Committing Exit can itself supersede a grade after replay.
+            reason, pending = verified_review(records, s)
         if reason:
             trace.event("incomplete", reason=reason)
             ui.output.incomplete(s, reason, pending)
-        elif not control(s, Command.EXIT):
-            raise RuntimeError("session not ready to exit")
         if report_to is not None:
             export_prefix(records, s.journal_witness, report_to, native=provider.recorder)
         if save_report:

@@ -1,4 +1,5 @@
 """W14-03 · A04/A12/A20. An external write must not inherit our file stamp."""
+from itertools import product
 import os
 import signal
 import subprocess
@@ -7,12 +8,13 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .test_linux_station import connected, prepare, run
+from .test_direct_order import trial
 
 
 class WriterOverlap(TestCase):
     def test_independent_process_inside_either_zero_request_invalidates_the_result(self):
-        for at in (0, 262144, None):
-            with self.subTest(at=at), connected(unit=4096) as (order, image, *_):
+        for provider, at in product((trial, connected), (0, 262144, None)):
+            with self.subTest(provider=provider.__name__, at=at), provider(unit=4096) as (order, image, *_):
                 ui = prepare(order, "write")
                 previous = signal.getsignal(signal.SIGIO)
                 submit, calls = os.pwritev, []
@@ -80,3 +82,14 @@ class WriterOverlap(TestCase):
                 self.assertIsNone(s.decision().grade)
             finally:
                 signal.signal(signal.SIGIO, old)
+
+    def test_review_checks_file_custody_without_a_command_endpoint(self):
+        for changed in (True, False):
+            with self.subTest(changed=changed), trial(unit=4096) as (order, image, *_):
+                s = run(order, prepare(order, "write"))
+                self.assertEqual(s.decision().grade, "PASS")
+                if changed:
+                    with image.open("r+b") as peer:
+                        self.assertEqual(os.pwrite(peer.fileno(), b"X", 48*4096), 1)
+                self.assertIs(s.review_binding(s.clock), not changed)
+                self.assertEqual(s.decision().grade, None if changed else "PASS")

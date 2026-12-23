@@ -115,9 +115,9 @@ def validate_userspace(row, lane, manifest, seen, images):
     expected = dict(scope="offline application",status="passed",version=version,lane=lane,
                     source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
                     sha256={key:manifest["files"][key]["sha256"] for key in names},target_rejected=entries)
-    require(set(row)==set(expected)|{"schema","image","python_version","nonroot",
+    require(set(row)==set(expected)|{"schema","image","python_version","nonroot","invocations_sha256",
                                      "physical_qualification_performed","checked"}
-            and type(row["schema"]) is int and row["schema"]==3
+            and type(row["schema"]) is int and row["schema"]==4
             and row["physical_qualification_performed"] is False and row["nonroot"] is True
             and all(row[key]==value for key,value in expected.items()),
             "Wrong Linux source, scope or package in " + lane)
@@ -131,6 +131,7 @@ def validate_userspace(row, lane, manifest, seen, images):
     checks = row["checked"]
     require(isinstance(checks,list) and len(checks)==len(journeys),"Missing checks in " + lane)
     observed = {}
+    invocations = sha256()
     for item,(kind,fixture,mode) in zip(checks,journeys):
         digest = item.get("report_sha256") if isinstance(item,dict) else None
         require(isinstance(digest,str) and re.fullmatch("[0-9a-f]{64}",digest)
@@ -144,6 +145,11 @@ def validate_userspace(row, lane, manifest, seen, images):
         require(session not in seen.values() and session not in observed.values(),
                 "Repeated session in " + lane)
         observed[digest] = session
+        artifact = formats["pyz" if kind=="pyz" else "installable"]
+        invocation = [manifest["commit"], manifest["runtime_tree_sha256"], lane, identity, kind,
+                      manifest["files"][artifact]["sha256"], fixture, mode, digest, item["evidence"]]
+        invocations.update(json.dumps(invocation, sort_keys=True, separators=(",",":")).encode())
+    require(row["invocations_sha256"]==invocations.hexdigest(), "Mixed invocation records in "+lane)
     seen.update(observed)
     images.add(identity)
 
@@ -175,6 +181,7 @@ def reconcile(root, folder, manifest, reader):
         for case in row["checked"]:
             replay_recording(reader,case["fixture"],case["report"],case["evidence"],references=references)
         userspace[lane] = dict(image=systems[lane],identity=row["image"],python=row["python_version"],
+                               invocations_sha256=row["invocations_sha256"],
                                reports=[case["report_sha256"] for case in row["checked"]])
     clean_snapshot(root,manifest["commit"])
     return dict(schema=1,scope="offline application",physical_qualification_performed=False,

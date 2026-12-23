@@ -165,7 +165,7 @@ if faults:raise AssertionError(faults)
         script = r"""
 from hashlib import sha256
 from copy import deepcopy
-import sys
+import json,sys
 sys.path.insert(0,'tools')
 from check_application_matrix import validate_userspace, ReceiptError, unique_lane
 from pathlib import Path
@@ -188,7 +188,12 @@ for kind in ("source","pyz","installed"):
         digest = sha256(text.encode()).hexdigest()
         checks.append(dict(entry=kind,fixture=fixture,mode=mode,evidence={},report=text+"Report SHA-256  "+digest+"\n",
             report_sha256=digest,verified=True,edited_rejected=True))
-good = dict(schema=3,scope="offline application",status="passed",version=manifest["version"],
+trace = sha256()
+for r in checks:
+    row = ["a"*40,"b"*64,"debian","sha256:"+"e"*64,r["entry"],("d" if r["entry"]=="pyz" else "c")*64,
+           r["fixture"],r["mode"],r["report_sha256"],{}]
+    trace.update(json.dumps(row,separators=(",",":")).encode())
+good = dict(schema=4,invocations_sha256=trace.hexdigest(),scope="offline application",status="passed",version=manifest["version"],
     source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
     sha256={k:v["sha256"] for k,v in manifest["files"].items()},lane="debian",
     image="sha256:"+"e"*64,python_version="3.13.5",nonroot=True,
@@ -208,6 +213,12 @@ for a,b in ((0,8),(5,9)):
     for name in ("report","report_sha256","evidence"):
         left[name],right[name] = right[name],left[name]
 reject(swapped)
+reject(dict(good,invocations_sha256="f"*64))
+reject(dict(good,image="sha256:"+"7"*64))
+reject(dict(good,schema=3))
+altered = deepcopy(good)
+altered["checked"][0]["evidence"]["extra"] = "AAAA"
+reject(altered)
 older = deepcopy(good)
 item = older["checked"][0]
 replacement = item["report"].split("Report SHA-256")[0].replace(f"{1:032x}",f"{42:032x}")

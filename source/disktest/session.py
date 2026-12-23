@@ -1704,7 +1704,10 @@ class Session:
                 # whole zero to run instead of re-reading the same bytes forever.
                 del self.surface.samples[action.span]
                 return
-        if effect is Effect.INTERRUPTED and report.observed_write_bytes:
+        # Neither counter can locate writes inside an ambiguous completion.
+        # Recheck prior output, including the prefix settling with this ticket.
+        if effect is Effect.INTERRUPTED and (
+                action.span[0] < report.hole[0] or self.surface.coverage.count("written")):
             self.surface.dispute_writes()
             self.proofs.pop("readback", None)
         fault = effect is Effect.INTERRUPTED or (report.result == "fault" and method == self.plan.surface

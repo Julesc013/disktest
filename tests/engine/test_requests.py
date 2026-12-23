@@ -291,7 +291,8 @@ class LocalisedWrites(TestCase):
                 self.assertEqual(replay(root,s.journal_witness).history.principal_bytes, blocks*unit)
 
     def finish(self, order, s):
-        for _ in range(30):
+        # Include a comparison sweep when the second fault follows prior writes.
+        for _ in range(30 + (s.plan.target.blocks + s.transfer_blocks - 1)//s.transfer_blocks):
             a = s.choose(s.clock)
             if a.method in ("review", "reconcile"):
                 return
@@ -299,6 +300,7 @@ class LocalisedWrites(TestCase):
                 s.clock = a.wake
             else:
                 step(order,s)
+        self.fail(s.choose(s.clock))
 
     def test_another_eio_on_the_second_correction_retires_only_that_request(self):
         import errno
@@ -349,6 +351,7 @@ class LocalisedWrites(TestCase):
                 self.assertEqual(sorted(retries), [0,1,1,2,3] if fault == "eio" else [0,1,2,3])
                 self.assertEqual(h.principal_bytes, 32*unit)
                 self.assertEqual(h.interrupted_retry_bytes, unit if fault == "eio" else 0)
+                self.assertEqual(s.surface.coverage.count("compared"),32 if fault == "eio" else 0)
                 self.assertTrue(s.decision().complete)
                 self.assertEqual(s.decision().grade,"PASS")
                 self.assertTrue(control(s, Command.EXIT))

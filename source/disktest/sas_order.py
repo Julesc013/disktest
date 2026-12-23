@@ -256,7 +256,7 @@ class _Owned(_Custody, DirectOwner):
     def _block_activity(self, length=0):
         if type(self.station.exclusion) is LinuxLease:
             try:
-                return self.station.exclusion.observe_changes(length)
+                self.station.exclusion.observe_changes(length)
             except (OSError, ValueError):
                 self.revoke()
                 raise
@@ -277,11 +277,10 @@ class _Owned(_Custody, DirectOwner):
 
     def observe_write(self, length):
         try:
-            advanced = self._block_activity(length)
+            self._block_activity(length)
         except (OSError, ValueError) as exc:
             raise BindingChanged("block activity outside the submitted write") from exc
         self.submitted_bytes += length
-        return advanced
 
     def check_received(self, sample):
         """A second contradiction check across all ports, independent of Linux."""

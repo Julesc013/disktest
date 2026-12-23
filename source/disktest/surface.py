@@ -39,7 +39,7 @@ class Surface:
         return self.plan.readback or self.recheck_writes
 
     def dispute_writes(self):
-        # Observed writes inside an EIO may include unrelated earlier LBAs.
+        # An EIO can mask changes to previously written blocks.
         # Preserve debit, exercise and persistence. Rebuild only comparison.
         self.recheck_writes = True
         self.coverage.record("mismatch", *self.whole)

@@ -161,7 +161,6 @@ class LinuxLease:
         if not 0 <= (sectors-previous)*SECTOR_BYTES <= written or discard != before:
             raise PermissionError("unexpected block write, discard or counter reset")
         self.counters = sectors, discard
-        return (sectors-previous)*SECTOR_BYTES
 
     def bind(self, owner):
         self.check(owner.row.drive)

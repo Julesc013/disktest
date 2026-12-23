@@ -46,3 +46,15 @@ class IdleDurations(TestCase):
                   batch(5),batch(6,corrupt=True),batch(7,idle=False),batch(8)]
         rows = record(inputs)
         self.assertEqual(len([e for e in rows if e["event"]=="activity"]),len(inputs))
+
+    def test_inconsistent_encoded_activity_never_gains_a_new_interpretation(self):
+        from disktest.diagnostics import expand_activity
+        rows = record([batch(1),batch(2),batch(3)])
+        index = next(i for i,r in enumerate(rows) if r["event"]=="activity-repeat")
+        for bad in (dict(additional=5),dict(source=-1),dict(timings_ms=[[3,0,0,0],[2,1,1,1]]),
+                    dict(timings_ms=[[2,0,-1,0]]),dict(timings_ms=[[2,False,0,1]]),
+                    dict(timings_ms=[[2,1]]),dict(timings_ms=[None]),dict(timings_ms=[[]])):
+            changed = list(rows)
+            changed[index] = dict(changed[index],**bad)
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                list(expand_activity(changed))

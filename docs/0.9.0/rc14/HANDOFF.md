@@ -2,9 +2,11 @@
 
 Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on current `dev`. The queue owns the order and status of every job. This page explains how to resume, reproduce the evidence and check a completed change. The [findings](REVIEW.md), [decisions](DECISIONS.md), [engine contracts](ENGINE.md#integration-decisions-after-the-restart-review) and [acceptance cases](ACCEPTANCE.md) are in the same checkout.
 
-**Development input, 23 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
+**Development input, 24 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
 ## Current checkpoint and next integration
+
+**24 December · Operator and write boundaries.** Read [the results and limits](../../WORK_0.9.0.md#24-december-2026-aedt--operator-input-and-write-custody). Run `python3 -B -m unittest tests.engine.test_action_meter tests.engine.test_progress_layout tests.engine.test_prompt_contract tests.engine.test_settings_menu tests.engine.test_write_overlap tests.engine.test_block_counters tests.engine.test_sas_writes` and `python3 -IB tests/engine/measure_terminals.py`. Keep the foreground test attached to its own pseudoterminal. Use a private home and the disposable providers. Independent opens and injected media changes exercise different failure paths. A lost order's incomplete report must pass only the incomplete verification path. Continue with the ownership and delivery items in [the queue](../../../TODO.md#next-action).
 
 **23 December · Capacity, review and delivery.** Start with the [size sweep](BENCH.md#capacity-and-settlement) and [measurements](../../WORK_0.9.0.md#23-december-2026-aedt--capacity-and-delivery). Run `python3 -B -m unittest tests.engine.test_capacity tests.engine.test_activity_scale tests.engine.test_sas_writes tests.engine.test_progress_layout tests.engine.test_transfer_receipts tests.engine.test_application_receipt` from a clean checkout. Reproduce the multi-request failure independently of the aligned end and one-byte-short journal controls. The file change check applies to simulated regular files only. Rechecking timestamps does not establish exclusive physical access.
 

@@ -14,7 +14,7 @@ python3 -IBS run.py --help
 python3 -IBS run.py
 ```
 
-The guided run uses a disposable file and fictional hardware responses. Select the listed drive. Press Enter for an optional order reference and again to accept an unambiguous observed maker. At `Yes │ [No] │ Change │ Exit`, Enter on No leaves the screen unchanged. Left then Enter approves the displayed rehearsal. Right then Enter opens Change. To run a fictional order without prompts, choose a workload and print its report.
+The guided run uses a disposable file and fictional hardware responses. Select the listed drive. Edit the white `QO` prefill with Backspace and the cursor keys, or press Enter for an optional blank reference and again to accept an unambiguous observed maker. At `Yes │ [No] │ Change │ Exit`, Enter on No leaves the screen unchanged. Left then Enter approves the displayed rehearsal. Right then Enter opens Change. On Verify, Write and Compare each progress from 0 to 100% against their own confirmed bytes. To run a fictional order without prompts, choose a workload and print its report.
 
 ```sh
 python3 -IBS run.py --scripted verify --report
@@ -41,11 +41,12 @@ Inventory reads Linux block and SCSI classes. A SCSI unit without a usable block
 ```sh
 python3 -IBS run.py --settings
 python3 -IBS run.py --settings --help
+python3 -IBS run.py --settings --edit --preview
 python3 -IBS run.py --settings --display normal --record verbose --log-directory "$HOME" --preview
 python3 -IBS run.py --scripted read --save-report
 ```
 
-Preferences default to `~/.config/disktest/preferences.json` and respect `XDG_CONFIG_HOME`. The application keeps compatible preferences through an upgrade. It never saves drive selection or consent. Remove `--preview` to apply an edit. Use [settings and private output](source/disktest/README.md#settings-and-private-output) for portable, per-user and system installations. A default scripted order keeps only its private diagnostic archive after a successful close.
+Preferences default to `~/.config/disktest/preferences.json` and respect `XDG_CONFIG_HOME`. The application keeps compatible preferences through an upgrade. It never saves drive selection or consent. In the editor use Up and Down to select a field, Left and Right to change choices and Enter to edit a path. Remove `--preview` to save with Apply. Use [settings and private output](source/disktest/README.md#settings-and-private-output) for portable, per-user and system installations. A default scripted order keeps only its private diagnostic archive after a successful close.
 
 ## Development
 

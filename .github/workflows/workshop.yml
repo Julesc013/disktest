@@ -50,8 +50,10 @@ jobs:
           stat -f -c %T "$TMPDIR" > "$RUNNER_TEMP/controls/filesystem"
           python3 -IB tests/engine/measure_streams.py --large > "$RUNNER_TEMP/controls/streams.json"
           python3 -B -m tests.engine.measure_requests --large > "$RUNNER_TEMP/controls/requests.jsonl"
+          python3 -B -m tests.engine.measure_repair --large > "$RUNNER_TEMP/controls/repair.jsonl"
           test -s "$RUNNER_TEMP/controls/requests.jsonl"
-          (cd "$RUNNER_TEMP/controls" && sha256sum commit filesystem streams.json requests.jsonl > SHA256SUMS)
+          test "$(wc -l < "$RUNNER_TEMP/controls/repair.jsonl")" -eq 3
+          (cd "$RUNNER_TEMP/controls" && sha256sum commit filesystem streams.json requests.jsonl repair.jsonl > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: transfer-controls

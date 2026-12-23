@@ -58,6 +58,8 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         self.assertIn("bash .github/ubuntu_packages.sh native",controls)
         self.assertIn("python3 -IB tests/engine/measure_streams.py --large",controls)
         self.assertIn("tests.engine.measure_requests --large",controls)
+        self.assertIn("tests.engine.measure_repair --large",controls)
+        self.assertIn("requests.jsonl repair.jsonl > SHA256SUMS",controls)
         self.assertIn("if-no-files-found: error",controls)
         self.assertNotIn("continue-on-error",controls)
         self.assertNotIn("||",controls)

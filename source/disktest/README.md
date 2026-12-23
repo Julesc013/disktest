@@ -16,7 +16,7 @@ From a Linux checkout run `python3 -IBS run.py` for the guided terminal or `pyth
 
 For the guided example press Enter to select the sole fictional drive. At Quality Order, Enter keeps the reference empty if allowed. At Brand, Enter accepts the displayed observation when available. A supplied order brand and the observed maker remain separate. Review the effects, requested checks and output destinations. The [keyboard guide](#scrolling-console-and-automatic-diagnostics) describes changes and approval.
 
-On a colour terminal the cyan label stays fixed. The white `QO` is the initial text in the same buffer as your keystrokes. Backspace twice or Ctrl+U clears it. Use Left, Right, Home, End and Delete to edit. Type six digits or enter a complete `QO` reference including leading zeroes. A single bracketed paste can fill an empty or untouched field. Submit it with Enter. Pasting a second line cannot approve the plan. Choose `--settings --prefix QO`, `--settings --prefix Q` or `--settings --prefix ''` to change the prefill. The saved order format stays `QO` plus six digits.
+The cyan label stays fixed while the white text is editable. The saved prefix is a literal string, initially `"QO"`. Type after it, press Backspace to remove individual characters, or use Ctrl+U to clear the field before entering a complete replacement. Left, Right, Home, End and Delete work in the same editor. A single-line paste still requires Enter. A second pasted line cannot approve the order. See [Order and brand defaults](#order-and-brand-defaults).
 
 Ctrl+C opens the control panel between steps and during a supervised transfer. An unsubmitted elective effect can be cancelled. A running worker stays owned until settlement. The panel distinguishes a pause request from a confirmed pause. An empty answer keeps the panel open. Resume continues the order. Finish and End preserve outstanding work through closeout. Further interrupts during closeout offer Details and End. Skip defers the displayed method when eligible. At review use `details`, `report`, `retry METHOD`, `reopen` or `exit`. After deferring the write sample, for example, use `retry write` and check the remaining allowance. Declining the proposed continuation leaves the previous review intact.
 
@@ -92,13 +92,35 @@ disktest --settings --display normal --record verbose --log-directory "$HOME"
 disktest --settings --json
 ```
 
-In the interactive editor use Up or Down to select a row, Left or Right to change a choice, and Enter to open a directory field. Leave a path blank to keep it or enter `-` to restore that installation's default. Reset all edits the draft. Apply accepts it. Cancel or Escape discards it. With `--preview` you can inspect the result without saving. If a second terminal saves preferences while the draft is open, reload the settings before trying again.
+In the interactive editor use Up or Down to select a row, Left or Right to change a choice, and Enter to edit the order prefix or a directory. An empty prefix starts the next order with an empty buffer. Leave a path blank to keep it or enter `-` to restore that installation's default. Reset all edits the draft. Apply accepts it. Cancel or Escape discards it. With `--preview` you can inspect the result without saving. If a second terminal saves preferences while the draft is open, reload the settings before trying again.
 
 Change only the fields you name. `--settings --reset debug-directory` restores the current installation default. Repeat `--reset FIELD` to reset several fields or use `--reset all` for every preference. An edit can specify an absolute path or a literal `~/path`. Save uses a locked revision check and atomic replacement. Existing folders are checked on selection. New folders are created on use. Storage on a reviewed direct route must still pass the live backing check. A one-off `--log-directory` requires an explicit recording level and an existing suitable folder.
 
 Text files are created with mode 0600 and exclusive names. An owner-controlled home can be listable if neither group nor other users can write to it. Names include order and drive identifiers, so use a private log subdirectory if other accounts can list the home. Other destinations require owner-only directories. DiskTest never changes home permissions. `--report` emits an independently verifiable transcript on standard output. `--save-report` creates a private copy. Keep the matching evidence to verify it later.
 
-RC14 schemas 1 and 2 retain compatible choices. A schema 4 RC13 profile supplies only its two human levels and four folder choices. The old Debug selection becomes Verbose. First edit preserves the original RC13 file as `preferences.rc13.json` beside the profile. An existing different backup blocks the edit. Unknown profiles remain untouched. A rehearsal warns and uses built-in defaults. No identity, procedure authority, retry policy or previous consent transfers. Existing archives in older directories stay where they are. Managed upgrade, rollback and uninstall leave preferences and outputs outside the owned application files.
+RC14 reads schemas 1 and 2 and saves schema 3 on an explicit edit. A schema 4 RC13 profile supplies only its two human levels and four folder choices. The old Debug selection becomes Verbose. First edit preserves the original RC13 file as `preferences.rc13.json` beside the profile. An existing different backup blocks the edit. Unknown profiles remain untouched. A rehearsal warns and uses built-in defaults. No identity, procedure authority, retry policy or previous consent transfers. Existing archives in older directories stay where they are. Managed upgrade, rollback and uninstall leave preferences and outputs outside the owned application files.
+
+### Order and brand defaults
+
+Use `disktest --settings --edit` to change these without editing JSON. At a source checkout substitute `python3 -IBS run.py` for `disktest`. Use the operator account that owns the preferences. The installed executable and its updates can be system-wide. An administrator invocation has a different storage scope.
+
+| Choice | Default | Effect |
+| --- | --- | --- |
+| `--prefix TEXT` | `QO` | Start with any single line of printable text, including spaces, punctuation or Unicode. `--prefix ''` starts empty. Use `--prefix=-job` for a leading dash. |
+| `--order-format` | `text` | Preserve the exact entered reference and leading zeroes. Choose `qo` to accept six ASCII digits with an optional QO and save the canonical QO plus those digits. |
+| `--order-empty` | `blank` | An empty or unchanged prefix omits the reference if allowed. `required` waits for a different nonblank value. `prefill` uses the complete saved value after the selected validation. |
+| `--brand-prefill` | `inventory` | Suggest a known observed maker. Start typing to replace it or use the cursor to edit. Choose `blank` for an initially empty field. |
+| `--brand-empty` | `inventory` | Use the known maker on empty input, or wait for a brand if unknown. `required` needs a nonblank value. `blank` leaves the order brand absent. |
+
+For a shared batch reference, use the first example. To type each reference and brand from scratch, use the second. The third restores only these fields.
+
+```sh
+disktest --settings --prefix 'Rack [B]/零-007' --order-format text --order-empty prefill
+disktest --settings --prefix '' --order-empty required --brand-prefill blank --brand-empty required
+disktest --settings --reset prefix --reset order-format --reset order-empty --reset brand-prefill --reset brand-empty
+```
+
+A missing reference or brand uses `ORDER` or `BRAND` in filenames only. The evidence retains the original text. Filename components are escaped independently and never select an output path. A typed brand, an accepted suggestion and an omitted brand are distinct. None replaces observed device identity or grants permission to start a test.
 
 ### Collect one session
 

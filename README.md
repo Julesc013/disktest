@@ -4,6 +4,8 @@
 
 This checkout runs the replacement DiskTest application. The RC14 version string identifies the development source. **No physical test route is enabled and no RC14 release is available.** A normal workshop test can erase data even when the full-drive operation is Read. Never treat a fictional PASS as a result for a real drive.
 
+Choose literal [order and brand defaults](source/disktest/README.md#order-and-brand-defaults) with `--settings --edit`. The order starts with editable `QO`. The default reference format accepts free text.
+
 ## Try it without a drive
 
 As an ordinary user in the checkout or the extracted installer ZIP, use a Python 3 interpreter with isolated startup.

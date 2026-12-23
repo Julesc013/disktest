@@ -140,8 +140,14 @@ from disktest.preferences import Preferences
 def die(*args, **kwargs):
     os.kill(os.getpid(), signal.SIGKILL)
 phase = sys.argv[3]
+if phase == "idle":
+    diagnostics.time.monotonic = lambda: 0
 with diagnostics.recording(Preferences(debug_directory=sys.argv[2]), "drop") as trace:
     trace.event("checkpoint", ticket=41)
+    if phase == "idle":
+        for n in range(1,2*diagnostics.ACTIVITY_BATCH+6):
+            trace.activity(dict(ordinal=n, idle=True, ticket=42), ["quiet"])
+        die()
     if phase == "torn":
         trace.raw.write(b'{"seq":')
         die()
@@ -155,7 +161,7 @@ with diagnostics.recording(Preferences(debug_directory=sys.argv[2]), "drop") as 
             die()
         os.link = stop
 """
-        for phase in ("torn", "encoder", "link"):
+        for phase in ("torn", "encoder", "link", "idle"):
             with self.subTest(phase=phase):
                 outcome = subprocess.run([sys.executable, "-IBS", "-c", client, source, self.root, phase],
                                          capture_output=True, timeout=15)
@@ -168,7 +174,15 @@ with diagnostics.recording(Preferences(debug_directory=sys.argv[2]), "drop") as 
                 result, = self.root.glob(raw.name + ".*")
                 rows = entries(result)
                 self.assertEqual(rows[1]["ticket"], 41)
-                if phase == "torn":
+                if phase == "idle":
+                    # A crash cannot attest the four still buffered calls.
+                    self.assertTrue(decoded(result).startswith(before))
+                    self.assertEqual(rows[-1]["event"],"interrupted")
+                    pending = list(diagnostics.expand_activity(rows))
+                    self.assertEqual([w["ordinal"] for w,_,_ in pending],
+                                     list(range(1,2*diagnostics.ACTIVITY_BATCH+2)))
+                    self.assertTrue(all(log==["quiet"] and wire is None for _,log,wire in pending))
+                elif phase == "torn":
                     self.assertEqual(rows[-1]["event"], "interrupted")
                     self.assertEqual(bytes.fromhex(rows[-1]["partial_hex"]), b'{"seq":')
                     self.assertTrue(decoded(result).startswith(before.rsplit(b"\n", 1)[0]))

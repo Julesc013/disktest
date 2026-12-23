@@ -4,6 +4,31 @@
 
 **19 December 2026 · Investigation plan.** The reported symptom is that a long transfer coincides with setup failures on other drives and that a later isolated run can succeed. The first question is whether the delayed command even launched. Queue saturation remains unverified. An elapsed timeout cannot answer that question. Do not reproduce this using RC13 on hardware.
 
+## Request size and recovery
+
+**23 December 2026 AEDT.** Run `python3 -B -m tests.engine.measure_requests --large --repeat 3` with a private temporary directory on the filesystem under test. These are medians of three rotated trials at [9551da04](https://github.com/Julesc013/disktest/tree/9551da042baebf91580175c4493d73e14c32afc7) on a shared Linux workspace. The 117 orders used 4 KiB logical blocks, real direct file transfers and synthetic host and SAS replies. Wall time sums principal transfer tickets, including their admission checks and CPU work. The separate target fence, setup, closeout and independent file oracle are outside that timer. Maximum RSS covers the process through order completion.
+
+| Work | Request MiB | Data calls | Median seconds | Peak KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Zero 64 MiB | 8 | 8 | 0.147 | 39,636 |
+| Zero 64 MiB | 16 | 4 | 0.106 | 39,636 |
+| Zero 64 MiB | 32 | 2 | 0.090 | 39,636 |
+| Zero 64 MiB | 64 | 1 | 0.087 | 39,632 |
+| Zero 1 GiB | 8 | 128 | 2.214 | 39,508 |
+| Zero 1 GiB | 64 | 16 | 1.297 | 39,508 |
+| Zero 1 GiB | 512 | 2 | 1.010 | 39,632 |
+| Zero 1 GiB | 1,024 | 1 | 1.042 | 39,504 |
+| Read 1 GiB | 64 | 16 | 0.656 | 96,852 |
+| Read 1 GiB | 1,024 | 1 | 0.773 | 1,079,892 |
+| Verify 1 GiB | 64 | 32 | 9.751 | 100,964 |
+| Verify 1 GiB | 1,024 | 2 | 10.830 | 1,083,920 |
+
+Zero calls can share backing pages. For Read and Verify, eight simultaneous GiB buffers alone could consume 8 GiB. The 64 MiB preference gives up little time in these trials. The 1 GiB zero preference minimises calls, with no claim to be fastest on every host. A slower device can take much longer to return a single large call. Measure on the released candidate before tuning. These tests cannot establish a physical transfer rate, command count on the bus or the cause of a workshop udev delay.
+
+[Hosted controls](https://github.com/Julesc013/disktest/actions/runs/51231876242/job/158247247050) used one process per full stream for each comparison utility. Run `python3 -IB tests/engine/measure_streams.py --large` with GNU dd and fio available. At 8, 64 and 1,024 MiB per request for 1 GiB of zeros, one hosted trial measured 5.703, 4.722 and 4.606 seconds inside the provider. GNU dd took 5.951, 4.158 and 4.461 seconds. fio took 4.892, 4.178 and 4.669 seconds. The external commands include startup and final synchronisation. Compare like-for-like request sizes within each implementation. Missing files and an altered final byte are rejection controls. The utilities have no authority over an approved drive.
+
+[Workshop policy test](../../../tests/engine/measure_repair.py) uses the actual picker with a substituted station. Run `python3 -B -m tests.engine.measure_repair --large`. A 1,140,854,784-byte target took one GiB call and a 67,112,960-byte tail. After one real block and an injected error on the first call, the entire submitted GiB needed sixteen 64 MiB corrective requests. A failure on the second call required only two corrections of 64 MiB and 4 KiB. Earlier output then required a fresh comparison. Clean work needed no second sweep. Verify the complete file and replay for every case.
+
 ## Direct order recheck
 
 **23 December 2026 AEDT.** The [integrated application](https://github.com/Julesc013/disktest/tree/803fba2e2256c09df24304c64ad5bfad42966c0c) ran as an ordinary user with temporary home, state and configuration directories. All Linux kernel and drive interfaces in these trials were substituted. Wall time includes the harness. CPU and maximum resident set come from child resource usage. Concurrent process peaks are not additive. These measurements include contention with other local tests.

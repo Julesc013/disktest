@@ -80,10 +80,14 @@ def work(session):
             if media.incidents.get(span, 0) > 1 and span in media.samples:
                 yield from media.sample_work(only=span, skip=session.skipped)
                 continue
-            if (media.proof == "written" and span[0] in media.deferred
-                    and span[1] - span[0] > media.retry_budget):
-                monitoring = True
-                continue
+            if media.proof == "written" and span[0] in media.deferred:
+                if media.retry_budget <= 0:
+                    monitoring = True
+                    continue
+                # Only the funded prefix is eligible. Settlement rotates any
+                # unpaid suffix like the remainder of a shorter checkpoint.
+                lo, hi = span
+                span = lo, min(hi, lo + media.retry_budget)
             action = Action(session.plan.surface, "missing surface coverage", span)
             yield action
             retry = session.backoff.get(session._key(action))

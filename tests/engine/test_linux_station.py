@@ -133,6 +133,30 @@ class LocalStation(TestCase):
         with self.assertRaises(PermissionError):
             lease.check(order.drive)
 
+    def test_review_rechecks_all_sas_port_generations_and_activity(self):
+        # A returning second initiator can leave the current path intact.
+        idle = port(2, SECOND, None, attached=0, rate=1)
+        def changed_generation(data):
+            return data[:6]+bytes([data[6]+1])+data[7:]
+        initial = page(port(), idle)
+        for change in ("active", "other", "new-peer", "activity", "missing", "reordered"):
+            with self.subTest(change=change), connected(issue={"ports":initial}) as (order, _, _, state, requests):
+                s = run(order, prepare(order))
+                self.assertTrue(s.decision().complete)
+                requests.clear()
+                if change == "activity":
+                    state["request-sense"] = BUSY
+                else:
+                    state["ports"] = {
+                        "active": page(changed_generation(port()),idle),
+                        "other": page(port(),changed_generation(idle)),
+                        "new-peer": page(port(),port(2, SECOND)),
+                        "missing": page(port()), "reordered":page(idle,port()),
+                    }[change]
+                self.assertEqual(s.review_binding(s.clock), change == "reordered")
+                self.assertIn("ports", requests)
+                self.assertEqual(s.decision().grade, "PASS" if change == "reordered" else None)
+
     def test_no_layout_read_if_firmware_busy_or_remote_link_disagrees(self):
         from disktest.simulation.direct_fixture import entry
         for issue in ({"request-sense":BUSY},{"diagnostics":history(entry(15,hours=0))},

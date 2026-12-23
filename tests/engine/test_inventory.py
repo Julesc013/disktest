@@ -165,6 +165,8 @@ class Inventory(TestCase):
                 details = root/"class"/"scsi_disk"/address
                 details.mkdir(parents=True)
                 (details/"protection_type").write_text(str(pi))
+                if i != 1:
+                    (details/"protection_mode").write_text(("dif2", "", "dix0")[i]+"\n")
                 if i == 2:
                     continue
                 node = simulate(root,dict(CASES[0],case=i),transport="unused")
@@ -177,6 +179,9 @@ class Inventory(TestCase):
             self.assertEqual(data["mode"], "metadata-only")
             self.assertEqual([(row["model"],row["transport"],row["pi"]) for row in data["devices"]],
                              [("Generic 0","fc",2), ("Generic 1","sas",0), ("Generic 2","sas",1)])
+            self.assertEqual([row["protection_mode"] for row in data["devices"]], ["dif2", None, "dix0"])
+            self.assertIn("Linux dif2", describe(inventory(root)[0]))
+            self.assertIn("Linux dix0", describe(inventory(root)[-1]))
             unbound = data["devices"][-1]
             self.assertIsNone(unbound["logical"])
             self.assertIsNone(unbound["size"])

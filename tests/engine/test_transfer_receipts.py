@@ -38,7 +38,8 @@ class TransferReceipts(unittest.TestCase):
         for key,value in (("calls",3),("data_bytes",64*MIB-4096),("method","pattern"),
                           ("max_call",64*MIB),("preadv",True),("pwritev",1),
                           ("_inventory",0),("check_dispatch",0),("require_idle",3),("verify",False),
-                          ("wall_s",float("nan")),("longest_s",0.5),("off_target_flush",0)):
+                          ("wall_s",float("nan")),("longest_s",0.5),("off_target_flush",0),
+                          ("target_flush",False),("target_flush",0.0)):
             wrong = deepcopy(row)
             wrong["tickets"][1][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):

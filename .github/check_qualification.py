@@ -51,6 +51,17 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
                         verify.index("tools/verify_published_release.py"))
         self.assertIn("command -v zsh", verify)
 
+    def test_whole_file_controls_are_a_required_independent_job(self):
+        workflow = (Path(__file__).resolve().parent/"workflows/workshop.yml").read_text()
+        self.assertIn("  transfer-controls:\n",workflow)
+        controls = workflow.split("  transfer-controls:\n",1)[1].split("\n  offline:",1)[0]
+        self.assertIn("bash .github/ubuntu_packages.sh native",controls)
+        self.assertIn("python3 -IB tests/engine/measure_streams.py --large",controls)
+        self.assertIn("tests.engine.measure_requests --large",controls)
+        self.assertIn("if-no-files-found: error",controls)
+        self.assertNotIn("continue-on-error",controls)
+        self.assertNotIn("||",controls)
+
     def test_independent_native_and_delivery_checks_require_setup_not_ui_success(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text()
         for name, prerequisites in (

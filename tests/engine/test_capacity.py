@@ -229,3 +229,25 @@ class Capacity(TestCase):
                     self.assertEqual(result["corrections"],expected)
                     self.assertEqual(result["comparison_bytes"],0 if offset is None else length)
                     self.assertTrue(result["verified"])
+
+    def test_blank_image_does_not_allocate_or_write_a_capacity_sized_buffer(self):
+        from unittest.mock import patch
+        from disktest.simulation import host_fixture
+        from pathlib import Path
+        size = 24*10**6
+        original = Path.write_bytes
+        def bounded(amount):
+            if type(amount) is int and amount >= size:
+                raise AssertionError("allocated a whole drive in memory")
+            return bytes(amount)
+        def write(path, data):
+            self.assertLess(len(data),size)
+            return original(path,data)
+        with patch.object(host_fixture,"bytes",bounded,create=True), patch.object(Path,"write_bytes",write), \
+                bench(logical=512,blocks=size//512) as (_,_,_,image,_):
+            self.assertEqual(image.stat().st_size,size)
+            with image.open("rb") as stream:
+                for pos in (0,size//2,size-512):
+                    stream.seek(pos)
+                    self.assertEqual(stream.read(512),bytes(512))
+                self.assertFalse(stream.read(1))

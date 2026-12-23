@@ -10,6 +10,10 @@ python3 -IB -m unittest discover -s tests/engine -t . -v
 
 The [earlier design examples](../../docs/0.9.0/rc14/ACCEPTANCE.md) remain independent. A01 compares an approved sample before the zero. A02 is the regression with a temporary label. It must reach an independent raw read once safe. A03 separately exercises an eight-block gap in a full zero and a one-block read incident at 11 TB. A04 loses the original permission and only monitors the returning drive. Both a mid-run change of identity and a missing write barrier must prevent PASS.
 
+## Passive discovery
+
+From a Linux checkout, `python3 -IBS run.py --inventory` reports observed metadata. Add `--json` for machine-readable output. On SCSI units the `protection_mode` field records the Linux transfer mode when available. An unknown mode, unusual block size or unsupported command path can still be reported. [Internal selection](../../docs/0.9.0/rc14/PROCEDURE.md#current-direct-sas-development-route) applies additional checks before any order. This command cannot start a physical test.
+
 ## Try the disposable rehearsal
 
 From a Linux checkout run `python3 -IBS run.py` for the guided terminal or `python3 -IBS run.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. By default the disposable medium and journal expire at exit. A separate private diagnostic is retained. Only an explicit request retains the journal. Health, firmware and inventory are injected. Intake and closure inspect bytes in the temporary file. A simulated PASS has no hardware meaning.

@@ -103,7 +103,7 @@ def retry(s, command):
         if method:
             say("Restore skipped method  " + method)
         try:
-            answer = confirmation("Approve remaining work  [approve / no]  ")
+            answer = confirmation("Approve remaining", hint="approve | no")
         except (KeyboardInterrupt, EOFError):
             say("Approval declined. Returning to review.")
             answer = "no"
@@ -120,7 +120,14 @@ def retry(s, command):
 def review_command(s):
     choices = ["Details", "report"] + ["retry "+name if name else "reopen" for name in s.review_options()]
     try:
-        answer = ask(", ".join(choices)+" or exit  ", transient=True).strip().lower()
+        if sys.stdin.isatty() and sys.stdout.isatty():
+            options = tuple(label.lower() for label in choices) + ("exit",)
+            aliases = {"p": "report", "x": "exit"}
+            retries = [v for v in options if v.startswith("retry ")]
+            if len(retries) == 1 and "reopen" not in options:
+                aliases["retry skipped"] = retries[0]
+            return choose("Review action", options, "details", stay=False, aliases=aliases)
+        answer = ask("Review action", hint=" | ".join(choices+["Exit"]), transient=True).strip().lower()
         return {"d": "details", "p": "report", "x": "exit", "": "details"}.get(answer, answer)
     except KeyboardInterrupt:
         return "details"
@@ -209,9 +216,8 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
             ui.answer(scripted.brand)
         else:
             suggested = ui.suggested_brand
-            hint = "  [%s observed]" % suggested if suggested else ""
             while ui.prompt == "order-brand":
-                brand = ask("Brand on Quality Order"+hint+"  ")
+                brand = ask("Brand on order", hint=suggested or "")
                 if brand.strip() or (brand == "" and suggested):
                     ui.answer(brand)
                 else:

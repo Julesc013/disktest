@@ -8,6 +8,7 @@ import termios
 import tty
 
 from .console import CLEAR, capable, colour, terminal_width
+from .progress import INDENT, field_prefix
 
 START = ("yes", "no", "change", "exit")
 ARROWS = {b"A": "up", b"B": "down", b"C": "right", b"D": "left"}
@@ -22,7 +23,7 @@ def _byte(fd):
     return key
 
 
-def _key(fd, key):
+def _key(fd, key, *, editing=False):
     orphan = key == b"["
     if orphan:
         key = b"\x1b["
@@ -41,6 +42,13 @@ def _key(fd, key):
         key += _byte(fd)
         if key[-1:] in (b"\n", b"\r"):
             return "paste"
+    if editing and not orphan:
+        if key in (b"\x1b[H", b"\x1bOH"):
+            return "home"
+        if key in (b"\x1b[F", b"\x1bOF"):
+            return "end"
+        if key == b"\x1b[3":
+            return "delete" if _byte(fd) == b"~" else "invalid"
     if not orphan and len(key) == 3 and key[1] in b"[O":
         return ARROWS.get(key[-1:], "invalid")
     return "invalid"
@@ -139,21 +147,25 @@ def _draw(lines, previous=0):
     print("\n".join((CLEAR if rich else "") + line for line in lines), end="", flush=True)
 
 
-def choose(label, choices=START, default="no", *, stay=True):
+def choose(label, choices=START, default="no", *, stay=True, aliases=None):
     """Consent starts neutral. A redraw can change focus, never commit it."""
     index = choices.index(default)
     rich = capable(sys.stdout)
     unicode = (sys.stdout.encoding or "").lower().replace("-", "") == "utf8"
     separator = _paint("note", " │ " if unicode and rich else " | ")
-    names = {key: value for value in choices for key in (value, value[0])}
-    required = 24 + sum(len(_label(v)) for v in choices) + 3*(len(choices)-1) + 2
+    names = {value: value for value in choices}
+    for value in choices:
+        if sum(item.startswith(value[0]) for item in choices) == 1:
+            names[value[0]] = value
+    names.update(aliases or {})
+    prefix = field_prefix(label)
+    required = len(prefix) + sum(len(_label(v)) for v in choices) + 3*(len(choices)-1) + 2
     def compact():
         return (terminal_width(sys.stdout) or 80) <= required
     def draw():
         parts = [_paint("strong", "["+_label(v)+"]") if n == index else _paint("choice", _label(v))
                  for n, v in enumerate(choices)]
-        prefix = _paint("field", "  "+label.ljust(22))
-        _draw([("  " if compact() else prefix) + separator.join(parts)])
+        _draw([(INDENT if compact() else _paint("field", prefix)) + separator.join(parts)])
     with _input() as (fd, resized):
         if compact():
             print(_paint("field", "  "+label))
@@ -201,9 +213,17 @@ def change(rows, current):
     def draw(previous=0):
         lines = []
         for i, (key, label, values) in enumerate(slots):
-            text = label.ljust(20)+_label(draft[key]) if values else label
-            text = "[" + text + "]" if i == focus else " " + text
-            lines.append(_paint("strong" if i == focus else "choice", "  "+text))
+            if not values:
+                lines.append(INDENT + _paint("strong" if i == focus else "choice",
+                                             "["+label+"]" if i == focus else label))
+                continue
+            # Selection markers replace gutter spaces. Neither column moves.
+            name = field_prefix(label)
+            value = _label(draft[key])
+            if i == focus:
+                lines.append(_paint("strong", name[:-1]+"["+value+"]"))
+            else:
+                lines.append(_paint("field", name)+_paint("choice", value))
         if not rich:
             lines.append("  Type a setting and value, Apply or Cancel")
         _draw(lines, previous)

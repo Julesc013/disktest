@@ -5,9 +5,10 @@ import stat
 import sys
 import termios
 from time import monotonic
-import tty
 
-from .console import CLEAR, capable, colour, render, status_rows, screen_lines, terminal_width
+from .console import CLEAR, RESET, capable, colour, render, status_rows, style, terminal_width
+from .menu import _input, _key
+from .progress import LABEL_WIDTH, field_prefix
 from .controls import Actor
 from .echo import Line, field, heading
 from .operator_io import Output, edit_order
@@ -113,10 +114,16 @@ def _live_reply(fd):
         os.close(reader)
 
 
-def ask(prompt, *, transient=False):
+def ask(prompt, *, transient=False, hint=""):
     live = transient and not prompt
+    label = prompt.strip()
+    if hint and hint.isascii() and hint.isprintable() and len(label)+len(hint)+3 <= LABEL_WIDTH:
+        label += " ["+hint+"]"
+        hint = ""
+    if hint:
+        say(field("Choices", hint, "choice"))
     if not live and (terminal_width(sys.stdout) is None or not sys.stdin.isatty()):
-        return input(prompt)
+        return input(field_prefix(label))
     fd = sys.stdin.fileno()
     attributes = termios.tcgetattr(fd)
     if not attributes[3] & termios.ICANON:
@@ -124,16 +131,22 @@ def ask(prompt, *, transient=False):
     # Read one canonical line without buffering the next prompt's answer.
     # The foreground signal handler owns interrupts even during prompt setup.
     width = terminal_width(sys.stdout)
-    text = "\n".join(screen_lines(sys.stdout, prompt.rstrip(), reserve=2))+"  "
-    if prompt and len(text.rsplit("\n", 1)[-1])+10 > (terminal_width(sys.stdout) or 80):
-        text = text.rstrip()+"\n> "
+    text = field_prefix(label)
+    if prompt and len(text)+10 > (width or 80):
+        say(label, role="field")
+        text = "  "
     if live:
         raw = _live_reply(fd)
         if raw is None:
             return ""
     else:
-        print(colour(sys.stdout, "choice", text), end="", flush=True)
-        raw = os.read(fd, 4096)
+        ink = style(sys.stdout, "input")
+        try:
+            print(colour(sys.stdout, "field", text)+ink, end="", flush=True)
+            raw = os.read(fd, 4096)
+        finally:
+            if ink:
+                print(RESET, end="", flush=True)
     if not raw:
         raise EOFError
     if not raw.endswith(b"\n"):
@@ -178,51 +191,66 @@ def show_panel(s, now):
         details.append(field(name, value, role) if value else Line(role, "  "+line))
     output.publish(tuple(heading(state)))
     output.snapshot(s, now, rows=details)
-    if choices:
-        say("  " + "   ".join(choices), role="choice")
+    if choices and status.panel_open:
+        say(field("Controls", " | ".join(choices), "choice"))
 
 
 def ask_order(prefix, *, optional=False):
+    """Keep the prefill in the same editable buffer as typed characters."""
     if not sys.stdin.isatty():
-        return edit_order(input("Quality Order  "), prefix)
-    fd = sys.stdin.fileno()
-    old = termios.tcgetattr(fd)
-    try:
-        tty.setcbreak(fd)
-        value = prefix
-        if (terminal_width(sys.stdout) or 80) < 25:
-            say("Quality Order")
+        return edit_order(input(field_prefix("Quality Order")), prefix)
+    value, cursor = prefix, len(prefix)
+    rich = capable(sys.stdout)
+    name = field_prefix("Quality Order")
+    size = len("QO000000")
+    with _input() as (fd, _):
+        if (terminal_width(sys.stdout) or 80) <= len(name)+size:
+            say("Quality Order", role="field")
+            name = ""
         while True:
-            available = max(1, (terminal_width(sys.stdout) or 80)-1)
-            label = "Quality Order  " if available >= 24 else ""
-            text = (label+value)[-available:]
-            if capable(sys.stdout):
-                print(CLEAR + colour(sys.stdout, "choice", text), end="", flush=True)
+            room = max(1, (terminal_width(sys.stdout) or 80)-1)
+            label = name if len(name)+size <= room else ""
+            left = max(0, cursor-room+len(label))
+            visible = value[left:left+room-len(label)]
+            back = len(visible) - (cursor-left)
+            text = colour(sys.stdout, "field", label) + colour(sys.stdout, "input", visible)
+            if rich:
+                print(CLEAR+text+("\b"*back), end="", flush=True)
             else:
-                print("\r"+text.ljust(min(available, len(label)+9))+"\r"+text, end="", flush=True)
-            data = os.read(fd, 1)
-            if not data or data == b"\x04":
+                print("\r"+text.ljust(min(room, len(label)+size))+"\r"+text+"\b"*back,
+                      end="", flush=True)
+            key = _key(fd, os.read(fd, 1), editing=True)
+            if not key or key == b"\x04":
                 raise EOFError
-            if data in (b"\n", b"\r"):
-                if optional and value in ("", prefix):
-                    print()
-                    return ""
+            if key in (b"\n", b"\r"):
                 try:
-                    reference = edit_order(value)
+                    reference = "" if optional and value in ("", prefix) else edit_order(value)
                 except ValueError:
                     print("\a", end="", flush=True)
                     continue
                 print()
                 return reference
-            if data in (b"\x08", b"\x7f"):
-                value = value[:-1]
-            elif data.isalnum():
-                if data.upper() == b"Q" and value == prefix:
-                    value = ""
-                value += data.decode("ascii").upper()
-                if len(value) > 8:
-                    raise ValueError("too many order characters")
-            else:
-                raise ValueError("unsupported order input")
-    finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+            if key == "left":
+                cursor = max(0, cursor-1)
+            elif key == "right":
+                cursor = min(len(value), cursor+1)
+            elif key in ("home", b"\x01"):
+                cursor = 0
+            elif key in ("end", b"\x05"):
+                cursor = len(value)
+            elif key == b"\x15":
+                value, cursor = "", 0
+            elif key == "delete":
+                value = value[:cursor]+value[cursor+1:]
+            elif key in (b"\x08", b"\x7f"):
+                if cursor:
+                    value = value[:cursor-1]+value[cursor:]
+                    cursor -= 1
+            elif isinstance(key, bytes) and key.isalnum():
+                if key.upper() == b"Q" and value == prefix and cursor == len(value):
+                    value, cursor = "", 0
+                if len(value) < size:
+                    value = value[:cursor]+key.decode("ascii").upper()+value[cursor:]
+                    cursor += 1
+                else:
+                    print("\a", end="", flush=True)

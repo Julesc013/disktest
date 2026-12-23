@@ -20,11 +20,11 @@ class OrderMenu(TestCase):
             t = Terminal(home, 9, args=args)
         self.addCleanup(t.close)
         t.resize(width)
-        t.expect(b"Select a fictional drive")
+        t.expect(b"Select drive")
         t.send(b"\n")
         t.expect(b"Quality Order")
         t.send(b"\n")
-        t.expect(b"Brand on Quality Order")
+        t.expect(b"Brand on order")
         t.send(b"\n")
         preview = t.expect(b"Start or change")
         self.assertIn(b"No reference", preview)
@@ -43,6 +43,7 @@ class OrderMenu(TestCase):
         t.expect(b"Approved  revision 1")
         t.expect(b"Result")
         t.expect(b"PASS")
+        t.expect(b"Review action")
         t.send(b"exit\n")
         t.expect(b"Rehearsal closed")
         self.assertFalse(list(home.glob("*.log.txt")))
@@ -193,6 +194,7 @@ class OrderMenu(TestCase):
         self.assertTrue(approval[1].startswith("SCSI result 6 replies "))
         header = log.read_text().split("Approved  revision", 1)[0]
         self.assertEqual(summaries(header), inspection + approval)
+        t.expect(b"Review action")
         t.send(b"exit\n")
         t.expect(b"Rehearsal closed")
 
@@ -202,7 +204,7 @@ class OrderMenu(TestCase):
             t = Terminal(home, 4)
             self.addCleanup(t.close)
             t.resize(80)
-            for marker in (b"Select a fictional drive", b"Quality Order", b"Brand on Quality Order"):
+            for marker in (b"Select drive", b"Quality Order", b"Brand on order"):
                 t.expect(marker)
                 if not marker.startswith(b"Brand"):
                     t.send(b"\n")

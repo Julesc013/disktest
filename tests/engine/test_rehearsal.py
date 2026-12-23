@@ -50,11 +50,11 @@ class Rehearsal(TestCase):
             del data[:data.index(text)+len(text)]
         try:
             for prompt, answer in ((b"Select", b"1\n"), (b"Quality Order", b"\x7f\x7fqo000007\n"),
-                                   (b"Brand on Quality Order", b"Dell\n"),
+                                   (b"Brand on order", b"Dell\n"),
                                    (b"Start or change", b"c\n"), (b"Apply", b"verify\napply\n"), (b"Start or change", b"yes\n"),
                                    (b"Approved", b"\x03"), (b"Resume", b"resume\n"),
-                                   (b"Details, report", b"exit\n")):
-                if prompt == b"Details, report":
+                                   (b"Review action", b"exit\n")):
+                if prompt == b"Review action":
                     wait_for(b"Result")
                     wait_for(b"PASS")
                 wait_for(prompt)

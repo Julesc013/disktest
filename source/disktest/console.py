@@ -64,7 +64,7 @@ def screen_lines(stream, value, *, reserve=0):
 # Style is applied only after text sanitisation and layout in visible cells.
 PALETTE = {
     "heading": "1;97", "strong": "1;97", "field": "96", "note": "90",
-    "choice": "1;95", "success": "1;92", "warning": "1;93",
+    "input": "97", "choice": "1;95", "success": "1;92", "warning": "1;93",
     "error": "1;91", "step": "92", "progress": "1;96", "value": "0",
 }
 RESET = "\x1b[0m"
@@ -79,10 +79,15 @@ def capable(stream, term=None):
         return False
 
 
+def style(stream, role, *, term=None):
+    if role not in PALETTE or not capable(stream, term) or os.environ.get("NO_COLOR"):
+        return ""
+    return "\x1b[" + PALETTE[role] + "m"
+
+
 def colour(stream, role, text, *, term=None):
-    if not text or role not in PALETTE or not capable(stream, term) or os.environ.get("NO_COLOR"):
-        return text
-    return "\x1b[" + PALETTE[role] + "m" + text + RESET
+    start = style(stream, role, term=term)
+    return start + text + RESET if start and text else text
 
 
 def render(stream, text, role="value", key=""):

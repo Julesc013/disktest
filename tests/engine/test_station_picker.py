@@ -184,13 +184,13 @@ class Operator(TestCase):
                     if branch not in ("exit","replace-exit"):
                         t.expect(b"Quality Order")
                         t.send(b"\n")
-                        t.expect(b"Brand on Quality Order")
+                        t.expect(b"Brand on order")
                         t.send(b"\n")
                         t.expect(b"Start or change")
                         t.expect(b"Exit")
                         t.send(b"exit\n" if branch=="decline" else b"\x1b[D\n")
                     if branch in ("verify","replace-verify"):
-                        t.expect(b"Details, report")
+                        t.expect(b"Review action")
                         t.send(b"\x04")
                     t.expect(b"Closed and checked")
                 except (OSError,AssertionError) as error:

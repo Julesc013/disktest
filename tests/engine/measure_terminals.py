@@ -69,8 +69,8 @@ class Terminal:
 
     def prepare(self):
         self.resize(self.width)
-        for prompt, answer in ((b"Select a fictional drive", b"1"), (b"Quality Order", self.order.encode()),
-                               (b"Brand on Quality Order", b"HPE"),
+        for prompt, answer in ((b"Select drive", b"1"), (b"Quality Order", self.order.encode()),
+                               (b"Brand on order", b"HPE"),
                                (b"Start or change", b"c"), (b"Apply", b"verify\napply")):
             self.expect(prompt)
             self.send(answer+b"\n")
@@ -84,12 +84,12 @@ class Terminal:
         self.resize(100)
 
     def finish(self, command, *, revisions=1):
-        self.expect(b"Details, report")
+        self.expect(b"Review action")
         self.send(b"report\n")
-        text = self.expect(b"Details, report").replace(b"\r", b"")
+        text = self.expect(b"Review action").replace(b"\r", b"")
         raw = text[text.index(b"DiskTest 0.9 RC14   OFFLINE"):]
         # Consume only the following prompt's opening colour, outside the report.
-        raw = re.sub(rb"\x1b\[[0-9;]+m$", b"", raw)
+        raw = re.sub(rb"(?:\x1b\[\?2004h|\x1b\[2K|\x1b\[[0-9;]+m)* *$", b"", raw)
         report, sep, digest = raw.rpartition(b"Report SHA-256  ")
         if not sep or digest != sha256(report).hexdigest().encode()+b"\n":
             raise ValueError("incomplete terminal report")

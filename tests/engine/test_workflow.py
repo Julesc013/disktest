@@ -141,7 +141,7 @@ class OperatorWorkflow(TestCase):
                 if fault == "active":
                     firmware.issue = "active"
 
-                def answer(*_):
+                def answer(*_, **options):
                     lease.busy = fault == "changed"
                     return "approve"
 
@@ -202,16 +202,16 @@ class OperatorWorkflow(TestCase):
                     t.resize(100)
                     t.expect(b"Quality Order")
                     t.send(b"000123\n")
-                    t.expect(b"Brand on Quality Order")
+                    t.expect(b"Brand on order")
                     t.send(b"HPE\n")
                     t.expect(b"Start or change")
                     t.expect(b"Exit")
                     t.send(b"exit\n" if branch == "decline" else b"\x1b[D\n")
                     if branch == "pass":
-                        t.expect(b"Details, report")
+                        t.expect(b"Review action")
                         t.send(b"\x04")
                     if branch.startswith("late-"):
-                        t.expect(b"Details, report")
+                        t.expect(b"Review action")
                         cmd = branch.split("-")[1]
                         t.send((cmd if cmd!="closing" else "exit").encode()+b"\n")
                         after = t.expect(b"exclusive use unconfirmed")
@@ -220,10 +220,10 @@ class OperatorWorkflow(TestCase):
                     if branch.startswith("lost-"):
                         t.expect(b"Resume [r]")
                         t.send(b"end\n")
-                        t.expect(b"Details, report")
+                        t.expect(b"Review action")
                         t.send(b"reopen\n")
                         if branch == "lost-consent":
-                            t.expect(b"Approve remaining work")
+                            t.expect(b"Approve remaining")
                             t.send(b"approve\n")
                         t.expect(b"Reopen refused")
                         # An obsolete review menu must not be required to

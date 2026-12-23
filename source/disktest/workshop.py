@@ -110,7 +110,7 @@ def _pick(host, trace):
         snapshot = host.refresh()
         workflow.present_drives(snapshot,trace)
         while True:
-            reply = ask("Select drive  [number | hidden | refresh | exit]  ").strip().lower()
+            reply = ask("Select drive", hint="number | hidden | refresh | exit").strip().lower()
             if reply in ("exit","e"):
                 return None
             if reply in ("refresh","r"):

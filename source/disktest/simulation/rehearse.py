@@ -103,7 +103,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
             if scripted:
                 return 1
             default = len(inventory.rows) == 1
-            answer = ask("Select a fictional drive" + ("  [1]  " if default else "  ")).strip()
+            answer = ask("Select drive", hint="1" if default else "").strip()
             return 1 if default and answer in ("", "0") else int(answer)
 
         def evidence_directory():

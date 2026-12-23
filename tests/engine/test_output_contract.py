@@ -133,9 +133,9 @@ class Contract(TestCase):
             term = Terminal(home, 5)
             self.addCleanup(term.close)
             term.resize(80)
-            for expected, reply in ((b"Select a fictional drive", b"\n"),
+            for expected, reply in ((b"Select drive", b"\n"),
                                     (b"Quality Order", term.order.encode()+b"\n"),
-                                    (b"Brand on Quality Order", b"HPE\n")):
+                                    (b"Brand on order", b"HPE\n")):
                 term.expect(expected)
                 term.send(reply)
             term.expect(b"Start or change")

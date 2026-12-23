@@ -74,12 +74,12 @@ class ReviewControls(TestCase):
                 os.write(master, data)
         try:
             for prompt, data in ((b"Select", b"1\n"), (b"Quality Order", b"000007\n"),
-                                 (b"Brand on Quality Order", b"HPE\n"),
+                                 (b"Brand on order", b"HPE\n"),
                                  (b"Start or change", b"yes\n"), (b"Baseline health", b"\x03"),
-                                 (b"Resume", b"skip\n"), (b"Details, report", b"retry write\n"),
-                                 (b"Approve remaining", b"no\n"), (b"Details, report", b"retry write\n"),
+                                 (b"Resume", b"skip\n"), (b"Review action", b"retry write\n"),
+                                 (b"Approve remaining", b"no\n"), (b"Review action", b"retry write\n"),
                                  (b"Approve remaining", b"approve\n"),
-                                 (b"Details, report", b"exit\n"), (b"Rehearsal closed", None)):
+                                 (b"Review action", b"exit\n"), (b"Rehearsal closed", None)):
                 answer(prompt, data)
             self.assertEqual(os.waitpid(pid, 0)[1], 0)
             pid = None

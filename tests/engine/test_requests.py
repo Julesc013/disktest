@@ -29,7 +29,7 @@ class Requests(TestCase):
                 with patch("os.pwritev", side_effect=submit):
                     s = run(order, prepare(order))
                 self.assertEqual(s.decision().grade, "PASS")
-                chunk = request or 8*MIB
+                chunk = request or 64*MIB
                 self.assertEqual(writes, [(0, unit)] + [(pos, min(chunk, total-pos))
                                                        for pos in range(0, total, chunk)])
                 self.assertEqual(image.stat().st_size, total)
@@ -140,3 +140,30 @@ class Requests(TestCase):
             driver.advance(order,s)
             self.assertIn("comparison",s.decision().missing)
             self.assertEqual(replay(root,s.journal_witness).history.review.decision,s.decision())
+
+    def test_station_zero_preference_is_scoped_and_bound_to_approval(self):
+        from dataclasses import replace
+        from .test_station_picker import bench
+        from disktest.model import LayoutObservation, LayoutState, Order
+        with bench(logical=4096) as (host,*_):
+            row, station = host.select(host.refresh(), 1)
+            target = row.drive.target
+            layout = LayoutObservation(target, LayoutState.BLANK)
+            order = Order(None,"HPE",True,long_step="write")
+            p = plan(target, order, station.rules, layout=layout)
+            self.assertIsNone(p.transfer)
+            self.assertEqual(p.request_for("zero"), station.checkpoint)
+            for method in ("read", "readback", "pattern", "compare"):
+                self.assertEqual(p.request_for(method), 64*MIB)
+            self.assertEqual(p.request_for("zero", retry=True), 64*MIB)
+            with self.assertRaises(PermissionError):
+                replace(p,zero_request_bytes=64*MIB).validate()
+            source = json.loads(station.rules)
+            for size in (None, 0, 512, True, "checkpoint", 64*MIB+1):
+                source["profiles"]["hdd"]["zero_request_bytes"] = size
+                with self.subTest(size=size), self.assertRaisesRegex(ValueError,"zero_request_bytes"):
+                    plan(target,order,json.dumps(source),layout=layout)
+            source["profiles"]["hdd"]["zero_request_bytes"] = 4*MIB
+            small = plan(target,order,json.dumps(source),layout=layout)
+            self.assertEqual(small.request_for("zero", retry=True), 4*MIB)
+            self.assertNotEqual(small.scope_digest, p.scope_digest)

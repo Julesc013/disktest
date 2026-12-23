@@ -22,7 +22,7 @@ SCHEMA = 1
 SYNC_BYTES = 1024 * 1024
 SYNC_SECONDS = 30
 RECOVERY_BATCH = 2
-# Flush into another independent reference. Never discard observations.
+# Bound unsent timing differences. Retain the original until the content changes.
 ACTIVITY_BATCH = 256
 _RAW = re.compile(r"session-([0-9a-f]{32})\.debug\.jsonl")
 
@@ -141,12 +141,14 @@ def expand_activity(events):
     for row in events:
         if row["event"] == "activity":
             source = row
+            last = row["witness"]["ordinal"]
             yield [row["witness"],row["reply"],row.get("station")]
             continue
         if row["event"] == "activity-repeat":
-            if (not source or source["seq"] != row["source"] or source["witness"]["idle"] is not True
-                    or type(row["additional"]) is not int or row["additional"] < 1
-                    or source["witness"]["ordinal"]+row["additional"] != row["last_ordinal"]):
+            if (not source or source["witness"]["idle"] is not True
+                    or any(type(row.get(k)) is not int for k in ("source","additional","last_ordinal"))
+                    or source["seq"] != row["source"] or row["additional"] < 1
+                    or last+row["additional"] != row["last_ordinal"]):
                 raise ValueError("invalid idle reference")
             changes = row.get("timings_ms",[])
             if type(changes) is not list or any(type(c) is not list or len(c)!=4
@@ -154,7 +156,7 @@ def expand_activity(events):
                 raise ValueError("malformed SAS timing")
             updates = iter(changes)
             change = next(updates,None)
-            for ordinal in range(source["witness"]["ordinal"]+1,row["last_ordinal"]+1):
+            for ordinal in range(last+1,row["last_ordinal"]+1):
                 batch = [dict(source["witness"],ordinal=ordinal),source["reply"],source.get("station")]
                 if change is not None and change[0] == ordinal:
                     batch = retime(*batch,change[1:])
@@ -162,7 +164,9 @@ def expand_activity(events):
                 yield batch
             if change is not None:
                 raise ValueError("unmatched SAS timing")
-        source = None
+            last = row["last_ordinal"]
+        else:
+            source = None
 
 
 class Trace:
@@ -173,7 +177,7 @@ class Trace:
         self._claimed = False
         self.raw = self.directory_fd = None
         self.commands = CommandStats()
-        self.activity_key = self.base_times = None
+        self.activity_key = self.base_times = self.source = None
         self.timings = []
         self.repeated = self.ordinal = 0
         self.number = self.lost = self.size = self.unsynced = 0
@@ -194,24 +198,29 @@ class Trace:
         from .sas_capture import idle_signature
         ordinal = witness["ordinal"]
         key, times = idle_signature(witness,reply,station)
-        if (witness["idle"] is True and self.activity_key == key and ordinal == self.ordinal+1
-                and self.repeated < ACTIVITY_BATCH and time.monotonic()-self.last_sync < SYNC_SECONDS):
+        if witness["idle"] is True and self.activity_key == key and ordinal == self.ordinal+1:
             self.ordinal = ordinal
             self.repeated += 1
             if times != self.base_times:
                 self.timings.append((ordinal,*times))
+            if self.repeated >= ACTIVITY_BATCH or time.monotonic()-self.last_sync >= SYNC_SECONDS:
+                self._flush_activity()
             return
         fields = {} if station is None else {"station":station}
         self.event("activity", witness=witness, reply=reply, **fields)
         self.activity_key, self.ordinal, self.base_times = key, ordinal, times
+        self.source = self.number
 
-    def event(self, event, **values):
+    def _flush_activity(self):
         if self.repeated:
             data = {"timings_ms":self.timings} if self.timings else {}
-            self._append("activity-repeat", source=self.number, additional=self.repeated,
+            self._append("activity-repeat", source=self.source, additional=self.repeated,
                          last_ordinal=self.ordinal, **data)
-            self.timings = []
-        self.activity_key, self.repeated = None, 0
+            self.timings, self.repeated = [], 0
+
+    def event(self, event, **values):
+        self._flush_activity()
+        self.activity_key = self.base_times = self.source = None
         self._append(event, **values)
 
     def _append(self, event, **values):

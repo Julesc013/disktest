@@ -1,6 +1,7 @@
 """Independent expectations for the ordinary-file and symbolic transfer job."""
 from hashlib import sha256
 import json
+import math
 import re
 
 MIB = 1 << 20
@@ -18,7 +19,7 @@ CASES = {
 LEGS = {"read":("read",), "write":("zero",), "verify":("pattern","readback")}
 REQUESTS = {64:(1,8,16,32,64),1024:(8,16,32,64,128,256,512,1024)}
 BLOCKS = {64:(8,16,32,64),1024:(8,64,1024)}
-FILES = ("commit","filesystem","streams.json","requests.jsonl","repair.jsonl","capacity.jsonl")
+FILES = ("commit","filesystem","streams.json","requests.jsonl","repair.jsonl","capacity.jsonl","sparse.jsonl")
 # Clean preview and closing space including the fixed non-surface records.
 FIXED = {"read":27004,"write":28048,"verify":28048}
 RECORD = 1044
@@ -38,6 +39,32 @@ def exact(row, **fields):
             raise ValueError("Unexpected transfer field "+name)
 
 
+def duration(row, name):
+    n = row.get(name)
+    check(type(n) in (int,float) and math.isfinite(n) and n>=0)
+    return n
+
+
+def counter(row, name, minimum=1):
+    n = row.get(name)
+    check(type(n) is int and n>=minimum)
+    return n
+
+
+def sparse(row):
+    unit = {24*10**6:512,48*10**9:1024}
+    size = counter(row,"capacity")
+    check(size in unit)
+    chunk = 64*MIB
+    exact(row,unit=unit[size],read=size,requests=-(-size//chunk),last=size%chunk or chunk,
+          samples=[[0,unit[size]],[size-unit[size],unit[size]]],verified=True,grade="PASS")
+    counter(row,"allocated_bytes")
+    counter(row,"peak_kib")
+    duration(row,"seconds")
+    duration(row,"cpu_seconds")
+    return size
+
+
 def capacity(row):
     size,mode = row["capacity_bytes"],row["workload"]
     check(type(size) is int and size in CASES and mode in LEGS)
@@ -49,6 +76,8 @@ def capacity(row):
           calls_per_full_interval=window*(1 if mode=="write" else 16),
           checkpoints=dict.fromkeys(LEGS[mode],count),journal_estimate=FIXED[mode]+RECORD*records,
           simulated_bytes_per_second=rate,simulated_seconds=-(-work//rate)+(9 if mode=="read" else 10))
+    duration(row,"elapsed_s")
+    duration(row,"cpu_s")
     return size,mode
 
 
@@ -57,11 +86,26 @@ def requests(row):
     check(type(size) is int and size in REQUESTS and type(block) is int and block in REQUESTS[size]
           and mode in LEGS and len(row["tickets"])==len(LEGS[mode]))
     exact(row,threads=1,rep=1,extra_tasks=0,principal_bytes=0 if mode=="read" else size*MIB)
+    counter(row,"peak_kib")
+    counter(row,"sas_commands")
+    counter(row,"pulses",0)
+    elapsed = 0
     for ticket,method in zip(row["tickets"],LEGS[mode]):
         count = size//block
         read = method.startswith("read")
         exact(dict({"preadv":0,"pwritev":0},**ticket),method=method,data_bytes=size*MIB,
               calls=count,max_call=block*MIB,preadv=count if read else 0,pwritev=0 if read else count)
+        # Only these probes have the clean, one-command-per-call shape.
+        exact(ticket,check_dispatch=count,require_idle=count)
+        counter(ticket,"_inventory",count)
+        counter(ticket,"verify")
+        exact(ticket,fsync=counter(ticket,"off_target_flush"))
+        check(ticket.get("target_flush",0)==0)
+        wall = duration(ticket,"wall_s")
+        check(duration(ticket,"longest_s")<=wall)
+        duration(ticket,"cpu_s")
+        elapsed += wall
+    check(elapsed<=duration(row,"order_s"))
     return size,block,mode
 
 
@@ -87,6 +131,7 @@ def stream(row):
     for cmd,(method,failure) in zip(row["commands"],commands):
         exact(cmd,expect_error=failure,result=1 if failure else 0)
         check(re.fullmatch("[a-f0-9]{64}",cmd["output_sha256"]))
+        duration(cmd,"seconds")
         args = cmd["argv"]
         if tool=="dd":
             options = (["if=blank","of=image","iflag=fullblock","oflag=direct","conv=fdatasync,notrunc,nocreat"]
@@ -133,6 +178,7 @@ def matrix(folder,commit):
             (stream,tools["runs"],{(n*MIB,b*MIB,t) for n in BLOCKS for b in BLOCKS[n] for t in ("dd","fio")}),
             (requests,rows("requests.jsonl"),{(n,b,m) for n in REQUESTS for b in REQUESTS[n] for m in LEGS}),
             (repair,rows("repair.jsonl"),{None,0,GIB}),
+            (sparse,rows("sparse.jsonl"),{24*10**6,48*10**9}),
             (capacity,rows("capacity.jsonl"),{(n,m) for n in CASES for m in LEGS})):
         check(len(items)==len(needed) and {verify(item) for item in items}==needed)
         result[verify.__name__] = len(items)

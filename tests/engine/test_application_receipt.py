@@ -160,3 +160,69 @@ if faults:raise AssertionError(faults)
             self.assertEqual(data["status"],"failed" if code else "passed")
             if code:
                 self.assertIn("interpreter",data["rejection"])
+
+    def test_userspace_rechecks_each_packaged_report_and_refuses_borrowed_results(self):
+        script = """
+from copy import deepcopy
+import sys
+sys.path.insert(0,'tools')
+from check_application_matrix import validate_userspace, ReceiptError, unique_lane
+from pathlib import Path
+from tempfile import TemporaryDirectory
+manifest = dict(commit="a"*40, runtime_tree_sha256="b"*64, version="0.9.0-rc.14",
+    files={"DiskTest-0.9.0-rc.14-python.zip":{"sha256":"c"*64},
+           "DiskTest-0.9.0-rc.14.pyz":{"sha256":"d"*64}})
+checks = []
+for kind in ("source","pyz","installed"):
+    for fixture,mode in (("hdd","verify"), ("hpe-ssd","read"), ("sas-direct","smart"),
+                         ("sas-direct-ssd","auto")):
+        checks.append(dict(entry=kind,fixture=fixture,mode=mode,
+            report_sha256=f"{len(checks)+1:064x}",verified=True,edited_rejected=True))
+good = dict(schema=1,scope="offline application",status="passed",version=manifest["version"],
+    source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
+    sha256={k:v["sha256"] for k,v in manifest["files"].items()},lane="debian",
+    image="sha256:"+"e"*64,python_version="3.13.5",nonroot=True,
+    checked=checks,physical_qualification_performed=False,
+    target_rejected=["source","pyz","installed"])
+seen = set()
+validate_userspace(good,"debian",manifest,seen)
+assert len(seen)==12
+def reject(data,lane="debian",old=None):
+    try: validate_userspace(data,lane,manifest,set() if old is None else old)
+    except ReceiptError: return
+    raise AssertionError(data)
+reject(good,old=seen)
+for bad in (dict(lane="alpine"), dict(image="sha256:deadbeef"), dict(source_commit="e"*40),
+            dict(python_version="3.7.4"), dict(scope="candidate"), dict(sha256={}),
+            dict(physical_qualification_performed=True),dict(nonroot=1),dict(schema=True),
+            dict(status="failed"),dict(checked=checks[:-1]),dict(target_rejected=["source"]),
+            dict(runtime_tree_sha256="a"*64)):
+    reject(dict(good,**bad))
+for bad in (dict(verified=1),dict(edited_rejected=False),dict(fixture="other"),dict(mode="read"),
+            dict(report_sha256=checks[1]["report_sha256"]),dict(report_sha256="broken")):
+    row = deepcopy(good)
+    row["checked"][0].update(bad)
+    reject(row)
+reject(dict(good,lane="systemrescue"),lane="systemrescue")
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    directory = root/"application-3.8"
+    directory.mkdir()
+    path = directory/"application-3.8.json"
+    path.write_text('{"ok":1}')
+    assert unique_lane(root,directory.name,path.name)=={"ok":1}
+    for altered in ("duplicate", "extra", "linked", "missing"):
+        if altered=="duplicate": path.write_text('{"ok":0,"ok":1}')
+        if altered=="extra":
+            path.write_text('{"ok":1}')
+            (directory/"other").touch()
+        if altered=="linked":
+            (directory/"other").unlink()
+            path.rename(root/"other")
+            path.symlink_to(root/"other")
+        if altered=="missing": path.unlink()
+        try: unique_lane(root,directory.name,path.name)
+        except ReceiptError: continue
+        raise AssertionError(altered)
+"""
+        self.command(sys.executable,"-IB","-c",script)

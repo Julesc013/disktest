@@ -23,6 +23,16 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         self.assertNotIn("continue-on-error",app.split("id: application_suite",1)[-1])
         self.assertIn("Archived controller regression witnesses only",workflow)
 
+    def test_offline_matrix_requires_both_producers_and_a_clean_rebuild(self):
+        workflow = (Path(__file__).resolve().parent/"workflows/workshop.yml").read_text()
+        self.assertIn("  matrix-check:",workflow)
+        job = workflow.split("  matrix-check:",1)[1].split("\n  history:",1)[0]
+        self.assertIn("needs: [offline, linux-userspace]",job)
+        self.assertIn('gh run download "$GITHUB_RUN_ID"',job)
+        self.assertIn("tools/check_application_matrix.py",job)
+        self.assertNotIn("continue-on-error",job)
+        self.assertNotIn("contents: write",workflow)
+
     def test_independent_native_and_delivery_checks_require_setup_not_ui_success(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text()
         for name, prerequisites in (

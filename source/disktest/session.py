@@ -12,6 +12,7 @@ from .controls import (Actor, Command, ControlRequest, ControlStatus, DispatchWi
 from .model import Action, Content, Health, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
 from .procedure import FIRMWARE, HEALTH, MUTATIONS
 from .surface import Surface
+from .geometry import IO_BUFFER_BYTES
 from .records import (CounterLink, Intent, Resolution, Review, RevisedWork, Settlement, charge,
                       partial_prefix, principal_change)
 from .scheduling import deferred, OBSERVATION_PERIOD
@@ -711,7 +712,12 @@ class Session:
         size = self.plan.request_for(action.method, retry=ticket.retry)
         retry = self.backoff.get(self._key(action))
         if retry and retry.read_blocks:
-            return min(size, retry.read_blocks*self.plan.target.logical)
+            size = min(size, retry.read_blocks*self.plan.target.logical)
+        if (action.method == "readback" and "comparison" in self.concerns
+                and action.span[0] == self.surface.compare_cursor):
+            # A mismatch can leave a large fetched suffix unexamined.
+            # Probe one comparison batch before growing calls again.
+            size = min(size, IO_BUFFER_BYTES)
         return size
 
     def _account(self, ticket, *, refund=False):

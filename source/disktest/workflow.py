@@ -41,6 +41,17 @@ def confirmation(prompt, **options):
     return ask(prompt, **options).strip().lower()
 
 
+def offered_workload(mode, allowed, trace, reason=None):
+    """Never replace an unavailable choice without a separate operator answer."""
+    if mode in allowed:
+        return mode
+    reason = reason or (mode+" on this route")
+    say(field("Unavailable", reason, "warning"))
+    choice = choose("Use instead", allowed + ("exit",), "exit", stay=False) if allowed else "exit"
+    trace.event("workload-choice", saved=mode, reason=reason, selected=choice, available=allowed)
+    return choice
+
+
 def review_order(ui, workloads, settings, reserve, reports, logs):
     rows = [("long_step", "Workload", workloads), ("tail_sample", "Tail sample", (False, True))]
     if ui.target.short_self_test_supported:
@@ -239,9 +250,16 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                 value = ask("Brand on order", hint=suggested or "")
                 ui.answer(accept_brand(value, bool(value)))
         if ui.preview.transfer:
-            trace.event("transfer", reason=ui.preview.transfer)
-            say("STOP  " + ui.preview.transfer, file=report_to or sys.stdout, role="error")
-            return 4
+            alternatives = () if scripted else ui.available_workloads(provider.workloads)
+            if not alternatives:
+                trace.event("transfer", reason=ui.preview.transfer)
+                say("STOP  " + ui.preview.transfer, file=report_to or sys.stdout, role="error")
+                return 4
+            choice = offered_workload(ui.preview.order.long_step, alternatives, trace, ui.preview.transfer)
+            if choice == "exit":
+                trace.event("cancelled", stage="workload")
+                return 0
+            ui.select_alternative(choice, provider.workloads)
         records = provider.prepare_records(ui)
         level = defaults.recording if record is None else record
         if level not in LEVELS:
@@ -271,8 +289,8 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
         reserve(settings)
         if not scripted:
             ui.output = Output(settings["display"], sys.stdout, "none", None, trace=trace)
+            choices = ui.available_workloads(provider.workloads)
             ui.answer("none")
-            choices = provider.workloads
             if not review_order(ui, choices, settings, reserve, reports, logs):
                 trace.event("cancelled", stage="preview")
                 return 0

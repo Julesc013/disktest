@@ -64,6 +64,20 @@ class Intake:
         else:
             raise ValueError("unexpected response for " + self.prompt)
 
+    def available_workloads(self, offered):
+        """Ask the same resolver about changes to just the principal workload."""
+        if self.prompt not in ("transfer", "recording") or self.session is not None:
+            raise PermissionError("workload selection requires the inspected order")
+        return tuple(mode for mode in offered if not plan(
+            self.target, replace(self.preview.order, long_step=mode), self._rules, layout=self.layout).transfer)
+
+    def select_alternative(self, mode, offered):
+        if self.prompt != "transfer" or mode not in self.available_workloads(offered):
+            raise PermissionError("alternative is unavailable for this order")
+        self.preview = plan(self.target, replace(self.preview.order, long_step=mode),
+                            self._rules, layout=self.layout)
+        self.prompt = "recording"
+
     def _prepare(self, proposed):
         if self.journal is not None and self.binding is not None:
             self.binding.check(self.target)

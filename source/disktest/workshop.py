@@ -6,7 +6,6 @@ from pkgutil import get_data
 
 from . import discovery, linux_owner, sas_order, workflow
 from .echo import field
-from .menu import choose
 from .evidence import _open_directory
 from .preferences import private
 from .terminal import say, ask
@@ -63,8 +62,9 @@ def _station(row, profile, link):
     for mode in profile.workloads:
         proposed = plan(target,Order(None,target.brand,True,long_step=mode,tail_sample=True),
                         rules,layout=layout)
-        if proposed.transfer:
-            raise PermissionError(proposed.transfer)
+        # The provisional order has neither the operator's brand nor the
+        # received layout. Price only. It can neither authorise a method
+        # nor reject another mode that can satisfy the real order.
         counts.append(proposed.procedure.evidence_records(
             target.blocks,proposed.surface,checkpoint//target.logical))
     return sas_order.Station(profile,rules,checkpoint,reservation_bytes(min(counts)),LinuxLease(link))
@@ -137,15 +137,8 @@ def foreground(defaults, trace):
         trace.event("cancelled",stage="picker")
         return 0
     row, station = selection
-    def offered(mode, allowed):
-        if mode in allowed:
-            return mode
-        say(field("Unavailable", mode+" on this route", "warning"))
-        choice = choose("Use instead", allowed + ("exit",), "exit", stay=False) if allowed else "exit"
-        trace.event("workload-choice", saved=mode, selected=choice, available=allowed)
-        return choice
 
-    mode = offered(defaults.long_step, station.profile.workloads)
+    mode = workflow.offered_workload(defaults.long_step, station.profile.workloads, trace)
     if mode == "exit":
         return 0
     leases = private(LEASES)
@@ -162,7 +155,7 @@ def foreground(defaults, trace):
         if provider.layout.state is LayoutState.LABELLED:
             say(field("Existing layout", "%s   %d partition(s)   Full replacement required" %
                       (provider.layout.kind.upper(), len(provider.layout.partitions)), "warning"))
-        mode = offered(mode, provider.workloads)
+        mode = workflow.offered_workload(mode, provider.workloads, trace)
         if mode == "exit":
             return 0
         ui = provider.intake(long_step=mode)

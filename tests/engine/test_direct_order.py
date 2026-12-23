@@ -694,6 +694,65 @@ class InterruptedWrite(TestCase):
                 self.assertIn("Uncredited write  bytes [12288, 16384)", out.getvalue())
                 verify_saved_report(root, BytesIO(out.getvalue().encode()))
 
+    def test_correct_only_the_funded_prefix_of_two_failed_requests(self):
+        """A16/A20. The unpaid suffix must stay open after a smaller repair."""
+        import errno
+        from disktest.simulation import direct_fixture
+        for mode in ("write", "verify"):
+            for available in (0, 9, 16):
+                rules = json.loads(direct_fixture.RULES)
+                rules["retry_write_blocks"] = available
+                with self.subTest(mode=mode, blocks=available), patch.object(
+                        direct_fixture, "RULES", json.dumps(rules)), trial(request_bytes=4096) as row:
+                    order, image, root, *_ = row
+                    s = self.prepare(order, mode)
+                    write = os.pwritev
+                    attempts, repairs = [], []
+                    def submit(fd, buffers, offset):
+                        length = sum(map(len, buffers))
+                        if s.active.retry:
+                            repairs.append((offset, length))
+                        else:
+                            attempts.append((offset, length))
+                            if offset in (0, 4096):
+                                raise OSError(errno.EIO, "two adjacent uncertain requests")
+                        return write(fd, buffers, offset)
+                    with patch.object(os, "pwritev", submit):
+                        for _ in range(40):
+                            action = s.choose(s.clock)
+                            if action.method in ("review", "monitor"):
+                                break
+                            if action.method == "wait":
+                                s.clock = action.wake
+                            else:
+                                step(order, s)
+                    self.assertEqual(attempts, [(i,4096) for i in range(0,65536,4096)])
+                    self.assertEqual(repairs, [(i,min(4096,available*512-i))
+                                               for i in range(0,available*512,4096)])
+                    self.assertEqual(s.surface.retry_budget, 0)
+                    self.assertEqual(s.surface.coverage.count("written"),112+available)
+                    if available == 16:
+                        self.assertEqual(action.method,"review")
+                        self.assertTrue(s.decision().complete)
+                        self.assertEqual(s.decision().grade,"PASS")
+                    else:
+                        self.assertEqual(action.method,"monitor")
+                        self.assertEqual(s.gaps(), ((available,16),))
+                        self.assertIsNone(s.decision().grade)
+                        self.assertFalse(s.decision().complete)
+                        self.assertTrue(control(s, Command.END))
+                        for _ in range(8):
+                            if s.choose(s.clock).method == "review":
+                                break
+                            step(order, s)
+                    self.assertTrue(control(s, Command.EXIT))
+                    history = replay(root, s.journal_witness).history
+                    self.assertEqual(history.interrupted_bytes,8192)
+                    self.assertEqual(history.retry_bytes,available*512)
+                    out = StringIO()
+                    export_prefix(root,s.journal_witness,out,native=order.recorder)
+                    verify_saved_report(root,BytesIO(out.getvalue().encode()))
+
     def test_failed_write_with_unconfirmed_barrier_remains_unresolved(self):
         import errno
         with trial(request_bytes=4096) as (order, image, root, *_):

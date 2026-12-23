@@ -8,6 +8,12 @@ if TYPE_CHECKING:
     from .assessment import CounterSample
     from .session import Ticket
 
+ORDER_PREFIX = "QO"
+ORDER_DIGITS = 6
+ORDER_SIZE = len(ORDER_PREFIX) + ORDER_DIGITS
+ORDER_PATTERN = re.compile(re.escape(ORDER_PREFIX) + r"[0-9]{%d}" % ORDER_DIGITS)
+
+
 Span = Tuple[int, int]
 LONG_STEPS = ("auto", "read", "write", "verify", "smart")
 

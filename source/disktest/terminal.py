@@ -8,6 +8,7 @@ from time import monotonic
 
 from .console import CLEAR, RESET, capable, colour, render, status_rows, style, terminal_width
 from .menu import _input, _key
+from .model import ORDER_PREFIX, ORDER_SIZE
 from .progress import LABEL_WIDTH, field_prefix
 from .controls import Actor
 from .echo import Line, field, heading
@@ -208,7 +209,7 @@ def ask_order(prefix, *, optional=False):
     rejected = False
     rich = capable(sys.stdout)
     name = field_prefix("Quality Order")
-    size = len("QO000000")
+    size = ORDER_SIZE
     with _input() as (fd, _):
         if (terminal_width(sys.stdout) or 80) <= len(name)+size:
             say("Quality Order", role="field")
@@ -241,7 +242,17 @@ def ask_order(prefix, *, optional=False):
                     continue
                 print()
                 return reference
-            if key == "left":
+            if isinstance(key, tuple):
+                # A complete, single pasted identifier can replace the prefill.
+                # Do not accept partial commands or overtype an edited reference.
+                try:
+                    if value not in ("", prefix):
+                        raise ValueError("clear the edited reference before pasting")
+                    value = edit_order(key[1].decode("ascii"))
+                    cursor = len(value)
+                except ValueError:
+                    rejected = True
+            elif key == "left":
                 cursor = max(0, cursor-1)
             elif key == "right":
                 cursor = min(len(value), cursor+1)
@@ -258,6 +269,8 @@ def ask_order(prefix, *, optional=False):
                     value = value[:cursor-1]+value[cursor:]
                     cursor -= 1
             elif isinstance(key, bytes) and key.isalnum():
+                if key.isdigit() and value == "Q" and cursor == 1:
+                    value, cursor = ORDER_PREFIX, len(ORDER_PREFIX)
                 if key.upper() == b"Q" and value == prefix and cursor == len(value):
                     value, cursor = "", 0
                 if len(value) < size:

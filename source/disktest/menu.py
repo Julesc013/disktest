@@ -8,6 +8,7 @@ import termios
 import tty
 
 from .console import CLEAR, capable, colour, render, terminal_width, wrapped
+from .model import ORDER_SIZE
 from .progress import INDENT, field_prefix
 
 START = ("yes", "no", "change", "exit")
@@ -31,9 +32,16 @@ def _key(fd, key, *, editing=False):
         return key
     while PASTE.startswith(key) or key == b"\x1bO":
         if key == PASTE:
-            end = b""
+            end = captured = b""
             while end != PASTE_END:
-                end = (end + _byte(fd))[-len(PASTE_END):]
+                byte = _byte(fd)
+                end = (end + byte)[-len(PASTE_END):]
+                if editing and len(captured) <= ORDER_SIZE + len(PASTE_END):
+                    captured += byte
+            if editing and captured.endswith(PASTE_END):
+                value = captured[:-len(PASTE_END)]
+                if value.isalnum():
+                    return ("reference", value)
             return "paste"
         # Once a control sequence has started, never time it out into
         # ordinary input. Only a lone Escape can cancel a draft.
@@ -101,9 +109,10 @@ def _move(index, direction, count):
     return max(0, min(count-1, index+direction))
 
 
-def _commands(fd, allowed, resized=None, *, draft=False):
+def _commands(fd, allowed, resized=None, *, draft=False, preview=None):
     """Read exact commands, disallow mixing typed tokens and navigation."""
     limit = max(map(len, allowed))
+    alphabet = set("".join(allowed))
     word = ""
     moved = bad = False
     while True:
@@ -134,10 +143,12 @@ def _commands(fd, allowed, resized=None, *, draft=False):
             bad = True
         elif key in (b"\b", b"\x7f"):
             word = word[:-1]
-        elif len(word) < limit and (key.isalnum() or key == b" "):
+        elif len(word) < limit and key.isascii() and key.decode("ascii").lower() in alphabet:
             word += key.decode("ascii").lower()
         else:
             bad = True
+        if preview and not moved and not select.select([fd], [], [], 0)[0]:
+            preview("" if bad else word)
 
 
 def _draw(lines):
@@ -156,40 +167,57 @@ def choose(label, choices=START, default="no", *, stay=True, aliases=None):
         if sum(item.startswith(value[0]) for item in choices) == 1:
             names[value[0]] = value
     names.update(aliases or {})
-    prefix = field_prefix(label)[:-1]
-    required = len(prefix) + sum(len(_label(v)) for v in choices) + 5*(len(choices)-1) + 2
-    def compact():
-        return (terminal_width(sys.stdout) or 80) <= required
-    def draw():
-        parts = [_paint("strong", "["+_label(v)+"]") if n == index else _paint("choice", " "+_label(v)+" ")
-                 for n, v in enumerate(choices)]
-        _draw([(INDENT if compact() else _paint("field", prefix)) + separator.join(parts)])
+    height, shown = 0, index
+
+    def draw(active):
+        nonlocal height, shown
+        width = (terminal_width(sys.stdout) or 80)-1
+        prefix = field_prefix(label)[:-1] if width >= 47 else " "
+        lines = [] if len(prefix) > 1 else [_paint("field", INDENT+label)]
+        line = _paint("field", prefix)
+        used = len(prefix)
+        for n, value in enumerate(choices):
+            text = _label(value)
+            part = "["+text+"]" if n == active else " "+text+" "
+            if used > len(prefix):
+                if used+3+len(part) > width:
+                    lines.append(line)
+                    used = len(prefix)
+                    line = " "*used
+                else:
+                    line += separator
+                    used += 3
+            line += _paint("strong" if n == active else "choice", part)
+            used += len(part)
+        if height:
+            _clear(height)
+        lines.append(line)
+        _draw(lines)
+        height, shown = len(lines), active
+
+    def typed(word):
+        target = choices.index(names.get(word, choices[index]))
+        if target != shown and rich:
+            draw(target)
+
     with _input() as (fd, resized):
-        if compact():
-            print(_paint("field", "  "+label))
-        draw()
-        for token in _commands(fd, names, resized):
+        draw(index)
+        for token in _commands(fd, names, resized, preview=typed):
             if token == "cancel":
                 token = default
             if token in ARROWS.values():
                 selected = _move(index, 1 if token in ("down", "right") else -1, len(choices))
                 if rich and selected != index:
                     index = selected
-                    draw()
+                    draw(index)
                 continue
             value = names.get(token, choices[index] if not token else None)
             if value is None or (stay and value == default):
-                changed = index != choices.index(default)
                 index = choices.index(default)
-                if value is None or changed:
-                    if not rich:
-                        print()
-                    draw()
+                if value is None or shown != index:
+                    draw(index)
                 continue
-            if rich:
-                print(CLEAR, end="", flush=True)
-            else:
-                print()
+            _clear(height)
             return value
     return default
 
@@ -235,6 +263,8 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
         for value in values or ():
             token = label.lower()+" "+_label(value).lower()
             edits[token] = key, value
+            if value == "":
+                edits[label.lower()+" empty"] = key, value
             if key == "long_step":
                 edits[str(value)] = key, value
     tokens.update(edits)

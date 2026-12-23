@@ -9,7 +9,7 @@ from typing import Optional
 from .geometry import (block_unit, valid_extent, aligned_pair, DIRECT_REQUEST_BYTES,
                        MAX_OFFSET, SECTOR_BYTES)
 from .inventory import ARRAY_NAMES, array_reason
-from .model import LayoutObservation, LayoutState, LONG_STEPS, Order, Target
+from .model import LayoutObservation, LayoutState, LONG_STEPS, ORDER_PATTERN, Order, Target
 from .procedure import EXTENDED_SELF_TEST, Procedure, resolve
 
 
@@ -232,7 +232,7 @@ def plan(target, order, text, *, layout=None):
         raise ValueError("layout observation does not describe the selected attachment")
     received_layout = layout.state if layout is not None else LayoutState.UNKNOWN
     valid_number = (rules.get("allow_missing_order", False) if order.number is None else
-                    type(order.number) is str and re.fullmatch(r"QO[0-9]{6}", order.number))
+                    type(order.number) is str and ORDER_PATTERN.fullmatch(order.number))
     if (not valid_number or type(order.observed_brand) is not bool
             or (order.observed_brand and order.brand != target.brand)
             or any(type(x) is not bool for x in

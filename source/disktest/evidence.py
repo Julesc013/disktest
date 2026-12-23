@@ -22,7 +22,7 @@ import zlib
 
 from .geometry import ALLOCATION_BYTES, MAX_OFFSET, SECTOR_BYTES, block_unit, valid_extent
 from .assessment import evaluate
-from .model import Action, Content, Decision, Health, LONG_STEPS
+from .model import Action, Content, Decision, Health, LONG_STEPS, ORDER_PATTERN
 from .procedure import METHODS
 from .records import (LINUX_BUILD, OFFLINE_BUILD, CounterLink, Intent, Preview, Resolution, Review,
                       RevisedWork, ScratchScope, Settlement,
@@ -239,7 +239,7 @@ class _History:
                     or (self.preview and (self.preview.session != record.session or self.preview.build != record.build
                                           or self.preview.verify_counter != record.verify_counter))
                     or (record.order is not None and
-                        (type(record.order) is not str or not re.fullmatch("QO[0-9]{6}", record.order)))
+                        (type(record.order) is not str or not ORDER_PATTERN.fullmatch(record.order)))
                     or type(record.observed_brand) is not bool
                     or (record.observed_brand and record.maker != record.brand)
                     or type(record.brand) is not str or not record.brand.strip() or not record.brand.isprintable()

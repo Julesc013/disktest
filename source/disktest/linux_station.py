@@ -32,6 +32,7 @@ class Attachment:
     peer: tuple
     io_pi: int
     protection_mode: str
+    attributes: tuple
 
 
 def _integrity(root, source):
@@ -42,17 +43,36 @@ def _integrity(root, source):
     https://github.com/torvalds/linux/blob/v6.12/drivers/scsi/sd.c
     """
     pi = protection_type(source, root, source)
-    if pi == 0:
-        return 0, "", ()
     if pi not in sas_wire.PROTECTION_CODES.values():
         raise PermissionError("SCSI protection type is unknown")
+    direct = source/"protection_type"
     entry = root/"class"/"scsi_disk"/source.name
-    if entry.resolve(strict=True) != source/"scsi_disk"/source.name:
+    local = source/"scsi_disk"/source.name
+    attributes = []
+
+    def checked(path):
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode):
+            raise PermissionError("indirect protection attribute")
+        attributes.append((path,info.st_ino))
+        return path
+
+    if os.path.lexists(direct):
+        checked(direct)
+        if _scalar(source,direct.name) != pi:
+            raise PermissionError("contradictory SCSI protection type")
+        # Some unprotected units expose only a direct type. Never ignore
+        # a partial, broken or contradictory class observation.
+        if pi == 0 and not os.path.lexists(entry) and not os.path.lexists(local):
+            return pi, "", (), tuple(attributes)
+    if entry.resolve(strict=True) != local:
         raise PermissionError("SCSI protection belongs to another attachment")
-    mode = _read(entry/"protection_mode")[:-1]
-    if _scalar(entry,"protection_type") != pi or mode not in ("dif%d" % pi, "dix%d" % pi):
+    checked(local/"protection_type")
+    mode = _read(checked(local/"protection_mode"))[:-1]
+    allowed = ("dif%d" % pi, "dix%d" % pi) if pi else ("none", "dix0")
+    if _scalar(local,"protection_type") != pi or mode not in allowed:
         raise PermissionError("host transfer mode does not match PI type %d" % pi)
-    return pi, mode, (entry,)
+    return pi, mode, (local,), tuple(attributes)
 
 
 def _address(node):
@@ -94,9 +114,9 @@ def attachment(root, device):
         raise PermissionError("need one SCSI generic endpoint")
     sg = generic[0]
     number = _number(_read(sg/"dev").strip())
-    pi, mode, extra = _integrity(root, source)
+    pi, mode, extra, attributes = _integrity(root, source)
     unit = tuple((path, path.stat().st_ino) for path in (source, port, phy, sg, *extra))
-    return Attachment(unit, "/dev/"+sg.name, number, peer, pi, mode)
+    return Attachment(unit, "/dev/"+sg.name, number, peer, pi, mode, attributes)
 
 
 def _named_generic(fd, path, number):
@@ -199,14 +219,18 @@ def _peer_paths(owner):
         yield _peer_node(root, "/dev/"+name, number, True), True
 
 
+def _pin_path(stack, path):
+    fd = os.open(path, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC)
+    stack.callback(os.close, fd)
+    return fd
+
+
 def _pin_peers(stack, owner):
     # O_PATH references the inode without opening another data or command
     # channel. Keep the old partition inodes watched even after BLKRRPART.
     pins = {}
     for (path, info), child in _peer_paths(owner):
-        fd = os.open(path, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC)
-        stack.callback(os.close, fd)
-        pins[fd] = path, info, child
+        pins[_pin_path(stack,path)] = path, info, child
     return pins
 
 
@@ -252,6 +276,16 @@ class LinuxLease:
             stack.callback(os.close, self.fd)
             self.pin = os.dup(self.fd)
             stack.callback(os.close, self.pin)
+            # Keep attributes pinned for the lifetime of the lease. A changed
+            # timestamp is contrary evidence. A stable one does not prove
+            # continuity of driver state. Never rely on inotify for sysfs.
+            self.integrity = {}
+            for path, inode in route.attributes:
+                fd = _pin_path(stack,path)
+                info = os.fstat(fd)
+                if info.st_ino != inode or not stat.S_ISREG(info.st_mode):
+                    raise PermissionError("protection attribute changed before acquisition")
+                self.integrity[fd] = info
             self.stack, self.watch = stack, None
             self.held = True
             try:
@@ -268,6 +302,11 @@ class LinuxLease:
                 or not _named_generic(self.fd, self.route.endpoint, self.route.number)
                 or self.route != attachment(self.root,drive.device)):
             raise PermissionError("independent SCSI command custody lost")
+        for fd, before in self.integrity.items():
+            now = os.fstat(fd)
+            if (not os.path.samestat(before,now) or now.st_ctime_ns != before.st_ctime_ns
+                    or os.get_inheritable(fd) or not fcntl.fcntl(fd,fcntl.F_GETFL) & os.O_PATH):
+                raise PermissionError("changed protection attribute")
         if self.owner is not None:
             self.watch.check()
             _check_peers(self.peers, self.owner.row.scope)
@@ -301,7 +340,7 @@ class LinuxLease:
         self.watch = _WriterWatch(self.stack, owner.disk_fd, self.fd, *self.peers)
         _check_peers(self.peers, owner.row.scope)
         self.owner = owner
-        return (self.fd, self.pin, *self.peers)
+        return (self.fd, self.pin, *self.peers, *self.integrity)
 
     def observe_activity(self, scope, sequence, drive, ordinal):
         return self.sample(scope,sequence,drive,ordinal,history=False)[1]

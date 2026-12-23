@@ -3,6 +3,7 @@ name: Verify RC14 application
 on:
   push:
     branches: [dev]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -78,9 +79,9 @@ jobs:
       - name: Interleave the eight archived drive specifications at full symbolic capacity
         if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
         run: python -B -m tests.engine.measure_workshop
-      - name: Rebuild and exercise all four authored formats outside the checkout
+      - name: Rehearse current public entries, actual predecessor upgrades and edited asset refusals
         if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
-        run: python -B -m tests.engine.measure_delivery
+        run: python -IB tests/engine/measure_published.py
       - name: Exercise actual RC13 upgrade, rollback, re-upgrade and uninstall
         if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
         run: python -B -m tests.engine.measure_install

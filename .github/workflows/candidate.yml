@@ -17,8 +17,11 @@ jobs:
   validate:
     if: startsWith(github.ref, 'refs/heads/release/disktest-')
     uses: ./.github/workflows/ci.yml
+  application:
+    if: startsWith(github.ref, 'refs/heads/release/disktest-')
+    uses: ./.github/workflows/workshop.yml
   publish:
-    needs: validate
+    needs: [validate, application]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

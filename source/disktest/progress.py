@@ -1,5 +1,6 @@
 """Format one row of confirmed surface work. A worker report cannot grant credit."""
 from dataclasses import dataclass
+from typing import Optional
 
 from .controls import Actor
 
@@ -51,6 +52,7 @@ class Meter:
     passes: int
     phase: str
     paused: bool = False
+    reported: Optional[int] = None
 
     def row(self, width, unicode):
         percent = "%d%%" % (self.done * 100 // self.total)
@@ -74,7 +76,15 @@ class Meter:
 
         # Reserve complete fields, including the interrupt margin supplied by
         # the caller. The two compact forms close the gutter before losing data.
-        for minimum, gap, label, fields in (
+        layouts = ()
+        if self.reported is not None:
+            activity = "Unconfirmed " + quantity(self.reported).rjust(9)
+            layouts = (
+                (3*BAR_STEP, "  ", aligned, (elapsed, eta, rate, activity)),
+                (2*BAR_STEP, " ", phase, (eta, rate, activity)),
+                (BAR_STEP, " ", phase, (eta, activity)),
+                (BAR_STEP, " ", phase, (activity,)))
+        for minimum, gap, label, fields in layouts + (
                 (MAX_BAR, "  ", aligned, ("Elapsed "+elapsed, eta, rate, size)),
                 (3*BAR_STEP, "  ", aligned, (elapsed, eta, rate)),
                 (2*BAR_STEP, " ", phase, (elapsed, eta, rate)),
@@ -109,6 +119,14 @@ def progress(session, now, width, *, unicode=False, phase=None):
         phase = session.active.action.method
     phase = phase or ("readback" if comparing else plan.surface)
     paused = session.panel_open and session.actor in (Actor.PAUSED, Actor.IDLE)
+    reported = None
+    ticket = session.active
+    if ticket and ticket.action.method in (plan.surface,"readback") and ticket.action.span:
+        lo, hi = ticket.action.span
+        length = (hi-lo)*unit
+        count = session.last_progress
+        if length > session.request_size(ticket):
+            reported = count if type(count) is int and 0 < count <= length else 0
     meter = Meter(done, capacity*passes, int(now), 2 if comparing else 1,
-                  passes, PHASES.get(phase, "Work"), paused)
+                  passes, PHASES.get(phase, "Work"), paused, reported)
     return meter.row(width, unicode)

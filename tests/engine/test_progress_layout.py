@@ -104,14 +104,15 @@ class ProgressLayout(TestCase):
         ticket = s.launch(s.choose(0),target,0)
         self.assertEqual(ticket.action.span,(0,window//unit))
         positions = {}
-        for done in (1<<30,15<<30,window):
-            s.progress(ticket,done)
+        for done in (0,1<<30,15<<30,window):
+            if done:
+                s.progress(ticket,done)
             for columns in (60,80,100,120,160):
                 width = columns-TTY_MARGIN-2
                 for utf in (True,False):
                     text = progress(s,19,width,unicode=utf)
                     self.assertIn("Unconfirmed",text)
-                    self.assertIn("%d GiB" % (done >> 30),text)
+                    self.assertIn("%d GiB" % (done >> 30) if done else "0 B",text)
                     self.assertLessEqual(len(text),width)
                     self.assertIn("  0%",text)
                     self.assertNotIn("█" if utf else "#",text)

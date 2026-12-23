@@ -74,7 +74,8 @@ def work(session):
         if any(stage != "write" and stage not in session.skipped for stage in media.samples.values()):
             yield from media.sample_work(skip=session.skipped)
             return
-        diagnose = monitoring = False
+        diagnose = None
+        monitoring = False
         for span in media.spans():
             if media.incidents.get(span, 0) > 1 and span in media.samples:
                 yield from media.sample_work(only=span, skip=session.skipped)
@@ -86,10 +87,15 @@ def work(session):
             action = Action(session.plan.surface, "missing surface coverage", span)
             yield action
             retry = session.backoff.get(session._key(action))
-            if action.method == "zero" and retry and not retry.absent:
-                diagnose = True
+            if action.method == "zero" and retry and not retry.absent and diagnose is None:
+                # Prefer doing other useful work first. A diagnostic should
+                # only revisit the disputed region, even at the end of a disk.
+                lo, hi = span
+                if session.transfer_blocks is not None:
+                    hi = min(hi, lo + session.transfer_blocks)
+                diagnose = lo, hi
         if diagnose and "read" not in done:
-            yield Action("read", "diagnose unavailable zero", media.whole)
+            yield Action("read", "diagnose unavailable zero", diagnose)
         if monitoring:
             yield Action("monitor", "recheck health while retry write scope is exhausted")
         if session.plan.surface == "read" and "read" in session.skipped:

@@ -1,10 +1,11 @@
 """Bounded ordinary-file trials only. No path argument or device operations."""
+from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
 import struct
 
 from .supervision import DOMAIN
-from .geometry import block_unit, IO_BUFFER_BYTES, PATTERN_BATCH_BYTES
+from .geometry import block_unit, IO_BUFFER_BYTES, MAX_CHECKPOINT_BYTES
 from .disposable import BindingChanged, _DisposableFile
 from .layout import boundaries
 from .model import Content, LayoutState, Report
@@ -29,7 +30,7 @@ class Pattern:
 
     def _check(self, first, count):
         if (type(first) is not int or first < 0 or type(count) is not int or count <= 0
-                or first + count > 2**64 or count * self.logical > PATTERN_BATCH_BYTES):
+                or first + count > 2**64 or count * self.logical > MAX_CHECKPOINT_BYTES):
             raise ValueError("invalid pattern window")
 
     def producer_seed(self):
@@ -131,6 +132,52 @@ class _ByteWorker:
             raise OSError("incomplete write")
         actual.update(data)
 
+    @contextmanager
+    def _read_request(self, offset, length):
+        data = self.storage.read(offset, length)
+        if type(data) is not bytes or len(data) != length:
+            raise OSError("incomplete request")
+        yield data
+
+    def _comparisons(self, ticket, first, count, data):
+        """Check bounded pieces at absolute LBAs, independently of submission size."""
+        s, method = self.session, ticket.action.method
+        unit = s.plan.target.logical
+        principal = method == "readback" or (method == "probe"
+                    and s.surface.coverage.covers("written", *ticket.action.span))
+        pattern = self.pattern if principal and s.plan.surface == "pattern" else None
+        for start in range(first, first+count, IO_BUFFER_BYTES//unit):
+            n = min(IO_BUFFER_BYTES//unit, first+count-start)
+            if pattern:
+                reference = pattern.reference(start, n)
+            else:
+                reference = bytes([0 if principal else 0xA5]) * (n*unit)
+                if (not principal and s.plan.order.tail_sample
+                        and start+n == s.plan.target.blocks):
+                    reference = reference[:-unit] + bytes([0x5A])*unit
+            index = (start-first)*unit
+            yield (start,start+n), data[index:index+n*unit], reference
+
+    def _check_read(self, ticket, first, count, actual, expected):
+        method = ticket.action.method
+        target = self.session.plan.target
+        equal = True
+        with self._read_request(first*target.logical, count*target.logical) as data:
+            if method == "read":
+                return True, None
+            for span, part, reference in self._comparisons(ticket, first, count, data):
+                different = part != reference
+                if different and method == "readback" and span != ticket.action.span:
+                    # Only the disputed piece enters this receipt. Later
+                    # bytes were transferred but were never compared.
+                    content = Content(hashlib.sha256(part).hexdigest(), self.provider+"-reader",
+                                      hashlib.sha256(reference).hexdigest(), self.provider+"-checker")
+                    return False, Report(target, "mismatch", captured_for=ticket, hole=span, content=content)
+                expected.update(reference)
+                actual.update(part)
+                equal = equal and not different
+        return equal, None
+
     def _stream(self, ticket):
         s = self.session
         target, method = s.plan.target, ticket.action.method
@@ -152,45 +199,20 @@ class _ByteWorker:
                         except (OSError, ValueError):
                             return Report(None, "lost")
                     count = min(blocks, hi-first)
-                    offset = first * unit
-                    length = count * unit
                     if method in ("write", "pattern", "zero"):
                         self._write_request(ticket, first, count, actual)
                     else:
                         try:
-                            data = self.storage.read(offset, length)
-                            if type(data) is not bytes or len(data) != length:
-                                raise OSError("incomplete request")
-                        except BindingChanged:
-                            raise
+                            equal, report = self._check_read(ticket, first, count, actual, expected)
+                            if report is not None:
+                                return report
+                            matched = matched and equal
                         except OSError:
                             if (s.transfer_blocks is not None and (method == "readback"
                                     or (method == s.plan.surface == "read" and count < hi-lo))):
                                 return Report(target, "interrupted-read", hole=(first, first+count),
                                               captured_for=ticket)
                             return Report(target, "unknown", captured_for=ticket)
-                        if method == "read":
-                            yield (first+count-lo)*unit
-                            continue
-                        principal = method == "readback" or (method == "probe"
-                            and s.surface.coverage.covers("written",lo,hi))
-                        if principal and s.plan.surface == "pattern":
-                            reference = self.pattern.reference(first, count)
-                        else:
-                            reference = bytes([0 if principal else 0xA5]) * length
-                            if (not principal and s.plan.order.tail_sample
-                                    and first+count == target.blocks):
-                                reference = reference[:-unit] + bytes([0x5A])*unit
-                        if method == "readback" and count < hi-lo and data != reference:
-                            # Resolve this request before a later short read or
-                            # ownership change can erase the discrepancy.
-                            content = Content(hashlib.sha256(data).hexdigest(), self.provider+"-reader",
-                                              hashlib.sha256(reference).hexdigest(), self.provider+"-checker")
-                            return Report(target, "mismatch", captured_for=ticket,
-                                          hole=(first, first+count), content=content)
-                        matched = matched and data == reference
-                        expected.update(reference)
-                        actual.update(data)
                     yield (first+count-lo)*unit
         except BindingChanged:
             return Report(None, "lost")

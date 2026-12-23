@@ -15,7 +15,7 @@ import os
 from time import sleep
 
 from .controls import Actor
-from .geometry import ZERO_BUFFER_BYTES, PATTERN_BATCH_BYTES
+from .geometry import ZERO_BUFFER_BYTES, IO_BUFFER_BYTES
 from .inflight import call
 from .disposable import BindingChanged
 from .file_provider import _ByteWorker, Pattern
@@ -25,11 +25,17 @@ from .model import Report, LayoutState
 from .procedure import METHODS
 
 
-def _read(owner, offset, length, *, before=None):
+@contextmanager
+def _aligned_read(owner, offset, length, *, before=None):
     with mmap.mmap(-1, length) as buffer:
         owner.check_dispatch()
         if call(os.preadv, owner.disk_fd, [buffer], offset, before=before) != length:
             raise OSError("incomplete aligned read")
+        yield buffer
+
+
+def _read(owner, offset, length):
+    with _aligned_read(owner, offset, length) as buffer:
         return buffer[:]
 
 
@@ -109,8 +115,6 @@ class _Transfer(_ByteWorker):
         self.capacity = target.logical*target.blocks
         self.unit = target.logical
         self.request_bytes = session.plan.request_bytes
-        if ticket.action.method != "zero":
-            self.request_bytes = min(self.request_bytes, PATTERN_BATCH_BYTES)
         self.settled = self.uncertain = False
         self.stream = self._stream(ticket)
         self.next = ticket.action.span[0]*self.unit if ticket.action.span else None
@@ -142,6 +146,11 @@ class _Transfer(_ByteWorker):
             raise BindingChanged("conflicting firmware activity") from exc
 
     def read(self, offset, length):
+        # Only the small layout reader needs to retain a copy beyond this call.
+        with self._read_request(offset, length) as data:
+            return data[:]
+
+    def _read_request(self, offset, length):
         self._window(offset, length, False)
         def continuing():
             # End and Skip drain just the outstanding request. Finish retains
@@ -151,9 +160,9 @@ class _Transfer(_ByteWorker):
         if self.ticket.action.method in ("read","readback"):
             continuing()
             self._idle()
-            return _read(self.owner, offset, length, before=continuing)
+            return _aligned_read(self.owner, offset, length, before=continuing)
         self._idle()
-        return _read(self.owner, offset, length)
+        return _aligned_read(self.owner, offset, length)
 
     def _admit_write(self):
         s, t = self.session, self.ticket
@@ -189,7 +198,10 @@ class _Transfer(_ByteWorker):
                     buffers.append(stack.enter_context(mmap.mmap(-1, tail)))
             else:
                 buffer = stack.enter_context(mmap.mmap(-1, length))
-                buffer[:] = self._payload(ticket.action.method, first, count)
+                for delta in range(0, length, IO_BUFFER_BYTES):
+                    size = min(IO_BUFFER_BYTES, length-delta)
+                    buffer[delta:delta+size] = self._payload(
+                        ticket.action.method, first+delta//self.unit, size//self.unit)
                 buffers = [buffer]
             self.session.check_pending_intent(ticket)
             # Never issue the remainder of a short direct write.

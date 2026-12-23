@@ -23,7 +23,6 @@ DIRECT_REQUEST_BYTES = 8 << 20
 # request a longer transfer, but a system call cannot span two tickets.
 MAX_CHECKPOINT_BYTES = 1 << 30
 ZERO_BUFFER_BYTES = 8 << 20
-PATTERN_BATCH_BYTES = 16 << 20
 
 
 def block_unit(n):

@@ -88,3 +88,42 @@ class ProgressLayout(TestCase):
             if width >= 55:
                 self.assertIn("  0%", text)
                 self.assertIn("ETA --:--:--", text)
+
+    def test_large_window_reports_work_separately_until_settlement(self):
+        from dataclasses import replace
+        from disktest.workshop import _rules
+        from .bench import ORDER
+        unit = 4096
+        target = replace(HDD,logical=unit,physical=unit,blocks=1<<44)
+        rules,window = _rules(target)
+        bench = Bench(target)
+        bench.layout = False
+        bench.admit(replace(ORDER,long_step="write"),policy=rules,transfer_blocks=window//unit)
+        bench.expect("baseline write flush compare")
+        s = bench.session
+        ticket = s.launch(s.choose(0),target,0)
+        self.assertEqual(ticket.action.span,(0,window//unit))
+        positions = {}
+        for done in (1<<30,15<<30,window):
+            s.progress(ticket,done)
+            for columns in (60,80,100,120,160):
+                width = columns-TTY_MARGIN-2
+                for utf in (True,False):
+                    text = progress(s,19,width,unicode=utf)
+                    self.assertIn("Unconfirmed",text)
+                    self.assertIn("%d GiB" % (done >> 30),text)
+                    self.assertLessEqual(len(text),width)
+                    self.assertIn("  0%",text)
+                    self.assertNotIn("█" if utf else "#",text)
+                    self.assertNotIn("/s",text)
+                    if columns>=80:
+                        self.assertIn("ETA --:--:--",text)
+                    start = text.index("│" if utf else "[")
+                    pos = (start,text.index("Unconfirmed"))
+                    self.assertEqual(pos,positions.setdefault(columns,pos))
+            self.assertEqual(s.surface.coverage.count(s.surface.proof),0)
+        s.settle(ticket,bench.perform(ticket.action),20)
+        self.assertEqual(s.surface.coverage.count(s.surface.proof),window//unit)
+        settled = progress(s,20,115)
+        self.assertNotIn("Unconfirmed",settled)
+        self.assertIn("/s",settled)

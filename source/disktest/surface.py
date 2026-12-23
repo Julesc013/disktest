@@ -10,6 +10,7 @@ class Surface:
         self.recheck_writes = False
         self.coverage = Coverage(plan.target.blocks)
         self.compare_cursor = 0
+        self.started = {}  # First issued second of each whole-surface action.
         self.read_stall = None
         self.proof = "written" if plan.surface in ("zero", "pattern") else "read"
         self.frontier = 0 if plan.surface is not None else self.whole[1]
@@ -42,6 +43,7 @@ class Surface:
         # An EIO can mask changes to previously written blocks.
         # Preserve debit, exercise and persistence. Rebuild only comparison.
         self.recheck_writes = True
+        self.started.pop("readback", None)
         self.coverage.record("mismatch", *self.whole)
         self.compare_cursor = 0
 

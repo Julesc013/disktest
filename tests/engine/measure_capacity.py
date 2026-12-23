@@ -56,8 +56,8 @@ def measure(size, unit, rate, mode):
             whole += (hi-lo)*unit
             if count[op] == 1 or hi == blocks:
                 for width in (60,80,100,120,160):
-                    line = progress(s,b.now,width,unicode=True)
-                    assert len(line) <= width and ("100%" in line) == (whole==size*len(legs))
+                    line = progress(s,b.now,width,unicode=True,phase=op)
+                    assert len(line) <= width and ("100%" in line) == (positions[op]==size)
         else:
             other += 1
         b.now = other + (whole+rate-1)//rate

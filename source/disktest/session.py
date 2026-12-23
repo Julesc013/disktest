@@ -1227,6 +1227,8 @@ class Session:
         self.attempts[action.method] += 1
         self.active = ticket
         self.launched = now
+        if action.method in (self.plan.surface, "readback"):
+            self.surface.started.setdefault(action.method, now)
         self.actor = Actor.RUNNING
         self.control_revision += 1
         self.actor_revision = self.control_revision

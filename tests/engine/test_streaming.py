@@ -79,18 +79,18 @@ class Streaming(TestCase):
             self.assertIsNone(s.active)
             self.assertFalse(s.journal.history.outstanding)
 
-    def test_verify_is_only_half_finished_when_readback_begins(self):
+    def test_verify_begins_an_independent_bar_for_readback(self):
         with checkpoint_work("verify", blocks=32, window=8) as (s, w, _):
             while s.choose(0).method != "readback":
                 t = s.launch(s.choose(0), s.plan.target, 0)
                 s.settle(t, report(s, w, t), 0)
             status = progress(s, 8, 80)
-            self.assertIn("2/2  50%", status)
-            self.assertIn("ETA 00:00:08", status)
+            self.assertIn("2/2   0%", status)
+            self.assertIn("ETA --:--:--", status)
             self.assertIn("Missing comparison  [0, 32)", panel(s, 8))
             t = s.launch(s.choose(0), s.plan.target, 0)
             s.settle(t, report(s, w, t), 0)
-            self.assertIn("2/2  62%", progress(s, 10, 80))
+            self.assertIn("2/2  25%", progress(s, 10, 80))
 
     def test_reported_motion_is_independent_of_success_or_early_helper_failure(self):
         from .test_supervision import observe

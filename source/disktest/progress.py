@@ -5,7 +5,17 @@ from typing import Optional
 from .controls import Actor
 
 
+INDENT = "  "
+GUTTER = "  "
 LABEL_WIDTH = 20
+VALUE_OFFSET = LABEL_WIDTH + len(GUTTER)
+
+
+def field_prefix(name):
+    return INDENT + name.ljust(LABEL_WIDTH) + GUTTER
+
+
+
 BAR_STEP = 10
 MAX_BAR = 60
 RATE_WIDTH = 11
@@ -84,7 +94,7 @@ class Meter:
         eta = "ETA " + ("paused" if self.paused and remaining != 0 else duration(remaining))
         detail = pass_number + " " + percent.rjust(4)
         phase = self.phase.ljust(7) + " " + detail
-        aligned = phase.ljust(LABEL_WIDTH)
+        aligned = phase.ljust(VALUE_OFFSET)
         eta = eta.ljust(len("ETA "+UNKNOWN))
         rate = rate.rjust(RATE_WIDTH)
         done, total = quantity(self.done), quantity(self.total)
@@ -93,59 +103,68 @@ class Meter:
                 if self.done < self.total and done == total else done+" / "+total).rjust(24)
         left, full, empty, right = ("│", "█", "░", "│") if unicode else ("[", "#", "-", "]")
 
-        # Reserve complete fields, including the interrupt margin supplied by
-        # the caller. The two compact forms close the gutter before losing data.
-        layouts = ()
+        # The left edge is identical to every other value. Below the
+        # workshop widths, drop optional fields before shortening the label.
+        layouts = []
         if self.reported is not None:
-            activity = "Unconfirmed " + quantity(self.reported).rjust(9)
-            layouts = (
-                (3*BAR_STEP, "  ", aligned, (elapsed, eta, rate, activity)),
-                (2*BAR_STEP, " ", phase, (eta, rate, activity)),
-                (BAR_STEP, " ", phase, (eta, activity)),
-                (BAR_STEP, " ", phase, (activity,)))
-        for minimum, gap, label, fields in layouts + (
-                (MAX_BAR, "  ", aligned, ("Elapsed "+elapsed, eta, rate, size)),
-                (3*BAR_STEP, "  ", aligned, (elapsed, eta, rate)),
-                (2*BAR_STEP, " ", phase, (elapsed, eta, rate)),
-                (BAR_STEP, " ", phase, (eta, rate)),
-                (BAR_STEP, " ", detail, (eta, rate)),
-                (BAR_STEP, " ", percent.rjust(4), (eta,)),
-                (BAR_STEP, " ", percent.rjust(4), ())):
+            activity = "Unconfirmed " + quantity(self.reported).rjust(8)
+            layouts.extend((
+                (30, "  ", aligned, (elapsed, eta, rate, activity)),
+                (10, " ", aligned, (eta, activity)),
+                (10, " ", aligned, (activity,)),
+                (10, " ", detail + " ", (activity,))))
+        short = rate.strip()
+        if len(short) > 7:
+            short = short.replace(" ", "").replace("iB/", "/")
+        layouts.extend((
+            (MAX_BAR, "  ", aligned, ("Elapsed "+elapsed, eta, rate, size)),
+            (30, "  ", aligned, (elapsed, eta, rate)),
+            (20, " ", aligned, (elapsed, eta, short.rjust(8))),
+            (10, " ", aligned, (eta, short.rjust(7))),
+            (10, " ", aligned, (eta,)),
+            (10, " ", detail + " ", (eta,)),
+            (10, " ", percent.rjust(4) + " ", (eta,)),
+            (10, " ", percent.rjust(4) + " ", ())))
+        for minimum, gap, label, fields in layouts:
             tail = "".join(gap + value for value in fields)
-            room = width - len(label + gap + left + right + tail)
+            room = width - len(label + left + right + tail)
             if room >= minimum:
                 cells = min(MAX_BAR, room // BAR_STEP * BAR_STEP)
                 filled = cells * self.done // self.total
                 bar = full*filled + empty*(cells-filled)
-                return (label + gap + left + bar + right + tail).rstrip()
+                return (label + left + bar + right + tail).rstrip()
         return next((x for x in (percent+" "+eta.rstrip(), percent) if len(x) <= width), "?")
 
 
 def progress(session, now, width, *, unicode=False, phase=None):
+    """Rate and ETA belong to one action. The assessment owns completion."""
     if type(width) is not int or width < 1:
         raise ValueError("positive width required")
-    plan, surface = session.plan, session.surface
-    if plan.surface is None:
-        return next((x for x in ("SMART  reported progress only", "SMART", "?") if len(x) <= width), "?")
-    unit = plan.target.logical
-    capacity = plan.target.blocks * unit
-    passes = 2 if surface.needs_comparison else 1
-    done = surface.coverage.count(surface.proof) * unit
-    comparing = surface.needs_comparison and done == capacity and phase != plan.surface
-    if surface.needs_comparison:
-        done += surface.coverage.count("compared") * unit
-    if phase is None and session.active:
-        phase = session.active.action.method
-    phase = phase or ("readback" if comparing else plan.surface)
+    plan, surface, ticket = session.plan, session.surface, session.active
     paused = session.panel_open and session.actor in (Actor.PAUSED, Actor.IDLE)
+    if phase is None and ticket:
+        phase = ticket.action.method
+    if phase is None:
+        phase = ("readback" if surface.needs_comparison and
+                 surface.coverage.covers(surface.proof, *surface.whole) else plan.surface)
+    if plan.surface is None or phase not in (plan.surface, "readback"):
+        name = PHASES.get(phase, "SMART" if plan.surface is None else "Work")
+        status = "Paused" if paused else "Waiting" if phase == "wait" else "In progress"
+        if not ticket and phase is None:
+            status = "Reported progress only"
+        return next((item for item in (name.ljust(VALUE_OFFSET)+status, name, "?")
+                     if len(item) <= width), "?")
+    unit = plan.target.logical
+    comparing = phase == "readback"
+    done = surface.coverage.count("compared" if comparing else surface.proof) * unit
     reported = None
-    ticket = session.active
-    if ticket and ticket.action.method in (plan.surface,"readback") and ticket.action.span:
+    if ticket and ticket.action.method == phase and ticket.action.span:
         lo, hi = ticket.action.span
         length = (hi-lo)*unit
         count = session.last_progress
         if length > session.request_size(ticket):
             reported = count if type(count) is int and 0 < count <= length else 0
-    meter = Meter(done, capacity*passes, int(now), 2 if comparing else 1,
-                  passes, PHASES.get(phase, "Work"), paused, reported)
+    elapsed = max(0, int(now) - surface.started.get(phase, int(now)))
+    meter = Meter(done, plan.target.blocks * unit, elapsed, 2 if comparing else 1,
+                  2 if surface.needs_comparison else 1, PHASES[phase], paused, reported)
     return meter.row(width, unicode)

@@ -6,7 +6,7 @@ from typing import NamedTuple
 from .console import method_name
 from .controls import Command
 from .procedure import FIRMWARE
-from .progress import LABEL_WIDTH, amount, duration
+from .progress import amount, duration, field_prefix
 from .records import Preview, Review
 from .report import exposure_lines
 
@@ -85,7 +85,7 @@ class Line(NamedTuple):
 
 
 def field(name, value, role="field", detail=CONCISE):
-    return Line(role, str(value), "  " + name.ljust(LABEL_WIDTH) + "  ", detail)
+    return Line(role, str(value), field_prefix(name), detail)
 
 
 def heading(title):

@@ -8,6 +8,7 @@ https://man7.org/linux/man-pages/man2/write.2.html
 https://docs.kernel.org/block/writeback_cache_control.html
 """
 from contextlib import contextmanager, ExitStack
+from dataclasses import replace
 import ctypes
 import errno
 import hashlib
@@ -15,6 +16,7 @@ import mmap
 import os
 from time import sleep
 
+from . import linux_station, linux_view
 from .controls import Actor
 from .geometry import ZERO_BUFFER_BYTES, IO_BUFFER_BYTES
 from .inflight import call, between_batches, pause_preparation
@@ -107,6 +109,13 @@ def initial_layout(owner):
     except BindingChanged as exc:
         raise PermissionError("scope changed during layout inspection") from exc
     owner.check()
+    if result.kind in ("gpt", "mbr"):
+        if tuple(sorted(zip(result.slots, result.partitions))) != linux_view.partition_map(owner.row.scope, unit):
+            raise PermissionError("kernel partitions differ from the received layout")
+        return replace(result, fingerprints=tuple((n, hashlib.sha256(data).digest())
+                                                  for n, data in sorted(sample.items())))
+    if owner.row.scope.dependants or result.state is LayoutState.LABELLED:
+        raise PermissionError("unconfirmed partition table or unexpected kernel children")
     return result
 
 
@@ -133,7 +142,7 @@ class _Transfer(_ByteWorker):
         self.owner, self.session, self.ticket = owner, session, ticket
         self.nonce = bytes.fromhex(session.session_id)
         self.storage = self
-        self.received = dict(owner.layout.fingerprints)
+        self.received = (dict(owner.layout.fingerprints) if owner.layout.state is LayoutState.TEST_DATA else {})
         target = session.plan.target
         self.capacity = target.logical*target.blocks
         self.unit = target.logical
@@ -184,6 +193,33 @@ class _Transfer(_ByteWorker):
                     and self.session.actor is Actor.DRAINING):
                 raise _ReadStopped(offset)
         return _aligned_read(self.owner, offset, length, observe=observe)
+
+    def _layout(self, ticket):
+        result = super()._layout(ticket)
+        if result.result != "kernel-child":
+            return result
+        # Endpoint bytes match the requested result. Refreshing a kernel map
+        # still requires a confirmed complete replacement and the same owner.
+        s, owner = self.session, self.owner
+        target = s.plan.target
+        if (owner.layout.state is not LayoutState.LABELLED or s.plan.surface not in ("zero", "pattern")
+                or not owner.layout.fingerprint or s.plan.received_fingerprint != owner.layout.fingerprint
+                or not s.surface.coverage.covers("persisted", 0, target.blocks)):
+            return result
+
+        def admit():
+            self._idle()
+            self._recheck(ticket)
+            if (not s.approved or s.lost or s.journal_failed or s.actor is not Actor.RUNNING
+                    or self.cancelled() or s.submission_cancelled(ticket)):
+                raise _GateClosed(False)
+        try:
+            _dispatch(owner, linux_station.reread_partitions, observe=admit)
+            owner.confirm_removed_children()
+        except (OSError, ValueError, BindingChanged):
+            owner.revoke()
+            return Report(None, "lost")
+        return Report(target, "blank", captured_for=ticket)
 
     def _admit_write(self):
         s, t = self.session, self.ticket

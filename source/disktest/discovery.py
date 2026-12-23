@@ -194,8 +194,8 @@ def _survey(picker, fd, profiles, proc, sysfs, backing):
             available = profiles(node,number) if callable(profiles) else profiles
             drive, _, _ = candidate(sysfs, node, number, available, routes=routes)
             endpoints, _ = _endpoints(sysfs,scope,drive.namespace)
-            if endpoints & busy or scope.dependants:
-                raise PermissionError("open endpoint or outstanding child layout")
+            if endpoints & busy:
+                raise PermissionError("open disk, partition or command endpoint")
             drives.append(drive)
         except (ValueError, OSError) as exc:
             excluded.append(("/dev/"+node.name, str(exc)))

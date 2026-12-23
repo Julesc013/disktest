@@ -166,6 +166,8 @@ def _preview(row, initial, commands):
         yield field("Build", row.build, "note", VERBOSE)
     yield from heading("Test plan" if initial else "Revised plan")
     yield from plan_rows(row)
+    if row.layout == "labelled":
+        yield field("Existing layout", "Erase partitions and refresh this disk's kernel map", "warning")
     yield field("Approval required", "Destructive   Samples + recovery included", "warning")
 
 

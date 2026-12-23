@@ -158,7 +158,7 @@ def _match(row, sysfs, station):
     drive = row.drive
     node = (sysfs/"dev"/"block"/("%d:%d" % drive.device)).resolve(strict=True)
     fresh, profile, ports = candidate(sysfs, node, drive.device, (station.profile,))
-    if (drive != fresh or not drive.target.matches(fresh.target) or row.scope.dependants
+    if (drive != fresh or not drive.target.matches(fresh.target)
             or row.paths != (drive.path,)):
         raise PermissionError("selection changed or the profile cannot handle this layout")
     station.check(drive)
@@ -373,6 +373,23 @@ class _Owned(_Custody, DirectOwner):
                 raise BindingChanged("image write without its lease")
             self._image_version = self._file_version()
 
+    def confirm_removed_children(self):
+        """Expect only the authorised child removals, keeping all original locks.
+
+        The old snapshot remains the exclusion scope until the held ioctl
+        returns. Require both sides of a fresh view to match the exact expected
+        change, including the same evidence backing and command endpoints.
+        """
+        scope = self.row.scope
+        if not scope.dependants or self.binding.scope[0] != scope:
+            raise BindingChanged("partition scope no longer matches the order")
+        empty = replace(scope, dependants=(), observed_children=())
+        address, endpoints, namespace = self._scope
+        self._scope = address, endpoints.difference(("block", n) for n in scope.dependants), namespace
+        self.row = replace(self.row, scope=empty)
+        self.binding.scope = empty, self.binding.scope[1]
+        self.check_dispatch()
+
     def check_review(self):
         """An operator may have left the settled result open for hours."""
         if self.received is not None:
@@ -463,7 +480,7 @@ class _Order:
             owner.received = owner.initial.received
             owner.inspect_idle(self.recorder.session)
         self.layout = owner.layout = direct_io.initial_layout(owner)
-        if self.layout.state not in (LayoutState.BLANK, LayoutState.TEST_DATA):
+        if self.layout.state not in (LayoutState.BLANK, LayoutState.TEST_DATA, LayoutState.LABELLED):
             raise PermissionError("unknown or existing layout needs a separate ownership review")
 
     @property
@@ -472,7 +489,16 @@ class _Order:
 
     @property
     def workloads(self):
-        return self.owner.station.profile.workloads
+        available = self.owner.station.profile.workloads
+        if self.layout.state is LayoutState.LABELLED:
+            from .model import Order
+            from .policy import plan
+            target = self.drive.target
+            observed = LayoutObservation(target, self.layout.state, self.layout.fingerprint)
+            return tuple(mode for mode in available if not plan(
+                target, Order(None, target.brand, True, long_step=mode),
+                self.owner.station.rules, layout=observed).transfer)
+        return available
 
     def begin(self, ui):
         if self.session is None:
@@ -532,7 +558,7 @@ class _Order:
 
     def intake(self, *, long_step="auto", tail_sample=False, short_self_test=False):
         owner = self.owner
-        if self.prepared is not None or long_step not in owner.station.profile.workloads:
+        if self.prepared is not None or long_step not in self.workloads:
             raise PermissionError("order already prepared or workload unavailable")
         ui = Intake(owner.station.rules,allow_writes=True,long_step=long_step,tail_sample=tail_sample,
                     short_self_test=short_self_test, journal=owner.journal,

@@ -77,6 +77,8 @@ def lines(row, sequence, *, header=True):
                 yield "Metadata bytes  [%d, %d)" % region
         label = "Planned content" if row.sample_alternative else "Final content"
         yield "%s  %s  Layout  blank" % (label, row.end_content)
+        if row.layout == "labelled":
+            yield "Existing layout  Replace partitions and refresh this disk's kernel map"
         yield "Policy  %s  Approval required" % row.policy
     elif type(row) is Review:
         if row.method in ("approve", "reapprove", "approve-return"):

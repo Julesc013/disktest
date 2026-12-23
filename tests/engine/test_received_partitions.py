@@ -7,7 +7,7 @@ import struct
 from unittest import TestCase
 from unittest.mock import patch
 
-from disktest import linux_view, sas_order
+from disktest import linux_station, sas_order
 from disktest.evidence import replay
 from disktest.model import LayoutState
 from disktest.simulation.host_fixture import node
@@ -46,7 +46,7 @@ def incoming(contents, *, children=True, number=1, size=51, response="ok"):
             shutil.rmtree(child)
             if response == "different":
                 node(root, "sda2", "8:2", None, 3, parent=disk)
-        with patch.object(linux_view, "reread_partitions", rescan, create=True):
+        with patch.object(linux_station, "reread_partitions", rescan):
             view = host.refresh()
             if len(view.rows) != 1:
                 raise AssertionError(view.excluded)

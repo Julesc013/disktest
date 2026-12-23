@@ -1,4 +1,4 @@
-"""Read-only ordinary-file layout checks for the supported test profile.
+"""Read-only layout checks on the held provider.
 
 UEFI specification chapter 5, especially tables 5.5 and 5.6.
 https://uefi.org/specs/UEFI/2.11/05_GUID_Partition_Table_Format.html
@@ -23,6 +23,7 @@ class Layout:
     kind: str
     partitions: Tuple[Span, ...] = ()
     fingerprints: Tuple[Tuple[int, bytes], ...] = ()
+    slots: Tuple[int, ...] = ()
 
     @property
     def fingerprint(self):
@@ -57,11 +58,32 @@ def _entries(table, low, high, disk):
         if not any(kind) or not any(guid) or guid in identifiers or not low <= start <= end <= high:
             return None
         identifiers.add(guid)
-        spans.append((start, end+1))
+        spans.append((start, end+1, offset//ENTRY_BYTES+1))
+    return _map(spans)
+
+
+def _map(spans):
+    """Keep the on-disk slot number even when partitions are out of order."""
     spans.sort()
     if any(left[1] > right[0] for left, right in zip(spans, spans[1:])):
         return None
-    return tuple(spans)
+    return tuple((a, b) for a, b, _ in spans), tuple(slot for _, _, slot in spans)
+
+
+def _primary(boot, blocks):
+    """Only ordinary primary MBR entries. No EBR chain, hybrid or protective labels."""
+    extents, active = [], 0
+    for slot in range(4):
+        entry = boot[446+slot*16:462+slot*16]
+        if not any(entry):
+            continue
+        start, length = struct.unpack_from("<II", entry, 8)
+        active += entry[0] == 0x80
+        if (entry[0] not in (0, 0x80) or active > 1 or entry[4] in (0, 5, 0x0f, 0x85, 0xee)
+                or not start or not length or start+length > min(blocks, 1 << 32)):
+            return None
+        extents.append((start, start+length, slot+1))
+    return _map(extents) if extents else None
 
 
 def inspect(storage, unit, *, expected=None):
@@ -108,8 +130,11 @@ def boundaries(capacity, unit, read, *, expected=None):
         extents = _entries(a, *primary)
         if extents is None:
             return Layout(LayoutState.UNKNOWN, "invalid-partitions")
-        return Layout(LayoutState.LABELLED, "gpt", extents)
+        return Layout(LayoutState.LABELLED, "gpt", extents[0], slots=extents[1])
     if signed:
+        primary = _primary(boot, blocks)
+        if primary is not None:
+            return Layout(LayoutState.LABELLED, "mbr", primary[0], slots=primary[1])
         return Layout(LayoutState.LABELLED, "mbr-signature")
     for n, data in sample.items():
         # Zero is valid only where the settled recipe permits it. A lost

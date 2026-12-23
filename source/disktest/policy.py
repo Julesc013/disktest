@@ -243,9 +243,10 @@ def plan(target, order, text, *, layout=None):
         raise ValueError("unknown long step")
     restriction = _restriction(target, order, aliases)
     fingerprint = layout.fingerprint if layout is not None else None
-    if received_layout is LayoutState.TEST_DATA:
+    if received_layout is LayoutState.TEST_DATA or (
+            received_layout is LayoutState.LABELLED and fingerprint is not None):
         if type(fingerprint) is not str or not re.fullmatch("[0-9a-f]{64}", fingerprint):
-            restriction = restriction or "Prior test output needs an endpoint observation"
+            restriction = restriction or "Received layout needs an endpoint observation"
     elif fingerprint is not None:
         raise ValueError("Unexpected endpoint observation")
     profile = rules["profiles"].get(target.media, {})

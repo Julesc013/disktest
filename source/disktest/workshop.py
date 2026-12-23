@@ -137,14 +137,17 @@ def foreground(defaults, trace):
         trace.event("cancelled",stage="picker")
         return 0
     row, station = selection
-    mode = defaults.long_step
-    allowed = station.profile.workloads
-    if mode not in allowed:
-        say(field("Unavailable",mode+" on this route","warning"))
-        mode = choose("Use instead", allowed + ("exit",), "exit", stay=False)
-        trace.event("workload-choice", saved=defaults.long_step, selected=mode, available=allowed)
-        if mode == "exit":
-            return 0
+    def offered(mode, allowed):
+        if mode in allowed:
+            return mode
+        say(field("Unavailable", mode+" on this route", "warning"))
+        choice = choose("Use instead", allowed + ("exit",), "exit", stay=False) if allowed else "exit"
+        trace.event("workload-choice", saved=mode, selected=choice, available=allowed)
+        return choice
+
+    mode = offered(defaults.long_step, station.profile.workloads)
+    if mode == "exit":
+        return 0
     leases = private(LEASES)
     folder = _open_directory(directory)
     try:
@@ -156,5 +159,11 @@ def foreground(defaults, trace):
     trace.event("selected",drive=vars(row.drive.target),evidence=str(records))
     say(field("Selected",row.describe(),"strong"),field("Private evidence",records,"note"))
     with sas_order.acquire_native(row,leases,records,station=station) as provider:
+        if provider.layout.state is LayoutState.LABELLED:
+            say(field("Existing layout", "%s   %d partition(s)   Full replacement required" %
+                      (provider.layout.kind.upper(), len(provider.layout.partitions)), "warning"))
+        mode = offered(mode, provider.workloads)
+        if mode == "exit":
+            return 0
         ui = provider.intake(long_step=mode)
         return workflow.conduct(provider,ui,trace,defaults)

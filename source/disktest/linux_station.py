@@ -8,6 +8,7 @@ https://github.com/torvalds/linux/blob/v6.12/drivers/scsi/scsi_transport_sas.c
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 import ctypes
+import fcntl
 import os
 import re
 import select
@@ -92,6 +93,16 @@ def _open_generic(path, number):
     except BaseException:
         os.close(fd)
         raise
+
+
+# Linux UAPI linux/fs.h. The sole effect is a reread of this whole disk's
+# partition map. Never invoke a global settle or scan another disk.
+_BLKRRPART = 0x125f
+
+
+def reread_partitions(fd):
+    if not stat.S_ISBLK(os.fstat(fd).st_mode) or fcntl.ioctl(fd, _BLKRRPART, 0) != 0:
+        raise PermissionError("unconfirmed kernel partition refresh")
 
 
 def _changes(path):

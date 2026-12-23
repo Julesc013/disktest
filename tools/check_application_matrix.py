@@ -194,7 +194,7 @@ def check_delivery(row, manifest):
                                                        "refused_wrong_archive")), "Wrong installed transition")
 
 
-def bind_matrix(matrix, manifest):
+def bind_matrix(matrix, manifest, root=None):
     """Bind the development proof to candidate bytes in addition to the release suite."""
     version = manifest["version"]
     pythons = {lane["reported"] for lane in python_matrix(version)["include"]}

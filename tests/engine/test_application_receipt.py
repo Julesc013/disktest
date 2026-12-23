@@ -390,5 +390,31 @@ for path,val in ((("source",),"f"*40),(("entries",),checks[:-1]),(("rejected",),
     try: check_delivery(bad,manifest)
     except ReceiptError: continue
     raise AssertionError(path)
+from check_application_matrix import bind_matrix
+from validation_lanes import linux_images,python_matrix
+from qualify_software083 import test_catalog
+from pathlib import Path
+root = Path(sys.argv[1])
+count = len(test_catalog(root,application=True))
+systems = linux_images(version)
+linux = {lane:dict(image=image,identity="sha256:%064x" % (i+1),python="3.12.16",
+            invocations_sha256="%064x" % (i+1),reports=["%064x" % (12*i+j) for j in range(12)])
+         for i,(lane,image) in enumerate(systems.items())}
+whole = dict(schema=2,scope="offline application",physical_qualification_performed=False,
+             version=version,source_commit=good["source"],runtime_tree_sha256="b"*64,delivery=good,
+             python_methods={r["reported"]:count for r in python_matrix(version)["include"]},
+             linux=linux,verified_reports=12*len(linux),
+             transfer_controls=dict(stream=14,requests=39,repair=3,sparse=2,capacity=18,manifest_sha256="c"*64))
+bind_matrix(whole,manifest,root)
+first = next(iter(systems))
+for group,key,val in (("python_methods",next(iter(whole["python_methods"])),count-1),
+                      ("transfer_controls","repair",0),("transfer_controls","manifest_sha256","invalid"),
+                      ("transfer_controls","stream",14.0),("transfer_controls","sparse",True),
+                      ("linux",first,dict(linux[first],reports=["c"*64]*12))):
+    bad = deepcopy(whole)
+    bad[group][key] = val
+    try: bind_matrix(bad,manifest,root)
+    except ReceiptError: continue
+    raise AssertionError(key)
 """
-        self.command(sys.executable,"-IB","-c",script)
+        self.command(sys.executable,"-IB","-c",script,ROOT)

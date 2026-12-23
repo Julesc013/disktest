@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tests.engine.measure_delivery import VERSION, check_direct, check_solid, clean_snapshot
 from tests.engine.measure_orders import check
-from build_release import build_release
+from build_release import build_release, git
+from validation_lanes import RC4_COMMIT, RC13_COMMIT
 
 
 def require(condition, detail):
@@ -23,7 +24,10 @@ def require(condition, detail):
         raise RuntimeError(str(detail))
 
 
-def measure():
+def measure(*, predecessor="0.9.0-rc.13", downloaded=None):
+    pins = {"0.9.0-rc.4":RC4_COMMIT, "0.9.0-rc.13":RC13_COMMIT}
+    old = pins[predecessor]
+    scope = "user" if downloaded is not None else "custom"
     require(os.geteuid() != 0, "ordinary-user temporary prefixes only")
     revision = clean_snapshot(ROOT)
     with TemporaryDirectory() as folder:
@@ -46,22 +50,35 @@ def measure():
             return result.stdout
 
         def manage(action, status, *args):
-            result = json.loads(invoke(manager+[action, "--scope", "custom", "--prefix", prefix,
+            result = json.loads(invoke(manager+[action, "--scope", scope, "--prefix", prefix,
                         "--interpreter", sys.executable, "--json", *args]))
             require(result["status"] == status, (action, result["status"]))
-            if status in ("committed", "rolled-back"):
+            # RC4 did not produce a verification flag. Its actual installed
+            # entry must still run and identify itself, below and on rollback.
+            if status in ("committed", "rolled-back") and not (
+                    old == RC4_COMMIT and action == "install" and manager[-1] == stage/"install.py"):
                 require(result.get("verified") is True, action+" did not verify")
             transitions.append((action, status))
             return result
 
         stage.mkdir()
         # Use the actual immutable historical application as predecessor.
-        old = "f57a36cc15bc15c604267685e5ee5c15dfbd0603"
-        listing = subprocess.check_output(["git","archive",old,"--","source/disktest","run.py",
-                                         "install.py","tools/disktest_launcher.py"],cwd=ROOT)
+        runtime = ("source/disktest","run.py") if old == RC13_COMMIT else ("disktest_core","disktest.py")
+        if downloaded is not None:
+            require(git(ROOT, "rev-parse", "v"+predecessor+"^{commit}").decode().strip() == old,
+                    "predecessor tag changed")
+        listing = git(ROOT, "archive", old, "--", *runtime, "install.py","tools/disktest_launcher.py")
         subprocess.run(["tar","-xf","-","-C",stage],input=listing,check=True)
         archive, _ = build_release(ROOT, root/"output", VERSION)
         digest = sha256(archive.read_bytes()).hexdigest()
+        if downloaded is not None:
+            require(downloaded.is_file() and not downloaded.is_symlink() and downloaded.name == archive.name,
+                    "wrong current archive")
+            # Work on a private copy. The test deliberately removes this file
+            # before checking the installed program and its support files.
+            shutil.copyfile(downloaded, archive)
+            require(sha256(archive.read_bytes()).hexdigest() == digest, "downloaded ZIP differs from rebuild")
+            manager[-1] = stage/"install.py"
         source = ("--source", archive, "--expected-sha256", digest)
         options = ("--no-inventory", "--native-inventory", "--disktest-shell", "both",
                    "--bashrc", profiles[0], "--zshrc", profiles[1])
@@ -69,15 +86,23 @@ def measure():
         require(not entry.exists(), "installation preview changed the active command")
         manage("install", "committed", "--source", stage, *options, "--apply")
         previous = invoke([entry, "--version"])
-        require(previous == b"disktest 0.9.0-rc.13\n", "unexpected predecessor")
-        invoke(manager+["upgrade", "--scope", "custom", "--prefix", prefix, "--source", archive,
+        require(previous == ("disktest "+predecessor+"\n").encode(), "unexpected predecessor")
+        manager[-1] = ROOT/"install.py"
+        marker = prefix/"operator.log"
+        marker.write_bytes(b"operator-owned\n")
+        invoke(manager+["upgrade", "--scope", scope, "--prefix", prefix, "--source", archive,
                         "--expected-sha256", "0"*64, "--apply"], code=2)
         require(invoke([entry, "--version"]) == previous, "rejected archive changed active version")
-        manage("upgrade", "preview", *source)
+        preview = manage("upgrade", "preview", *source)
+        if scope == "user":
+            require(preview["selected_products"] == [dict(product="disktest", recorded_version=predecessor,
+                    selected_version=VERSION, storage_scope="user")] and not preview["writes_performed"],
+                    "wrong upgrade source, version or storage scope")
         require(invoke([entry, "--version"]) == previous, "upgrade preview changed version")
         changed = manage("upgrade", "committed", *source, "--apply")
         current = ("disktest "+VERSION+"\n").encode()
         require(invoke([entry, "--version"]) == current, "installed version mismatch")
+        manage("upgrade", "unchanged", *source, "--apply")
         settings = home/".config"/"disktest"/"preferences.json"
         settings_args = [entry, "--settings", "--json"]
         destinations = [home/("custom "+name) for name in ("reports","logs","debug","jobs")]
@@ -144,15 +169,23 @@ def measure():
         manage("uninstall", "committed", "--apply")
         manage("uninstall", "unchanged", "--apply")
         require(not entry.exists() and all(p.read_bytes() == b for p,b in saved.items()), "uninstall residue")
+        require(marker.read_bytes() == b"operator-owned\n", "changed unrelated operator data")
         require(all(any(folder.iterdir()) for folder in destinations), "uninstall removed user data")
         require(settings.read_bytes() == stored and report.read_bytes() == report_body,
                 "uninstall changed operator preferences or report")
         require(all(p.read_bytes() == b"# preserve local settings\n" for p in profiles), "profile drift")
         clean_snapshot(ROOT, revision)
-        return dict(source=revision, preferences_preserved=True, saved_destinations=len(destinations), archive_sha256=digest, transitions=transitions, direct=direct,
+        return dict(source=revision, predecessor=predecessor, predecessor_commit=old, install_scope=scope,
+                    preferences_preserved=True, saved_destinations=len(destinations), archive_sha256=digest, transitions=transitions, direct=direct,
                     shells=shell_results+["dash"], results=[r for r,_ in results], operator_files=len(saved),
                     matched_reports=8, refused_cross_read=True, refused_wrong_archive=True, scope="Private prefix, fictional orders only")
 
 
 if __name__ == "__main__":
-    print(json.dumps(measure(), indent=2, sort_keys=True))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--predecessor", default="0.9.0-rc.13")
+    parser.add_argument("--downloaded", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(measure(predecessor=args.predecessor, downloaded=args.downloaded),
+                     indent=2, sort_keys=True))

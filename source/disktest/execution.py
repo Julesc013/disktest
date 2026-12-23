@@ -41,12 +41,13 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
     announced = None
 
     def request(signum, frame):
-        nonlocal interrupted, terminating
+        nonlocal interrupted, terminating, waiting_at_menu
         if signum in (signal.SIGHUP, signal.SIGTERM):
             terminating = True
         if waiting_at_menu:
             # Only interrupt the blocking input, never a provider or a
-            # settlement. The existing panel owns this request.
+            # settlement. Further signals queue until this read unwinds.
+            waiting_at_menu = False
             raise KeyboardInterrupt
         interrupted = True
 
@@ -93,6 +94,10 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             return False
         try:
             waiting_at_menu = not live
+            # Arm the handler before checking for a request queued during
+            # painting. A later signal can now interrupt the blocking read.
+            if interrupted:
+                return True
             answer = terminal(prompt, "" if live else "Command")
             if disconnected:
                 return True

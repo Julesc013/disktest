@@ -63,6 +63,14 @@ In the Git checkout, also run `python3 -B .github/check_qualification.py`. Packa
 
 From a clean Git checkout, create a private directory outside the tree with `directory=$(mktemp -d)`. Run `python3 -IB tests/run_suite_08.py --application --verbose --report-json "$directory/application.json"`. The development workflow supplies `--expected-python` with the exact reported build and keeps each interpreter's receipt for seven days. A skipped test makes this receipt unsuccessful even when unittest exits successfully. Check the observed version, source commit, input hashes and individual outcomes.
 
+Check a single completed development workflow on its exact, clean Git revision. Use a new directory for each run. The combined check rebuilds the committed formats, verifies every interpreter and test outcome and compares Linux package identities to the rebuilt source ZIP and pyz. On each Linux image the source, pyz and managed install must verify four different fictional orders, reject altered reports and refuse a physical selection argument. The read-only [matrix job](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/workshop.yml) stores the result as `offline-matrix`.
+
+```sh
+receipts=$(mktemp -d)
+gh run download "$RUN_ID" --dir "$receipts" --pattern 'application-3.*' --pattern 'workshop-linux-*'
+python3 -B tools/check_application_matrix.py "$receipts"
+```
+
 The unscoped `tests/run_suite_08.py`, `tools/validate_cli08.py` and RC5/RC7 capture commands depend on retired modules. Reproduce those contracts in the [frozen archive](https://github.com/Julesc013/disktest/tree/96324e1034fe9fab13fee9b3ad503ff78c84dd06) only. Keep the qualification workflow blocked until its consumers can verify current receipts together with preserved historical evidence. A successful development run grants no permission to publish.
 
 ### Reproduce the operator's task

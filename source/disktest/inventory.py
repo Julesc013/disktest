@@ -47,6 +47,7 @@ class Facts:
     zoning: Optional[str]
     instance: Optional[int]
     issues: Tuple[str, ...]
+    protection_mode: Optional[str] = None
 
 
 def _attr(path):
@@ -119,12 +120,19 @@ def _real_device(node):
         return None
 
 
+def _scsi_disk(device, root, path):
+    if path is not None and _bus(device) == "scsi":
+        return root/"class"/"scsi_disk"/path.name
+    return None
+
+
 def protection_type(device, root, path):
     direct = _number(device/"protection_type")
-    if path is None or _bus(device) != "scsi":
+    details = _scsi_disk(device, root, path)
+    if details is None:
         return direct
     # sd exports this on the scsi_disk class object, not the block queue.
-    observed = _number(root/"class"/"scsi_disk"/path.name/"protection_type")
+    observed = _number(details/"protection_type")
     if direct is not None and observed is not None and direct != observed:
         return None
     return observed if observed is not None else direct
@@ -142,6 +150,8 @@ def _observe(node, root, path, *, attached=True):
     sectors = _number(node/"size")
     size = None if sectors is None else sectors*SECTOR_BYTES
     pi = protection_type(device, root, path)
+    details = _scsi_disk(device, root, path)
+    mode = _attr(details/"protection_mode") if details is not None else None
     readonly, rotation = _number(node/"ro"), _number(queue/"rotational")
     zoned = _attr(queue/"zoned")
     issues = []
@@ -167,7 +177,7 @@ def _observe(node, root, path, *, attached=True):
     if not protocol:
         issues.append("command protocol unknown")
     return Facts(node.name if attached else "scsi/"+node.name, protocol,transport,vendor,model,firmware,logical,physical,size,pi,
-                 readonly,rotation,zoned,instance,tuple(issues))
+                 readonly,rotation,zoned,instance,tuple(issues),mode)
 
 
 def inventory(sysfs=SYSFS):
@@ -200,4 +210,6 @@ def describe(facts):
         "?" if value is None else value for value in
         (facts.name, facts.protocol, facts.transport, facts.vendor, facts.model, facts.firmware,
          amount(facts.size), facts.logical, facts.physical))
+    if facts.protection_mode:
+        summary += "  Linux " + facts.protection_mode
     return summary + "  Metadata only  " + (", ".join(facts.issues) or "live checks still required")

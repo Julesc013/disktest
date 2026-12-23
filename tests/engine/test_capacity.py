@@ -341,3 +341,43 @@ class Capacity(TestCase):
             for misplaced in (False,True):
                 with self.subTest(size=size,unit=unit,misplaced=misplaced):
                     trial(size,unit,misplaced)
+
+    def test_long_delays_never_pass_on_busy_or_restart_a_completed_sweep(self):
+        from .bench import Bench, HDD, ORDER
+        from disktest.workshop import _rules
+        drive = replace(HDD,blocks=24_000_000//512,logical=512,physical=512)
+        rules,window = _rules(drive)
+        for mode in ("read","write","verify"):
+            with self.subTest(mode=mode):
+                b = Bench(drive)
+                b.layout = False
+                b.admit(replace(ORDER,long_step=mode,tail_sample=True),policy=rules,
+                        transfer_blocks=window//drive.logical)
+                s = b.session
+                method = s.plan.surface
+                b.inject(method, *(["busy"]*130))
+                b.inject("post", *(["busy"]*800))
+                issued = checks = 0
+                for _ in range(3000):  # Trial watchdog only.
+                    op = b.step()
+                    if op == method:
+                        issued += 1
+                        if issued <= 130:
+                            self.assertEqual(s.surface.coverage.count(s.surface.proof),0)
+                    if op == "post":
+                        checks += 1
+                        if checks == 1:
+                            first = b.now
+                        if checks <= 800:
+                            self.assertIsNone(s.decision().grade)
+                            self.assertFalse(s.decision().complete)
+                    if op == "review":
+                        break
+                else:
+                    self.fail(b.events[-8:])
+                self.assertEqual((issued,checks),(131,801))
+                self.assertEqual(len(b.spans("readback")),int(mode=="verify"))
+                self.assertGreater(b.now-first,12*3600)
+                self.assertEqual(b.calls[-1][0],"post")
+                self.assertEqual(s.decision().grade,"PASS")
+                self.assertTrue(s.decision().complete)

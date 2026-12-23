@@ -192,7 +192,7 @@ class HostProtection(TestCase):
                                 attr.rename(root/"foreign")
                                 attr.symlink_to(root/"foreign")
                             elif change == "restore":
-                                # A regular file delivers close events even if polling misses the change.
+                                # This regular file retains a changed timestamp. sysfs need not.
                                 attr.write_text("none\n")
                                 attr.write_text("dif2\n")
                             else:
@@ -203,3 +203,31 @@ class HostProtection(TestCase):
                     self.assertIs(s.lost, change is not None)
                     self.assertEqual(s.decision().grade,None if change else "PASS")
                     self.assertEqual(writes,[512] if change else [512,512,len(image.read_bytes())])
+
+    def test_historical_shapes_distinguish_picker_support_from_simulated_grades(self):
+        from .test_station_picker import bench
+        for case in CASES:
+            with self.subTest(order=case["case"]), bench(
+                    logical=case["logical"],physical=case["physical"],model=case["model"],
+                    revision=case["firmware"],ssd=case["media"]=="ssd") as (host,root,disk,image,_):
+                # Size is inventory only. No terabyte file or physical target.
+                (disk/"size").write_text("%d\n" % (case["size"]//512))
+                if case["protocol"] == "ata":
+                    (disk/"device/vendor").write_text("ATA\n")
+                pi = case["pi_type"]
+                if pi is None:
+                    # Explicit synthetic control. Even with PI0 established,
+                    # the ATA path and independent SSD spare source are absent.
+                    kernel_mode(root,0,"none")
+                    snapshot = host.refresh()
+                    self.assertFalse(snapshot.rows)
+                    reason = "SAS SSD spare" if case["media"]=="ssd" else "SAS disk profile"
+                    self.assertIn(reason,dict(snapshot.excluded)["/dev/sda"])
+                else:
+                    info = kernel_mode(root,pi,"dif2")
+                    row, _ = host.select(host.refresh(),1)
+                    t = row.drive.target
+                    self.assertEqual((t.model,t.blocks*t.logical,t.io_pi),(case["model"],case["size"],pi))
+                    (info/"protection_mode").write_text("dix0\n")
+                    self.assertFalse(host.refresh().rows)
+                self.assertFalse(any(image.read_bytes()))

@@ -262,3 +262,39 @@ class LocalisedReads(TestCase):
                     self.assertEqual(h.review.decision, s.decision())
                     self.assertEqual(h.retry_bytes, 0)
                     self.assertEqual(h.principal_bytes, 0 if mode == "read" else blocks*unit)
+
+class LocalisedWrites(TestCase):
+    def test_diagnostic_read_cannot_expand_one_failed_request_into_a_full_pass(self):
+        import errno
+        unit, blocks, window = 4096, 32, 32768
+        for bad in (None, 0, 3*window):
+            with self.subTest(bad=bad), trial(unit=unit, blocks=blocks, window=window,
+                    request_bytes=64*MIB) as (order, _, root, *_):
+                ui = prepare(order)
+                s = order.start(ui, ui.preview)
+                real_read, real_write = os.preadv, os.pwritev
+                errors, observed = [], []
+                def fail(fd, data, offset):
+                    if s.active.action.method == "zero" and offset == bad and not errors:
+                        errors.append(offset)
+                        raise OSError(errno.EIO, "zero interrupted")
+                    return real_write(fd, data, offset)
+                def inspect(fd, data, offset):
+                    if s.active.action.method == "read":
+                        observed.append((offset, sum(map(len,data))))
+                    return real_read(fd, data, offset)
+                with patch.object(os, "pwritev", fail), patch.object(os, "preadv", inspect):
+                    self.finish(order, s)
+                self.assertEqual(observed, [] if bad is None else [(bad,window)])
+                self.assertTrue(s.decision().complete)
+                self.assertEqual(replay(root,s.journal_witness).history.principal_bytes, blocks*unit)
+
+    def finish(self, order, s):
+        for _ in range(30):
+            a = s.choose(s.clock)
+            if a.method in ("review", "reconcile"):
+                return
+            if a.method == "wait":
+                s.clock = a.wake
+            else:
+                step(order,s)

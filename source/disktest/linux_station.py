@@ -7,8 +7,10 @@ https://github.com/torvalds/linux/blob/v6.12/drivers/scsi/scsi_transport_sas.c
 """
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
+import ctypes
 import os
 import re
+import select
 import stat
 
 from . import sas_link, sas_wire
@@ -102,6 +104,39 @@ def _changes(path):
     return int(values[6]), tuple(map(int, values[11:14]))
 
 
+# linux/inotify.h. Watch the inodes behind the open descriptions, including
+# hard links. A writable close can disappear between two /proc observations.
+# Never consume an event. Overflow, invalidation or loss also stays readable.
+_CLOSE_WRITE = 0x00000008
+_DELETE_SELF = 0x00000400
+_MOVE_SELF = 0x00000800
+
+
+class _WriterWatch:
+    """An extra contradiction check. Separate device nodes and ports need their own checks."""
+
+    def __init__(self, stack, *endpoints):
+        libc = ctypes.CDLL(None, use_errno=True)
+        self.fd = libc.inotify_init1(os.O_CLOEXEC | os.O_NONBLOCK)
+        if self.fd < 0:
+            raise OSError(ctypes.get_errno(), "cannot monitor station writers")
+        stack.callback(os.close, self.fd)
+        self.pin = os.dup(self.fd)
+        stack.callback(os.close, self.pin)
+        self.poll = select.poll()
+        self.poll.register(self.fd, select.POLLIN)
+        for fd in endpoints:
+            path = os.fsencode("/proc/self/fd/%d" % fd)
+            if libc.inotify_add_watch(self.fd, path, _CLOSE_WRITE | _DELETE_SELF | _MOVE_SELF) < 0:
+                raise OSError(ctypes.get_errno(), "cannot monitor the held device node")
+        self.check()
+
+    def check(self):
+        if (not _same_description(self.fd, self.pin) or self.poll.poll(0)
+                or os.get_inheritable(self.fd) or os.get_inheritable(self.pin)):
+            raise PermissionError("another writable open closed or station watch interrupted")
+
+
 class LinuxLease:
     """Never recover a lost open by reacquiring the same name."""
     held = False
@@ -121,18 +156,21 @@ class LinuxLease:
             raise PermissionError("attachment changed before acquisition")
         self.stat = SYSFS/"dev"/"block"/("%d:%d" % drive.device)/"stat"
         self.counters = None
+        self.watch = None
         self.observe_changes()
         with ExitStack() as stack:
             self.fd = _open_generic(route.endpoint, route.number)
             stack.callback(os.close, self.fd)
             self.pin = os.dup(self.fd)
             stack.callback(os.close, self.pin)
+            self.stack, self.watch = stack, None
             self.held = True
             try:
                 self.check(drive)
                 yield self
             finally:
                 self.held, self.owner = False, None
+                self.stack = self.watch = None
 
     def check(self, drive):
         if (not self.held or self.pid != os.getpid() or drive is not self.drive
@@ -141,10 +179,14 @@ class LinuxLease:
                 or not _named_generic(self.fd, self.route.endpoint, self.route.number)
                 or self.route != attachment(self.root,drive.device)):
             raise PermissionError("independent SCSI command custody lost")
+        if self.owner is not None:
+            self.watch.check()
         return True
 
     def observe_changes(self, written=0):
         """Reject contradictions, with no credit carried over to another call."""
+        if self.watch is not None:
+            self.watch.check()
         try:
             sectors, discard = _changes(self.stat)
         except FileNotFoundError:
@@ -165,6 +207,7 @@ class LinuxLease:
         if (self.owner is not None or owner.host_access is not None
                 or self.route.peer[0] not in owner.ports):
             raise PermissionError("cannot bind SAS lease to the selected port")
+        self.watch = _WriterWatch(self.stack, owner.disk_fd, self.fd)
         self.owner = owner
         return self.fd, self.pin
 

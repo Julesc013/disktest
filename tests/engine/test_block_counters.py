@@ -33,6 +33,20 @@ def observed(**options):
 
 
 class BlockAccounting(TestCase):
+    def test_writer_watch_stays_revoked_and_unavailable_watch_never_submits(self):
+        with connected() as (order, image, lease, state, requests):
+            watch = lease.watch
+            with open(state["generic"], "r+b"):
+                pass
+            for _ in range(2):
+                with self.assertRaises(PermissionError):
+                    watch.check()
+        with patch.object(linux_station, "_WriterWatch", side_effect=OSError("no watch slots")), \
+                patch.object(os, "pwritev") as write:
+            with self.assertRaises(OSError), connected():
+                self.fail("opened a station after losing its writer watch")
+            write.assert_not_called()
+
     def test_brief_writer_cannot_hide_behind_balanced_host_counters(self):
         from disktest import sas_order
         from .test_write_overlap import peer_write

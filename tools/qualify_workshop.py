@@ -60,6 +60,7 @@ def check(assets, lane, image):
         checks, refused = [], []
         # Bind the observed run to its invocation before assembling the
         # result rows. This detects mixed records, not a dishonest runner.
+        python_version = sys.version.split()[0]
         invocations = sha256()
         for kind, cmd in (("source",interpreter+[str(source/"run.py")]), ("pyz",interpreter+[str(app)]),
                           ("installed",[str(prefix/"bin"/"disktest")])):
@@ -80,7 +81,7 @@ def check(assets, lane, image):
                 data = {name:base64.b64encode((Path(evidence)/name).read_bytes()).decode("ascii")
                         for name in files}
                 artifact = app if kind == "pyz" else archive
-                invocation = [manifest["commit"], manifest["runtime_tree_sha256"], lane, image, kind,
+                invocation = [manifest["commit"], manifest["runtime_tree_sha256"], lane, image, python_version, kind,
                               hashes[artifact.name], fixture, mode, digests[0], data]
                 invocations.update(json.dumps(invocation, sort_keys=True, separators=(",",":")).encode())
                 checks.append(dict(entry=kind,fixture=fixture,mode=mode,evidence=data,
@@ -88,8 +89,8 @@ def check(assets, lane, image):
                                    verified=True,edited_rejected=True))
             invoke(cmd+["--device","no-such-input"],2)
             refused.append(kind)
-        return {"schema":4, "invocations_sha256":invocations.hexdigest(), "scope":"offline application", "version":VERSION, "lane":lane,
-                "image":image, "source_commit":manifest["commit"], "python_version":sys.version.split()[0],
+        return {"schema":5, "invocations_sha256":invocations.hexdigest(), "scope":"offline application", "version":VERSION, "lane":lane,
+                "image":image, "source_commit":manifest["commit"], "python_version":python_version,
                 "runtime_tree_sha256":manifest["runtime_tree_sha256"], "target_rejected":refused,
                 "status":"passed", "physical_qualification_performed":False, "nonroot":True,
                 "sha256":hashes, "checked":checks}

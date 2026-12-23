@@ -117,7 +117,7 @@ def validate_userspace(row, lane, manifest, seen, images):
                     sha256={key:manifest["files"][key]["sha256"] for key in names},target_rejected=entries)
     require(set(row)==set(expected)|{"schema","image","python_version","nonroot","invocations_sha256",
                                      "physical_qualification_performed","checked"}
-            and type(row["schema"]) is int and row["schema"]==4
+            and type(row["schema"]) is int and row["schema"]==5
             and row["physical_qualification_performed"] is False and row["nonroot"] is True
             and all(row[key]==value for key,value in expected.items()),
             "Wrong Linux source, scope or package in " + lane)
@@ -146,7 +146,7 @@ def validate_userspace(row, lane, manifest, seen, images):
                 "Repeated session in " + lane)
         observed[digest] = session
         artifact = formats["pyz" if kind=="pyz" else "installable"]
-        invocation = [manifest["commit"], manifest["runtime_tree_sha256"], lane, identity, kind,
+        invocation = [manifest["commit"], manifest["runtime_tree_sha256"], lane, identity, row["python_version"], kind,
                       manifest["files"][artifact]["sha256"], fixture, mode, digest, item["evidence"]]
         invocations.update(json.dumps(invocation, sort_keys=True, separators=(",",":")).encode())
     require(row["invocations_sha256"]==invocations.hexdigest(), "Mixed invocation records in "+lane)

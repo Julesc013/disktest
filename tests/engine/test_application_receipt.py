@@ -190,10 +190,10 @@ for kind in ("source","pyz","installed"):
             report_sha256=digest,verified=True,edited_rejected=True))
 trace = sha256()
 for r in checks:
-    row = ["a"*40,"b"*64,"debian","sha256:"+"e"*64,r["entry"],("d" if r["entry"]=="pyz" else "c")*64,
+    row = ["a"*40,"b"*64,"debian","sha256:"+"e"*64,"3.13.5",r["entry"],("d" if r["entry"]=="pyz" else "c")*64,
            r["fixture"],r["mode"],r["report_sha256"],{}]
     trace.update(json.dumps(row,separators=(",",":")).encode())
-good = dict(schema=4,invocations_sha256=trace.hexdigest(),scope="offline application",status="passed",version=manifest["version"],
+good = dict(schema=5,invocations_sha256=trace.hexdigest(),scope="offline application",status="passed",version=manifest["version"],
     source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
     sha256={k:v["sha256"] for k,v in manifest["files"].items()},lane="debian",
     image="sha256:"+"e"*64,python_version="3.13.5",nonroot=True,
@@ -216,7 +216,7 @@ reject(swapped)
 reject(dict(good,invocations_sha256="f"*64))
 reject(dict(good,image="sha256:"+"7"*64))
 reject(dict(good,python_version="3.13.6"))
-reject(dict(good,schema=3))
+reject(dict(good,schema=4))
 altered = deepcopy(good)
 altered["checked"][0]["evidence"]["extra"] = "AAAA"
 reject(altered)

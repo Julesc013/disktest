@@ -15,6 +15,7 @@ from assemble_validation import (ReceiptError, clean_snapshot, contained, read_j
 from build_formats import build_formats
 from delivery_formats import payload_names
 from qualify_linux import RESCUE_SHA256
+import transfer_controls
 from validation_lanes import linux_images, python_matrix
 
 
@@ -167,7 +168,9 @@ def reconcile(root, folder, manifest, reader):
     systems = linux_images(version)
     names = {"application-"+item["python"] for item in python}
     names.update("workshop-linux-"+lane for lane in systems)
+    names.add("transfer-controls")
     require(set(p.name for p in folder.iterdir())==names,"Wrong development job set")
+    transfers = transfer_controls.matrix(folder/"transfer-controls",manifest["commit"])
     methods, userspace, reports, images = {}, {}, {}, set()
     for item in python:
         name = "application-"+item["python"]
@@ -184,7 +187,8 @@ def reconcile(root, folder, manifest, reader):
                                invocations_sha256=row["invocations_sha256"],
                                reports=[case["report_sha256"] for case in row["checked"]])
     clean_snapshot(root,manifest["commit"])
-    return dict(schema=1,scope="offline application",physical_qualification_performed=False,
+    return dict(schema=2,scope="offline application",physical_qualification_performed=False,
+                transfer_controls=transfers,
                 source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
                 version=version,python_methods=methods,linux=userspace,verified_reports=len(reports))
 

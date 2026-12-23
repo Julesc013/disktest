@@ -51,9 +51,10 @@ jobs:
           python3 -IB tests/engine/measure_streams.py --large > "$RUNNER_TEMP/controls/streams.json"
           python3 -B -m tests.engine.measure_requests --large > "$RUNNER_TEMP/controls/requests.jsonl"
           python3 -B -m tests.engine.measure_repair --large > "$RUNNER_TEMP/controls/repair.jsonl"
+          python3 -B -m tests.engine.measure_capacity --all > "$RUNNER_TEMP/controls/capacity.jsonl"
           test -s "$RUNNER_TEMP/controls/requests.jsonl"
           test "$(wc -l < "$RUNNER_TEMP/controls/repair.jsonl")" -eq 3
-          (cd "$RUNNER_TEMP/controls" && sha256sum commit filesystem streams.json requests.jsonl repair.jsonl > SHA256SUMS)
+          (cd "$RUNNER_TEMP/controls" && sha256sum commit filesystem streams.json requests.jsonl repair.jsonl capacity.jsonl > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: transfer-controls
@@ -150,7 +151,7 @@ jobs:
           retention-days: 7
   matrix-check:
     name: Rebuild and reconcile offline application results
-    needs: [offline, linux-userspace]
+    needs: [offline, linux-userspace, transfer-controls]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -169,7 +170,7 @@ jobs:
         run: |
           set -euo pipefail
           gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/lanes" \
-            --pattern 'application-3.*' --pattern 'workshop-linux-*'
+            --pattern 'application-3.*' --pattern 'workshop-linux-*' --pattern 'transfer-controls'
           python3 -B tools/check_application_matrix.py "$RUNNER_TEMP/lanes" > "$RUNNER_TEMP/matrix.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

@@ -83,11 +83,11 @@ class Workshop:
         revision = json.loads(_TEMPLATE, object_pairs_hook=_unique)["revision"]
 
         def profiles(node, number):
-            profile = discovery.Profile.observed(root,node,policy=revision,io_pi=0,
+            link = attachment(root,number)
+            profile = discovery.Profile.observed(root,node,policy=revision,io_pi=link.io_pi,
                                                   workloads=_WORKLOADS)
             if profile.media != "hdd":
                 raise PermissionError("no independent SAS SSD spare measurement")
-            link = attachment(root,number)
             self.routes[number] = profile,link
             return (profile,)
 
@@ -151,6 +151,10 @@ def foreground(defaults, trace):
         os.close(folder)
     trace.event("selected",drive=vars(row.drive.target),evidence=str(records))
     say(field("Selected",row.describe(),"strong"),field("Private evidence",records,"note"))
+    if station.profile.io_pi:
+        mode = station.exclusion.expected.protection_mode
+        trace.event("host-protection", mode=mode, pi=station.profile.io_pi)
+        say(field("Protection path", "Linux "+mode))
     with sas_order.acquire_native(row,leases,records,station=station) as provider:
         if provider.layout.state is LayoutState.LABELLED:
             say(field("Existing layout", "%s   %d partition(s)   Full replacement required" %

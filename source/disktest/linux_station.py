@@ -17,6 +17,7 @@ import stat
 from . import sas_link, sas_wire
 from .evidence import observer
 from .geometry import SECTOR_BYTES
+from .inventory import protection_type
 from .binding import _same_description
 from .linux_owner import _endpoints
 from .linux_view import _dev, _number, _read, _scalar
@@ -29,6 +30,29 @@ class Attachment:
     endpoint: str
     number: tuple
     peer: tuple
+    io_pi: int
+    protection_mode: str
+
+
+def _integrity(root, source):
+    """Match sd's transfer mode on this LUN, independent of READ CAPACITY.
+
+    Linux sd.c protection_mode_show reports the host's DIF type after any
+    fallback. A DIX-only type 0 path cannot handle a protected medium.
+    https://github.com/torvalds/linux/blob/v6.12/drivers/scsi/sd.c
+    """
+    pi = protection_type(source, root, source)
+    if pi == 0:
+        return 0, "", ()
+    if pi not in sas_wire.PROTECTION_CODES.values():
+        raise PermissionError("SCSI protection type is unknown")
+    entry = root/"class"/"scsi_disk"/source.name
+    if entry.resolve(strict=True) != source/"scsi_disk"/source.name:
+        raise PermissionError("SCSI protection belongs to another attachment")
+    mode = _read(entry/"protection_mode")[:-1]
+    if _scalar(entry,"protection_type") != pi or mode not in ("dif%d" % pi, "dix%d" % pi):
+        raise PermissionError("host transfer mode does not match PI type %d" % pi)
+    return pi, mode, (entry,)
 
 
 def _address(node):
@@ -70,8 +94,9 @@ def attachment(root, device):
         raise PermissionError("need one SCSI generic endpoint")
     sg = generic[0]
     number = _number(_read(sg/"dev").strip())
-    unit = tuple((path, path.stat().st_ino) for path in (source, port, phy, sg))
-    return Attachment(unit, "/dev/"+sg.name, number, peer)
+    pi, mode, extra = _integrity(root, source)
+    unit = tuple((path, path.stat().st_ino) for path in (source, port, phy, sg, *extra))
+    return Attachment(unit, "/dev/"+sg.name, number, peer, pi, mode)
 
 
 def _named_generic(fd, path, number):
@@ -215,7 +240,8 @@ class LinuxLease:
             raise BlockingIOError("station already claimed")
         self.drive, self.pid, self.root = drive, os.getpid(), SYSFS
         self.route = route = attachment(SYSFS, drive.device)
-        if self.expected is not None and self.expected != route:
+        if ((self.expected is not None and self.expected != route)
+                or route.io_pi != drive.target.pi or route.io_pi != drive.target.io_pi):
             raise PermissionError("attachment changed before acquisition")
         self.stat = SYSFS/"dev"/"block"/("%d:%d" % drive.device)/"stat"
         self.counters = self.port_map = None

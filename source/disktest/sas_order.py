@@ -852,12 +852,14 @@ def acquire_native(row, leases, records, *, station):
     """For a privileged provider holding a live, independent station lease.
 
     Never accept a transport, path override or idle assertion from the UI.
-    The Linux byte path has no separate integrity metadata transfer.
+    Integrity tuples must be managed by the matching Linux SCSI path.
     """
     if type(station) is not Station or type(station.profile) is not Profile:
         raise PermissionError("need an observed SAS station")
     station.profile.validate()
-    if station.profile.io_pi or row.drive.target.pi:
+    if (station.profile.io_pi != row.drive.target.pi
+            or (station.profile.io_pi and (type(station.exclusion) is not LinuxLease
+                                          or station.exclusion.expected is None))):
         raise PermissionError("integrity transfer unverified on this path")
     hold = getattr(station.exclusion, "hold", None)
     if not callable(hold):

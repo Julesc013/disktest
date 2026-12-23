@@ -24,7 +24,9 @@ def _byte(fd):
 
 
 def _key(fd, key, *, editing=False):
-    orphan = key == b"["
+    # Only an actual ESC introduces a control sequence inside a text field.
+    # Consent menus still quarantine a paste marker split across prompts.
+    orphan = not editing and key == b"["
     if orphan:
         key = b"\x1b["
     if key != b"\x1b" and not orphan:

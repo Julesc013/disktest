@@ -251,3 +251,10 @@ class Capacity(TestCase):
                     stream.seek(pos)
                     self.assertEqual(stream.read(512),bytes(512))
                 self.assertFalse(stream.read(1))
+
+    def test_native_small_read_uses_one_call_and_two_endpoint_samples(self):
+        from .measure_sparse import exercise
+        result = exercise(24*10**6,512)
+        self.assertEqual(result["requests"],1)
+        self.assertEqual(result["last"],24*10**6)
+        self.assertTrue(result["verified"])

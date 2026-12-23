@@ -223,7 +223,10 @@ def rig(*, logical=512, blocks=128, ssd=False, physical=None, access=None, direc
                             ("queue/rotational",int(not ssd)), ("queue/zoned","none"),
                             ("ro",0), ("removable",0)):
             (disk/field).write_text(str(text)+"\n")
-        image.write_bytes(bytes(blocks*logical))
+        # Establish the exact blank extent without a capacity-sized object.
+        # Only the private image created by station() can reach this point.
+        with image.open("wb") as blank:
+            blank.truncate(blocks*logical)
         # Keep the real descriptor-to-file relationship even in the simulator.
         if access is None:
             mock_access = ImageHost()

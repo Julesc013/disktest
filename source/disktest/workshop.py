@@ -152,9 +152,9 @@ def foreground(defaults, trace):
     trace.event("selected",drive=vars(row.drive.target),evidence=str(records))
     say(field("Selected",row.describe(),"strong"),field("Private evidence",records,"note"))
     if station.profile.io_pi:
-        mode = station.exclusion.expected.protection_mode
-        trace.event("host-protection", mode=mode, pi=station.profile.io_pi)
-        say(field("Protection path", "Linux "+mode))
+        path_mode = station.exclusion.expected.protection_mode
+        trace.event("host-protection", mode=path_mode, pi=station.profile.io_pi)
+        say(field("Protection path", "Linux "+path_mode))
     with sas_order.acquire_native(row,leases,records,station=station) as provider:
         if provider.layout.state is LayoutState.LABELLED:
             say(field("Existing layout", "%s   %d partition(s)   Full replacement required" %

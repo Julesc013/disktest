@@ -208,3 +208,24 @@ class Capacity(TestCase):
                         with self.assertRaises(evidence.JournalUncertain):
                             journal.check_capacity(511)
                     calls.assert_called_once_with(journal._file_fd,required)
+
+    def test_multiple_requests_per_window_repair_only_the_failed_request(self):
+        from unittest.mock import patch
+        from disktest import workshop
+        from .measure_repair import MIB, UNIT, exercise
+        rules = json.loads(workshop._TEMPLATE)
+        rules["settlement"] = {"base_bytes":2*MIB,"windows_per_pass":2}
+        rules["profiles"]["hdd"]["request_bytes"] = MIB//2
+        length = 10*MIB+UNIT
+        with patch.object(workshop,"_TEMPLATE",json.dumps(rules)):
+            for offset in (None,2*MIB,6*MIB,10*MIB):
+                with self.subTest(offset=offset):
+                    result = exercise(length,offset)
+                    self.assertEqual(result["window"],6*MIB)
+                    self.assertEqual(result["principal"],
+                                     [(i*MIB,2*MIB) for i in range(0,10,2)]+[(10*MIB,UNIT)])
+                    expected = [] if offset is None else [(offset,UNIT)] if offset==10*MIB else [
+                        (offset+i*MIB//2,MIB//2) for i in range(4)]
+                    self.assertEqual(result["corrections"],expected)
+                    self.assertEqual(result["comparison_bytes"],0 if offset is None else length)
+                    self.assertTrue(result["verified"])

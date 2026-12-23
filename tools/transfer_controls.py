@@ -100,7 +100,8 @@ def requests(row):
         counter(ticket,"_inventory",count)
         counter(ticket,"verify")
         exact(ticket,fsync=counter(ticket,"off_target_flush"))
-        check(ticket.get("target_flush",0)==0)
+        if "target_flush" in ticket:
+            exact(ticket,target_flush=0)
         wall = duration(ticket,"wall_s")
         check(duration(ticket,"longest_s")<=wall)
         duration(ticket,"cpu_s")

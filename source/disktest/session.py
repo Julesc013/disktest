@@ -670,6 +670,12 @@ class Session:
                         candidate = replace(candidate, route=route)
                 retry = self.backoff.get(self._key(candidate))
                 due = max(retry.due if retry else 0, candidate.wake or 0)
+                # Allow a different range to prove useful immediately. Once
+                # consecutive reads made no progress the whole path shares
+                # the clock, even as the failed interval is subdivided.
+                stall = self.surface.read_stall
+                if method in ("read", "readback") and stall and stall.delay > 1:
+                    due = max(due, stall.due)
                 if now >= due:
                     return candidate
                 if wait is None or due < wait.wake:
@@ -1649,8 +1655,11 @@ class Session:
             else:
                 self.surface.defer_read(action.span, gap)
             if action.span[0] < gap[0]:
+                self.surface.read_stall = None
                 self._invalidate_post()
                 self.backoff.pop(self._key(action), None)
+            elif report.result == "interrupted-read" and self.stop is None:
+                self.surface.read_stall = deferred(self.surface.read_stall, now)
             self._defer(replace(action, span=gap), now,
                         split_read=report.result == "interrupted-read" and self.stop is None)
             return
@@ -1721,6 +1730,13 @@ class Session:
             self.comparison.written(ticket, report.content)
         if method in (self.plan.surface, "write", "compare", "flush", "stability", "readback"):
             self.surface.accept(action, report, now)
+            if method in ("read", "readback") and report.result == "ok":
+                self.surface.read_stall = None
+                # A successful comparison can cross several old gap starts.
+                if method == "readback" and self.surface.readback:
+                    for key in tuple(self.backoff):
+                        if key[0] == method:
+                            del self.backoff[key]
             if self.plan.readback and not self.surface.readback:
                 self.proofs.pop("readback", None)
                 if method == "readback":

@@ -9,6 +9,7 @@ class Surface:
         self.whole = (0, plan.target.blocks)
         self.coverage = Coverage(plan.target.blocks)
         self.compare_cursor = 0
+        self.read_stall = None
         self.proof = "written" if plan.surface in ("zero", "pattern") else "read"
         self.frontier = 0 if plan.surface is not None else self.whole[1]
         # Never merge scheduling units merely because coverage holes touch.

@@ -198,8 +198,10 @@ class _ByteWorker:
             if method == "flush":
                 self.storage.barrier()
             else:
-                blocks = getattr(self, "request_bytes", _MAX_CHUNK) // unit
-                for first in range(lo, hi, blocks):
+                ceiling = getattr(self, "request_bytes", _MAX_CHUNK) // unit
+                blocks = getattr(self, "first_request_bytes", ceiling*unit) // unit
+                first = lo
+                while first < hi:
                     if first != lo:
                         try:
                             self._recheck(ticket)
@@ -222,7 +224,11 @@ class _ByteWorker:
                                 return Report(target, "interrupted-read", hole=(first, first+count),
                                               captured_for=ticket)
                             return Report(target, "unknown", captured_for=ticket)
-                    yield (first+count-lo)*unit
+                    first += count
+                    # A small recovery probe is local. Regain throughput on
+                    # the same ticket as soon as complete requests return.
+                    blocks = min(ceiling, blocks*2)
+                    yield (first-lo)*unit
         except BindingChanged:
             return Report(None, "lost")
         except OSError:

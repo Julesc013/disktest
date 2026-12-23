@@ -1658,7 +1658,9 @@ class Session:
                 self.surface.read_stall = None
                 self._invalidate_post()
                 self.backoff.pop(self._key(action), None)
-            elif report.result == "interrupted-read" and self.stop is None:
+            elif report.result in ("unknown", "interrupted-read") and self.stop is None:
+                # A whole-ticket timeout has no trustworthy subrange. Pace
+                # the path without manufacturing a partial-read receipt.
                 self.surface.read_stall = deferred(self.surface.read_stall, now)
             self._defer(replace(action, span=gap), now,
                         split_read=report.result == "interrupted-read" and self.stop is None)

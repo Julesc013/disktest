@@ -85,3 +85,45 @@ class PortWrites(TestCase):
             root = order.recorder.directory
             export_prefix(root,s.journal_witness,text,native=order.recorder)
             verify_saved_report(root,BytesIO(text.getvalue().encode()),incomplete=event!="clean")
+
+    def test_partial_error_with_only_target_port_accounting_revisits_content(self):
+        import errno
+        from disktest.evidence import replay
+        for changed,foreign in ((0,True),(1,True),(15,True),(1,False),(0,False)):
+            received = 100000
+            unit = 4096
+            with self.subTest(changed=changed, foreign=foreign), connected(
+                    unit=unit,blocks=64,window=64*unit,request_bytes=16*unit,
+                    issue={"supported":DIRECTORY,"statistics":lambda:statistics(received)}) as values:
+                order, image, *_ = values
+                ui = prepare(order,"write")
+                write = os.pwritev
+                failed = False
+
+                def submit(fd,data,offset):
+                    nonlocal received,failed
+                    if not failed and offset==48*unit and ui.session.active.action.method=="zero":
+                        failed = True
+                        if changed:
+                            with memoryview(data[0]) as view:
+                                self.assertEqual(write(fd,[view[:changed*unit]],offset),changed*unit)
+                        if foreign:
+                            with image.open("r+b", buffering=0) as other:
+                                other.seek(30*unit)
+                                self.assertEqual(other.write(b"x"*unit),unit)
+                        received += changed+int(foreign)
+                        raise OSError(errno.EIO,"failed on a different range")
+                    size = write(fd,data,offset)
+                    received += size//unit
+                    return size
+                with patch.object(os,"pwritev",submit):
+                    s = run(order,ui)
+                self.assertTrue(failed)
+                self.assertFalse(s.lost)
+                self.assertTrue(replay(order.owner._records,s.journal_witness).verified)
+                if foreign:
+                    self.assertNotEqual(s.decision().grade,"PASS")
+                    self.assertIn("readback",s.decision().missing)
+                else:
+                    self.assertTrue(s.decision().complete)
+                    self.assertEqual(s.surface.coverage.count("compared"),64 if changed else 0)

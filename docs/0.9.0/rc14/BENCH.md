@@ -23,6 +23,17 @@ Run `python3 -B -m tests.engine.measure_sparse --large` for actual Linux reads o
 
 Run `python3 -B -m unittest tests.engine.test_capacity tests.engine.test_activity_scale tests.engine.test_transfer_receipts` to challenge interval rounding, the maximum aligned offset, a one-byte short reservation, a revised order, an interrupted request inside a larger interval and edited summaries. The largest geometry above is a model input. It asserts no support for that exact transport, device firmware or logical block on a particular host.
 
+### What gets written during a long Verify
+
+Run `python3 -B -m tests.engine.measure_capacity --recorded-verify` with a private temporary folder. On [24 December](https://github.com/Julesc013/disktest/tree/cb85077e8f82ccf2d3f8bb7951f2a148f44f9c20), a 32 GB control and a 20 TB model used the same 4 KiB logical blocks and 1 GiB coverage intervals. The engine wrote real temporary journals and automatic diagnostics and decoded the archives to check their digests. The verbose renderer wrote to memory. The target, clock, activity and health were simulated. The measurement excludes a real terminal, progress snapshots, native command responses, retries and device transfers.
+
+| Capacity | Ranges per leg | Journal frames | Used journal bytes | Debug bytes | Zstandard bytes | Verbose lines |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 GB | 30 | 136 | 69,449 | 80,214 | 5,993 | 46 |
+| 20 TB | 18,627 | 74,524 | 38,500,173 | 44,748,646 | 2,796,837 | 46 |
+
+The 20 TB run took 16.88 seconds elapsed and 16.85 CPU seconds on the development host. At the programmed rate of 200 MB/s the procedure advanced 200,010 simulated seconds. It reserved 77,814,400 journal bytes, distinct from the used prefix. Compression met the desired 1–10 MB range for this trace. The raw trace exceeded 10 MB. Keep space for the original until compression verifies. A clean simulated order cannot establish the storage requirement of a faulting SAS device.
+
 ## Request size and recovery
 
 **23 December 2026 AEDT.** Run `python3 -B -m tests.engine.measure_requests --large --repeat 3` with a private temporary directory on the filesystem under test. These are medians of three rotated trials at [9551da04](https://github.com/Julesc013/disktest/tree/9551da042baebf91580175c4493d73e14c32afc7) on a shared Linux workspace. The 117 orders used 4 KiB logical blocks, real direct file transfers and synthetic host and SAS replies. Wall time sums principal transfer tickets, including their admission checks and CPU work. The separate target fence, setup, closeout and independent file oracle are outside that timer. Maximum RSS covers the process through order completion.

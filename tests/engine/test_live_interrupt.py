@@ -78,6 +78,38 @@ class LiveInterrupt(TestCase):
             self.assertEqual(history.sample_bytes, 512)
             self.assertFalse(history.outstanding or history.unresolved)
 
+    def test_signal_during_panel_paint_is_handled_before_blocking_input(self):
+        from disktest.execution import run_session
+        from .bench import Bench
+
+        for sig in (None, signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(signal=sig):
+                b = Bench()
+                b.admit()
+                s = b.session
+                seen = []
+                def show(*_):
+                    seen.append("panel")
+                    if sig and len(seen) == 1:
+                        signal.raise_signal(sig)
+                def ask(_):
+                    seen.append("read")
+                    return "resume"
+                connected = run_session(lambda: s, submit=None, transfer=None,
+                                        show=show, prompt=ask, interactive=True,
+                                        repaint=lambda *_: signal.raise_signal(signal.SIGINT),
+                                        suspend=lambda _: bool(seen))
+                if sig in (signal.SIGTERM, signal.SIGHUP):
+                    self.assertEqual(seen, ["panel"])
+                    self.assertFalse(connected)
+                    self.assertEqual(s.stop.value, "end")
+                else:
+                    self.assertEqual(seen, ["panel"] * (2 if sig else 1) + ["read"])
+                    self.assertTrue(connected)
+                    self.assertIsNone(s.stop)
+                self.assertFalse(s.panel_open)
+                self.assertIsNone(s.active)
+
     def test_panel_accepts_its_displayed_commands_and_rejects_an_unrelated_skip(self):
         from disktest.execution import run_session
         from .bench import Bench

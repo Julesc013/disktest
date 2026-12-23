@@ -32,7 +32,7 @@ from .geometry import MAX_OFFSET, MAX_CHECKPOINT_BYTES
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, encode_reply
-from .sas_logs import verify_supported
+from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, supported_pages
 from .sas_record import batch, native_reservation, new_record
 
 
@@ -166,6 +166,8 @@ class _Owned(_Custody, DirectOwner):
         self.station, self.ports = station, ports
         self.host_access = transport
         self.quiet_log = None
+        self.received = None
+        self.submitted_bytes = 0
         self.inspection_ordinal = 0
         self.destinations = None
         if type(station.exclusion) is LinuxLease:
@@ -266,9 +268,20 @@ class _Owned(_Custody, DirectOwner):
         if type(self.station.exclusion) is LinuxLease:
             try:
                 self.station.exclusion.observe_changes(length)
+                self.submitted_bytes += length
             except (OSError, ValueError) as exc:
                 self.revoke()
                 raise BindingChanged("block activity outside the submitted write") from exc
+
+    def check_received(self, sample):
+        """A second contradiction check across all ports, independent of Linux."""
+        if self.received is None:
+            return
+        current = sample.received
+        unit = self.row.drive.target.logical
+        if current is None or not 0 <= (current-self.received)*unit <= self.submitted_bytes:
+            raise PermissionError("unexpected SAS write traffic or received-block reset")
+        self.received, self.submitted_bytes = current, 0
 
     def check_descriptor(self):
         drive = self.row.drive
@@ -337,6 +350,7 @@ class _Order:
         self.initial = owner.initial.inspection()
         self.recorder.record(None, owner.initial.observations, owner.initial)
         if owner.command_pins:
+            owner.received = owner.initial.received
             owner.inspect_idle(self.recorder.session)
         self.layout = owner.layout = direct_io.initial_layout(owner)
         if self.layout.state not in (LayoutState.BLANK, LayoutState.TEST_DATA):
@@ -431,7 +445,9 @@ class _Order:
         directory = (self._read("supported"),) if owner.command_pins else ()
         batch(3, self.recorder.session, None, supplied + directory, None, phase="recheck")
         if directory:
-            if not directory[0].clean or verify_supported(directory[0].payload) != owner.verify_counter():
+            pages = supported_pages(directory[0].payload)
+            if (not directory[0].clean or (VERIFY_PAGE in pages) != owner.verify_counter()
+                    or (STATISTICS_PAGE in pages) != (owner.received is not None)):
                 raise PermissionError("counter support changed during preview")
             owner.inspect_idle(self.recorder.session)
         if (not all(r.clean for r in supplied)
@@ -473,6 +489,7 @@ class _Order:
                                  discover=bool(self.owner.command_pins))
                 if sample.identity != self.owner.initial.identity:
                     raise PermissionError("different drive during path investigation")
+                self.owner.check_received(sample)
                 reading, valid, vector = disk_health(s.scsi_counters, sample.pages, self.drive.target.media,
                                                      sample.spare_value())
                 # A controller event can explain a path count only. Use the
@@ -673,6 +690,7 @@ class _Order:
                     include_history=need_idle and bool(self.owner.station.profile.diagnostics))
                 if need_idle:
                     event = self.owner.require_idle(s, ticket, 1, history=measurement.history_reply)
+                self.owner.check_received(measurement)
                 point = self._point(ticket,now)
                 report = self.health.receive(ticket,measurement,point,now=now)
             except (OSError, ValueError):

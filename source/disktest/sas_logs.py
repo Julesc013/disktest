@@ -121,9 +121,10 @@ def percentage_used(data, *, unsupported=False):
 # A SCSI VERIFY error page is distinct from host-side pattern comparison.
 DIRECT_PAGES = frozenset((0, 2, 3, 6, 0x10, 0x18))
 VERIFY_PAGE = 5
+STATISTICS_PAGE = 0x19
 
 
-def verify_supported(data):
+def supported_pages(data):
     if (type(data) is not bytes or len(data) < 5 or data[0] & 0x7f or data[1]
             or int.from_bytes(data[2:4],"big") != len(data)-4):
         raise ValueError("incomplete supported log pages")
@@ -131,4 +132,26 @@ def verify_supported(data):
     if (codes != bytes(sorted(set(codes))) or codes[-1] > 0x3f
             or not DIRECT_PAGES.issubset(codes)):
         raise ValueError("inconsistent or missing required SAS log pages")
-    return VERIFY_PAGE in codes
+    return frozenset(codes)
+
+
+def verify_supported(data):
+    return VERIFY_PAGE in supported_pages(data)
+
+
+def received_blocks(data):
+    """LOG SENSE 19h/00h, General access statistics parameter 0001h.
+
+    Ultrastar 7K6000 SAS 512n, table 111. All target ports, in logical
+    blocks. Do not substitute the command count or transmitted blocks.
+    """
+    selected = _parameter(data, STATISTICS_PAGE, 1)
+    if selected is None:
+        raise ValueError("missing general access statistics")
+    control, raw = selected
+    if control != 2 or len(raw) != 64:
+        raise ValueError("unsupported or frozen general access statistics")
+    count = int.from_bytes(raw[16:24], "big")
+    if count == (1 << 64)-1:
+        raise ValueError("saturated received-block count")
+    return count

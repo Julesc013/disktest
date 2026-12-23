@@ -18,6 +18,7 @@ from .geometry import valid_extent, aligned_pair
 from .linux_owner import _Inspection
 from .inflight import call
 from .topology import physical_key
+from .sas_logs import STATISTICS_PAGE
 
 
 COMMAND_TIMEOUT_MS = 15_000
@@ -33,7 +34,8 @@ def _commands():
     for name, page in (("serial",0x80), ("identity",0x83), ("characteristics",0xb1)):
         catalog[name] = bytes((0x12, 1, page, 0, 255, 0)), 255
     for name, page in (("supported",0), ("non-medium",6), ("write-errors",2), ("read-errors",3),
-                       ("verify-errors",5), ("diagnostics",16), ("endurance",17), ("ports",24)):
+                       ("verify-errors",5), ("diagnostics",16), ("endurance",17), ("ports",24),
+                       ("statistics",STATISTICS_PAGE)):
         # PC=01b selects current cumulative values. No parameter save or reset.
         catalog[name] = bytes((0x4d, 0, 0x40 | page, 0, 0, 0, 0)) + LOG_PAGE_BYTES.to_bytes(2,"big") + bytes(1), LOG_PAGE_BYTES
     return MappingProxyType(catalog)

@@ -9,7 +9,7 @@ from typing import Optional, Tuple
 from .health_provider import Channel, Frame, Route, disk_health
 from .model import Report
 from .picker import Drive
-from .sas_logs import verify_supported
+from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, received_blocks, supported_pages
 from .sas_wire import COMMANDS, Identity, Reply, identify, observe
 from .procedure import FIRMWARE, HEALTH
 
@@ -69,13 +69,27 @@ class Reading:
         return self.observations[len(_IDENTITY):-end]
 
     @property
-    def verify_counter(self):
+    def directory(self):
         item = self.observations[len(_IDENTITY)]
         if item.command != COMMANDS["supported"][0]:
             return None
         if not item.clean:
             raise ValueError("unsuccessful log directory observation")
-        return verify_supported(item.payload)
+        return supported_pages(item.payload)
+
+    @property
+    def verify_counter(self):
+        pages = self.directory
+        return VERIFY_PAGE in pages if pages is not None else None
+
+    @property
+    def received(self):
+        if STATISTICS_PAGE not in (self.directory or ()):
+            return None
+        reply = self.counters[1]
+        if reply.command != COMMANDS["statistics"][0] or not reply.clean:
+            raise ValueError("unavailable received-block measurement")
+        return received_blocks(reply.payload)
 
     @property
     def history_reply(self):
@@ -86,7 +100,7 @@ class Reading:
         # Retain even an unsuccessful command's body for adverse evidence.
         # Inspection requires complete status. Frame.exit_status prevents
         # any such batch from earning credit or advancing counter history.
-        return tuple(x.payload for x in self.counters)
+        return tuple(x.payload for x in self.counters if x.command != COMMANDS["statistics"][0])
 
     @property
     def complete(self):
@@ -109,7 +123,8 @@ class Reading:
                 or type(self.includes_history) is not bool or len(self.observations) <= len(_IDENTITY)
                 or type(self.observations[len(_IDENTITY)]) is not Reply):
             raise ValueError("incomplete acquisition")
-        names = _commands(self.drive,self.includes_history,self.verify_counter)
+        names = _commands(self.drive,self.includes_history,self.verify_counter,
+                          statistics=STATISTICS_PAGE in (self.directory or ()))
         if len(self.observations) != len(names):
             raise ValueError("incomplete acquisition")
         for name, reply in zip(names,self.observations):
@@ -128,9 +143,11 @@ class Reading:
         return health
 
 
-def _commands(drive,history=False,verify=None):
+def _commands(drive,history=False,verify=None,*,statistics=True):
     extra = ("endurance",) if drive.target.media == "ssd" else ()
     scope = ("supported",) if verify is not None else ()
+    if scope and statistics:
+        scope += ("statistics",)
     counters = _COUNTERS[:-1] if verify is False else _COUNTERS
     return _IDENTITY + scope + counters + extra + (("diagnostics",) if history else ()) + _IDENTITY
 
@@ -161,8 +178,10 @@ def _collect(drive, read, names, *, evidence=None, observe_spare=None):
         evidence = []
     start = monotonic_ns()
     spare = None
-    verify = True
+    verify, statistics = True, False
     for name in names:
+        if name == "statistics" and not statistics:
+            continue
         if name == "verify-errors" and not verify:
             continue
         reply = read(name)
@@ -171,7 +190,8 @@ def _collect(drive, read, names, *, evidence=None, observe_spare=None):
         if name == "supported":
             if not reply.clean:
                 raise ValueError("indeterminate SAS log support")
-            verify = verify_supported(reply.payload)
+            pages = supported_pages(reply.payload)
+            verify, statistics = VERIFY_PAGE in pages, STATISTICS_PAGE in pages
         if name == "endurance" and observe_spare is not None:
             spare = observe_spare()
         if len(evidence) == len(_IDENTITY):

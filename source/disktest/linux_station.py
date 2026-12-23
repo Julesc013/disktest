@@ -7,8 +7,6 @@ https://github.com/torvalds/linux/blob/v6.12/drivers/scsi/scsi_transport_sas.c
 """
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
-from hashlib import sha256
-import json
 import os
 import re
 import stat
@@ -18,7 +16,7 @@ from .evidence import observer
 from .geometry import SECTOR_BYTES
 from .binding import _same_description
 from .linux_view import _dev, _number, _read, _scalar
-from .sas_capture import encode_reply
+from .sas_capture import encode_reply, station_digest
 
 
 @dataclass(frozen=True)
@@ -193,7 +191,7 @@ class LinuxLease:
         # Sample the remote peer last, then check local custody at dispatch.
         replies = sense,ports
         wire = tuple(map(encode_reply,replies))
-        digest = sha256(json.dumps(wire,separators=(",",":")).encode("ascii")).hexdigest()
+        digest = station_digest(wire)
         trace = observer.get()
         try:
             linked = ports.clean and sas_link.peer(ports.payload) == self.route.peer

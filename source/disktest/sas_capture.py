@@ -17,9 +17,45 @@ _IDENTITY = ("inquiry","serial","identity","characteristics","capacity")
 _COUNTERS = ("non-medium","write-errors","read-errors","verify-errors")
 
 
+_FIELDS = tuple(f.name for f in fields(Reply))
+_DURATION = _FIELDS.index("duration_ms")
+
+
+def station_digest(wire):
+    return sha256(json.dumps(wire,separators=(",",":")).encode("ascii")).hexdigest()
+
+
+def idle_signature(witness, reply, station):
+    """Separate only reconstructible timings from a complete idle SAS batch."""
+    fields = {k:v for k,v in witness.items() if k != "ordinal"}
+    if station and len(station) == 2 and witness["idle"] is True:
+        rows = (reply, *station)
+        if (all(type(row) is tuple and len(row)==len(_FIELDS)
+                and type(row[_DURATION]) is int and row[_DURATION]>=0 for row in rows)
+                and witness.get("evidence")==station_digest(station)):
+            del fields["evidence"]
+            stable = tuple(row[:_DURATION]+row[_DURATION+1:] for row in rows)
+            return (fields,stable),tuple(row[_DURATION] for row in rows)
+    return (fields,reply,station),None
+
+
+def retime(witness, reply, station, times):
+    """Rebuild an encoded idle response without changing the stored source."""
+    if (not station or len(station)!=2 or len(times)!=3
+            or any(type(t) is not int or t<0 for t in times)
+            or witness.get("evidence")!=station_digest(station)):
+        raise ValueError("invalid SAS timings or reference")
+    rows = [list(r) for r in (reply,*station)]
+    for row, duration in zip(rows,times):
+        if len(row)!=len(_FIELDS):
+            raise ValueError("incomplete SAS timing source")
+        row[_DURATION] = duration
+    return [dict(witness,evidence=station_digest(rows[1:])),rows[0],rows[1:]]
+
+
 def encode_reply(reply):
     return tuple(value.hex() if type(value) is bytes else value
-                 for value in (getattr(reply, f.name) for f in fields(Reply)))
+                 for value in (getattr(reply, name) for name in _FIELDS))
 
 
 @dataclass(frozen=True)

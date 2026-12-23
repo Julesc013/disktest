@@ -22,6 +22,8 @@ SCHEMA = 1
 SYNC_BYTES = 1024 * 1024
 SYNC_SECONDS = 30
 RECOVERY_BATCH = 2
+# Flush into another independent reference. Never discard observations.
+ACTIVITY_BATCH = 256
 _RAW = re.compile(r"session-([0-9a-f]{32})\.debug\.jsonl")
 
 
@@ -132,6 +134,37 @@ def _recover(root, folder, own):
                 continue
 
 
+def expand_activity(events):
+    """Yield original activity triples from decoded, integrity-checked data rows."""
+    from .sas_capture import retime
+    source = None
+    for row in events:
+        if row["event"] == "activity":
+            source = row
+            yield [row["witness"],row["reply"],row.get("station")]
+            continue
+        if row["event"] == "activity-repeat":
+            if (not source or source["seq"] != row["source"] or source["witness"]["idle"] is not True
+                    or type(row["additional"]) is not int or row["additional"] < 1
+                    or source["witness"]["ordinal"]+row["additional"] != row["last_ordinal"]):
+                raise ValueError("invalid idle reference")
+            changes = row.get("timings_ms",[])
+            if type(changes) is not list or any(type(c) is not list or len(c)!=4
+                                                or type(c[0]) is not int for c in changes):
+                raise ValueError("malformed SAS timing")
+            updates = iter(changes)
+            change = next(updates,None)
+            for ordinal in range(source["witness"]["ordinal"]+1,row["last_ordinal"]+1):
+                batch = [dict(source["witness"],ordinal=ordinal),source["reply"],source.get("station")]
+                if change is not None and change[0] == ordinal:
+                    batch = retime(*batch,change[1:])
+                    change = next(updates,None)
+                yield batch
+            if change is not None:
+                raise ValueError("unmatched SAS timing")
+        source = None
+
+
 class Trace:
     def __init__(self):
         # Allocate before touching storage. A disabled or unavailable trace
@@ -140,7 +173,8 @@ class Trace:
         self._claimed = False
         self.raw = self.directory_fd = None
         self.commands = CommandStats()
-        self.activity_key = None
+        self.activity_key = self.base_times = None
+        self.timings = []
         self.repeated = self.ordinal = 0
         self.number = self.lost = self.size = self.unsynced = 0
         self.started = self.last_sync = time.monotonic()
@@ -157,22 +191,26 @@ class Trace:
         return self.identity
 
     def activity(self, witness, reply, *, station=None):
-        # Reference only consecutive identical observations, including duration
-        # and station evidence. Never elide a new or conflicting response.
+        from .sas_capture import idle_signature
         ordinal = witness["ordinal"]
-        key = ({k:v for k,v in witness.items() if k != "ordinal"}, reply, station)
-        if (witness["idle"] is True and self.activity_key == key and ordinal == self.ordinal+1):
+        key, times = idle_signature(witness,reply,station)
+        if (witness["idle"] is True and self.activity_key == key and ordinal == self.ordinal+1
+                and self.repeated < ACTIVITY_BATCH and time.monotonic()-self.last_sync < SYNC_SECONDS):
             self.ordinal = ordinal
             self.repeated += 1
+            if times != self.base_times:
+                self.timings.append((ordinal,*times))
             return
         fields = {} if station is None else {"station":station}
         self.event("activity", witness=witness, reply=reply, **fields)
-        self.activity_key, self.ordinal = key, ordinal
+        self.activity_key, self.ordinal, self.base_times = key, ordinal, times
 
     def event(self, event, **values):
         if self.repeated:
+            data = {"timings_ms":self.timings} if self.timings else {}
             self._append("activity-repeat", source=self.number, additional=self.repeated,
-                         last_ordinal=self.ordinal)
+                         last_ordinal=self.ordinal, **data)
+            self.timings = []
         self.activity_key, self.repeated = None, 0
         self._append(event, **values)
 

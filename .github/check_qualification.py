@@ -46,6 +46,10 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         self.assertIn("uses: ./.github/workflows/ci.yml", candidate)
         self.assertIn("python -IB tests/engine/measure_published.py", application)
         self.assertIn("tools/check_application_matrix.py", application)
+        verify = candidate.split("  verify-publication:\n", 1)[1]
+        self.assertLess(verify.index("bash .github/ubuntu_packages.sh delivery"),
+                        verify.index("tools/verify_published_release.py"))
+        self.assertIn("command -v zsh", verify)
 
     def test_independent_native_and_delivery_checks_require_setup_not_ui_success(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text()
@@ -77,7 +81,7 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
     def test_distribution_packages_do_not_consult_unrelated_runner_feeds(self):
         root = Path(__file__).resolve().parents[1]
         for name, roles in (("ci.yml", ["native", "encoder", "encoder", "rescue", "encoder"]),
-                            ("candidate.yml", ["encoder", "encoder"]), ("release.yml", ["encoder"])):
+                            ("candidate.yml", ["encoder", "delivery"]), ("release.yml", ["encoder"])):
             with self.subTest(workflow=name):
                 workflow = (root / ".github/workflows" / name).read_text()
                 self.assertEqual(re.findall(r"bash \.github/ubuntu_packages\.sh ([a-z]+)", workflow), roles)
@@ -107,7 +111,7 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
             self.assertNotEqual(record("native").returncode, 0)
             for profile in (source, ubuntu):
                 profile.write_text("distribution sources")
-                for role, packages in (("encoder", "zstd"), ("native", "fio e2fsprogs util-linux zsh"),
+                for role, packages in (("encoder", "zstd"), ("delivery", "zstd zsh"), ("native", "fio e2fsprogs util-linux zsh"),
                                        ("rescue", "xorriso squashfs-tools"), ("python38", "build-essential")):
                     with self.subTest(role=role, profile=profile.name):
                         result = record(role)

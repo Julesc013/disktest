@@ -107,6 +107,18 @@ def replay_recording(reader, fixture, text, data, *, references=None):
                 "Rebuilt verifier rejected the retained fictional order")
 
 
+def valid_digest(value):
+    return isinstance(value,str) and re.fullmatch("[0-9a-f]{64}",value) is not None
+
+
+def validate_image(lane, identity, version, images):
+    require(isinstance(identity,str) and identity not in images and re.fullmatch("sha256:[0-9a-f]{64}",identity)
+            and (lane!="systemrescue" or identity=="sha256:"+RESCUE_SHA256)
+            and isinstance(version,str)
+            and re.fullmatch(r"3\.(?:[89]|[1-9]\d+)\.\d+(?:(?:a|b|rc)\d+)?",version),
+            "Invalid image or interpreter in " + lane)
+
+
 def validate_userspace(row, lane, manifest, seen, images):
     """Derive expectations from rebuilt assets and independent operator journeys."""
     version = manifest["version"]
@@ -123,11 +135,7 @@ def validate_userspace(row, lane, manifest, seen, images):
             and all(row[key]==value for key,value in expected.items()),
             "Wrong Linux source, scope or package in " + lane)
     identity = row["image"]
-    require(isinstance(identity,str) and identity not in images and re.fullmatch("sha256:[0-9a-f]{64}",identity)
-            and (lane!="systemrescue" or identity=="sha256:"+RESCUE_SHA256)
-            and isinstance(row["python_version"],str)
-            and re.fullmatch(r"3\.(?:[89]|[1-9]\d+)\.\d+(?:(?:a|b|rc)\d+)?",row["python_version"]),
-            "Invalid image or interpreter in " + lane)
+    validate_image(lane,identity,row["python_version"],images)
     journeys = [(kind,fixture,mode) for kind in entries for fixture,mode in JOURNEYS.items()]
     checks = row["checked"]
     require(isinstance(checks,list) and len(checks)==len(journeys),"Missing checks in " + lane)
@@ -135,7 +143,7 @@ def validate_userspace(row, lane, manifest, seen, images):
     invocations = sha256()
     for item,(kind,fixture,mode) in zip(checks,journeys):
         digest = item.get("report_sha256") if isinstance(item,dict) else None
-        require(isinstance(digest,str) and re.fullmatch("[0-9a-f]{64}",digest)
+        require(valid_digest(digest)
                 and digest not in seen and digest not in observed
                 and item.get("verified") is True and item.get("edited_rejected") is True
                 and item==dict(entry=kind,fixture=fixture,mode=mode,verified=True,
@@ -155,6 +163,10 @@ def validate_userspace(row, lane, manifest, seen, images):
     images.add(identity)
 
 
+def exact_counts(row, **expected):
+    return all(type(row.get(key)) is int and row[key]==n for key,n in expected.items())
+
+
 def check_delivery(row, manifest):
     """Cross-check the retained application and upgrade rehearsal against this rebuild."""
     from validation_lanes import RC4_COMMIT, RC13_COMMIT
@@ -164,6 +176,7 @@ def check_delivery(row, manifest):
             and row.get("source")==manifest["commit"] and row.get("version")==manifest["version"]
             and row.get("runtime_tree_sha256")==manifest["runtime_tree_sha256"]
             and row.get("files")==manifest["files"] and set(row["files"])==set(names.values())
+            and all(type(f.get("bytes")) is int for f in row["files"].values())
             and row.get("rejected")==["installable","pyz","source_archive","wheel"]
             and type(entries) is list and len(entries)==6, "Missing or foreign distribution evidence")
     moves = [["install","preview"],["install","committed"],["upgrade","preview"],["upgrade","committed"],
@@ -172,11 +185,11 @@ def check_delivery(row, manifest):
              ["uninstall","unchanged"]]
     for case in entries:
         require(type(case) is dict and type(case.get("exit")) is int and case["exit"]==0
-                and re.fullmatch("[0-9a-f]{64}",case.get("stdout_sha256","")), "Incomplete entry check")
+                and valid_digest(case.get("stdout_sha256")), "Incomplete entry check")
         source = case.get("workshop_transition",case)
         direct = source.get("direct",{})
         require(all(direct.get(key)=="PASS" for key in ("result","ssd","pi2","support_copy"))
-                and direct.get("refusals")==9,"Missing direct application checks")
+                and exact_counts(direct, refusals=9),"Missing direct application checks")
     for case,kind in zip(entries,("zip","pyz","source","wheel")):
         require(case.get("check")=="Downloaded application" and case.get("entry")==kind
                 and "workshop_transition" not in case and case.get("cases")==["PASS","PASS","STOP"]
@@ -187,9 +200,9 @@ def check_delivery(row, manifest):
                 and life.get("predecessor")==prev and life.get("predecessor_commit")==pin
                 and life.get("source")==manifest["commit"] and life.get("install_scope")=="user"
                 and life.get("archive_sha256")==manifest["files"][names["installable"]]["sha256"]
-                and life.get("transitions")==moves and life.get("operator_files")==8
-                and life.get("matched_reports")==8 and life.get("results")==["PASS"]*8
-                and life.get("shells")==["bash","zsh","dash"] and life.get("saved_destinations")==4
+                and life.get("transitions")==moves and life.get("results")==["PASS"]*8
+                and exact_counts(life, operator_files=8, matched_reports=8, saved_destinations=4)
+                and life.get("shells")==["bash","zsh","dash"]
                 and all(life.get(k) is True for k in ("preferences_preserved","refused_cross_read",
                                                        "refused_wrong_archive")), "Wrong installed transition")
 
@@ -200,33 +213,37 @@ def bind_matrix(matrix, manifest, root):
     pythons = {lane["reported"] for lane in python_matrix(version)["include"]}
     from qualify_software083 import test_catalog
     systems = linux_images(version)
-    require(type(matrix) is dict and matrix.get("scope")=="offline application" and matrix.get("schema")==2
+    require(type(matrix) is dict and matrix.get("scope")=="offline application" and exact_counts(matrix, schema=2)
             and matrix.get("physical_qualification_performed") is False and matrix.get("version")==version
             and matrix.get("source_commit")==manifest["commit"]
             and matrix.get("runtime_tree_sha256")==manifest["runtime_tree_sha256"]
-            and set(matrix.get("python_methods",{}))==pythons and set(matrix.get("linux",{}))==set(systems)
+            and type(matrix.get("python_methods")) is dict and set(matrix["python_methods"])==pythons
+            and type(matrix.get("linux")) is dict and set(matrix["linux"])==set(systems)
             and type(matrix.get("delivery")) is dict, "Current application qualification is absent or stale")
     check_delivery(matrix["delivery"],manifest)
-    count = len(test_catalog(root,application=True))
     per_system = 3*len(JOURNEYS)
-    require(count>0 and all(type(n) is int and n==count for n in matrix["python_methods"].values()),
-            "Interpreter totals differ from the application catalog")
-    reports = set()
+    images, invocations, reports = set(), set(), set()
     for name,image in systems.items():
         lane = matrix["linux"][name]
+        require(type(lane) is dict and lane.get("image")==image, "Missing Linux lane "+name)
+        validate_image(name,lane.get("identity"),lane.get("python"),images)
+        images.add(lane["identity"])
+        trace = lane.get("invocations_sha256")
+        require(valid_digest(trace) and trace not in invocations,"Missing or repeated invocation record in "+name)
+        invocations.add(trace)
         values = lane.get("reports")
-        require(lane.get("image")==image and type(values) is list and len(values)==per_system
-                and all(re.fullmatch("[0-9a-f]{64}",value) for value in values),
+        require(type(values) is list and len(values)==per_system and all(map(valid_digest,values)),
                 "Missing Linux report identities")
         reports.update(values)
     require(type(matrix.get("verified_reports")) is int and
             matrix["verified_reports"]==len(reports)==len(systems)*per_system,
             "Missing or repeated Linux reports")
     controls = matrix.get("transfer_controls",{})
-    require(type(controls) is dict and re.fullmatch("[0-9a-f]{64}",controls.get("manifest_sha256",""))
-            and all(type(controls.get(key)) is int and controls[key]==n
-                    for key,n in transfer_controls.expected_counts().items()),
-            "Transfer controls are incomplete")
+    require(type(controls) is dict and valid_digest(controls.get("manifest_sha256"))
+            and exact_counts(controls, **transfer_controls.expected_counts()), "Transfer controls are incomplete")
+    count = len(test_catalog(root,application=True))
+    require(count>0 and all(type(n) is int and n==count for n in matrix["python_methods"].values()),
+            "Interpreter totals differ from the application catalog")
 
 
 def check(root, folder):

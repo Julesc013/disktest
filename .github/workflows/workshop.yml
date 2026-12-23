@@ -28,6 +28,36 @@ jobs:
         run: python3 -B .github/check_qualification.py
       - id: catalog
         run: python3 -B tools/validation_lanes.py --github-output "$GITHUB_OUTPUT"
+  transfer-controls:
+    name: Whole-file dd, fio and direct provider
+    needs: lanes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Provision ordinary-file comparison utilities
+        run: bash .github/ubuntu_packages.sh native
+      - name: Check exact whole-file streams and returned direct bytes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir "$RUNNER_TEMP/controls"
+          cd "$GITHUB_WORKSPACE"
+          export TMPDIR="$RUNNER_TEMP" PYTHONDONTWRITEBYTECODE=1
+          git rev-parse HEAD > "$RUNNER_TEMP/controls/commit"
+          stat -f -c %T "$TMPDIR" > "$RUNNER_TEMP/controls/filesystem"
+          python3 -IB tests/engine/measure_streams.py --large > "$RUNNER_TEMP/controls/streams.json"
+          python3 -B -m tests.engine.measure_requests --large > "$RUNNER_TEMP/controls/requests.jsonl"
+          test -s "$RUNNER_TEMP/controls/requests.jsonl"
+          (cd "$RUNNER_TEMP/controls" && sha256sum commit filesystem streams.json requests.jsonl > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: transfer-controls
+          path: ${{ runner.temp }}/controls
+          if-no-files-found: error
+          retention-days: 7
   offline:
     needs: lanes
     name: Python ${{ matrix.version }}

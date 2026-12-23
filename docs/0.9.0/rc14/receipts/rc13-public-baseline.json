@@ -1,0 +1,58 @@
+{
+  "assets": [
+    {
+      "digest": "sha256:ebf4cebec96d7929498d4b5cf6335ffe86fc2b004b6f24021f4eba5ef63f3c45",
+      "id": 905063697,
+      "label": null,
+      "name": "DELIVERY_MANIFEST.json",
+      "size": 9362
+    },
+    {
+      "digest": "sha256:fbc759270304e623c4fcda6f150cb0b2b276d6789c0ca4f168bb1b03bd7174bd",
+      "id": 905063739,
+      "label": null,
+      "name": "DiskTest-0.9.0-rc.13-python.zip",
+      "size": 5742574
+    },
+    {
+      "digest": "sha256:e5465cdf0250a7b4e1988d5c0d9e81d3d6de4e5c79c07550e77e9eccfaa53d34",
+      "id": 905063863,
+      "label": null,
+      "name": "DiskTest-0.9.0-rc.13.pyz",
+      "size": 573148
+    },
+    {
+      "digest": "sha256:11c23b772716ee2a935b9e4723893432f5c782e1f4f4ffb952881a41838a1f56",
+      "id": 905063916,
+      "label": null,
+      "name": "disktest-0.9.0rc13-py3-none-any.whl",
+      "size": 579802
+    },
+    {
+      "digest": "sha256:3473e8ee4edc715393c8d3045c1193c1f8fc66a55a0e6acce499e00cc82d0565",
+      "id": 905063960,
+      "label": null,
+      "name": "disktest-0.9.0rc13.tar.zst",
+      "size": 408387
+    },
+    {
+      "digest": "sha256:6d014c8939059d1ba0abe1440d1769e5398725e2e2b38191556e60829aa99281",
+      "id": 905063035,
+      "label": null,
+      "name": "SHA256SUMS",
+      "size": 473
+    }
+  ],
+  "body_sha256": "2a2861f8e5914d0c30c6129ac4fdc107957a8e75e4fe81b1f86176d22b628753",
+  "commit": "f57a36cc15bc15c604267685e5ee5c15dfbd0603",
+  "draft": false,
+  "latest_stable": "v0.8.5",
+  "main_commit": "367e59f98f16512a678aa194628821c87a4e5681",
+  "prerelease": true,
+  "published_at": "2026-12-19T08:19:22Z",
+  "release_id": 488903874,
+  "tag": "v0.9.0-rc.13",
+  "target_commitish": "release/disktest-0.9.0-rc.13",
+  "title": "DiskTest 0.9.0 RC 13",
+  "updated_at": "2026-12-20T22:36:59Z"
+}

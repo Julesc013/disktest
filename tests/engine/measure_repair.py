@@ -72,18 +72,28 @@ def exercise(length, fail_at=None):
             raise AssertionError((s.decision(),s.choose(s.clock),calls,corrections))
         state = replay(host.records,s.journal_witness)
         h = state.history
-        window = 1024*MIB
-        expected = [(start,min(window,length-start)) for start in range(0,length,window)]
+        window = station.checkpoint
+        request = s.plan.request_for("zero")
+        retry = s.plan.request_for("zero",retry=True)
+        expected = []
+        for first in range(0,length,window):
+            end = min(first+window,length)
+            expected.extend((start,min(request,end-start)) for start in range(first,end,request))
         repair = 0 if fail_at is None else dict(expected)[fail_at]
         cursor = fail_at
         for start,count in corrections:
-            if start != cursor or not 0 < count <= 64*MIB:
+            if start != cursor or not 0 < count <= retry:
                 raise AssertionError(corrections)
             cursor += count
+        compared = 0
+        for start,count in comparisons:
+            if start != compared or not 0 < count <= s.plan.request_for("readback"):
+                raise AssertionError(comparisons)
+            compared += count
         if (not state.verified or calls != expected or h.principal_bytes != length
                 or h.interrupted_bytes != repair or h.retry_bytes != repair
                 or sum(n for _,n in corrections) != repair
-                or sum(n for _,n in comparisons) != (length if fail_at else 0)):
+                or compared != (length if fail_at else 0)):
             raise AssertionError((calls,corrections,comparisons,h.interrupted_bytes,h.retry_bytes))
         with image.open("rb") as stream:
             zero = bytes(MIB)
@@ -93,8 +103,8 @@ def exercise(length, fail_at=None):
                     raise AssertionError(("unexpected content",start))
             if stream.read(1):
                 raise AssertionError("file grew")
-        return dict(length=length, failure=fail_at, principal=calls, corrections=corrections,
-                    comparison_bytes=sum(n for _,n in comparisons), verified=True, grade=s.decision().grade)
+        return dict(length=length, window=window, failure=fail_at, principal=calls,
+                    corrections=corrections, comparison_bytes=compared, verified=True, grade=s.decision().grade)
 
 
 if __name__ == "__main__":

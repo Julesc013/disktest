@@ -1024,7 +1024,8 @@ class Session:
             return Effect.UNKNOWN
         if (report.result == "interrupted-write" and report.captured_for is ticket
                 and action.method == self.plan.surface and action.method in ("zero", "pattern")
-                and not ticket.retry and self._valid_hole(action, report.hole)
+                and self._valid_hole(action, report.hole)
+                and (not ticket.retry or report.hole == action.span)
                 and report.unsubmitted is None and report.health is None and report.counters is None
                 and self.binding is not None and self.binding.direct_outcome(ticket, report)):
             return Effect.INTERRUPTED
@@ -1195,6 +1196,12 @@ class Session:
                 self.journal.check_capacity(records + 4)
             action = replace(action, span=(start, start + limit))
         retry = action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred
+        if retry and self.transfer_blocks is not None:
+            # Fence and read back each correction independently. A subsequent
+            # EIO can never swallow an earlier, already verified prefix.
+            blocks = self.plan.request_for(action.method, retry=True) // self.plan.target.logical
+            lo, hi = action.span
+            action = replace(action, span=(lo, min(hi, lo+blocks)))
         ticket = Ticket(self.sequence + 1, action, retry)
         if action.method == "discard" and self.discard_completed:
             raise PermissionError("discard has already completed")

@@ -218,6 +218,8 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
         history.principal_bytes, label, history.initial_write_bytes))
     if history.interrupted_bytes:
         emit("Additional uncredited write exposure  %d bytes" % history.interrupted_bytes)
+    if history.interrupted_retry_bytes:
+        emit("Uncredited corrective write  %d bytes" % history.interrupted_retry_bytes)
     if not legacy:
         emit("Successful reads  %d bytes  Successful readback  %d bytes" % (
             reads["read"], reads["readback"]))

@@ -140,6 +140,7 @@ class _History:
     principal_bytes: int = 0
     initial_write_bytes: int = 0
     interrupted_bytes: int = 0
+    interrupted_retry_bytes: int = 0
     metadata_bytes: int = 0
     last_metadata_bytes: int = 0
     sample_bytes: int = 0
@@ -316,7 +317,9 @@ class _History:
         if type(record) is Settlement and record.failed_from is not None and record.effect != "interrupted":
             raise ValueError("unexpected write interruption")
         if record.effect == "interrupted":
-            valid = (type(record) is Settlement and not record.intent.retry
+            valid = (type(record) is Settlement
+                     and (not record.intent.retry or (record.span == record.intent.span
+                          and record.failed_from == record.intent.span[0]))
                      and record.intent.method in ("zero", "pattern") and record.intent.logical != 1
                      and _interval(record.span) and type(record.failed_from) is int
                      and record.span[0] == record.intent.span[0] <= record.failed_from
@@ -344,9 +347,13 @@ class _History:
         if record.span and record.intent.method in ("zero", "pattern"):
             amount = record.span[1] - record.span[0]
         initial = principal_change(record.intent.method, record.span, record.intent.retry)
+        # Retry intent is debited separately. Never subtract its failed
+        # bytes from the initial pass or add them to principal authority.
+        lost_initial = 0 if record.intent.retry else interrupted
         return replace(self, outstanding=False, unresolved=record.effect == "unknown",
-                       initial_write_bytes=self.initial_write_bytes + initial - interrupted,
-                       interrupted_bytes=self.interrupted_bytes + interrupted,
+                       initial_write_bytes=self.initial_write_bytes + initial - lost_initial,
+                       interrupted_bytes=self.interrupted_bytes + lost_initial,
+                       interrupted_retry_bytes=self.interrupted_retry_bytes + interrupted - lost_initial,
                        metadata_bytes=self.metadata_bytes + metadata,
                        last_metadata_bytes=metadata or self.last_metadata_bytes,
                        resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount - interrupted,

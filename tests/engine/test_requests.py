@@ -303,6 +303,8 @@ class LocalisedWrites(TestCase):
         import errno
         from io import BytesIO, StringIO
         from disktest.operator_io import export_prefix, verify_saved_report
+        from disktest.controls import Command
+        from disktest.execution import control
         from disktest.simulation import direct_fixture
         unit = 4096
         for fault in ("clean", "eio", "lost-fence"):
@@ -348,6 +350,7 @@ class LocalisedWrites(TestCase):
                 self.assertEqual(h.interrupted_retry_bytes, unit if fault == "eio" else 0)
                 self.assertTrue(s.decision().complete)
                 self.assertEqual(s.decision().grade,"PASS")
+                self.assertTrue(control(s, Command.EXIT))
                 out = StringIO()
                 export_prefix(root, s.journal_witness, out, native=order.recorder)
                 verify_saved_report(root, BytesIO(out.getvalue().encode()))

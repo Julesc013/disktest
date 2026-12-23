@@ -224,7 +224,7 @@ class _Transfer(_ByteWorker):
                                before=self._admit_write, proc=self.owner._proc)
             except OSError as exc:
                 if (exc.errno != errno.EIO or self.ticket.action.method not in ("zero", "pattern")
-                        or self.ticket.retry):
+                        or (ticket.retry and ticket.action.span != (first, first+count))):
                     raise
                 # An EIO may have changed any part of this request. Do not
                 # infer its content, its absence or an unsubmitted suffix

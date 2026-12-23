@@ -8,7 +8,6 @@ import termios
 import tty
 
 from .console import CLEAR, capable, colour, render, terminal_width, wrapped
-from .model import ORDER_SIZE
 from .progress import INDENT, field_prefix
 
 START = ("yes", "no", "change", "exit")
@@ -32,16 +31,15 @@ def _key(fd, key, *, editing=False):
         return key
     while PASTE.startswith(key) or key == b"\x1bO":
         if key == PASTE:
-            end = captured = b""
+            end = b""
+            captured = bytearray()
             while end != PASTE_END:
                 byte = _byte(fd)
                 end = (end + byte)[-len(PASTE_END):]
-                if editing and len(captured) <= ORDER_SIZE + len(PASTE_END):
+                if editing:
                     captured += byte
-            if editing and captured.endswith(PASTE_END):
-                value = captured[:-len(PASTE_END)]
-                if value.isalnum():
-                    return ("reference", value)
+            if editing:
+                return ("text", bytes(captured[:-len(PASTE_END)]))
             return "paste"
         # Once a control sequence has started, never time it out into
         # ordinary input. Only a lone Escape can cancel a draft.
@@ -260,6 +258,8 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
     for key, label, values in rows:
         if values is None:
             tokens.add(label.lower())
+            if key == "prefix":
+                edits[label.lower()+" empty"] = key, ""
         for value in values or ():
             token = label.lower()+" "+_label(value).lower()
             edits[token] = key, value
@@ -290,7 +290,8 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
                 lines.append(INDENT + _paint("strong" if i == focus else "choice",
                                              "["+label+"]" if i == focus else label))
             else:
-                value = (draft[key] or "(default)") if values is None else _label(draft[key])
+                value = _label(draft[key]) if values is not None else (
+                    "(default)" if draft[key] is None else draft[key] or "(empty)")
                 lines.extend(_option(label, value, i == focus))
         if warning:
             lines.extend(render(sys.stdout, warning, "warning", field_prefix("Unavailable")))
@@ -328,6 +329,6 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
                 height = draw()
         # Leave cbreak while the normal, white line editor owns path entry.
         try:
-            update(key, edit_text(label, draft[key]))
+            update(key, edit_text(key, label, draft[key]))
         except ValueError as exc:
             warning = str(exc)

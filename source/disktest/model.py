@@ -9,9 +9,22 @@ if TYPE_CHECKING:
     from .session import Ticket
 
 ORDER_PREFIX = "QO"
-ORDER_DIGITS = 6
-ORDER_SIZE = len(ORDER_PREFIX) + ORDER_DIGITS
-ORDER_PATTERN = re.compile(re.escape(ORDER_PREFIX) + r"[0-9]{%d}" % ORDER_DIGITS)
+
+
+def valid_text(value, *, empty=False):
+    """One literal operator field. Paths and device policy are checked separately."""
+    return type(value) is str and value.isprintable() and (empty or bool(value.strip()))
+
+
+def reference(value, mode="text"):
+    if not valid_text(value):
+        raise ValueError("Reference required")
+    if mode == "text":
+        return value
+    if mode == "qo" and re.fullmatch(r"(?:QO)?[0-9]{6}", value, re.I | re.ASCII):
+        return ORDER_PREFIX + value[-6:]
+    raise ValueError("Six digits after QO. Ctrl+U clears the field.")
+
 
 
 Span = Tuple[int, int]

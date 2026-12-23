@@ -198,7 +198,7 @@ class OrderMenu(TestCase):
         t.send(b"exit\n")
         t.expect(b"Rehearsal closed")
 
-    def test_reject_invalid_brand_instead_of_accepting_a_suggestion(self):
+    def test_long_brand_replaces_suggestion_without_losing_array_protection(self):
         with TemporaryDirectory() as home, patch.dict(os.environ, HOME=home, TERM="xterm",
                                                        XDG_STATE_HOME=home+"/state", XDG_CONFIG_HOME=home+"/cfg"):
             t = Terminal(home, 4)
@@ -209,11 +209,8 @@ class OrderMenu(TestCase):
                 if not marker.startswith(b"Brand"):
                     t.send(b"\n")
             t.send(b"EMC"+b" "*509+b"\n")
-            time.sleep(.45)
-            if select.select([t.fd], [], [], .5)[0]:
-                t.pending += os.read(t.fd, 8192)
-            self.assertNotIn(b"Start or change", t.pending)
-            self.assertIn(b"STOP", t.pending)
+            before = t.expect(b"STOP  Array required for EMC")
+            self.assertNotIn(b"Start or change", before)
 
     def test_concise_header_names_diagnostics_and_session(self):
         t, home = self.guided(80, args=("--short-test", "--display", "concise", "--record", "concise"))

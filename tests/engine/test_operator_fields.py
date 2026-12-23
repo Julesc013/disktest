@@ -64,7 +64,7 @@ class OperatorFields(TestCase):
                     save(root, updated, **changes)
                 self.assertEqual(load(root), updated)
 
-    def terminal(self, *args):
+    def terminal(self, *args, flags=()):
         home = TemporaryDirectory()
         self.addCleanup(home.cleanup)
         env = dict(HOME=home.name, XDG_CONFIG_HOME=home.name+"/cfg", TERM="xterm",
@@ -72,7 +72,8 @@ class OperatorFields(TestCase):
         with patch.dict(os.environ,env):
             subprocess.run([sys.executable,"-IBS",str(SCRIPT),"--settings",*args],check=True,
                            capture_output=True)
-            term = Terminal(home.name,0)
+            self.home = Path(home.name)
+            term = Terminal(home.name,0,args=flags)
         self.addCleanup(term.close)
         term.resize(80)
         term.expect(b"Select drive")
@@ -113,3 +114,20 @@ class OperatorFields(TestCase):
                 self.assertIn(expected,preview)
                 t.send(b"exit\n")
                 t.expect(b"Rehearsal closed")
+
+    def test_omitted_brand_and_custom_reference_reach_the_saved_report(self):
+        t = self.terminal("--prefix","../Shelf/", "--brand-prefill","blank", "--brand-empty","blank",
+                          flags=("--record", "normal", "--save-report"))
+        t.send(b"42\n")
+        t.expect(b"Brand on order")
+        t.send(b"\n")
+        t.expect(b"Start or change")
+        t.send(b"yes\n")
+        t.expect(b"Review action")
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")
+        log, = self.home.rglob("*.log.txt")
+        report, = self.home.rglob("*.report.txt")
+        self.assertIn("../Shelf/42", log.read_text())
+        self.assertIn("PASS", report.read_text())
+        self.assertNotIn("..", report.name)

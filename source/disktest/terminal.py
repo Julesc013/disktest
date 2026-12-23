@@ -1,4 +1,5 @@
 """Foreground terminal input and independent, bounded scripted pipe output."""
+import codecs
 import os
 import select
 import stat
@@ -6,13 +7,13 @@ import sys
 import termios
 from time import monotonic
 
-from .console import CLEAR, RESET, capable, colour, render, status_rows, style, terminal_width
+from .console import CLEAR, RESET, capable, cells, colour, render, status_rows, style, terminal_width
 from .menu import _input, _key
-from .model import ORDER_PREFIX, ORDER_SIZE
+from .model import ORDER_PREFIX, reference, valid_text
 from .progress import LABEL_WIDTH, field_prefix
 from .controls import Actor
 from .echo import Line, field, heading
-from .operator_io import Output, edit_order
+from .operator_io import Output
 
 
 class ScriptedOutput:
@@ -201,57 +202,65 @@ def show_panel(s, now):
         say(field("Controls", " | ".join(choices), "choice"))
 
 
-def ask_order(prefix, *, optional=False):
-    """Keep the prefill in the same editable buffer as typed characters."""
-    if not sys.stdin.isatty():
-        return edit_order(input(field_prefix("Quality Order")), prefix)
-    value, cursor = prefix, len(prefix)
-    rejected = False
+def _viewport(value, cursor, room):
+    """Keep the insertion point visible without shortening the stored text."""
+    left = right = cursor
+    while left > 0 and cells(value[left-1]) <= room:
+        left -= 1
+        room -= cells(value[left])
+    back = 0
+    while right < len(value) and cells(value[right]) <= room:
+        back += cells(value[right])
+        room -= cells(value[right])
+        right += 1
+    return value[left:right], back
+
+
+def edit_text(label, initial="", *, suggest=False, accept=None, replace_on=None):
+    """Edit literal text only. A field decides how to interpret Enter."""
+    def commit(value, edited):
+        return accept(value, edited) if accept else value
+
+    if not valid_text(initial, empty=True):
+        raise ValueError("Expected printable text")
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        value = input(field_prefix(label))
+        if not valid_text(value, empty=True):
+            raise ValueError("Expected printable text")
+        return commit(value or initial, bool(value))
+    name = field_prefix(label)
+    value, cursor = initial, len(initial)
+    touched = rejected = False
     rich = capable(sys.stdout)
-    name = field_prefix("Quality Order")
-    size = ORDER_SIZE
+    encoding = sys.stdin.encoding or "utf-8"
+    decoder = codecs.getincrementaldecoder(encoding)()
     with _input() as (fd, _):
-        if (terminal_width(sys.stdout) or 80) <= len(name)+size:
-            say("Quality Order", role="field")
-            name = ""
         while True:
             room = max(1, (terminal_width(sys.stdout) or 80)-1)
-            label = name if len(name)+size <= room else ""
-            left = max(0, cursor-room+len(label))
-            visible = value[left:left+room-len(label)]
-            back = len(visible) - (cursor-left)
-            text = colour(sys.stdout, "field", label) + colour(sys.stdout, "input", visible)
+            title = name if len(name)+1 < room else ""
+            visible, back = _viewport(value, cursor, room-len(title))
+            text = colour(sys.stdout, "field", title) + colour(sys.stdout, "input", visible)
             if rich:
-                print(CLEAR+text+("\b"*back), end="", flush=True)
+                print(CLEAR+text+"\b"*back, end="", flush=True)
             else:
-                print("\r"+text.ljust(min(room, len(label)+size))+"\r"+text+"\b"*back,
-                      end="", flush=True)
+                print("\r"+" "*room+"\r"+text+"\b"*back, end="", flush=True)
             key = _key(fd, os.read(fd, 1), editing=True)
             if not key or key == b"\x04":
                 raise EOFError
             if key in (b"\n", b"\r"):
-                try:
-                    if rejected:
-                        raise ValueError("input refused")
-                    reference = "" if optional and value in ("", prefix) else edit_order(value)
-                except ValueError:
-                    print()
-                    say(field("Order format", "Six digits after QO. Ctrl+U clears the field.", "warning"))
-                    if rejected:
-                        value, cursor, rejected = prefix, len(prefix), False
-                    continue
                 print()
-                return reference
-            if isinstance(key, tuple):
-                # A complete, single pasted identifier can replace the prefill.
-                # Do not accept partial commands or overtype an edited reference.
                 try:
-                    if value not in ("", prefix):
-                        raise ValueError("clear the edited reference before pasting")
-                    value = edit_order(key[1].decode("ascii"))
-                    cursor = len(value)
-                except ValueError:
-                    rejected = True
+                    if rejected or decoder.getstate()[0]:
+                        raise ValueError("Use one line of printable text")
+                    return commit(value, touched)
+                except ValueError as exc:
+                    say(field("Input", str(exc), "warning"))
+                    rejected = False
+                    decoder.reset()
+                    continue
+            if key == b"\x15":
+                value, cursor, rejected = "", 0, False
+                decoder.reset()
             elif key == "left":
                 cursor = max(0, cursor-1)
             elif key == "right":
@@ -260,23 +269,53 @@ def ask_order(prefix, *, optional=False):
                 cursor = 0
             elif key in ("end", b"\x05"):
                 cursor = len(value)
-            elif key == b"\x15":
-                value, cursor, rejected = "", 0, False
             elif key == "delete":
                 value = value[:cursor]+value[cursor+1:]
             elif key in (b"\x08", b"\x7f"):
                 if cursor:
                     value = value[:cursor-1]+value[cursor:]
                     cursor -= 1
-            elif isinstance(key, bytes) and key.isalnum():
-                if key.isdigit() and value == "Q" and cursor == 1:
-                    value, cursor = ORDER_PREFIX, len(ORDER_PREFIX)
-                if key.upper() == b"Q" and value == prefix and cursor == len(value):
-                    value, cursor = "", 0
-                if len(value) < size:
-                    value = value[:cursor]+key.decode("ascii").upper()+value[cursor:]
-                    cursor += 1
-                else:
-                    rejected = True
             else:
-                rejected = True
+                try:
+                    if isinstance(key, tuple):
+                        typed = key[1].decode(encoding)
+                    elif isinstance(key, bytes):
+                        typed = decoder.decode(key)
+                        if not typed:
+                            continue
+                    else:
+                        raise ValueError("unknown key")
+                    if not valid_text(typed, empty=True):
+                        raise ValueError("nonprinting key")
+                except ValueError:
+                    rejected = True
+                    decoder.reset()
+                    continue
+                if not touched and (suggest or (replace_on and typed.upper().startswith(replace_on))):
+                    value, cursor = "", 0
+                value = value[:cursor]+typed+value[cursor:]
+                cursor += len(typed)
+            touched = True
+
+
+def ask_order(prefix, *, optional=False, mode="text"):
+    def accept(value, touched):
+        if not value.strip() or not touched:
+            if optional:
+                return ""
+            raise ValueError("Reference required")
+        return reference(value, mode)
+    return edit_text("Quality Order", prefix, accept=accept,
+                     replace_on=ORDER_PREFIX[0] if mode == "qo" and prefix == ORDER_PREFIX else None)
+
+
+def brand_response(value, touched, suggested, empty):
+    if value.strip():
+        if not touched and value == suggested:
+            return ""
+        return value.strip()
+    if empty == "blank":
+        return None
+    if empty == "inventory" and suggested:
+        return ""
+    raise ValueError("Brand required")

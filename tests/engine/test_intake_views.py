@@ -61,7 +61,7 @@ class IntakeViews(TestCase):
             for key in ("target", "approval", "remaining", "pid", "version", "allow_writes"):
                 with self.assertRaises(ValueError):
                     save(root, current, **{key: True})
-            for changed in (dict(display="unknown"), dict(prefix="../"), dict(long_step="erase"),
+            for changed in (dict(display="unknown"), dict(prefix="bad\nline"), dict(long_step="erase"),
                             dict(recording=True)):
                 with self.assertRaises(ValueError):
                     save(root, current, **changed)

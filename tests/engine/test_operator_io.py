@@ -58,8 +58,8 @@ class OperatorIO(TestCase):
             for value in (replace(DISK, brand=maker), GOOD):
                 intake.answer(value)
             with self.assertRaises(ValueError):
-                intake.answer("QO000")
-            intake.answer("000001")
+                intake.answer("QO000\n")
+            intake.answer("QO000001")
             intake.answer(entered)
             self.assertEqual(intake.prompt, "transfer")
             self.assertEqual(intake.number, "QO000001")
@@ -75,7 +75,7 @@ class OperatorIO(TestCase):
                     with new_journal(d) as journal, guard(d, lambda: live) as held:
                         ui = Intake(RULES, allow_writes=True, journal=journal, binding=held,
                                     session_id="views", output=views)
-                        for answer in (DISK, GOOD, "000007", "HPE", level):
+                        for answer in (DISK, GOOD, ORDER.number, "HPE", level):
                             ui.answer(answer)
                         self.assertIsNone(ui.session)
                         pre = replay(d, ui.preview_witness)
@@ -120,12 +120,12 @@ class OperatorIO(TestCase):
             self.assertEqual(replay(d, b.session.journal_witness).history.review.decision.grade, "PASS")
 
     def test_edit_paste_and_preview_revision(self):
-        from disktest.operator_io import edit_order
-        for typed in ("000007", "QO000007", "qo000007", "\x7f\x7fQO000007", "000008\b7"):
-            self.assertEqual(edit_order(typed), ORDER.number)
+        from disktest.model import reference
+        for typed in ("000007", "QO000007", "qo000007"):
+            self.assertEqual(reference(typed, "qo"), ORDER.number)
         for invalid in ("", "QO", "0000000", "QO０１２３４５", "000008\napprove", "../000007"):
             with self.assertRaises(ValueError):
-                edit_order(invalid)
+                reference(invalid, "qo")
         live = scope()
         with TemporaryDirectory() as d, new_journal(d) as store, guard(d, lambda: live) as held:
             ui = Intake(RULES, allow_writes=True, journal=store, session_id="edit", binding=held)

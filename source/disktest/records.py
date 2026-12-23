@@ -226,7 +226,7 @@ class Preview:
     @property
     def reference(self):
         origin = " (observed)" if self.observed_brand else ""
-        return (self.order or "No reference") + "  " + self.brand + origin
+        return (self.order or "No reference") + "  " + (self.brand or "No brand") + origin
 
     @classmethod
     def from_plan(cls, session, plan, health, *, scratch=None):

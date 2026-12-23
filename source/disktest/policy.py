@@ -9,7 +9,7 @@ from typing import Optional
 from .geometry import (block_unit, valid_extent, aligned_pair, DIRECT_REQUEST_BYTES,
                        MAX_OFFSET, SECTOR_BYTES)
 from .inventory import ARRAY_NAMES, array_reason
-from .model import LayoutObservation, LayoutState, LONG_STEPS, ORDER_PATTERN, Order, Target
+from .model import LayoutObservation, LayoutState, LONG_STEPS, valid_text, Order, Target
 from .procedure import EXTENDED_SELF_TEST, Procedure, resolve
 
 
@@ -191,8 +191,8 @@ def allowances(rules, media, logical):
 
 
 def _restriction(target, order, aliases):
-    for name in (order.brand, target.brand):
-        if type(name) is not str or not name.strip():
+    for name in ((target.brand,) if order.brand == "" else (order.brand, target.brand)):
+        if not valid_text(name):
             return "Missing brand"
         reason = array_reason(name, target.model, aliases)
         if reason:
@@ -232,9 +232,9 @@ def plan(target, order, text, *, layout=None):
         raise ValueError("layout observation does not describe the selected attachment")
     received_layout = layout.state if layout is not None else LayoutState.UNKNOWN
     valid_number = (rules.get("allow_missing_order", False) if order.number is None else
-                    type(order.number) is str and ORDER_PATTERN.fullmatch(order.number))
+                    valid_text(order.number))
     if (not valid_number or type(order.observed_brand) is not bool
-            or (order.observed_brand and order.brand != target.brand)
+            or (order.observed_brand and (not order.brand or order.brand != target.brand))
             or any(type(x) is not bool for x in
                    (order.scratch, order.discard, order.allow_writes, order.extended_self_test, order.tail_sample,
                     order.short_self_test))):

@@ -8,14 +8,16 @@ from .console import render
 from .echo import LEVELS, Line, field
 from .locations import DIRECTORIES, check_selection, locations
 from .model import LONG_STEPS
-from .preferences import Preferences, current, private, save, selected_path
+from .preferences import ENTRY_CHOICES, Preferences, current, private, save, selected_path
 
 
 _OPTIONS = {
     "display": ("Display", LEVELS),
     "record": ("Recording", LEVELS),
-    "prefix": ("Order prefix", ("", "Q", "QO")),
+    "prefix": ("Order prefix", None),
     "long-step": ("Long step", LONG_STEPS),
+    **{name.replace("_","-"): (name.replace("_"," ").capitalize(), choices)
+       for name, choices in ENTRY_CHOICES.items()},
     **{name+"-directory": (name.title()+" directory", None) for name in DIRECTORIES},
 }
 
@@ -36,10 +38,10 @@ def _parser():
     parser.add_argument("--preview", action="store_true", help="show proposed changes without saving")
     parser.add_argument("--json", action="store_true", help="print effective settings as JSON")
     for option, (label, choices) in _OPTIONS.items():
-        if choices:
+        if option == "prefix":
+            details = dict(metavar="TEXT", help="Literal order prefill. Use an empty string to start blank.")
+        elif choices:
             details = dict(choices=choices, help=label)
-            if option == "prefix":
-                details.update(metavar="PREFIX", help="Order prefix QO, Q or an empty string")
         else:
             details = dict(type=selected_path, metavar="PATH", help=label+" (absolute or ~/path)")
         parser.add_argument("--"+option, dest=_key(option), **details)
@@ -55,7 +57,7 @@ def _rows(values, layout, title, overrides):
     for option, (label, choices) in _OPTIONS.items():
         key = _key(option)
         value = values[key] or "(empty)"
-        if not choices:
+        if option.endswith("-directory"):
             value += "  [override]" if key in overrides else "  [default]"
         yield field(label, value, "strong" if choices else "field")
 
@@ -74,7 +76,7 @@ def _proposal(original, edits):
 
 def _interactive(original, preview):
     from .menu import change
-    from .terminal import ask, say
+    from .terminal import ask, say, edit_text
     from .workflow import require_terminal
 
     require_terminal()
@@ -83,16 +85,19 @@ def _interactive(original, preview):
     defaults.pop("version")
     say(Line("heading", "  "+("Preview only" if preview else "Edit settings")),
         field("Move", "Up / Down"), field("Change", "Left / Right"),
+        field("Order prefix", "Enter edits the text   Ctrl+U clears it"),
         field("Directories", "Enter to edit   Blank keeps the path   - restores default"),
         field("Finish", "Enter on Apply accepts   Esc discards changes"))
 
-    def path(label, saved):
+    def text(key, label, saved):
+        if key == "prefix":
+            return edit_text("Edit prefix", saved)
         say(field(label, saved or "(default)"))
         value = ask("New path")
         return saved if not value else None if value == "-" else selected_path(value)
 
     return change(rows, asdict(original), validate=lambda delta: _proposal(original, delta),
-                  defaults=defaults, edit_text=path)
+                  defaults=defaults, edit_text=text)
 
 
 def command(args):

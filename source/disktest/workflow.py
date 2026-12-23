@@ -14,7 +14,7 @@ from .menu import choose, change
 from .operator_io import LEVELS, Output, activity_file, export_prefix
 from .records import RevisedWork
 from .report import exposure_lines, verified_review
-from .terminal import ask, ask_order, say, show_panel
+from .terminal import ask, ask_order, brand_response, edit_text, say, show_panel
 
 
 def present_drives(inventory, trace):
@@ -220,17 +220,22 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
         elif not scripted:
             say(field("Health", "Media errors %d   Non-medium %d   Layout %s" %
                       (initial.media_errors, initial.non_medium, provider.layout.kind)))
-        ui.answer(scripted.number if scripted else ask_order(defaults.prefix, optional=ui.optional_reference))
         if scripted:
+            ui.answer(scripted.number)
             ui.answer(scripted.brand)
         else:
+            ui.answer(ask_order(defaults.prefix, mode=defaults.order_format,
+                                optional=ui.optional_reference and defaults.order_empty == "blank"))
             suggested = ui.suggested_brand
-            while ui.prompt == "order-brand":
-                brand = ask("Brand on order", hint=suggested or "")
-                if brand.strip() or (brand == "" and suggested):
-                    ui.answer(brand)
-                else:
-                    say("Brand required", role="warning")
+            def accept_brand(value, touched):
+                return brand_response(value, touched, suggested, defaults.brand_empty)
+
+            if sys.stdin.isatty() and sys.stdout.isatty():
+                initial = suggested if defaults.brand_prefill == "inventory" else None
+                ui.answer(edit_text("Brand on order", initial or "", suggest=True, accept=accept_brand))
+            else:
+                value = ask("Brand on order", hint=suggested or "")
+                ui.answer(accept_brand(value, bool(value)))
         if ui.preview.transfer:
             trace.event("transfer", reason=ui.preview.transfer)
             say("STOP  " + ui.preview.transfer, file=report_to or sys.stdout, role="error")

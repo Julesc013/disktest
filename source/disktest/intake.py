@@ -1,9 +1,9 @@
 """Typed intake for the offline session. Prompts are view-independent IDs."""
 from dataclasses import replace
 
-from .operator_io import edit_order, LEVELS
+from .operator_io import LEVELS
 
-from .model import Health, Order, Target
+from .model import Health, Order, Target, reference, valid_text
 from .policy import plan, _read
 from .session import Session
 
@@ -47,11 +47,12 @@ class Intake:
             self.layout = layout
             self.prompt = "quality-order"
         elif self.prompt == "quality-order" and isinstance(value, str):
-            self.number = None if value == "" and self.optional_reference else edit_order(value)
+            self.number = None if value == "" and self.optional_reference else reference(value)
             self.prompt = "order-brand"
-        elif self.prompt == "order-brand" and isinstance(value, str):
-            maker = self.suggested_brand if value == "" else value.strip()
-            if not maker or not maker.isprintable():
+        elif self.prompt == "order-brand" and (value is None or isinstance(value, str)):
+            # None omits the order brand. Empty input accepts the observed suggestion.
+            maker = "" if value is None else self.suggested_brand if value == "" else value.strip()
+            if not valid_text(maker, empty=value is None):
                 raise ValueError("enter a brand")
             order = Order(self.number, maker, *self._requested, observed_brand=value == "")
             self.preview = plan(self.target, order, self._rules, layout=self.layout)

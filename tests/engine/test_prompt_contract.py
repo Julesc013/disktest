@@ -14,11 +14,14 @@ COLUMN = field("Order", "value").plain().index("value")
 
 
 class PromptContract(TestCase):
-    def begin(self, columns=80, colour=True, args=()):
+    def begin(self, columns=80, colour=True, args=(), *, strict=False):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         with patch.dict(os.environ, HOME=tmp.name, TERM="xterm", NO_COLOR="" if colour else "1",
                         XDG_CONFIG_HOME=tmp.name+"/cfg", XDG_STATE_HOME=tmp.name+"/state"):
+            if strict:
+                from disktest.preferences import Preferences, private, location, save
+                save(private(location()), Preferences(), order_format="qo")
             term = Terminal(tmp.name, 3, args=args)
         self.addCleanup(term.close)
         term.resize(columns)
@@ -27,7 +30,7 @@ class PromptContract(TestCase):
         return term, Path(tmp.name)
 
     def test_prefill_is_white_and_can_be_replaced_before_fresh_approval(self):
-        t, home = self.begin()
+        t, home = self.begin(strict=True)
         before = t.expect(b"QO")
         self.assertTrue(before.endswith(b"\x1b[97m"), before[-120:])
         self.assertEqual(len(COLOUR.sub(b"", before.split(b"\r")[-1]).split(b"\x1b[2K")[-1]), COLUMN)
@@ -85,7 +88,7 @@ class PromptContract(TestCase):
         t.expect(b"Rehearsal closed")
 
     def test_overlong_or_malformed_order_never_silently_selects_a_valid_substring(self):
-        t, _ = self.begin(80, colour=False)
+        t, _ = self.begin(80, colour=False, strict=True)
         t.expect(b"Quality Order")
         for invalid in (b"1234567\n", b"12*3456\n"):
             t.send(invalid)
@@ -133,7 +136,7 @@ class PromptContract(TestCase):
 
     def test_paste_is_one_reference_and_never_a_menu_reply(self):
         for value in (b"001234", b"qo001234"):
-            t, _ = self.begin(60, False)
+            t, _ = self.begin(60, False, strict=True)
             t.expect(b"Quality Order")
             t.send(b"\x1b[200~"+value+b"\x1b[201~\n")
             t.expect(b"Brand on order")
@@ -145,11 +148,13 @@ class PromptContract(TestCase):
             t.expect(b"Rehearsal closed")
 
     def test_multiline_or_overlong_paste_cannot_advance_or_inject_commands(self):
-        t, _ = self.begin(60, False)
+        t, _ = self.begin(60, False, strict=True)
         t.expect(b"Quality Order")
-        for value in (b"001234\nHPE\nyes", b"001234"*200, b"QO12\x00345"):
+        for value, reason in ((b"001234\nHPE\nyes", b"printable"), (b"001234"*200, b"Six digits"),
+                              (b"QO12\x00345", b"printable")):
             t.send(b"\x1b[200~"+value+b"\x1b[201~\n")
-            self.assertNotIn(b"Brand", t.expect(b"Six digits"))
+            self.assertNotIn(b"Brand", t.expect(reason))
+            t.send(b"\x15")
         t.send(b"001234\n")
         t.expect(b"Brand on order")
         t.send(b"\n")

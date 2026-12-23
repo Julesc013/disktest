@@ -8,30 +8,9 @@ import re
 
 from .console import progress_row, render, safe_text
 from .echo import Echo, LEVELS, Line
-from .model import ORDER_DIGITS, ORDER_PATTERN, ORDER_PREFIX
 from .locations import open_output
 from .records import Preview
 from .report import export, export_prefix, verify_saved_report
-
-
-def edit_order(keys, prefix=ORDER_PREFIX):
-    if type(keys) is not str or type(prefix) is not str or not keys or len(keys) > 64:
-        raise ValueError("enter a Quality Order")
-    value = prefix
-    if len(keys) == ORDER_DIGITS and keys.isascii() and keys.isdigit():
-        value = ORDER_PREFIX
-    if keys[:len(ORDER_PREFIX)].upper() == ORDER_PREFIX:
-        value = ""
-    for char in keys:
-        if char in ("\b", "\x7f"):
-            value = value[:-1]
-        elif char.isascii() and char.isalnum():
-            value += char.upper()
-        else:
-            raise ValueError("unexpected character in Quality Order")
-    if not ORDER_PATTERN.fullmatch(value):
-        raise ValueError("expected QO and six digits")
-    return value
 
 
 def _component(value):
@@ -46,8 +25,8 @@ def _component(value):
 @contextmanager
 def activity_file(directory, order, brand, model, serial, session, *, report=False, directory_fd=None):
     """Exclusive output beneath a caller-approved off-target folder."""
-    reference = "ORDER" if order is None else edit_order(order)
-    stem = "_".join((reference, _component(brand), _component(model), _component(serial)))
+    reference = "ORDER" if order is None else _component(order)
+    stem = "_".join((reference, _component("BRAND" if brand == "" else brand), _component(model), _component(serial)))
     stem += "-" + _component(session)
     root = Path(directory).absolute()
     folder = open_output(root) if directory_fd is None else os.dup(directory_fd)

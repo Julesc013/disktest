@@ -11,15 +11,22 @@ from typing import Optional
 from .evidence import _check_file, _open_directory
 from .locations import DIRECTORIES, account_home, locations
 from .operator_io import LEVELS
-from .model import LONG_STEPS
+from .model import LONG_STEPS, ORDER_PREFIX, valid_text
 from .policy import _unique
 
 
 _NAME = "preferences.json"
 _ORIGINAL = frozenset(("display", "recording", "prefix", "long_step"))
 _PATHS = tuple(role + "_directory" for role in DIRECTORIES)
-_FIELDS = _ORIGINAL.union(_PATHS)
-_SCHEMA = 2
+_WITH_PATHS = _ORIGINAL.union(_PATHS)
+ENTRY_CHOICES = {
+    "order_format": ("text", "qo"),
+    "order_empty": ("blank", "required"),
+    "brand_prefill": ("inventory", "blank"),
+    "brand_empty": ("inventory", "required", "blank"),
+}
+_FIELDS = _WITH_PATHS.union(ENTRY_CHOICES)
+_SCHEMA = 3
 _LIMIT = 64 * 1024
 _ARCHIVED = "preferences.rc13.json"
 _COMPATIBLE = {"audit_output": "display", "log_level": "recording",
@@ -32,17 +39,23 @@ class Preferences:
     version: int = 0
     display: str = "normal"
     recording: str = "none"
-    prefix: str = "QO"
+    prefix: str = ORDER_PREFIX
     long_step: str = "auto"
     log_directory: Optional[str] = None
     debug_directory: Optional[str] = None
     report_directory: Optional[str] = None
     state_directory: Optional[str] = None
 
+    order_format: str = "text"
+    order_empty: str = "blank"
+    brand_prefill: str = "inventory"
+    brand_empty: str = "inventory"
+
     def __post_init__(self):
         if (type(self.version) is not int or self.version < 0
                 or self.display not in LEVELS or self.recording not in LEVELS
-                or self.prefix not in ("", "Q", "QO")
+                or not valid_text(self.prefix, empty=True)
+                or any(getattr(self, k) not in options for k, options in ENTRY_CHOICES.items())
                 or self.long_step not in LONG_STEPS):
             raise ValueError("invalid preference")
         for name in _PATHS:
@@ -140,9 +153,9 @@ def _read(root, *, preserve=False):
         if preserve:
             _preserve(root, raw)
     schema = row.get("schema") if type(row) is dict else None
-    if type(schema) is not int or schema not in (1, _SCHEMA):
+    if type(schema) is not int or schema not in (1, 2, _SCHEMA):
         raise ValueError("unrecognised preference schema")
-    expected = _ORIGINAL if schema == 1 else _FIELDS
+    expected = {1: _ORIGINAL, 2: _WITH_PATHS, _SCHEMA: _FIELDS}[schema]
     if set(row) != expected | {"schema", "version"}:
         raise ValueError("unknown or missing preference")
     del row["schema"]

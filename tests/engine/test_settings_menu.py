@@ -35,7 +35,12 @@ class SettingsMenu(TestCase):
 
     def test_arrow_draft_and_custom_directory_save_together(self):
         t = self.open()
-        t.send(b"\x1b[C\x1b[B\x1b[C\x1b[B\x1b[D\x1b[B\x1b[B\n")
+        t.send(b"\x1b[C\x1b[B\x1b[C\x1b[B\n")
+        t.expect(b"Edit prefix")
+        t.expect(b"QO")
+        t.send(b"\x7f-north/\n")
+        t.expect(b"Cancel")
+        t.send(b"log directory\n")
         t.expect(b"New path")
         t.send(b"~/Logs Folder\n")
         t.expect(b"Logs Folder")
@@ -45,7 +50,7 @@ class SettingsMenu(TestCase):
         t.expect(b"Settings saved")
         data = self.read()
         self.assertEqual((data["version"], data["display"], data["recording"], data["prefix"]),
-                         (1, "verbose", "concise", "Q"))
+                         (1, "verbose", "concise", "Q-north/"))
         self.assertEqual(data["log_directory"], str(self.root/"Logs Folder"))
         self.assertFalse((self.root/"Logs Folder").exists())
         self.assertEqual(self.file.stat().st_mode & 0o777, 0o600)
@@ -80,8 +85,8 @@ class SettingsMenu(TestCase):
             self.assertFalse(self.file.exists())
 
     def test_saved_prefix_accepts_digits_and_remains_editable(self):
-        for prefix, keys in (("Q", b"001234"), ("Q", b"o001234"), ("", b"001234"),
-                             ("QO", b"\x7f\x7f001234")):
+        for prefix, keys, expected in (("Q", b"001234", b"Q001234"), ("Q", b"o001234", b"Qo001234"),
+                                       ("", b"001234", b"001234"), ("QO", b"\x7f\x7f001234", b"001234")):
             self.read("--prefix", prefix)
             with patch.dict(os.environ, self.env):
                 t = Terminal(str(self.root), 2)
@@ -93,7 +98,7 @@ class SettingsMenu(TestCase):
             t.send(keys+b"\n")
             t.expect(b"Brand on order")
             t.send(b"\n")
-            self.assertIn(b"QO001234", t.expect(b"Start or change"))
+            self.assertIn(expected, t.expect(b"Start or change"))
             t.send(b"exit\n")
             t.expect(b"Rehearsal closed")
 

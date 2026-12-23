@@ -20,6 +20,10 @@ def safe_text(value, unicode=False):
                    (" " if c.isspace() else "?") for c in text)
 
 
+def cells(char):
+    return 0 if combining(char) else 2 if east_asian_width(char) in ("F", "W") else 1
+
+
 def wrapped(value, width, unicode):
     """Bound each printed line in terminal cells, including wide glyphs."""
     if type(width) is not int or width < 1:
@@ -30,7 +34,7 @@ def wrapped(value, width, unicode):
         return
     line, used = [], 0
     for char in text:
-        cost = 0 if combining(char) else 2 if east_asian_width(char) in ("F", "W") else 1
+        cost = cells(char)
         if cost > width:
             char, cost = "?", 1
         if used + cost > width:

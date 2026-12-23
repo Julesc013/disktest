@@ -22,7 +22,7 @@ import zlib
 
 from .geometry import ALLOCATION_BYTES, MAX_OFFSET, SECTOR_BYTES, block_unit, valid_extent
 from .assessment import evaluate
-from .model import Action, Content, Decision, Health, LONG_STEPS, ORDER_PATTERN
+from .model import Action, Content, Decision, Health, LONG_STEPS, valid_text
 from .procedure import METHODS
 from .records import (LINUX_BUILD, OFFLINE_BUILD, CounterLink, Intent, Preview, Resolution, Review,
                       RevisedWork, ScratchScope, Settlement,
@@ -238,11 +238,11 @@ class _History:
                     or (record.build == LINUX_BUILD and record.verify_counter is None)
                     or (self.preview and (self.preview.session != record.session or self.preview.build != record.build
                                           or self.preview.verify_counter != record.verify_counter))
-                    or (record.order is not None and
-                        (type(record.order) is not str or not ORDER_PATTERN.fullmatch(record.order)))
+                    or (record.order is not None and not valid_text(record.order))
                     or type(record.observed_brand) is not bool
                     or (record.observed_brand and record.maker != record.brand)
-                    or type(record.brand) is not str or not record.brand.strip() or not record.brand.isprintable()
+                    or (not valid_text(record.brand) and not (record.brand == "" and not record.observed_brand
+                                                             and valid_text(record.maker)))
                     or type(record.approval) is not str or not re.fullmatch("[0-9a-f]{64}", record.approval)
                     or type(record.health) is not Health or type(record.required) is not tuple
                     or ((record.model is not None or record.serial is not None) and any(

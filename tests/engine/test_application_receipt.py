@@ -247,3 +247,41 @@ with TemporaryDirectory() as tmp:
         raise AssertionError(altered)
 """
         self.command(sys.executable,"-IB","-c",script)
+
+    def test_rebuilt_entry_replays_the_report_and_refuses_edits_with_new_checksums(self):
+        script = r"""
+import base64
+from hashlib import sha256
+import json,sys,subprocess
+from pathlib import Path
+sys.path.insert(0,"tools")
+from check_application_matrix import ReceiptError, replay_recording
+main = Path(sys.argv[1])
+for fixture,mode in (("hdd","verify"),("sas-direct","smart")):
+    store = Path(fixture)
+    args = [sys.executable,"-IBS",str(main),"--fixture",fixture,"--scripted",mode,
+            "--keep-evidence",str(store),"--report"]
+    if mode=="smart": args.append("--keep-native")
+    text = subprocess.check_output(args).decode()
+    files = {p.name:base64.b64encode(p.read_bytes()).decode() for p in store.iterdir()}
+    replay_recording(main,fixture,text,files)
+    def reject(body,inputs):
+        try: replay_recording(main,fixture,body,inputs)
+        except ReceiptError: return
+        raise AssertionError("changed operation accepted")
+    payload = text.split("Report SHA-256  ")[0]
+    session = next(line.split()[1] for line in payload.splitlines() if line.startswith("Session  "))
+    for key,bad in (("baseline  ok","baseline  failed"),(session,"f"*32),
+                    ("write [0, 1)  ok","read [0, 1)  ok")):
+        if key not in payload and mode=="smart" and key.startswith("write"): continue
+        assert key in payload
+        edited = payload.replace(key,bad)
+        reject(edited+"Report SHA-256  "+sha256(edited.encode()).hexdigest()+"\n",files)
+    for filename in files:
+        reject(text,{k:v for k,v in files.items() if k!=filename})
+        reject(text,{**files,filename:"@invalid@"})
+        reject(text,{**files,filename:files[filename][4:]})
+    reject(text,{**files,"../foreign":"AAAA"})
+    assert not Path("foreign").exists()
+"""
+        self.command(sys.executable,"-IB","-c",script,ROOT/"run.py")

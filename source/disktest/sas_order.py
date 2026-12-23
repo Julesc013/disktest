@@ -390,6 +390,11 @@ class _Owned(_Custody, DirectOwner):
 
     def check_review(self):
         """An operator may have left the settled result open for hours."""
+        if self.command_pins:
+            try:
+                self.inspect_idle(self.binding._session.evidence_scope)
+            except BindingChanged as exc:
+                raise PermissionError("lost SAS route during review") from exc
         if self.received is not None:
             reply = sas_wire.observe(self,"statistics",timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
             if not reply.clean:

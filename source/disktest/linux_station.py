@@ -166,7 +166,7 @@ class LinuxLease:
         if self.expected is not None and self.expected != route:
             raise PermissionError("attachment changed before acquisition")
         self.stat = SYSFS/"dev"/"block"/("%d:%d" % drive.device)/"stat"
-        self.counters = None
+        self.counters = self.port_map = None
         self.watch = None
         self.observe_changes()
         with ExitStack() as stack:
@@ -248,7 +248,10 @@ class LinuxLease:
         digest = station_digest(wire)
         trace = observer.get()
         try:
-            linked = ports.clean and sas_link.peer(ports.payload) == self.route.peer
+            peer, current = sas_link.survey(ports.payload)
+            linked = ports.clean and peer == self.route.peer and self.port_map in (None, current)
+            if linked:
+                self.port_map = current
         except ValueError:
             linked = False
         if trace is not None:

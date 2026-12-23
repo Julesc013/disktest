@@ -139,13 +139,16 @@ class LocalStation(TestCase):
         def changed_generation(data):
             return data[:6]+bytes([data[6]+1])+data[7:]
         initial = page(port(), idle)
-        for change in ("active", "other", "new-peer", "activity", "missing", "reordered"):
+        for change in ("active", "other", "new-peer", "activity", "history", "missing", "reordered"):
             with self.subTest(change=change), connected(issue={"ports":initial}) as (order, _, _, state, requests):
                 s = run(order, prepare(order))
                 self.assertTrue(s.decision().complete)
                 requests.clear()
                 if change == "activity":
                     state["request-sense"] = BUSY
+                elif change == "history":
+                    from disktest.simulation.direct_fixture import entry
+                    state["diagnostics"] = history(entry(0,code=1))
                 else:
                     state["ports"] = {
                         "active": page(changed_generation(port()),idle),
@@ -525,7 +528,11 @@ class LostAtLaunch(TestCase):
                     else:
                         self.assertIsNone(reason)
                         self.assertEqual(s.decision().grade,"PASS")
-                        self.assertTrue(execution.control(s,execution.Command.EXIT))
+                        # Exit performs a fresh history observation. Keep the
+                        # firmware that executed these self-tests attached.
+                        with patch.object(sas_wire, "_submit", command):
+                            self.assertTrue(execution.control(s,execution.Command.EXIT))
+                        self.assertFalse(s.lost)
                     out = StringIO()
                     export_prefix(records,s.journal_witness,out,native=order.recorder)
                     verify_saved_report(records,BytesIO(out.getvalue().encode()),incomplete=lost)

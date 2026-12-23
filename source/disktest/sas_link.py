@@ -31,12 +31,12 @@ def _address(raw):
     return "naa."+raw.hex()
 
 
-def peer(data):
+def survey(data):
     """Decode the single-phy-per-port disk profile. Inspect every parameter."""
     if (type(data) is not bytes or len(data) < 4 or data[0] & 0x7f != 0x18 or data[1]
             or int.from_bytes(data[2:4], "big") != len(data)-4):
         raise ValueError("invalid protocol-specific port page")
-    seen, addresses = set(), set()
+    seen, addresses, ports = set(), set(), []
     active = None
     rest = data[4:]
     while rest:
@@ -48,6 +48,7 @@ def peer(data):
         if not number or number in seen or end > len(rest):
             raise ValueError("ambiguous or truncated SAS port")
         seen.add(number)
+        generation = rest[6]
         phy, rest = rest[8:end], rest[end:]
         if (len(phy) < PHY_BASE or (phy[3]+4 if phy[3] else PHY_BASE) != len(phy)
                 or phy[0] or phy[2] or phy[4] & 0x80 or (phy[6] | phy[7]) & 0xf1
@@ -61,6 +62,10 @@ def peer(data):
         if local in addresses:
             raise ValueError("repeated target port")
         addresses.add(local)
+        # Seagate 100293068J section 5.3.27. A changed generation is
+        # contradictory even when the same HBA has returned. Zero denotes
+        # unknown, and an unchanged byte alone cannot prove isolation.
+        ports.append((number, local, phy[1], generation))
         kind, rate = (phy[4] >> 4) & 7, phy[5] & 15
         if not kind and rate in (0, 1) and not any(phy[6:8]+phy[16:25]):
             continue
@@ -70,4 +75,8 @@ def peer(data):
         active = local, _address(phy[16:24]), phy[24]
     if active is None or active[1] in addresses:
         raise ValueError("missing or contradictory host port")
-    return active
+    return active, tuple(sorted(ports))
+
+
+def peer(data):
+    return survey(data)[0]

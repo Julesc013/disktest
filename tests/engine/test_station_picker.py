@@ -150,14 +150,26 @@ def _operator(branch):
     defaults = Preferences(debug_directory=str(folder/"debug"), state_directory=str(folder/"orders"),
                            recording="verbose",log_directory=str(folder),
                            long_step="smart" if branch.startswith("replace") else "verify")
+    if branch.startswith("site-"):
+        import json
+        template = json.loads(workshop._TEMPLATE)
+        template["rules"] = [dict(id="no-sweep-write", enabled=True, when={"drive.media":["hdd"]},
+                                  forbid=["principal_write"])]
+        # The launcher runs one isolated program per scenario.
+        workshop._TEMPLATE = json.dumps(template).encode()
     with private_station() as (_,_,image,opened), recording(defaults,"guided") as trace:
         result = workshop.foreground(defaults,trace)
         assert result == 0
         assert len(opened) == int(branch not in ("exit","replace-exit"))
         for saved in (any(image.read_bytes()),bool(list(folder.glob("*.log.txt")))):
-            assert saved == (branch in ("verify","replace-verify"))
-        if branch in ("verify","replace-verify"):
+            assert saved == (branch in ("verify","replace-verify","site-read"))
+        if branch in ("verify","replace-verify","site-read"):
             log, = folder.glob("*.log.txt")
+            if branch == "site-read":
+                assert "no-sweep-write" in log.read_text()
+                assert "Read surface" in log.read_text()
+                assert "Write pattern" not in log.read_text()
+                assert defaults.long_step == "verify"
             identifier = log.name[:-len(".log.txt")].rsplit("-",1)[1]
             assert trace.path.name.startswith("session-"+identifier+".")
             assert (folder/"orders"/identifier/"sas.jsonl").is_file()
@@ -172,7 +184,7 @@ class Operator(TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from . import measure_terminals
-        for branch in ("exit","decline","verify","replace-exit","replace-verify"):
+        for branch in ("exit","decline","verify","replace-exit","replace-verify","site-read","site-exit"):
             with self.subTest(branch=branch), TemporaryDirectory() as tmp:
                 program = Path(tmp,"run_station.py")
                 program.write_text("import sys\nsys.path.insert(0,%r)\n"
@@ -199,10 +211,16 @@ class Operator(TestCase):
                         t.send(b"\n")
                         t.expect(b"Brand on order")
                         t.send(b"\n")
+                        if branch.startswith("site-"):
+                            t.expect(b"no-sweep-write")
+                            t.expect(b"Use instead")
+                            t.expect(b"Exit")
+                            t.send(b"read\n" if branch=="site-read" else b"\n")
+                    if branch not in ("exit","replace-exit","site-exit"):
                         t.expect(b"Start or change")
                         t.expect(b"Exit")
                         t.send(b"exit\n" if branch=="decline" else b"\x1b[D\n")
-                    if branch in ("verify","replace-verify"):
+                    if branch in ("verify","replace-verify","site-read"):
                         t.expect(b"Review action")
                         t.send(b"\x04")
                     t.expect(b"Closed and checked")

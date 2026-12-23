@@ -32,6 +32,13 @@ def measure(size, unit, rate, mode):
     b = Bench(target)
     b.layout = False
     b.admit(replace(ORDER,long_step=mode,tail_sample=True),policy=rules,transfer_blocks=interval//unit)
+    return sweep(b, interval, rate, started, cpu)
+
+
+def sweep(b, interval, rate, started, cpu):
+    target = b.target
+    blocks, unit = target.blocks, target.logical
+    size = blocks * unit
     s = b.session
     p = s.plan
     legs = (p.surface,"readback") if p.readback else (p.surface,)
@@ -69,18 +76,92 @@ def measure(size, unit, rate, mode):
     last = pattern.generate(blocks-1,1)
     assert pattern.matches(blocks-1,last) and not pattern.matches(blocks-2,last)
     records = p.procedure.evidence_records(blocks,p.surface,interval//unit)
-    return dict(capacity_bytes=size, logical=unit, workload=mode, interval_bytes=interval,
+    return dict(capacity_bytes=size, logical=unit, workload=p.order.long_step, interval_bytes=interval,
                 calls_per_full_interval=interval//p.request_for(p.surface),
                 principal_bytes=whole, checkpoints=count, journal_estimate=reservation_bytes(records),
                 simulated_bytes_per_second=rate, simulated_seconds=b.now, result=s.decision().grade,
                 cpu_s=process_time()-cpu, elapsed_s=monotonic()-started)
 
 
+def recorded_verify(size):
+    """Real evidence for a symbolic transfer. Omit the terminal, device and SAS polls."""
+    from hashlib import sha256
+    from io import StringIO
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from disktest.archive import Gzip, Zstd
+    from disktest.binding import guard
+    from disktest.diagnostics import recording
+    from disktest.evidence import new_journal
+    from disktest.intake import Intake
+    from disktest.model import LayoutObservation, LayoutState
+    from disktest.operator_io import Output
+    from disktest.preferences import Preferences
+    from .test_guarded_dispatch import DISK, GOOD, scope
+
+    started, cpu = monotonic(), process_time()
+    unit = 4096
+    blocks, tail = divmod(size, unit)
+    if tail or not valid_extent(blocks, unit):
+        raise ValueError("need whole blocks")
+    target = replace(DISK, blocks=blocks, logical=unit, physical=unit)
+    live = replace(scope(), target=target)
+    b = Bench(target)
+    b.layout = False
+    rules, interval = _rules(target)
+    log = StringIO()
+    output = Output("normal", StringIO(), "verbose", log)
+    with TemporaryDirectory() as debug, TemporaryDirectory() as state:
+        with recording(Preferences(debug_directory=debug), "symbolic") as trace, \
+                guard(state, lambda: live) as binding, new_journal(state, reserve=True, grow=True) as journal:
+            ui = Intake(rules, allow_writes=True, journal=journal, session_id=trace.identity,
+                        binding=binding, tail_sample=True, long_step="verify",
+                        transfer_blocks=interval//unit, output=output)
+            ui.answer(target)
+            ui.answer(GOOD, layout=LayoutObservation(target, LayoutState.BLANK))
+            for answer in ("Batch/零.0007", "", "verbose", "approve"):
+                ui.answer(answer)
+            b.order = ui.preview.order
+            b.allow = b.order.allow_writes
+            b.plan, b.session = ui.preview, ui.session
+            result = sweep(b, interval, 200*10**6, started, cpu)
+            output.finish()
+            trace.code = 0
+            witness = b.session.journal_witness
+        path, = Path(debug).iterdir()
+        assert path.suffix in (".gz", ".zst") and not trace.failed and not trace.lost
+        assert trace.number == witness.sequence+2 and not output.lost
+        codec = Gzip() if path.suffix == ".gz" else Zstd()
+        digest = sha256()
+        with path.open("rb") as stream:
+            for chunk in codec.read(stream):
+                digest.update(chunk)
+        assert digest.digest() == trace.digest.digest()
+        text = log.getvalue()
+        for label in ("Write pattern", "Compare surface"):
+            assert sum(line.lstrip().startswith(label) for line in text.splitlines()) == 1
+        result.update(journal_bytes=witness.end, frames=witness.sequence, debug_bytes=trace.size,
+                      archived_bytes=path.stat().st_size, codec=path.suffix,
+                      verbose_lines=len(text.splitlines()), verbose_bytes=len(text.encode()),
+                      total_s=monotonic()-started, total_cpu_s=process_time()-cpu)
+        return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all",action="store_true",help="Include full-size TB and PB symbolic sweeps")
     parser.add_argument("--mode",choices=("read","write","verify"))
+    parser.add_argument("--recorded-verify", action="store_true",
+                        help="Compare real temporary log and journal costs at 32 GB and 20 TB")
     args = parser.parse_args()
+    if args.recorded_verify:
+        if args.all or args.mode:
+            parser.error("--recorded-verify runs its own fixed pair")
+        small, large = (recorded_verify(size) for size in (32*10**9, 20*10**12))
+        assert small["verbose_lines"] == large["verbose_lines"] and small["frames"] < large["frames"]
+        for row in (small, large):
+            print(json.dumps(row, sort_keys=True))
+        raise SystemExit
     for size, unit, rate in CASES if args.all else CASES[:2]:
         for mode in (args.mode,) if args.mode else ("read","write","verify"):
             print(json.dumps(measure(size,unit,rate,mode),sort_keys=True),flush=True)

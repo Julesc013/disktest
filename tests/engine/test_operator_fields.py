@@ -93,6 +93,18 @@ class OperatorFields(TestCase):
         t.send(b"exit\n")
         t.expect(b"Rehearsal closed")
 
+    def test_brackets_are_literal_in_text_fields_and_paste(self):
+        for reply in (b"[A]42", b"\x1b[200~[A]42\x1b[201~"):
+            t = self.terminal("--prefix", "")
+            t.send(reply+b"\n")
+            self.assertNotIn(b"printable", t.expect(b"Brand on order"))
+            t.send(b"[Co] Ltd\n")
+            preview = t.expect(b"Start or change")
+            self.assertIn(b"[A]42", preview)
+            self.assertIn(b"[Co] Ltd", preview)
+            t.send(b"exit\n")
+            t.expect(b"Rehearsal closed")
+
     def test_unicode_prefix_and_editable_inventory_brand(self):
         t = self.terminal("--prefix","Job/零-")
         t.expect("\x1b[97mJob/零-".encode())

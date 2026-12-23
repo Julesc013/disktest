@@ -52,9 +52,9 @@ def _rules(target):
 def _station(row, profile, link):
     target = row.drive.target
     rules, checkpoint = _rules(target)
-    # Size the largest offered order, with both samples, using the actual
-    # procedure. The layout here is for sizing only. The owner reads the
-    # endpoints and creates a fresh plan before any approval is possible.
+    # Acquire only the smallest offered journal, including both samples.
+    # Intake reserves the chosen plan against the real layout before it
+    # can publish any preview. Every edit and approval rechecks that promise.
     layout = LayoutObservation(target,LayoutState.BLANK)
     counts = []
     for mode in profile.workloads:
@@ -64,7 +64,7 @@ def _station(row, profile, link):
             raise PermissionError(proposed.transfer)
         counts.append(proposed.procedure.evidence_records(
             target.blocks,proposed.surface,checkpoint//target.logical))
-    return sas_order.Station(profile,rules,checkpoint,reservation_bytes(max(counts)),LinuxLease(link))
+    return sas_order.Station(profile,rules,checkpoint,reservation_bytes(min(counts)),LinuxLease(link))
 
 
 class Workshop:

@@ -16,7 +16,13 @@ class LargeOrders(TestCase):
         with bench() as (host,root,disk,image,phy):
             (disk/"size").write_text(str(100_000_000_000_000//512)+"\n")
             row, station = host.select(host.refresh(),1)
-            needed = station.evidence_bytes
+            # Retain the original worst-case projection as a separate check.
+            # Read admission no longer buys space for two Verify passes.
+            from .test_capacity import preview
+            p = preview(row,station,"verify")
+            needed = evidence.reservation_bytes(p.procedure.evidence_records(
+                p.target.blocks,p.surface,station.checkpoint//p.target.logical))
+            self.assertLess(station.evidence_bytes,needed)
             self.assertGreater(needed,256<<20)
             self.assertLess(needed,512<<20)
             with TemporaryDirectory() as where:

@@ -105,3 +105,38 @@ class Capacity(TestCase):
                     check_storage(host.records,cost("verify"),0)
                 self.assertEqual(station.evidence_bytes,available)
                 check_storage(host.records,station.evidence_bytes,0)
+
+    def test_revised_verify_must_reserve_its_extra_records_before_publication(self):
+        import errno
+        from unittest.mock import patch
+        from disktest import evidence, sas_order, workshop
+        from .test_direct_order import prepare
+        from .test_station_picker import private_station
+        # Keep both the actual admission and the evidence extension real.
+        # Smaller checkpoints make the projection diverge on a tiny file.
+        template = json.loads(workshop._TEMPLATE)
+        template["settlement"]["base_bytes"] = 4096
+        for full in (False, True):
+            with self.subTest(full=full), patch.object(workshop,"_TEMPLATE",json.dumps(template)), \
+                    private_station(128,4096) as (host,root,image,opened):
+                row, station = host.select(host.refresh(),1)
+                with sas_order.acquire_native(row,root/"leases",host.records,station=station) as order:
+                    ui = prepare(order,"read",tail=True)
+                    before = ui.preview
+                    self.assertEqual(ui.journal._limit,station.evidence_bytes)
+                    if full:
+                        with patch.object(evidence,"_allocate",side_effect=OSError(errno.ENOSPC,"full")):
+                            with self.assertRaises(evidence.JournalUncertain):
+                                ui.edit(long_step="verify")
+                        self.assertIs(ui.preview,before)
+                        with self.assertRaises((PermissionError, OSError)):
+                            ui.start(before)
+                    else:
+                        revised = ui.edit(long_step="verify")
+                        self.assertIsNot(before,revised)
+                        self.assertGreater(ui.journal._limit,station.evidence_bytes)
+                        with self.assertRaises(PermissionError):
+                            ui.start(before)
+                        ui.journal.check_preview(ui.journal.history.preview)
+                    self.assertIsNone(ui.session)
+                    self.assertFalse(any(image.read_bytes()))

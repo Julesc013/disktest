@@ -229,6 +229,9 @@ class _Custody:
         self._records, self._folder = records, folder
         self._proc, self._sysfs = proc, sysfs
         self._folder_id = _identity(os.fstat(folder))
+        # The map can shrink after an approved replacement. Previously
+        # opened child handles remain relevant through final review.
+        self._claimed_scope = row.scope
         self._scope = None
         self._pid = os.getpid()
         self._active = True
@@ -255,7 +258,7 @@ class _Custody:
         self._active = False
 
     def _inventory(self):
-        endpoints, address = _endpoints(self._sysfs, self.row.scope, self.row.drive.namespace)
+        endpoints, address = _endpoints(self._sysfs, self._claimed_scope, self.row.drive.namespace)
         identities, paths = _visible(self._proc, endpoints, (self.disk_fd, self._pin)+self.command_pins)
         return (address, endpoints, identities), paths
 

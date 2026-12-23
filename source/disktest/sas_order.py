@@ -384,8 +384,6 @@ class _Owned(_Custody, DirectOwner):
         if not scope.dependants or self.binding.scope[0] != scope:
             raise BindingChanged("partition scope no longer matches the order")
         empty = replace(scope, dependants=(), observed_children=())
-        address, endpoints, namespace = self._scope
-        self._scope = address, endpoints.difference(("block", n) for n in scope.dependants), namespace
         self.row = replace(self.row, scope=empty)
         self.binding.scope = empty, self.binding.scope[1]
         self.check_dispatch()

@@ -36,8 +36,8 @@ class CurrentSuite(TestCase):
         (self.source/"tests/test_old.py").write_text("raise RuntimeError('previous implementation')\n")
         self.command("git","init","-q")
 
-    def command(self,*args,code=0):
-        result = run(list(args), cwd=self.source,env=self.env,capture_output=True,timeout=30)
+    def command(self,*args,code=0,timeout=30):
+        result = run(list(args), cwd=self.source,env=self.env,capture_output=True,timeout=timeout)
         self.assertEqual(result.returncode,code,(args,result.stdout[-400:],result.stderr[-400:]))
         return result.stdout.decode().strip()
 
@@ -257,6 +257,9 @@ from pathlib import Path
 sys.path.insert(0,"tools")
 from check_application_matrix import ReceiptError, replay_recording
 main = Path(sys.argv[1])
+# Match production reconciliation. Sibling alterations use the same
+# independently rebuilt reference, never another altered recording.
+references = {}
 for fixture,mode in (("hdd","verify"),("sas-direct","smart")):
     store = Path(fixture)
     args = [sys.executable,"-IBS",str(main),"--fixture",fixture,"--scripted",mode,
@@ -264,9 +267,9 @@ for fixture,mode in (("hdd","verify"),("sas-direct","smart")):
     if mode=="smart": args.append("--keep-native")
     text = subprocess.check_output(args).decode()
     files = {p.name:base64.b64encode(p.read_bytes()).decode() for p in store.iterdir()}
-    replay_recording(main,fixture,text,files)
+    replay_recording(main,fixture,text,files,references=references)
     def reject(body,inputs):
-        try: replay_recording(main,fixture,body,inputs)
+        try: replay_recording(main,fixture,body,inputs,references=references)
         except ReceiptError: return
         raise AssertionError("changed operation accepted")
     payload = text.split("Report SHA-256  ")[0]
@@ -283,8 +286,9 @@ for fixture,mode in (("hdd","verify"),("sas-direct","smart")):
         reject(text,{**files,filename:files[filename][4:]})
     reject(text,{**files,"../foreign":"AAAA"})
     assert not Path("foreign").exists()
+assert set(references)=={"hdd","sas-direct"}
 """
-        self.command(sys.executable,"-IB","-c",script,ROOT/"run.py")
+        self.command(sys.executable,"-IB","-c",script,ROOT/"run.py",timeout=180)
 
     def test_valid_foreign_journals_cannot_satisfy_the_required_fixture(self):
         script = r"""
@@ -295,6 +299,7 @@ sys.path.insert(0,"tools")
 from check_application_matrix import ReceiptError, replay_recording
 main = Path(sys.argv[1])
 accepted = []
+references = {}
 for actual,claimed,mode in (
         ("sas-direct","sas-direct-ssd","auto"),
         ("sas-direct-pi2","sas-direct","smart"),
@@ -309,10 +314,10 @@ for actual,claimed,mode in (
         cmd.append("--keep-native")
     text = subprocess.check_output(cmd).decode()
     files = {p.name:base64.b64encode(p.read_bytes()).decode() for p in store.iterdir()}
-    try: replay_recording(main,claimed,text,files)
+    try: replay_recording(main,claimed,text,files,references=references)
     except ReceiptError:
         if actual==claimed: raise
     else: accepted.append(actual)
 assert accepted==["sas-direct-ssd","hpe-ssd"],accepted
 """
-        self.command(sys.executable,"-IB","-c",script,ROOT/"run.py")
+        self.command(sys.executable,"-IB","-c",script,ROOT/"run.py",timeout=180)

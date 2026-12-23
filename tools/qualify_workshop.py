@@ -72,11 +72,11 @@ def check(assets, lane, image):
                 reader = cmd+["--verify-report",evidence]
                 require("matches" in invoke(reader,data=body.encode()), "report did not replay")
                 invoke(reader,3,body.replace("Result  PASS","Result  FAIL").encode())
-                checks.append(dict(entry=kind,fixture=fixture,mode=mode,report_sha256=digests[0],
+                checks.append(dict(entry=kind,fixture=fixture,mode=mode,report_sha256=digests[0],report=body,
                                    verified=True,edited_rejected=True))
             invoke(cmd+["--device","no-such-input"],2)
             refused.append(kind)
-        return {"schema":1, "scope":"offline application", "version":VERSION, "lane":lane,
+        return {"schema":2, "scope":"offline application", "version":VERSION, "lane":lane,
                 "image":image, "source_commit":manifest["commit"], "python_version":sys.version.split()[0],
                 "runtime_tree_sha256":manifest["runtime_tree_sha256"], "target_rejected":refused,
                 "status":"passed", "physical_qualification_performed":False, "nonroot":True,

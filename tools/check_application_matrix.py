@@ -1,5 +1,6 @@
 """Rebuild and check the offline receipts from one development workflow."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -22,7 +23,27 @@ def unique_lane(root, name, filename):
     return report
 
 
-def validate_userspace(row, lane, manifest, seen):
+def report_session(text, digest, fixture, mode):
+    """Inspect retained fictional output independently of the in-image replay."""
+    require(isinstance(text,str) and text.endswith("Report SHA-256  "+digest+"\n"),
+            "Missing report or changed trailer")
+    body = text[:text.rindex("Report SHA-256  ")]
+    lines = body.splitlines()
+    sessions = re.findall(r"^Session  ([a-f0-9]{32})  DiskTest 0\.9 RC14 offline$",body,re.M)
+    require(sha256(body.encode("utf-8")).hexdigest()==digest and len(sessions)==1
+            and lines[:2]==["DiskTest 0.9 RC14   OFFLINE   Private session report v2",
+                            "Fictional target and injected provider evidence. No hardware qualification."]
+            and re.findall(r"^Long step  (\S+)  Principal transfer  \d+ bytes$",body,re.M)==[mode]
+            and lines.count("Approved  revision 1")==1 and lines.count("post  ok")==1
+            and not any(line.startswith("Report SHA-256") for line in lines)
+            and [line for line in lines if line.startswith("Result  ")]==["Result  PASS"]
+            and lines[-2:]==["Procedure  complete","Result  PASS"]
+            and len(re.findall(r"^Native SAS SHA-256  [a-f0-9]{64}$",body,re.M))==
+                int(fixture.startswith("sas-direct")),"Inconsistent synthetic report")
+    return sessions[0]
+
+
+def validate_userspace(row, lane, manifest, seen, images):
     """Derive expectations from rebuilt assets and independent operator journeys."""
     version = manifest["version"]
     formats = payload_names(version)
@@ -33,12 +54,12 @@ def validate_userspace(row, lane, manifest, seen):
                     sha256={key:manifest["files"][key]["sha256"] for key in names},target_rejected=entries)
     require(set(row)==set(expected)|{"schema","image","python_version","nonroot",
                                      "physical_qualification_performed","checked"}
-            and type(row["schema"]) is int and row["schema"]==1
+            and type(row["schema"]) is int and row["schema"]==2
             and row["physical_qualification_performed"] is False and row["nonroot"] is True
             and all(row[key]==value for key,value in expected.items()),
             "Wrong Linux source, scope or package in " + lane)
     identity = row["image"]
-    require(isinstance(identity,str) and re.fullmatch("sha256:[0-9a-f]{64}",identity)
+    require(isinstance(identity,str) and identity not in images and re.fullmatch("sha256:[0-9a-f]{64}",identity)
             and (lane!="systemrescue" or identity=="sha256:"+RESCUE_SHA256)
             and isinstance(row["python_version"],str)
             and re.fullmatch(r"3\.(?:[89]|[1-9]\d+)\.\d+(?:(?:a|b|rc)\d+)?",row["python_version"]),
@@ -47,17 +68,21 @@ def validate_userspace(row, lane, manifest, seen):
         ("hdd","verify"),("hpe-ssd","read"),("sas-direct","smart"),("sas-direct-ssd","auto"))]
     checks = row["checked"]
     require(isinstance(checks,list) and len(checks)==len(journeys),"Missing checks in " + lane)
-    observed = set()
+    observed = {}
     for item,(kind,fixture,mode) in zip(checks,journeys):
         digest = item.get("report_sha256") if isinstance(item,dict) else None
         require(isinstance(digest,str) and re.fullmatch("[0-9a-f]{64}",digest)
                 and digest not in seen and digest not in observed
                 and item.get("verified") is True and item.get("edited_rejected") is True
                 and item==dict(entry=kind,fixture=fixture,mode=mode,verified=True,
-                               edited_rejected=True,report_sha256=digest),
+                               edited_rejected=True,report_sha256=digest,report=item.get("report")),
                 "Unverified, changed or repeated report in " + lane)
-        observed.add(digest)
+        session = report_session(item["report"],digest,fixture,mode)
+        require(session not in seen.values() and session not in observed.values(),
+                "Repeated session in " + lane)
+        observed[digest] = session
     seen.update(observed)
+    images.add(identity)
 
 
 def check(root, folder):
@@ -69,7 +94,7 @@ def check(root, folder):
     names = {"application-"+item["python"] for item in python}
     names.update("workshop-linux-"+lane for lane in systems)
     require(set(p.name for p in folder.iterdir())==names,"Wrong development job set")
-    methods, userspace, reports = {}, {}, set()
+    methods, userspace, reports, images = {}, {}, {}, set()
     for item in python:
         name = "application-"+item["python"]
         row = unique_lane(folder,name,name+".json")
@@ -77,7 +102,7 @@ def check(root, folder):
         methods[item["reported"]] = row["test_methods_run"]
     for lane in systems:
         row = unique_lane(folder,"workshop-linux-"+lane,lane+".json")
-        validate_userspace(row,lane,manifest,reports)
+        validate_userspace(row,lane,manifest,reports,images)
         userspace[lane] = dict(image=systems[lane],identity=row["image"],python=row["python_version"],
                                reports=[case["report_sha256"] for case in row["checked"]])
     clean_snapshot(root,manifest["commit"])

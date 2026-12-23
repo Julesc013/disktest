@@ -115,7 +115,14 @@ jobs:
         run: python -B -m tests.engine.measure_workshop
       - name: Rehearse current public entries, actual predecessor upgrades and edited asset refusals
         if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
-        run: python -IB tests/engine/measure_published.py
+        run: python -IB tests/engine/measure_published.py > "$RUNNER_TEMP/delivery.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.python == '3.12'
+        with:
+          name: delivery-controls
+          path: ${{ runner.temp }}/delivery.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Exercise actual RC13 upgrade, rollback, re-upgrade and uninstall
         if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
         run: python -B -m tests.engine.measure_install
@@ -171,7 +178,7 @@ jobs:
         run: |
           set -euo pipefail
           gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/lanes" \
-            --pattern 'application-3.*' --pattern 'workshop-linux-*' --pattern 'transfer-controls'
+            --pattern 'application-3.*' --pattern 'workshop-linux-*' --pattern 'transfer-controls' --pattern 'delivery-controls'
           python3 -B tools/check_application_matrix.py "$RUNNER_TEMP/lanes" > "$RUNNER_TEMP/matrix.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

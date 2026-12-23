@@ -40,7 +40,8 @@ def measure():
                 path.write_bytes(original)
         if len(rejected) != 4 or before != hashes():
             raise ValueError("a changed distribution passed")
-        return {"source":manifest["commit"], "entries":entries, "rejected":rejected,
+        return {"source":manifest["commit"], "version":version, "files":manifest["files"],
+                "runtime_tree_sha256":manifest["runtime_tree_sha256"], "entries":entries, "rejected":rejected,
                 "scope":"Private build. No downloads or physical testing."}
 
 

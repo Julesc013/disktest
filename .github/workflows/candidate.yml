@@ -45,6 +45,7 @@ jobs:
           set -euo pipefail
           python -B tools/build_formats.py --output-dir dist
           bash tools/download_validation.sh "$GITHUB_RUN_ID" "$RUNNER_TEMP"
+          gh run download "$GITHUB_RUN_ID" --name offline-matrix --dir "$RUNNER_TEMP/offline-matrix"
           version=$(python -I -S -B run.py --version | cut -d ' ' -f 2)
           if [[ "$(python -B tools/validation_lanes.py --expanded)" == 'true' && "$(python -B tools/validation_lanes.py --text-transcripts)" != 'true' ]]; then
             python -B tools/check_screen_coverage_rc5.py --require-complete
@@ -53,6 +54,7 @@ jobs:
           # complete scenario/verbosity matrix before publication.
           python -B tools/assemble_validation.py \
             --evidence-root "$RUNNER_TEMP" \
+            --application-matrix "$RUNNER_TEMP/offline-matrix/matrix.json" \
             --archive "dist/DiskTest-${version}-python.zip" --commit "$GITHUB_SHA" \
             --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --output dist/VALIDATION.json

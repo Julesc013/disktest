@@ -169,6 +169,11 @@ def local_release(root, directory, commit, notes):
     record = read_json(validation)
     package = {"file": archive.name, "bytes": archive_info["bytes"],
                "sha256": archive_info["sha256"], "commit": commit, "tree": tree}
+    if version=="0.9.0-rc.14":
+        from check_application_matrix import bind_matrix
+        require(isinstance(record,dict) and (root/"source/disktest/version.py").is_file(),
+                "Missing current application evidence")
+        bind_matrix(record.get("application_matrix"),delivery)
     validate_receipt(root, record, version, commit, package)
     checksums = directory / "SHA256SUMS"
     checksums_info = file_info(checksums, "SHA-256 checksums")

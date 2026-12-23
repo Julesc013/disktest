@@ -422,11 +422,20 @@ def main():
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--workflow-url", required=True)
+    parser.add_argument("--application-matrix", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
         report = assemble(args.root.resolve(), args.evidence_root.resolve(), args.versions,
                           args.archive.resolve(), args.commit, args.workflow_url)
+        if args.application_matrix is not None:
+            from check_application_matrix import bind_matrix
+            manifest = read_json(args.archive.parent/"DELIVERY_MANIFEST.json")
+            matrix = read_json(args.application_matrix)
+            require(manifest["commit"]==args.commit and manifest["version"]==report["version"],
+                    "Application manifest differs from the reviewed release")
+            bind_matrix(matrix,manifest)
+            report["application_matrix"] = matrix
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as error:

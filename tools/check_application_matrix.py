@@ -155,6 +155,61 @@ def validate_userspace(row, lane, manifest, seen, images):
     images.add(identity)
 
 
+def check_delivery(row, manifest):
+    """Cross-check the retained application and upgrade rehearsal against this rebuild."""
+    from validation_lanes import RC4_COMMIT, RC13_COMMIT
+    names = payload_names(manifest["version"])
+    entries = row.get("entries")
+    require(row.get("scope")=="Private build. No downloads or physical testing."
+            and row.get("source")==manifest["commit"] and row.get("version")==manifest["version"]
+            and row.get("runtime_tree_sha256")==manifest["runtime_tree_sha256"]
+            and row.get("files")==manifest["files"] and set(row["files"])==set(names.values())
+            and row.get("rejected")==["installable","pyz","source_archive","wheel"]
+            and type(entries) is list and len(entries)==6, "Missing or foreign distribution evidence")
+    moves = [["install","preview"],["install","committed"],["upgrade","preview"],["upgrade","committed"],
+             ["upgrade","unchanged"],["rollback","preview"],["rollback","rolled-back"],["upgrade","committed"],
+             ["recover","unchanged"],["doctor","observed"],["uninstall","preview"],["uninstall","committed"],
+             ["uninstall","unchanged"]]
+    for case in entries:
+        require(type(case) is dict and type(case.get("exit")) is int and case["exit"]==0
+                and re.fullmatch("[0-9a-f]{64}",case.get("stdout_sha256","")), "Incomplete entry check")
+        source = case.get("workshop_transition",case)
+        direct = source.get("direct",{})
+        require(all(direct.get(key)=="PASS" for key in ("result","ssd","pi2","support_copy"))
+                and direct.get("refusals")==9,"Missing direct application checks")
+    for case,kind in zip(entries,("zip","pyz","source","wheel")):
+        require(case.get("check")=="Downloaded application" and case.get("entry")==kind
+                and "workshop_transition" not in case and case.get("cases")==["PASS","PASS","STOP"]
+                and case["stdout_sha256"]==entries[0]["stdout_sha256"], "Wrong distribution journey")
+    for case,(prev,pin) in zip(entries[4:],(("0.9.0-rc.4",RC4_COMMIT),("0.9.0-rc.13",RC13_COMMIT))):
+        life = case.get("workshop_transition",{})
+        require(case.get("check")=="Downloaded managed lifecycle" and case.get("predecessor")==prev
+                and life.get("predecessor")==prev and life.get("predecessor_commit")==pin
+                and life.get("source")==manifest["commit"] and life.get("install_scope")=="user"
+                and life.get("archive_sha256")==manifest["files"][names["installable"]]["sha256"]
+                and life.get("transitions")==moves and life.get("operator_files")==8
+                and life.get("matched_reports")==8 and life.get("results")==["PASS"]*8
+                and life.get("shells")==["bash","zsh","dash"] and life.get("saved_destinations")==4
+                and all(life.get(k) is True for k in ("preferences_preserved","refused_cross_read",
+                                                       "refused_wrong_archive")), "Wrong installed transition")
+
+
+def bind_matrix(matrix, manifest):
+    """Bind the development proof to candidate bytes in addition to the release suite."""
+    version = manifest["version"]
+    pythons = {lane["reported"] for lane in python_matrix(version)["include"]}
+    systems = set(linux_images(version))
+    require(type(matrix) is dict and matrix.get("scope")=="offline application" and matrix.get("schema")==2
+            and matrix.get("physical_qualification_performed") is False and matrix.get("version")==version
+            and matrix.get("source_commit")==manifest["commit"]
+            and matrix.get("runtime_tree_sha256")==manifest["runtime_tree_sha256"]
+            and set(matrix.get("python_methods",{}))==pythons and set(matrix.get("linux",{}))==systems
+            and matrix.get("verified_reports")==len(systems)*3*len(JOURNEYS)
+            and matrix.get("transfer_controls",{}).get("capacity")==len(transfer_controls.CASES)*len(transfer_controls.LEGS)
+            and type(matrix.get("delivery")) is dict, "Current application qualification is absent or stale")
+    check_delivery(matrix["delivery"],manifest)
+
+
 def check(root, folder):
     with TemporaryDirectory() as output:
         manifest = build_formats(root,Path(output))
@@ -168,9 +223,11 @@ def reconcile(root, folder, manifest, reader):
     systems = linux_images(version)
     names = {"application-"+item["python"] for item in python}
     names.update("workshop-linux-"+lane for lane in systems)
-    names.add("transfer-controls")
+    names.update(("transfer-controls","delivery-controls"))
     require(set(p.name for p in folder.iterdir())==names,"Wrong development job set")
     transfers = transfer_controls.matrix(folder/"transfer-controls",manifest["commit"])
+    delivery = unique_lane(folder,"delivery-controls","delivery.json")
+    check_delivery(delivery,manifest)
     methods, userspace, reports, images = {}, {}, {}, set()
     for item in python:
         name = "application-"+item["python"]
@@ -187,10 +244,12 @@ def reconcile(root, folder, manifest, reader):
                                invocations_sha256=row["invocations_sha256"],
                                reports=[case["report_sha256"] for case in row["checked"]])
     clean_snapshot(root,manifest["commit"])
-    return dict(schema=2,scope="offline application",physical_qualification_performed=False,
-                transfer_controls=transfers,
+    matrix = dict(schema=2,scope="offline application",physical_qualification_performed=False,
+                transfer_controls=transfers,delivery=delivery,
                 source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
                 version=version,python_methods=methods,linux=userspace,verified_reports=len(reports))
+    bind_matrix(matrix,manifest)
+    return matrix
 
 
 if __name__ == "__main__":

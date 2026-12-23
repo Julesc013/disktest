@@ -87,7 +87,10 @@ class Meter:
         aligned = phase.ljust(LABEL_WIDTH)
         eta = eta.ljust(len("ETA "+UNKNOWN))
         rate = rate.rjust(RATE_WIDTH)
-        size = (quantity(self.done)+" / "+quantity(self.total)).rjust(24)
+        done, total = quantity(self.done), quantity(self.total)
+        # Rounded totals may be equal while the last extent is still owed.
+        size = (quantity(self.total-self.done)+" left"
+                if self.done < self.total and done == total else done+" / "+total).rjust(24)
         left, full, empty, right = ("│", "█", "░", "│") if unicode else ("[", "#", "-", "]")
 
         # Reserve complete fields, including the interrupt margin supplied by

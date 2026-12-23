@@ -5,6 +5,7 @@ set -euo pipefail
 case "$1" in
   native) packages=(fio e2fsprogs util-linux zsh) ;;
   encoder) packages=(zstd) ;;
+  delivery) packages=(zstd zsh) ;;
   rescue) packages=(xorriso squashfs-tools) ;;
   python38)
     packages=(build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev

@@ -83,8 +83,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - name: Source archive encoder
-        run: command -v zstd || bash .github/ubuntu_packages.sh encoder
+      - name: Install source encoder and managed shell for downloaded archives
+        run: (command -v zstd && command -v zsh) || bash .github/ubuntu_packages.sh delivery
       - name: Independently verify fresh public downloads and preserve RC5
         env:
           GH_TOKEN: ${{ github.token }}

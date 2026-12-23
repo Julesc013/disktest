@@ -355,3 +355,31 @@ class LocalisedWrites(TestCase):
                 export_prefix(root, s.journal_witness, out, native=order.recorder)
                 verify_saved_report(root, BytesIO(out.getvalue().encode()))
                 self.assertEqual("Uncredited corrective write" in out.getvalue(), fault == "eio")
+
+class ShortWholeRead(TestCase):
+    def test_short_whole_read_must_make_fresh_smaller_calls_without_optimistic_credit(self):
+        unit, total = 4096, 64
+        with trial(unit=unit, blocks=total, window=unit*total,
+                   request_bytes=unit*total) as (order, _, root, *_):
+            ui = prepare(order, "read")
+            s = order.start(ui, ui.preview)
+            self.assertEqual(step(order,s), "baseline")
+            read, attempts = os.preadv, []
+            def short(fd, data, offset):
+                n = read(fd, data, offset)
+                if s.active.action.method == "read":
+                    attempts.append((offset,n))
+                    if n == unit*total:
+                        return n-unit
+                return n
+            with patch.object(os, "preadv", short):
+                self.assertEqual(step(order, s), "read")
+                self.assertEqual(s.surface.coverage.count("read"),0)
+                self.assertFalse(s.failures or s.surface.incidents)
+                s.clock = 60
+                self.assertEqual(step(order, s), "read")
+            half = unit*total//2
+            self.assertEqual(attempts, [(0,2*half),(0,half),(half,half)])
+            self.assertFalse(s.gaps())
+            h = replay(root,s.journal_witness).history
+            self.assertEqual((h.principal_bytes, h.retry_bytes), (0,0))

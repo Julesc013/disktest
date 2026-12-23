@@ -146,16 +146,24 @@ class TimedJourneys(unittest.TestCase):
 
     def test_untrusted_order_cannot_approve_a_preview(self):
         from disktest.intake import Intake
-        intake = Intake(RULES, simulation=True, allow_writes=True)
-        for item in (HDD, GOOD):
-            intake.answer(item)
-        for item in ("QO001", "QO1234567", "QO１２３４５６", "approve"):
-            with self.assertRaises(ValueError):
-                intake.answer(item)
-        intake.answer("QO000001")
-        intake.answer("HPE")
-        self.assertIsNone(intake.session)
-        intake.answer("normal")
-        with self.assertRaises(ValueError):
-            intake.answer("QO000001")
-        self.assertIsNone(intake.session)
+        from disktest.model import reference
+        for text in ("QO001", "QO1234567", "QO１２３４５６", "approve", "QO000001"):
+            with self.subTest(reference=text):
+                if text != "QO000001":
+                    with self.assertRaises(ValueError):
+                        reference(text, "qo")
+                intake = Intake(RULES, simulation=True, allow_writes=True)
+                for item in (HDD, GOOD):
+                    intake.answer(item)
+                for invalid in ("\x1b[2J", "case\napprove", "  "):
+                    with self.assertRaises(ValueError):
+                        intake.answer(invalid)
+                intake.answer(text)
+                intake.answer("HPE")
+                self.assertEqual(intake.preview.order.number, text)
+                self.assertIsNone(intake.session)
+                intake.answer("normal")
+                self.assertIsNone(intake.session)
+                with self.assertRaises(ValueError):
+                    intake.answer("QO000001")
+                self.assertIsNone(intake.session)

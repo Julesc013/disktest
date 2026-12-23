@@ -105,6 +105,17 @@ class OperatorFields(TestCase):
             t.send(b"exit\n")
             t.expect(b"Rehearsal closed")
 
+    def test_explicit_typing_is_distinct_from_accepting_the_same_brand(self):
+        t = self.terminal()
+        t.send(b"004201\n")
+        t.expect(b"Brand on order")
+        t.send(b"HPE\n")
+        preview = t.expect(b"Start or change")
+        self.assertIn(b"QO004201  HPE", preview)
+        self.assertNotIn(b"HPE (observed)", preview)
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")
+
     def test_unicode_prefix_and_editable_inventory_brand(self):
         t = self.terminal("--prefix","Job/零-")
         t.expect("\x1b[97mJob/零-".encode())

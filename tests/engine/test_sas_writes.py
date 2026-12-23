@@ -35,7 +35,7 @@ class PortWrites(TestCase):
 
     def test_port_write_during_write_and_just_after_final_readback(self):
         for mode in ("write","verify"):
-            for event in ("clean","other-port","reset","frozen"):
+            for event in ("clean","other-port","counter-only","reset","frozen"):
                 with self.subTest(mode=mode,event=event):
                     self.exercise(mode,event)
 
@@ -65,6 +65,7 @@ class PortWrites(TestCase):
                         with image.open("r+b",buffering=0) as other:
                             other.seek(32*unit)
                             self.assertEqual(other.write(b"x"*unit),unit)
+                    if event in ("other-port","counter-only"):
                         received += 1
                     if event=="reset":
                         received = 0
@@ -78,7 +79,12 @@ class PortWrites(TestCase):
                 self.assertEqual(image.read_bytes()[32*unit:33*unit], b"x"*unit)
             self.assertEqual(s.decision().grade,"PASS" if event=="clean" else None)
             self.assertIs(s.lost,event!="clean")
-            self.assertGreaterEqual(requests.count("statistics"),3)
+            if mode=="verify" and event=="other-port":
+                # The local image already changed at readback. No further
+                # command may run. The counter-only case must still poll.
+                self.assertEqual(requests.count("statistics"),2)
+            else:
+                self.assertGreaterEqual(requests.count("statistics"),3)
             if event=="clean":
                 self.assertTrue(control(s,Command.EXIT))
             text = StringIO()

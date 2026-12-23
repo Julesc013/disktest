@@ -86,6 +86,27 @@ class SiteRules(TestCase):
         with self.assertRaises(ValueError):
             resolve(PREFER, PREFER)
 
+    def test_labelled_drive_never_guesses_the_order_brand_during_selection(self):
+        from unittest.mock import patch
+        from disktest import workshop
+        from .test_received_partitions import incoming, mbr
+        for field, brand, blocked in (("order.brand","Other",False), ("order.brand","HPE",True),
+                                      ("drive.maker","Other",True), ("order.brand",None,True)):
+            rule = dict(PROTECT, when={field: ["HPE"]}, forbid=["principal_write"])
+            template = dict(json.loads(workshop._TEMPLATE),rules=[rule])
+            with self.subTest(field=field, brand=brand), patch.object(
+                    workshop, "_TEMPLATE", json.dumps(template).encode()), incoming(mbr(4096)) as (order,image,calls):
+                self.assertEqual(order.drive.target.brand, "HPE")
+                self.assertIn("verify",order.workloads)
+                self.assertNotIn("read",order.workloads)
+                ui = order.intake(long_step="verify")
+                ui.answer("REF")
+                ui.answer(brand)
+                self.assertEqual(bool(ui.preview.transfer),blocked)
+                self.assertEqual("verify" in ui.available_workloads(order.workloads),not blocked)
+                self.assertEqual(image.read_bytes(),mbr(4096))
+                self.assertFalse(calls)
+
     def test_approval_and_saved_preview_bind_the_same_rule_selection(self):
         live = scope()
         with TemporaryDirectory() as root, new_journal(root) as journal, guard(root,lambda:live) as binding:

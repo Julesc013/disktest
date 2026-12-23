@@ -28,15 +28,15 @@ def observed(**options):
 
     with ExitStack() as stack:
         stack.enter_context(patch.object(linux_station, "attachment", with_stat))
-        order, *_ = stack.enter_context(connected(**options))
-        yield order, with_stat.file
+        order, image, *_ = stack.enter_context(connected(**options))
+        yield order, with_stat.file, image
 
 
 class BlockAccounting(TestCase):
     def test_excess_during_write_and_discard_after_last_check_cost_custody(self):
         for unit in (512, 4096):
             for event in ("ordinary", "foreign", "discard", "reset", "gone", "invalid"):
-                with self.subTest(unit=unit, event=event), observed(unit=unit) as (order, stat):
+                with self.subTest(unit=unit, event=event), observed(unit=unit) as (order, stat, _):
                     ui = prepare(order, "verify")
                     direct = os.pwritev
                     writes = []
@@ -67,7 +67,7 @@ class BlockAccounting(TestCase):
 
     def test_unused_allowance_cannot_hide_a_later_write(self):
         for foreign in (False, True):
-            with self.subTest(foreign=foreign), observed(unit=4096) as (order, stat):
+            with self.subTest(foreign=foreign), observed(unit=4096) as (order, stat, _):
                 ui = prepare(order, "read")
                 read, write = os.preadv, os.pwritev
                 writes = []
@@ -86,3 +86,55 @@ class BlockAccounting(TestCase):
                     s = run(order, ui)
                 self.assertIs(s.lost, foreign)
                 self.assertEqual(s.decision().grade, None if foreign else "PASS")
+
+    def test_failed_write_with_counted_changes_has_to_prove_previously_written_content(self):
+        import errno
+        from disktest.evidence import replay
+        unit = 4096
+        for partial,foreign in ((0,True),(1,True),(15,True),(1,False),(0,False)):
+            with self.subTest(partial=partial,foreign=foreign), observed(
+                    unit=unit,blocks=64,window=64*unit,request_bytes=16*unit) as (order,stat,image):
+                ui = prepare(order,"write")
+                write, read = os.pwritev, os.preadv
+                seen, checks = [], []
+                sectors = 100
+
+                def interfere(fd, data, offset):
+                    nonlocal sectors
+                    ticket = ui.session.active
+                    if ticket.action.method=="zero" and offset==48*unit and not seen:
+                        seen.append(offset)
+                        self.assertEqual(sum(map(len,data)),16*unit)
+                        if partial:
+                            with memoryview(data[0]) as view:
+                                self.assertEqual(write(fd,[view[:partial*unit]],offset),partial*unit)
+                        if foreign:
+                            with image.open("r+b",buffering=0) as other:
+                                other.seek(30*unit)
+                                self.assertEqual(other.write(b"x"*unit),unit)
+                        sectors += (partial+int(foreign))*unit//512
+                        stats(stat,sectors,9)
+                        raise OSError(errno.EIO,"partial completion")
+                    size = write(fd,data,offset)
+                    sectors += size//512
+                    stats(stat,sectors,9)
+                    return size
+
+                def observe(fd, data, offset):
+                    size = read(fd,data,offset)
+                    if ui.session and ui.session.active and ui.session.active.action.method=="readback":
+                        checks.append((offset,size))
+                    return size
+
+                with patch.object(os, "pwritev", interfere), patch.object(os, "preadv", observe):
+                    s = run(order,ui)
+                self.assertEqual(seen,[48*unit])
+                self.assertFalse(s.lost)
+                self.assertTrue(replay(order.owner._records,s.journal_witness).verified)
+                if foreign:
+                    self.assertNotEqual(s.decision().grade,"PASS")
+                    self.assertIn("readback",s.decision().missing)
+                    self.assertTrue(any(lo<=30*unit<lo+n for lo,n in checks))
+                else:
+                    self.assertTrue(s.decision().complete)
+                    self.assertEqual(sum(size for _,size in checks),64*unit if partial else 0)

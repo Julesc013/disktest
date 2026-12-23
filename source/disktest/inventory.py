@@ -10,6 +10,7 @@ from pkgutil import get_data
 from typing import Optional, Tuple
 
 from .geometry import aligned_pair, SECTOR_BYTES, valid_extent
+from .progress import amount
 
 RULES = json.loads(get_data(__name__.rpartition(".")[0], "hardware.json"))
 DISK_TYPES = frozenset(RULES["disk_peripheral_types"])
@@ -195,8 +196,8 @@ def inventory(sysfs=SYSFS):
 
 
 def describe(facts):
-    summary = "%s  %s via %s  %s %s  firmware %s  %s bytes  logical/physical %s/%s" % tuple(
+    summary = "%s  %s via %s  %s %s  firmware %s  %s  logical/physical %s/%s" % tuple(
         "?" if value is None else value for value in
         (facts.name, facts.protocol, facts.transport, facts.vendor, facts.model, facts.firmware,
-         facts.size, facts.logical, facts.physical))
+         amount(facts.size), facts.logical, facts.physical))
     return summary + "  Metadata only  " + (", ".join(facts.issues) or "live checks still required")

@@ -30,6 +30,22 @@ def duration(seconds):
     return "%02d:%02d:%02d" % (hours, minutes, seconds)
 
 
+def amount(n, unit="bytes"):
+    """Match marketed drive units and keep the exact integer beside them."""
+    raw = "%s %s" % ("?" if n is None else n,unit)
+    if type(n) is not int or n < 10**6:
+        return raw
+    scale = 10**6
+    for label in ("MB","GB","TB","PB","EB"):
+        hundredths = (n*100+scale//2)//scale
+        if hundredths < 1000*100 or label=="EB":
+            whole,part = divmod(hundredths,100)
+            value = ("%d.%02d" % (whole,part)).rstrip("0").rstrip(".")
+            prefix = "" if n*100==hundredths*scale else "~"
+            return "%s%s %s (%s)" % (prefix,value,label,raw)
+        scale *= 1000
+
+
 def quantity(n):
     unit = "B"
     for higher in ("KiB", "MiB", "GiB", "TiB", "PiB", "EiB"):

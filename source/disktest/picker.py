@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 from typing import Tuple
 
 from .console import safe_text
+from .progress import amount
 from .model import Target
 from .topology import DeviceNumber, Scope, admissions
 
@@ -27,8 +28,8 @@ class Row:
 
     def describe(self):
         d, t = self.drive, self.drive.target
-        return safe_text("%s  %s/%s  %s  %d B  %d B PI%d  %s  %s" %
-                         (d.path, d.transport, d.controller, t.media.upper(), t.logical*t.blocks,
+        return safe_text("%s  %s/%s  %s  %s  %d B PI%d  %s  %s" %
+                         (d.path, d.transport, d.controller, t.media.upper(), amount(t.logical*t.blocks,"B"),
                           t.logical, t.pi, d.model, d.serial), True)
 
 

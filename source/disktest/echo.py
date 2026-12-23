@@ -6,7 +6,7 @@ from typing import NamedTuple
 from .console import method_name
 from .controls import Command
 from .procedure import FIRMWARE
-from .progress import LABEL_WIDTH, duration
+from .progress import LABEL_WIDTH, amount, duration
 from .records import Preview, Review
 from .report import exposure_lines
 
@@ -115,7 +115,7 @@ def plan_rows(row):
     else:
         step = "Extended SMART" if step == "smart" else step.title()
     yield field("Long step", step, "strong")
-    yield field("Principal transfer", "%d bytes" % row.principal_bytes)
+    yield field("Principal transfer", amount(row.principal_bytes))
     yield field("Samples", "First and last blocks" if row.tail_sample else "First block")
     yield field("Write allowances", "Sample %d B   Retry %d B" % (row.sample_limit, row.retry_limit))
     for line in exposure_lines(row):
@@ -153,6 +153,7 @@ def _preview(row, initial, commands):
         if row.model is not None:
             yield field("Model", "%s  Serial  %s" % (row.model, row.serial), "strong")
         yield field("Drive", "%s   %s   %s" % (row.identity, row.maker, row.media.upper()))
+        yield field("Capacity", amount(row.logical*row.blocks))
         yield field("Geometry", "%d blocks of %d bytes  PI type %d" % (row.blocks, row.logical, row.pi))
         yield field("Initial layout", row.layout)
         if row.verify_counter is not None:

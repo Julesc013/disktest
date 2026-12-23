@@ -162,7 +162,8 @@ class _ByteWorker:
                         and start+n == s.plan.target.blocks):
                     reference = reference[:-unit] + bytes([0x5A])*unit
             index = (start-first)*unit
-            yield (start,start+n), data[index:index+n*unit], reference
+            # Keep the comparison independent of the aligned mapping, including early mismatch returns.
+            yield (start,start+n), bytes(data[index:index+n*unit]), reference
 
     def _check_read(self, ticket, first, count, actual, expected):
         method = ticket.action.method

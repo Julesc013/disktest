@@ -8,6 +8,7 @@ https://man7.org/linux/man-pages/man2/write.2.html
 https://docs.kernel.org/block/writeback_cache_control.html
 """
 from contextlib import contextmanager, ExitStack
+import ctypes
 import errno
 import hashlib
 import mmap
@@ -40,15 +41,25 @@ def _read_into(owner, offset, buffer, observe=None):
 
 
 @contextmanager
+def _aligned_buffer(length, unit):
+    """mmap aligns only to a page. Larger LBAs also constrain the base address."""
+    padding = 0 if mmap.PAGESIZE % unit == 0 else unit-1
+    with mmap.mmap(-1, length+padding) as mapping:
+        start = -ctypes.addressof(ctypes.c_char.from_buffer(mapping)) % unit
+        with memoryview(mapping)[start:start+length] as view:
+            yield view
+
+
+@contextmanager
 def _aligned_read(owner, offset, length, *, observe=None):
-    with mmap.mmap(-1, length) as buffer:
+    with _aligned_buffer(length, owner.row.drive.target.logical) as buffer:
         _read_into(owner, offset, buffer, observe)
         yield buffer
 
 
 def _read(owner, offset, length):
     with _aligned_read(owner, offset, length) as buffer:
-        return buffer[:]
+        return bytes(buffer)
 
 
 def _previous_output(target, sample):
@@ -161,7 +172,7 @@ class _Transfer(_ByteWorker):
     def read(self, offset, length):
         # Only the small layout reader needs to retain a copy beyond this call.
         with self._read_request(offset, length) as data:
-            return data[:]
+            return bytes(data)
 
     def _read_request(self, offset, length):
         self._window(offset, length, False)
@@ -203,11 +214,11 @@ class _Transfer(_ByteWorker):
                 tile = max(ZERO_BUFFER_BYTES, ((count+parts-1)//parts)*self.unit)
                 tile = min(tile, length)
                 full, tail = divmod(length, tile)
-                buffers = [stack.enter_context(mmap.mmap(-1, tile))] * full
+                buffers = [stack.enter_context(_aligned_buffer(tile, self.unit))] * full
                 if tail:
-                    buffers.append(stack.enter_context(mmap.mmap(-1, tail)))
+                    buffers.append(stack.enter_context(_aligned_buffer(tail, self.unit)))
             else:
-                buffer = stack.enter_context(mmap.mmap(-1, length))
+                buffer = stack.enter_context(_aligned_buffer(length, self.unit))
                 for delta in range(0, length, IO_BUFFER_BYTES):
                     size = min(IO_BUFFER_BYTES, length-delta)
                     buffer[delta:delta+size] = self._payload(

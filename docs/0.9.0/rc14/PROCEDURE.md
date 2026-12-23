@@ -50,9 +50,20 @@ Prefer the normal path while it can progress. Track outstanding work by objectiv
 
 ### One policy resolver
 
-**Proposed data contract, not accepted by today's parser.** Extend the existing versioned policy at its single load boundary. Do not introduce a scripting language. Keep a small registry of typed facts with provenance and explicit units. Start with the order brand, detected manufacturer, model, firmware, media, protocol, transport, logical and physical sizes, protection, layout, evidence of proprietary use, provider capabilities and selected workload. Normalise known aliases once. Retain the original strings. Equality within a list is OR, distinct fields within a rule are AND. An absent or conflicting fact is unknown, never a wildcard. Defer only effects that depend on an unresolved restriction. A missing preference leaves the ordinary default alone.
+**Implemented in the schema 2 planner, 24 December 2026.** The optional `rules` array belongs to the reviewed [station policy](../../../source/disktest/workshop.json). The [resolver](../../../source/disktest/site.py) uses the inspected drive and the operator's answers. It has no expression language or user-supplied permission file. Editing an operator preference cannot install a site rule. No site rule is enabled in the shipped data.
 
-The example illustrates two independent site choices. Neither is a shipped HP restriction. The second rule is intentionally disabled. The spelling on the order and the maker reported by the device are separate inputs.
+Use a unique lower-case ID, an explicit boolean `enabled`, a nonempty `when` object and a default, a prohibition or both. Match any listed value within a field and require every named field. Text comparison trims and folds case without changing the evidence. A definite mismatch excludes the rule. A missing fact supplies no default. If an unresolved prohibition could affect the proposed work, show the missing fact before approval. Rule order cannot break ties.
+
+| Fields | Values |
+| --- | --- |
+| `order.brand`, `drive.maker`, `drive.model` | Literal nonblank text. The entered label and actual maker are independent. |
+| `order.long_step` | Requested `auto`, `read`, `write`, `verify` or `smart`. Express a prohibition on the actual effect in `forbid`. |
+| `drive.media`, `drive.layout` | `hdd` or `ssd`, and `blank`, `labelled` or `test-data`. An unknown layout stays unresolved. |
+| `drive.logical_bytes`, `drive.physical_bytes`, `drive.pi` | Positive integer byte counts and an integer protection type from 0 through 3. |
+| `defaults.long_step` | `read`, `write` or `verify` for Auto. Explicit choices retain the admission, provider and exposure checks. |
+| `forbid` | Union of `media_change`, `principal_write`, `scratch`, `discard` and `firmware`. A Read still requires a write sample. |
+
+This example is a fragment to merge into a schema 2 policy in a development test. The second rule is deliberately disabled. See [paired examples](../../../tests/engine/test_site_rules.py) for conflicts, missing observations, revisions and saved evidence.
 
 ```json
 {
@@ -62,7 +73,7 @@ The example illustrates two independent site choices. Neither is a shipped HP re
       "id": "hp-order-prefers-read",
       "enabled": true,
       "when": {"order.brand": ["HP", "HPE"], "drive.media": ["hdd"]},
-      "defaults": {"long_step": "read", "scratch": false}
+      "defaults": {"long_step": "read"}
     },
     {
       "id": "preserve-hp-media",
@@ -73,6 +84,8 @@ The example illustrates two independent site choices. Neither is a shipped HP re
   ]
 }
 ```
+
+The current implementation records matched IDs, policy digest, effective checks and byte limits in the preview and evidence. Firmware revision, transport and protocol predicates, site-specific ceilings and a complete policy comparison remain future work. Keep the following design constraints for extensions.
 
 Resolve from one immutable snapshot. Validate schema, unique IDs, units, known keys, alias collisions and supported effects. Intersect provider capabilities with non-negotiable identity, custody and protection checks, then site restrictions and the approved scope. Combine prohibitions by union and ceilings by minimum. A method declares its effects once, including possible fallback effects. A media-change ban covers samples, correction, partition writes, discard and restoration as well as the principal workload. No profile can create a provider, remove an ownership restriction or grant approval.
 
@@ -86,7 +99,11 @@ Expose the matching rule IDs, facts, changed defaults, allowed effects, required
 
 The [application policy](../../../source/disktest/workshop.json) currently prices a principal write at one pass, samples at two logical blocks, recovery at 1 GiB and the stability interval at 60 seconds. These are provisional engineering defaults. The procedure converts quantities to the observed logical unit before approval. A read workload can still include destructive sample and recovery work. Auto on this HDD profile selects a zero sweep. An explicit Verify writes a pattern and compares it. A choice of SMART in saved defaults requires a fresh supported selection for this route. Unknown formats remain visible through metadata discovery. Discovery does not approve them.
 
-The internal selector currently covers directly attached, single-path, unprotected SAS HDDs with supported layout and health evidence. It excludes ambiguous ownership, unknown or damaged content and active use. The real SSD spare source, integrity metadata transfers, labelled media, other transports and physical firmware work remain open. A successful virtual order grants no physical permission. A clean final check still needs the complete current set of receipts.
+The internal selector currently covers directly attached, single-path, unprotected SAS HDDs with supported layout and health evidence. It excludes ambiguous ownership, unknown or damaged content and active use. The real SSD spare source, integrity metadata transfers, other transports and physical firmware work remain open. A successful virtual order grants no physical permission. A clean final check still needs the complete current set of receipts.
+
+**Partitioned input.** The [layout reader](../../../source/disktest/layout.py) accepts a matching pair of canonical GPT tables or supported primary MBR entries. The [provider](../../../source/disktest/direct_io.py) binds their exact endpoint bytes and kernel slots and extents before approval. A labelled target requires replacement by a complete authorised Write or Verify. A Read cannot clear a partition map. After persistence and the expected final bytes, reread only the held disk's map and verify removal of its original children. A busy reread retains the outstanding step if the entire binding still matches. Never repeat a write to force a refresh. An interruption after sampling supplies no such permission. The [paired cases](../../../tests/engine/test_received_partitions.py) exercise this on disposable files and a substituted ioctl. Extended partitions, inconsistent maps, creation, native filesystem testing and interrupted-layout recovery remain outside this path.
+
+**Concurrent use.** The [station owner](../../../source/disktest/linux_station.py) holds the block and SCSI generic descriptions. It additionally watches their inodes, the BSG endpoint and the initial partition nodes. Original child references remain pinned after expected map removal. A writable close or replaced name contradicts custody. A read-only close does not. The [Linux notification interface](https://man7.org/linux/man-pages/man7/inotify.7.html) observes individual inodes. It cannot by itself exclude independently created device nodes or another host. Retain host, attachment and port checks and leave the public physical path unavailable.
 
 ## One normal journey
 

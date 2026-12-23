@@ -527,3 +527,51 @@ class FileTableProof(TestCase):
                     os.fstat(fd)
             with patch.object(os,"memfd_create",side_effect=OSError):
                 self.assertFalse(inflight._shared_files(tid))
+
+class BatchControl(TestCase):
+    """A24/A28. Long preparation and comparison must still serve Ctrl+C."""
+
+    def test_the_loop_handles_an_interrupt_before_finishing_a_large_recipe(self):
+        from disktest.file_provider import Pattern
+        for method in ("pattern","readback"):
+            for response in ("resume", "end"):
+                with self.subTest(method=method, response=response), trial(
+                        unit=4096, blocks=1024, request_bytes=4<<20, window=4<<20) as row:
+                    order, image, root, *_ = row
+                    ui = prepare(order, "verify")
+                    name = "generate" if method == "pattern" else "reference"
+                    original = getattr(Pattern,name)
+                    launched, started, seen = [], [], []
+                    write = os.pwritev
+
+                    def part(recipe, first, count):
+                        if ui.session.active.action.method == method:
+                            started.append(first)
+                            if len(started) == 1:
+                                signal.raise_signal(signal.SIGINT)
+                        return original(recipe,first,count)
+
+                    def submit(*args):
+                        if ui.session.active.action.method == "pattern":
+                            launched.append(args[2])
+                        return write(*args)
+
+                    def show(s,now):
+                        seen.append((s.active.action.method if s.active else None, len(started)))
+
+                    with patch.object(Pattern,name,part), patch.object(os,"pwritev",submit), \
+                            patch.object(execution,"_ready",return_value=True):
+                        execution.run_session(lambda:order.start(ui,ui.preview),submit=order.submit,
+                            transfer=order.transfer,show=show,prompt=lambda _:response,
+                            repaint=lambda *_:None,interactive=True,
+                            suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>32)
+                    self.assertEqual(seen[0], (method,1))
+                    if response == "end" and method == "pattern":
+                        self.assertEqual((launched,started), ([],[0]))
+                        self.assertIsNone(ui.session.decision().grade)
+                    else:
+                        self.assertEqual(launched, [0])
+                        self.assertEqual(started, [0,256,512,768])
+                        if response == "resume":
+                            self.assertEqual(ui.session.decision().grade, "PASS")
+                    self.assertIsNone(ui.session.active)

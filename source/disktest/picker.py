@@ -18,6 +18,7 @@ class Drive:
     model: str
     serial: str
     namespace: str
+    identification_bytes: int = 0
 
 
 @dataclass(frozen=True)

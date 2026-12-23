@@ -5,7 +5,7 @@ pages under the SCSI device. They do not replace a live identity exchange.
 https://github.com/torvalds/linux/blob/master/drivers/scsi/scsi_sysfs.c
 https://github.com/torvalds/linux/blob/master/Documentation/ABI/stable/sysfs-block
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import os
 from pathlib import Path
 import re
@@ -20,7 +20,7 @@ from .linux_owner import _endpoints, _visible, _retired, TASK_SETTLE_SECONDS
 from .model import Target, LONG_STEPS
 from .picker import Drive, Inventory
 from .procedure import EXTENDED_SELF_TEST, SHORT_SELF_TEST, FIRMWARE
-from .sas_wire import _ascii, _designators, _vpd
+from .sas_wire import MAX_INQUIRY, SHORT_INQUIRY, VPD_HEADER, _ascii, _designators, _vpd
 from .topology import Topology, admissions, physical_key
 
 
@@ -73,7 +73,11 @@ class Profile:
 
 def _page(device, code):
     with (device/("vpd_pg%02x" % code)).open("rb") as f:
-        return _vpd(f.read(256), code)
+        maximum = MAX_INQUIRY if code == 0x83 else SHORT_INQUIRY
+        data = f.read(maximum+1)
+        if len(data) > maximum:
+            raise ValueError("VPD page exceeds the supported command allocation")
+        return _vpd(data, code)
 
 
 def _routes(sysfs, *, only=None):
@@ -120,7 +124,8 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
     if host._read(node/"queue"/"zoned") != "none\n":
         raise PermissionError("direct SAS work requires a regular non-zoned queue")
     serial = _ascii(_page(source, 0x80))
-    unit, ports = _designators(_page(source, 0x83))
+    descriptors = _page(source, 0x83)
+    unit, ports = _designators(descriptors)
     identifier = host._wwid(node)
     if not identifier or physical_key(identifier) != unit:
         raise PermissionError("inconsistent kernel and SAS identifiers")
@@ -141,6 +146,9 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
                     extended_self_test_supported=EXTENDED_SELF_TEST in profile.diagnostics,
                     model=profile.model, serial=serial, physical=profile.physical)
     drive = Drive(target,number,"/dev/"+node.name,"SAS",profile.driver,profile.model,serial,"lun-"+address.split(":")[-1])
+    size = len(descriptors)+VPD_HEADER
+    if size > SHORT_INQUIRY:
+        drive = replace(drive, identification_bytes=size)
     return drive, profile, ports
 
 

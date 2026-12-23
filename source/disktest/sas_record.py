@@ -11,9 +11,12 @@ from .evidence import observer, _allocate, _open_directory, _check_file, _identi
 from .procedure import FIRMWARE, HEALTH
 from .records import Preview, Review, Settlement
 from .sas_capture import encode_reply
+from .sas_wire import MAX_INQUIRY, SHORT_INQUIRY
 
 _NAME = "sas.jsonl"
-_LINE = 64 << 10
+# Each capture brackets observations with two identity replies encoded as hex.
+_PAGE_GROWTH = 2*2*(MAX_INQUIRY-SHORT_INQUIRY)
+_LINE = (64 << 10) + _PAGE_GROWTH
 _LIMIT = 8 << 20
 # Two identity checks, a 4 KiB log, bounded sense bytes, SG metadata
 # and the independent station observation, encoded as one JSON line.
@@ -110,7 +113,7 @@ class Recorder:
         row = batch(self.schema, self.session, ticket, replies, sample, result,
                     phase=phase, quiet=quiet, event=event)
         line = json.dumps(row, separators=(",", ":"), sort_keys=True).encode("ascii")+b"\n"
-        bound = _POLL if self.schema == 3 and phase in ("active","pending","terminal") else _LINE
+        bound = _POLL + _PAGE_GROWTH if self.schema == 3 and phase in ("active","pending","terminal") else _LINE
         if len(line) > bound:
             raise ValueError("unexpected SAS response size")
         if self.schema == 3:

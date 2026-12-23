@@ -25,6 +25,11 @@ COMMAND_TIMEOUT_MS = 15_000
 MAX_COMMAND_TIMEOUT_MS = 60_000
 LOG_PAGE_BYTES = 4096
 SENSE_BYTES = 96
+# INQUIRY bytes 3–4 are the allocation length. Keep small replies on the
+# established single-byte request and enlarge only the observed page 83h.
+SHORT_INQUIRY = (1 << 8) - 1
+MAX_INQUIRY = (1 << 16) - 1
+VPD_HEADER = 4
 
 
 def _commands():
@@ -32,7 +37,7 @@ def _commands():
                "inquiry":(bytes.fromhex("12 00 00 00 ff 00"), 255),
                "capacity":(bytes.fromhex("9e 10")+bytes(8)+(32).to_bytes(4,"big")+bytes(2), 32)}
     for name, page in (("serial",0x80), ("identity",0x83), ("characteristics",0xb1)):
-        catalog[name] = bytes((0x12, 1, page, 0, 255, 0)), 255
+        catalog[name] = bytes((0x12, 1, page, 0, SHORT_INQUIRY, 0)), SHORT_INQUIRY
     for name, page in (("supported",0), ("non-medium",6), ("write-errors",2), ("read-errors",3),
                        ("verify-errors",5), ("diagnostics",16), ("endurance",17), ("ports",24),
                        ("statistics",STATISTICS_PAGE)):
@@ -42,6 +47,18 @@ def _commands():
 
 
 COMMANDS = _commands()
+
+
+def command_for(name, drive):
+    command, allocation = COMMANDS[name]
+    if name != "identity":
+        return command, allocation
+    size = drive.identification_bytes
+    if type(size) is not int or not 0 <= size <= MAX_INQUIRY:
+        raise ValueError("invalid observed identification length")
+    if size <= allocation:
+        return command, allocation
+    return command[:3]+size.to_bytes(2, "big")+command[5:], size
 
 
 class _Header(C.Structure):
@@ -129,7 +146,7 @@ def _observe(owner, name, timeout_ms, batch):
     if (type(owner) not in (_Inspection, _Owned) or sys.platform != "linux"
             or platform.machine() not in ("x86_64", "aarch64") or C.sizeof(_Header) != 88):
         raise PermissionError("requires the inspection owner and a supported Linux SG_IO layout")
-    command, size = COMMANDS[name]
+    command, size = command_for(name, owner.row.drive)
     raw = C.create_string_buffer(command, len(command))
     sense, payload = C.create_string_buffer(SENSE_BYTES), C.create_string_buffer(size)
     header = _Header(interface_id=ord("S"), dxfer_direction=-3, cmd_len=len(command),
@@ -186,7 +203,7 @@ def _ascii(raw):
 
 
 def _vpd(raw, page):
-    if (type(raw) is not bytes or not 4 < len(raw) <= 255 or raw[:2] != bytes((0,page))
+    if (type(raw) is not bytes or not VPD_HEADER < len(raw) <= MAX_INQUIRY or raw[:2] != bytes((0,page))
             or int.from_bytes(raw[2:4],"big") != len(raw)-4):
         raise ValueError("invalid direct-access VPD frame")
     return raw[4:]
@@ -194,6 +211,7 @@ def _vpd(raw, page):
 
 def _designators(raw):
     units, ports = [], []
+    raw = memoryview(raw)
     while raw:
         if len(raw) < 4 or not 0 < raw[3] <= len(raw)-4 or raw[2] or raw[1] & 0x40:
             raise ValueError("invalid device identification descriptor")
@@ -223,6 +241,8 @@ def identify(drive, replies):
     if (type(inquiry) is not bytes or not 36 <= len(inquiry) <= 255 or inquiry[0]
             or inquiry[1] & 0x80 or inquiry[3] & 15 != 2 or inquiry[4]+5 != len(inquiry)):
         raise ValueError("invalid standard inquiry for a fixed direct-access disk")
+    if drive.identification_bytes and len(device) != drive.identification_bytes:
+        raise ValueError("device identification length changed after discovery")
     unit, ports = _designators(_vpd(device, 0x83))
     info = _vpd(characteristics, 0xb1)
     if len(info) != 60:

@@ -10,7 +10,7 @@ from .health_provider import Channel, Frame, Route, disk_health
 from .model import Report
 from .picker import Drive
 from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, received_blocks, supported_pages
-from .sas_wire import COMMANDS, Identity, Reply, identify, observe
+from .sas_wire import COMMANDS, Identity, Reply, command_for, identify, observe
 from .procedure import FIRMWARE, HEALTH
 
 _IDENTITY = ("inquiry","serial","identity","characteristics","capacity")
@@ -164,7 +164,7 @@ class Reading:
         if len(self.observations) != len(names):
             raise ValueError("incomplete acquisition")
         for name, reply in zip(names,self.observations):
-            _validate(name, reply)
+            _validate(name, reply, self.drive)
         for group in (self.observations[:len(_IDENTITY)], self.observations[-len(_IDENTITY):]):
             if identify(self.drive, tuple(x.payload for x in group)) != self.identity:
                 raise PermissionError("SAS attachment differs from the recorded replies")
@@ -188,8 +188,8 @@ def _commands(drive,history=False,verify=None,*,statistics=True):
     return _IDENTITY + scope + counters + extra + (("diagnostics",) if history else ()) + _IDENTITY
 
 
-def _validate(name, reply):
-    command, allocation = COMMANDS[name]
+def _validate(name, reply, drive):
+    command, allocation = command_for(name, drive)
     widths = (8, 8, 8, 16, 16, 32, 32, 8, 32, 32)
     if (type(reply) is not Reply or type(reply.command) is not bytes or reply.command != command
             or reply.requested != allocation or type(reply.payload) is not bytes
@@ -221,7 +221,7 @@ def _collect(drive, read, names, *, evidence=None, observe_spare=None):
         if name == "verify-errors" and not verify:
             continue
         reply = read(name)
-        _validate(name, reply)
+        _validate(name, reply, drive)
         evidence.append(reply)
         if name == "supported":
             if not reply.clean:

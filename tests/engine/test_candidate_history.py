@@ -56,3 +56,45 @@ with TemporaryDirectory() as folder:
 """
         p = subprocess.run([sys.executable, "-IB", "-c", script], cwd=ROOT, capture_output=True)
         self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_publisher_checks_history_before_mutations_before_exposure_and_after_publication(self):
+        script = r"""
+import sys
+from pathlib import Path
+from unittest.mock import Mock, patch
+sys.path.insert(0,"tools")
+import publish_release as publish
+import verify_published_release as verify
+version = "0.9.0-rc.14"
+local = dict(version=version, tag="v"+version, prerelease=True, make_latest=False, files={},
+             title="fictional", notes={"path":"unused"}, commit="0"*40, root=str(Path.cwd()))
+for changed in (0,1,2,None):
+    client = Mock()
+    trace = []
+    def previous(*args):
+        trace.append("history")
+        if trace.count("history") == (0 if changed is None else changed+1):
+            raise publish.PublicationError("prior metadata mismatch")
+        return {"preserved_rc13": "consistent"}
+    def command(args):
+        trace.append(args[1])
+    client.command.side_effect = command
+    def remote(*args):
+        state = "published" if "edit" in trace else "draft" if "create" in trace else "absent"
+        return dict(state=state, tag_exists=False, missing_assets=[], release_id=1)
+    with patch.object(verify,"preserved_candidates",side_effect=previous), \
+            patch.object(publish,"check_readiness",return_value={}), \
+            patch.object(publish,"unchanged_local"), patch.object(publish,"verify_release_access"), \
+            patch.object(publish,"latest_release"), patch.object(publish,"remote_release",remote), \
+            patch.object(publish,"tag_commit",return_value=local["commit"]), patch.object(publish,"current_branch"):
+        try:
+            publish.publish_preflighted("example/local",local,"release/disktest-"+version,True,client)
+        except publish.PublicationError as exc:
+            assert changed is not None and str(exc) == "prior metadata mismatch", (trace,exc)
+        else:
+            assert changed is None, trace
+    expected = ["history","--method","create","history","edit","history"]
+    assert trace == expected[:{0:1,1:4,2:6,None:6}[changed]], trace
+"""
+        p = subprocess.run([sys.executable, "-IB", "-c", script], cwd=ROOT, capture_output=True)
+        self.assertEqual(p.returncode, 0, p.stderr)

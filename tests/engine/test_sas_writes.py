@@ -127,3 +127,62 @@ class PortWrites(TestCase):
                 else:
                     self.assertTrue(s.decision().complete)
                     self.assertEqual(s.surface.coverage.count("compared"),64)
+
+    def test_statistics_support_is_fixed_at_inspection_even_if_it_appears_at_baseline(self):
+        for gain in (False, True):
+            with self.subTest(gain=gain), connected(issue={"statistics":lambda:statistics(0)}) as values:
+                order, image, lease, state, requests = values
+                ui = prepare(order,"write")
+                start = order.start
+                def switch(*args):
+                    s = start(*args)
+                    if gain:
+                        state["supported"] = DIRECTORY
+                    return s
+                with patch.object(order,"start",switch):
+                    s = run(order,ui)
+                self.assertIs(s.lost,gain)
+                self.assertEqual(s.decision().grade,None if gain else "PASS")
+                if gain:
+                    self.assertEqual(s.principal_blocks,0)
+                    self.assertFalse(any(image.read_bytes()))
+
+    def test_accepted_review_expires_when_only_the_target_reports_a_later_write(self):
+        for event in ("clean","other-port","malformed","reset","exit"):
+            received = 700
+            def device():
+                return statistics(received)
+            with self.subTest(event=event), connected(unit=4096,
+                    issue={"supported":DIRECTORY,"statistics":device}) as values:
+                order, image, lease, state, requests = values
+                ui = prepare(order,"verify")
+                write = os.pwritev
+                def submit(fd,buffers,offset):
+                    nonlocal received
+                    count = write(fd,buffers,offset)
+                    received += count//4096
+                    return count
+                with patch.object(os,"pwritev",submit):
+                    s = run(order,ui)
+                self.assertEqual(s.decision().grade,"PASS")
+                if event in ("other-port","exit"):
+                    with image.open("r+b",buffering=0) as other:
+                        other.seek(30*4096)
+                        self.assertEqual(other.write(b"x"*4096),4096)
+                    received += 1
+                elif event=="malformed":
+                    state["statistics"] = lambda: statistics(received)[:-1]
+                elif event=="reset":
+                    received = 0
+                if event=="exit":
+                    control(s,Command.EXIT)
+                else:
+                    self.assertIs(s.review_binding(s.clock),event=="clean")
+                self.assertIs(s.lost,event!="clean")
+                self.assertEqual(s.decision().grade,"PASS" if event=="clean" else None)
+                if event=="clean":
+                    self.assertTrue(control(s,Command.EXIT))
+                text = StringIO()
+                root = order.recorder.directory
+                export_prefix(root,s.journal_witness,text,native=order.recorder)
+                verify_saved_report(root,BytesIO(text.getvalue().encode()),incomplete=event!="clean")

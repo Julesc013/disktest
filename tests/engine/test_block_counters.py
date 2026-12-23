@@ -138,3 +138,28 @@ class BlockAccounting(TestCase):
                 else:
                     self.assertTrue(s.decision().complete)
                     self.assertEqual(sum(size for _,size in checks),64*unit if partial else 0)
+
+    def test_counter_sampling_follows_admission_and_completion_not_descriptor_poll_count(self):
+        from .test_direct_order import step, launch
+        for conflict in (False, True):
+            with self.subTest(conflict=conflict), observed(unit=4096) as (order,stat,image):
+                ui = prepare(order,"write")
+                s = order.start(ui,ui.preview)
+                step(order,s)
+                ticket = launch(s)
+                with order.transfer(ticket,lambda:False) as job:
+                    owner = order.owner
+                    dispatch = owner.check_dispatch
+                    def gate():
+                        if conflict:
+                            stats(stat,108,9)
+                        dispatch()
+                    with patch.object(owner,"check_dispatch",gate), \
+                            patch.object(linux_station,"_changes",wraps=linux_station._changes) as calls, \
+                            patch.object(owner.binding,"observe",wraps=owner.binding.observe) as views:
+                        job.poll(s.clock)
+                    self.assertEqual(any(image.read_bytes()),not conflict)
+                    if not conflict:
+                        # One per complete binding, final gate and write return.
+                        self.assertLessEqual(calls.call_count,views.call_count+2)
+                        self.assertGreaterEqual(calls.call_count,2)

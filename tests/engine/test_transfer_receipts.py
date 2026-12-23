@@ -15,27 +15,36 @@ class TransferReceipts(unittest.TestCase):
         row = dict(capacity_bytes=size, interval_bytes=513*GIB, logical=4096,
                    workload="verify", result="PASS", principal_bytes=2*size,
                    calls_per_full_interval=8208, checkpoints=dict(pattern=130817,readback=130817),
-                   journal_estimate=546319840, simulated_bytes_per_second=10**10, simulated_seconds=14411529)
+                   journal_estimate=546319840, simulated_bytes_per_second=10**10, simulated_seconds=14411529,
+                   elapsed_s=5.5,cpu_s=4.0)
         for good in (row,measure(24*10**6,512,10**6,"read")):
             checks.capacity(good)
         for edit in (dict(result="FAIL"),dict(principal_bytes=2*size-8192),dict(interval_bytes=512*GIB),
                      dict(checkpoints=dict(pattern=130817)),dict(logical=512),dict(journal_estimate=1),
-                     dict(calls_per_full_interval=513),dict(simulated_seconds=0)):
+                     dict(calls_per_full_interval=513),dict(simulated_seconds=0),dict(cpu_s=-1),
+                     dict(elapsed_s=float("inf"))):
             with self.subTest(edit=edit), self.assertRaises(ValueError):
                 checks.capacity(dict(row,**edit))
 
     def test_no_borrowed_leg_or_single_thread_claim_can_substitute_for_byte_counts(self):
-        leg = dict(method="pattern", calls=4, pwritev=4, data_bytes=64*MIB, max_call=16*MIB)
+        leg = dict(method="pattern", calls=4, pwritev=4, data_bytes=64*MIB, max_call=16*MIB,
+                   cpu_s=0.25,wall_s=0.32,longest_s=0.2,require_idle=4,check_dispatch=4,_inventory=10,
+                   verify=5,fsync=2,off_target_flush=2)
         row = dict(mib=64, request_mib=16, workload="verify", rep=1, extra_tasks=0, threads=1,
-                   principal_bytes=64*MIB, tickets=[leg,dict(leg,method="readback",preadv=4,pwritev=0)])
+                   principal_bytes=64*MIB, order_s=1.2,peak_kib=65536,sas_commands=47,pulses=6,
+                   tickets=[leg,dict(leg,method="readback",preadv=4,pwritev=0,
+                                     verify=1,fsync=1,off_target_flush=1)])
         checks.requests(row)
         for key,value in (("calls",3),("data_bytes",64*MIB-4096),("method","pattern"),
-                          ("max_call",64*MIB),("preadv",True),("pwritev",1)):
+                          ("max_call",64*MIB),("preadv",True),("pwritev",1),
+                          ("_inventory",0),("check_dispatch",0),("require_idle",3),("verify",False),
+                          ("wall_s",float("nan")),("longest_s",0.5),("off_target_flush",0)):
             wrong = deepcopy(row)
             wrong["tickets"][1][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
                 checks.requests(wrong)
-        for edit in (dict(threads=True),dict(threads=2),dict(tickets=[leg]),dict(principal_bytes=0)):
+        for edit in (dict(threads=True),dict(threads=2),dict(tickets=[leg]),dict(principal_bytes=0),
+                     dict(order_s=-100),dict(order_s=0.6),dict(sas_commands=0),dict(peak_kib=-1)):
             with self.assertRaises(ValueError):
                 checks.requests(dict(row,**edit))
 
@@ -49,3 +58,23 @@ class TransferReceipts(unittest.TestCase):
                      dict(comparison_bytes=length-4096),dict(failure=False),dict(grade=None)):
             with self.assertRaises(ValueError):
                 checks.repair(dict(good,**edit))
+
+    def test_reject_short_sparse_read_and_false_tool_timings(self):
+        size = 48*10**9
+        row = dict(capacity=size,unit=1024,read=size,requests=716,last=17162240,grade="PASS",
+                   samples=[[0,1024],[size-1024,1024]],verified=True,allocated_bytes=24576,
+                   seconds=40,cpu_seconds=31,peak_kib=100000)
+        checks.sparse(row)
+        for edit in (dict(requests=715),dict(last=64*MIB),dict(read=size-1024),
+                     dict(samples=row["samples"][:1]),dict(verified=1),dict(cpu_seconds=True)):
+            with self.subTest(edit=edit),self.assertRaises(ValueError):
+                checks.sparse(dict(row,**edit))
+        from .measure_streams import arguments
+        stream = dict(tool="dd",size=64*MIB,block=8*MIB,commands=[
+            dict(argv=["dd"]+arguments("dd",mode,64*MIB,8*MIB),result=0,expect_error=None,
+                 seconds=0.1,output_sha256="a"*64) for mode in ("write","read")])
+        checks.stream(stream)
+        for bad in (float("nan"),float("inf"),-1,True,None):
+            stream["commands"][0]["seconds"] = bad
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                checks.stream(stream)

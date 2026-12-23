@@ -114,7 +114,7 @@ class _Transfer(_ByteWorker):
         target = session.plan.target
         self.capacity = target.logical*target.blocks
         self.unit = target.logical
-        self.request_bytes = session.plan.request_bytes
+        self.request_bytes = session.plan.request_for(ticket.action.method, retry=ticket.retry)
         self.settled = self.uncertain = False
         self.stream = self._stream(ticket)
         self.next = ticket.action.span[0]*self.unit if ticket.action.span else None

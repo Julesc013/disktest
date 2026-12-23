@@ -36,6 +36,14 @@ class Plan:
     request_bytes: int = DIRECT_REQUEST_BYTES
     sample_alternative: Optional[str] = None
     received_fingerprint: Optional[str] = None
+    zero_request_bytes: Optional[int] = None
+
+    def request_for(self, method, *, retry=False):
+        if method != "zero" or self.zero_request_bytes is None:
+            return self.request_bytes
+        if retry:
+            return min(self.request_bytes, self.zero_request_bytes)
+        return self.zero_request_bytes
 
     @property
     def principal_write_limit(self):
@@ -142,11 +150,12 @@ def _read(text):
             if type(profile["allow_sample_pass"]) is not bool:
                 raise ValueError("allow_sample_pass")
             fields += " allow_sample_pass"
-        if type(profile) is dict and "request_bytes" in profile:
-            size = profile["request_bytes"]
-            if not _integer(size, SECTOR_BYTES, MAX_OFFSET) or size % SECTOR_BYTES:
-                raise ValueError("request_bytes")
-            fields += " request_bytes"
+        for key in ("request_bytes", "zero_request_bytes"):
+            if type(profile) is dict and key in profile:
+                size = profile[key]
+                if not _integer(size, SECTOR_BYTES, MAX_OFFSET) or size % SECTOR_BYTES:
+                    raise ValueError(key)
+                fields += " " + key
         _fields(profile, fields)
         if by_class:
             for key in ("sample_bytes", "retry_bytes", "principal_write_bytes"):
@@ -244,8 +253,11 @@ def plan(target, order, text, *, layout=None):
     surface = {"auto": profile.get("surface", ""), "read": "read",
                "write": "zero", "verify": "pattern", "smart": None}[order.long_step]
     request = profile.get("request_bytes", DIRECT_REQUEST_BYTES)
-    if block_unit(target.logical) and request % target.logical:
-        raise ValueError("request_bytes must contain whole logical blocks")
+    zero_request = profile.get("zero_request_bytes")
+    if block_unit(target.logical):
+        for key, value in (("request_bytes",request), ("zero_request_bytes",zero_request)):
+            if value is not None and value % target.logical:
+                raise ValueError(key+" must contain whole logical blocks")
     sample, retry, principal, stability = 0, 0, 0, 0
     if target.media in ("hdd", "ssd"):
         try:
@@ -281,4 +293,4 @@ def plan(target, order, text, *, layout=None):
                 readback, stability,
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
                 sample, retry, principal,
-                restriction, procedure, received_layout, text, request, alternative, fingerprint)
+                restriction, procedure, received_layout, text, request, alternative, fingerprint, zero_request)

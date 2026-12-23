@@ -18,7 +18,7 @@ ARRAY_BYTES = ENTRY_COUNT * ENTRY_BYTES
 MBR_BYTES = 512
 IO_BUFFER_BYTES = 1 << 20
 # Scheduling latency and memory choices, independent of durable checkpoints.
-DIRECT_REQUEST_BYTES = 8 << 20
+DIRECT_REQUEST_BYTES = 64 << 20
 # Direct orders settle at most this much in one ticket. A profile may
 # request a longer transfer, but a system call cannot span two tickets.
 MAX_CHECKPOINT_BYTES = 1 << 30

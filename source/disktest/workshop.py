@@ -27,6 +27,8 @@ def _rules(target):
     """Resolve units before the ordinary policy validator and approval digest."""
     rules = json.loads(_TEMPLATE,object_pairs_hook=_unique)
     for settings in rules["profiles"].values():
+        if settings.get("zero_request_bytes") == "checkpoint":
+            settings["zero_request_bytes"] = sas_order.MAX_CHECKPOINT_BYTES
         if settings["principal_write_bytes"] == "one-pass":
             settings["principal_write_bytes"] = target.blocks*target.logical
         if settings["sample_bytes"] == "two-blocks":

@@ -6,6 +6,8 @@
   "profiles": {
     "hdd": {
       "surface": "zero",
+      "request_bytes": 67108864,
+      "zero_request_bytes": "checkpoint",
       "readback": false,
       "allow_sample_pass": true,
       "sample_bytes": "two-blocks",

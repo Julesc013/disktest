@@ -64,3 +64,25 @@ class Capacity(TestCase):
                 replace(p,source=json.dumps(other)).validate()
             with self.assertRaisesRegex(PermissionError,"checkpoint"):
                 replace(station,checkpoint=GIB).check(row.drive)
+
+    def test_invalid_size_definitions_and_unreviewed_large_requests_are_rejected(self):
+        from unittest.mock import patch
+        from disktest import workshop
+        with bench(logical=4096) as (host,root,disk,*_):
+            row, station = select(host,disk,64<<50)
+            for key, value in (("base_bytes",0),("base_bytes",512),("base_bytes",GIB+4096),
+                               ("windows_per_pass",True),("windows_per_pass",0),("typo",2)):
+                raw = json.loads(workshop._TEMPLATE)
+                raw["settlement"][key] = value
+                with self.subTest(key=key,value=value), patch.object(workshop,"_TEMPLATE",json.dumps(raw)):
+                    with self.assertRaisesRegex(ValueError,"settlement"):
+                        workshop._rules(row.drive.target)
+            for key in ("checkpoint_bytes","request_bytes","zero_request_bytes"):
+                raw = json.loads(station.rules)
+                settings = raw["profiles"]["hdd"]
+                if key == "checkpoint_bytes":
+                    del settings[key]
+                else:
+                    settings[key] = 2*GIB
+                with self.subTest(key=key), self.assertRaisesRegex(PermissionError,"checkpoint"):
+                    replace(station,rules=json.dumps(raw)).check(row.drive)

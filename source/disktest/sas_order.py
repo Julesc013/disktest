@@ -28,7 +28,7 @@ from .linux_owner import _Custody, _hold
 from .linux_station import LinuxLease
 from .model import LayoutObservation, LayoutState, Report
 from .policy import _read, allowances
-from .geometry import MAX_OFFSET, MAX_CHECKPOINT_BYTES
+from .geometry import MAX_OFFSET, MAX_REQUEST_BYTES
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, encode_reply
@@ -63,12 +63,20 @@ class Station:
         if ("smart" in p.workloads and (EXTENDED_SELF_TEST not in p.diagnostics
                                        or not limits.get("allow_firmware_long_step", False))):
             raise PermissionError("unapproved principal firmware diagnostic")
+        # Historically the ticket also bounded the allocation. A wider
+        # settlement must be in the approved data and preserve that bound.
+        declared = limits.get("checkpoint_bytes")
+        if (type(self.checkpoint) is not int or not 0 < self.checkpoint <= MAX_OFFSET
+                or self.checkpoint % p.logical
+                or (declared is not None and self.checkpoint != declared)
+                or (self.checkpoint > MAX_REQUEST_BYTES and (declared is None or any(
+                    limits.get(key,0) > MAX_REQUEST_BYTES for key in ("request_bytes","zero_request_bytes"))))):
+            raise PermissionError("unreviewed checkpoint or oversized direct request")
         if (rules["revision"] != p.policy
                 or (rules["schema"] == 1 and "write_limit_blocks" not in limits)
                 or not callable(getattr(self.exclusion, "observe_activity", None))
                 or (p.media == "ssd" and not callable(getattr(self.exclusion, "observe_spare", None)))
-                or type(self.checkpoint) is not int or not 0 < self.checkpoint <= MAX_CHECKPOINT_BYTES
-                or self.checkpoint % p.logical or type(self.evidence_bytes) is not int
+                or type(self.evidence_bytes) is not int
                 or not 1 <= self.evidence_bytes <= MAX_OFFSET
                 or type(self.diagnostic_polls) is not int or self.diagnostic_polls < 0
                 or bool(p.diagnostics) != bool(self.diagnostic_polls)):

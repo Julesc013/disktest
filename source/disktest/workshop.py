@@ -13,6 +13,7 @@ from .terminal import say, ask
 from .evidence import reservation_bytes
 from .linux_station import LinuxLease, attachment
 from .model import LayoutObservation, LayoutState, Order
+from .geometry import MAX_OFFSET, MAX_REQUEST_BYTES
 from .picker import Picker
 from .policy import _unique, plan
 
@@ -26,20 +27,31 @@ LEASES = Path("/run/disktest")
 def _rules(target):
     """Resolve units before the ordinary policy validator and approval digest."""
     rules = json.loads(_TEMPLATE,object_pairs_hook=_unique)
+    # Price a clean pass arithmetically. The goal controls evidence density,
+    # never the number of observations, attempts or completed requests.
+    sizing = rules.pop("settlement")
+    if type(sizing) is not dict or set(sizing) != {"base_bytes","windows_per_pass"}:
+        raise ValueError("invalid settlement definition")
+    base, goal = sizing["base_bytes"], sizing["windows_per_pass"]
+    if (type(base) is not int or not 0 < base <= MAX_REQUEST_BYTES or base % target.logical
+            or type(goal) is not int or not 0 < goal <= MAX_OFFSET):
+        raise ValueError("invalid settlement sizes")
+    capacity = target.blocks * target.logical
+    checkpoint = (1 + (capacity-1)//(base*goal))*base
     for settings in rules["profiles"].values():
-        if settings.get("zero_request_bytes") == "checkpoint":
-            settings["zero_request_bytes"] = sas_order.MAX_CHECKPOINT_BYTES
+        settings["checkpoint_bytes"] = checkpoint
+        if settings.get("zero_request_bytes") == "base":
+            settings["zero_request_bytes"] = base
         if settings["principal_write_bytes"] == "one-pass":
             settings["principal_write_bytes"] = target.blocks*target.logical
         if settings["sample_bytes"] == "two-blocks":
             settings["sample_bytes"] = 2*target.logical
-    return json.dumps(rules,sort_keys=True,separators=(",",":"))
+    return json.dumps(rules,sort_keys=True,separators=(",",":")), checkpoint
 
 
 def _station(row, profile, link):
     target = row.drive.target
-    rules = _rules(target)
-    checkpoint = sas_order.MAX_CHECKPOINT_BYTES
+    rules, checkpoint = _rules(target)
     # Size the largest offered order, with both samples, using the actual
     # procedure. The layout here is for sizing only. The owner reads the
     # endpoints and creates a fresh plan before any approval is possible.

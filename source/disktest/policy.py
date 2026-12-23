@@ -150,7 +150,7 @@ def _read(text):
             if type(profile["allow_sample_pass"]) is not bool:
                 raise ValueError("allow_sample_pass")
             fields += " allow_sample_pass"
-        for key in ("request_bytes", "zero_request_bytes"):
+        for key in ("request_bytes", "zero_request_bytes", "checkpoint_bytes"):
             if type(profile) is dict and key in profile:
                 size = profile[key]
                 if not _integer(size, SECTOR_BYTES, MAX_OFFSET) or size % SECTOR_BYTES:
@@ -255,7 +255,8 @@ def plan(target, order, text, *, layout=None):
     request = profile.get("request_bytes", DIRECT_REQUEST_BYTES)
     zero_request = profile.get("zero_request_bytes")
     if block_unit(target.logical):
-        for key, value in (("request_bytes",request), ("zero_request_bytes",zero_request)):
+        for key, value in (("request_bytes",request), ("zero_request_bytes",zero_request),
+                           ("checkpoint_bytes",profile.get("checkpoint_bytes"))):
             if value is not None and value % target.logical:
                 raise ValueError(key+" must contain whole logical blocks")
     sample, retry, principal, stability = 0, 0, 0, 0

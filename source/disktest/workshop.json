@@ -1,13 +1,14 @@
 {
   "schema": 2,
-  "revision": "direct-sas-1",
+  "revision": "direct-sas-2",
+  "settlement": {"base_bytes": 1073741824, "windows_per_pass": 131072},
   "allow_missing_order": true,
   "transfer": [],
   "profiles": {
     "hdd": {
       "surface": "zero",
       "request_bytes": 67108864,
-      "zero_request_bytes": "checkpoint",
+      "zero_request_bytes": "base",
       "readback": false,
       "allow_sample_pass": true,
       "sample_bytes": "two-blocks",

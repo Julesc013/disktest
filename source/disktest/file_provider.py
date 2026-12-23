@@ -7,7 +7,7 @@ import struct
 
 from .supervision import DOMAIN
 from .inflight import between_batches
-from .geometry import block_unit, IO_BUFFER_BYTES, MAX_CHECKPOINT_BYTES
+from .geometry import block_unit, IO_BUFFER_BYTES, MAX_REQUEST_BYTES
 from .disposable import BindingChanged, _DisposableFile
 from .layout import boundaries
 from .model import Content, LayoutState, Report
@@ -36,7 +36,7 @@ class Pattern:
 
     def _check(self, first, count):
         if (type(first) is not int or first < 0 or type(count) is not int or count <= 0
-                or first + count > 2**64 or count * self.logical > MAX_CHECKPOINT_BYTES):
+                or first + count > 2**64 or count * self.logical > MAX_REQUEST_BYTES):
             raise ValueError("invalid pattern window")
 
     def producer_seed(self):

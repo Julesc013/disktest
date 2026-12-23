@@ -151,6 +151,9 @@ def private_station(blocks=32, unit=512, *, image_blocks=None, wire_pi=0, physic
             yield host,root,image,opened
 
 
+_FINISHED = ("verify","replace-verify","site-read","pi2-verify","replace-pi2-verify")
+
+
 def _operator(branch):
     """The interface is real. The fake kernel never sees a physical device."""
     from pathlib import Path
@@ -168,14 +171,21 @@ def _operator(branch):
                                   forbid=["principal_write"])]
         # The launcher runs one isolated program per scenario.
         workshop._TEMPLATE = json.dumps(template).encode()
-    with private_station() as (_,_,image,opened), recording(defaults,"guided") as trace:
+    protected = "pi2" in branch
+    with private_station(wire_pi=2 if protected else 0) as (_,root,image,opened), recording(defaults,"guided") as trace:
+        if protected:
+            from .test_sas_protection import kernel_mode
+            kernel_mode(root,2,"dif2")
         result = workshop.foreground(defaults,trace)
         assert result == 0
         assert len(opened) == int(branch not in ("exit","replace-exit"))
         for saved in (any(image.read_bytes()),bool(list(folder.glob("*.log.txt")))):
-            assert saved == (branch in ("verify","replace-verify","site-read"))
-        if branch in ("verify","replace-verify","site-read"):
+            assert saved == (branch in _FINISHED)
+        if branch in _FINISHED:
             log, = folder.glob("*.log.txt")
+            if protected:
+                assert "PI type 2" in log.read_text()
+                assert "Compare surface" in log.read_text()
             if branch == "site-read":
                 assert "no-sweep-write" in log.read_text()
                 assert "Read surface" in log.read_text()
@@ -195,7 +205,7 @@ class Operator(TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from . import measure_terminals
-        for branch in ("exit","decline","verify","replace-exit","replace-verify","site-read","site-exit"):
+        for branch in ("exit","decline","replace-exit","site-exit",*_FINISHED):
             with self.subTest(branch=branch), TemporaryDirectory() as tmp:
                 program = Path(tmp,"run_station.py")
                 program.write_text("import sys\nsys.path.insert(0,%r)\n"
@@ -218,7 +228,9 @@ class Operator(TestCase):
                         t.expect(b"Exit")
                         t.send(b"\n" if branch=="replace-exit" else b"verify\n")
                     if branch not in ("exit","replace-exit"):
-                        t.expect(b"Quality Order")
+                        if "pi2" in branch:
+                            t.expect(b"Linux dif2")
+                        self.assertNotIn(b"Use instead", t.expect(b"Quality Order"))
                         t.send(b"\n")
                         t.expect(b"Brand on order")
                         t.send(b"\n")
@@ -231,7 +243,7 @@ class Operator(TestCase):
                         t.expect(b"Start or change")
                         t.expect(b"Exit")
                         t.send(b"exit\n" if branch=="decline" else b"\x1b[D\n")
-                    if branch in ("verify","replace-verify","site-read"):
+                    if branch in _FINISHED:
                         t.expect(b"Review action")
                         t.send(b"\x04")
                     t.expect(b"Closed and checked")

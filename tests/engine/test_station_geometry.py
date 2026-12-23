@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from disktest import direct_io, linux_station
 from disktest.evidence import replay
+from disktest.execution import run_session
 from disktest.simulation.direct_fixture import SolidStation, trial
 from .test_direct_order import prepare, run
 from .test_linux_station import connected, ALL
@@ -53,7 +54,13 @@ class StationGeometry(TestCase):
             for directory, verify in (("000000080002030506101118", True), ("0000000700020306101118", False)):
                 with self.subTest(verify=verify), connected(unit=4096, ssd=True,
                         issue={"supported":bytes.fromhex(directory)}) as (order, _, _, _, requests):
-                    session = run(order, prepare(order, "read"))
+                    ui = prepare(order, "read")
+                    # A bad baseline can otherwise wait indefinitely for new evidence.
+                    run_session(lambda: order.start(ui, ui.preview), submit=order.submit,
+                                transfer=order.transfer, show=None, prompt=None, repaint=None,
+                                interactive=False, suspend=lambda s: bool(s.sequence and not s.scsi_counters)
+                                or s.lost or s.sequence > 16)
+                    session = ui.session
                     self.assertEqual(session.decision().grade, "PASS")
                     self.assertEqual(len(session.scsi_counters), 3 + int(verify))
                     self.assertEqual("verify-errors" in requests, verify)

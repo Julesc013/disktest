@@ -112,9 +112,12 @@ def _used(control, payload):
     return "value", used, 1, used == 255
 
 
+ENDURANCE_PAGE = 0x11
+
+
 def percentage_used(data, *, unsupported=False):
     """Decode the estimate as percent used. A reported 255 denotes saturation."""
-    return _decode(data, unsupported, 0x11, 0x0001, _used)
+    return _decode(data, unsupported, ENDURANCE_PAGE, 0x0001, _used)
 
 
 # Seagate 100293068J section 5.2.21, Supported Log Pages (00h/00h).
@@ -133,10 +136,6 @@ def supported_pages(data):
             or not DIRECT_PAGES.issubset(codes)):
         raise ValueError("inconsistent or missing required SAS log pages")
     return frozenset(codes)
-
-
-def verify_supported(data):
-    return VERIFY_PAGE in supported_pages(data)
 
 
 def received_blocks(data):

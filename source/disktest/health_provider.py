@@ -19,7 +19,8 @@ from .geometry import block_unit
 from .assessment import Capture, CounterSample, _capture_valid
 from .model import Health, Report
 from .procedure import HEALTH
-from .sas_logs import non_medium_count, percentage_used, uncorrected_blocks, verify_supported
+from .sas_logs import (ENDURANCE_PAGE, VERIFY_PAGE, non_medium_count, percentage_used,
+                       supported_pages, uncorrected_blocks)
 
 MAX_ATA_RESPONSE_BYTES = 1 << 20
 NVME_HEALTH_LOG_BYTES = 512
@@ -236,15 +237,19 @@ def disk_health(previous, pages, media, spare=None):
         return Health(None, None, advisory="ambiguous SCSI response envelope"), False, None
     # Decode useful pages by page code even when a missing neighbour
     # shifted the tuple. Only an exact complete response can grant credit.
+    expected = (6, 2, 3, VERIFY_PAGE)
+    if pages and type(pages[0]) is bytes and pages[0] and pages[0][0] & 0x7f == 0:
+        directory = supported_pages(pages[0])
+        if VERIFY_PAGE not in directory:
+            expected = expected[:-1]
+        if media == "ssd" and ENDURANCE_PAGE not in directory:
+            raise ValueError("SAS SSD did not advertise the endurance page")
+        pages = pages[1:]
     wear = None
-    if media == "ssd" and len(pages) == 5:
+    if (media == "ssd" and pages and type(pages[-1]) is bytes and pages[-1]
+            and pages[-1][0] & 0x7f == ENDURANCE_PAGE):
         wear = percentage_used(pages[-1])
         pages = pages[:-1]
-    expected = (6, 2, 3, 5)
-    if media == "hdd" and pages and type(pages[0]) is bytes and pages[0] and pages[0][0] & 0x7f == 0:
-        if not verify_supported(pages[0]):
-            expected = (6, 2, 3)
-        pages = pages[1:]
     if previous and tuple(item.page for item in previous) != expected:
         raise ValueError("SAS error counter scope changed")
     observed = []
@@ -383,8 +388,10 @@ class Channel:
         counters = None
         try:
             if kind in ("sas", "scsi", "fc"):
-                extended = type(frame.payload) is tuple and len(frame.payload) == 5
-                health, valid = _disk_errors(s, frame) if target.media == "hdd" or extended else _scsi(frame)
+                # The separate two-page SSD adapter supplies an external media
+                # counter. Directory, VERIFY support and wear vary independently.
+                supplemental = target.media == "ssd" and frame.media_count is not None
+                health, valid = _scsi(frame) if supplemental else _disk_errors(s, frame)
                 raw = tuple(data if type(data) is bytes and len(data) <= 65539 else b""
                             for data in frame.payload[:8]) if type(frame.payload) is tuple else ()
             elif target.media == "hdd":

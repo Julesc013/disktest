@@ -25,12 +25,24 @@ from .model import Report, LayoutState
 from .procedure import METHODS
 
 
-@contextmanager
-def _aligned_read(owner, offset, length, *, before=None):
-    with mmap.mmap(-1, length) as buffer:
+def _dispatch(owner, function, *args, observe=None):
+    """Admit a read or flush on the owner thread with the helper parked."""
+    def ready():
+        if observe is not None:
+            observe()
         owner.check_dispatch()
-        if call(os.preadv, owner.disk_fd, [buffer], offset, before=before) != length:
-            raise OSError("incomplete aligned read")
+    return call(function, owner.disk_fd, *args, before=ready, proc=owner._proc)
+
+
+def _read_into(owner, offset, buffer, observe=None):
+    if _dispatch(owner, os.preadv, [buffer], offset, observe=observe) != len(buffer):
+        raise OSError("incomplete aligned read")
+
+
+@contextmanager
+def _aligned_read(owner, offset, length, *, observe=None):
+    with mmap.mmap(-1, length) as buffer:
+        _read_into(owner, offset, buffer, observe)
         yield buffer
 
 
@@ -152,17 +164,14 @@ class _Transfer(_ByteWorker):
 
     def _read_request(self, offset, length):
         self._window(offset, length, False)
-        def continuing():
+        def observe():
+            self._idle()
             # End and Skip drain just the outstanding request. Finish retains
             # its agreed checkpoint. Do not suppress independent closure reads.
-            if self.session.actor is Actor.DRAINING:
+            if (self.ticket.action.method in ("read", "readback")
+                    and self.session.actor is Actor.DRAINING):
                 raise _ReadStopped(offset)
-        if self.ticket.action.method in ("read","readback"):
-            continuing()
-            self._idle()
-            return _aligned_read(self.owner, offset, length, before=continuing)
-        self._idle()
-        return _aligned_read(self.owner, offset, length)
+        return _aligned_read(self.owner, offset, length, observe=observe)
 
     def _admit_write(self):
         s, t = self.session, self.ticket
@@ -238,10 +247,7 @@ class _Transfer(_ByteWorker):
         # part at a time. Regenerate the reference independently of the
         # overwritten mapping, including the absolute LBA of every batch.
         for part in buffers:
-            self._idle()
-            self.owner.check_dispatch()
-            if call(os.preadv, self.owner.disk_fd, [part], offset) != len(part):
-                raise OSError("incomplete corrective readback")
+            _read_into(self.owner, offset, part, self._idle)
             for pos in range(0, len(part), IO_BUFFER_BYTES):
                 size = min(IO_BUFFER_BYTES, len(part)-pos)
                 want = self._payload(method, (offset+pos)//self.unit, size//self.unit)
@@ -251,19 +257,17 @@ class _Transfer(_ByteWorker):
             offset += len(part)
 
     def _fence(self):
-        self.session.check_pending_intent(self.ticket)
-        self._idle()
-        self.owner.check_dispatch()
-        call(os.fsync, self.owner.disk_fd)
+        def observe():
+            self.session.check_pending_intent(self.ticket)
+            self._idle()
+        _dispatch(self.owner, os.fsync, observe=observe)
         self.owner.check_dispatch()
 
     def barrier(self):
         self._recheck(self.ticket)
         if self.ticket.action.method != "flush":
             raise PermissionError("need an issued persistence request")
-        self._idle()
-        self.owner.check_dispatch()
-        call(os.fsync, self.owner.disk_fd)
+        _dispatch(self.owner, os.fsync, observe=self._idle)
 
     def poll(self, now, *, timeout=0):
         if self.settled:

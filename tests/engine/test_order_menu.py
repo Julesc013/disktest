@@ -12,7 +12,7 @@ from .test_diagnostics import entries
 
 
 class OrderMenu(TestCase):
-    def guided(self, width=80, term="xterm", args=()):
+    def at_brand(self, width=80, term="xterm", args=()):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         home = directory.name
@@ -26,13 +26,17 @@ class OrderMenu(TestCase):
         t.expect(b"Quality Order")
         t.send(b"\n")
         t.expect(b"Brand on order")
+        return t, Path(home)
+
+    def guided(self, width=80, term="xterm", args=()):
+        t, home = self.at_brand(width, term, args)
         t.send(b"\n")
         preview = t.expect(b"Start or change")
         self.assertIn(b"No reference", preview)
         self.assertIn(b"(observed)", preview)
         self.assertNotIn(b"1 Write", preview)
         self.preview_text = preview.decode("utf-8")
-        return t, Path(home)
+        return t, home
 
     def test_enter_and_no_stay_quiet_arrow_enter_commits_current_plan(self):
         t, home = self.guided(60)
@@ -200,23 +204,18 @@ class OrderMenu(TestCase):
         t.expect(b"Rehearsal closed")
 
     def test_long_brand_replaces_suggestion_without_losing_array_protection(self):
-        with TemporaryDirectory() as home, patch.dict(os.environ, HOME=home, TERM="xterm",
-                                                       XDG_STATE_HOME=home+"/state", XDG_CONFIG_HOME=home+"/cfg"):
-            t = Terminal(home, 4)
-            self.addCleanup(t.close)
-            t.resize(80)
-            for marker in (b"Select drive", b"Quality Order", b"Brand on order"):
-                t.expect(marker)
-                if not marker.startswith(b"Brand"):
-                    t.send(b"\n")
-            t.send(b"EMC"+b" "*509+b"\n")
-            before = t.expect(b"STOP  Array required for EMC")
-            self.assertNotIn(b"Start or change", before)
-            archive, = Path(home, "state").rglob("*.debug.jsonl.*")
-            events = entries(archive)
-            self.assertEqual((events[-1]["event"], events[-1]["code"], events[-1]["dropped"]),
-                             ("close", 4, 0))
-            self.assertFalse(any(e["event"] in ("intent", "settlement") for e in events))
+        t, home = self.at_brand()
+        t.send(b"EMC"+b" "*509+b"\n")
+        before = t.expect(b"STOP  Array required for EMC")
+        self.assertNotIn(b"Start or change", before)
+        # STOP precedes diagnostic sealing. Wait for the real status before
+        # checking files, with terminal cleanup ordered before home cleanup.
+        t.wait_for_exit(4)
+        archive, = (home / "state").rglob("*.debug.jsonl.*")
+        events = entries(archive)
+        self.assertEqual((events[-1]["event"], events[-1]["code"], events[-1]["dropped"]),
+                         ("close", 4, 0))
+        self.assertFalse(any(e["event"] in ("intent", "settlement") for e in events))
 
     def test_concise_header_names_diagnostics_and_session(self):
         t, home = self.guided(80, args=("--short-test", "--display", "concise", "--record", "concise"))

@@ -115,6 +115,35 @@ jobs:
           path: ${{ runner.temp }}/${{ matrix.lane }}.json
           if-no-files-found: error
           retention-days: 7
+  matrix-check:
+    name: Rebuild and reconcile offline application results
+    needs: [offline, linux-userspace]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Source archive encoder
+        run: command -v zstd || bash .github/ubuntu_packages.sh encoder
+      - name: Check all test methods, rebuilt downloads and distinct report replays
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/lanes" \
+            --pattern 'application-3.*' --pattern 'workshop-linux-*'
+          python3 -B tools/check_application_matrix.py "$RUNNER_TEMP/lanes" > "$RUNNER_TEMP/matrix.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: offline-matrix
+          path: ${{ runner.temp }}/matrix.json
+          if-no-files-found: error
+          retention-days: 7
   history:
     name: Archived controller regression witnesses only
     runs-on: ubuntu-24.04

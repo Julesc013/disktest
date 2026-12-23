@@ -1,0 +1,93 @@
+"""Rebuild and check the offline receipts from one development workflow."""
+import argparse
+import json
+from pathlib import Path
+import re
+from tempfile import TemporaryDirectory
+
+from assemble_validation import (ReceiptError, clean_snapshot, contained, read_json,
+                                 require, validate_application_suite)
+from build_formats import build_formats
+from delivery_formats import payload_names
+from qualify_linux import RESCUE_SHA256
+from validation_lanes import linux_images, python_matrix
+
+
+def unique_lane(root, name, filename):
+    directory = root/name
+    require(directory.is_dir() and not directory.is_symlink()
+            and set(directory.iterdir()) == {directory/filename}, "Missing or ambiguous job " + name)
+    report = read_json(contained(directory,filename))
+    require(type(report) is dict, "Invalid receipt " + name)
+    return report
+
+
+def validate_userspace(row, lane, manifest, seen):
+    """Derive expectations from rebuilt assets and independent operator journeys."""
+    version = manifest["version"]
+    formats = payload_names(version)
+    names = (formats["installable"],formats["pyz"])
+    entries = ["source","pyz","installed"]
+    expected = dict(scope="offline application",status="passed",version=version,lane=lane,
+                    source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
+                    sha256={key:manifest["files"][key]["sha256"] for key in names},target_rejected=entries)
+    require(set(row)==set(expected)|{"schema","image","python_version","nonroot",
+                                     "physical_qualification_performed","checked"}
+            and type(row["schema"]) is int and row["schema"]==1
+            and row["physical_qualification_performed"] is False and row["nonroot"] is True
+            and all(row[key]==value for key,value in expected.items()),
+            "Wrong Linux source, scope or package in " + lane)
+    identity = row["image"]
+    require(isinstance(identity,str) and re.fullmatch("sha256:[0-9a-f]{64}",identity)
+            and (lane!="systemrescue" or identity=="sha256:"+RESCUE_SHA256)
+            and isinstance(row["python_version"],str)
+            and re.fullmatch(r"3\.(?:[89]|[1-9]\d+)\.\d+(?:(?:a|b|rc)\d+)?",row["python_version"]),
+            "Invalid image or interpreter in " + lane)
+    journeys = [(kind,fixture,mode) for kind in entries for fixture,mode in (
+        ("hdd","verify"),("hpe-ssd","read"),("sas-direct","smart"),("sas-direct-ssd","auto"))]
+    checks = row["checked"]
+    require(isinstance(checks,list) and len(checks)==len(journeys),"Missing checks in " + lane)
+    observed = set()
+    for item,(kind,fixture,mode) in zip(checks,journeys):
+        digest = item.get("report_sha256") if isinstance(item,dict) else None
+        require(isinstance(digest,str) and re.fullmatch("[0-9a-f]{64}",digest)
+                and digest not in seen and digest not in observed
+                and item.get("verified") is True and item.get("edited_rejected") is True
+                and item==dict(entry=kind,fixture=fixture,mode=mode,verified=True,
+                               edited_rejected=True,report_sha256=digest),
+                "Unverified, changed or repeated report in " + lane)
+        observed.add(digest)
+    seen.update(observed)
+
+
+def check(root, folder):
+    with TemporaryDirectory() as output:
+        manifest = build_formats(root,Path(output))
+    version = manifest["version"]
+    python = python_matrix(version)["include"]
+    systems = linux_images(version)
+    names = {"application-"+item["python"] for item in python}
+    names.update("workshop-linux-"+lane for lane in systems)
+    require(set(p.name for p in folder.iterdir())==names,"Wrong development job set")
+    methods, userspace, reports = {}, {}, set()
+    for item in python:
+        name = "application-"+item["python"]
+        row = unique_lane(folder,name,name+".json")
+        validate_application_suite(row,root,item["reported"])
+        methods[item["reported"]] = row["test_methods_run"]
+    for lane in systems:
+        row = unique_lane(folder,"workshop-linux-"+lane,lane+".json")
+        validate_userspace(row,lane,manifest,reports)
+        userspace[lane] = dict(image=systems[lane],identity=row["image"],python=row["python_version"],
+                               reports=[case["report_sha256"] for case in row["checked"]])
+    clean_snapshot(root,manifest["commit"])
+    return dict(schema=1,scope="offline application",physical_qualification_performed=False,
+                source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
+                version=version,python_methods=methods,linux=userspace,verified_reports=len(reports))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder",type=Path)
+    args = parser.parse_args()
+    print(json.dumps(check(Path(__file__).resolve().parents[1],args.folder),indent=2,sort_keys=True))

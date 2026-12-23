@@ -128,3 +128,22 @@ class ProgressLayout(TestCase):
         settled = progress(s,20,115)
         self.assertNotIn("Unconfirmed",settled)
         self.assertIn("/s",settled)
+
+    def test_rounded_equal_totals_cannot_imply_the_last_block_has_settled(self):
+        from disktest.progress import Meter
+        for size,unit,left in ((24_000_000,512,"512 B"),(48*10**9,1024,"1 KiB"),
+                               (36*10**12,4096,"4 KiB"),(8<<50,512,"512 B"),
+                               (96*10**15,65536,"64 KiB")):
+            for utf in (False,True):
+                with self.subTest(size=size,unit=unit,unicode=utf):
+                    def row(done):
+                        return Meter(done,size,3600,1,1,"Read").row(155,utf)
+                    pending,settled = row(size-unit),row(size)
+                    self.assertTrue(pending.endswith(left+" left"),pending)
+                    self.assertIn("99%",pending)
+                    self.assertEqual(pending.count("█" if utf else "#"),59)
+                    self.assertIn("100%",settled)
+                    self.assertNotIn(" left",settled)
+                    self.assertIn(" / ",settled)
+                    self.assertIn(" / ",row(size//2))
+                    self.assertEqual(len(pending),len(settled))

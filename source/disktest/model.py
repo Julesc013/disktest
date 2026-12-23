@@ -167,6 +167,8 @@ class Report:
     unsubmitted: Optional[str] = None
     counters: Optional["CounterSample"] = None
     content: Optional[Content] = None
+    # Block-layer delta during a failed request. Never proof of its location.
+    observed_write_bytes: Optional[int] = None
 
 
 @dataclass(frozen=True)

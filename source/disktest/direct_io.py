@@ -225,7 +225,7 @@ class _Transfer(_ByteWorker):
                                before=self._admit_write, proc=self.owner._proc)
             except OSError as exc:
                 # An error may still have changed the entire submitted range.
-                self.owner.observe_write(length)
+                advanced = self.owner.observe_write(length)
                 if (exc.errno != errno.EIO or self.ticket.action.method not in ("zero", "pattern")
                         or (ticket.retry and ticket.action.span != (first, first+count))):
                     raise
@@ -233,7 +233,7 @@ class _Transfer(_ByteWorker):
                 # infer its content, its absence or an unsubmitted suffix
                 # inside the request. No second write on the same ticket.
                 self._fence()
-                raise _InterruptedWrite(offset, length) from exc
+                raise _InterruptedWrite(offset, length, advanced) from exc
             self.owner.observe_write(written)
             if written != length:
                 raise OSError("unsettled direct write")
@@ -293,8 +293,9 @@ class _Transfer(_ByteWorker):
             report = Report(s.plan.target, "interrupted-read", captured_for=ticket,
                             hole=(stop.args[0]//self.unit, ticket.action.span[1]))
         except _InterruptedWrite as cut:
-            offset, length = cut.args
+            offset, length, advanced = cut.args
             report = Report(s.plan.target, "interrupted-write", captured_for=ticket,
+                            observed_write_bytes=advanced,
                             hole=(offset//self.unit, (offset+length)//self.unit))
         except _GateClosed as stop:
             self.settled = True

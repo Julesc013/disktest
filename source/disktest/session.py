@@ -1704,6 +1704,9 @@ class Session:
                 # whole zero to run instead of re-reading the same bytes forever.
                 del self.surface.samples[action.span]
                 return
+        if effect is Effect.INTERRUPTED and report.observed_write_bytes:
+            self.surface.dispute_writes()
+            self.proofs.pop("readback", None)
         fault = effect is Effect.INTERRUPTED or (report.result == "fault" and method == self.plan.surface
                  and self._valid_hole(action, report.hole))
         if method == "write" and effect is Effect.COMPLETE:
@@ -1747,7 +1750,7 @@ class Session:
                     for key in tuple(self.backoff):
                         if key[0] == method:
                             del self.backoff[key]
-            if self.plan.readback and not self.surface.readback:
+            if self.surface.needs_comparison and not self.surface.readback:
                 self.proofs.pop("readback", None)
                 if method == "readback":
                     return

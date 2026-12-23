@@ -100,10 +100,10 @@ def progress(session, now, width, *, unicode=False, phase=None):
         return next((x for x in ("SMART  reported progress only", "SMART", "?") if len(x) <= width), "?")
     unit = plan.target.logical
     capacity = plan.target.blocks * unit
-    passes = 2 if plan.readback else 1
+    passes = 2 if surface.needs_comparison else 1
     done = surface.coverage.count(surface.proof) * unit
-    comparing = plan.readback and done == capacity and phase != plan.surface
-    if plan.readback:
+    comparing = surface.needs_comparison and done == capacity and phase != plan.surface
+    if surface.needs_comparison:
         done += surface.coverage.count("compared") * unit
     if phase is None and session.active:
         phase = session.active.action.method

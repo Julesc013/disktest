@@ -7,6 +7,7 @@ class Surface:
     def __init__(self, plan):
         self.plan = plan
         self.whole = (0, plan.target.blocks)
+        self.recheck_writes = False
         self.coverage = Coverage(plan.target.blocks)
         self.compare_cursor = 0
         self.read_stall = None
@@ -32,6 +33,17 @@ class Surface:
         # challenges independently, including interrupted stability waits.
         fresh.samples.update(dict.fromkeys(self.incidents, "write"))
         return fresh
+
+    @property
+    def needs_comparison(self):
+        return self.plan.readback or self.recheck_writes
+
+    def dispute_writes(self):
+        # Observed writes inside an EIO may include unrelated earlier LBAs.
+        # Preserve debit, exercise and persistence. Rebuild only comparison.
+        self.recheck_writes = True
+        self.coverage.record("mismatch", *self.whole)
+        self.compare_cursor = 0
 
     @property
     def readback(self):
@@ -105,7 +117,7 @@ class Surface:
             yield "surface"
         if self.proof == "written" and not self.coverage.covers("persisted", *self.whole):
             yield "persistence"
-        if self.plan.readback and not self.readback:
+        if self.needs_comparison and not self.readback:
             yield "readback"
         if self.incidents:
             yield "stability"
@@ -179,7 +191,7 @@ class Surface:
     def finish_sweep(self):
         if self.proof == "written" and not self.coverage.covers("persisted", *self.whole):
             return Action("flush", "persist completed principal write", self.whole)
-        if self.plan.readback and not self.readback:
+        if self.needs_comparison and not self.readback:
             span = self.coverage.first_gap("compared", self.compare_cursor) or self.coverage.first_gap("compared")
             return Action("readback", "ordered whole comparison", span)
         return None

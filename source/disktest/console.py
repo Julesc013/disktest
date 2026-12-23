@@ -147,7 +147,7 @@ def status_rows(session, now):
         gap = work.coverage.first_gap(work.proof)
         if gap:
             rows.append("Missing  [%d, %d)  first open range" % gap)
-        if session.plan.readback:
+        if work.needs_comparison:
             remaining = work.coverage.first_gap("compared")
             if remaining:
                 rows.append("Missing comparison  [%d, %d)" % remaining)

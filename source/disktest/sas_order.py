@@ -267,8 +267,9 @@ class _Owned(_Custody, DirectOwner):
     def observe_write(self, length):
         if type(self.station.exclusion) is LinuxLease:
             try:
-                self.station.exclusion.observe_changes(length)
+                advanced = self.station.exclusion.observe_changes(length)
                 self.submitted_bytes += length
+                return advanced
             except (OSError, ValueError) as exc:
                 self.revoke()
                 raise BindingChanged("block activity outside the submitted write") from exc

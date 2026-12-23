@@ -91,8 +91,9 @@ class GuardedDispatch(TestCase):
                     self.assertIsNone(s.active)
                     self.assertEqual(s.attempts["write"], 0)
                     self.assertEqual(s.surface.write_budget, 1)
-                    intent, result = replay(root, s.journal_witness).synced[-2:]
+                    intent, result, review = replay(root, s.journal_witness).synced[-3:]
                     self.assertEqual((result.intent, result.effect), (intent, "absent"))
+                    self.assertEqual((review.method,review.result,review.decision),("custody","lost",s.decision()))
                     self.assertIsNone(s.decision().grade)
 
     def test_independent_recording_includes_owned_firmware(self):
@@ -140,7 +141,8 @@ class GuardedDispatch(TestCase):
             with TemporaryDirectory() as next_root, new_journal(next_root) as successor:
                 s.recover_journal(successor, prefix, DISK, 5)
                 result = replay(next_root, s.journal_witness).synced
-                self.assertEqual((result[:-1], result[-1].effect), (prefix, "absent"))
+                self.assertEqual((result[:-2], result[-2].effect), (prefix, "absent"))
+                self.assertEqual((result[-1].method,result[-1].decision),("custody",s.decision()))
                 self.assertTrue(s.lost)
                 self.assertFalse(s.approved)
                 self.assertEqual(s.choose(5).method, "identify")

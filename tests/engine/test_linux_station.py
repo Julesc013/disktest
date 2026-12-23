@@ -415,3 +415,82 @@ class LocalStation(TestCase):
                     with self.assertRaises((ValueError,PermissionError)):
                         export_prefix(folder,s.journal_witness,rejected)
                     self.assertEqual(rejected.getvalue(),"")
+
+
+class LostAtLaunch(TestCase):
+    """The durable denial and its assessment must reach the operator together."""
+    def test_mount_before_or_after_the_launch_gate_closes_with_one_verified_loss(self):
+        from io import BytesIO, StringIO
+        from disktest import evidence, execution, workflow
+        from disktest.report import verified_review, export_prefix, verify_saved_report
+        from disktest.simulation.direct_fixture import Station
+        from disktest.simulation.host_fixture import ROOT
+        for mode,method in (("smart","short-self-test"),("write","write"),("read","read")):
+            for point in ("before","after","stable"):
+                station = Station()
+                with self.subTest(mode=mode,point=point), connected(
+                        firmware=station if mode=="smart" else None) as (order,image,*_):
+                    ui = prepare(order,mode)
+                    if mode=="smart":
+                        ui.edit(short_self_test=True)
+                        station.read_session = lambda:order.session
+                    send = sas_wire._submit
+                    def command(fd,header):
+                        cmd = ctypes.string_at(header.cmdp,header.cmd_len)
+                        if mode=="smart" and cmd==sas_wire.COMMANDS["diagnostics"][0]:
+                            return station.submit(cmd,header)
+                        return send(fd,header)
+
+                    with patch.object(sas_wire,"_submit",command):
+                        s = order.start(ui,ui.preview)
+                        original = s._check_dispatch
+                        records = order.recorder.directory
+                        attempts = []
+                        def gate(ticket,now):
+                            if ticket.action.method!=method or attempts:
+                                return original(ticket,now)
+                            attempts.append(ticket.sequence)
+                            if point!="before":
+                                original(ticket,now)
+                            if point!="stable":
+                                (records.parent/"proc/101/task/101/mountinfo").write_text(
+                                    ROOT+"34 31 8:0 / /mnt rw - ext4 /dev/sda rw\n")
+                            if point=="before":
+                                original(ticket,now)
+                        with patch.object(s,"_check_dispatch",gate), patch.object(
+                                os,"pwritev",wraps=os.pwritev) as writes:
+                            self.assertTrue(workflow.run(ui,True,order))
+                    self.assertEqual(len(attempts),1)
+                    result = evidence.replay(records,s.journal_witness)
+                    self.assertTrue(result.verified)
+                    self.assertFalse(result.history.outstanding or result.history.unresolved)
+                    self.assertIsNone(s.active)
+                    self.assertIsNone(s._diagnostic)
+                    reason,pending = verified_review(records,s)
+                    self.assertIsNone(pending)
+                    lost = point!="stable"
+                    self.assertIs(s.lost,lost)
+                    if lost:
+                        self.assertTrue(reason)
+                        self.assertIsNone(s.decision().grade)
+                        self.assertFalse(writes.call_count or station.commands or any(image.read_bytes()))
+                        self.assertEqual([r.effect for r in result.synced if isinstance(r,evidence.Settlement)],
+                                         [] if mode=="read" else ["absent"])
+                        self.assertEqual([r.method for r in result.synced if getattr(r,"method",None)=="custody"],
+                                         ["custody"])
+                    else:
+                        self.assertIsNone(reason)
+                        self.assertEqual(s.decision().grade,"PASS")
+                        self.assertTrue(execution.control(s,execution.Command.EXIT))
+                    out = StringIO()
+                    export_prefix(records,s.journal_witness,out,native=order.recorder)
+                    verify_saved_report(records,BytesIO(out.getvalue().encode()),incomplete=lost)
+
+    def test_unrelated_permission_error_is_not_an_orderly_withdrawal(self):
+        from disktest import workflow
+        with connected() as (order,*_):
+            ui = prepare(order,"write")
+            s = order.start(ui,ui.preview)
+            with patch.object(s,"launch",side_effect=PermissionError("unrelated")):
+                with self.assertRaisesRegex(PermissionError,"unrelated"):
+                    workflow.run(ui,True,order)

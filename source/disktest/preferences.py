@@ -21,7 +21,7 @@ _PATHS = tuple(role + "_directory" for role in DIRECTORIES)
 _WITH_PATHS = _ORIGINAL.union(_PATHS)
 ENTRY_CHOICES = {
     "order_format": ("text", "qo"),
-    "order_empty": ("blank", "required"),
+    "order_empty": ("blank", "required", "prefill"),
     "brand_prefill": ("inventory", "blank"),
     "brand_empty": ("inventory", "required", "blank"),
 }

@@ -300,12 +300,14 @@ def edit_text(label, initial="", *, suggest=False, accept=None, replace_on=None)
             first_key = False
 
 
-def ask_order(prefix, *, optional=False, mode="text"):
+def ask_order(prefix, *, empty="required", mode="text"):
     def accept(value, touched):
         if not value.strip() or value == prefix:
-            if optional:
+            if empty == "blank":
                 return ""
-            raise ValueError("Reference required")
+            if empty != "prefill":
+                raise ValueError("Reference required")
+            value = prefix
         return reference(value, mode)
     return edit_text("Quality Order", prefix, accept=accept,
                      replace_on=ORDER_PREFIX[0] if mode == "qo" and prefix == ORDER_PREFIX else None)

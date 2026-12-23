@@ -22,6 +22,14 @@ _OPTIONS = {
 }
 
 
+_ENTRY_HELP = {
+    "order-format": "Keep literal text (default) or require six digits with optional QO.",
+    "order-empty": "On empty or unchanged input, omit the order if allowed (blank), require an edit, or use the complete prefill.",
+    "brand-prefill": "Start with the observed brand (default) or an empty field.",
+    "brand-empty": "On empty input use inventory if known, require entry, or omit the brand (blank).",
+}
+
+
 def _key(option):
     return "recording" if option == "record" else option.replace("-", "_")
 
@@ -39,9 +47,9 @@ def _parser():
     parser.add_argument("--json", action="store_true", help="print effective settings as JSON")
     for option, (label, choices) in _OPTIONS.items():
         if option == "prefix":
-            details = dict(metavar="TEXT", help="Literal order prefill. Use an empty string to start blank.")
+            details = dict(metavar="TEXT", help="Editable text, initially QO. Use --prefix '' for a blank field.")
         elif choices:
-            details = dict(choices=choices, help=label)
+            details = dict(choices=choices, help=_ENTRY_HELP.get(option, label))
         else:
             details = dict(type=selected_path, metavar="PATH", help=label+" (absolute or ~/path)")
         parser.add_argument("--"+option, dest=_key(option), **details)

@@ -224,8 +224,10 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
             ui.answer(scripted.number)
             ui.answer(scripted.brand)
         else:
-            ui.answer(ask_order(defaults.prefix, mode=defaults.order_format,
-                                optional=ui.optional_reference and defaults.order_empty == "blank"))
+            empty = defaults.order_empty
+            if empty == "blank" and not ui.optional_reference:
+                empty = "required"
+            ui.answer(ask_order(defaults.prefix, mode=defaults.order_format, empty=empty))
             suggested = ui.suggested_brand
             def accept_brand(value, touched):
                 return brand_response(value, touched, suggested, defaults.brand_empty)

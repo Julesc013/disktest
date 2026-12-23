@@ -16,7 +16,7 @@ class ActionMeter(TestCase):
                 t = s.launch(action, s.plan.target, now)
                 now += 2
                 s.settle(t, report(s, worker, t), now)
-                if action.method == "pattern" and action.span[1] == 32:
+                if action.method == "pattern" and t.action.span[1] == 32:
                     end = progress(s, now, 95, phase="pattern")
                     self.assertIn("100%", end)
                     self.assertIn("00:00:08", end)

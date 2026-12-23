@@ -432,3 +432,41 @@ class ReadOutage(TestCase):
                 self.assertTrue(s.decision().complete)
                 self.assertEqual(s.decision().grade,"PASS")
                 self.assertEqual(replay(root,s.journal_witness).history.review.decision,s.decision())
+
+class WidespreadDamage(TestCase):
+    def test_skip_repeated_overlapping_transfers_on_a_bad_comparison(self):
+        size = 8*MIB
+        for fault in ("all", "first", "none"):
+            with self.subTest(fault=fault), trial(unit=4096, blocks=size//4096,
+                    request_bytes=size, window=size) as (order, _, root, *_):
+                ui = prepare(order,"verify")
+                s = order.start(ui,ui.preview)
+                read, seen = os.preadv, []
+                def stale(fd, data, offset):
+                    n = read(fd, data, offset)
+                    if s.active.action.method == "readback":
+                        seen.append((offset, n))
+                        if fault == "all" or (not offset and fault == "first"):
+                            data[0][:] = bytes(n)
+                    return n
+                with patch.object(os, "preadv", stale):
+                    for _ in range(32):
+                        a = s.choose(s.clock)
+                        if a.method in ("review","wait"):
+                            break
+                        step(order,s)
+                self.assertEqual(seen[0], (0, size))
+                if fault == "none":
+                    self.assertEqual(len(seen),1)
+                    self.assertEqual(s.decision().grade,"PASS")
+                else:
+                    self.assertIsNone(s.decision().grade)
+                    self.assertIn("comparison",s.concerns)
+                    self.assertEqual(seen[1], (MIB,MIB))
+                    if fault == "all":
+                        self.assertEqual(sum(n for _, n in seen), 2*size-MIB)
+                        self.assertEqual(s.surface.coverage.count("compared"), 0)
+                    else:
+                        self.assertEqual([n//MIB for _, n in seen], [8,1,2,4])
+                        self.assertEqual(s.surface.coverage.gaps("compared"), ((0,MIB//4096),))
+                self.assertEqual(replay(root,s.journal_witness).history.review.decision,s.decision())

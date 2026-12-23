@@ -33,6 +33,20 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         self.assertNotIn("continue-on-error",job)
         self.assertNotIn("contents: write",workflow)
 
+    def test_publication_also_requires_current_application_and_supplied_archive_rehearsal(self):
+        workflows = Path(__file__).resolve().parent/"workflows"
+        application = (workflows/"workshop.yml").read_text()
+        candidate = (workflows/"candidate.yml").read_text()
+        self.assertIn("  workflow_call:\n", application)
+        self.assertIn("  application:\n", candidate)
+        job = candidate.split("  application:\n",1)[1].split("\n  publish:",1)[0]
+        self.assertIn("uses: ./.github/workflows/workshop.yml", job)
+        self.assertNotIn("continue-on-error", job)
+        self.assertIn("  publish:\n    needs: [validate, application]\n", candidate)
+        self.assertIn("uses: ./.github/workflows/ci.yml", candidate)
+        self.assertIn("python -IB tests/engine/measure_published.py", application)
+        self.assertIn("tools/check_application_matrix.py", application)
+
     def test_independent_native_and_delivery_checks_require_setup_not_ui_success(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text()
         for name, prerequisites in (

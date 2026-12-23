@@ -346,3 +346,49 @@ for actual,claimed,mode in (
 assert accepted==["sas-direct-ssd","hpe-ssd"],accepted
 """
         self.command(sys.executable,"-IB","-c",script,ROOT/"run.py",timeout=180)
+
+    def test_current_delivery_rejects_foreign_assets_missing_transitions_and_stale_source(self):
+        script = r"""
+from copy import deepcopy
+import sys
+sys.path.insert(0,"tools")
+from check_application_matrix import check_delivery, ReceiptError
+from validation_lanes import RC4_COMMIT, RC13_COMMIT
+from delivery_formats import payload_names
+version = "0.9.0-rc.14"
+formats = payload_names(version)
+files = {name:dict(bytes=9,sha256=str(n)*64) for n,name in enumerate(formats.values(),1)}
+manifest = dict(commit="a"*40,version=version,runtime_tree_sha256="b"*64,formats=formats,files=files)
+direct = dict(result="PASS",ssd="PASS",pi2="PASS",support_copy="PASS",refusals=9)
+checks = [dict(check="Downloaded application",entry=kind,exit=0,stdout_sha256="c"*64,
+               direct=direct,cases=["PASS","PASS","STOP"]) for kind in ("zip","pyz","source","wheel")]
+moves = [["install","preview"],["install","committed"],["upgrade","preview"],["upgrade","committed"],
+         ["upgrade","unchanged"],["rollback","preview"],["rollback","rolled-back"],["upgrade","committed"],
+         ["recover","unchanged"],["doctor","observed"],["uninstall","preview"],["uninstall","committed"],
+         ["uninstall","unchanged"]]
+for prev,pin in (("0.9.0-rc.4",RC4_COMMIT),("0.9.0-rc.13",RC13_COMMIT)):
+    life = dict(source=manifest["commit"],predecessor=prev,predecessor_commit=pin,install_scope="user",
+                matched_reports=8,archive_sha256=files[formats["installable"]]["sha256"],transitions=moves,
+                results=["PASS"]*8,shells=["bash","zsh","dash"],preferences_preserved=True,
+                saved_destinations=4,refused_cross_read=True,refused_wrong_archive=True,operator_files=8,direct=direct)
+    checks.append(dict(check="Downloaded managed lifecycle",predecessor=prev,exit=0,stdout_sha256="d"*64,
+                       workshop_transition=life))
+good = dict(source=manifest["commit"],version=version,runtime_tree_sha256="b"*64,files=files,
+            scope="Private build. No downloads or physical testing.",entries=checks,
+            rejected=["installable","pyz","source_archive","wheel"])
+check_delivery(good,manifest)
+for path,val in ((("source",),"f"*40),(("entries",),checks[:-1]),(("rejected",),list(formats)[:-1]),
+                 (("files",formats["wheel"],"sha256"),"c"*64),(("entries",2,"entry"),"zip"),
+                 (("entries",1,"direct","pi2"),"FAIL"),(("entries",4,"workshop_transition","transitions"),moves[:-1]),
+                 (("entries",5,"workshop_transition","preferences_preserved"),1),
+                 (("entries",5,"workshop_transition","predecessor_commit"),RC4_COMMIT)):
+    bad=deepcopy(good)
+    target=bad
+    for key in path[:-1]:
+        target=target[key]
+    target[path[-1]]=val
+    try: check_delivery(bad,manifest)
+    except ReceiptError: continue
+    raise AssertionError(path)
+"""
+        self.command(sys.executable,"-IB","-c",script)

@@ -29,6 +29,8 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         job = workflow.split("  matrix-check:",1)[1].split("\n  history:",1)[0]
         self.assertIn("needs: [offline, linux-userspace, transfer-controls]",job)
         self.assertIn("--pattern 'transfer-controls'",job)
+        self.assertIn("--pattern 'delivery-controls'",job)
+        self.assertIn("name: delivery-controls",workflow)
         self.assertIn('gh run download "$GITHUB_RUN_ID"',job)
         self.assertIn("tools/check_application_matrix.py",job)
         self.assertNotIn("continue-on-error",job)
@@ -45,6 +47,8 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         self.assertNotIn("continue-on-error", job)
         self.assertIn("  publish:\n    needs: [validate, application]\n", candidate)
         self.assertIn("uses: ./.github/workflows/ci.yml", candidate)
+        self.assertIn('gh run download "$GITHUB_RUN_ID" --name offline-matrix',candidate)
+        self.assertIn('--application-matrix "$RUNNER_TEMP/offline-matrix/matrix.json"',candidate)
         self.assertIn("python -IB tests/engine/measure_published.py", application)
         self.assertIn("tools/check_application_matrix.py", application)
         verify = candidate.split("  verify-publication:\n", 1)[1]

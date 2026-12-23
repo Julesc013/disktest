@@ -8,10 +8,12 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from disktest import linux_station, sas_order
+from disktest.controls import Command
 from disktest.evidence import replay
+from disktest.execution import control, run_session
 from disktest.model import LayoutState
 from disktest.simulation.host_fixture import node
-from .test_direct_order import prepare, run
+from .test_direct_order import prepare, run, step
 from .test_layout_bytes import fixture
 from .test_station_picker import private_station
 
@@ -40,7 +42,10 @@ def incoming(contents, *, children=True, number=1, size=51, response="ok"):
             calls.append(image.read_bytes()[510:512])
             if response == "unchanged":
                 return
-            if response == "busy":
+            if response == "busy-changed":
+                (child/"size").write_text("16\n")
+                raise OSError(errno.EBUSY, "different kernel child")
+            if response == "busy" or (response == "once" and len(calls) == 1):
                 raise OSError(errno.EBUSY, "still busy")
             (root/"dev"/"block"/"8:1").unlink()
             shutil.rmtree(child)
@@ -88,13 +93,43 @@ class ReceivedPartitions(TestCase):
                 self.fail("ambiguous layout reached consent")
 
     def test_successful_ioctl_alone_never_clears_child_ownership(self):
-        for condition in ("unchanged", "different", "busy"):
+        for condition in ("unchanged", "different", "busy-changed"):
             with self.subTest(condition=condition), incoming(fixture(4096),response=condition) as (order, _, calls):
                 ui = prepare(order,"write")
                 s = run(order,ui)
                 self.assertTrue(calls)
                 self.assertNotEqual(s.decision().grade, "PASS")
                 self.assertFalse(s.decision().complete)
+
+    def test_busy_kernel_retries_only_the_confirmed_map_without_repeating_writes(self):
+        for response in ("once", "busy"):
+            with self.subTest(response=response), incoming(fixture(4096), response=response) as (order, _, calls):
+                ui = prepare(order, "write")
+                with patch.object(os, "pwritev", wraps=os.pwritev) as writes:
+                    run_session(lambda: order.start(ui,ui.preview), submit=order.submit, transfer=order.transfer,
+                                show=None, prompt=None, repaint=None, interactive=False,
+                                suspend=lambda s: s.lost or len(calls) > 2 or s.sequence > 20)
+                s = ui.session
+                self.assertFalse(s.lost)
+                self.assertEqual(writes.call_count, 2)
+                self.assertEqual(len(calls), 2 if response=="once" else 3)
+                self.assertEqual(s.decision().complete, response=="once")
+                self.assertEqual(s.decision().grade, "PASS" if response=="once" else None)
+
+    def test_end_after_sample_never_rereads_a_half_replaced_layout(self):
+        with incoming(fixture(4096)) as (order, image, calls):
+            ui = prepare(order,"write")
+            s = order.start(ui,ui.preview)
+            self.assertEqual(step(order,s), "baseline")
+            self.assertEqual(step(order,s), "write")
+            self.assertTrue(control(s, Command.END))
+            run_session(lambda: s, submit=order.submit, transfer=order.transfer, show=None,
+                        prompt=None, repaint=None, interactive=False,
+                        suspend=lambda s: s.lost or s.sequence > 15)
+            self.assertFalse(calls)
+            self.assertNotEqual(s.decision().grade,"PASS")
+            self.assertFalse(s.decision().complete)
+            self.assertEqual(image.read_bytes()[4096:4104], b"EFI PART")
 
     def test_removed_partition_descriptor_stays_forbidden_during_and_after_refresh(self):
         from disktest import linux_owner

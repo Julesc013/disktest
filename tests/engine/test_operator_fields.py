@@ -81,6 +81,18 @@ class OperatorFields(TestCase):
         term.expect(b"Quality Order")
         return term
 
+    def test_moving_the_cursor_is_not_entering_a_reference_or_supplying_a_brand(self):
+        t = self.terminal("--order-empty", "required")
+        for keys in (b"\x1b[C", b"\x01\x05", b"\x1b[3~", b"9\x7f"):
+            t.send(keys+b"\n")
+            self.assertNotIn(b"Brand on order", t.expect(b"Reference required"))
+        t.send(b"42\n")
+        t.expect(b"Brand on order")
+        t.send(b"\x1b[D\n")
+        self.assertIn(b"HPE (observed)", t.expect(b"Start or change"))
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")
+
     def test_unicode_prefix_and_editable_inventory_brand(self):
         t = self.terminal("--prefix","Job/零-")
         t.expect("\x1b[97mJob/零-".encode())

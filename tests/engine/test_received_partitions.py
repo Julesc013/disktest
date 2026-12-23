@@ -96,6 +96,30 @@ class ReceivedPartitions(TestCase):
                 self.assertNotEqual(s.decision().grade, "PASS")
                 self.assertFalse(s.decision().complete)
 
+    def test_removed_partition_descriptor_stays_forbidden_during_and_after_refresh(self):
+        from disktest import linux_owner
+        for when in ("during", "after", None):
+            with self.subTest(when=when), incoming(fixture(4096)) as (order, _, calls):
+                ui = prepare(order, "write")
+                trigger = order.owner._proc/"101/task/101/fd/99"
+                original, device = linux_station.reread_partitions, linux_owner._raw_device
+                def refresh(fd):
+                    original(fd)
+                    if when == "during":
+                        trigger.touch()
+                def inspect(entry):
+                    return ("block", (8,1)) if entry.name == "99" else device(entry)
+                with patch.object(linux_station, "reread_partitions", refresh), \
+                        patch.object(linux_owner, "_raw_device", inspect):
+                    s = run(order, ui)
+                    self.assertEqual(len(calls), 1)
+                    if when == "after":
+                        self.assertTrue(s.decision().complete)
+                        trigger.touch()
+                        self.assertFalse(s.review_binding(s.clock))
+                    self.assertEqual(s.decision().grade, None if when else "PASS")
+                    self.assertEqual(s.lost, bool(when))
+
     def test_header_changed_after_preview_with_same_geometry_is_never_approved(self):
         data = mbr(4096)
         with incoming(data) as (order, image, calls):

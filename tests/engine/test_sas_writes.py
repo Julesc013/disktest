@@ -186,3 +186,45 @@ class PortWrites(TestCase):
                 root = order.recorder.directory
                 export_prefix(root,s.journal_witness,text,native=order.recorder)
                 verify_saved_report(root,BytesIO(text.getvalue().encode()),incomplete=event!="clean")
+
+    def test_review_rechecks_the_held_object_after_the_last_command(self):
+        # The statistics page alone can omit a competing write. Model a
+        # second handle on the file, or a new local counter at the return.
+        for mode in ("write","verify"):
+            for event in ("clean","silent","after","counter"):
+                with self.subTest(mode=mode,event=event), connected(unit=4096,
+                        issue={"supported":DIRECTORY,"statistics":lambda:statistics(0)}) as values:
+                    order,image,lease,state,requests = values
+                    counter = lease.stat
+                    def change():
+                        if event=="counter":
+                            counters = counter.read_text().split()
+                            counters[6] = str(int(counters[6])+8)
+                            counter.write_text(" ".join(counters)+"\n")
+                        else:
+                            with image.open("r+b",buffering=0) as other:
+                                other.seek(30*4096)
+                                self.assertEqual(other.write(b"z"*4096),4096)
+                                os.fsync(other.fileno())
+                    if event=="counter":
+                        # Use a valid initial host counter even when omitted
+                        # by the fixture. Observe it before the order begins.
+                        counter.write_text(" ".join(["0"]*17)+"\n")
+                    s = run(order,prepare(order,mode))
+                    self.assertEqual(s.decision().grade,"PASS")
+                    if event=="silent":
+                        change()
+                    review = order.owner.check_review
+                    def late():
+                        review()
+                        if event in ("after","counter"):
+                            change()
+                    with patch.object(order.owner,"check_review",late):
+                        control(s,Command.EXIT)
+                    self.assertEqual(s.lost,event!="clean")
+                    self.assertEqual(s.decision().grade,"PASS" if event=="clean" else None)
+                    text = StringIO()
+                    root = order.recorder.directory
+                    export_prefix(root,s.journal_witness,text,native=order.recorder)
+                    verify_saved_report(root,BytesIO(text.getvalue().encode()),incomplete=event!="clean")
+                    self.assertEqual("Result  PASS" in text.getvalue(),event=="clean")

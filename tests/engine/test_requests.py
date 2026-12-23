@@ -298,3 +298,57 @@ class LocalisedWrites(TestCase):
                 s.clock = a.wake
             else:
                 step(order,s)
+
+    def test_another_eio_on_the_second_correction_retires_only_that_request(self):
+        import errno
+        from io import BytesIO, StringIO
+        from disktest.operator_io import export_prefix, verify_saved_report
+        from disktest.simulation import direct_fixture
+        unit = 4096
+        for fault in ("clean", "eio", "lost-fence"):
+            rules = json.loads(direct_fixture.RULES)
+            rules["profiles"]["hdd"]["zero_request_bytes"] = 4*unit
+            rules["retry_write_blocks"] = 5
+            with self.subTest(fault=fault), patch.object(direct_fixture, "RULES", json.dumps(rules)), \
+                    trial(unit=unit, blocks=32, window=4*unit, request_bytes=unit) as (order, _, root, *_):
+                ui = prepare(order)
+                s = order.start(ui, ui.preview)
+                write, sync = os.pwritev, os.fsync
+                retries, tickets = [], []
+                def submit(fd, data, offset):
+                    if s.active.action.method == "zero":
+                        if not s.active.retry and not offset:
+                            raise OSError(errno.EIO, "initial interruption")
+                        if s.active.retry:
+                            retries.append(offset//unit)
+                            tickets.append(s.active.action.span)
+                            if fault != "clean" and len(retries) == 2:
+                                raise OSError(errno.EIO, "retry interruption")
+                    return write(fd, data, offset)
+                def fence(fd):
+                    if fault == "lost-fence" and fd == order.owner.disk_fd and len(retries) == 2:
+                        raise OSError(errno.EIO, "fence unavailable")
+                    return sync(fd)
+                with patch.object(os, "pwritev", submit), patch.object(os, "fsync", fence):
+                    self.finish(order, s)
+                h = replay(root,s.journal_witness).history
+                self.assertEqual(bool(h.unresolved), fault == "lost-fence")
+                self.assertEqual(tickets, [(b,b+1) for b in retries])
+                self.assertEqual(h.retry_bytes, len(retries)*unit)
+                self.assertEqual(h.interrupted_bytes, 4*unit)
+                self.assertEqual(h.initial_write_bytes, 28*unit)
+                self.assertEqual(s.principal_blocks, 32)
+                if fault == "lost-fence":
+                    self.assertEqual(retries, [0,1])
+                    self.assertEqual(s.choose(s.clock).method, "reconcile")
+                    self.assertIsNone(s.decision().grade)
+                    continue
+                self.assertEqual(sorted(retries), [0,1,1,2,3] if fault == "eio" else [0,1,2,3])
+                self.assertEqual(h.principal_bytes, 32*unit)
+                self.assertEqual(h.interrupted_retry_bytes, unit if fault == "eio" else 0)
+                self.assertTrue(s.decision().complete)
+                self.assertEqual(s.decision().grade,"PASS")
+                out = StringIO()
+                export_prefix(root, s.journal_witness, out, native=order.recorder)
+                verify_saved_report(root, BytesIO(out.getvalue().encode()))
+                self.assertEqual("Uncredited corrective write" in out.getvalue(), fault == "eio")

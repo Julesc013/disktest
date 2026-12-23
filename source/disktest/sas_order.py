@@ -248,7 +248,18 @@ class _Owned(_Custody, DirectOwner):
                 if linux_view.output_backing(snapshot, fd, self.host.backing_device) != original:
                     self.revoke()
                     raise PermissionError("output backing changed after review")
+        # Repeated descriptor checks bracket the same observation. Sample
+        # cumulative sectors once after a complete view and at each effect.
+        self._block_activity()
         return snapshot
+
+    def _block_activity(self, length=0):
+        if type(self.station.exclusion) is LinuxLease:
+            try:
+                return self.station.exclusion.observe_changes(length)
+            except (OSError, ValueError):
+                self.revoke()
+                raise
 
     def _inventory(self):
         ports = _match(self.row,self._sysfs,self.station)
@@ -265,14 +276,12 @@ class _Owned(_Custody, DirectOwner):
             self.recorder.check()
 
     def observe_write(self, length):
-        if type(self.station.exclusion) is LinuxLease:
-            try:
-                advanced = self.station.exclusion.observe_changes(length)
-                self.submitted_bytes += length
-                return advanced
-            except (OSError, ValueError) as exc:
-                self.revoke()
-                raise BindingChanged("block activity outside the submitted write") from exc
+        try:
+            advanced = self._block_activity(length)
+        except (OSError, ValueError) as exc:
+            raise BindingChanged("block activity outside the submitted write") from exc
+        self.submitted_bytes += length
+        return advanced
 
     def check_received(self, sample):
         """A second contradiction check across all ports, independent of Linux."""
@@ -302,6 +311,7 @@ class _Owned(_Custody, DirectOwner):
             self.check()
             self.journal.require_reservation(self._records)
             self.check_descriptor()
+            self._block_activity()
         except (OSError, ValueError) as exc:
             self.revoke()
             raise BindingChanged("direct submission lost its approved scope") from exc

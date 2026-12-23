@@ -122,10 +122,8 @@ class LinuxLease:
         if self.expected is not None and self.expected != route:
             raise PermissionError("attachment changed before acquisition")
         self.stat = SYSFS/"dev"/"block"/("%d:%d" % drive.device)/"stat"
-        try:
-            self.counters = _changes(self.stat)
-        except FileNotFoundError:
-            self.counters = None
+        self.counters = None
+        self.observe_changes()
         with ExitStack() as stack:
             self.fd = _open_generic(route.endpoint, route.number)
             stack.callback(os.close, self.fd)
@@ -145,14 +143,20 @@ class LinuxLease:
                 or not _named_generic(self.fd, self.route.endpoint, self.route.number)
                 or self.route != attachment(self.root,drive.device)):
             raise PermissionError("independent SCSI command custody lost")
-        self.observe_changes()
         return True
 
     def observe_changes(self, written=0):
         """Reject contradictions, with no credit carried over to another call."""
-        if self.counters is None:
+        try:
+            sectors, discard = _changes(self.stat)
+        except FileNotFoundError:
+            if self.counters is not None:
+                raise
             return
-        sectors, discard = _changes(self.stat)
+        if self.counters is None:
+            # Late availability cannot tell us anything about past work.
+            self.counters = sectors, discard
+            return
         previous, before = self.counters
         if not 0 <= (sectors-previous)*SECTOR_BYTES <= written or discard != before:
             raise PermissionError("unexpected block write, discard or counter reset")

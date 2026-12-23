@@ -230,7 +230,8 @@ def edit_text(label, initial="", *, suggest=False, accept=None, replace_on=None)
         return commit(value or initial, bool(value))
     name = field_prefix(label)
     value, cursor = initial, len(initial)
-    touched = rejected = False
+    first_key = True
+    rejected = False
     rich = capable(sys.stdout)
     encoding = sys.stdin.encoding or "utf-8"
     decoder = codecs.getincrementaldecoder(encoding)()
@@ -252,7 +253,7 @@ def edit_text(label, initial="", *, suggest=False, accept=None, replace_on=None)
                 try:
                     if rejected or decoder.getstate()[0]:
                         raise ValueError("Use one line of printable text")
-                    return commit(value, touched)
+                    return commit(value, value != initial)
                 except ValueError as exc:
                     say(field("Input", str(exc), "warning"))
                     rejected = False
@@ -291,11 +292,11 @@ def edit_text(label, initial="", *, suggest=False, accept=None, replace_on=None)
                     rejected = True
                     decoder.reset()
                     continue
-                if not touched and (suggest or (replace_on and typed.upper().startswith(replace_on))):
+                if first_key and (suggest or (replace_on and typed.upper().startswith(replace_on))):
                     value, cursor = "", 0
                 value = value[:cursor]+typed+value[cursor:]
                 cursor += len(typed)
-            touched = True
+            first_key = False
 
 
 def ask_order(prefix, *, optional=False, mode="text"):

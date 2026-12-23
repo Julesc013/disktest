@@ -172,3 +172,39 @@ class Capacity(TestCase):
         for invalid in (0,(64<<50)+1,MAX_OFFSET+1):
             with self.assertRaises(ValueError):
                 measure(invalid,4096,rate,"verify")
+
+    def test_last_aligned_offset_survives_a_single_window_preference(self):
+        from unittest.mock import patch
+        from disktest import workshop
+        raw = json.loads(workshop._TEMPLATE)
+        raw["settlement"]["windows_per_pass"] = 1
+        for unit in (512,4096,65536):
+            capacity = MAX_OFFSET - MAX_OFFSET%unit
+            with self.subTest(unit=unit), patch.object(workshop,"_TEMPLATE",json.dumps(raw)), \
+                    bench(logical=unit) as (host,root,disk,*_):
+                row, station = select(host,disk,capacity)
+                self.assertEqual(station.checkpoint,capacity)
+                self.assertEqual(preview(row,station,"verify").procedure.principal_bytes,2*capacity)
+
+    def test_known_journal_requirement_never_depends_on_optional_growth_headroom(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from disktest import evidence
+        import errno
+        required = (511+3)*evidence._MAX_RECORD
+        allocate = evidence._allocate
+        for available in (required,required-1):
+            with self.subTest(available=available), TemporaryDirectory() as home, \
+                    evidence.new_journal(home,limit=16384,reserve=True,grow=True) as journal:
+                def guarded(fd, size):
+                    if size > available:
+                        raise OSError(errno.ENOSPC,"full")
+                    return allocate(fd,size)
+                with patch.object(evidence,"_allocate",side_effect=guarded) as calls:
+                    if available == required:
+                        journal.check_capacity(511)
+                        journal.require_reservation(home)
+                    else:
+                        with self.assertRaises(evidence.JournalUncertain):
+                            journal.check_capacity(511)
+                    calls.assert_called_once_with(journal._file_fd,required)

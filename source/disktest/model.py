@@ -16,6 +16,14 @@ def valid_text(value, *, empty=False):
     return type(value) is str and value.isprintable() and (empty or bool(value.strip()))
 
 
+def observed_label(value):
+    """Inventory placeholders do not supply a suggested brand or a rule match."""
+    if (valid_text(value) and value.strip() == value
+            and value.casefold() not in ("-", "n/a", "unknown", "generic", "none")):
+        return value
+    return None
+
+
 def reference(value, mode="text"):
     if not valid_text(value):
         raise ValueError("Reference required")

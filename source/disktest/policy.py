@@ -4,7 +4,9 @@ import json
 import re
 from dataclasses import asdict, dataclass, field
 from functools import cached_property
-from typing import Optional
+from typing import Optional, Tuple
+
+from . import site
 
 from .geometry import (block_unit, valid_extent, aligned_pair, DIRECT_REQUEST_BYTES,
                        MAX_OFFSET, SECTOR_BYTES)
@@ -37,6 +39,7 @@ class Plan:
     sample_alternative: Optional[str] = None
     received_fingerprint: Optional[str] = None
     zero_request_bytes: Optional[int] = None
+    rule_ids: Tuple[str, ...] = ()
 
     def request_for(self, method, *, retry=False):
         if method != "zero" or self.zero_request_bytes is None:
@@ -103,6 +106,9 @@ def _read(text):
     rules = json.loads(text, object_pairs_hook=_unique)
     by_class = type(rules) is dict and rules.get("schema") == 2
     names = "schema revision transfer profiles"
+    if by_class and "rules" in rules:
+        names += " rules"
+        site.validate(rules["rules"])
     if not by_class:
         names += " stability_seconds retry_write_blocks"
     if type(rules) is dict and "providers" in rules:
@@ -251,8 +257,10 @@ def plan(target, order, text, *, layout=None):
         raise ValueError("Unexpected endpoint observation")
     profile = rules["profiles"].get(target.media, {})
     digest = hashlib.sha256(json.dumps(rules, sort_keys=True).encode()).hexdigest()
-    surface = {"auto": profile.get("surface", ""), "read": "read",
-               "write": "zero", "verify": "pattern", "smart": None}[order.long_step]
+    surface = {"auto": profile.get("surface", ""), "smart": None, **site.HOST_SURFACES}[order.long_step]
+    rule_ids = ()
+    if rules.get("rules") and restriction is None:
+        surface, rule_ids, restriction = site.resolve(rules["rules"], target, order, received_layout, surface)
     request = profile.get("request_bytes", DIRECT_REQUEST_BYTES)
     zero_request = profile.get("zero_request_bytes")
     if block_unit(target.logical):
@@ -295,4 +303,4 @@ def plan(target, order, text, *, layout=None):
                 readback, stability,
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
                 sample, retry, principal,
-                restriction, procedure, received_layout, text, request, alternative, fingerprint, zero_request)
+                restriction, procedure, received_layout, text, request, alternative, fingerprint, zero_request, rule_ids)

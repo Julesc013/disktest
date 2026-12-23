@@ -49,6 +49,8 @@ def workload(row):
     yield "Discard  " + ("required" if "discard" in row.required else "off")
     step = row.long_step
     yield "Long step  %s  Principal transfer  %d bytes" % (step, row.principal_bytes)
+    if row.rule_ids:
+        yield "Site rules  " + ", ".join(row.rule_ids)
     yield "Required  " + ", ".join(row.required)
     if row.tail_sample:
         yield "Samples  first and last logical blocks"
@@ -77,7 +79,7 @@ def lines(row, sequence, *, header=True):
                 yield "Metadata bytes  [%d, %d)" % region
         label = "Planned content" if row.sample_alternative else "Final content"
         yield "%s  %s  Layout  blank" % (label, row.end_content)
-        if row.layout == "labelled":
+        if row.layout == "labelled" and row.verify_counter is not None:
             yield "Existing layout  Replace partitions and refresh this disk's kernel map"
         yield "Policy  %s  Approval required" % row.policy
     elif type(row) is Review:

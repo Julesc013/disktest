@@ -3,7 +3,7 @@ from dataclasses import replace
 
 from .operator_io import LEVELS
 
-from .model import Health, Order, Target, reference, valid_text
+from .model import Health, Order, Target, observed_label, reference, valid_text
 from .policy import plan, _read
 from .session import Session
 
@@ -30,11 +30,7 @@ class Intake:
 
     @property
     def suggested_brand(self):
-        value = self.target.brand
-        if (type(value) is str and value.isprintable() and value.strip() == value
-                and value.casefold() not in ("", "-", "n/a", "unknown", "generic", "none")):
-            return value
-        return None
+        return observed_label(self.target.brand)
 
     def answer(self, value, *, layout=None):
         if layout is not None and (self.prompt != "inspect" or not isinstance(value, Health)):

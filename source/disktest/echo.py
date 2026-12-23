@@ -111,10 +111,12 @@ def health_text(health):
 def plan_rows(row):
     step = row.long_step
     if step == "auto":
-        step = "Auto / " + ("Write" if "zero" in row.required else "Read")
+        step = "Auto / " + ("Verify" if "pattern" in row.required else "Write" if "zero" in row.required else "Read")
     else:
         step = "Extended SMART" if step == "smart" else step.title()
     yield field("Long step", step, "strong")
+    if row.rule_ids:
+        yield field("Site rules", ", ".join(row.rule_ids))
     yield field("Principal transfer", amount(row.principal_bytes))
     yield field("Samples", "First and last blocks" if row.tail_sample else "First block")
     yield field("Write allowances", "Sample %d B   Retry %d B" % (row.sample_limit, row.retry_limit))
@@ -166,7 +168,7 @@ def _preview(row, initial, commands):
         yield field("Build", row.build, "note", VERBOSE)
     yield from heading("Test plan" if initial else "Revised plan")
     yield from plan_rows(row)
-    if row.layout == "labelled":
+    if row.layout == "labelled" and row.verify_counter is not None:
         yield field("Existing layout", "Erase partitions and refresh this disk's kernel map", "warning")
     yield field("Approval required", "Destructive   Samples + recovery included", "warning")
 

@@ -150,6 +150,7 @@ class RevisedWork:
     principal_write_limit: Optional[int] = None
     stability_seconds: Optional[int] = None
     sample_alternative: Optional[str] = None
+    rule_ids: Tuple[str, ...] = ()
 
     @classmethod
     def from_plan(cls, plan, generation):
@@ -157,7 +158,7 @@ class RevisedWork:
         return cls(plan.order.long_step, plan.procedure.principal_bytes, plan.procedure.required,
                    plan.procedure.end_content, plan.write_limit_blocks*unit, plan.retry_write_blocks*unit,
                    generation, plan.target.instance, plan.digest, plan.order.tail_sample,
-                   plan.principal_write_limit, plan.stability_seconds, plan.sample_alternative)
+                   plan.principal_write_limit, plan.stability_seconds, plan.sample_alternative, plan.rule_ids)
 
 
 @dataclass(frozen=True)
@@ -218,6 +219,7 @@ class Preview:
     observed_brand: bool = False
     verify_counter: Optional[bool] = None
     native_digest: Optional[str] = None
+    rule_ids: Tuple[str, ...] = ()
 
     @property
     def counter_label(self):
@@ -238,4 +240,5 @@ class Preview:
                    target.blocks, target.logical, target.pi, target.discard_supported, scratch=scratch,
                    tail_sample=plan.order.tail_sample, model=target.model, serial=target.serial,
                    principal_write_limit=plan.principal_write_limit, stability_seconds=plan.stability_seconds,
-                   sample_alternative=plan.sample_alternative, observed_brand=plan.order.observed_brand)
+                   sample_alternative=plan.sample_alternative, observed_brand=plan.order.observed_brand,
+                   rule_ids=plan.rule_ids)

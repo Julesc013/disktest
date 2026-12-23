@@ -24,6 +24,7 @@ from .geometry import ALLOCATION_BYTES, MAX_OFFSET, SECTOR_BYTES, block_unit, va
 from .assessment import evaluate
 from .model import Action, Content, Decision, Health, LONG_STEPS, valid_text
 from .procedure import METHODS
+from .site import valid_ids
 from .records import (LINUX_BUILD, OFFLINE_BUILD, CounterLink, Intent, Preview, Resolution, Review,
                       RevisedWork, ScratchScope, Settlement,
                       metadata_sizes, partial_prefix, principal_change)
@@ -104,6 +105,8 @@ def _positive(value):
 
 
 def _valid_limits(row, unit):
+    if not valid_ids(row.rule_ids):
+        return False
     alternative = row.sample_alternative
     if alternative is not None and (alternative not in ("zero", "read")
             or alternative not in row.required or "compare" not in row.required
@@ -388,6 +391,8 @@ def _body(record):
     if value["value"].get("native_digest") is None:
         value["value"].pop("native_digest",None)
     exposure = value["value"] if type(record) is Preview else value["value"].get("work")
+    if exposure is not None and not exposure["rule_ids"]:
+        del exposure["rule_ids"]
     if exposure is not None and exposure["stability_seconds"] is None and exposure["principal_write_limit"] is None:
         del exposure["stability_seconds"], exposure["principal_write_limit"]
     return json.dumps(value, ensure_ascii=True, separators=(",", ":"), sort_keys=True).encode("ascii")
@@ -412,6 +417,11 @@ def _record(payload):
             or type(obj["kind"]) is not str or type(obj["value"]) is not dict):
         raise ValueError("Invalid record envelope")
     value = obj["value"]
+    work = value if obj["kind"] == "preview" else value.get("work")
+    if isinstance(work, dict) and "rule_ids" in work:
+        if type(work["rule_ids"]) is not list:
+            raise ValueError("invalid site rule names")
+        work["rule_ids"] = tuple(work["rule_ids"])
     if obj["kind"] == "intent":
         return _read_intent(value)
     if obj["kind"] == "preview":

@@ -17,6 +17,7 @@ from time import monotonic_ns
 
 from . import direct_io, linux_owner, linux_view, sas_wire
 from .inventory import SYSFS
+from .site import HOST_SURFACES
 from .assessment import Capture
 from .binding import DirectOwner
 from .controls import Actor, DispatchWithdrawn
@@ -450,6 +451,9 @@ class _Owned(_Custody, DirectOwner):
                     and stat.S_ISBLK(os.fstat(self.disk_fd).st_mode))
 
     def validate_revision(self, plan):
+        if plan.rule_ids and plan.order.long_step == "auto":
+            if not any(HOST_SURFACES.get(mode) == plan.surface for mode in self.station.profile.workloads):
+                raise PermissionError("site default is outside this station's workloads")
         if (plan.source != self.station.rules or plan.order.long_step not in self.station.profile.workloads
                 or plan.received_layout is not self.layout.state
                 or plan.received_fingerprint != self.layout.fingerprint or plan.order.scratch or plan.order.discard):

@@ -58,6 +58,12 @@ def connected(*, issue=None, **options):
         state["generic"].touch()
         def submit(fd, header):
             cdb = ctypes.string_at(header.cmdp, header.cmd_len)
+            if cdb == bytes.fromhex("4d005900000000100000") and "statistics" in state:
+                requests.append("statistics")
+                data = state["statistics"]()
+                ctypes.memmove(header.dxferp, data, len(data))
+                header.resid = header.dxfer_len-len(data)
+                return 0
             if cdb == sas_wire.COMMANDS["verify-errors"][0]:
                 requests.append("verify-errors")
             for name in ("ports", "request-sense", "diagnostics","supported"):

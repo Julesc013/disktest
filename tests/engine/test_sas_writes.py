@@ -1,0 +1,87 @@
+"""A04/A09/A12. Independent writes invisible to the modeled Linux block statistics."""
+from io import BytesIO, StringIO
+import os
+from unittest import TestCase
+from unittest.mock import patch
+
+from disktest.controls import Command
+from disktest.execution import control
+from disktest.report import export_prefix, verify_saved_report
+from .test_direct_order import prepare, run
+from .test_linux_station import connected
+
+
+DIRECTORY = bytes.fromhex("000000080002030506101819")
+
+
+def statistics(received, control=2):
+    # Distinct command, received-block and transmitted-block counts.
+    values = (990,73,received,2001,0,0,0,0)
+    first = bytes([0,1,control,64])+b"".join(n.to_bytes(8,"big") for n in values)
+    return bytes.fromhex("1900005c")+first+bytes.fromhex("00020208")+bytes(8)+bytes.fromhex("00030208")+bytes(8)
+
+
+class PortWrites(TestCase):
+    def test_block_count_requires_the_current_full_general_parameter(self):
+        from disktest.sas_logs import received_blocks
+        data = statistics((1 << 52)+93)
+        self.assertEqual(received_blocks(data),(1 << 52)+93)
+        self.assertEqual(received_blocks(statistics(0)),0)
+        for bad in (data[:-1],data+b"\x00",b"\x18"+data[1:],data[:1]+b"\x01"+data[2:],
+                    statistics(0,130),statistics(0,0),statistics((1<<64)-1),
+                    data[:6]+b"\x02\x3f"+data[8:],data[:72]+data[4:16]+data[84:]):
+            with self.subTest(header=bad[:8]), self.assertRaises(ValueError):
+                received_blocks(bad)
+
+    def test_port_write_during_write_and_just_after_final_readback(self):
+        for mode in ("write","verify"):
+            for event in ("clean","other-port","reset","frozen"):
+                with self.subTest(mode=mode,event=event):
+                    self.exercise(mode,event)
+
+    def exercise(self,mode,event):
+        unit = 4096
+        received = 1 << 36
+        touched = False
+        def device():
+            return statistics(received,130 if event=="frozen" and touched else 2)
+        with connected(unit=unit,issue={"supported":DIRECTORY,"statistics":device}) as values:
+            order, image, lease, state, requests = values
+            ui = prepare(order,mode)
+            original = {"write":os.pwritev,"read":os.preadv}
+            def operation(kind,fd,buffers,offset,*args):
+                nonlocal received,touched
+                count = original[kind](fd,buffers,offset,*args)
+                if fd != order.owner.disk_fd:
+                    return count
+                if kind=="write":
+                    received += count//unit
+                s = order.session
+                method = s.active.action.method if s and s.active else None
+                last = "readback" if mode=="verify" else "zero"
+                if method==last and offset+count==image.stat().st_size and not touched:
+                    touched = True
+                    if event=="other-port":
+                        with image.open("r+b",buffering=0) as other:
+                            other.seek(32*unit)
+                            self.assertEqual(other.write(b"x"*unit),unit)
+                        received += 1
+                    if event=="reset":
+                        received = 0
+                return count
+
+            with patch.object(os,"preadv",lambda *a:operation("read",*a)), \
+                    patch.object(os,"pwritev",lambda *a:operation("write",*a)):
+                s = run(order,ui)
+            self.assertTrue(touched)
+            if event=="other-port":
+                self.assertEqual(image.read_bytes()[32*unit:33*unit], b"x"*unit)
+            self.assertEqual(s.decision().grade,"PASS" if event=="clean" else None)
+            self.assertIs(s.lost,event!="clean")
+            self.assertGreaterEqual(requests.count("statistics"),3)
+            if event=="clean":
+                self.assertTrue(control(s,Command.EXIT))
+            text = StringIO()
+            root = order.recorder.directory
+            export_prefix(root,s.journal_witness,text,native=order.recorder)
+            verify_saved_report(root,BytesIO(text.getvalue().encode()),incomplete=event!="clean")

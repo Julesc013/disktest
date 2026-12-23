@@ -16,7 +16,7 @@ from time import sleep
 
 from .controls import Actor
 from .geometry import ZERO_BUFFER_BYTES, IO_BUFFER_BYTES
-from .inflight import call
+from .inflight import call, between_batches
 from .disposable import BindingChanged
 from .file_provider import _ByteWorker, Pattern
 from .layout import Layout, boundaries
@@ -202,6 +202,9 @@ class _Transfer(_ByteWorker):
                     size = min(IO_BUFFER_BYTES, length-delta)
                     buffer[delta:delta+size] = self._payload(
                         ticket.action.method, first+delta//self.unit, size//self.unit)
+                    between_batches()
+                    if self.session.actor is Actor.DRAINING:
+                        raise _GateClosed(False)
                 buffers = [buffer]
             self.session.check_pending_intent(ticket)
             # Never issue the remainder of a short direct write.
@@ -229,7 +232,10 @@ class _Transfer(_ByteWorker):
                         raise OSError("corrective readback differs")
                     pos += len(part)
             for part in buffers:
-                actual.update(part)
+                with memoryview(part) as view:
+                    for start in range(0, len(view), IO_BUFFER_BYTES):
+                        actual.update(view[start:start+IO_BUFFER_BYTES])
+                        between_batches()
         self.completed += length
 
     def _fence(self):

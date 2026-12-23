@@ -197,7 +197,7 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
         start = monotonic() - s.clock
         try:
             if interactive:
-                with Foreground(service):
+                with Foreground(service, pending=lambda: interrupted):
                     run()
             else:
                 run()

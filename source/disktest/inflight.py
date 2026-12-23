@@ -7,6 +7,7 @@ buffer on the way out. Outside an interactive session the caller runs inline.
 from contextvars import ContextVar
 import os
 import threading
+from time import monotonic
 
 POLL_SECONDS = 0.05
 _current = ContextVar("direct_request", default=None)
@@ -23,8 +24,20 @@ def call(function, *args, before=None, proc=None, observation=False):
     return lane.invoke(function, args, before, proc)
 
 
+def between_batches():
+    """Let the session owner serve a signal during CPU work, without I/O."""
+    lane = _current.get()
+    if lane is None or lane.busy:
+        return
+    if (lane.pending and lane.pending()) or monotonic() >= lane.refresh:
+        lane._service()
+        lane.refresh = monotonic() + POLL_SECONDS
+
+
 class Foreground:
-    def __init__(self, service):
+    def __init__(self, service, pending=None):
+        self.pending = pending
+        self.refresh = monotonic() + POLL_SECONDS
         self.service = service
         self.helper = None
         self.pool = self.observations = None

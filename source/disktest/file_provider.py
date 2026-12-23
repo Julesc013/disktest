@@ -5,6 +5,7 @@ import hashlib
 import struct
 
 from .supervision import DOMAIN
+from .inflight import between_batches
 from .geometry import block_unit, IO_BUFFER_BYTES, MAX_CHECKPOINT_BYTES
 from .disposable import BindingChanged, _DisposableFile
 from .layout import boundaries
@@ -176,6 +177,7 @@ class _ByteWorker:
                 expected.update(reference)
                 actual.update(part)
                 equal = equal and not different
+                between_batches()
         return equal, None
 
     def _stream(self, ticket):

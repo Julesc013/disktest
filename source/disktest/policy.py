@@ -230,6 +230,21 @@ def _restriction(target, order, aliases):
     return None
 
 
+def _layout_permits(surface, received, scratch):
+    return (surface not in ("read", None) or scratch
+            or received in (LayoutState.BLANK, LayoutState.TEST_DATA))
+
+
+def initial_workloads(offered, received):
+    """Before entry only the provider and known layout can narrow the menu.
+
+    Auto may depend on the order. Resolve it only after the operator replies.
+    The station has no scratch provider for a received layout.
+    """
+    return tuple(mode for mode in offered if mode == "auto"
+                 or _layout_permits(site.HOST_SURFACES.get(mode), received, False))
+
+
 def plan(target, order, text, *, layout=None):
     rules, aliases = _read(text)
     if layout is not None and (type(layout) is not LayoutObservation
@@ -283,7 +298,7 @@ def plan(target, order, text, *, layout=None):
             restriction = "Extended self-test support is unverified"
         elif surface is None and not profile.get("allow_firmware_long_step", False):
             restriction = "This profile requires a full host workload"
-        elif surface in ("read", None) and received_layout not in (LayoutState.BLANK, LayoutState.TEST_DATA) and not order.scratch:
+        elif not _layout_permits(surface, received_layout, order.scratch):
             restriction = "Read or SMART cannot produce the required blank final layout without an approved change"
         elif surface in ("zero", "pattern") and principal is not None:
             if target.blocks > principal:

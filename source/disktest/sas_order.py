@@ -496,16 +496,8 @@ class _Order:
 
     @property
     def workloads(self):
-        available = self.owner.station.profile.workloads
-        if self.layout.state is LayoutState.LABELLED:
-            from .model import Order
-            from .policy import plan
-            target = self.drive.target
-            observed = LayoutObservation(target, self.layout.state, self.layout.fingerprint)
-            return tuple(mode for mode in available if not plan(
-                target, Order(None, target.brand, True, long_step=mode),
-                self.owner.station.rules, layout=observed).transfer)
-        return available
+        from .policy import initial_workloads
+        return initial_workloads(self.owner.station.profile.workloads, self.layout.state)
 
     def begin(self, ui):
         if self.session is None:

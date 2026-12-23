@@ -106,6 +106,12 @@ class Terminal:
             raise ValueError("missing session or final health")
         self.send(b"exit\n")
         self.expect(b"Rehearsal closed")
+        status = self.wait_for_exit(3 if command == "end" else 0)
+        return dict(width=self.width, order=self.order, action=command, session=ids[0], result=expected,
+                    digest=digest.decode().strip(), exit=os.WEXITSTATUS(status))
+
+    def wait_for_exit(self, expected=0):
+        """The closing message can precede temporary file removal and trace sealing."""
         end = monotonic()+10
         while True:
             pid, status = os.waitpid(self.pid, os.WNOHANG)
@@ -115,10 +121,9 @@ class Terminal:
             if monotonic() > end:
                 raise TimeoutError("terminal failed to exit")
             sleep(.01)
-        if not os.WIFEXITED(status) or os.WEXITSTATUS(status) != (3 if command == "end" else 0):
+        if not os.WIFEXITED(status) or os.WEXITSTATUS(status) != expected:
             raise ValueError("exit disagrees with terminal outcome")
-        return dict(width=self.width, order=self.order, action=command, session=ids[0], result=expected,
-                    digest=digest.decode().strip(), exit=os.WEXITSTATUS(status))
+        return status
 
 
 def batch(width, reverse):

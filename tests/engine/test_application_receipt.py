@@ -377,10 +377,16 @@ good = dict(source=manifest["commit"],version=version,runtime_tree_sha256="b"*64
             scope="Private build. No downloads or physical testing.",entries=checks,
             rejected=["installable","pyz","source_archive","wheel"])
 check_delivery(good,manifest)
+accepted = []
 for path,val in ((("source",),"f"*40),(("entries",),checks[:-1]),(("rejected",),list(formats)[:-1]),
                  (("files",formats["wheel"],"sha256"),"c"*64),(("entries",2,"entry"),"zip"),
                  (("entries",1,"direct","pi2"),"FAIL"),(("entries",4,"workshop_transition","transitions"),moves[:-1]),
                  (("entries",5,"workshop_transition","preferences_preserved"),1),
+                 (("entries",3,"direct","refusals"),9.0),
+                 (("entries",4,"workshop_transition","operator_files"),8.0),
+                 (("entries",4,"workshop_transition","matched_reports"),8.0),
+                 (("entries",4,"workshop_transition","saved_destinations"),4.0),
+                 (("files",formats["wheel"],"bytes"),9.0),
                  (("entries",5,"workshop_transition","predecessor_commit"),RC4_COMMIT)):
     bad=deepcopy(good)
     target=bad
@@ -389,8 +395,9 @@ for path,val in ((("source",),"f"*40),(("entries",),checks[:-1]),(("rejected",),
     target[path[-1]]=val
     try: check_delivery(bad,manifest)
     except ReceiptError: continue
-    raise AssertionError(path)
+    accepted.append(path)
 from check_application_matrix import bind_matrix
+from qualify_linux import RESCUE_SHA256
 from validation_lanes import linux_images,python_matrix
 from qualify_software083 import test_catalog
 from pathlib import Path
@@ -400,13 +407,14 @@ systems = linux_images(version)
 linux = {lane:dict(image=image,identity="sha256:%064x" % (i+1),python="3.12.16",
             invocations_sha256="%064x" % (i+1),reports=["%064x" % (12*i+j) for j in range(12)])
          for i,(lane,image) in enumerate(systems.items())}
+linux["systemrescue"]["identity"] = "sha256:"+RESCUE_SHA256
 whole = dict(schema=2,scope="offline application",physical_qualification_performed=False,
              version=version,source_commit=good["source"],runtime_tree_sha256="b"*64,delivery=good,
              python_methods={r["reported"]:count for r in python_matrix(version)["include"]},
              linux=linux,verified_reports=12*len(linux),
              transfer_controls=dict(stream=14,requests=39,repair=3,sparse=2,capacity=18,manifest_sha256="c"*64))
 bind_matrix(whole,manifest,root)
-first = next(iter(systems))
+first,second = [lane for lane in systems if lane!="systemrescue"][:2]
 for group,key,val in (("python_methods",next(iter(whole["python_methods"])),count-1),
                       ("transfer_controls","repair",0),("transfer_controls","manifest_sha256","invalid"),
                       ("transfer_controls","stream",14.0),("transfer_controls","sparse",True),
@@ -415,6 +423,26 @@ for group,key,val in (("python_methods",next(iter(whole["python_methods"])),coun
     bad[group][key] = val
     try: bind_matrix(bad,manifest,root)
     except ReceiptError: continue
-    raise AssertionError(key)
+    accepted.append(key)
+for field,value in (("identity",linux[second]["identity"]),("python","3.7.9"),("invocations_sha256","bad"),
+                    ("invocations_sha256",linux[second]["invocations_sha256"]),("reports",[None]*12),
+                    ("rescue","sha256:"+"0"*64),("schema",2.0)):
+    for omit in (True,False):
+        bad = deepcopy(whole)
+        target = bad["linux"][first]
+        key = field
+        if field=="rescue":
+            target,key = bad["linux"]["systemrescue"],"identity"
+        elif field=="schema":
+            target = bad
+        if omit:
+            del target[key]
+        else:
+            target[key]=value
+        try: bind_matrix(bad,manifest,root)
+        except ReceiptError: continue
+        except TypeError: accepted.append(("uncaught",field,omit))
+        else: accepted.append((field,omit))
+assert not accepted,accepted
 """
         self.command(sys.executable,"-IB","-c",script,ROOT)

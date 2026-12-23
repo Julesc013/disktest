@@ -814,8 +814,11 @@ class InterruptedVerification(TestCase):
                     raise OSError(errno.EIO, "one bad request")
                 return real(fd, data, offset)
             with patch("os.preadv", side_effect=inject):
-                self.advance(order, s, 12)
-            self.assertEqual(s.surface.coverage.count("compared"),248)
+                self.advance(order, s, 24)
+            # The first 8-block EIO retains its original record. Subsequent
+            # checked reads establish the other seven blocks independently.
+            self.assertEqual(s.surface.coverage.gaps("compared"), ((24,25),))
+            self.assertEqual(s.surface.coverage.count("compared"),255)
             self.assertIsNone(s.decision().grade)
             self.assertFalse(s.failures)
             self.advance(order,s)

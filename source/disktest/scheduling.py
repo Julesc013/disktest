@@ -1,5 +1,6 @@
 """Absolute observation deadlines for a single unchanged impediment."""
 from dataclasses import dataclass
+from typing import Optional
 
 
 OBSERVATION_PERIOD = 60
@@ -12,6 +13,7 @@ class Retry:
     delay: int
     due: int
     absent: bool
+    read_blocks: Optional[int] = None
 
 
 def deferred(previous, now, phase=None, *, absent=False):

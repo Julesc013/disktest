@@ -1,6 +1,7 @@
 """Bounded ordinary-file trials only. No path argument or device operations."""
 from contextlib import contextmanager
 from dataclasses import dataclass
+import errno
 import hashlib
 import struct
 
@@ -209,9 +210,10 @@ class _ByteWorker:
                             if report is not None:
                                 return report
                             matched = matched and equal
-                        except OSError:
+                        except OSError as exc:
                             if (s.transfer_blocks is not None and (method == "readback"
-                                    or (method == s.plan.surface == "read" and count < hi-lo))):
+                                    or (method == s.plan.surface == "read"
+                                        and (count < hi-lo or exc.errno == errno.EIO)))):
                                 return Report(target, "interrupted-read", hole=(first, first+count),
                                               captured_for=ticket)
                             return Report(target, "unknown", captured_for=ticket)

@@ -687,11 +687,26 @@ class Session:
         # retain this absolute deadline across short UI sleeps.
         return Action("wait", reason, wake=now + OBSERVATION_PERIOD, needs_input=True)
 
-    def _defer(self, action, now, *, absent=False):
+    def _defer(self, action, now, *, absent=False, split_read=False):
         key = self._key(action)
         quiet = action.method in ("path", "monitor", "identify")
-        self.backoff[key] = deferred(self.backoff.get(key), now,
-                                     self.observation_slot if quiet else None, absent=absent)
+        retry = deferred(self.backoff.get(key), now,
+                         self.observation_slot if quiet else None, absent=absent)
+        if split_read:
+            # A transport failure supplies no media attribution. Narrow only
+            # the missing prefix. The healthy frontier keeps its normal size.
+            lo, hi = action.span
+            retry = replace(retry, read_blocks=max(1, (hi-lo)//2))
+        self.backoff[key] = retry
+
+    def request_size(self, ticket):
+        """Adjust only the kernel call. Keep the approved ticket unchanged."""
+        action = ticket.action
+        size = self.plan.request_for(action.method, retry=ticket.retry)
+        retry = self.backoff.get(self._key(action))
+        if retry and retry.read_blocks:
+            return min(size, retry.read_blocks*self.plan.target.logical)
+        return size
 
     def _account(self, ticket, *, refund=False):
         if self.journal is not None:
@@ -1629,7 +1644,8 @@ class Session:
             if action.span[0] < gap[0]:
                 self._invalidate_post()
                 self.backoff.pop(self._key(action), None)
-            self._defer(replace(action, span=gap), now)
+            self._defer(replace(action, span=gap), now,
+                        split_read=report.result == "interrupted-read" and self.stop is None)
             return
         if method == "flush" and report.result == "unknown":
             self.probe = Action("probe", "investigate missing barrier receipt", action.span)

@@ -10,6 +10,7 @@ import re
 import fcntl
 import os
 import stat
+import signal
 from pathlib import Path
 from secrets import token_hex
 from time import monotonic_ns
@@ -295,6 +296,70 @@ class _Owned(_Custody, DirectOwner):
         if self.recorder:
             self.recorder.check()
 
+    @contextmanager
+    def write_window(self):
+        """Protect the regular image between final admission and change accounting.
+
+        A new file stamp alone would adopt simultaneous writes. A Linux write
+        lease excludes independent opens during this window, even through hard
+        links. This facility cannot protect a block device or another initiator.
+        https://man7.org/linux/man-pages/man2/F_SETLEASE.2const.html
+        """
+        if self._image_version is None:
+            yield
+            return
+        fd = self._pin
+        previous = signal.getsignal(signal.SIGIO)
+        if previous not in (signal.SIG_DFL, signal.SIG_IGN):
+            self.revoke()
+            raise BindingChanged("image lease notification unavailable")
+        held = broken = False
+
+        def release():
+            nonlocal held
+            if held:
+                held = False
+                fcntl.fcntl(fd, fcntl.F_SETLEASE, fcntl.F_UNLCK)
+
+        def conflict(*_):
+            nonlocal broken
+            broken = True
+            self.revoke()
+            # Release immediately, including when a blocking peer is waiting.
+            try:
+                release()
+            except OSError:
+                pass
+
+        try:
+            signal.signal(signal.SIGIO, conflict)
+        except ValueError as exc:
+            self.revoke()
+            raise BindingChanged("image lease needs the foreground owner") from exc
+        try:
+            try:
+                fcntl.fcntl(fd, fcntl.F_SETLEASE, fcntl.F_WRLCK)
+                self.image_leased = held = True
+            except OSError as exc:
+                self.revoke()
+                raise BindingChanged("cannot isolate the submitted image write") from exc
+            try:
+                yield
+            finally:
+                try:
+                    # F_GETLEASE exposes a pending break before Python delivers
+                    # SIGIO. Keep any break from earning settled coverage.
+                    if broken or fcntl.fcntl(fd, fcntl.F_GETLEASE) != fcntl.F_WRLCK:
+                        self.revoke()
+                        raise BindingChanged("image opened during submission")
+                finally:
+                    release()
+        finally:
+            self.image_leased = False
+            signal.signal(signal.SIGIO, previous)
+        if broken:
+            raise BindingChanged("image lease broken during settlement")
+
     def observe_write(self, length):
         try:
             self._block_activity(length)
@@ -302,6 +367,9 @@ class _Owned(_Custody, DirectOwner):
             raise BindingChanged("block activity outside the submitted write") from exc
         self.submitted_bytes += length
         if length and self._image_version is not None:
+            if not self.image_leased:
+                self.revoke()
+                raise BindingChanged("image write without its lease")
             self._image_version = self._file_version()
 
     def check_review(self):

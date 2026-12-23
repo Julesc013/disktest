@@ -219,6 +219,7 @@ class _Transfer(_ByteWorker):
                         raise _GateClosed(False)
                 buffers = [buffer]
             self.session.check_pending_intent(ticket)
+            stack.enter_context(self.owner.write_window())
             # Never issue the remainder of a short direct write.
             try:
                 written = call(os.pwritev, self.owner.disk_fd, buffers, offset,

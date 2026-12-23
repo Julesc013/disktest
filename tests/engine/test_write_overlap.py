@@ -53,3 +53,30 @@ class WriterOverlap(TestCase):
                 self.assertEqual(bool(submit.call_count), not same)
                 if same:
                     self.assertFalse(any(image.read_bytes()))
+
+    def test_regular_write_requires_both_the_held_flock_and_our_own_lease(self):
+        import fcntl
+        from disktest.binding import _has_lock
+        from disktest.disposable import BindingChanged
+        with connected() as (order, image, *_):
+            owner = order.owner
+            with owner.write_window():
+                self.assertTrue(_has_lock(owner.disk_fd, leased=True))
+                self.assertFalse(_has_lock(owner.disk_fd))
+                fcntl.flock(owner.disk_fd, fcntl.LOCK_UN)
+                self.assertFalse(_has_lock(owner.disk_fd, leased=True))
+                with self.assertRaises(BindingChanged):
+                    owner.check_descriptor()
+            self.assertFalse(any(image.read_bytes()))
+
+    def test_unrelated_notification_handler_is_never_replaced(self):
+        with connected() as (order, image, *_):
+            handler = lambda *_: None
+            old = signal.signal(signal.SIGIO, handler)
+            try:
+                s = run(order, prepare(order, "write"))
+                self.assertIs(signal.getsignal(signal.SIGIO), handler)
+                self.assertFalse(any(image.read_bytes()))
+                self.assertIsNone(s.decision().grade)
+            finally:
+                signal.signal(signal.SIGIO, old)

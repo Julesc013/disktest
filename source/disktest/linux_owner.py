@@ -218,6 +218,7 @@ def _visible(proc, forbidden, owned, *, observed=None):
 
 
 class _Custody:
+    image_leased = False
     command_pins = ()
     host_access = None
     access = os.O_RDONLY
@@ -236,7 +237,7 @@ class _Custody:
     def _verify(self):
         if not self._active or os.getpid() != self._pid:
             raise PermissionError("inspection is closed or belongs to another process")
-        if (not _same_description(self.disk_fd, self._pin) or not _has_lock(self.disk_fd)
+        if (not _same_description(self.disk_fd, self._pin) or not _has_lock(self.disk_fd, leased=self.image_leased)
                 or fcntl.fcntl(self.disk_fd, fcntl.F_GETFL) & os.O_ACCMODE != self.access
                 or any(os.get_inheritable(fd) for fd in (self.disk_fd, self._pin, self._folder))):
             raise PermissionError("lost original inspection descriptor")

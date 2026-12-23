@@ -30,13 +30,22 @@ def _same_description(fd, pin):
     return fcntl.fcntl(fd, getattr(fcntl, "F_DUPFD_QUERY", 1027), pin) == 1
 
 
-def _has_lock(fd, mode=fcntl.LOCK_EX):
+def _has_lock(fd, mode=fcntl.LOCK_EX, *, leased=False):
     # Re-taking an unlocked flock would hide a lapse in custody. Check
     # the kernel record for this open description without acquiring it.
     with (Path("/proc/thread-self/fdinfo")/str(fd)).open("rb") as info:
         lines = info.read().decode("ascii").splitlines()
     expected = "WRITE" if mode == fcntl.LOCK_EX else "READ"
     locks = [line.split() for line in lines if line.startswith("lock:")]
+    if leased:
+        # The image owner requires *both* records throughout the write.
+        if len(locks) != 2 or any(len(row) != 9 for row in locks):
+            return False
+        locks.sort(key=lambda row: row[2])
+        if (locks[1][2:6] != ["LEASE", "ACTIVE", "WRITE", str(os.getpid())]
+                or locks[1][6:] != locks[0][6:]):
+            return False
+        locks.pop()
     return (len(locks) == 1 and len(locks[0]) == 9
             and locks[0][2:6] == ["FLOCK", "ADVISORY", expected, str(os.getpid())]
             and locks[0][-2:] == ["0", "EOF"])

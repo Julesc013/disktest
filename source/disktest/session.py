@@ -402,7 +402,7 @@ class Session:
             return False
         if self.binding is not None:
             try:
-                self.binding.check(self.plan.target)
+                self.binding.check_review(self)
             except (OSError, ValueError):
                 self._lose(now)
                 return False

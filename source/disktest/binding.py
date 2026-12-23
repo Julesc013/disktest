@@ -54,6 +54,9 @@ class DirectOwner:
     def physical_evidence(self):
         return False
 
+    def check_review(self):
+        raise PermissionError("no registered direct review provider")
+
     def validate_session(self, session):
         raise PermissionError("no registered effect provider")
 
@@ -139,6 +142,14 @@ class _Guard:
     def validate_revision(self, plan):
         if isinstance(self.opened.handle, DirectOwner):
             self.opened.handle.validate_revision(plan)
+
+    def check_review(self, session):
+        self.check(session.plan.target)
+        owner = self.opened.handle
+        if isinstance(owner, DirectOwner):
+            if self._session is not session:
+                raise PermissionError("different direct order at review")
+            owner.check_review()
 
     def observe_reopen(self, session):
         owner = self.opened.handle

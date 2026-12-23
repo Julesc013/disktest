@@ -32,7 +32,7 @@ from .geometry import MAX_OFFSET, MAX_CHECKPOINT_BYTES
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, encode_reply
-from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, supported_pages
+from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, received_blocks, supported_pages
 from .sas_record import batch, native_reservation, new_record
 
 
@@ -282,11 +282,20 @@ class _Owned(_Custody, DirectOwner):
             raise BindingChanged("block activity outside the submitted write") from exc
         self.submitted_bytes += length
 
-    def check_received(self, sample):
+    def check_review(self):
+        """An operator may have left the settled result open for hours."""
+        if self.received is not None:
+            reply = sas_wire.observe(self,"statistics",timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
+            if not reply.clean:
+                raise PermissionError("lost SAS write observation during review")
+            self.check_received(received_blocks(reply.payload))
+
+    def check_received(self, current):
         """A second contradiction check across all ports, independent of Linux."""
         if self.received is None:
+            if current is not None:
+                raise PermissionError("SAS write observation changed since inspection")
             return
-        current = sample.received
         unit = self.row.drive.target.logical
         if current is None or not 0 <= (current-self.received)*unit <= self.submitted_bytes:
             raise PermissionError("unexpected SAS write traffic or received-block reset")
@@ -499,7 +508,7 @@ class _Order:
                                  discover=bool(self.owner.command_pins))
                 if sample.identity != self.owner.initial.identity:
                     raise PermissionError("different drive during path investigation")
-                self.owner.check_received(sample)
+                self.owner.check_received(sample.received)
                 reading, valid, vector = disk_health(s.scsi_counters, sample.pages, self.drive.target.media,
                                                      sample.spare_value())
                 # A controller event can explain a path count only. Use the
@@ -700,7 +709,7 @@ class _Order:
                     include_history=need_idle and bool(self.owner.station.profile.diagnostics))
                 if need_idle:
                     event = self.owner.require_idle(s, ticket, 1, history=measurement.history_reply)
-                self.owner.check_received(measurement)
+                self.owner.check_received(measurement.received)
                 point = self._point(ticket,now)
                 report = self.health.receive(ticket,measurement,point,now=now)
             except (OSError, ValueError):

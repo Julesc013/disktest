@@ -160,7 +160,7 @@ def status_rows(session, now):
     if session.attempts:
         rows.append("Attempts  " + ", ".join("%s %d" % (method_name(k), n) for k, n in session.attempts.items()))
     if status.panel_open:
-        rows.append(panel_choices(session.skippable()))
+        rows.append(panel_choices(session.skippable(), ending=status.ending))
     if step.method == "review":
         available = session.review_options()
         if available == (None,):

@@ -160,7 +160,7 @@ def show_panel(s, now):
     output = getattr(s, "output", None) or Output("normal", sys.stdout, "none", None)
     details, choices = [], []
     for line in status_rows(s, now):
-        if line.startswith(("Resume", "Skip ", "Retry ", "Reopen", "Exit")):
+        if line.startswith(("Resume", "Details [d]", "Skip ", "Retry ", "Reopen", "Exit")):
             choices.append(line)
             continue
         name, _, value = line.partition("  ")

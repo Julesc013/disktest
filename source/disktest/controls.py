@@ -9,9 +9,11 @@ PANEL_REPLIES = {key:label.split()[0].lower() for label in PANEL_COMMANDS
                  for key in (label[0].lower(),label.lower())}
 
 
-def panel_choices(skippable):
+def panel_choices(skippable, *, ending):
     labels = []
     for label in PANEL_COMMANDS:
+        if ending and label not in ("Details", "End run"):
+            continue
         if label == "Skip":
             if not skippable:
                 continue

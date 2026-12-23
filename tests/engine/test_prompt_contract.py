@@ -97,3 +97,36 @@ class PromptContract(TestCase):
         self.assertIn(b"QO001234", t.expect(b"Start or change"))
         t.send(b"exit\n")
         t.expect(b"Rehearsal closed")
+
+    def test_details_does_not_repaint_a_settled_bar_into_the_log(self):
+        t, home = self.begin(80, colour=False, args=("--record", "normal"))
+        for marker, reply in ((b"Quality Order", b"\n"), (b"Brand on order", b"\n"),
+                              (b"Start or change", b"change\n"), (b"Cancel", b"verify\napply\n"),
+                              (b"Start or change", b"yes\n")):
+            t.expect(marker)
+            t.send(reply)
+        t.expect(b"Review action")
+        t.send(b"d\n")
+        self.assertIn(b"Procedure", t.expect(b"Review action"))
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")
+        log, = home.glob("*.log.txt")
+        bars = [s for s in log.read_text().splitlines() if "ETA " in s]
+        self.assertEqual([s.split()[0] for s in bars], ["Write", "Compare"])
+        self.assertTrue(all("100%" in s and s.index("│") == COLUMN for s in bars))
+
+    def test_focused_choice_stays_in_its_column(self):
+        t, _ = self.begin(60, colour=False)
+        t.expect(b"Quality Order")
+        t.send(b"\n")
+        t.expect(b"Brand on order")
+        t.send(b"\n")
+        t.expect(b"Start or change")
+        menu = t.expect(b"Exit")
+        t.send(b"\x1b[D")
+        t.expect(b"Start or change")
+        focused = t.expect(b"Exit")
+        self.assertEqual(menu.index(b"Yes"), focused.index(b"Yes"))
+        self.assertEqual(menu.index(b"No"), focused.index(b"No"))
+        t.send(b"\x1b[C\nexit\n")
+        t.expect(b"Rehearsal closed")

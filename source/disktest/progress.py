@@ -106,21 +106,32 @@ class Meter:
         # The left edge is identical to every other value. Below the
         # workshop widths, drop optional fields before shortening the label.
         layouts = []
+        # Never trade the current action's rate, ETA or bar width for a
+        # partial worker count. The control panel retains exact reported bytes.
         if self.reported is not None:
-            activity = "Unconfirmed " + quantity(self.reported).rjust(8)
-            layouts.extend((
-                (30, "  ", aligned, (elapsed, eta, rate, activity)),
-                (10, " ", aligned, (eta, activity)),
-                (10, " ", aligned, (activity,)),
-                (10, " ", detail + " ", (activity,))))
+            amount_pending = quantity(self.reported).rjust(8)
+            size = ("Unconfirmed " + amount_pending).rjust(24)
+            if not self.done:
+                pending = "Pending " + amount_pending
+                layouts.extend((
+                    (MAX_BAR, "  ", aligned, ("Elapsed "+elapsed, eta, rate, size)),
+                    (30, " ", aligned, (elapsed, eta, pending)),
+                    (20, " ", aligned, (eta, pending)),
+                    (10, " ", aligned, (pending,))))
+            else:
+                aligned = (phase + "  I/O").ljust(VALUE_OFFSET)
         short = rate.strip()
         if len(short) > 7:
             short = short.replace(" ", "").replace("iB/", "/")
+        compact = short
+        if len(compact) > 7 and "." in compact:
+            number, unit = rate.strip().split()
+            compact = "%.0f%s" % (float(number), unit.replace("iB/", "/"))
         layouts.extend((
             (MAX_BAR, "  ", aligned, ("Elapsed "+elapsed, eta, rate, size)),
             (30, "  ", aligned, (elapsed, eta, rate)),
             (20, " ", aligned, (elapsed, eta, short.rjust(8))),
-            (10, " ", aligned, (eta, short.rjust(7))),
+            (10, " ", aligned, (eta, compact.rjust(7))),
             (10, " ", aligned, (eta,)),
             (10, " ", detail + " ", (eta,)),
             (10, " ", percent.rjust(4) + " ", (eta,)),

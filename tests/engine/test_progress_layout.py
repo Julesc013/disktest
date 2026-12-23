@@ -111,7 +111,8 @@ class ProgressLayout(TestCase):
                 width = columns-TTY_MARGIN-2
                 for utf in (True,False):
                     text = progress(s,19,width,unicode=utf)
-                    self.assertIn("Unconfirmed",text)
+                    status = "Unconfirmed" if columns == 160 else "Pending"
+                    self.assertIn(status,text)
                     self.assertIn("%d GiB" % (done >> 30) if done else "0 B",text)
                     self.assertLessEqual(len(text),width)
                     self.assertIn("  0%",text)
@@ -120,7 +121,9 @@ class ProgressLayout(TestCase):
                     if columns>=80:
                         self.assertIn("ETA --:--:--",text)
                     start = text.index("│" if utf else "[")
-                    pos = (start,text.index("Unconfirmed"))
+                    cells = text.rindex("│" if utf else "]") - start - 1
+                    self.assertEqual(cells, {60:10,80:20,100:30,120:50,160:60}[columns])
+                    pos = (start,text.index(status))
                     self.assertEqual(pos,positions.setdefault(columns,pos))
             self.assertEqual(s.surface.coverage.count(s.surface.proof),0)
         s.settle(ticket,bench.perform(ticket.action),20)

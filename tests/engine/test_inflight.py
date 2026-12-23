@@ -576,6 +576,55 @@ class BatchControl(TestCase):
                             self.assertEqual(ui.session.decision().grade, "PASS")
                     self.assertIsNone(ui.session.active)
 
+    def test_paused_before_issue_keeps_the_ticket_until_an_explicit_choice(self):
+        from disktest.file_provider import Pattern
+        from disktest.evidence import replay
+        mib = 1 << 20
+        for start in (0, 2*mib):
+            for response in ("finish", "skip", "end", "resume"):
+                with self.subTest(start=start, response=response), trial(
+                        unit=4096, blocks=5*mib//4096, window=5*mib, request_bytes=2*mib) as row:
+                    order, _, root, *_ = row
+                    ui = prepare(order, "verify")
+                    generate, submit = Pattern.generate, os.pwritev
+                    sent, shown, writes = [], [], []
+
+                    def prepare_batch(recipe, first, count):
+                        if not sent and first*4096 == start:
+                            sent.append(ui.session.active)
+                            signal.raise_signal(signal.SIGINT)
+                        return generate(recipe, first, count)
+
+                    def record(fd, data, offset):
+                        if ui.session.active.action.method == "pattern":
+                            writes.append((offset, ui.session.active))
+                        return submit(fd, data, offset)
+
+                    def reply(_):
+                        self.assertFalse(shown, 'choice was lost')
+                        shown.append((ui.session.actor, ui.session.active))
+                        return response
+
+                    with patch.object(Pattern, "generate", prepare_batch), patch.object(os, "pwritev", record), \
+                            patch.object(execution, "_ready", lambda:ui.session.actor is Actor.PAUSED):
+                        execution.run_session(lambda:order.start(ui,ui.preview), submit=order.submit,
+                            transfer=order.transfer, show=lambda *_:None, prompt=reply,
+                            repaint=lambda *_:None, interactive=True,
+                            suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>32)
+                    self.assertEqual(shown, [(Actor.PAUSED, sent[0])])
+                    limit = start if response in ("skip", "end") else 5*mib
+                    self.assertEqual(writes, [(pos, sent[0]) for pos in range(0, limit, 2*mib)])
+                    s = ui.session
+                    history = replay(root, s.journal_witness).history
+                    self.assertEqual(history.principal_bytes, limit)
+                    self.assertEqual(history.retry_bytes, 0)
+                    self.assertFalse(history.unresolved)
+                    if response == "skip":
+                        self.assertIn("pattern", s.skipped)
+                    if response == "resume":
+                        self.assertEqual(s.decision().grade, "PASS")
+
+
 class QueuedObservation(TestCase):
     def test_last_observation_belongs_after_helper_start_including_persistence(self):
         from concurrent.futures import ThreadPoolExecutor

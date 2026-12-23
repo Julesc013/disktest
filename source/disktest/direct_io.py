@@ -37,6 +37,17 @@ def _dispatch(owner, function, *args, observe=None):
     return call(function, owner.disk_fd, *args, before=ready, proc=owner._proc)
 
 
+def _refresh_map(fd):
+    """A busy map earns no credit and may be retried under the same owner."""
+    try:
+        linux_station.reread_partitions(fd)
+    except OSError as exc:
+        if exc.errno != errno.EBUSY:
+            raise
+        return False
+    return True
+
+
 def _read_into(owner, offset, buffer, observe=None):
     if _dispatch(owner, os.preadv, [buffer], offset, observe=observe) != len(buffer):
         raise IncompleteRead("incomplete aligned read")
@@ -214,7 +225,9 @@ class _Transfer(_ByteWorker):
                     or self.cancelled() or s.submission_cancelled(ticket)):
                 raise _GateClosed(False)
         try:
-            _dispatch(owner, linux_station.reread_partitions, observe=admit)
+            if not _dispatch(owner, _refresh_map, observe=admit):
+                owner.check_dispatch()
+                return result
             owner.confirm_removed_children()
         except (OSError, ValueError, BindingChanged):
             owner.revoke()

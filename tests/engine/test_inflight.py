@@ -575,3 +575,64 @@ class BatchControl(TestCase):
                         if response == "resume":
                             self.assertEqual(ui.session.decision().grade, "PASS")
                     self.assertIsNone(ui.session.active)
+
+class QueuedObservation(TestCase):
+    def test_last_observation_belongs_after_helper_start_including_persistence(self):
+        from concurrent.futures import ThreadPoolExecutor
+        import inspect
+        from disktest import inflight
+        from .test_linux_station import connected, page, port, SECOND
+
+        for method, workload in (("read","read"), ("compare","write"), ("flush","write"),
+                                 ("readback","verify"), ("verify","write")):
+            syscall = "fsync" if method == "flush" else "preadv"
+            original = getattr(os, syscall)
+            submit = ThreadPoolExecutor.submit
+            for change in ("stable", "diskseq", "peer"):
+                with self.subTest(method=method, change=change), connected() as row:
+                    order, _, _, state, _ = row
+                    ui = prepare(order, workload)
+                    seq = state["generic"].parent/"devices/sda/diskseq"
+                    previous = seq.read_bytes(), state["ports"]
+                    handed, received = [], []
+
+                    def issue(fd, *args):
+                        if fd != order.owner.disk_fd or not handed:
+                            return original(fd, *args)
+                        received.append(ui.session.active.action.method)
+                        result = original(fd, *args)
+                        # A check after return alone cannot detect this change.
+                        if change == "diskseq":
+                            seq.write_bytes(previous[0])
+                        if change == "peer":
+                            state["ports"] = previous[1]
+                        return result
+
+                    def queue(pool, fn, *args, **kwargs):
+                        def worker():
+                            env = inspect.getclosurevars(fn).nonlocals
+                            s = ui.session
+                            if (not handed and env.get("function") is issue and s and s.active
+                                    and s.active.action.method == method):
+                                handed.append(method)
+                                if change == "diskseq":
+                                    seq.write_text("47\n")
+                                if change == "peer":
+                                    state["ports"] = page(port(),port(2, SECOND))
+                            return fn(*args, **kwargs)
+                        return submit(pool, worker)
+
+                    with patch.object(ThreadPoolExecutor, "submit", queue), \
+                            patch.object(inflight, "_shared_files", return_value=True), \
+                            patch.object(os, syscall, issue):
+                        execution.run_session(lambda:order.start(ui,ui.preview), submit=order.submit,
+                            transfer=order.transfer, show=self.fail, prompt=self.fail,
+                            repaint=lambda *a:None, interactive=True,
+                            suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>20)
+                    self.assertEqual(handed, [method])
+                    if change == "stable":
+                        self.assertIn(method, received)
+                        self.assertEqual(ui.session.decision().grade, "PASS")
+                    else:
+                        self.assertEqual(received, [])
+                        self.assertIsNone(ui.session.decision().grade)

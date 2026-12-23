@@ -85,3 +85,58 @@ class Requests(TestCase):
             self.assertEqual(history.principal_bytes, 0)
             self.assertIsNone(s.decision().grade)
             self.assertEqual(s.choose(3600).method, "reconcile")
+
+    def test_large_read_and_verify_keep_one_submission_and_bounded_comparison(self):
+        from disktest.file_provider import Pattern
+        total = 17*MIB + 4096
+        for mode in ("read", "verify"):
+            with self.subTest(mode=mode), trial(unit=4096, blocks=total//4096,
+                    window=total, request_bytes=64*MIB) as (order, image, root, *_):
+                ui = prepare(order, mode)
+                calls, recipes = [], []
+                def record(f):
+                    def io(fd, buffers, pos):
+                        method = ui.session.active.action.method if ui.session and ui.session.active else None
+                        if method in ("read", "pattern", "readback"):
+                            self.assertEqual(len(buffers), 1)
+                            calls.append((method, pos, len(buffers[0])))
+                        return f(fd, buffers, pos)
+                    return io
+                def limit(fn):
+                    def one(pattern, first, count):
+                        recipes.append((fn.__name__, first, count))
+                        self.assertLessEqual(count*pattern.logical, MIB)
+                        return fn(pattern, first, count)
+                    return one
+                with patch.object(Pattern,"generate",limit(Pattern.generate)), \
+                        patch.object(Pattern,"reference",limit(Pattern.reference)), \
+                        patch.object(os,"pwritev",record(os.pwritev)), patch.object(os,"preadv",record(os.preadv)):
+                    s = run(order, ui)
+                self.assertEqual(s.decision().grade, "PASS")
+                self.assertEqual(replay(root,s.journal_witness).history.review.decision,s.decision())
+                methods = ["read"] if mode == "read" else ["pattern", "readback"]
+                self.assertEqual(calls, [(method,0,total) for method in methods])
+                if mode == "verify":
+                    for recipe in ("generate", "reference"):
+                        self.assertIn((recipe,17*MIB//4096,1),recipes)
+
+    def test_damage_in_large_readback_retains_the_exact_bad_comparison_batch(self):
+        from .test_direct_order import InterruptedVerification
+        total = 4*MIB + 4096
+        with trial(unit=4096, blocks=total//4096, window=total, request_bytes=total) as (order, _, root, *_):
+            driver = InterruptedVerification()
+            s = driver.reach(order,"readback")
+            original = os.preadv
+            def flip(fd, buffers, offset):
+                done = original(fd,buffers,offset)
+                if s.active.action.method == "readback":
+                    buffers[0][2*MIB+13] ^= 1
+                return done
+            with patch("os.preadv",side_effect=flip):
+                step(order,s)
+            self.assertTrue(s.surface.coverage.covers("compared",0,2*MIB//4096))
+            self.assertFalse(s.surface.coverage.covers("compared",2*MIB//4096,3*MIB//4096))
+            self.assertIsNone(s.decision().grade)
+            driver.advance(order,s)
+            self.assertIn("comparison",s.decision().missing)
+            self.assertEqual(replay(root,s.journal_witness).history.review.decision,s.decision())

@@ -167,3 +167,49 @@ class Requests(TestCase):
             small = plan(target,order,json.dumps(source),layout=layout)
             self.assertEqual(small.request_for("zero", retry=True), 4*MIB)
             self.assertNotEqual(small.scope_digest, p.scope_digest)
+
+class CorrectionMemory(TestCase):
+    def test_reuse_mapping_after_fence_and_compare_every_returned_block(self):
+        import errno
+        from disktest.simulation import direct_fixture
+        for mode, mib in (("verify", 3), ("write", 17)):
+            for damage in (False, True):
+                rules = json.loads(direct_fixture.RULES)
+                size = mib*MIB
+                rules["retry_write_blocks"] = size//4096
+                with self.subTest(mode=mode, damage=damage), patch.object(
+                        direct_fixture, "RULES", json.dumps(rules)), trial(unit=4096,
+                        blocks=size//4096, window=size, request_bytes=size) as (order, _, root, *_):
+                    ui = prepare(order, mode)
+                    s = order.start(ui, ui.preview)
+                    for method in ("baseline", "write", "flush", "compare"):
+                        self.assertEqual(step(order,s), method)
+                    with patch("os.pwritev", side_effect=OSError(errno.EIO, "media")):
+                        step(order,s)
+                    if mode == 'write':
+                        self.assertEqual(step(order, s), 'read')
+                    wait = s.choose(s.clock)
+                    if wait.method == 'wait':
+                        s.clock = wait.wake
+                    original, inspect = os.pwritev, os.preadv
+                    buffers, reads = [], []
+                    def submit(fd, data, offset):
+                        buffers.extend(data)
+                        return original(fd, data, offset)
+                    def read(fd, data, offset):
+                        n = inspect(fd, data, offset)
+                        reads.append((offset, n, any(data[0] is b for b in buffers)))
+                        if damage and offset+n == size:
+                            data[0][-1] ^= 1
+                        return n
+                    with patch("os.pwritev", submit), patch("os.preadv", read):
+                        step(order,s)
+                    history = replay(root, s.journal_witness).history
+                    self.assertEqual(bool(history.unresolved), damage)
+                    self.assertEqual(sum(n for _, n, _ in reads), size)
+                    self.assertTrue(all(reused for _, _, reused in reads))
+                    if damage:
+                        self.assertIsNone(s.decision().grade)
+                        self.assertEqual(s.choose(s.clock).method,"reconcile")
+                    else:
+                        self.assertEqual(s.choose(s.clock).method,"flush")

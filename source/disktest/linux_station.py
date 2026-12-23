@@ -15,6 +15,7 @@ import stat
 
 from . import sas_link, sas_wire
 from .evidence import observer
+from .geometry import SECTOR_BYTES
 from .binding import _same_description
 from .linux_view import _dev, _number, _read, _scalar
 from .sas_capture import encode_reply
@@ -93,6 +94,16 @@ def _open_generic(path, number):
         raise
 
 
+def _changes(path):
+    # Linux block/stat.html. Fields 7 and 14 use 512-byte units even on
+    # 4Kn. Counters are approximate. Absence of excess never proves custody.
+    values = _read(path).split()
+    if (len(values) not in (11, 15) and len(values) < 17
+            or not all(v.isascii() and v.isdecimal() for v in values)):
+        raise ValueError("invalid block accounting")
+    return int(values[6]), tuple(map(int, values[11:14]))
+
+
 class LinuxLease:
     """Never recover a lost open by reacquiring the same name."""
     held = False
@@ -110,6 +121,11 @@ class LinuxLease:
         self.route = route = attachment(SYSFS, drive.device)
         if self.expected is not None and self.expected != route:
             raise PermissionError("attachment changed before acquisition")
+        self.stat = SYSFS/"dev"/"block"/("%d:%d" % drive.device)/"stat"
+        try:
+            self.counters = _changes(self.stat)
+        except FileNotFoundError:
+            self.counters = None
         with ExitStack() as stack:
             self.fd = _open_generic(route.endpoint, route.number)
             stack.callback(os.close, self.fd)
@@ -129,7 +145,18 @@ class LinuxLease:
                 or not _named_generic(self.fd, self.route.endpoint, self.route.number)
                 or self.route != attachment(self.root,drive.device)):
             raise PermissionError("independent SCSI command custody lost")
+        self.observe_changes()
         return True
+
+    def observe_changes(self, written=0):
+        """Reject contradictions, with no credit carried over to another call."""
+        if self.counters is None:
+            return
+        sectors, discard = _changes(self.stat)
+        previous, before = self.counters
+        if not 0 <= (sectors-previous)*SECTOR_BYTES <= written or discard != before:
+            raise PermissionError("unexpected block write, discard or counter reset")
+        self.counters = sectors, discard
 
     def bind(self, owner):
         self.check(owner.row.drive)

@@ -262,6 +262,14 @@ class _Owned(_Custody, DirectOwner):
         if self.recorder:
             self.recorder.check()
 
+    def observe_write(self, length):
+        if type(self.station.exclusion) is LinuxLease:
+            try:
+                self.station.exclusion.observe_changes(length)
+            except (OSError, ValueError) as exc:
+                self.revoke()
+                raise BindingChanged("block activity outside the submitted write") from exc
+
     def check_descriptor(self):
         drive = self.row.drive
         t = drive.target

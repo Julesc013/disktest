@@ -224,6 +224,8 @@ class _Transfer(_ByteWorker):
                 written = call(os.pwritev, self.owner.disk_fd, buffers, offset,
                                before=self._admit_write, proc=self.owner._proc)
             except OSError as exc:
+                # An error may still have changed the entire submitted range.
+                self.owner.observe_write(length)
                 if (exc.errno != errno.EIO or self.ticket.action.method not in ("zero", "pattern")
                         or (ticket.retry and ticket.action.span != (first, first+count))):
                     raise
@@ -232,6 +234,7 @@ class _Transfer(_ByteWorker):
                 # inside the request. No second write on the same ticket.
                 self._fence()
                 raise _InterruptedWrite(offset, length) from exc
+            self.owner.observe_write(written)
             if written != length:
                 raise OSError("unsettled direct write")
             for part in buffers:

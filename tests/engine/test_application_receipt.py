@@ -201,6 +201,19 @@ def reject(data,lane="debian",old=None,taken=None):
     try: validate_userspace(data,lane,manifest,{} if old is None else old,set() if taken is None else taken)
     except ReceiptError: return
     raise AssertionError(data)
+# A complete fresh-looking report can be wrong for its producing entry.
+swapped = deepcopy(good)
+for a,b in ((0,8),(5,9)):
+    left,right = swapped["checked"][a],swapped["checked"][b]
+    for name in ("report","report_sha256","evidence"):
+        left[name],right[name] = right[name],left[name]
+reject(swapped)
+older = deepcopy(good)
+item = older["checked"][0]
+replacement = item["report"].split("Report SHA-256")[0].replace(f"{1:032x}",f"{42:032x}")
+item["report_sha256"] = sha256(replacement.encode()).hexdigest()
+item["report"] = replacement+"Report SHA-256  "+item["report_sha256"]+"\n"
+reject(older)
 reject(good,old=seen)
 reject(dict(good,lane="ubuntu"),lane="ubuntu",taken=images)
 reject(good,old={"0"*64:next(iter(seen.values()))})

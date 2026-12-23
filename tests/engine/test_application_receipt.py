@@ -162,7 +162,8 @@ if faults:raise AssertionError(faults)
                 self.assertIn("interpreter",data["rejection"])
 
     def test_userspace_rechecks_each_packaged_report_and_refuses_borrowed_results(self):
-        script = """
+        script = r"""
+from hashlib import sha256
 from copy import deepcopy
 import sys
 sys.path.insert(0,'tools')
@@ -176,22 +177,33 @@ checks = []
 for kind in ("source","pyz","installed"):
     for fixture,mode in (("hdd","verify"), ("hpe-ssd","read"), ("sas-direct","smart"),
                          ("sas-direct-ssd","auto")):
-        checks.append(dict(entry=kind,fixture=fixture,mode=mode,
-            report_sha256=f"{len(checks)+1:064x}",verified=True,edited_rejected=True))
-good = dict(schema=1,scope="offline application",status="passed",version=manifest["version"],
+        text = ("DiskTest 0.9 RC14   OFFLINE   Private session report v2\n"
+                "Fictional target and injected provider evidence. No hardware qualification.\n"
+                f"Session  {len(checks)+1:032x}  DiskTest 0.9 RC14 offline\n"
+                f"Long step  {mode}  Principal transfer  0 bytes\n"
+                "Approved  revision 1\npost  ok\n")
+        if fixture.startswith("sas-direct"):
+            text += "Native SAS SHA-256  "+"a"*64+"\n"
+        text += "Procedure  complete\nResult  PASS\n"
+        digest = sha256(text.encode()).hexdigest()
+        checks.append(dict(entry=kind,fixture=fixture,mode=mode,report=text+"Report SHA-256  "+digest+"\n",
+            report_sha256=digest,verified=True,edited_rejected=True))
+good = dict(schema=2,scope="offline application",status="passed",version=manifest["version"],
     source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
     sha256={k:v["sha256"] for k,v in manifest["files"].items()},lane="debian",
     image="sha256:"+"e"*64,python_version="3.13.5",nonroot=True,
     checked=checks,physical_qualification_performed=False,
     target_rejected=["source","pyz","installed"])
-seen = set()
-validate_userspace(good,"debian",manifest,seen)
-assert len(seen)==12
-def reject(data,lane="debian",old=None):
-    try: validate_userspace(data,lane,manifest,set() if old is None else old)
+seen,images = {},set()
+validate_userspace(good,"debian",manifest,seen,images)
+assert len(seen)==12 and len(images)==1
+def reject(data,lane="debian",old=None,taken=None):
+    try: validate_userspace(data,lane,manifest,{} if old is None else old,set() if taken is None else taken)
     except ReceiptError: return
     raise AssertionError(data)
 reject(good,old=seen)
+reject(dict(good,lane="ubuntu"),lane="ubuntu",taken=images)
+reject(good,old={"0"*64:next(iter(seen.values()))})
 for bad in (dict(lane="alpine"), dict(image="sha256:deadbeef"), dict(source_commit="e"*40),
             dict(python_version="3.7.4"), dict(scope="candidate"), dict(sha256={}),
             dict(physical_qualification_performed=True),dict(nonroot=1),dict(schema=True),
@@ -199,10 +211,19 @@ for bad in (dict(lane="alpine"), dict(image="sha256:deadbeef"), dict(source_comm
             dict(runtime_tree_sha256="a"*64)):
     reject(dict(good,**bad))
 for bad in (dict(verified=1),dict(edited_rejected=False),dict(fixture="other"),dict(mode="read"),
-            dict(report_sha256=checks[1]["report_sha256"]),dict(report_sha256="broken")):
+            dict(report_sha256=checks[1]["report_sha256"]),dict(report_sha256="broken"),
+            dict(report_sha256="f"*64),dict(report=checks[1]["report"]),
+            dict(report=checks[0]["report"].replace("PASS","FAIL"))):
     row = deepcopy(good)
     row["checked"][0].update(bad)
     reject(row)
+for original,changed in (("PASS","FAIL"),("step  verify","step  write"),("post  ok","post  skipped")):
+    stale = deepcopy(good)
+    item = stale["checked"][0]
+    text = item["report"].split("Report SHA-256")[0].replace(original,changed)
+    item["report_sha256"] = sha256(text.encode()).hexdigest()
+    item["report"] = text+"Report SHA-256  "+item["report_sha256"]+"\n"
+    reject(stale)
 reject(dict(good,lane="systemrescue"),lane="systemrescue")
 with TemporaryDirectory() as tmp:
     root = Path(tmp)

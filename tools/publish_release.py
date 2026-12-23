@@ -301,11 +301,13 @@ def publish_preflighted(repository, local, source_branch, publish=False, client=
     latest = latest_release(client, repository)
     state = remote_release(client, repository, local)
     original_state = state["state"]
-    # Check prior publication identities before any new RC10 tag/draft, again
+    # Check prior publication identities before any new DiskTest tag/draft, again
     # before exposing the complete draft, and after final publication.  The
     # independent public-download verifier repeats this after fresh downloads.
     preserved = None
-    if publish and local.get("product", "disktest") == "disktest" and local["version"] in RC10_LAYOUT:
+    if publish and local.get("product", "disktest") == "disktest":
+        # Historical baselines follow the candidate series independently
+        # of the producer's package layout. Use the verifier's single map.
         from verify_published_release import preserved_candidates
         preserved = preserved_candidates(client, repository, Path(local["root"]), local["version"])
 

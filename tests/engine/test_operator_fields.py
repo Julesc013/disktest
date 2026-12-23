@@ -130,6 +130,20 @@ class OperatorFields(TestCase):
         t.send(b"exit\n")
         t.expect(b"Rehearsal closed")
 
+    def test_complete_reference_can_be_a_default_without_turning_every_prefix_into_a_job(self):
+        for keys, expected in ((b"\n", b"Lot [A]/001"), (b"\x15\n", b"Lot [A]/001"),
+                               (b"\x15009\n", b"009")):
+            with self.subTest(keys=keys):
+                t = self.terminal("--prefix","Lot [A]/001", "--order-empty","prefill")
+                t.send(keys)
+                t.expect(b"Brand on order")
+                t.send(b"\n")
+                preview = t.expect(b"Start or change")
+                self.assertIn(expected + b"  HPE (observed)", preview)
+                self.assertNotIn(b"Approved", preview)
+                t.send(b"exit\n")
+                t.expect(b"Rehearsal closed")
+
     def test_brand_empty_policies_and_explicit_required_reference(self):
         for mode, expected in (("inventory", b"HPE (observed)"), ("blank",b"No brand"),
                                ("required",b"Manual")):

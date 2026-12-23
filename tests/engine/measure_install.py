@@ -106,10 +106,15 @@ def measure(*, predecessor="0.9.0-rc.13", downloaded=None):
         settings = home/".config"/"disktest"/"preferences.json"
         settings_args = [entry, "--settings", "--json"]
         destinations = [home/("custom "+name) for name in ("reports","logs","debug","jobs")]
-        defaults = invoke(settings_args + ["--display", "normal", "--record", "none",
+        fields = dict(prefix="Rack [B]/零-", order_format="text", order_empty="required",
+                      brand_prefill="blank", brand_empty="required")
+        field_args = [v for name, value in fields.items() for v in ("--"+name.replace("_","-"),value)]
+        defaults = invoke(settings_args + field_args + ["--display", "normal", "--record", "none",
                           "--report-directory", destinations[0], "--log-directory", destinations[1],
                           "--debug-directory", destinations[2], "--state-directory", destinations[3]])
         stored = settings.read_bytes()
+        for actual in (json.loads(stored), json.loads(defaults)):
+            require(fields.items() <= actual.items(), "installed preferences lost literal operator defaults")
         rollback = ("--transaction", changed["transaction"])
         manage("rollback", "preview", *rollback)
         manage("rollback", "rolled-back", *rollback, "--apply")

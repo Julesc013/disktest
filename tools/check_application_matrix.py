@@ -1,5 +1,9 @@
 """Rebuild and check the offline receipts from one development workflow."""
 import argparse
+import base64
+import os
+import subprocess
+import sys
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -43,6 +47,28 @@ def report_session(text, digest, fixture, mode):
     return sessions[0]
 
 
+def replay_recording(reader, fixture, text, data):
+    """Use only the rebuilt reader. Never load code or select paths from a receipt."""
+    files = {"rc14-evidence.dtf"}
+    if fixture.startswith("sas-direct"):
+        files.add("sas.jsonl")
+    require(isinstance(data,dict) and data.keys()==files, "Missing or unexpected replay inputs")
+    with TemporaryDirectory() as folder:
+        for name in files:
+            try:
+                require(isinstance(data[name],str), "Invalid journal encoding")
+                raw = base64.b64decode(data[name],validate=True)
+            except ValueError as exc:
+                raise ReceiptError("Invalid journal encoding") from exc
+            with (Path(folder)/name).open("xb") as stream:
+                os.fchmod(stream.fileno(),0o600)
+                stream.write(raw)
+        result = subprocess.run([sys.executable,"-IBS",str(reader),"--verify-report",folder],
+                                input=text.encode("utf-8"),capture_output=True,timeout=90)
+        require(result.returncode==0 and result.stdout.strip()==b"Saved report matches the closed offline journal.",
+                "Rebuilt verifier rejected the retained fictional order")
+
+
 def validate_userspace(row, lane, manifest, seen, images):
     """Derive expectations from rebuilt assets and independent operator journeys."""
     version = manifest["version"]
@@ -54,7 +80,7 @@ def validate_userspace(row, lane, manifest, seen, images):
                     sha256={key:manifest["files"][key]["sha256"] for key in names},target_rejected=entries)
     require(set(row)==set(expected)|{"schema","image","python_version","nonroot",
                                      "physical_qualification_performed","checked"}
-            and type(row["schema"]) is int and row["schema"]==2
+            and type(row["schema"]) is int and row["schema"]==3
             and row["physical_qualification_performed"] is False and row["nonroot"] is True
             and all(row[key]==value for key,value in expected.items()),
             "Wrong Linux source, scope or package in " + lane)
@@ -75,7 +101,8 @@ def validate_userspace(row, lane, manifest, seen, images):
                 and digest not in seen and digest not in observed
                 and item.get("verified") is True and item.get("edited_rejected") is True
                 and item==dict(entry=kind,fixture=fixture,mode=mode,verified=True,
-                               edited_rejected=True,report_sha256=digest,report=item.get("report")),
+                               edited_rejected=True,report_sha256=digest,report=item.get("report"),
+                               evidence=item.get("evidence")),
                 "Unverified, changed or repeated report in " + lane)
         session = report_session(item["report"],digest,fixture,mode)
         require(session not in seen.values() and session not in observed.values(),
@@ -88,6 +115,11 @@ def validate_userspace(row, lane, manifest, seen, images):
 def check(root, folder):
     with TemporaryDirectory() as output:
         manifest = build_formats(root,Path(output))
+        reader = Path(output)/manifest["formats"]["pyz"]
+        return reconcile(root,folder,manifest,reader)
+
+
+def reconcile(root, folder, manifest, reader):
     version = manifest["version"]
     python = python_matrix(version)["include"]
     systems = linux_images(version)
@@ -103,6 +135,8 @@ def check(root, folder):
     for lane in systems:
         row = unique_lane(folder,"workshop-linux-"+lane,lane+".json")
         validate_userspace(row,lane,manifest,reports,images)
+        for case in row["checked"]:
+            replay_recording(reader,case["fixture"],case["report"],case["evidence"])
         userspace[lane] = dict(image=systems[lane],identity=row["image"],python=row["python_version"],
                                reports=[case["report_sha256"] for case in row["checked"]])
     clean_snapshot(root,manifest["commit"])

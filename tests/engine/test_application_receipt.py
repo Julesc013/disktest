@@ -186,9 +186,9 @@ for kind in ("source","pyz","installed"):
             text += "Native SAS SHA-256  "+"a"*64+"\n"
         text += "Procedure  complete\nResult  PASS\n"
         digest = sha256(text.encode()).hexdigest()
-        checks.append(dict(entry=kind,fixture=fixture,mode=mode,report=text+"Report SHA-256  "+digest+"\n",
+        checks.append(dict(entry=kind,fixture=fixture,mode=mode,evidence={},report=text+"Report SHA-256  "+digest+"\n",
             report_sha256=digest,verified=True,edited_rejected=True))
-good = dict(schema=2,scope="offline application",status="passed",version=manifest["version"],
+good = dict(schema=3,scope="offline application",status="passed",version=manifest["version"],
     source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
     sha256={k:v["sha256"] for k,v in manifest["files"].items()},lane="debian",
     image="sha256:"+"e"*64,python_version="3.13.5",nonroot=True,

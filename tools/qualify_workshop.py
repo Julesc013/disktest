@@ -1,5 +1,6 @@
 """Exercise the committed application in an isolated Linux userspace, never a release receipt."""
 import argparse
+import base64
 from hashlib import sha256
 import json
 import os
@@ -72,11 +73,15 @@ def check(assets, lane, image):
                 reader = cmd+["--verify-report",evidence]
                 require("matches" in invoke(reader,data=body.encode()), "report did not replay")
                 invoke(reader,3,body.replace("Result  PASS","Result  FAIL").encode())
-                checks.append(dict(entry=kind,fixture=fixture,mode=mode,report_sha256=digests[0],report=body,
+                files = ("rc14-evidence.dtf","sas.jsonl") if native else ("rc14-evidence.dtf",)
+                data = {name:base64.b64encode((Path(evidence)/name).read_bytes()).decode("ascii")
+                        for name in files}
+                checks.append(dict(entry=kind,fixture=fixture,mode=mode,evidence=data,
+                                   report_sha256=digests[0],report=body,
                                    verified=True,edited_rejected=True))
             invoke(cmd+["--device","no-such-input"],2)
             refused.append(kind)
-        return {"schema":2, "scope":"offline application", "version":VERSION, "lane":lane,
+        return {"schema":3, "scope":"offline application", "version":VERSION, "lane":lane,
                 "image":image, "source_commit":manifest["commit"], "python_version":sys.version.split()[0],
                 "runtime_tree_sha256":manifest["runtime_tree_sha256"], "target_rejected":refused,
                 "status":"passed", "physical_qualification_performed":False, "nonroot":True,

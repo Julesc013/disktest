@@ -132,7 +132,7 @@ class DirectDiagnostic(TestCase):
                 self.assertEqual(bool(replay(root,s.journal_witness).history.unresolved),possible)
                 from dataclasses import replace
                 before = s.sequence,s.journal_witness,s.effect_ticket,s.journal_intent
-                with self.assertRaises(PermissionError):
+                with self.assertRaisesRegex(ValueError,"stale or unrelated completion"):
                     s._deny_dispatch(replace(t,sequence=s.sequence+1),s.clock)
                 self.assertEqual((s.sequence,s.journal_witness,s.effect_ticket,s.journal_intent),before)
                 self.assertFalse(s.denied or s.journal_failed)

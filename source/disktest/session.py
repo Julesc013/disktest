@@ -1062,11 +1062,10 @@ class Session:
         self.journal_intent = self.denied = None
 
     def _retire_unissued(self, ticket):
+        self._check_ticket(ticket)
         owner = self._diagnostic
         if (self._diagnostic_result is not None
-                or (owner and (owner.ticket is not ticket or owner.submitted))
-                or (self.active is not ticket
-                    and (self.active is not None or ticket.sequence != self.sequence+1))):
+                or (owner and (owner.ticket is not ticket or owner.submitted))):
             raise PermissionError("cannot withdraw a submitted or stale diagnostic")
         self._diagnostic = None
         self.active = None
@@ -1093,12 +1092,18 @@ class Session:
         self._review(action.method, "cancelled" if observed else "busy", span=action.span)
 
     def _deny_dispatch(self, ticket, now):
-        # Both guards run before a worker can enter. This is positive
-        # non-submission even when the lease itself is no longer usable.
         self._retire_unissued(ticket)
+        self._lose_before_issue(now)
+
+    def _lose_before_issue(self, now):
+        # Either the launch gate failed before there was a ticket to issue,
+        # or the exact active ticket was retired without submission. Only
+        # the durable intent supplies the number for an absence record.
+        if self.active is not None or self.effect_ticket is not None:
+            raise PermissionError("cannot deny an outstanding operation")
         self._lose(now)
         if self.journal_intent is not None:
-            self.sequence = ticket.sequence
+            self.sequence = self.journal_intent.ticket
             self.denied = self.journal_intent
             self._record_denial()
 
@@ -1132,7 +1137,7 @@ class Session:
         try:
             self.binding.check(self.plan.target)
         except (OSError, ValueError) as exc:
-            self._deny_dispatch(ticket, now)
+            self._lose_before_issue(now)
             raise PermissionError("dispatch binding is no longer valid") from exc
 
     def submission_cancelled(self, ticket):

@@ -14,6 +14,25 @@ from disktest.console import panel
 
 
 class ReviewControls(TestCase):
+    def test_interrupt_during_closeout_only_offers_actions_still_accepted(self):
+        for command in (Command.END, Command.FINISH):
+            with self.subTest(command=command):
+                b = Bench()
+                b.admit()
+                s = b.session
+                def request(action):
+                    return s.control(ControlRequest(s.control_revision, None, action))
+                self.assertTrue(request(command))
+                self.assertTrue(request(Command.INTERRUPT))
+                shown = panel(s, 0)
+                self.assertFalse(request(Command.RESUME))
+                self.assertFalse(request(Command.FINISH))
+                self.assertNotIn("Resume [r]", shown)
+                self.assertNotIn("Finish unit [f]", shown)
+                self.assertNotIn("Skip ", shown)
+                self.assertIn("Details [d] | End run [e]", shown)
+                self.assertTrue(request(Command.END))
+
     def test_interruption_exposes_one_eligible_action_without_issuing_it(self):
         b = Bench()
         b.admit()

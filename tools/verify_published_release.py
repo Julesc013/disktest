@@ -222,8 +222,62 @@ def predecessor_runtime(previous):
     return ("disktest.py", "disktest_core")
 
 
+def application_entries(directory, manifest, root):
+    """Check the supplied RC14 files with the same offline journeys used before publication."""
+    from validation_lanes import RC4_COMMIT, RC13_COMMIT
+    current = clean_snapshot(root)
+    names = payload_names("0.9.0-rc.14")
+    directory = Path(directory).resolve(strict=True)
+    require(manifest.get("commit")==current and manifest.get("formats")==names,
+            "Wrong application revision or formats")
+    for name in names.values():
+        path = directory/name
+        require(not path.is_symlink() and path.is_file()
+                and manifest["files"].get(name)=={"bytes":path.stat().st_size,"sha256":file_hash(path)},
+                "Changed application distribution: "+name)
+
+    def run(script, *options):
+        tool = Path(root)/"tests"/"engine"/script
+        with tempfile.TemporaryDirectory() as home:
+            env = dict(HOME=home, XDG_STATE_HOME=home+"/state", XDG_CONFIG_HOME=home+"/config",
+                       PATH=os.environ["PATH"], PYTHONDONTWRITEBYTECODE="1", LC_ALL="C.UTF-8",
+                       PIP_NO_INDEX="1", PIP_CONFIG_FILE=os.devnull)
+            process = subprocess.run([sys.executable,"-IB",str(tool.resolve()),*options],
+                cwd=home, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=360)
+            require(process.returncode==0, script+" failed: "+process.stderr.decode("utf-8","replace")[-1000:])
+            result = json.loads(process.stdout)
+            require(result["source"]==current, "Application check used a different source")
+            return result, digest(process.stdout)
+
+    delivery, proof = run("measure_delivery.py", "--downloads", directory)
+    results = []
+    for kind in ("zip","pyz","source","wheel"):
+        direct = delivery["direct"][kind]
+        require(delivery["cases"][kind]==["PASS","PASS","STOP"] and delivery["settings"][kind]
+                and all(direct[k]=="PASS" for k in ("result","ssd","pi2","support_copy")),
+                "Missing current application checks for "+kind)
+        results.append(dict(check="Downloaded application", entry=kind, exit=0, stdout_sha256=proof,
+                            cases=delivery["cases"][kind], direct=direct))
+    archive = directory/names["installable"]
+    for previous, pin in (("0.9.0-rc.4",RC4_COMMIT), ("0.9.0-rc.13",RC13_COMMIT)):
+        life, proof = run("measure_install.py","--predecessor",previous,"--downloaded",archive)
+        require(life["archive_sha256"]==file_hash(archive) and life["predecessor"]==previous
+                and life["predecessor_commit"]==pin and life["install_scope"]=="user"
+                and life["matched_reports"]==8 and life["results"]==["PASS"]*8
+                and life["shells"]==["bash","zsh","dash"] and life["saved_destinations"]==4
+                and all(life[key] is True for key in ("preferences_preserved","refused_cross_read",
+                                                     "refused_wrong_archive")),
+                "Incomplete installed transition from "+previous)
+        results.append(dict(check="Downloaded managed lifecycle", predecessor=previous, exit=0,
+                            stdout_sha256=proof, workshop_transition=life))
+    clean_snapshot(root, current)
+    return results
+
+
 def smoke_entries(directory, manifest, version, root=ROOT):
     require(os.geteuid() != 0, "Public wheel verification must use an ordinary account")
+    if version=="0.9.0-rc.14":
+        return application_entries(directory, manifest, root)
     results = []
     with tempfile.TemporaryDirectory(prefix="disktest-public-smoke-") as temporary:
         temporary = Path(temporary)

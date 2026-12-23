@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT/"tools"))
 sys.path.insert(0, str(ROOT))
 from build_formats import build_formats
 from build_release import clean_snapshot, git
-from delivery_formats import extract_source, payload_names
+from delivery_formats import BACKEND, extract_source, payload_names
 from tests.engine.measure_orders import check
 
 
@@ -27,6 +27,19 @@ def _commands(base, output):
         archive.extractall(base/"zip")
     code = base/"zip"/("DiskTest-"+VERSION+"-python")
     source = extract_source(output/names["source_archive"], base/"source", VERSION)
+    # Execute the build backend in the supplied source distribution. Merely
+    # running run.py there does not demonstrate it can rebuild the wheel.
+    wheel = names["wheel"]
+    rebuilt = base/"rebuilt-wheel"
+    backend = source/BACKEND
+    if not backend.is_file():
+        raise ValueError("missing source build backend")
+    program = ("import sys; sys.path.insert(0,sys.argv[1]); import disktest_build; "
+               "disktest_build.build_wheel(sys.argv[2])")
+    subprocess.run([sys.executable, "-IBS", "-c", program, str(backend.parent), str(rebuilt)],
+                   cwd=source, stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=90)
+    if (rebuilt/wheel).read_bytes() != (output/wheel).read_bytes():
+        raise ValueError("source archive does not reproduce the wheel")
     venv = base/"environment"
     py = venv/"bin"/"python"
     subprocess.run([sys.executable, "-IB", "-m", "venv", "--without-pip", str(venv)], check=True)
@@ -152,7 +165,7 @@ def check_direct(cmd, cwd, *, env=None):
                 "native_bytes":len(raw), "log_bytes":len(log), "refusals":9, "support_copy":"PASS", "ssd":checked, "pi2":"PASS"}
 
 
-def measure():
+def measure(downloads=None):
     if os.geteuid() == 0:
         raise PermissionError("this trial is for ordinary users only")
     revision = clean_snapshot(ROOT)
@@ -165,7 +178,17 @@ def measure():
         hashes = {p.name:sha256(p.read_bytes()).hexdigest() for p in first.iterdir()}
         if hashes != {p.name:sha256(p.read_bytes()).hexdigest() for p in second.iterdir()}:
             raise ValueError("different rebuild")
-        commands = _commands(root, first)
+        if downloads is not None:
+            # Execute a checked private copy, never a mutable caller path.
+            stage.mkdir()
+            for name in list(payload_names(VERSION).values()) + ["DELIVERY_MANIFEST.json"]:
+                supplied = downloads/name
+                if not supplied.is_file() or supplied.is_symlink():
+                    raise ValueError("missing or linked download: "+name)
+                shutil.copyfile(supplied, stage/name)
+                if sha256((stage/name).read_bytes()).hexdigest() != hashes[name]:
+                    raise ValueError("download differs from the exact build: "+name)
+        commands = _commands(root, first if downloads is None else stage)
         results, problems, direct, settings = {}, [], {}, {}
         for name, cmd in commands.items():
             home = root / ("account-"+name)
@@ -213,4 +236,8 @@ def measure():
 
 
 if __name__ == "__main__":
-    print(json.dumps(measure(), sort_keys=True, indent=2))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--downloads", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(measure(args.downloads), sort_keys=True, indent=2))

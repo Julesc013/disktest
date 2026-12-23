@@ -231,7 +231,7 @@ def edit_text(label, initial="", *, suggest=False, accept=None, replace_on=None)
     name = field_prefix(label)
     value, cursor = initial, len(initial)
     first_key = True
-    rejected = False
+    entered = rejected = False
     rich = capable(sys.stdout)
     encoding = sys.stdin.encoding or "utf-8"
     decoder = codecs.getincrementaldecoder(encoding)()
@@ -253,7 +253,7 @@ def edit_text(label, initial="", *, suggest=False, accept=None, replace_on=None)
                 try:
                     if rejected or decoder.getstate()[0]:
                         raise ValueError("Use one line of printable text")
-                    return commit(value, value != initial)
+                    return commit(value, entered or value != initial)
                 except ValueError as exc:
                     say(field("Input", str(exc), "warning"))
                     rejected = False
@@ -296,12 +296,13 @@ def edit_text(label, initial="", *, suggest=False, accept=None, replace_on=None)
                     value, cursor = "", 0
                 value = value[:cursor]+typed+value[cursor:]
                 cursor += len(typed)
+                entered |= bool(typed)
             first_key = False
 
 
 def ask_order(prefix, *, optional=False, mode="text"):
     def accept(value, touched):
-        if not value.strip() or not touched:
+        if not value.strip() or value == prefix:
             if optional:
                 return ""
             raise ValueError("Reference required")

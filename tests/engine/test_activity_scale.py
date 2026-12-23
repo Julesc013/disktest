@@ -58,3 +58,44 @@ class IdleDurations(TestCase):
             changed[index] = dict(changed[index],**bad)
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 list(expand_activity(changed))
+
+    def test_one_large_window_keeps_one_reference_across_sync_and_batch_boundaries(self):
+        from unittest.mock import patch
+        from disktest import diagnostics
+        clock = [0]
+        with TemporaryDirectory() as home, patch.object(diagnostics.time,"monotonic",lambda:clock[0]):
+            with recording(Preferences(debug_directory=home),"idle") as trace:
+                for n in range(1,10929):
+                    # 683 GiB in 64 MiB calls. The clock first crosses a sync
+                    # every 90 calls, then a batch before every sync.
+                    clock[0] += (64<<20)/(200_000_000 if n<513 else 8_000_000_000)
+                    witness,log,wire = batch(n)
+                    trace.activity(witness,log,station=wire)
+                    self.assertLessEqual(trace.repeated,diagnostics.ACTIVITY_BATCH)
+                    self.assertLess(clock[0]-trace.last_sync,diagnostics.SYNC_SECONDS)
+            rows = entries(trace.path)
+        anchors = [e for e in rows if e["event"]=="activity"]
+        self.assertEqual(len(anchors),1)
+        groups = [e for e in rows if e["event"]=="activity-repeat"]
+        self.assertGreater(len(groups),40)
+        self.assertEqual({e["source"] for e in groups},{anchors[0]["seq"]})
+        for i,restored in enumerate(diagnostics.expand_activity(rows),1):
+            self.assertEqual(restored,json.loads(json.dumps(batch(i))))
+        self.assertEqual(i,10928)
+
+    def test_continuation_cannot_jump_repeat_a_range_or_cross_an_event(self):
+        from unittest.mock import patch
+        from disktest import diagnostics
+        inputs = [batch(n) for n in range(1,8)]
+        with patch.object(diagnostics,"ACTIVITY_BATCH",2):
+            rows = record(inputs)
+        self.assertEqual(list(diagnostics.expand_activity(rows)),json.loads(json.dumps(inputs)))
+        groups = [i for i,e in enumerate(rows) if e["event"]=="activity-repeat"]
+        self.assertEqual(len(groups),3)
+        a,b,c = groups
+        for changed in (rows[:a]+rows[b:], rows[:b]+[rows[a]]+rows[b:],
+                        rows[:b]+[{"event":"snapshot"}]+rows[b:],rows[:b]+rows[c:],
+                        rows[:b]+[dict(rows[b],source=float(rows[b]["source"]))]+rows[c:],
+                        rows[:b]+[dict(rows[b],last_ordinal=True)]+rows[c:]):
+            with self.assertRaises(ValueError):
+                list(diagnostics.expand_activity(changed))

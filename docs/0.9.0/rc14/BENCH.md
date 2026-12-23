@@ -4,6 +4,25 @@
 
 **19 December 2026 · Investigation plan.** The reported symptom is that a long transfer coincides with setup failures on other drives and that a later isolated run can succeed. The first question is whether the delayed command even launched. Queue saturation remains unverified. An elapsed timeout cannot answer that question. Do not reproduce this using RC13 on hardware.
 
+## Capacity and settlement
+
+**23 December 2026 AEDT.** The direct workshop profile scales evidence intervals above 128 TiB. Keep the same 1 GiB maximum zero submission and 64 MiB normal requests. Both are clipped to the remaining aligned extent. A 24 MB target therefore takes a single clean principal call per leg. On a 96 PB drive one full checkpoint contains 683 such zero submissions or 10,928 normal requests. Real dispatch, polling and mandatory evidence still have costs.
+
+| Nominal capacity | Logical bytes | Interval GiB | Ranges per pass | Read journal bytes | Verify journal bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 24 MB | 512 | 1 | 1 | 28,048 | 32,224 |
+| 48 GB | 1,024 | 1 | 45 | 73,984 | 215,968 |
+| 36 TB | 4,096 | 1 | 33,528 | 35,030,236 | 140,040,976 |
+| 24 PB | 8,192 | 171 | 130,712 | 136,490,332 | 545,881,360 |
+| 64 PiB + 4 KiB | 4,096 | 513 | 130,817 | 136,599,952 | 546,319,840 |
+| 96 PB | 65,536 | 683 | 130,904 | 136,690,780 | 546,683,152 |
+
+Run `python3 -B -m tests.engine.measure_capacity --all` on a clean checkout as an ordinary user. Six inputs times Read, Write and Verify walk 1,704,028 symbolic transfer ranges. The fixture checks exact coverage, persistence before comparison, final health, high-address pattern distinction and the last block. Reported journal amounts are projected clean admission space with both samples. The fixed 1 GiB comparison for 96 PB Verify was 373,363,526,416 bytes. Neither figure includes the other evidence files, optional logs or unforeseen recovery. The 131,072 target applies to regular forward windows per pass. A final tail, extra observations, faults, retries and authorised edits are accounted separately. No physical throughput is inferred.
+
+Run `python3 -B -m tests.engine.measure_sparse --large` for actual Linux reads on private files. The 24 MB and 48 GB images require 1 and 716 principal calls respectively. The latter includes a 17,162,240-byte tail. Markers straddle the 4 GiB boundary. Setup uses sparse files, then writes small samples at the endpoints. This checks offsets and native returns without allocating 48 GB of Python memory. A sparse file omits physical work at holes. Use [the regular-file controls](#request-size-and-recovery) for independent write and compare trials.
+
+Run `python3 -B -m unittest tests.engine.test_capacity tests.engine.test_activity_scale tests.engine.test_transfer_receipts` to challenge interval rounding, the maximum aligned offset, a one-byte short reservation, a revised order, an interrupted request inside a larger interval and edited summaries. The largest geometry above is a model input. It asserts no support for that exact transport, device firmware or logical block on a particular host.
+
 ## Request size and recovery
 
 **23 December 2026 AEDT.** Run `python3 -B -m tests.engine.measure_requests --large --repeat 3` with a private temporary directory on the filesystem under test. These are medians of three rotated trials at [9551da04](https://github.com/Julesc013/disktest/tree/9551da042baebf91580175c4493d73e14c32afc7) on a shared Linux workspace. The 117 orders used 4 KiB logical blocks, real direct file transfers and synthetic host and SAS replies. Wall time sums principal transfer tickets, including their admission checks and CPU work. The separate target fence, setup, closeout and independent file oracle are outside that timer. Maximum RSS covers the process through order completion.

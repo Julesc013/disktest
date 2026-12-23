@@ -100,6 +100,8 @@ The internal selector currently covers directly attached, single-path, unprotect
 
 ## Long step and end state
 
+**Capacity and time.** The operator sees decimal drive size and exact bytes. Verify shows the sum of both passes separately. The [data-driven interval](ENGINE.md#calls-checkpoints-and-worker-lifetime) changes only the grouping of durable outcomes. A worker may have transferred part or all of a group with no settled credit yet. Display that quantity as Unconfirmed. A pause request waits for a safe boundary. Finish unit can take longer on a very large drive. The running rate and ETA use settled coverage and elapsed session time. They cannot predict controller delays, repairs, checks after the surface or time spent waiting for a decision.
+
 A checkpoint can contain many I/O requests. Retain the exact confirmed prefix when an individual request fails. At a discrepancy record the interval covered by the digests and keep its concern until the specific adjudication rule resolves it. Later matching bytes cannot erase it. Give the remaining eligible intervals a turn before revisiting the same disputed window. An unrelated comparison concern cannot reopen a confirmed sample.
 
 If a principal write is cancelled before its next submission, resume untouched work on its original allowance. If a returned I/O error might have altered a request, the direct provider must confirm settlement, persistence and continued custody before a separate corrective write can be considered. Affected bytes consume exposure without earning coverage. Correction requires available authority, persistence and readback. A short write, unresolved fence or failed correction supplies no such proof. Preserve the unresolved intent for reconciliation.

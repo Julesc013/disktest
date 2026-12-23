@@ -150,6 +150,9 @@ class _Guard:
             if self._session is not session:
                 raise PermissionError("different direct order at review")
             owner.check_review()
+            # A native observation can itself block. Revalidate local use,
+            # ownership and changes after the device returns, before export.
+            self.check(session.plan.target)
 
     def observe_reopen(self, session):
         owner = self.opened.handle

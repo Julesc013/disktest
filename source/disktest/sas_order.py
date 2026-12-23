@@ -180,6 +180,16 @@ class _Owned(_Custody, DirectOwner):
         self.destinations = None
         if type(station.exclusion) is LinuxLease:
             self.command_pins = station.exclusion.bind(self)
+        self._image_version = self._file_version()
+
+    def _file_version(self):
+        # A regular image supplies a second witness independent of the
+        # simulated counters. Block node times say nothing about the medium.
+        if self.command_pins:
+            info = os.fstat(self.disk_fd)
+            if stat.S_ISREG(info.st_mode):
+                return info.st_size, info.st_mtime_ns, info.st_ctime_ns
+        return None
 
     def inspect_idle(self, scope):
         # Never reuse an ordinal after a decline or failed observation.
@@ -280,6 +290,8 @@ class _Owned(_Custody, DirectOwner):
         self.station.check(self.row.drive)
         if not fcntl.fcntl(self.disk_fd,fcntl.F_GETFL) & os.O_DIRECT:
             raise PermissionError("lost aligned access")
+        if self._image_version is not None and self._file_version() != self._image_version:
+            raise PermissionError("image changed outside the submitted write")
         if self.recorder:
             self.recorder.check()
 
@@ -289,6 +301,8 @@ class _Owned(_Custody, DirectOwner):
         except (OSError, ValueError) as exc:
             raise BindingChanged("block activity outside the submitted write") from exc
         self.submitted_bytes += length
+        if length and self._image_version is not None:
+            self._image_version = self._file_version()
 
     def check_review(self):
         """An operator may have left the settled result open for hours."""

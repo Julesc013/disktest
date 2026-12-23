@@ -67,9 +67,11 @@ Check a single completed development workflow on its exact, clean Git revision. 
 
 ```sh
 receipts=$(mktemp -d)
-gh run download "$RUN_ID" --dir "$receipts" --pattern 'application-3.*' --pattern 'workshop-linux-*'
+gh run download "$RUN_ID" --dir "$receipts" --pattern 'application-3.*' --pattern 'workshop-linux-*' --pattern 'transfer-controls' --pattern 'delivery-controls'
 python3 -B tools/check_application_matrix.py "$receipts"
 ```
+
+The same check needs the [transfer measurements](docs/0.9.0/rc14/BENCH.md#capacity-and-settlement), complete request and recovery controls and the 3.12 distribution rehearsal. Preserve the exact filenames, one directory per artifact. The workflow includes the four rebuilt file identities and two installed upgrade histories in the offline matrix. A candidate must carry this current matrix in its validation attachment. Check that the verified entries all belong to the selected source.
 
 The unscoped `tests/run_suite_08.py`, `tools/validate_cli08.py` and RC5/RC7 capture commands depend on retired modules. Reproduce those contracts in the [frozen archive](https://github.com/Julesc013/disktest/tree/96324e1034fe9fab13fee9b3ad503ff78c84dd06) only. Keep the qualification workflow blocked until its consumers can verify current receipts together with preserved historical evidence. A successful development run grants no permission to publish.
 

@@ -214,7 +214,7 @@ class LinuxLease:
     def observe_activity(self, scope, sequence, drive, ordinal):
         return self.sample(scope,sequence,drive,ordinal,history=False)[1]
 
-    def sample(self, scope, sequence, drive, ordinal, *, history):
+    def sample(self, scope, sequence, drive, ordinal, *, history, before_io=False):
         from .sas_order import ActivityEvent
         self.check(drive)
         if not self.owner or self.owner.recorder is None:
@@ -226,7 +226,7 @@ class LinuxLease:
             raise PermissionError("wrong approval or ticket for activity observation")
         log = None
         if history:
-            log,sense,ports = sas_wire.activity_batch(self.owner)
+            log,sense,ports = sas_wire.activity_batch(self.owner, before_io=before_io)
         else:
             sense,ports = (sas_wire.observe(self.owner,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
                            for name in ("request-sense","ports"))

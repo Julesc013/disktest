@@ -164,7 +164,7 @@ class _Transfer(_ByteWorker):
     def _idle(self):
         self.ordinal += 1
         try:
-            self.owner.require_idle(self.session, self.ticket, self.ordinal)
+            self.owner.require_idle(self.session, self.ticket, self.ordinal, before_io=True)
         except (OSError, ValueError) as exc:
             self.owner.revoke()
             raise BindingChanged("conflicting firmware activity") from exc

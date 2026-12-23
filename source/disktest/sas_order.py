@@ -198,21 +198,23 @@ class _Owned(_Custody, DirectOwner):
         self.observe_idle(scope, 0, self.inspection_ordinal)
         self.check()
 
-    def require_idle(self, session, ticket, ordinal, *, history=None):
+    def require_idle(self, session, ticket, ordinal, *, history=None, before_io=False):
         """Require a fresh external observation and any qualified device log."""
         session._check_ticket(ticket)
-        event = self.observe_idle(session.evidence_scope, ticket.sequence, ordinal, history=history)
+        event = self.observe_idle(session.evidence_scope, ticket.sequence, ordinal, history=history,
+                                  before_io=before_io)
         session._check_ticket(ticket)
         return event
 
-    def observe_idle(self, scope, sequence, ordinal, *, history=None):
+    def observe_idle(self, scope, sequence, ordinal, *, history=None, before_io=False):
         observe = getattr(self.station.exclusion, "observe_activity", None)
         if not callable(observe):
             raise PermissionError("no independent activity observer")
         sampled = (self.command_pins or self.station.profile.diagnostics) and history is None
         station = None
         if sampled and self.command_pins:
-            history,event,station = self.station.exclusion.sample(scope,sequence,self.row.drive,ordinal,history=True)
+            history,event,station = self.station.exclusion.sample(
+                scope, sequence, self.row.drive, ordinal, history=True, before_io=before_io)
         else:
             if sampled:
                 history = sas_wire.observe(self, "diagnostics", timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)

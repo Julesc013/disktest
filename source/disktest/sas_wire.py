@@ -105,8 +105,8 @@ def observe(owner, name, *, timeout_ms):
     return _observe(owner,name,timeout_ms,False)
 
 
-def activity_batch(owner):
-    """Read a fixed three-command observation under one outer host check.
+def activity_batch(owner, *, before_io=False):
+    """Bracket a fixed three-command observation on the held descriptors.
 
     Each ioctl checks the held descriptors on both sides. The consumer must
     still check the host after the observation before any effect or credit.
@@ -114,7 +114,10 @@ def activity_batch(owner):
     from .sas_order import _Owned
     if type(owner) is not _Owned or not owner.command_pins:
         raise PermissionError("need the independently bound SAS command endpoint")
-    owner.check()
+    # Direct reads, writes and fences perform the full two-sided survey in
+    # check_dispatch after this observation with the submitting worker parked.
+    if not before_io:
+        owner.check()
     return tuple(_observe(owner,name,COMMAND_TIMEOUT_MS,True)
                  for name in ("diagnostics","request-sense","ports"))
 

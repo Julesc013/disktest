@@ -388,16 +388,18 @@ class ReadOutage(TestCase):
     def test_deferred_siblings_share_the_same_clock_during_a_controller_outage(self):
         import errno
         from collections import Counter
-        for mode, method in (("read", "read"), ("verify","readback")):
-            with self.subTest(mode=mode), trial(unit=4096, blocks=512,
-                    window=2*MIB, request_bytes=2*MIB) as (order, _, root, *_):
+        for mode, method, error in (("read", "read", errno.EIO), ("verify","readback",errno.EIO),
+                                    ("read","read",errno.ETIMEDOUT), ("read","read",errno.EINVAL)):
+            window = 2*MIB if error == errno.EIO else 32*4096
+            with self.subTest(mode=mode,error=error), trial(unit=4096, blocks=512,
+                    window=window, request_bytes=window) as (order, _, root, *_):
                 ui = prepare(order, mode)
                 s = order.start(ui, ui.preview)
                 read, attempts = os.preadv, []
                 def down(fd, data, offset):
                     if s.active.action.method == method:
                         attempts.append(s.clock)
-                        raise OSError(errno.EIO, "whole path outage")
+                        raise OSError(error, "whole path outage")
                     return read(fd, data, offset)
 
                 def pump(deadline):

@@ -186,10 +186,9 @@ class _Owned(_Custody, DirectOwner):
     def _file_version(self):
         # A regular image supplies a second witness independent of the
         # simulated counters. Block node times say nothing about the medium.
-        if self.command_pins:
-            info = os.fstat(self.disk_fd)
-            if stat.S_ISREG(info.st_mode):
-                return info.st_size, info.st_mtime_ns, info.st_ctime_ns
+        info = os.fstat(self.disk_fd)
+        if stat.S_ISREG(info.st_mode):
+            return info.st_size, info.st_mtime_ns, info.st_ctime_ns
         return None
 
     def inspect_idle(self, scope):

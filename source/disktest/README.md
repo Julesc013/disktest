@@ -16,6 +16,8 @@ From a Linux checkout run `python3 -IBS run.py` for the guided terminal or `pyth
 
 For the guided example press Enter to select the sole fictional drive. At Quality Order, Enter keeps the reference empty if allowed. At Brand, Enter accepts the displayed observation when available. A supplied order brand and the observed maker remain separate. Review the effects, requested checks and output destinations. The [keyboard guide](#scrolling-console-and-automatic-diagnostics) describes changes and approval.
 
+On a colour terminal the cyan label stays fixed. The white `QO` is the initial text in the same buffer as your keystrokes. Backspace twice or Ctrl+U clears it. Use Left, Right, Home, End and Delete to edit. Type six digits or enter a complete `QO` reference including leading zeroes. A single bracketed paste can fill an empty or untouched field. Submit it with Enter. Pasting a second line cannot approve the plan. Choose `--settings --prefix QO`, `--settings --prefix Q` or `--settings --prefix ''` to change the prefill. The saved order format stays `QO` plus six digits.
+
 Ctrl+C opens the control panel between steps and during a supervised transfer. An unsubmitted elective effect can be cancelled. A running worker stays owned until settlement. The panel distinguishes a pause request from a confirmed pause. An empty answer keeps the panel open. Resume continues the order. Finish and End preserve outstanding work through closeout. Further interrupts during closeout offer Details and End. Skip defers the displayed method when eligible. At review use `details`, `report`, `retry METHOD`, `reopen` or `exit`. After deferring the write sample, for example, use `retry write` and check the remaining allowance. Declining the proposed continuation leaves the previous review intact.
 
 To print just the private text report, run this from the checkout.
@@ -83,10 +85,14 @@ The shipping defaults are Normal display, no elected recording, order prefix QO,
 
 ```sh
 disktest --settings
+disktest --settings --edit --preview
+disktest --settings --edit
 disktest --settings --preview --display normal --record verbose --log-directory "$HOME"
 disktest --settings --display normal --record verbose --log-directory "$HOME"
 disktest --settings --json
 ```
+
+In the interactive editor use Up or Down to select a row, Left or Right to change a choice, and Enter to open a directory field. Leave a path blank to keep it or enter `-` to restore that installation's default. Reset all edits the draft. Apply accepts it. Cancel or Escape discards it. With `--preview` you can inspect the result without saving. If a second terminal saves preferences while the draft is open, reload the settings before trying again.
 
 Change only the fields you name. `--settings --reset debug-directory` restores the current installation default. Repeat `--reset FIELD` to reset several fields or use `--reset all` for every preference. An edit can specify an absolute path or a literal `~/path`. Save uses a locked revision check and atomic replacement. Existing folders are checked on selection. New folders are created on use. Storage on a reviewed direct route must still pass the live backing check. A one-off `--log-directory` requires an explicit recording level and an existing suitable folder.
 
@@ -160,11 +166,13 @@ Normal is the default screen. Run `python3 -IBS run.py --display normal --record
 | Amber and red | Warnings, required approval and missing evidence appear in amber. Failures and stopped orders use red and include words explaining the cause. |
 | Grey | Session detail, policy references, routes, timing and retained paths |
 
-At the controls type `r`, `d`, `f`, `e` or `s` for resume, details, finish unit, end or an eligible skip. At review use `d`, `p` or `x` for details, report or exit. Full commands still work. A short navigation prompt may clear after input. Approval and permanent results remain in scrollback. Set `NO_COLOR=1` to disable colour. Use `TERM=dumb` or redirect output to avoid cursor moves. The application uses the current terminal width and falls back to ASCII where necessary.
+At the controls type `r`, `d`, `f`, `e` or `s` for resume, details, finish unit, end or an eligible skip. At review use `d`, `p` or `x` for details, report or exit. Arrow keys move the visible focus on capable terminals. Typing a recognised choice also moves focus. Press Enter to submit. Full commands still work. A short navigation prompt may clear after input. Approval and permanent results remain in scrollback. Set `NO_COLOR=1` to disable colour. Use `TERM=dumb` or redirect output to avoid cursor moves. The application uses the current terminal width and falls back to ASCII where necessary.
 
 Read the same aligned rows at all three levels. Concise preserves identity, approval, action results, exceptions and the grade. Normal adds grouped check names, transfer and persistence details. Verbose adds SCSI command counts, payload bytes, elapsed command time and technical references. A new observation can confirm unchanged counters. A change still prints the values. A required check list describes scope. The execution section shows the actual order.
 
-Read phase, pass and percentage on the left. The bar width is a multiple of ten in both Unicode and ASCII. Only settled coverage fills its cells. A worker can report extra activity in Details. Verify counts both the write and the comparison toward the percentage. Rate uses confirmed bytes divided by elapsed execution time. ETA projects remaining surface work at that rate and excludes later recovery, firmware and closeout. Unknown estimates show `--:--:--`. Use Details for elapsed time at 60 columns.
+Read action, leg and percentage on the left. At the tested widths from 60 to 160 columns the bar begins in column 25, aligned with the field values, menu selections and editable text. Verify writes the pattern from 0 to 100% on Write 1/2. Compare 2/2 starts its own count at zero. Each action measures its own confirmed bytes and time from its first dispatch. The ETA applies to the current action. At 60 columns use Details for elapsed time. Unknown estimates show `--:--:--`.
+
+Only settled coverage fills the bar. Pending activity before the first settlement can show a worker count. After the first settlement, `I/O` marks outstanding activity without displacing the bar or the estimated rate. Open the panel to compare reported and confirmed counts. A complete write alone earns no comparison credit. Reopening Details leaves the last completed bar in place.
 
 The first unchanged observation appears immediately. Further identical consecutive observations without command batches are counted until the next change, snapshot or review. The summary gives the additional count and elapsed interval. The private diagnostic keeps its independent records. Unfinished checks appear under Outstanding, independently of the cause of a failure.
 

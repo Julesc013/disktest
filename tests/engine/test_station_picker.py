@@ -21,6 +21,18 @@ def bench(**kwargs):
 
 
 class Selection(TestCase):
+    def test_an_unrelated_partitioned_virtual_device_does_not_exclude_the_host(self):
+        from disktest.simulation.host_fixture import node, depend
+        with bench() as (host, root, disk, *_):
+            virtual = node(root, "loop0", "7:0", None, 7)
+            node(root, "loop0p1", "259:7", None, 7, parent=virtual)
+            row, = host.refresh().rows
+            self.assertEqual(row.drive.path, "/dev/sda")
+            depend(virtual, disk)
+            view = host.refresh()
+            self.assertFalse(view.rows)
+            self.assertIn("holder", dict(view.excluded)["/dev/sda"])
+
     def test_fresh_profile_and_preflight_without_a_firmware_catalogue(self):
         for logical in (512, 1024, 2048, 4096, 8192, 65536):
             with self.subTest(logical=logical), bench(logical=logical, model="New model") as (host, *_):

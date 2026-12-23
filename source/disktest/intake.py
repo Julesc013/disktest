@@ -79,7 +79,8 @@ class Intake:
                 self.output.emit(header, self.preview_witness.sequence)
         self.preview = proposed
 
-    def edit(self, **changes):
+    def propose(self, **changes):
+        """Resolve a draft against the inspected target without issuing a preview."""
         if self.prompt != "log-header-and-preview" or self.session is not None:
             raise PermissionError("edits require a pending preview")
         if not changes or set(changes) - {"long_step", "scratch", "discard", "extended_self_test", "tail_sample", "short_self_test"}:
@@ -90,7 +91,12 @@ class Intake:
         proposed = plan(self.target, order, self._rules, layout=self.layout)
         if proposed.transfer:
             raise PermissionError(proposed.transfer)
-        self._prepare(proposed)
+        return proposed
+
+    def edit(self, **changes):
+        proposed = self.propose(**changes)
+        if proposed is not self.preview:
+            self._prepare(proposed)
         return proposed
 
     def start(self, preview):

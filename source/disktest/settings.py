@@ -32,6 +32,7 @@ def _parser():
     mode.add_argument("--settings", action="store_true", help="show effective settings or apply edits")
     mode.add_argument("--show-defaults", action="store_true", help=argparse.SUPPRESS)
     mode.add_argument("--save-defaults", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--edit", action="store_true", help="edit one draft with arrows and Enter at the terminal")
     parser.add_argument("--preview", action="store_true", help="show proposed changes without saving")
     parser.add_argument("--json", action="store_true", help="print effective settings as JSON")
     for option, (label, choices) in _OPTIONS.items():
@@ -59,6 +60,41 @@ def _rows(values, layout, title, overrides):
         yield field(label, value, "strong" if choices else "field")
 
 
+def _proposal(original, edits):
+    proposed = replace(original, **edits)
+    for role in DIRECTORIES:
+        if edits.get(role+"_directory"):
+            path = proposed.directory(role)
+            try:
+                check_selection(role, path)
+            except (OSError, ValueError) as exc:
+                raise ValueError("%s directory %s. %s" % (role.title(), path, exc)) from exc
+    return proposed
+
+
+def _interactive(original, preview):
+    from .menu import change
+    from .terminal import ask, say
+    from .workflow import require_terminal
+
+    require_terminal()
+    rows = [(_key(name), label, choices) for name, (label, choices) in _OPTIONS.items()]
+    defaults = asdict(Preferences())
+    defaults.pop("version")
+    say(Line("heading", "  "+("Preview only" if preview else "Edit settings")),
+        field("Move", "Up / Down"), field("Change", "Left / Right"),
+        field("Directories", "Enter to edit   Blank keeps the path   - restores default"),
+        field("Finish", "Enter on Apply accepts   Esc discards changes"))
+
+    def path(label, saved):
+        say(field(label, saved or "(default)"))
+        value = ask("New path")
+        return saved if not value else None if value == "-" else selected_path(value)
+
+    return change(rows, asdict(original), validate=lambda delta: _proposal(original, delta),
+                  defaults=defaults, edit_text=path)
+
+
 def command(args):
     parser = _parser()
     options = parser.parse_args(args)
@@ -75,14 +111,11 @@ def command(args):
     try:
         layout = locations()
         original = current()
-        proposed = replace(original, **edits)
-        for role in DIRECTORIES:
-            if edits.get(role+"_directory"):
-                path = proposed.directory(role)
-                try:
-                    check_selection(role, path)
-                except (OSError, ValueError) as exc:
-                    raise ValueError("%s directory %s. %s" % (role.title(), path, exc)) from exc
+        if options.edit:
+            if not options.settings or options.json or edits:
+                parser.error("use --settings --edit on its own or with --preview")
+            edits = _interactive(original, options.preview)
+        proposed = _proposal(original, edits)
         if edits and not options.preview:
             prefs = save(private(layout.config), original, **edits)
             title = "Settings saved"
@@ -102,6 +135,9 @@ def command(args):
                 for line in render(sys.stdout, row.text, row.role, row.key):
                     print(line)
         return 0
+    except (KeyboardInterrupt, EOFError):
+        print("\n  Settings unchanged", file=sys.stderr)
+        return 130
     except (OSError, ValueError) as exc:
         print("Settings error. " + str(exc), file=sys.stderr)
         return 2

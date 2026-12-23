@@ -68,7 +68,16 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
             return answer == "yes"
         if answer != "change":
             continue
-        changes = change(rows, dict(asdict(ui.preview.order), **settings))
+        def validate(delta):
+            candidates = {k: v for k, v in delta.items() if k not in settings}
+            if candidates:
+                try:
+                    ui.propose(**candidates)
+                except PermissionError as exc:
+                    ui.output.trace.event("change-refused", reason=str(exc))
+                    raise
+
+        changes = change(rows, dict(asdict(ui.preview.order), **settings), validate=validate)
         procedure = {key: value for key, value in changes.items() if key not in settings}
         if procedure:
             try:

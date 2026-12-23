@@ -200,6 +200,7 @@ def ask_order(prefix, *, optional=False):
     if not sys.stdin.isatty():
         return edit_order(input(field_prefix("Quality Order")), prefix)
     value, cursor = prefix, len(prefix)
+    rejected = False
     rich = capable(sys.stdout)
     name = field_prefix("Quality Order")
     size = len("QO000000")
@@ -224,9 +225,14 @@ def ask_order(prefix, *, optional=False):
                 raise EOFError
             if key in (b"\n", b"\r"):
                 try:
+                    if rejected:
+                        raise ValueError("input refused")
                     reference = "" if optional and value in ("", prefix) else edit_order(value)
                 except ValueError:
-                    print("\a", end="", flush=True)
+                    print()
+                    say(field("Order format", "Six digits after QO. Ctrl+U clears the field.", "warning"))
+                    if rejected:
+                        value, cursor, rejected = prefix, len(prefix), False
                     continue
                 print()
                 return reference
@@ -239,7 +245,7 @@ def ask_order(prefix, *, optional=False):
             elif key in ("end", b"\x05"):
                 cursor = len(value)
             elif key == b"\x15":
-                value, cursor = "", 0
+                value, cursor, rejected = "", 0, False
             elif key == "delete":
                 value = value[:cursor]+value[cursor+1:]
             elif key in (b"\x08", b"\x7f"):
@@ -253,4 +259,6 @@ def ask_order(prefix, *, optional=False):
                     value = value[:cursor]+key.decode("ascii").upper()+value[cursor:]
                     cursor += 1
                 else:
-                    print("\a", end="", flush=True)
+                    rejected = True
+            else:
+                rejected = True

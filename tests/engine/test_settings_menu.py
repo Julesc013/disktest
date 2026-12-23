@@ -22,7 +22,7 @@ class SettingsMenu(TestCase):
 
     def open(self, *args):
         with patch.dict(os.environ, self.env):
-            t = Terminal(self.root, 2, args=("--settings", "--edit", *args))
+            t = Terminal(str(self.root), 2, args=("--settings", "--edit", *args))
         self.addCleanup(t.close)
         t.resize(80)
         t.expect(b"Cancel")

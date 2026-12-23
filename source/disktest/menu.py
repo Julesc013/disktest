@@ -7,7 +7,7 @@ import sys
 import termios
 import tty
 
-from .console import CLEAR, capable, colour, terminal_width
+from .console import CLEAR, capable, colour, render, terminal_width, wrapped
 from .progress import INDENT, field_prefix
 
 START = ("yes", "no", "change", "exit")
@@ -90,7 +90,7 @@ def _input():
 def _label(value):
     if type(value) is bool:
         return "On" if value else "Off"
-    return "SMART" if value == "smart" else value.title()
+    return {"smart": "SMART", "QO": "QO", "": "(empty)"}.get(value, value.title())
 
 
 def _paint(role, text):
@@ -101,7 +101,7 @@ def _move(index, direction, count):
     return max(0, min(count-1, index+direction))
 
 
-def _commands(fd, allowed, resized=None):
+def _commands(fd, allowed, resized=None, *, draft=False):
     """Read exact commands, disallow mixing typed tokens and navigation."""
     limit = max(map(len, allowed))
     word = ""
@@ -130,7 +130,7 @@ def _commands(fd, allowed, resized=None):
         elif key in ARROWS.values() and not word and not bad:
             moved = True
             yield key
-        elif moved or isinstance(key, str):
+        elif (moved and not draft) or isinstance(key, str):
             bad = True
         elif key in (b"\b", b"\x7f"):
             word = word[:-1]
@@ -140,10 +140,8 @@ def _commands(fd, allowed, resized=None):
             bad = True
 
 
-def _draw(lines, previous=0):
+def _draw(lines):
     rich = capable(sys.stdout)
-    if rich and previous:
-        print("\r\x1b[%dA" % (previous-1) if previous > 1 else "", end="")
     print("\n".join((CLEAR if rich else "") + line for line in lines), end="", flush=True)
 
 
@@ -152,18 +150,18 @@ def choose(label, choices=START, default="no", *, stay=True, aliases=None):
     index = choices.index(default)
     rich = capable(sys.stdout)
     unicode = (sys.stdout.encoding or "").lower().replace("-", "") == "utf8"
-    separator = _paint("note", " │ " if unicode and rich else " | ")
+    separator = _paint("note", "│" if unicode and rich else "|")
     names = {value: value for value in choices}
     for value in choices:
         if sum(item.startswith(value[0]) for item in choices) == 1:
             names[value[0]] = value
     names.update(aliases or {})
-    prefix = field_prefix(label)
+    prefix = field_prefix(label)[:-1]
     required = len(prefix) + sum(len(_label(v)) for v in choices) + 3*(len(choices)-1) + 2
     def compact():
         return (terminal_width(sys.stdout) or 80) <= required
     def draw():
-        parts = [_paint("strong", "["+_label(v)+"]") if n == index else _paint("choice", _label(v))
+        parts = [_paint("strong", "["+_label(v)+"]") if n == index else _paint("choice", " "+_label(v)+" ")
                  for n, v in enumerate(choices)]
         _draw([(INDENT if compact() else _paint("field", prefix)) + separator.join(parts)])
     with _input() as (fd, resized):
@@ -196,59 +194,110 @@ def choose(label, choices=START, default="no", *, stay=True, aliases=None):
     return default
 
 
-def change(rows, current):
-    """One draft. Each row is (key, label, eligible values)."""
+def _clear(rows):
+    if capable(sys.stdout):
+        print(CLEAR + ("\x1b[1A"+CLEAR)*(rows-1), end="", flush=True)
+    else:
+        print()
+
+
+def _option(label, value, selected):
+    """Keep both ends of a selection outside the label and value columns."""
+    name = field_prefix(label)
+    role = "strong" if selected else "choice"
+    if selected:
+        name = name[:-1]+"["
+    room = (terminal_width(sys.stdout) or 80)-len(name)-2
+    if room < 8:
+        yield _paint("field", INDENT+label)
+        name = " [" if selected else INDENT
+        room = max(1, (terminal_width(sys.stdout) or 80)-4)
+    utf = (sys.stdout.encoding or "").lower().replace("-", "") == "utf8"
+    pieces = list(wrapped(value, room, utf)) or [""]
+    for i, part in enumerate(pieces):
+        suffix = "]" if selected and i+1 == len(pieces) else ""
+        yield _paint("strong" if selected else "field", name)+_paint(role, part+suffix)
+        name = " " * len(name)
+
+
+def change(rows, current, *, validate=None, defaults=None, edit_text=None):
+    """One draft for a pending order or persistent choices. Only Apply returns edits."""
     draft = dict(current)
-    slots = (*rows, ("apply", "Apply", ()), ("cancel", "Cancel", ()))
-    tokens = {"apply", "cancel"}
+    actions = ["apply", "cancel"]
+    if defaults is not None:
+        actions.insert(0, "reset all")
+    slots = [*rows, *((name, name.title(), ()) for name in actions)]
+    tokens = set(actions)
     edits = {}
     for key, label, values in rows:
-        for value in values:
+        if values is None:
+            tokens.add(label.lower())
+        for value in values or ():
             token = label.lower()+" "+_label(value).lower()
             edits[token] = key, value
             if key == "long_step":
                 edits[str(value)] = key, value
-    focus = 0
+    tokens.update(edits)
     rich = capable(sys.stdout)
-    def draw(previous=0):
+    focus, warning = 0, ""
+
+    def delta(changes):
+        return {k: v for k, v in changes.items() if current[k] != v}
+
+    def update(key, value):
+        nonlocal warning
+        try:
+            if validate:
+                validate(delta(dict(draft, **{key: value})))
+            draft[key] = value
+        except (OSError, ValueError) as exc:
+            warning = str(exc)
+
+    def draw():
         lines = []
         for i, (key, label, values) in enumerate(slots):
-            if not values:
+            if values == ():
                 lines.append(INDENT + _paint("strong" if i == focus else "choice",
                                              "["+label+"]" if i == focus else label))
-                continue
-            # Selection markers replace gutter spaces. Neither column moves.
-            name = field_prefix(label)
-            value = _label(draft[key])
-            if i == focus:
-                lines.append(_paint("strong", name[:-1]+"["+value+"]"))
             else:
-                lines.append(_paint("field", name)+_paint("choice", value))
+                value = (draft[key] or "(default)") if values is None else _label(draft[key])
+                lines.extend(_option(label, value, i == focus))
+        if warning:
+            lines.extend(render(sys.stdout, warning, "warning", field_prefix("Unavailable")))
         if not rich:
             lines.append("  Type a setting and value, Apply or Cancel")
-        _draw(lines, previous)
-    with _input() as (fd, _):
-        draw()
-        for token in _commands(fd, tokens | set(edits)):
-            key, _, values = slots[focus]
-            if not token:
-                token = key if not values else ""
-            if token in tokens:
-                if rich:
-                    print(CLEAR + ("\x1b[1A"+CLEAR)*(len(slots)-1), end="", flush=True)
-                else:
-                    print()
-                return {k: v for k, v in draft.items() if current[k] != v} if token == "apply" else {}
-            if token in ("up", "down") and rich:
-                focus = _move(focus, 1 if token == "down" else -1, len(slots))
-            elif token in ("left", "right") and rich and values:
-                draft[key] = values[_move(values.index(draft[key]), 1 if token == "right" else -1, len(values))]
-            elif token in edits:
-                key, draft_value = edits[token]
-                draft[key] = draft_value
-            elif token == "invalid":
-                draft = dict(current)
-                focus = 0
-            if not rich:
-                print()
-            draw(len(slots))
+        _draw(lines)
+        return len(lines)
+
+    while True:
+        with _input() as (fd, resized):
+            height = draw()
+            for token in _commands(fd, tokens, resized, draft=True):
+                key, label, values = slots[focus]
+                if not token:
+                    token = label.lower() if values is None else key if not values else ""
+                _clear(height)
+                if token in ("apply", "cancel"):
+                    return delta(draft) if token == "apply" else {}
+                warning = ""
+                if token in ("up", "down") and rich:
+                    focus = _move(focus, 1 if token == "down" else -1, len(slots))
+                elif token in ("left", "right") and rich and values:
+                    n = _move(values.index(draft[key]), 1 if token == "right" else -1, len(values))
+                    update(key, values[n])
+                elif token == "reset all" and defaults is not None:
+                    draft.update(defaults)
+                elif token in edits:
+                    update(*edits[token])
+                elif token == "invalid":
+                    warning = "Unknown choice. Draft unchanged."
+                elif token and token in tokens:
+                    focus = next(i for i, row in enumerate(rows) if row[1].lower() == token)
+                    key, label, _ = rows[focus]
+                    break
+                height = draw()
+        # Leave cbreak while the normal, white line editor owns path entry.
+        try:
+            update(key, edit_text(label, draft[key]))
+        except ValueError as exc:
+            warning = str(exc)

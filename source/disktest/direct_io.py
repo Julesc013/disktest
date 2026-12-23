@@ -18,7 +18,7 @@ from .controls import Actor
 from .geometry import ZERO_BUFFER_BYTES, IO_BUFFER_BYTES
 from .inflight import call, between_batches, pause_preparation
 from .disposable import BindingChanged
-from .file_provider import _ByteWorker, Pattern
+from .file_provider import _ByteWorker, IncompleteRead, Pattern
 from .layout import Layout, boundaries
 from .supervision import LOCATOR, LOCATOR_BLOCK, NONCE_BYTES, GENERATION_BYTES
 from .model import Report, LayoutState
@@ -36,7 +36,7 @@ def _dispatch(owner, function, *args, observe=None):
 
 def _read_into(owner, offset, buffer, observe=None):
     if _dispatch(owner, os.preadv, [buffer], offset, observe=observe) != len(buffer):
-        raise OSError("incomplete aligned read")
+        raise IncompleteRead("incomplete aligned read")
 
 
 @contextmanager

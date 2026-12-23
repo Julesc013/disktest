@@ -15,6 +15,10 @@ from .model import Content, LayoutState, Report
 _MAX_CHUNK = IO_BUFFER_BYTES
 
 
+class IncompleteRead(OSError):
+    """The provider returned fewer bytes than the issued request."""
+
+
 @dataclass(frozen=True)
 class Pattern:
     """v2 keys every logical block by run, target, pass, unit and absolute LBA."""
@@ -138,7 +142,7 @@ class _ByteWorker:
     def _read_request(self, offset, length):
         data = self.storage.read(offset, length)
         if type(data) is not bytes or len(data) != length:
-            raise OSError("incomplete request")
+            raise IncompleteRead("incomplete request")
         yield data
 
     def _comparisons(self, ticket, first, count, data):
@@ -213,7 +217,8 @@ class _ByteWorker:
                         except OSError as exc:
                             if (s.transfer_blocks is not None and (method == "readback"
                                     or (method == s.plan.surface == "read"
-                                        and (count < hi-lo or exc.errno == errno.EIO)))):
+                                        and (count < hi-lo or exc.errno == errno.EIO
+                                             or isinstance(exc, IncompleteRead))))):
                                 return Report(target, "interrupted-read", hole=(first, first+count),
                                               captured_for=ticket)
                             return Report(target, "unknown", captured_for=ticket)

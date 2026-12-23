@@ -150,14 +150,14 @@ def choose(label, choices=START, default="no", *, stay=True, aliases=None):
     index = choices.index(default)
     rich = capable(sys.stdout)
     unicode = (sys.stdout.encoding or "").lower().replace("-", "") == "utf8"
-    separator = _paint("note", "│" if unicode and rich else "|")
+    separator = _paint("note", " │ " if unicode and rich else " | ")
     names = {value: value for value in choices}
     for value in choices:
         if sum(item.startswith(value[0]) for item in choices) == 1:
             names[value[0]] = value
     names.update(aliases or {})
     prefix = field_prefix(label)[:-1]
-    required = len(prefix) + sum(len(_label(v)) for v in choices) + 3*(len(choices)-1) + 2
+    required = len(prefix) + sum(len(_label(v)) for v in choices) + 5*(len(choices)-1) + 2
     def compact():
         return (terminal_width(sys.stdout) or 80) <= required
     def draw():
@@ -196,7 +196,7 @@ def choose(label, choices=START, default="no", *, stay=True, aliases=None):
 
 def _clear(rows):
     if capable(sys.stdout):
-        print(CLEAR + ("\x1b[1A"+CLEAR)*(rows-1), end="", flush=True)
+        print(CLEAR + ("\x1b[1A"+CLEAR)*(rows-1), end="")
     else:
         print()
 

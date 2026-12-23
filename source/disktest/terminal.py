@@ -190,8 +190,13 @@ def show_panel(s, now):
             role = "warning"
         details.append(field(name, value, role) if value else Line(role, "  "+line))
     output.publish(tuple(heading(state)))
+    if not status.panel_open:
+        # A settled action already left a permanent bar. Details is a
+        # review of the result, not another transfer or a new observation.
+        output.publish(details)
+        return
     output.snapshot(s, now, rows=details)
-    if choices and status.panel_open:
+    if choices:
         say(field("Controls", " | ".join(choices), "choice"))
 
 

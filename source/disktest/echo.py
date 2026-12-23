@@ -157,7 +157,7 @@ def _preview(row, initial, commands):
         yield field("Geometry", "%d blocks of %d bytes  PI type %d" % (row.blocks, row.logical, row.pi))
         yield field("Initial layout", row.layout)
         if row.verify_counter is not None:
-            yield field("Device VERIFY counter", row.counter_label)
+            yield field("VERIFY counter", row.counter_label)
         yield from commands.take()
         yield field("Health", health_text(row.health), "warning" if row.health.media_errors else "field")
         if row.health.advisory:

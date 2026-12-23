@@ -215,6 +215,7 @@ for a,b in ((0,8),(5,9)):
 reject(swapped)
 reject(dict(good,invocations_sha256="f"*64))
 reject(dict(good,image="sha256:"+"7"*64))
+reject(dict(good,python_version="3.13.6"))
 reject(dict(good,schema=3))
 altered = deepcopy(good)
 altered["checked"][0]["evidence"]["extra"] = "AAAA"

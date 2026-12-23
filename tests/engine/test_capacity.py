@@ -140,3 +140,22 @@ class Capacity(TestCase):
                         ui.journal.check_preview(ui.journal.history.preview)
                     self.assertIsNone(ui.session)
                     self.assertFalse(any(image.read_bytes()))
+
+    def test_symbolic_flush_partitions_once_and_keeps_unrelated_work(self):
+        from .bench import Bench, HDD
+        from disktest.model import Action
+        class Span(tuple):
+            comparisons = 0
+            def __eq__(self, other):
+                Span.comparisons += 1
+                return super().__eq__(other)
+        n = 2048
+        job = Bench(replace(HDD,blocks=n+2))
+        job.allow = True
+        job.pending = [Span((i,i+1,0)) for i in range(n+2)]
+        job.perform(Action("flush","interior range",(1,n+1)))
+        self.assertEqual(job.pending, [(0,1,0),(n+1,n+2,0)])
+        self.assertLessEqual(Span.comparisons, n)
+        job.pending = [(0,2,0)]
+        with self.assertRaisesRegex(AssertionError,"clips"):
+            job.perform(Action("flush","partial",(1,2)))

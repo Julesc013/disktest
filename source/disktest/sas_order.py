@@ -28,7 +28,7 @@ from .linux_owner import _Custody, _hold
 from .linux_station import LinuxLease
 from .model import LayoutObservation, LayoutState, Report
 from .policy import _read, allowances
-from .geometry import MAX_OFFSET
+from .geometry import MAX_OFFSET, MAX_CHECKPOINT_BYTES
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, encode_reply
@@ -37,7 +37,6 @@ from .sas_record import batch, native_reservation, new_record
 
 
 PROC = Path('/proc')
-MAX_CHECKPOINT_BYTES = 1 << 30
 
 
 @dataclass(frozen=True)

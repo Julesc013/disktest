@@ -4,7 +4,7 @@ import hashlib
 import struct
 
 from .supervision import DOMAIN
-from .geometry import block_unit, IO_BUFFER_BYTES, MAX_REQUEST_BYTES
+from .geometry import block_unit, IO_BUFFER_BYTES, PATTERN_BATCH_BYTES
 from .disposable import BindingChanged, _DisposableFile
 from .layout import boundaries
 from .model import Content, LayoutState, Report
@@ -29,7 +29,7 @@ class Pattern:
 
     def _check(self, first, count):
         if (type(first) is not int or first < 0 or type(count) is not int or count <= 0
-                or first + count > 2**64 or count * self.logical > MAX_REQUEST_BYTES):
+                or first + count > 2**64 or count * self.logical > PATTERN_BATCH_BYTES):
             raise ValueError("invalid pattern window")
 
     def producer_seed(self):
@@ -122,6 +122,15 @@ class _ByteWorker:
             result = "blank"
         return Report(s.plan.target, result, captured_for=ticket)
 
+    def _write_request(self, ticket, first, count, actual):
+        data = self._payload(ticket.action.method, first, count)
+        self.session.check_pending_intent(ticket)
+        unit = self.session.plan.target.logical
+        offset = first*unit
+        if len(data) != count*unit or self.storage.write(offset, data).span != (offset, offset+count*unit):
+            raise OSError("incomplete write")
+        actual.update(data)
+
     def _stream(self, ticket):
         s = self.session
         target, method = s.plan.target, ticket.action.method
@@ -146,11 +155,7 @@ class _ByteWorker:
                     offset = first * unit
                     length = count * unit
                     if method in ("write", "pattern", "zero"):
-                        data = self._payload(method, first, count)
-                        s.check_pending_intent(ticket)
-                        if self.storage.write(offset, data).span != (offset, offset+length):
-                            return Report(target, "unknown", captured_for=ticket)
-                        actual.update(data)
+                        self._write_request(ticket, first, count, actual)
                     else:
                         try:
                             data = self.storage.read(offset, length)

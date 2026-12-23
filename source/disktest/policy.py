@@ -7,7 +7,7 @@ from functools import cached_property
 from typing import Optional
 
 from .geometry import (block_unit, valid_extent, aligned_pair, DIRECT_REQUEST_BYTES,
-                       MAX_REQUEST_BYTES, SECTOR_BYTES)
+                       MAX_OFFSET, SECTOR_BYTES)
 from .inventory import ARRAY_NAMES, array_reason
 from .model import LayoutObservation, LayoutState, LONG_STEPS, Order, Target
 from .procedure import EXTENDED_SELF_TEST, Procedure, resolve
@@ -144,7 +144,7 @@ def _read(text):
             fields += " allow_sample_pass"
         if type(profile) is dict and "request_bytes" in profile:
             size = profile["request_bytes"]
-            if not _integer(size, SECTOR_BYTES, MAX_REQUEST_BYTES) or size % SECTOR_BYTES:
+            if not _integer(size, SECTOR_BYTES, MAX_OFFSET) or size % SECTOR_BYTES:
                 raise ValueError("request_bytes")
             fields += " request_bytes"
         _fields(profile, fields)

@@ -7,7 +7,7 @@ https://man7.org/linux/man-pages/man2/open.2.html
 https://man7.org/linux/man-pages/man2/write.2.html
 https://docs.kernel.org/block/writeback_cache_control.html
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import errno
 import hashlib
 import mmap
@@ -15,6 +15,7 @@ import os
 from time import sleep
 
 from .controls import Actor
+from .geometry import ZERO_BUFFER_BYTES, PATTERN_BATCH_BYTES
 from .inflight import call
 from .disposable import BindingChanged
 from .file_provider import _ByteWorker, Pattern
@@ -108,6 +109,8 @@ class _Transfer(_ByteWorker):
         self.capacity = target.logical*target.blocks
         self.unit = target.logical
         self.request_bytes = session.plan.request_bytes
+        if ticket.action.method != "zero":
+            self.request_bytes = min(self.request_bytes, PATTERN_BATCH_BYTES)
         self.settled = self.uncertain = False
         self.stream = self._stream(ticket)
         self.next = ticket.action.span[0]*self.unit if ticket.action.span else None
@@ -170,14 +173,28 @@ class _Transfer(_ByteWorker):
             raise _GateClosed(False)
         self.submitted = True
 
-    def write(self, offset, data):
-        length = len(data)
+    def _write_request(self, ticket, first, count, actual):
+        offset, length = first*self.unit, count*self.unit
         self._window(offset, length, True)
-        with mmap.mmap(-1, length) as buffer:
-            buffer[:] = data
+        with ExitStack() as stack:
+            if ticket.action.method == "zero":
+                # Each iovec points at the same aligned, anonymous zero pages.
+                # Reads and unique pattern bytes must never overlap this way.
+                parts = max(1, os.sysconf("SC_IOV_MAX"))
+                tile = max(ZERO_BUFFER_BYTES, ((count+parts-1)//parts)*self.unit)
+                tile = min(tile, length)
+                full, tail = divmod(length, tile)
+                buffers = [stack.enter_context(mmap.mmap(-1, tile))] * full
+                if tail:
+                    buffers.append(stack.enter_context(mmap.mmap(-1, tail)))
+            else:
+                buffer = stack.enter_context(mmap.mmap(-1, length))
+                buffer[:] = self._payload(ticket.action.method, first, count)
+                buffers = [buffer]
+            self.session.check_pending_intent(ticket)
             # Never issue the remainder of a short direct write.
             try:
-                written = call(os.pwritev, self.owner.disk_fd, [buffer], offset,
+                written = call(os.pwritev, self.owner.disk_fd, buffers, offset,
                                before=self._admit_write, proc=self.owner._proc)
             except OSError as exc:
                 if (exc.errno != errno.EIO or self.ticket.action.method not in ("zero", "pattern")
@@ -193,12 +210,15 @@ class _Transfer(_ByteWorker):
             if self.ticket.retry:
                 # Even the zero-only workload checks a corrective write.
                 self._fence()
-                self._idle()
-                if _read(self.owner, offset, length) != data:
-                    raise OSError("corrective readback differs")
+                pos = offset
+                for part in buffers:
+                    self._idle()
+                    if _read(self.owner, pos, len(part)) != part[:]:
+                        raise OSError("corrective readback differs")
+                    pos += len(part)
+            for part in buffers:
+                actual.update(part)
         self.completed += length
-        self.span = offset, offset+length
-        return self
 
     def _fence(self):
         self.session.check_pending_intent(self.ticket)

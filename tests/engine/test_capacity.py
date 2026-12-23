@@ -1,0 +1,66 @@
+"""W14-01/05 · A13/A21. Capacity is neither a buffer nor a list of work."""
+from dataclasses import replace
+import json
+from unittest import TestCase
+
+from disktest.geometry import MAX_OFFSET
+from disktest.model import LayoutObservation, LayoutState, Order
+from disktest.policy import plan
+from .test_station_picker import bench
+
+GIB = 1 << 30
+GOAL = 1 << 17
+
+
+def select(host, disk, capacity):
+    (disk/"size").write_text(str(capacity//512)+"\n")
+    return host.select(host.refresh(),1)
+
+
+def preview(row, station, mode):
+    target = row.drive.target
+    return plan(target, Order(None, target.brand, True, long_step=mode, tail_sample=True),
+                station.rules, layout=LayoutObservation(target, LayoutState.BLANK))
+
+
+class Capacity(TestCase):
+    def test_picker_scales_clean_evidence_while_calls_and_exposure_stay_bounded(self):
+        for logical in (512,1024,2048,4096,8192,65536):
+            with bench(logical=logical) as (host, root, disk, image, phy):
+                for size in (24_000_000,37*10**9,96*10**12,GOAL*GIB,GOAL*GIB+logical,
+                             24*10**15,64*(1<<50)+logical,96*10**15,MAX_OFFSET):
+                    capacity = size - size%logical
+                    with self.subTest(unit=logical,capacity=capacity):
+                        row, station = select(host,disk,capacity)
+                        count = (capacity+station.checkpoint-1)//station.checkpoint
+                        self.assertEqual(station.checkpoint%GIB,0)
+                        self.assertLessEqual(count,GOAL)
+                        self.assertLess((station.checkpoint-GIB)*GOAL,capacity)
+                        self.assertLess(station.evidence_bytes, 600<<20)
+                        for mode in ("write","read","verify"):
+                            p = preview(row,station,mode)
+                            self.assertIsNone(p.transfer)
+                            self.assertEqual(p.procedure.principal_bytes,capacity*(1+(mode=="verify")))
+                            self.assertEqual(p.principal_write_limit,capacity)
+                            self.assertEqual(p.retry_write_blocks*logical,GIB)
+                            self.assertEqual(p.request_for("zero"),GIB)
+                            self.assertEqual(p.request_for("pattern"),64<<20)
+                            self.assertEqual(p.request_for("read"),64<<20)
+                            self.assertEqual(p.procedure.samples[-1],(capacity//logical-1,capacity//logical))
+                        self.assertFalse(any(image.read_bytes()))
+
+    def test_one_more_block_than_an_exact_large_multiple_survives_policy_approval(self):
+        with bench(logical=4096) as (host,root,disk,*_):
+            row, station = select(host,disk,(64<<50)+4096)
+            expected = 513*GIB
+            self.assertEqual(station.checkpoint,expected)
+            p = preview(row,station,"verify")
+            self.assertEqual(json.loads(p.source)["profiles"]["hdd"]["checkpoint_bytes"],expected)
+            other = json.loads(p.source)
+            other["profiles"]["hdd"]["checkpoint_bytes"] += GIB
+            revised = preview(row,replace(station,rules=json.dumps(other)),"verify")
+            self.assertNotEqual(p.scope_digest,revised.scope_digest)
+            with self.assertRaises(PermissionError):
+                replace(p,source=json.dumps(other)).validate()
+            with self.assertRaisesRegex(PermissionError,"checkpoint"):
+                replace(station,checkpoint=GIB).check(row.drive)

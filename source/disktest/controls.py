@@ -4,6 +4,22 @@ from enum import Enum
 from typing import Optional
 
 
+PANEL_COMMANDS = ("Resume","Details","Finish unit","End run","Skip")
+PANEL_REPLIES = {key:label.split()[0].lower() for label in PANEL_COMMANDS
+                 for key in (label[0].lower(),label.lower())}
+
+
+def panel_choices(skippable):
+    labels = []
+    for label in PANEL_COMMANDS:
+        if label == "Skip":
+            if not skippable:
+                continue
+            label += " " + skippable
+        labels.append(label+" ["+label[0].lower()+"]")
+    return " | ".join(labels)
+
+
 class DispatchWithdrawn(PermissionError):
     """The pre-issue check refused the operation and recorded the loss."""
 

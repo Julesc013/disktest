@@ -4,6 +4,7 @@ import textwrap
 from time import monotonic
 from unicodedata import category, combining, east_asian_width
 
+from .controls import panel_choices
 from .progress import duration, progress
 
 
@@ -159,10 +160,7 @@ def status_rows(session, now):
     if session.attempts:
         rows.append("Attempts  " + ", ".join("%s %d" % (method_name(k), n) for k, n in session.attempts.items()))
     if status.panel_open:
-        available = session.skippable()
-        if available:
-            rows.append("Skip " + available)
-        rows.append("Resume   Details   Finish unit   End run")
+        rows.append(panel_choices(session.skippable()))
     if step.method == "review":
         available = session.review_options()
         if available == (None,):

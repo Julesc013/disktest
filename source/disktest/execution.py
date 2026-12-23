@@ -5,7 +5,7 @@ import sys
 import termios
 from time import monotonic, sleep
 
-from .controls import Command, ControlRequest, DispatchWithdrawn
+from .controls import Command, ControlRequest, DispatchWithdrawn, PANEL_REPLIES
 from .inflight import Foreground
 from .scheduling import OBSERVATION_PERIOD, deferred
 
@@ -93,19 +93,18 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             return False
         try:
             waiting_at_menu = not live
-            answer = terminal(prompt, "" if live else "Resume, details, finish, end or eligible skip  [r / d / f / e / s]  ")
+            answer = terminal(prompt, "" if live else "Command")
             if disconnected:
                 return True
             reply = answer.strip().lower()
-            if live and not reply:
-                return False
+            if not reply:
+                return not live
         except KeyboardInterrupt:
             interrupted = True
             return True
         finally:
             waiting_at_menu = False
-        reply = {"finish unit": "finish", "end run": "end", "r": "resume",
-                 "d": "details", "f": "finish", "e": "end", "s": "skip"}.get(reply, reply)
+        reply = PANEL_REPLIES.get(reply, reply)
         if reply == "skip" or reply.startswith("skip "):
             method = s.skippable() if reply == "skip" else reply[5:].strip()
             if method and control(s, Command.SKIP, method):

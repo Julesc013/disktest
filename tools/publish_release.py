@@ -173,7 +173,7 @@ def local_release(root, directory, commit, notes):
         from check_application_matrix import bind_matrix
         require(isinstance(record,dict) and (root/"source/disktest/version.py").is_file(),
                 "Missing current application evidence")
-        bind_matrix(record.get("application_matrix"),delivery)
+        bind_matrix(record.get("application_matrix"),delivery,root)
     validate_receipt(root, record, version, commit, package)
     checksums = directory / "SHA256SUMS"
     checksums_info = file_info(checksums, "SHA-256 checksums")

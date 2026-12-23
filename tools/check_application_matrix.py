@@ -194,20 +194,39 @@ def check_delivery(row, manifest):
                                                        "refused_wrong_archive")), "Wrong installed transition")
 
 
-def bind_matrix(matrix, manifest, root=None):
+def bind_matrix(matrix, manifest, root):
     """Bind the development proof to candidate bytes in addition to the release suite."""
     version = manifest["version"]
     pythons = {lane["reported"] for lane in python_matrix(version)["include"]}
-    systems = set(linux_images(version))
+    from qualify_software083 import test_catalog
+    systems = linux_images(version)
     require(type(matrix) is dict and matrix.get("scope")=="offline application" and matrix.get("schema")==2
             and matrix.get("physical_qualification_performed") is False and matrix.get("version")==version
             and matrix.get("source_commit")==manifest["commit"]
             and matrix.get("runtime_tree_sha256")==manifest["runtime_tree_sha256"]
-            and set(matrix.get("python_methods",{}))==pythons and set(matrix.get("linux",{}))==systems
-            and matrix.get("verified_reports")==len(systems)*3*len(JOURNEYS)
-            and matrix.get("transfer_controls",{}).get("capacity")==len(transfer_controls.CASES)*len(transfer_controls.LEGS)
+            and set(matrix.get("python_methods",{}))==pythons and set(matrix.get("linux",{}))==set(systems)
             and type(matrix.get("delivery")) is dict, "Current application qualification is absent or stale")
     check_delivery(matrix["delivery"],manifest)
+    count = len(test_catalog(root,application=True))
+    per_system = 3*len(JOURNEYS)
+    require(count>0 and all(type(n) is int and n==count for n in matrix["python_methods"].values()),
+            "Interpreter totals differ from the application catalog")
+    reports = set()
+    for name,image in systems.items():
+        lane = matrix["linux"][name]
+        values = lane.get("reports")
+        require(lane.get("image")==image and type(values) is list and len(values)==per_system
+                and all(re.fullmatch("[0-9a-f]{64}",value) for value in values),
+                "Missing Linux report identities")
+        reports.update(values)
+    require(type(matrix.get("verified_reports")) is int and
+            matrix["verified_reports"]==len(reports)==len(systems)*per_system,
+            "Missing or repeated Linux reports")
+    controls = matrix.get("transfer_controls",{})
+    require(type(controls) is dict and re.fullmatch("[0-9a-f]{64}",controls.get("manifest_sha256",""))
+            and all(type(controls.get(key)) is int and controls[key]==n
+                    for key,n in transfer_controls.expected_counts().items()),
+            "Transfer controls are incomplete")
 
 
 def check(root, folder):
@@ -248,7 +267,7 @@ def reconcile(root, folder, manifest, reader):
                 transfer_controls=transfers,delivery=delivery,
                 source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
                 version=version,python_methods=methods,linux=userspace,verified_reports=len(reports))
-    bind_matrix(matrix,manifest)
+    bind_matrix(matrix,manifest,root)
     return matrix
 
 

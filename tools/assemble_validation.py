@@ -434,7 +434,7 @@ def main():
             matrix = read_json(args.application_matrix)
             require(manifest["commit"]==args.commit and manifest["version"]==report["version"],
                     "Application manifest differs from the reviewed release")
-            bind_matrix(matrix,manifest)
+            bind_matrix(matrix,manifest,args.root.resolve())
             report["application_matrix"] = matrix
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

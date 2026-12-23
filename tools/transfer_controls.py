@@ -160,6 +160,12 @@ def _unique(pairs):
     return dict(pairs)
 
 
+def expected_counts():
+    return dict(stream=2*sum(map(len,BLOCKS.values())),
+                requests=len(LEGS)*sum(map(len,REQUESTS.values())),
+                repair=3,sparse=2,capacity=len(CASES)*len(LEGS))
+
+
 def matrix(folder,commit):
     check(not folder.is_symlink() and folder.is_dir()
           and {p.name for p in folder.iterdir()}==set(FILES)|{"SHA256SUMS"}

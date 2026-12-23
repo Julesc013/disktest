@@ -274,3 +274,70 @@ class Capacity(TestCase):
                 self.assertIn(label+" ("+str(size)+" B)",row.describe())
                 self.assertEqual(fields["Capacity"],label+" ("+str(size)+" bytes)")
                 self.assertEqual(fields["Principal transfer"],work+" ("+str(2*size)+" bytes)")
+
+    def test_high_endpoint_is_checked_independently_and_logged_at_its_actual_offset(self):
+        """Exercise native addressing and short review without a PB backing store."""
+        import os
+        from io import StringIO, BytesIO
+        from unittest.mock import patch
+        from disktest import sas_order
+        from disktest.controls import Command
+        from disktest.execution import control
+        from disktest.report import export_prefix, verify_saved_report
+        from .test_direct_order import prepare, step
+        from .test_station_picker import private_station
+
+        def trial(size, unit, misplaced):
+            blocks = size//unit
+            with private_station(blocks,unit,image_blocks=256) as (host,root,image,_):
+                row, station = host.select(host.refresh(),1)
+                self.assertEqual(row.drive.target.blocks,blocks)
+                self.assertEqual(image.stat().st_size,256*unit)
+                writes = []
+                def translate(call, writing):
+                    def submit(fd, buffers, start):
+                        self.assertTrue(os.path.samestat(image.stat(),os.fstat(fd)))
+                        length = sum(map(len,buffers))
+                        if 0 <= start < start+length <= 128*unit:
+                            local = start
+                        elif size-128*unit <= start < start+length <= size:
+                            local = 256*unit-(size-start)
+                        else:
+                            self.fail(("outside mapped endpoints",start,length))
+                        if writing:
+                            writes.append((start,length))
+                            if misplaced and start==size-unit:
+                                local -= unit
+                        return call(fd,buffers,local)
+                    return submit
+                with patch.object(os,"preadv",translate(os.preadv,False)), \
+                        patch.object(os,"pwritev",translate(os.pwritev,True)), \
+                        sas_order.acquire_native(row,root/"leases",host.records,station=station) as order:
+                    ui = prepare(order,"write",tail=True)
+                    session = order.start(ui,ui.preview)
+                    for expected in ("baseline","write","flush","compare","write","flush","compare"):
+                        self.assertEqual(session.choose(session.clock).method,expected)
+                        step(order,session)
+                    self.assertEqual(writes,[(0,unit),(size-unit,unit)])
+                    self.assertEqual(session.surface.coverage.count("written"),0)
+                    self.assertEqual((blocks-1,blocks) in session.surface.confirmed_samples,not misplaced)
+                    self.assertIsNone(session.decision().grade)
+                    if misplaced:
+                        self.assertEqual(session.journal.history.review.result,"mismatch")
+                        return
+                    self.assertTrue(control(session,Command.END))
+                    for expected in ("verify","post"):
+                        self.assertEqual(session.choose(session.clock).method,expected)
+                        step(order,session)
+                    self.assertEqual(session.choose(session.clock).method,"review")
+                    self.assertFalse(session.decision().complete)
+                    self.assertTrue(control(session,Command.EXIT))
+                    output = StringIO()
+                    export_prefix(host.records,session.journal_witness,output,native=order.recorder)
+                    self.assertIn("bytes [%d, %d)" % (size-unit,size),output.getvalue())
+                    verify_saved_report(host.records,BytesIO(output.getvalue().encode()))
+
+        for size,unit in (((64<<50)+4096,4096),(96*10**15,512),((1<<63)-65536,65536)):
+            for misplaced in (False,True):
+                with self.subTest(size=size,unit=unit,misplaced=misplaced):
+                    trial(size,unit,misplaced)

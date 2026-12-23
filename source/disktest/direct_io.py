@@ -16,7 +16,7 @@ from time import sleep
 
 from .controls import Actor
 from .geometry import ZERO_BUFFER_BYTES, IO_BUFFER_BYTES
-from .inflight import call, between_batches
+from .inflight import call, between_batches, pause_preparation
 from .disposable import BindingChanged
 from .file_provider import _ByteWorker, Pattern
 from .layout import Layout, boundaries
@@ -212,6 +212,8 @@ class _Transfer(_ByteWorker):
                     buffer[delta:delta+size] = self._payload(
                         ticket.action.method, first+delta//self.unit, size//self.unit)
                     between_batches()
+                    if self.session.actor is Actor.PAUSE_REQUESTED:
+                        pause_preparation(self.session, ticket)
                     if self.session.actor is Actor.DRAINING:
                         raise _GateClosed(False)
                 buffers = [buffer]

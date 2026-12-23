@@ -34,6 +34,20 @@ def between_batches():
         lane.refresh = monotonic() + POLL_SECONDS
 
 
+def pause_preparation(session, ticket):
+    """A pending choice can block here. No operation is awaiting settlement."""
+    from .controls import Actor
+    lane = _current.get()
+    if lane is None or lane.busy or lane.pending is None:
+        return
+    while session.actor is Actor.PAUSE_REQUESTED:
+        session.observe_paused(ticket, session.actor_revision)
+        while session.actor is Actor.PAUSED:
+            lane.service()
+        if session.actor is Actor.RESUME_REQUESTED:
+            session.observe_resumed(ticket, session.actor_revision)
+
+
 class Foreground:
     def __init__(self, service, pending=None):
         self.pending = pending

@@ -4,6 +4,10 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Combined direct zero writes into one submission per approved checkpoint where possible. Reduced repeated host scans, reused aligned memory and kept the request sizes in class data. [See measured costs](docs/0.9.0/rc14/BENCH.md#request-size-and-recovery).
+- Kept confirmed prefixes when a later request failed. Added fresh comparison after ambiguous later writes and paced read retries with smaller probes. Recheck host and advertised SAS write counts before accepting a result after a long operator pause.
+- Added whole-file command comparisons, independent application receipt checks and historical release preservation checks. Physical operation remains unavailable.
+
 - Moved operator choices, controls and closeout into one workflow for file and SAS orders. Exercise it through a substituted Linux device in a foreground terminal.
 - Save requested reports on incomplete orders and on EOF at final review. Prevent absent standard streams from displacing private worker files.
 

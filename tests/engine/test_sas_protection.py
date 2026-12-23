@@ -73,3 +73,87 @@ class Protection(TestCase):
                     with trial(pi=pi,io_pi=path):
                         self.fail("missing or mismatched protection was accepted")
                 write.assert_not_called()
+
+
+def kernel_mode(root, pi, mode):
+    """Match the scsi_disk class link to the selected logical unit."""
+    unit = (root/"dev/block/8:0/device").resolve(strict=True)
+    (unit/"protection_type").unlink()
+    bus = root/"bus/scsi"
+    bus.mkdir(parents=True)
+    (unit/"subsystem").symlink_to(bus)
+    info = unit/"scsi_disk"/unit.name
+    info.mkdir(parents=True)
+    group = root/"class/scsi_disk"
+    group.mkdir()
+    (group/unit.name).symlink_to(info)
+    (info/"protection_type").write_text("%d\n" % pi)
+    if mode is not None:
+        (info/"protection_mode").write_text(mode+"\n")
+    return info
+
+
+class HostProtection(TestCase):
+    """A08. Linux owns integrity tuples. Real direct calls touch only private files."""
+
+    def test_scsi_disk_mode_and_wire_agree_through_verify_and_final_review(self):
+        from disktest import sas_order
+        from disktest.evidence import replay
+        from .test_station_picker import private_station
+        case = CASES[0]
+        for kind in (1, 2, 3):
+            for prefix in ("dif", "dix"):
+                mode = prefix+str(kind)
+                with self.subTest(mode=mode), private_station(
+                        128, case["logical"], physical=case["physical"], model=case["model"],
+                        revision=case["firmware"], wire_pi=kind) as (host,root,image,opened):
+                    info = kernel_mode(root, kind, mode)
+                    row, station = host.select(host.refresh(), 1)
+                    target = row.drive.target
+                    self.assertEqual((target.pi,target.io_pi,target.logical,target.physical),
+                                     (kind,kind,512,4096))
+                    with sas_order.acquire_native(row,root/"leases",host.records,station=station) as order:
+                        s = run(order,prepare(order,"verify",tail=True))
+                        self.assertEqual((s.decision().grade, opened), ("PASS",["/dev/sda"]))
+                        self.assertEqual(image.stat().st_size, 128*512)
+                        saved = replay(host.records, s.journal_witness).history
+                        self.assertEqual(saved.preview.pi, kind)
+                        self.assertEqual(saved.principal_bytes, 128*512)
+                        self.assertEqual(saved.review.decision, s.decision())
+                        # Even another capable mode is a material change.
+                        other = "dif" if prefix == "dix" else "dix"
+                        (info/"protection_mode").write_text(other+str(kind)+"\n")
+                        self.assertFalse(s.review_binding(s.clock))
+                        self.assertIsNone(s.decision().grade)
+
+    def test_type_alone_and_a_route_for_a_different_unit_are_insufficient(self):
+        from .test_station_picker import private_station
+        for mode in (None, "none", "dix0", "dif1", "dix3", "DIF2", "dif02", "dif2 ", "dif2"):
+            with self.subTest(mode=mode), private_station(wire_pi=2) as (host,root,image,opened):
+                info = kernel_mode(root, 2, mode)
+                if mode == "dif2":
+                    link = root/"class/scsi_disk"/info.name
+                    link.unlink()
+                    info.rename(root/"foreign")
+                    link.symlink_to(root/"foreign")
+                self.assertFalse(host.refresh().rows)
+                self.assertFalse(opened)
+                self.assertFalse(any(image.read_bytes()))
+
+    def test_changed_mode_after_selection_or_unrelated_wire_blocks_the_first_request(self):
+        from disktest import sas_order
+        from .test_station_picker import private_station
+        for wire in (0,1,2,3):
+            with self.subTest(wire=wire), private_station(wire_pi=wire) as (host,root,image,opened):
+                info = kernel_mode(root,2,"dif2")
+                row, station = host.select(host.refresh(), 1)
+                if wire == 2:
+                    (info/"protection_mode").unlink()
+                with patch("os.pwritev") as write, patch("os.preadv") as read, \
+                        self.assertRaises((ValueError,OSError)), sas_order.acquire_native(
+                            row,root/"leases",host.records,station=station):
+                    self.fail("unconfirmed integrity path entered order")
+                write.assert_not_called()
+                read.assert_not_called()
+                self.assertEqual(opened, [] if wire == 2 else ["/dev/sda"])
+                self.assertFalse(any(image.read_bytes()))

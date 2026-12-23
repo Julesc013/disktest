@@ -94,7 +94,8 @@ class Selection(TestCase):
             self.assertFalse(any(image.read_bytes()))
 
 @contextmanager
-def private_station(blocks=32, unit=512, *, image_blocks=None):
+def private_station(blocks=32, unit=512, *, image_blocks=None, wire_pi=0, physical=None,
+                    model=None, revision="E007"):
     """Keep the picker, class data and native owner. Substitute only the host and drive."""
     import ctypes
     from dataclasses import replace
@@ -104,11 +105,21 @@ def private_station(blocks=32, unit=512, *, image_blocks=None):
     values = fixture()
     values.update({name:reply(name,value) for name,value in (
         ("supported",ALL),("diagnostics",history()),("ports",page(port())),("request-sense",QUIET))})
-    values["capacity"] = reply("capacity", (blocks-1).to_bytes(8,"big") + unit.to_bytes(4,"big") + bytes(20))
+    inquiry = bytearray(values["inquiry"].payload)
+    if wire_pi:
+        inquiry[5] |= 1
+    if model:
+        inquiry[16:36] = ("%-16s%-4s" % (model, revision)).encode("ascii")
+    values["inquiry"] = reply("inquiry", bytes(inquiry))
+    flags = (0, 1, 3, 5)[wire_pi]
+    exponent = ((physical or unit)//unit).bit_length()-1
+    values["capacity"] = reply("capacity", (blocks-1).to_bytes(8,"big") + unit.to_bytes(4,"big")
+                               + bytes([flags, exponent]) + bytes(18))
     bodies = {value.command:value.payload for value in values.values()}
     from disktest.simulation import host_fixture
     with patch.object(host_fixture,"_probe",wraps=host_fixture._probe) as probe, \
-            bench(blocks=image_blocks or blocks,logical=unit,direct=True) as (host,root,disk,image,phy):
+            bench(blocks=image_blocks or blocks, logical=unit, physical=physical, model=model,
+                  revision=revision, direct=True) as (host,root,disk,image,phy):
         # A two-ended surrogate translates high addresses in the test harness.
         # The opened descriptor must still match the original private file.
         geometry = linux_view.opened_disk

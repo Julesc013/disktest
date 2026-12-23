@@ -102,7 +102,7 @@ def admissions(snapshot):
             owners[physical_key(node.identity)].add(node.device)
     children, counts = defaultdict(list), dict.fromkeys(blocks, 0)
     seen_edges = set()
-    partitions = set()
+    partitions, partition_parents = set(), set()
     for link in snapshot.edges:
         if (type(link) is not Edge or not _devnum(link.dependent) or not _devnum(link.backing)
                 or link.kind not in ("partition", "holder") or link.dependent not in blocks
@@ -111,14 +111,19 @@ def admissions(snapshot):
         if blocks[link.dependent].physical:
             raise PermissionError("a physical whole-device root cannot itself have backing")
         if link.kind == "partition":
-            if counts[link.dependent] or not blocks[link.backing].physical:
-                raise PermissionError("partition needs one physical whole-device parent")
+            if counts[link.dependent]:
+                raise PermissionError("partition needs one whole-device parent")
             partitions.add(link.dependent)
+            partition_parents.add(link.backing)
         elif link.dependent in partitions:
             raise PermissionError("partition cannot also be a holder")
         seen_edges.add((link.dependent, link.backing))
         children[link.backing].append(link)
         counts[link.dependent] += 1
+    # A host may have partitioned loop or mapped devices. Neither those
+    # parents nor their partitions can become physical roots in lookup().
+    if partition_parents & partitions:
+        raise PermissionError("nested partition inventory")
     pending = deque(node for node, count in counts.items() if count == 0)
     order = []
     while pending:

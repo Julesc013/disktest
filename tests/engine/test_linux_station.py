@@ -106,13 +106,48 @@ def connected(*, issue=None, **options):
         return os.open(state["generic"], os.O_RDWR)
     def valid(fd, path, number):
         return os.path.samestat(os.fstat(fd), state["generic"].stat())
-    with patch.object(station, "_peer_node", peer_node, create=True), \
+    with patch.object(station, "_peer_node", peer_node), \
             patch.object(station, "_open_generic", generic), patch.object(station, "_named_generic", valid), \
             patch.object(sas_order, "acquire", claimed), trial(external=lease, **options) as values:
         yield values[0], values[1], lease, state, requests
 
 
 class LocalStation(TestCase):
+    def test_secondary_nodes_must_agree_with_both_device_type_and_host_number(self):
+        from pathlib import Path
+        import stat
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        from disktest import linux_station
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            name = root/"0:0:0:3"
+            name.touch()
+            link = root/"dev"/"char"/"244:3"
+            link.parent.mkdir(parents=True)
+            link.symlink_to(name)
+            real = os.lstat
+            for kind, minor, valid in ((stat.S_IFCHR, 3, True), (stat.S_IFBLK, 3, False),
+                                       (stat.S_IFCHR, 4, False)):
+                node = SimpleNamespace(st_mode=kind, st_rdev=os.makedev(244, minor))
+                def info(path, *args, **kwargs):
+                    return node if path is name else real(path, *args, **kwargs)
+                with self.subTest(kind=kind, minor=minor), patch.object(os, "lstat", info):
+                    if valid:
+                        self.assertEqual(linux_station._peer_node(root, name, (244, 3), False), (name, node))
+                    else:
+                        with self.assertRaises(PermissionError):
+                            linux_station._peer_node(root, name, (244, 3), False)
+
+    def test_secondary_command_name_must_survive_until_release(self):
+        with connected() as (order, _, lease, state, _):
+            path = state["generic"].with_name("bsg-node")
+            self.assertTrue(lease.check(order.drive))
+            path.unlink()
+            path.touch()
+            with self.assertRaises(PermissionError):
+                lease.check(order.drive)
+
     def test_exclusive_generic_claim_only_on_the_selected_scsi_node(self):
         from disktest.linux_station import _open_generic
         from types import SimpleNamespace

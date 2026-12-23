@@ -18,6 +18,7 @@ from . import sas_link, sas_wire
 from .evidence import observer
 from .geometry import SECTOR_BYTES
 from .binding import _same_description
+from .linux_owner import _endpoints
 from .linux_view import _dev, _number, _read, _scalar
 from .sas_capture import encode_reply, station_digest
 
@@ -148,6 +149,57 @@ class _WriterWatch:
             raise PermissionError("another writable open closed or station watch interrupted")
 
 
+def _peer_node(root, name, number, block):
+    kind = "block" if block else "char"
+    expected = stat.S_ISBLK if block else stat.S_ISCHR
+    device = root/"dev"/kind/("%d:%d" % number)
+    node = os.lstat(name)
+    if (not expected(node.st_mode) or _dev(node.st_rdev) != number
+            or device.resolve(strict=True).name != os.path.basename(name)):
+        raise PermissionError("unconfirmed secondary device node")
+    return name, node
+
+
+def _peer_paths(owner):
+    """Name only the already reviewed partitions and command endpoints."""
+    row, root = owner.row, owner._sysfs
+    _, address = _endpoints(root, row.scope, row.drive.namespace)
+    for kind, name, _, number in address[-1]:
+        if kind == "bsg":
+            yield _peer_node(root, "/dev/bsg/"+name, number, False), False
+    for number in row.scope.dependants:
+        name = (root/"dev"/"block"/("%d:%d" % number)).resolve(strict=True).name
+        if not re.fullmatch(re.escape(row.drive.path) + r"[1-9][0-9]*", "/dev/"+name):
+            raise PermissionError("unexpected partition node")
+        yield _peer_node(root, "/dev/"+name, number, True), True
+
+
+def _pin_peers(stack, owner):
+    # O_PATH references the inode without opening another data or command
+    # channel. Keep the old partition inodes watched even after BLKRRPART.
+    pins = {}
+    for (path, info), child in _peer_paths(owner):
+        fd = os.open(path, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC)
+        stack.callback(os.close, fd)
+        pins[fd] = path, info, child
+    return pins
+
+
+def _check_peers(pins, scope):
+    for fd, (path, info, child) in pins.items():
+        if (os.get_inheritable(fd) or not fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_PATH
+                or not os.path.samestat(os.fstat(fd), info)):
+            raise PermissionError("secondary device reference changed")
+        try:
+            current = os.lstat(path)
+        except FileNotFoundError:
+            if child and not scope.dependants:
+                continue
+            raise
+        if not os.path.samestat(current, info):
+            raise PermissionError("secondary device name changed")
+
+
 class LinuxLease:
     """Never recover a lost open by reacquiring the same name."""
     held = False
@@ -192,6 +244,7 @@ class LinuxLease:
             raise PermissionError("independent SCSI command custody lost")
         if self.owner is not None:
             self.watch.check()
+            _check_peers(self.peers, self.owner.row.scope)
         return True
 
     def observe_changes(self, written=0):
@@ -218,9 +271,11 @@ class LinuxLease:
         if (self.owner is not None or owner.host_access is not None
                 or self.route.peer[0] not in owner.ports):
             raise PermissionError("cannot bind SAS lease to the selected port")
-        self.watch = _WriterWatch(self.stack, owner.disk_fd, self.fd)
+        self.peers = _pin_peers(self.stack, owner)
+        self.watch = _WriterWatch(self.stack, owner.disk_fd, self.fd, *self.peers)
+        _check_peers(self.peers, owner.row.scope)
         self.owner = owner
-        return self.fd, self.pin
+        return (self.fd, self.pin, *self.peers)
 
     def observe_activity(self, scope, sequence, drive, ordinal):
         return self.sample(scope,sequence,drive,ordinal,history=False)[1]

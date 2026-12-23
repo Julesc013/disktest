@@ -81,28 +81,23 @@ class Selection(TestCase):
                 host.select(view,1)
             self.assertFalse(any(image.read_bytes()))
 
-def _operator(branch):
-    """The interface is real. The fake kernel never sees a physical device."""
+@contextmanager
+def private_station(blocks=32, unit=512):
+    """Keep the picker, class data and native owner. Substitute only the host and drive."""
     import ctypes
-    from pathlib import Path
     from disktest import linux_station, linux_owner, sas_wire, workshop
-    from disktest.diagnostics import recording
-    from disktest.preferences import Preferences
     from disktest.simulation.direct_fixture import fixture, page as history, reply
     from .test_sas_link import port, page, QUIET
-    folder = Path.cwd()
-    defaults = Preferences(debug_directory=str(folder/"debug"), state_directory=str(folder/"orders"),
-                           recording="verbose",log_directory=str(folder),
-                           long_step="smart" if branch.startswith("replace") else "verify")
-    generic = folder/"generic"
-    generic.touch()
     values = fixture()
     values.update({name:reply(name,value) for name,value in (
         ("supported",ALL),("diagnostics",history()),("ports",page(port())),("request-sense",QUIET))})
+    values["capacity"] = reply("capacity", (blocks-1).to_bytes(8,"big") + unit.to_bytes(4,"big") + bytes(20))
     bodies = {value.command:value.payload for value in values.values()}
     from disktest.simulation import host_fixture
     with patch.object(host_fixture,"_probe",wraps=host_fixture._probe) as probe, \
-            bench(blocks=32,direct=True) as (host,root,disk,image,phy), recording(defaults,"guided") as trace:
+            bench(blocks=blocks,logical=unit,direct=True) as (host,root,disk,image,phy):
+        generic = root/"generic"
+        generic.touch()
         opened = []
         def submit(fd, header):
             data = bodies[ctypes.string_at(header.cmdp,header.cmd_len)]
@@ -119,18 +114,32 @@ def _operator(branch):
                 patch.object(linux_station,"_open_generic", lambda *_:os.open(generic,os.O_RDWR)), \
                 patch.object(linux_station,"_named_generic",lambda fd,*_:os.path.samestat(os.fstat(fd),generic.stat())), \
                 patch.object(linux_owner,"_open_node",open_disk),patch.object(sas_wire,"_submit",submit):
-            result = workshop.foreground(defaults,trace)
-            assert result == 0
-            assert len(opened) == int(branch not in ("exit","replace-exit"))
-            for saved in (any(image.read_bytes()),bool(list(folder.glob("*.log.txt")))):
-                assert saved == (branch in ("verify","replace-verify"))
-            if branch in ("verify","replace-verify"):
-                log, = folder.glob("*.log.txt")
-                identifier = log.name[:-len(".log.txt")].rsplit("-",1)[1]
-                assert trace.path.name.startswith("session-"+identifier+".")
-                assert (folder/"orders"/identifier/"sas.jsonl").is_file()
-            if branch.startswith("replace"):
-                assert defaults.long_step == "smart"
+            yield host,root,image,opened
+
+
+def _operator(branch):
+    """The interface is real. The fake kernel never sees a physical device."""
+    from pathlib import Path
+    from disktest import workshop
+    from disktest.diagnostics import recording
+    from disktest.preferences import Preferences
+    folder = Path.cwd()
+    defaults = Preferences(debug_directory=str(folder/"debug"), state_directory=str(folder/"orders"),
+                           recording="verbose",log_directory=str(folder),
+                           long_step="smart" if branch.startswith("replace") else "verify")
+    with private_station() as (_,_,image,opened), recording(defaults,"guided") as trace:
+        result = workshop.foreground(defaults,trace)
+        assert result == 0
+        assert len(opened) == int(branch not in ("exit","replace-exit"))
+        for saved in (any(image.read_bytes()),bool(list(folder.glob("*.log.txt")))):
+            assert saved == (branch in ("verify","replace-verify"))
+        if branch in ("verify","replace-verify"):
+            log, = folder.glob("*.log.txt")
+            identifier = log.name[:-len(".log.txt")].rsplit("-",1)[1]
+            assert trace.path.name.startswith("session-"+identifier+".")
+            assert (folder/"orders"/identifier/"sas.jsonl").is_file()
+        if branch.startswith("replace"):
+            assert defaults.long_step == "smart"
         trace.code = result
     print("Closed and checked",flush=True)
 

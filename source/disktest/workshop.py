@@ -38,6 +38,9 @@ def _rules(target):
         raise ValueError("invalid settlement sizes")
     capacity = target.blocks * target.logical
     checkpoint = (1 + (capacity-1)//(base*goal))*base
+    # Rounding to a multiple of base can put the last window past off_t.
+    if checkpoint > MAX_OFFSET:
+        checkpoint = capacity
     for settings in rules["profiles"].values():
         settings["checkpoint_bytes"] = checkpoint
         if settings.get("zero_request_bytes") == "base":

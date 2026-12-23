@@ -574,13 +574,15 @@ class _Journal:
         self._reserved = True
         self._check_allocations()
 
-    def _extend(self, required):
+    def _extend(self, required, *, incremental=False):
         """Reserve before a new intent. Never adopt a changed prefix via a new ctime."""
         self._check(self._tail.end)
         self._check_allocations()
         # Growth is infrequent. Replay at this boundary, never once per request.
-        size = min(MAX_OFFSET, max(required, self._limit + _MAX_BYTES))
-        if size < required:
+        # A selected plan already includes its closing records. Batch only
+        # the extra work discovered while recovering an active order.
+        size = max(required, min(MAX_OFFSET, self._limit + _MAX_BYTES)) if incremental else required
+        if required > MAX_OFFSET:
             raise JournalFull("journal exceeds the Linux file offset range")
         self._poisoned = True
         try:
@@ -786,7 +788,7 @@ class _Journal:
             frame = _frame(sequence, record)
             end = self._tail.end + len(frame)
             if self._grow and end + reserve > self._limit:
-                self._extend(end + reserve)
+                self._extend(end + reserve, incremental=True)
             rotate = end - self._start + reserve > self._limit
             if rotate and (type(record) not in (Intent, Preview, Review) or self._index + 1 >= self._segments
                            or len(frame) + reserve > self._limit):

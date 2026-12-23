@@ -258,3 +258,19 @@ class Capacity(TestCase):
         self.assertEqual(result["requests"],1)
         self.assertEqual(result["last"],24*10**6)
         self.assertTrue(result["verified"])
+
+    def test_human_units_distinguish_the_drive_from_a_two_leg_plan(self):
+        from disktest.echo import Echo
+        from disktest.records import Preview
+        from .bench import GOOD
+        for size,label,work in ((24*10**6,"24 MB","48 MB"),(48*10**9,"48 GB","96 GB"),
+                                (36*10**12,"36 TB","72 TB"),(96*10**15,"96 PB","192 PB"),
+                                ((64<<50)+4096,"~72.06 PB","~144.12 PB")):
+            with self.subTest(size=size), bench(logical=512) as (host,_,disk,*_):
+                row, station = select(host,disk,size)
+                plan = preview(row,station,"verify")
+                record = Preview.from_plan("0"*32,plan,GOOD)
+                fields = {line.key.strip():line.text for line in Echo().rows(record)}
+                self.assertIn(label+" ("+str(size)+" B)",row.describe())
+                self.assertEqual(fields["Capacity"],label+" ("+str(size)+" bytes)")
+                self.assertEqual(fields["Principal transfer"],work+" ("+str(2*size)+" bytes)")

@@ -130,3 +130,65 @@ class PromptContract(TestCase):
         self.assertEqual(menu.index(b"No"), focused.index(b"No"))
         t.send(b"\x1b[C\nexit\n")
         t.expect(b"Rehearsal closed")
+
+    def test_paste_is_one_reference_and_never_a_menu_reply(self):
+        for value in (b"001234", b"qo001234"):
+            t, _ = self.begin(60, False)
+            t.expect(b"Quality Order")
+            t.send(b"\x1b[200~"+value+b"\x1b[201~\n")
+            t.expect(b"Brand on order")
+            t.send(b"\n")
+            self.assertIn(b"QO001234", t.expect(b"Start or change"))
+            t.send(b"\x1b[200~yes\x1b[201~")
+            self.assertNotIn(b"Approved", t.expect(b"Start or change"))
+            t.send(b"exit\n")
+            t.expect(b"Rehearsal closed")
+
+    def test_multiline_or_overlong_paste_cannot_advance_or_inject_commands(self):
+        t, _ = self.begin(60, False)
+        t.expect(b"Quality Order")
+        for value in (b"001234\nHPE\nyes", b"001234"*200, b"QO12\x00345"):
+            t.send(b"\x1b[200~"+value+b"\x1b[201~\n")
+            self.assertNotIn(b"Brand", t.expect(b"Six digits"))
+        t.send(b"001234\n")
+        t.expect(b"Brand on order")
+        t.send(b"\n")
+        t.expect(b"Start or change")
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")
+
+    def test_long_review_choices_fit_and_all_printed_commands_can_be_typed(self):
+        from . import measure_terminals
+        for term in ("dumb", "xterm"):
+            with TemporaryDirectory() as home, patch.dict(os.environ, HOME=home, TERM=term, NO_COLOR="1"):
+                script = Path(home)/"choices.py"
+                script.write_text("import sys\nsys.path.insert(0, %r)\n" % str(Path.cwd()/"source") +
+                                  "from disktest.workflow import review_command\n"
+                                  "from types import SimpleNamespace\n"
+                                  "s=SimpleNamespace(review_options=lambda: ('short-self-test','write'))\n"
+                                  "print('Selected',review_command(s))\n")
+                with patch.object(measure_terminals, "SCRIPT", script):
+                    t = Terminal(home, 2)
+                try:
+                    t.resize(60)
+                    original = t.expect(b"Exit").replace(b"\x1b[2K", b"")
+                    self.assertIn(b"Review action", original)
+                    self.assertIn(b"Short-Self-Test", original)
+                    self.assertTrue(all(len(line.decode()) < 60 for line in original.splitlines()))
+                    t.send(b"retry short-self-test\n")
+                    t.expect(b"Selected retry short-self-test")
+                finally:
+                    t.close()
+
+    def test_typed_yes_is_visible_before_enter_and_backspace_restores_neutral(self):
+        t, _ = self.begin(80, False)
+        for marker in (b"Quality Order", b"Brand on order"):
+            t.expect(marker)
+            t.send(b"\n")
+        t.expect(b"[No]")
+        t.send(b"yes")
+        self.assertNotIn(b"Approved", t.expect(b"[Yes]"))
+        t.send(b"\x7f"*3)
+        t.expect(b"[No]")
+        t.send(b"\nexit\n")
+        self.assertNotIn(b"Approved", t.expect(b"Rehearsal closed"))

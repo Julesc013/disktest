@@ -78,3 +78,28 @@ class SettingsMenu(TestCase):
             self.assertEqual(run.returncode, 2)
             self.assertNotIn(b"Traceback", run.stderr)
             self.assertFalse(self.file.exists())
+
+    def test_saved_prefix_accepts_digits_and_remains_editable(self):
+        for prefix, keys in (("Q", b"001234"), ("Q", b"o001234"), ("", b"001234"),
+                             ("QO", b"\x7f\x7f001234")):
+            self.read("--prefix", prefix)
+            with patch.dict(os.environ, self.env):
+                t = Terminal(str(self.root), 2)
+            self.addCleanup(t.close)
+            t.resize(80)
+            t.expect(b"Select drive")
+            t.send(b"\n")
+            t.expect(b"Quality Order")
+            t.send(keys+b"\n")
+            t.expect(b"Brand on order")
+            t.send(b"\n")
+            self.assertIn(b"QO001234", t.expect(b"Start or change"))
+            t.send(b"exit\n")
+            t.expect(b"Rehearsal closed")
+
+    def test_plain_empty_prefix_is_selectable_by_name(self):
+        self.env.update(TERM="dumb")
+        t = self.open()
+        t.send(b"order prefix empty\napply\n")
+        t.expect(b"Settings saved")
+        self.assertEqual(self.read()["prefix"], "")

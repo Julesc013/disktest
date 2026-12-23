@@ -48,3 +48,16 @@ class ActionMeter(TestCase):
             self.assertIn("25%", progress(s, 3, 95))
             self.assertIn("  0%", progress(s, 3, 95, phase="readback"))
             self.assertNotIn("100%", progress(s, 3, 95))
+
+    def test_worker_reports_keep_the_action_bar_and_measured_rate_in_place(self):
+        from disktest.progress import Meter
+        for cols in (60,80,100,120,160):
+            keys = set()
+            for count in (None, 0, 27_000_000, 1 << 30):
+                line = Meter(10**13,2*10**13,50000,2,2,"Compare",reported=count).row(cols-5,False)
+                self.assertIn("ETA 13:53:20",line)
+                self.assertIn("/s",line)
+                self.assertIn("50%",line)
+                self.assertLessEqual(len(line),cols-5)
+                keys.add((line.index("["),line.index("]"),line.index("ETA"),line.index("/s")))
+            self.assertEqual(len(keys),1,keys)

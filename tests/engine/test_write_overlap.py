@@ -1,17 +1,66 @@
-"""W14-03 · A04/A12/A20. An external write must not inherit our file stamp."""
+"""W14-03 · A04/A12/A20/A28. An external write must not inherit our file stamp."""
+from contextlib import contextmanager, redirect_stdout
+from io import BytesIO, StringIO
 from itertools import product
 import os
+from pathlib import Path
 import signal
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
+
+from disktest.operator_io import verify_saved_report
+from disktest.simulation import direct_fixture, rehearse
 
 from .test_linux_station import connected, prepare, run
 from .test_direct_order import trial
 
 
+def peer_write(image, offset):
+    subprocess.run([sys.executable, "-IBS", "-c",
+                    "import os,sys\nwith open(sys.argv[1],'r+b') as f:\n"
+                    " assert os.pwrite(f.fileno(),b'X',int(sys.argv[2]))==1",
+                    str(image), str(offset)], check=True, timeout=10)
+
+
 class WriterOverlap(TestCase):
+    def test_public_rehearsal_keeps_a_verifiable_prefix_after_peer_write(self):
+        # The direct fixture submits one sample and two principal writes.
+        for plan, when in product(("write", "verify"), (None, 1, 2, 3)):
+            with self.subTest(plan=plan, when=when), TemporaryDirectory() as tmp:
+                root, report = Path(tmp)/"records", StringIO()
+                submit, calls = os.pwritev, []
+
+                @contextmanager
+                def intercepted(*args, **kwargs):
+                    with trial(*args, **kwargs) as acquired:
+                        image = acquired[1]
+
+                        def overlap(fd, buffers, offset):
+                            count = submit(fd, buffers, offset)
+                            if os.path.samestat(os.fstat(fd), image.stat()):
+                                calls.append((offset, count))
+                                if len(calls) == when:
+                                    peer_write(image, offset)
+                            return count
+
+                        with patch.object(os, "pwritev", side_effect=overlap):
+                            yield acquired
+
+                with patch.object(direct_fixture, "trial", intercepted), redirect_stdout(StringIO()):
+                    code = rehearse.exercise(plan, fixture="sas-direct", keep=root,
+                                              keep_native=True, report_to=report)
+                body = report.getvalue().encode()
+                self.assertEqual(calls, [(0, 4096), (0, 262144), (262144, 262144)][:when])
+                self.assertEqual(code, 3 if when else 0)
+                self.assertIn(b"Result  No grade\n" if when else b"Result  PASS\n", body)
+                if when:
+                    with self.assertRaises(ValueError):
+                        verify_saved_report(root, BytesIO(body))
+                verify_saved_report(root, BytesIO(body), incomplete=bool(when))
+
     def test_independent_process_inside_either_zero_request_invalidates_the_result(self):
         for provider, at in product((trial, connected), (0, 262144, None)):
             with self.subTest(provider=provider.__name__, at=at), provider(unit=4096) as (order, image, *_):
@@ -24,10 +73,7 @@ class WriterOverlap(TestCase):
                     if n == 262144:
                         calls.append(offset)
                         if offset == at:
-                            subprocess.run([sys.executable, "-IBS", "-c",
-                                            "import os,sys\nwith open(sys.argv[1],'r+b') as f:\n"
-                                            " assert os.pwrite(f.fileno(),b'X',48*4096)==1", str(image)],
-                                           check=True, timeout=5)
+                            peer_write(image, 48*4096)
                     return n
 
                 with patch.object(os, "pwritev", side_effect=overlap):

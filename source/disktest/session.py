@@ -7,7 +7,8 @@ from typing import Optional
 
 from . import agenda as schedule
 from .assessment import ComparisonTrial, CounterTrend, assess_remap, condition, repeated_failure, RemapIncident
-from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
+from .controls import (Actor, Command, ControlRequest, ControlStatus, DispatchWithdrawn,
+                       Effect, EffectReceipt, ReopenPreview)
 from .model import Action, Content, Health, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
 from .procedure import FIRMWARE, HEALTH, MUTATIONS
 from .surface import Surface
@@ -1060,6 +1061,10 @@ class Session:
             raise
         self._account(None, refund=True)
         self.journal_intent = self.denied = None
+        if self.lost:
+            # The intent blocked the original loss review. Record it once
+            # the absence is durable, including after journal recovery.
+            self._review("custody")
 
     def _retire_unissued(self, ticket):
         self._check_ticket(ticket)
@@ -1138,7 +1143,7 @@ class Session:
             self.binding.check(self.plan.target)
         except (OSError, ValueError) as exc:
             self._lose_before_issue(now)
-            raise PermissionError("dispatch binding is no longer valid") from exc
+            raise DispatchWithdrawn("dispatch binding is no longer valid") from exc
 
     def submission_cancelled(self, ticket):
         self._check_ticket(ticket)
@@ -1222,7 +1227,7 @@ class Session:
             self.binding.check(self.plan.target)
         except (ValueError, OSError) as exc:
             self._deny_dispatch(ticket, self.clock)
-            raise PermissionError("scope changed before worker dispatch") from exc
+            raise DispatchWithdrawn("scope changed before worker dispatch") from exc
         self.binding.claim(ticket)
 
     def claim_supervised_io(self, ticket):
@@ -1260,7 +1265,6 @@ class Session:
         self._receiver = None
         if result == "gate-lost":
             self._deny_dispatch(ticket, now)
-            self._review("custody")
             return
         # The supervisor never received a launch gate. This is the only
         # submission failure that can refund the reserved span here.
@@ -1314,7 +1318,6 @@ class Session:
                 or self.journal_failed or self.journal_intent is None):
             raise PermissionError("only an unclaimed firmware start can be refused")
         self._deny_dispatch(ticket, now)
-        self._review("custody", "lost")
 
     def _register_diagnostic(self, ticket, owner):
         self._check_ticket(ticket)

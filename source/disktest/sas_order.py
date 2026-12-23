@@ -18,7 +18,7 @@ from . import direct_io, linux_owner, linux_view, sas_wire
 from .inventory import SYSFS
 from .assessment import Capture
 from .binding import DirectOwner
-from .controls import Actor
+from .controls import Actor, DispatchWithdrawn
 from .discovery import Profile, candidate
 from .disposable import BindingChanged
 from .evidence import check_storage, new_journal, observer
@@ -576,7 +576,6 @@ class _Order:
                 self.owner.check_dispatch()
             except (BindingChanged,OSError,ValueError):
                 s._deny_dispatch(ticket,now)
-                s._review("custody","lost")
             else:
                 s._cancel_unissued(ticket,now,observed=observed)
 
@@ -595,11 +594,7 @@ class _Order:
             return cancel(True)
         try:
             run = DiagnosticRun(s,ticket,before[0],lun=self.health.state.route.unit,accepted=None)
-        except PermissionError:
-            if s.active is not None or not s.lost or s.journal_failed:
-                raise
-            # claim_worker has settled the unissued intent as absent.
-            s._review("custody","lost")
+        except DispatchWithdrawn:
             return
         try:
             # The final live check is independent of the earlier log sample.
@@ -614,7 +609,6 @@ class _Order:
         except (BindingChanged,OSError,ValueError):
             if not run.submitted:
                 s._deny_dispatch(ticket,now)
-                s._review("custody","lost")
                 return
             reply = None
         record((reply,) if reply else (),None,phase="accepted" if run.accepted else "lost")

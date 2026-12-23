@@ -4,6 +4,10 @@ from enum import Enum
 from typing import Optional
 
 
+class DispatchWithdrawn(PermissionError):
+    """The pre-issue check refused the operation and recorded the loss."""
+
+
 class Command(Enum):
     INTERRUPT = "interrupt"
     RESUME = "resume"

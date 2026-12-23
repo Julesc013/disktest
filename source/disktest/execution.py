@@ -5,7 +5,7 @@ import sys
 import termios
 from time import monotonic, sleep
 
-from .controls import Command, ControlRequest
+from .controls import Command, ControlRequest, DispatchWithdrawn
 from .inflight import Foreground
 from .scheduling import OBSERVATION_PERIOD, deferred
 
@@ -191,11 +191,19 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             previous[sig] = signal.signal(sig, request)
         s = open_session()
         start = monotonic() - s.clock
-        if interactive:
-            with Foreground(service):
+        try:
+            if interactive:
+                with Foreground(service):
+                    run()
+            else:
                 run()
-            return not disconnected
-        return run()
+        except DispatchWithdrawn:
+            # Only a fully recorded pre-issue refusal can follow the same
+            # closeout path as a late withdrawal reported by a provider.
+            if (not s.lost or s.active or s.effect_ticket or s.journal_failed
+                    or s.journal_intent or suspend is None or not suspend(s)):
+                raise
+        return not disconnected if interactive else None
     finally:
         for sig, handler in previous.items():
             signal.signal(sig, handler)

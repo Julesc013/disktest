@@ -255,7 +255,6 @@ class _Transfer(_ByteWorker):
         if (METHODS[ticket.action.method].effect == "write" and not self.submitted
                 and report.result in ("lost","unknown")):
             s._deny_dispatch(ticket,now)
-            s._review("custody")
             return
         s.settle(ticket, s.binding.witnessed(ticket, report), now)
 

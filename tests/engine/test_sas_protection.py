@@ -157,3 +157,49 @@ class HostProtection(TestCase):
                 read.assert_not_called()
                 self.assertEqual(opened, [] if wire == 2 else ["/dev/sda"])
                 self.assertFalse(any(image.read_bytes()))
+
+    def test_unprotected_class_is_checked_too_and_must_belong_to_the_unit(self):
+        from .test_station_picker import private_station
+        for mode in ("none", "dix0", "dif2", "dix3", "bad", None, "foreign", "direct"):
+            with self.subTest(mode=mode), private_station() as (host,root,image,opened):
+                info = kernel_mode(root, 0, "none" if mode in ("foreign","direct") else mode)
+                if mode == "foreign":
+                    link = root/"class/scsi_disk"/info.name
+                    link.unlink()
+                    info.rename(root/"foreign")
+                    link.symlink_to(root/"foreign")
+                if mode == "direct":
+                    (info.parent.parent/"protection_type").write_text("bad\n")
+                self.assertEqual(bool(host.refresh().rows), mode in ("none","dix0"))
+                self.assertFalse(opened)
+
+    def test_changed_host_attributes_stop_further_writes_and_remove_grade(self):
+        from disktest import sas_order
+        from .test_station_picker import private_station
+        for pi, change in ((0,None),(0,"dif2"),(0,"dix0"),(2,"link"),(2,"type"),(2,"restore")):
+            with self.subTest(change=change), private_station(wire_pi=pi) as (host,root,image,opened):
+                info = kernel_mode(root, pi, "dif2" if pi else "none")
+                row, station = host.select(host.refresh(),1)
+                with sas_order.acquire_native(row,root/"leases",host.records,station=station) as order:
+                    writes, issue = [], os.pwritev
+                    def submit(*args):
+                        writes.append(issue(*args))
+                        if len(writes) == 1 and change:
+                            attr = info/"protection_mode"
+                            if change in ("link","type"):
+                                if change == "type":
+                                    attr = info/"protection_type"
+                                attr.rename(root/"foreign")
+                                attr.symlink_to(root/"foreign")
+                            elif change == "restore":
+                                # A regular file delivers close events even if polling misses the change.
+                                attr.write_text("none\n")
+                                attr.write_text("dif2\n")
+                            else:
+                                attr.write_text(change+"\n")
+                        return writes[-1]
+                    with patch.object(os,"pwritev",submit):
+                        s = run(order,prepare(order,"verify",tail=True))
+                    self.assertIs(s.lost, change is not None)
+                    self.assertEqual(s.decision().grade,None if change else "PASS")
+                    self.assertEqual(writes,[512] if change else [512,512,len(image.read_bytes())])

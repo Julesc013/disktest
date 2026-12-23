@@ -286,6 +286,7 @@ class LocalisedWrites(TestCase):
                 with patch.object(os, "pwritev", fail), patch.object(os, "preadv", inspect):
                     self.finish(order, s)
                 self.assertEqual(observed, [] if bad is None else [(bad,window)])
+                self.assertEqual(s.surface.coverage.count("compared"),blocks if bad == 3*window else 0)
                 self.assertTrue(s.decision().complete)
                 self.assertEqual(replay(root,s.journal_witness).history.principal_bytes, blocks*unit)
 

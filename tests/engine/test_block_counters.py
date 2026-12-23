@@ -87,11 +87,11 @@ class BlockAccounting(TestCase):
                 self.assertIs(s.lost, foreign)
                 self.assertEqual(s.decision().grade, None if foreign else "PASS")
 
-    def test_failed_write_with_counted_changes_has_to_prove_previously_written_content(self):
+    def test_failed_write_has_to_prove_previously_written_content_even_with_silent_counters(self):
         import errno
         from disktest.evidence import replay
         unit = 4096
-        for partial,foreign in ((0,True),(1,True),(15,True),(1,False),(0,False)):
+        for partial,foreign in ((0,True),(1,True),(15,True),(1,False),(0,False),(0,"silent")):
             with self.subTest(partial=partial,foreign=foreign), observed(
                     unit=unit,blocks=64,window=64*unit,request_bytes=16*unit) as (order,stat,image):
                 ui = prepare(order,"write")
@@ -112,7 +112,7 @@ class BlockAccounting(TestCase):
                             with image.open("r+b",buffering=0) as other:
                                 other.seek(30*unit)
                                 self.assertEqual(other.write(b"x"*unit),unit)
-                        sectors += (partial+int(foreign))*unit//512
+                        sectors += (partial+int(foreign is True))*unit//512
                         stats(stat,sectors,9)
                         raise OSError(errno.EIO,"partial completion")
                     size = write(fd,data,offset)
@@ -137,7 +137,7 @@ class BlockAccounting(TestCase):
                     self.assertTrue(any(lo<=30*unit<lo+n for lo,n in checks))
                 else:
                     self.assertTrue(s.decision().complete)
-                    self.assertEqual(sum(size for _,size in checks),64*unit if partial else 0)
+                    self.assertEqual(sum(size for _,size in checks),64*unit)
 
     def test_counter_sampling_follows_admission_and_completion_not_descriptor_poll_count(self):
         from .test_direct_order import step, launch

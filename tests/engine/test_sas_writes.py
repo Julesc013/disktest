@@ -126,4 +126,4 @@ class PortWrites(TestCase):
                     self.assertIn("readback",s.decision().missing)
                 else:
                     self.assertTrue(s.decision().complete)
-                    self.assertEqual(s.surface.coverage.count("compared"),64 if changed else 0)
+                    self.assertEqual(s.surface.coverage.count("compared"),64)

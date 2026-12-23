@@ -213,3 +213,52 @@ class CorrectionMemory(TestCase):
                         self.assertEqual(s.choose(s.clock).method,"reconcile")
                     else:
                         self.assertEqual(s.choose(s.clock).method,"flush")
+
+class LocalisedReads(TestCase):
+    def test_single_block_outage_owes_exactly_one_block_and_no_corrective_write(self):
+        import errno
+        unit, blocks = 4096, 257
+        for mode, method, proof in (("read", "read", "read"), ("verify", "readback", "compared")):
+            for bad in (0, 123, blocks-1):
+                with self.subTest(mode=mode, bad=bad), trial(unit=unit, blocks=blocks,
+                        window=blocks*unit, request_bytes=64*MIB) as (order, _, root, *_):
+                    ui = prepare(order, mode)
+                    s = order.start(ui, ui.preview)
+                    original = os.preadv
+                    attempts = []
+
+                    def inject(fd, buffers, offset):
+                        count = sum(map(len, buffers))//unit
+                        if s.active.action.method == method and offset//unit <= bad < offset//unit + count:
+                            attempts.append(count)
+                            raise OSError(errno.EIO, "one unavailable logical block")
+                        return original(fd, buffers, offset)
+
+                    def advance(until):
+                        for _ in range(80):
+                            if until():
+                                return
+                            action = s.choose(s.clock)
+                            if action.method == "wait":
+                                self.assertIsNotNone(action.wake)
+                                s.clock = action.wake
+                            elif action.method == "review":
+                                break
+                            else:
+                                step(order, s)
+
+                    with patch.object(os, "preadv", inject):
+                        advance(lambda: attempts and attempts[-1] == 1
+                                and s.surface.coverage.count(proof) == blocks-1)
+                    self.assertEqual(attempts[0], blocks)
+                    self.assertEqual(attempts[-1], 1)
+                    self.assertEqual(s.surface.coverage.gaps(proof), ((bad,bad+1),))
+                    self.assertFalse(s.surface.incidents or s.failures)
+                    self.assertIsNone(s.decision().grade)
+                    advance(lambda: s.decision().complete)
+                    self.assertEqual(s.decision().grade, "PASS")
+                    self.assertTrue(s.decision().complete)
+                    h = replay(root, s.journal_witness).history
+                    self.assertEqual(h.review.decision, s.decision())
+                    self.assertEqual(h.retry_bytes, 0)
+                    self.assertEqual(h.principal_bytes, 0 if mode == "read" else blocks*unit)

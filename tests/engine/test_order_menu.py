@@ -8,6 +8,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .measure_terminals import Terminal
+from .test_diagnostics import entries
 
 
 class OrderMenu(TestCase):
@@ -211,6 +212,11 @@ class OrderMenu(TestCase):
             t.send(b"EMC"+b" "*509+b"\n")
             before = t.expect(b"STOP  Array required for EMC")
             self.assertNotIn(b"Start or change", before)
+            archive, = Path(home, "state").rglob("*.debug.jsonl.*")
+            events = entries(archive)
+            self.assertEqual((events[-1]["event"], events[-1]["code"], events[-1]["dropped"]),
+                             ("close", 4, 0))
+            self.assertFalse(any(e["event"] in ("intent", "settlement") for e in events))
 
     def test_concise_header_names_diagnostics_and_session(self):
         t, home = self.guided(80, args=("--short-test", "--display", "concise", "--record", "concise"))

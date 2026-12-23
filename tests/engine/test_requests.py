@@ -383,3 +383,50 @@ class ShortWholeRead(TestCase):
             self.assertFalse(s.gaps())
             h = replay(root,s.journal_witness).history
             self.assertEqual((h.principal_bytes, h.retry_bytes), (0,0))
+
+class ReadOutage(TestCase):
+    def test_deferred_siblings_share_the_same_clock_during_a_controller_outage(self):
+        import errno
+        from collections import Counter
+        for mode, method in (("read", "read"), ("verify","readback")):
+            with self.subTest(mode=mode), trial(unit=4096, blocks=512,
+                    window=2*MIB, request_bytes=2*MIB) as (order, _, root, *_):
+                ui = prepare(order, mode)
+                s = order.start(ui, ui.preview)
+                read, attempts = os.preadv, []
+                def down(fd, data, offset):
+                    if s.active.action.method == method:
+                        attempts.append(s.clock)
+                        raise OSError(errno.EIO, "whole path outage")
+                    return read(fd, data, offset)
+
+                def pump(deadline):
+                    for _ in range(65):
+                        a = s.choose(s.clock)
+                        if a.method == "review":
+                            return
+                        if a.method == "wait":
+                            if a.wake > deadline:
+                                return
+                            s.clock = a.wake
+                        else:
+                            step(order,s)
+                with patch.object(os, "preadv", down):
+                    pump(125)
+                self.assertIsNone(s.decision().grade)
+                self.assertFalse(s.failures or s.surface.incidents)
+                self.assertGreater(attempts[-1], 60)
+                self.assertLessEqual(max(Counter(attempts).values()), 2)
+                self.assertLessEqual(len(attempts), 10)
+                recovered = []
+                def up(fd, data, offset):
+                    if s.active.action.method == method:
+                        recovered.append(sum(map(len, data)))
+                    return read(fd, data, offset)
+                with patch.object(os, "preadv", up):
+                    pump(1000)
+                self.assertFalse(any(k[0] == method for k in s.backoff))
+                self.assertLessEqual(len(recovered), 20)
+                self.assertTrue(s.decision().complete)
+                self.assertEqual(s.decision().grade,"PASS")
+                self.assertEqual(replay(root,s.journal_witness).history.review.decision,s.decision())

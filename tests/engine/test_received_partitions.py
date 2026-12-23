@@ -49,6 +49,7 @@ def incoming(contents, *, children=True, number=1, size=51, response="ok"):
                 raise OSError(errno.EBUSY, "still busy")
             (root/"dev"/"block"/"8:1").unlink()
             shutil.rmtree(child)
+            (root/"child-node").unlink(missing_ok=True)
             if response == "different":
                 node(root, "sda2", "8:2", None, 3, parent=disk)
         with patch.object(linux_station, "reread_partitions", rescan):
@@ -115,6 +116,27 @@ class ReceivedPartitions(TestCase):
                 self.assertEqual(len(calls), 2 if response=="once" else 3)
                 self.assertEqual(s.decision().complete, response=="once")
                 self.assertEqual(s.decision().grade, "PASS" if response=="once" else None)
+
+    def test_short_lived_partition_and_bsg_writers_cannot_disappear_between_dispatches(self):
+        for name, mode in (("bsg-node","r+b"), ("child-node","r+b"), ("child-node","rb")):
+            with self.subTest(node=name, mode=mode), incoming(mbr(4096)) as (order, image, calls):
+                node_path = order.owner._sysfs/name
+                if not node_path.exists():
+                    node_path.touch()
+                ui = prepare(order, "write")
+                write = os.pwritev
+                def issue(*args):
+                    count = write(*args)
+                    with node_path.open(mode):
+                        pass
+                    return count
+                with patch.object(os, "pwritev", side_effect=issue) as submitted:
+                    result = run(order, ui)
+                clean = mode == "rb"
+                self.assertEqual(submitted.call_count, 2 if clean else 1)
+                self.assertEqual(result.decision().complete, clean)
+                self.assertEqual(result.decision().grade, "PASS" if clean else None)
+                self.assertEqual(bool(calls), clean)
 
     def test_end_after_sample_never_rereads_a_half_replaced_layout(self):
         with incoming(fixture(4096)) as (order, image, calls):

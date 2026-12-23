@@ -57,6 +57,17 @@ def connect(root):
     return phy
 
 
+def peer_node(root, name, number, block):
+    # Only the device node and its initial type/number are substituted.
+    # Linux still supplies real path-only descriptors and inode notifications.
+    expected = {"/dev/bsg/0:0:0:3": ((244, 3), False), "/dev/sda1": ((8, 1), True)}
+    if expected.get(name) != (number, block):
+        raise AssertionError("unexpected peer node %r" % (name,))
+    path = root/("child-node" if block else "bsg-node")
+    path.touch()
+    return path, path.lstat()
+
+
 @contextmanager
 def connected(*, issue=None, **options):
     from disktest import linux_station as station
@@ -95,7 +106,8 @@ def connected(*, issue=None, **options):
         return os.open(state["generic"], os.O_RDWR)
     def valid(fd, path, number):
         return os.path.samestat(os.fstat(fd), state["generic"].stat())
-    with patch.object(station, "_open_generic", generic), patch.object(station, "_named_generic", valid), \
+    with patch.object(station, "_peer_node", peer_node, create=True), \
+            patch.object(station, "_open_generic", generic), patch.object(station, "_named_generic", valid), \
             patch.object(sas_order, "acquire", claimed), trial(external=lease, **options) as values:
         yield values[0], values[1], lease, state, requests
 

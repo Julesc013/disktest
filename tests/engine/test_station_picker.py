@@ -8,7 +8,7 @@ from disktest import sas_order
 from disktest.model import LayoutObservation, LayoutState, Order
 from disktest.policy import plan
 from disktest.simulation.host_fixture import rig
-from .test_linux_station import ALL, connect
+from .test_linux_station import ALL, connect, peer_node
 
 
 @contextmanager
@@ -133,7 +133,8 @@ def private_station(blocks=32, unit=512, *, image_blocks=None):
             return os.open(image,flags)
         with patch.object(workshop,"LEASES",root/"leases"), patch.object(linux_owner,"require_host"), \
                 patch.object(linux_view,"opened_disk",represented if image_blocks is not None else geometry), \
-                patch.object(linux_station,"_open_generic", lambda *_:os.open(generic,os.O_RDWR)), \
+                patch.object(linux_station,"_peer_node", peer_node, create=True), \
+            patch.object(linux_station,"_open_generic", lambda *_:os.open(generic,os.O_RDWR)), \
                 patch.object(linux_station,"_named_generic",lambda fd,*_:os.path.samestat(os.fstat(fd),generic.stat())), \
                 patch.object(linux_owner,"_open_node",open_disk),patch.object(sas_wire,"_submit",submit):
             yield host,root,image,opened

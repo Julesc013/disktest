@@ -222,21 +222,33 @@ class _Transfer(_ByteWorker):
                 raise _InterruptedWrite(offset, length) from exc
             if written != length:
                 raise OSError("unsettled direct write")
-            if self.ticket.retry:
-                # Even the zero-only workload checks a corrective write.
-                self._fence()
-                pos = offset
-                for part in buffers:
-                    self._idle()
-                    if _read(self.owner, pos, len(part)) != part[:]:
-                        raise OSError("corrective readback differs")
-                    pos += len(part)
             for part in buffers:
                 with memoryview(part) as view:
                     for start in range(0, len(view), IO_BUFFER_BYTES):
                         actual.update(view[start:start+IO_BUFFER_BYTES])
                         between_batches()
+            if ticket.retry:
+                # Hash submitted data before reusing any of the aligned pages.
+                self._confirm(ticket.action.method, offset, buffers)
         self.completed += length
+
+    def _confirm(self, method, offset, buffers):
+        self._fence()
+        # A vector of overlapping zero pages can only be read back one
+        # part at a time. Regenerate the reference independently of the
+        # overwritten mapping, including the absolute LBA of every batch.
+        for part in buffers:
+            self._idle()
+            self.owner.check_dispatch()
+            if call(os.preadv, self.owner.disk_fd, [part], offset) != len(part):
+                raise OSError("incomplete corrective readback")
+            for pos in range(0, len(part), IO_BUFFER_BYTES):
+                size = min(IO_BUFFER_BYTES, len(part)-pos)
+                want = self._payload(method, (offset+pos)//self.unit, size//self.unit)
+                if part[pos:pos+size] != want:
+                    raise OSError("corrective readback differs")
+                between_batches()
+            offset += len(part)
 
     def _fence(self):
         self.session.check_pending_intent(self.ticket)

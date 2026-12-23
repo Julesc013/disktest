@@ -100,13 +100,15 @@ class Bench:
         elif method == "flush":
             # One byte per toy block. Keep only the sample and a symbolic list
             # of zero operations for analytical drives too large to materialise.
-            settled = []
+            settled, remaining = [], []
             for item in self.pending:
                 start, end, _ = item
                 if lo <= start < end <= hi:
                     settled.append(item)
                 elif lo < end and start < hi:
                     raise AssertionError("flush clips a submitted write")
+                else:
+                    remaining.append(item)
             if self.pending and not settled:
                 raise AssertionError("flush excludes every submitted write")
             for start, end, value in settled:
@@ -116,7 +118,7 @@ class Bench:
                     self.markers[(start, end)] = value
                 if not value and start == 0:
                     self.layout = False
-            self.pending = [item for item in self.pending if item not in settled]
+            self.pending = remaining
         elif method in ("compare", "stability", "readback"):
             if self.pending or self.discarded:
                 raise AssertionError("comparison before persistence or after discard")

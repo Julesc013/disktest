@@ -159,3 +159,16 @@ class Capacity(TestCase):
         job.pending = [(0,2,0)]
         with self.assertRaisesRegex(AssertionError,"clips"):
             job.perform(Action("flush","partial",(1,2)))
+
+    def test_short_measured_orders_and_unrepresentable_extents(self):
+        from .measure_capacity import CASES, measure
+        for size,unit,rate in CASES[:2]:
+            for mode in ("write","read","verify"):
+                result = measure(size,unit,rate,mode)
+                self.assertEqual(result["result"],"PASS")
+                self.assertEqual(result["principal_bytes"], size*(1+(mode=="verify")))
+                self.assertEqual(sum(result["checkpoints"].values()),
+                                 ((size+GIB-1)//GIB)*(1+(mode=="verify")))
+        for invalid in (0,(64<<50)+1,MAX_OFFSET+1):
+            with self.assertRaises(ValueError):
+                measure(invalid,4096,rate,"verify")

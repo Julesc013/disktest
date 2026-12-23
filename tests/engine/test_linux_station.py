@@ -285,7 +285,8 @@ class LocalStation(TestCase):
                     self.assertEqual(any(image.read_bytes()),not peer)
                     self.assertEqual(requests,["diagnostics","request-sense","ports"])
                     if not peer:
-                        self.assertEqual(scans.call_count,4)
+                        # One complete pre-dispatch view, each side of the mount scan.
+                        self.assertEqual(scans.call_count,2)
 
     def test_only_declared_absence_can_remove_the_device_verify_counter(self):
         from io import StringIO

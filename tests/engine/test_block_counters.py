@@ -33,6 +33,45 @@ def observed(**options):
 
 
 class BlockAccounting(TestCase):
+    def test_brief_writer_cannot_hide_behind_balanced_host_counters(self):
+        from disktest import sas_order
+        from .test_write_overlap import peer_write
+        unit = 4096
+        for case in ("clean", "reader", "balanced", "undercount", "link", "generic"):
+            with self.subTest(case=case), patch.object(sas_order._Owned, "_file_version", return_value=None), \
+                    observed(unit=unit) as (order, stat, image):
+                ui = prepare(order, "write")
+                writes, issue = [], os.pwritev
+                def submit(fd, parts, offset):
+                    count = issue(fd, parts, offset)
+                    writes.append(count)
+                    if len(writes) == 2:
+                        if case in ("balanced", "undercount", "link"):
+                            path = image
+                            if case == "link":
+                                path = image.with_name("other-name")
+                                os.link(image, path)
+                            peer_write(path, 48*unit)
+                        elif case == "generic":
+                            # A transient independent writable description, invisible at both surveys.
+                            with open("/proc/self/fd/%d" % order.owner.command_pins[0], "r+b"):
+                                pass
+                        elif case == "reader":
+                            with image.open("rb"):
+                                pass
+                    stats(stat, 100+sum(writes)//512-int(case == "undercount" and len(writes) >= 2), 9)
+                    return count
+                with patch.object(os, "pwritev", submit):
+                    session = run(order, ui)
+                if case in ("clean", "reader"):
+                    self.assertEqual(session.decision().grade, "PASS")
+                else:
+                    self.assertIsNone(session.decision().grade)
+                    self.assertTrue(session.lost)
+                    self.assertEqual(len(writes), 2)
+                    if case != "generic":
+                        self.assertEqual(image.read_bytes()[48*unit], ord("X"))
+
     def test_excess_during_write_and_discard_after_last_check_cost_custody(self):
         for unit in (512, 4096):
             for event in ("ordinary", "foreign", "discard", "reset", "gone", "invalid"):

@@ -23,11 +23,12 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         self.assertNotIn("continue-on-error",app.split("id: application_suite",1)[-1])
         self.assertIn("Archived controller regression witnesses only",workflow)
 
-    def test_offline_matrix_requires_both_producers_and_a_clean_rebuild(self):
+    def test_offline_matrix_requires_all_three_producers_and_a_clean_rebuild(self):
         workflow = (Path(__file__).resolve().parent/"workflows/workshop.yml").read_text()
         self.assertIn("  matrix-check:",workflow)
         job = workflow.split("  matrix-check:",1)[1].split("\n  history:",1)[0]
-        self.assertIn("needs: [offline, linux-userspace]",job)
+        self.assertIn("needs: [offline, linux-userspace, transfer-controls]",job)
+        self.assertIn("--pattern 'transfer-controls'",job)
         self.assertIn('gh run download "$GITHUB_RUN_ID"',job)
         self.assertIn("tools/check_application_matrix.py",job)
         self.assertNotIn("continue-on-error",job)
@@ -59,7 +60,8 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         self.assertIn("python3 -IB tests/engine/measure_streams.py --large",controls)
         self.assertIn("tests.engine.measure_requests --large",controls)
         self.assertIn("tests.engine.measure_repair --large",controls)
-        self.assertIn("requests.jsonl repair.jsonl > SHA256SUMS",controls)
+        self.assertIn("tests.engine.measure_capacity --all",controls)
+        self.assertIn("requests.jsonl repair.jsonl capacity.jsonl > SHA256SUMS",controls)
         self.assertIn("if-no-files-found: error",controls)
         self.assertNotIn("continue-on-error",controls)
         self.assertNotIn("||",controls)

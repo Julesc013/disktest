@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 import ctypes
 from dataclasses import replace
+import mmap
 import os
 from unittest import TestCase
 from unittest.mock import patch
@@ -16,6 +17,18 @@ from .test_sas_link import BUSY, HBA, PORT, QUIET, SECOND, page, port
 
 ALL = bytes.fromhex("0000000700020305061018")
 NO_VERIFY = bytes.fromhex("00000006000203061018")
+
+
+def inject_media_change(write, fd, offset, unit):
+    """Model a device-side change behind the held open description.
+
+    Opening the image a second time would instead trigger immediate loss of
+    the local lease. That independent process case lives in test_write_overlap.
+    """
+    with mmap.mmap(-1, unit) as block:
+        block[:] = b"x"*unit
+        if write(fd, [block], offset) != unit:
+            raise AssertionError("failed to inject a complete changed block")
 
 
 def connect(root):

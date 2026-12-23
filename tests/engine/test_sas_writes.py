@@ -8,7 +8,7 @@ from disktest.controls import Command
 from disktest.execution import control
 from disktest.report import export_prefix, verify_saved_report
 from .test_direct_order import prepare, run
-from .test_linux_station import connected
+from .test_linux_station import connected, inject_media_change
 
 
 DIRECTORY = bytes.fromhex("000000080002030506101819")
@@ -61,7 +61,9 @@ class PortWrites(TestCase):
                 last = "readback" if mode=="verify" else "zero"
                 if method==last and offset+count==image.stat().st_size and not touched:
                     touched = True
-                    if event=="other-port":
+                    if event=="other-port" and kind=="write":
+                        inject_media_change(original["write"], fd, 32*unit, unit)
+                    elif event=="other-port":
                         with image.open("r+b",buffering=0) as other:
                             other.seek(32*unit)
                             self.assertEqual(other.write(b"x"*unit),unit)
@@ -114,9 +116,7 @@ class PortWrites(TestCase):
                             with memoryview(data[0]) as view:
                                 self.assertEqual(write(fd,[view[:changed*unit]],offset),changed*unit)
                         if foreign:
-                            with image.open("r+b", buffering=0) as other:
-                                other.seek(30*unit)
-                                self.assertEqual(other.write(b"x"*unit),unit)
+                            inject_media_change(write, fd, 30*unit, unit)
                         received += changed+int(foreign)
                         raise OSError(errno.EIO,"failed on a different range")
                     size = write(fd,data,offset)

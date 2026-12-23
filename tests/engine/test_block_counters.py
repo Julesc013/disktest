@@ -5,7 +5,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from disktest import linux_station
-from .test_linux_station import connected
+from .test_linux_station import connected, inject_media_change
 from .test_direct_order import prepare, run
 
 
@@ -109,9 +109,7 @@ class BlockAccounting(TestCase):
                             with memoryview(data[0]) as view:
                                 self.assertEqual(write(fd,[view[:partial*unit]],offset),partial*unit)
                         if foreign:
-                            with image.open("r+b",buffering=0) as other:
-                                other.seek(30*unit)
-                                self.assertEqual(other.write(b"x"*unit),unit)
+                            inject_media_change(write, fd, 30*unit, unit)
                         sectors += (partial+int(foreign is True))*unit//512
                         stats(stat,sectors,9)
                         raise OSError(errno.EIO,"partial completion")

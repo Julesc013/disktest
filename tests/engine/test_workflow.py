@@ -42,7 +42,29 @@ def foreground(branch):
             trial(external=lease, unit=4096) as (order, image, records, *_):
         assert order.owner.host_access is None and lease.held
         ui = order.intake(long_step="verify")
-        trace.code = conduct(order, ui, trace, settings, save_report=True)
+        if branch.startswith("late-"):
+            from disktest import workflow
+            receive, control = workflow.review_command, workflow.control
+            events = []
+            def answer(session):
+                if not lease.live:
+                    return "exit"
+                command = receive(session)
+                if branch != "late-closing":
+                    lease.live = False
+                return command
+
+            def closing(session, command, *args, **kw):
+                if command is workflow.Command.EXIT and branch == "late-closing":
+                    lease.live = False
+                return control(session, command, *args, **kw)
+
+            with patch.object(workflow,"review_command",answer), patch.object(workflow,"control",closing), \
+                    patch.object(trace,"event",wraps=trace.event) as events:
+                trace.code = conduct(order, ui, trace, settings, save_report=True)
+            assert sum(c.args[0]=="incomplete" for c in events.call_args_list)==1
+        else:
+            trace.code = conduct(order, ui, trace, settings, save_report=True)
         assert lease.held
         if branch == "decline":
             assert not any(image.read_bytes()) and ui.session is None and trace.code == 0
@@ -50,12 +72,15 @@ def foreground(branch):
         else:
             passed = branch == "pass"
             assert trace.code == (0 if passed else 3)
-            assert any(image.read_bytes()) == passed
+            assert any(image.read_bytes()) == (passed or branch.startswith("late-"))
             assert ui.session.decision().grade == ("PASS" if passed else None)
             assert len(order.owner.destinations) == 3
             saved, = root.glob("*.report.txt")
             log, = root.glob("*.log.txt")
             assert log.read_text().count("Approved  revision") == 1
+            if branch.startswith("late-"):
+                last = log.read_text().rsplit("Assessment",1)[-1]
+                assert "No grade" in last and "exclusive use unconfirmed" in last and "PASS" not in last, last
             with saved.open("rb") as body:
                 verify_saved_report(records, body, incomplete=not passed)
     assert not lease.held
@@ -164,7 +189,8 @@ class OperatorWorkflow(TestCase):
     def test_held_order_uses_the_foreground_workflow_through_replay(self):
         from disktest.workflow import conduct
         self.assertTrue(callable(conduct))
-        for branch in ("decline", "pass", "busy", "lost-review", "lost-consent"):
+        for branch in ("decline", "pass", "busy", "lost-review", "lost-consent",
+                       "late-details", "late-report", "late-exit", "late-closing"):
             with self.subTest(branch=branch), TemporaryDirectory() as tmp:
                 program = Path(tmp, "foreground.py")
                 program.write_text("import sys\nsys.path.insert(0,%r)\n"
@@ -184,6 +210,13 @@ class OperatorWorkflow(TestCase):
                     if branch == "pass":
                         t.expect(b"Details, report")
                         t.send(b"\x04")
+                    if branch.startswith("late-"):
+                        t.expect(b"Details, report")
+                        cmd = branch.split("-")[1]
+                        t.send((cmd if cmd!="closing" else "exit").encode()+b"\n")
+                        after = t.expect(b"exclusive use unconfirmed")
+                        self.assertIn(b"No grade",after)
+                        self.assertNotIn(b"PASS",after)
                     if branch.startswith("lost-"):
                         t.expect(b"Resume [r]")
                         t.send(b"end\n")

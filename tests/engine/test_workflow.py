@@ -185,7 +185,7 @@ class OperatorWorkflow(TestCase):
                         t.expect(b"Details, report")
                         t.send(b"\x04")
                     if branch.startswith("lost-"):
-                        t.expect(b"Resume, details")
+                        t.expect(b"Resume [r]")
                         t.send(b"end\n")
                         t.expect(b"Details, report")
                         t.send(b"reopen\n")

@@ -24,7 +24,7 @@ def interactive(*, inherited_ignore=False):
             t.send(b"yes\n")
             t.expect(b"Baseline health")
             t.send(b"\x03")
-            t.expect(b"Resume, details")
+            t.expect(b"Resume [r]")
             yield t
         finally:
             t.close()
@@ -77,7 +77,7 @@ class Foreground(TestCase):
         with interactive(inherited_ignore=True) as t:
             t.send(b"\x03")
             self.assertTrue(select.select([t.fd], [], [], 2)[0], "interrupt did not refresh")
-            t.expect(b"Resume, details")
+            t.expect(b"Resume [r]")
             t.send(b"resume\n")
             t.expect(b"Result")
             t.expect(b"PASS")

@@ -14,12 +14,12 @@ COLUMN = field("Order", "value").plain().index("value")
 
 
 class PromptContract(TestCase):
-    def begin(self, columns=80, colour=True):
+    def begin(self, columns=80, colour=True, args=()):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         with patch.dict(os.environ, HOME=tmp.name, TERM="xterm", NO_COLOR="" if colour else "1",
                         XDG_CONFIG_HOME=tmp.name+"/cfg", XDG_STATE_HOME=tmp.name+"/state"):
-            term = Terminal(tmp.name, 3)
+            term = Terminal(tmp.name, 3, args=args)
         self.addCleanup(term.close)
         term.resize(columns)
         term.expect(b"Select")
@@ -59,3 +59,41 @@ class PromptContract(TestCase):
             t.expect(b"Start or change")
             t.send(b"exit\n")
             t.expect(b"Rehearsal closed")
+
+    def test_one_ineligible_choice_preserves_prior_edits_and_requires_fresh_consent(self):
+        t, _ = self.begin(80, colour=False, args=("--fixture", "hdd-segmented"))
+        t.expect(b"Quality Order")
+        t.send(b"\n")
+        t.expect(b"Brand")
+        t.send(b"\n")
+        t.expect(b"Start or change")
+        t.send(b"c\n")
+        t.expect(b"Cancel")
+        t.send(b"verify\nrecording verbose\ntail sample on\n")
+        t.expect(b"two distinct blocks")
+        t.send(b"apply\nyes\n")
+        draft = t.expect(b"Start or change")
+        self.assertIn(b"Compare surface", draft)
+        self.assertIn(b"Recording  verbose", draft)
+        self.assertNotIn(b"Approved", draft)
+        t.expect(b"[No]")
+        t.send(b"\x1b[C\n")
+        t.expect(b"Cancel")
+        t.send(b"read\ncancel\n")
+        self.assertNotIn(b"Revised plan", t.expect(b"Start or change"))
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")
+
+    def test_overlong_or_malformed_order_never_silently_selects_a_valid_substring(self):
+        t, _ = self.begin(80, colour=False)
+        t.expect(b"Quality Order")
+        for invalid in (b"1234567\n", b"12*3456\n"):
+            t.send(invalid)
+            self.assertNotIn(b"Brand on order", t.expect(b"Six digits"))
+            t.send(b"\x15")
+        t.send(b"QO001234\n")
+        t.expect(b"Brand on order")
+        t.send(b"\n")
+        self.assertIn(b"QO001234", t.expect(b"Start or change"))
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")

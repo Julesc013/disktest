@@ -47,8 +47,45 @@ def report_session(text, digest, fixture, mode):
     return sessions[0]
 
 
-def replay_recording(reader, fixture, text, data):
+# Keep the expected jobs independent of the producer in qualify_workshop.
+JOURNEYS = {"hdd":"verify", "hpe-ssd":"read", "sas-direct":"smart", "sas-direct-ssd":"auto"}
+
+
+def _projection(text):
+    """Only fixture-specific attributes, limits and ordered issued extents."""
+    keys = ("Drive", "Model", "Geometry", "Long step", "Sample limit", "Principal write", "Policy")
+    lines = text.splitlines()
+    require(all(sum(line.startswith(key+"  ") for line in lines)==1 for key in keys),
+            "Missing or ambiguous acquisition or approved plan")
+    prefixes = tuple(key+"  " for key in keys+("Intent",))
+    return tuple(line for line in lines if line.startswith(prefixes))
+
+
+def _reference(reader, fixture):
+    require(fixture in JOURNEYS, "Unexpected qualification fixture")
+    with TemporaryDirectory() as folder:
+        cmd = [sys.executable, "-IBS", str(reader.resolve()), "--fixture", fixture,
+               "--scripted", JOURNEYS[fixture], "--report", "--keep-evidence", str(Path(folder)/"record")]
+        if fixture.startswith("sas-direct"):
+            cmd.append("--keep-native")
+        env = dict(os.environ, HOME=folder, XDG_CONFIG_HOME=folder+"/config", XDG_STATE_HOME=folder+"/state")
+        result = subprocess.run(cmd, cwd=folder, env=env, capture_output=True, timeout=90)
+        require(result.returncode==0, "Cannot reproduce "+fixture)
+        text = result.stdout.decode("utf-8")
+        digests = re.findall(r"^Report SHA-256  ([0-9a-f]{64})$", text, re.M)
+        require(len(digests)==1, "Reference must contain one closed report")
+        report_session(text, digests[0], fixture, JOURNEYS[fixture])
+        return _projection(text)
+
+
+def replay_recording(reader, fixture, text, data, *, references=None):
     """Use only the rebuilt reader. Never load code or select paths from a receipt."""
+    if references is None:
+        references = {}
+    if fixture not in references:
+        references[fixture] = _reference(reader, fixture)
+    require(_projection(text)==references[fixture],
+            "Acquisition, approved policy or transfer sequence differs from "+fixture)
     files = {"rc14-evidence.dtf"}
     if fixture.startswith("sas-direct"):
         files.add("sas.jsonl")
@@ -90,8 +127,7 @@ def validate_userspace(row, lane, manifest, seen, images):
             and isinstance(row["python_version"],str)
             and re.fullmatch(r"3\.(?:[89]|[1-9]\d+)\.\d+(?:(?:a|b|rc)\d+)?",row["python_version"]),
             "Invalid image or interpreter in " + lane)
-    journeys = [(kind,fixture,mode) for kind in entries for fixture,mode in (
-        ("hdd","verify"),("hpe-ssd","read"),("sas-direct","smart"),("sas-direct-ssd","auto"))]
+    journeys = [(kind,fixture,mode) for kind in entries for fixture,mode in JOURNEYS.items()]
     checks = row["checked"]
     require(isinstance(checks,list) and len(checks)==len(journeys),"Missing checks in " + lane)
     observed = {}
@@ -132,11 +168,12 @@ def reconcile(root, folder, manifest, reader):
         row = unique_lane(folder,name,name+".json")
         validate_application_suite(row,root,item["reported"])
         methods[item["reported"]] = row["test_methods_run"]
+    references = {}
     for lane in systems:
         row = unique_lane(folder,"workshop-linux-"+lane,lane+".json")
         validate_userspace(row,lane,manifest,reports,images)
         for case in row["checked"]:
-            replay_recording(reader,case["fixture"],case["report"],case["evidence"])
+            replay_recording(reader,case["fixture"],case["report"],case["evidence"],references=references)
         userspace[lane] = dict(image=systems[lane],identity=row["image"],python=row["python_version"],
                                reports=[case["report_sha256"] for case in row["checked"]])
     clean_snapshot(root,manifest["commit"])

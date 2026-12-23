@@ -285,3 +285,34 @@ for fixture,mode in (("hdd","verify"),("sas-direct","smart")):
     assert not Path("foreign").exists()
 """
         self.command(sys.executable,"-IB","-c",script,ROOT/"run.py")
+
+    def test_valid_foreign_journals_cannot_satisfy_the_required_fixture(self):
+        script = r"""
+import base64
+from pathlib import Path
+import sys,subprocess
+sys.path.insert(0,"tools")
+from check_application_matrix import ReceiptError, replay_recording
+main = Path(sys.argv[1])
+accepted = []
+for actual,claimed,mode in (
+        ("sas-direct","sas-direct-ssd","auto"),
+        ("sas-direct-pi2","sas-direct","smart"),
+        ("hdd-segmented","hdd","verify"),
+        ("sas-direct-ssd-extended","sas-direct-ssd","auto"),
+        ("sas-direct-ssd","sas-direct-ssd","auto"),
+        ("hpe-ssd","hpe-ssd","read")):
+    store = Path(actual)
+    cmd = [sys.executable,"-IBS",str(main),"--fixture",actual,"--scripted",mode,
+           "--report","--keep-evidence",str(store)]
+    if actual.startswith("sas-direct"):
+        cmd.append("--keep-native")
+    text = subprocess.check_output(cmd).decode()
+    files = {p.name:base64.b64encode(p.read_bytes()).decode() for p in store.iterdir()}
+    try: replay_recording(main,claimed,text,files)
+    except ReceiptError:
+        if actual==claimed: raise
+    else: accepted.append(actual)
+assert accepted==["sas-direct-ssd","hpe-ssd"],accepted
+"""
+        self.command(sys.executable,"-IB","-c",script,ROOT/"run.py")

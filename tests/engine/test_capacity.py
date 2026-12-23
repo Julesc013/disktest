@@ -86,3 +86,22 @@ class Capacity(TestCase):
                     settings[key] = 2*GIB
                 with self.subTest(key=key), self.assertRaisesRegex(PermissionError,"checkpoint"):
                     replace(station,rules=json.dumps(raw)).check(row.drive)
+
+    def test_unselected_verify_cannot_exclude_read_before_the_workload_choice(self):
+        from disktest.evidence import reservation_bytes, check_storage
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        with bench(logical=4096) as (host,root,disk,*_):
+            row, station = select(host,disk,24*10**15)
+            def cost(mode):
+                p = preview(row,station,mode)
+                return reservation_bytes(p.procedure.evidence_records(
+                    p.target.blocks,p.surface,station.checkpoint//p.target.logical))
+            available = cost("read")
+            self.assertLess(available, cost("verify"))
+            space = SimpleNamespace(f_frsize=4096,f_bavail=(available+4095)//4096)
+            with patch("os.fstatvfs",return_value=space):
+                with self.assertRaises(PermissionError):
+                    check_storage(host.records,cost("verify"),0)
+                self.assertEqual(station.evidence_bytes,available)
+                check_storage(host.records,station.evidence_bytes,0)

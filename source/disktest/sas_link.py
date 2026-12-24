@@ -18,14 +18,14 @@ PHY_BASE = 48
 EVENT_BYTES = 12
 
 
-def require_ports(transport, peer, ports):
+def require_ports(transport, peer, ports, unit):
     """Match a direct link against the target designators on page 83h."""
     target, initiator, _ = peer
     # SAT bridges may omit the target designator. A direct SATA link
     # cannot explain two different targets. SAS may list other ports.
     if (target == initiator or initiator in ports
             or (transport == "SATA" and ports not in ((), (target,)))
-            or (transport == "SAS" and target not in ports)
+            or (transport == "SAS" and (target not in ports or unit in (target,initiator)))
             or transport not in ("SAS", "SATA")):
         raise PermissionError("target port conflicts with the direct link")
 
@@ -70,7 +70,7 @@ def _decode(data):
     if (type(data) is not bytes or len(data) < 4 or data[0] & 0x7f != 0x18 or data[1]
             or int.from_bytes(data[2:4], "big") != len(data)-4):
         raise ValueError("invalid protocol-specific port page")
-    seen, addresses, ports = set(), set(), []
+    seen, addresses, phys, ports = set(), set(), set(), []
     active = None
     rest = data[4:]
     while rest:
@@ -93,8 +93,9 @@ def _decode(data):
                     or (phy[51] and not phy[50]) or 52+EVENT_BYTES*phy[51] != len(phy)):
                 raise ValueError("inconsistent SAS event descriptor size or count")
         local = _address(phy[8:16])
-        if local in addresses:
-            raise ValueError("repeated target port")
+        if local in addresses or phy[1] in phys:
+            raise ValueError("repeated target port or phy")
+        phys.add(phy[1])
         addresses.add(local)
         # Seagate 100293068J section 5.3.27. A changed generation is
         # contradictory even when the same HBA has returned. Zero denotes
@@ -142,7 +143,7 @@ class Connection(NamedTuple):
 def _physical(data, ports):
     """MODE SENSE(10) DBD, current page 19h/01h, original two-phy profile.
 
-    Seagate 100293068J tables 412–413. A disabled phy is affirmative
+    Seagate 100293068J tables 412–415. A disabled phy is affirmative
     evidence. Unknown rate, incomplete peer fields and a zero generation
     cannot resolve a dispute. Multiplexed rates are outside this profile.
     """
@@ -162,10 +163,19 @@ def _physical(data, ports):
         rate = phy[5] & 15
         if rate != (port.rate if phy[4] else 1):
             raise ValueError("SAS physical link has no matching active or disabled state")
+        # Nibbles in bytes 32 and 33 of each SAS-3 descriptor. Programmed
+        # limits can change since negotiation. Only the immutable hardware
+        # limits constrain a previously negotiated active link.
+        low,high = phy[32] & 15,phy[33] & 15
+        minimum,maximum = phy[32] >> 4,phy[33] >> 4
+        if (not 8 <= low <= high <= 11
+                or not low <= (minimum or low) <= (maximum or high) <= high
+                or (phy[4] and not low <= rate <= high)):
+            raise ValueError("inconsistent SAS physical link limits")
     return data[8:]
 
 
-def confirm(data, expected, previous, read):
+def confirm(data, expected, previous, read, *, unit):
     """Resolve only a transient discrepancy on first acquisition, before layout.
 
     A fresh mode page and a closing log must independently show the
@@ -173,6 +183,8 @@ def confirm(data, expected, previous, read):
     The read callback always uses the same held descriptor.
     """
     active,ports = _decode(data)
+    if unit == active[1] or any(p.address==unit for p in ports):
+        raise ValueError("SAS port conflicts with logical unit identity")
     if active != expected:
         raise ValueError("Live SAS peer disagrees with host attachment")
     disputed = next((p for p in ports if p.disputed),None)

@@ -149,7 +149,7 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
     profile, = matches
     profile.validate()
     if profile.peer:
-        require_ports(profile.transport, profile.peer, ports)
+        require_ports(profile.transport, profile.peer, ports, unit)
     target = Target(identifier, host._scalar(node,"diskseq"), profile.vendor, profile.media, profile.blocks,
                     profile.logical, pi, True, True, True, io_pi=profile.io_pi,
                     short_self_test_supported=SHORT_SELF_TEST in profile.diagnostics,

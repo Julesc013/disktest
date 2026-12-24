@@ -151,7 +151,8 @@ def private_station(blocks=32, unit=512, *, image_blocks=None, wire_pi=0, physic
             yield host,root,image,opened
 
 
-_FINISHED = ("verify","replace-verify","site-read","pi2-verify","replace-pi2-verify","separate-verify","sat-verify")
+_SEPARATE = ("separate-verify","sat-verify","lost-report")
+_FINISHED = ("verify","replace-verify","site-read","pi2-verify","replace-pi2-verify",*_SEPARATE)
 
 
 def _operator(branch):
@@ -171,7 +172,7 @@ def _operator(branch):
                                   forbid=["principal_write"])]
         # The launcher runs one isolated program per scenario.
         workshop._TEMPLATE = json.dumps(template).encode()
-    if branch in ("separate-verify","sat-verify"):
+    if branch in _SEPARATE:
         from .test_sat_order import disk
         from .test_diagnostics import entries
         from disktest import preferences
@@ -194,11 +195,17 @@ def _operator(branch):
         if branch == "sat-verify":
             assert "Example-HDD-ABCD-001" in log.name
             assert "Device Statistics" in log.read_text() and "SMART RETURN STATUS" in log.read_text()
-        report, = (folder/"reports").glob("*.report.txt")
-        with report.open("rb") as source:
-            verify_saved_report(job,source)
+        if branch == "lost-report":
+            assert not list((folder/"reports").iterdir()) and not list((folder/"old").iterdir())
+        else:
+            report, = (folder/"reports").glob("*.report.txt")
+            with report.open("rb") as source:
+                verify_saved_report(job,source)
         debug, = (folder/"debug").glob("session-*")
         rows = entries(debug)
+        events = [r["event"] for r in rows]
+        assert ("saved-report" in events) == (branch != "lost-report")
+        assert ("report-unavailable" in events) == (branch == "lost-report")
         assert rows[0]["id"] == job.name
         assert rows[-1]["event"] == "close" and rows[-1]["code"] == 0
         assert rows[-1]["dropped"] == 0 and any(r["event"]=="activity" for r in rows)
@@ -275,7 +282,7 @@ class Operator(TestCase):
                     if branch not in ("exit","replace-exit","site-exit"):
                         t.expect(b"Start or change")
                         t.expect(b"Exit")
-                        if branch in ("separate-verify","sat-verify"):
+                        if branch in _SEPARATE:
                             t.send(b"c\n")
                             t.expect(b"Apply")
                             t.send(b"\x1b[B"*4 + b"\x1b[C\x1b[B\n")
@@ -284,7 +291,12 @@ class Operator(TestCase):
                         t.send(b"exit\n" if branch=="decline" else b"\x1b[D\n")
                     if branch in _FINISHED:
                         t.expect(b"Review action")
+                        if branch == "lost-report":
+                            Path(tmp,"reports").rename(Path(tmp,"old"))
+                            Path(tmp,"reports").mkdir(mode=0o700)
                         t.send(b"\x04")
+                        if branch == "lost-report":
+                            self.assertNotIn(b"Saved report", t.expect(b"Report unavailable"))
                     t.expect(b"Closed and checked")
                 except (OSError,AssertionError) as error:
                     self.fail((error,t.pending[-800:]))

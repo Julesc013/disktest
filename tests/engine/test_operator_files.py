@@ -142,3 +142,40 @@ class Files(TestCase):
                 else:
                     self.assertEqual([row["event"] for row in entries(trace.path)],["open","after","close"])
                     self.assertEqual(entries(trace.path)[-1]["code"],3)
+
+    def test_changed_file_must_not_receive_credit_for_the_intended_report(self):
+        from disktest.operator_io import activity_file
+        for separate in (False,True):
+            for case in ("intact","rename","move","truncate","edit","late-edit","link"):
+                with self.subTest(separate=separate,case=case), TemporaryDirectory() as d:
+                    folder = Path(d)
+                    with access(folder) as (_,trace,files):
+                        os.close(files.pin("report"))
+                        parts = ("QO","A","M","S",trace.identity)
+                        target = (files.open("report",*parts) if separate else
+                                  activity_file(folder/"reports",*parts,report=True))
+                        try:
+                            with target as (path,stream):
+                                stream.write("first")
+                                stream.flush()
+                                if case == "rename":
+                                    path.rename(folder/"stale")
+                                if case == "move":
+                                    path.parent.rename(folder/"old")
+                                    path.parent.mkdir(mode=0o700)
+                                if case == "truncate":
+                                    path.write_text("bad")
+                                if case == "edit":
+                                    path.write_text("other")
+                                if case == "link":
+                                    os.link(path,folder/"linked")
+                                stream.write("second")
+                                stream.flush()
+                                if case == "late-edit":
+                                    path.write_text("x"*11)
+                        except OSError:
+                            if case == "intact":
+                                raise
+                        else:
+                            self.assertEqual(case,"intact")
+                            self.assertEqual(path.read_bytes(),b"firstsecond")

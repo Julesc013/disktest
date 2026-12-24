@@ -50,26 +50,26 @@ def inspect(row,station,records):
             print("SG_IO",name,"received",len(reply.payload),"residual",reply.resid,
                   "status",reply.status,"sense",reply.sense.hex(),flush=True)
             if name in ("inquiry","serial","identity","characteristics","capacity"):
-                print("Synthetic",name,reply.payload.hex(),flush=True)
                 assert reply.clean
                 payloads.append(reply.payload)
-        try:
-            identity = sas_wire.identify(row.drive,tuple(payloads))
-        except (ValueError,PermissionError) as error:
-            print("Inspection failure",repr(error),flush=True)
-        else:
-            print("Live and cached identity agree",identity,flush=True)
-            assert identity.rotation==7200 and identity.blocks==65536
+        assert (not reply.clean and reply.status==2 and reply.sense[2]&15==5
+                and reply.sense[12:14]==bytes((32,0)))
+        identity = sas_wire.identify(row.drive,tuple(payloads))
+        print("Live and cached identity agree",identity,flush=True)
+        assert identity.rotation==7200 and identity.blocks==65536
         owner.check()
 
     # The emulator has real inquiry data, but cannot supply the required
     # health log pages. It must never reach an approval prompt.
+    peer = station.exclusion.expected.peer[0]
+    print("Remote SAS peer",peer,"target port designators",identity.ports,flush=True)
     try:
         with sas_order.acquire_native(row,LEASES,records,station=station):
             raise AssertionError("emulated health cannot qualify this drive")
-    except (OSError,ValueError) as exc:
-        print("Native intake stopped before approval",repr(exc),flush=True)
-        raise
+    except PermissionError as exc:
+        assert peer not in identity.ports and str(exc)=="cannot bind SAS lease to the selected port",exc
+        print("Native intake rejected the contradictory target port before approval",flush=True)
+    assert not list(records.iterdir())
 
 
 if __name__=="__main__":

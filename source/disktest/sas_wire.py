@@ -219,6 +219,20 @@ def _vpd(raw, page):
     return raw[4:]
 
 
+def _inquiry_vpd(raw, page):
+    """Frame a live INQUIRY response without editing the recorded transfer.
+
+    Some controllers report a full short allocation even for a smaller
+    page. Only that exact envelope permits zero padding. Cached sysfs
+    frames and extended page 83 transfers always have exact lengths.
+    """
+    if type(raw) is bytes and len(raw) == SHORT_INQUIRY:
+        end = VPD_HEADER + int.from_bytes(raw[2:4],"big")
+        if end < len(raw) and not any(raw[end:]):
+            raw = raw[:end]
+    return _vpd(raw,page)
+
+
 def _designators(raw, *, require_port=True):
     units, ports = [], []
     raw = memoryview(raw)
@@ -253,8 +267,8 @@ def identify(drive, replies):
         raise ValueError("invalid standard inquiry for a fixed direct-access disk")
     if drive.identification_bytes and len(device) != drive.identification_bytes:
         raise ValueError("device identification length changed after discovery")
-    unit, ports = _designators(_vpd(device, 0x83))
-    info = _vpd(characteristics, 0xb1)
+    unit, ports = _designators(_inquiry_vpd(device, 0x83))
+    info = _inquiry_vpd(characteristics, 0xb1)
     if len(info) != 60:
         raise ValueError("invalid block characteristics length")
     rotation = int.from_bytes(info[:2],"big")
@@ -278,7 +292,7 @@ def identify(drive, replies):
             physical != (logical if observed is None else observed)):
         raise ValueError("physical geometry differs from the selected queue")
     identity = Identity(_ascii(inquiry[8:16]), _ascii(inquiry[16:32]), _ascii(inquiry[32:36]),
-                        _ascii(_vpd(serial, 0x80)), unit, ports, rotation, blocks, logical, PROTECTION_CODES[capacity[12]])
+                        _ascii(_inquiry_vpd(serial, 0x80)), unit, ports, rotation, blocks, logical, PROTECTION_CODES[capacity[12]])
     disk = drive.target
     if (drive.transport != "SAS" or type(disk.pi) is not int or type(disk.io_pi) is not int
             or disk.pi != identity.protection or disk.io_pi != identity.protection

@@ -216,31 +216,37 @@ class _Owned(_Custody, DirectOwner):
         if not callable(observe):
             raise PermissionError("no independent activity observer")
         sampled = (self.command_pins or self.station.profile.diagnostics) and history is None
-        station = commands = None
+        station = commands = event = None
         if sampled and self.command_pins:
             history,event,station,commands = self.station.exclusion.sample(
                 scope, sequence, self.selected, ordinal, history=True, before_io=before_io)
-        else:
-            if sampled:
-                history = sas_wire.observe(self, "diagnostics", timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
-                commands = (history,)
+        elif sampled:
+            history = sas_wire.observe(self, "diagnostics", timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
+            commands = (history,)
+        # A returned history is already evidence. A later observation or
+        # diagnostic callback can fail before returning its own result.
+        adverse = False
+        if history is not None:
+            log = results(history.payload) if history.clean else None
+            adverse = (log is None or bool(log and log[0].result == 15)
+                       or (self.quiet_log is not None and history.payload != self.quiet_log))
+            if adverse:
+                self.revoke()
+        if not (sampled and self.command_pins):
             event = observe(scope, sequence, self.row.drive, ordinal)
-        # A negative reply is part of this attachment's history. Losing an
-        # observer or seeing the old page later cannot undo that observation.
         try:
-            if history is not None:
-                log = results(history.payload) if history.clean else None
-                if (log is None or (log and log[0].result == 15)
-                        or (self.quiet_log is not None and history.payload != self.quiet_log)):
-                    raise PermissionError("active, missing or changed diagnostic history")
+            if adverse:
+                raise PermissionError("active, missing or changed diagnostic history")
             if (type(event) is not ActivityEvent or not event.bound_to(scope, sequence, self.row.drive, ordinal)
-                    or not event.idle):
+                    or (self.command_pins and not event.idle)):
+                self.revoke()
                 raise PermissionError("firmware activity is unresolved")
+            if not event.idle:
+                # A separately held provider can report a temporary busy
+                # observer. It grants nothing until a new check succeeds.
+                raise PermissionError("independent activity observer is busy")
             if history is not None:
                 self.quiet_log = history.payload
-        except (OSError,ValueError):
-            self.revoke()
-            raise
         finally:
             trace = observer.get()
             if trace is not None and type(event) is ActivityEvent and type(event.ordinal) is int:

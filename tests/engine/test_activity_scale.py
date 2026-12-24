@@ -165,3 +165,32 @@ class SatDurations(TestCase):
         changed["timings_ms"][0].append(0)
         with self.assertRaises(ValueError):
             list(diagnostics.expand_activity(rows))
+
+
+class CorroboratedDurations(TestCase):
+    def test_five_command_polls_preserve_mode_and_both_port_logs_in_order(self):
+        from disktest.diagnostics import expand_activity
+        from disktest.sas_capture import station_digest
+        from .test_sas_phy import current, log
+
+        def poll(n):
+            def timed(name,body,offset):
+                return encode_reply(replace(reply(name,body),duration_ms=(n+offset)%13))
+            wire = (timed("request-sense",QUIET,1),timed("ports",log(),2),
+                    timed("phy-control",current(),3),timed("ports",log(),4))
+            witness = dict(ordinal=n,ticket=2,scope="private",idle=True,evidence=station_digest(wire))
+            return witness,timed("diagnostics",history(),0),wire
+
+        inputs = [poll(i) for i in range(1,129)]
+        rows = record(inputs)
+        self.assertEqual(list(expand_activity(rows)),json.loads(json.dumps(inputs)))
+        self.assertEqual(sum(e["event"]=="activity" for e in rows),1)
+        group, = [e for e in rows if e["event"]=="activity-repeat"]
+        self.assertEqual(group["durations_ms"],[(n+k)%13 for n in range(2,129) for k in range(5)])
+        for schema in (1,2):
+            with self.assertRaises(ValueError):
+                list(expand_activity([dict(rows[0],schema=schema)]+rows[1:]))
+        for invalid in (group["durations_ms"][:-1],group["durations_ms"][:381]):
+            changed = [dict(e,durations_ms=invalid) if e is group else e for e in rows]
+            with self.assertRaises(ValueError):
+                list(expand_activity(changed))

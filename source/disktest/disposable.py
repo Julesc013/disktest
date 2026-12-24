@@ -25,6 +25,10 @@ class BindingChanged(RuntimeError):
     """The original workspace or file can no longer be used for dispatch."""
 
 
+# Only the provider that stopped before its first system call can return this.
+UNISSUED = object()
+
+
 class UncertainWrite(OSError):
     """The attempted byte interval may have changed without a synced receipt."""
 
@@ -83,6 +87,7 @@ class _DisposableFile:
         # write still sees the outstanding interval and cannot submit.
         self._lock = RLock()
         self._before_suffix = None
+        self._first_call = None
         self._invalid = False
         self._uncertain = None
 
@@ -172,6 +177,17 @@ class _DisposableFile:
                 raise OSError(errno.EIO, "Short read on the disposable file")
             return data
 
+    def submit(self, offset, data, first_call):
+        """Scope the initial permission check to this transfer and worker."""
+        with self._lock:
+            if self._first_call is not None:
+                raise PermissionError("nested file submission")
+            self._first_call = first_call
+            try:
+                return self.write(offset, data)
+            finally:
+                self._first_call = None
+
     def write(self, offset, data):
         if type(data) is not bytes:
             raise ValueError("A disposable write requires immutable bytes")
@@ -186,20 +202,29 @@ class _DisposableFile:
                 # Only the requested interval is relevant. Retain its
                 # original contents so a short return cannot hide a change
                 # to an earlier fragment or overwrite a changed suffix.
-                original = os.pread(self._file_fd, len(data), offset)
-                if type(original) is not bytes or len(original) != len(data):
+                try:
+                    original = os.pread(self._file_fd, len(data), offset)
+                except OSError:
+                    if self._first_call is None:
+                        raise
+                    original = None
+                complete = type(original) is bytes and len(original) == len(data)
+                self._check()
+                if self._first_call is not None and not self._first_call(complete):
+                    self._check()
+                    self._uncertain = None
+                    return UNISSUED
+                if not complete:
                     raise OSError(errno.EIO, "Incomplete initial file observation")
                 remaining = memoryview(data)
                 while remaining:
+                    if before_suffix is not self._before_suffix:
+                        raise PermissionError("Disposable write lease changed")
                     self._check()
                     written = os.pwrite(self._file_fd, remaining, offset)
                     if type(written) is not int or not 0 < written <= len(remaining):
                         raise OSError(errno.EIO, "No valid write progress")
                     if written < len(remaining):
-                        if before_suffix is not self._before_suffix:
-                            raise PermissionError("Disposable write lease changed")
-                        if before_suffix is not None:
-                            before_suffix()
                         self._check()
                         end = offset + written - span[0]
                         observed = os.pread(self._file_fd, len(data), span[0])
@@ -208,6 +233,8 @@ class _DisposableFile:
                                 or memoryview(observed)[end:] != memoryview(original)[end:]):
                             raise OSError(errno.EIO, "File request changed during short write")
                         del observed
+                        if before_suffix is not None:
+                            before_suffix()
                     offset += written
                     remaining = remaining[written:]
                 self._check()

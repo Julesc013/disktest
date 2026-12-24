@@ -13,7 +13,7 @@ from threading import Lock
 import stat
 from typing import Optional, Tuple
 
-from .disposable import BindingChanged, _DisposableFile
+from .disposable import BindingChanged, _DisposableFile, UNISSUED
 from .layout import inspect
 from .model import LayoutState, Report
 from .procedure import METHODS
@@ -216,15 +216,30 @@ class _Guard:
     def claim(self, ticket):
         self._claimed, self._observed = ticket, None
 
-    def _check_file_suffix(self):
-        """Revalidate the same live claim after a positive short file write."""
-        session, ticket = self._session, self._claimed
-        if (session is None or ticket is None or session.binding is not self
+    def submit_file(self, ticket, offset, data, *, first=False):
+        """An incomplete first snapshot permits withdrawal only before any effect."""
+        def admit(complete):
+            self._check_file_claim(ticket)
+            if first:
+                return complete and (ticket.action.method == "clear" or self._session.file_submission_ready(ticket))
+            return True
+
+        receipt = self.opened.handle.submit(offset, data, admit)
+        if receipt is UNISSUED:
+            if not first:
+                raise PermissionError("cannot withdraw part of an issued operation")
+            if self.pending_metadata(ticket) == (offset, offset+len(data)):
+                self._pending_window = None
+        return receipt
+
+    def _check_file_claim(self, ticket):
+        session = self._session
+        if (session is None or ticket is None or self._claimed is not ticket or session.binding is not self
                 or self._observed is not None or session.active is not ticket
                 or METHODS[ticket.action.method].effect not in ("write", "layout")):
             raise PermissionError("no current file write claim")
-        self.check(session.plan.target)
         session.check_pending_intent(ticket)
+        self.check(session.plan.target)
         if session.active is not ticket or session.lost or not session.approved or session.journal_failed:
             raise PermissionError("file write authority changed")
 
@@ -570,7 +585,7 @@ def guard(directory, observe, *, reserve=None):
                 raise PermissionError("target lease identity changed")
             held.object_lock = fd
             held.pin(fd, fcntl.LOCK_EX, stack)
-            target._before_suffix = held._check_file_suffix
+            target._before_suffix = lambda: held._check_file_claim(held._claimed)
             stack.callback(setattr, target, "_before_suffix", None)
         held.check(opened.target)
         try:

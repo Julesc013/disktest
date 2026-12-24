@@ -23,6 +23,14 @@ def broken(document, body):
 
 
 class DeliveryLinks(TestCase):
+    def test_disposable_guest_boot_and_test_controller_stay_out_of_distributions(self):
+        # Check the path even inside a package which already omits the CI fixtures.
+        for relative in ("tools/guest/verify.py","tools/guest/terminal.py","tools/guest/Dockerfile",
+                         "tools/guest/init.sh",".github/workflows/guest.yml"):
+            with self.subTest(path=relative):
+                self.assertFalse(public_path(relative))
+        self.assertTrue(public_path("tools/inventory_custody.py"))
+
     def test_package_omits_model_but_keeps_the_guide(self):
         source = "docs/WORK_0.9.0.md"
         body = "[model](../rc14/README.md#try) [guide](0.9.0/rc14/HANDOFF.md) [web](https://example.org)"

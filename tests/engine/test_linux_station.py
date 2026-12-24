@@ -208,6 +208,49 @@ class LocalStation(TestCase):
                 self.assertIn("ports", requests)
                 self.assertEqual(s.decision().grade, "PASS" if change == "reordered" else None)
 
+    def test_second_port_conflict_is_named_before_layout_without_inventing_a_peer(self):
+        from tempfile import TemporaryDirectory
+        from disktest.diagnostics import recording
+        from disktest.preferences import Preferences
+        from .test_diagnostics import entries
+
+        # One 6 Gbit/s peer advertising all three initiator protocols.
+        live = bytearray(port())
+        live[8+6] = 14
+        vacant = port(2, SECOND, None, attached=0, rate=8)
+        for other,reason in ((vacant,"SAS port 2 reports no device but a 1.5 Gbit/s link"),
+                             (port(2, SECOND, "5000aabbcc11eeef"),"Multiple active SAS ports")):
+            for pair in ((bytes(live),other),(other,bytes(live))):
+                body = page(*pair)
+                with self.subTest(reason=reason,order=body[5]), TemporaryDirectory() as root, \
+                        patch("disktest.direct_io.initial_layout") as read:
+                    with recording(Preferences(debug_directory=root),"station") as trace:
+                        with self.assertRaises(PermissionError) as caught, connected(issue={"ports":body}):
+                            self.fail("unconfirmed attachment admitted")
+                        read.assert_not_called()
+                    events = [r for r in entries(trace.path) if r["event"]=="sas-station"]
+                    self.assertEqual(str(caught.exception),reason)
+                    self.assertEqual([r["reason"] for r in events],[reason])
+                    self.assertEqual(events[0]["replies"][1][1],body.hex())
+
+    def test_ambiguous_link_revokes_before_observer_can_fail(self):
+        from disktest.evidence import observer
+        from unittest.mock import Mock
+
+        with connected() as (order,image,lease,state,requests):
+            state["ports"] = page(port(),port(2,SECOND,None,attached=0,rate=8))
+            trace = Mock()
+            trace.event.side_effect = OSError("diagnostic destination lost")
+            token = observer.set(trace)
+            try:
+                with self.assertRaises(OSError):
+                    order.owner.inspect_idle(order.recorder.session)
+            finally:
+                observer.reset(token)
+            trace.event.assert_called_once()
+            self.assertFalse(order.owner._active)
+            self.assertFalse(any(image.read_bytes()))
+
     def test_no_layout_read_if_firmware_busy_or_remote_link_disagrees(self):
         from disktest.simulation.direct_fixture import entry
         for issue in ({"request-sense":BUSY},{"diagnostics":history(entry(15,hours=0))},

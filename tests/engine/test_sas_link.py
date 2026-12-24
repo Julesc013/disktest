@@ -42,6 +42,27 @@ class LinkEvidence(TestCase):
             with self.subTest(body=body.hex()), self.assertRaises(ValueError):
                 peer(body)
 
+    def test_reconstruct_reported_two_port_fields_without_importing_drive_identifiers(self):
+        from disktest.sas_link import peer
+        # First and second port (attached reason, reason) plus second rate.
+        # Sanitised printed field combinations, synthetic framing and addresses.
+        shapes = ((4,1,0,0,0), (0,4,0,0,0), (4,0,0,1,0), (0,0,0,0,0),
+                  (4,1,0,0,8), (0,4,0,0,8), (4,1,0,1,0), (4,4,0,0,0))
+        for active,reason,attached,reset,rate in shapes:
+            live = bytearray(port())
+            live[12:15] = bytes((16+active,16*reason+10,14))
+            other = bytearray(port(2, SECOND, None, attached=0, rate=rate))
+            other[12:14] = bytes((attached,16*reset+rate))
+            for reverse in (True, False):
+                def log():
+                    return page(other,live) if reverse else page(live,other)
+                other[13] = 16*reset+rate
+                if rate:
+                    with self.assertRaisesRegex(ValueError,"no device but a 1.5 Gbit/s link"):
+                        peer(log())
+                other[13] = 16*reset
+                self.assertEqual(peer(log()),("naa."+PORT,"naa."+HBA,3))
+
     def test_torn_or_unrelated_port_descriptors_cannot_establish_exclusion(self):
         from disktest.sas_link import peer
         body = page(port())

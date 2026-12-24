@@ -171,6 +171,10 @@ def _visible(proc, forbidden, owned, *, observed=None):
         threads = proc/group/"task"
         ids = os.listdir(threads)
         if not ids:
+            # A group can disappear while its open task directory is
+            # being read. Only a missing path and independent confirmation
+            # in _retired allow a new pair of sweeps. Never skip the group.
+            threads.lstat()
             raise PermissionError("incomplete thread list")
         for tid in ids:
             if not tid.isdecimal():

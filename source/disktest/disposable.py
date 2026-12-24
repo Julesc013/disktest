@@ -1,8 +1,8 @@
 """Linux regular-file reference for W14-03, scoped to fresh temporary storage.
 
-The lease protects against cooperating writers. The private mode, descriptor
-and repeated checks bound the experiment. They do not establish production
-block-device ownership. A synced receipt records successful fsync on this
+A flock excludes cooperating writers. Reserved scratch orders also take a
+kernel write lease against independent opens of this private regular file.
+Neither mechanism establishes production block-device ownership. A synced receipt records successful fsync on this
 file during this context, with no promise about unobserved crash outcomes.
 """
 from contextlib import ExitStack, contextmanager
@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import errno
 import fcntl
 import os
+import signal
 from pathlib import Path
 import stat
 import tempfile
@@ -74,6 +75,72 @@ def _remove_owned_directory(path, binding):
             raise
 
 
+@contextmanager
+def image_lease(fd, revoke, *, settle=False):
+    """One foreground owner of a private regular image. Never for block devices.
+
+    https://man7.org/linux/man-pages/man2/F_SETLEASE.2const.html
+    """
+    previous = signal.getsignal(signal.SIGIO)
+    if previous not in (signal.SIG_DFL, signal.SIG_IGN):
+        revoke()
+        raise BindingChanged("image lease notification unavailable")
+    held = broken = False
+
+    def release():
+        nonlocal held
+        if held:
+            held = False
+            try:
+                fcntl.fcntl(fd, fcntl.F_SETLEASE, fcntl.F_UNLCK)
+            except BlockingIOError:
+                revoke()
+                if fcntl.fcntl(fd, fcntl.F_GETLEASE) != fcntl.F_UNLCK:
+                    raise
+
+    def conflict(*_):
+        nonlocal broken
+        broken = True
+        revoke()
+        # A blocked opener must be able to finish after revocation.
+        try:
+            release()
+        except OSError:
+            pass
+
+    def check():
+        # F_GETLEASE exposes a pending break before SIGIO delivery.
+        if broken or fcntl.fcntl(fd, fcntl.F_GETLEASE) != fcntl.F_WRLCK:
+            revoke()
+            raise BindingChanged("image opened during submission")
+
+    try:
+        signal.signal(signal.SIGIO, conflict)
+    except ValueError as exc:
+        revoke()
+        raise BindingChanged("image lease needs the foreground owner") from exc
+    try:
+        try:
+            fcntl.fcntl(fd, fcntl.F_SETLEASE, fcntl.F_WRLCK)
+            held = True
+        except OSError as exc:
+            revoke()
+            raise BindingChanged("cannot isolate the submitted image write") from exc
+        try:
+            check()
+            yield check
+        finally:
+            try:
+                if settle:
+                    check()
+            finally:
+                release()
+    finally:
+        signal.signal(signal.SIGIO, previous)
+    if settle and broken:
+        raise BindingChanged("image lease broken during settlement")
+
+
 class _DisposableFile:
     def __init__(self, path, directory_fd, directory_id, file_fd, file_id, capacity):
         self._path = path
@@ -87,6 +154,7 @@ class _DisposableFile:
         # write still sees the outstanding interval and cannot submit.
         self._lock = RLock()
         self._before_suffix = None
+        self._check_image = None
         self._first_call = None
         self._invalid = False
         self._uncertain = None
@@ -119,6 +187,9 @@ class _DisposableFile:
                 or opened.st_nlink != 1 or opened.st_size != self._capacity):
             self._invalid = True
             raise BindingChanged("Disposable workspace, file identity or geometry has changed")
+
+        if self._check_image is not None:
+            self._check_image()
 
     @property
     def capacity(self):

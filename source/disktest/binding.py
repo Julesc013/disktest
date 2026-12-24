@@ -13,7 +13,7 @@ from threading import Lock
 import stat
 from typing import Optional, Tuple
 
-from .disposable import BindingChanged, _DisposableFile, UNISSUED
+from .disposable import BindingChanged, _DisposableFile, UNISSUED, image_lease
 from .layout import inspect
 from .model import LayoutState, Report
 from .procedure import METHODS
@@ -532,6 +532,31 @@ class _Guard:
                 raise PermissionError("invalid current mapping")
             current.mapping.validate(target)
 
+    def isolate_image(self, stack):
+        """Reserve the original description before preview and through Exit."""
+        image = self.opened.handle
+        pin = os.dup(image._file_fd)
+        stack.callback(os.close, pin)
+
+        def revoke():
+            self.closed = True
+
+        try:
+            verify = stack.enter_context(image_lease(pin, revoke))
+        except BindingChanged as exc:
+            raise PermissionError("scratch image unavailable for exclusive testing") from exc
+
+        def check():
+            verify()
+            if (self.closed or self.owner != os.getpid() or not _same_description(image._file_fd, pin)
+                    or os.get_inheritable(image._file_fd) or os.get_inheritable(pin)
+                    or not _has_lock(pin, leased=True)):
+                revoke()
+                raise BindingChanged("scratch file lost the original lease")
+
+        image._check_image = check
+        stack.callback(setattr, image, "_check_image", None)
+
     def _check_lease(self):
         if self.object_lock is not None:
             try:
@@ -609,6 +634,8 @@ def guard(directory, observe, *, reserve=None):
                 raise PermissionError("target lease identity changed")
             held.object_lock = fd
             held.pin(fd, fcntl.LOCK_EX, stack)
+            if reserve is not None:
+                held.isolate_image(stack)
             target._before_suffix = lambda: held._check_file_claim(held._claimed)
             stack.callback(setattr, target, "_before_suffix", None)
         held.check(opened.target)

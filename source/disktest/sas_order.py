@@ -10,7 +10,6 @@ import re
 import fcntl
 import os
 import stat
-import signal
 from pathlib import Path
 from secrets import token_hex
 from time import monotonic_ns
@@ -22,7 +21,7 @@ from .assessment import Capture
 from .binding import DirectOwner
 from .controls import Actor, DispatchWithdrawn
 from .discovery import Profile, candidate
-from .disposable import BindingChanged
+from .disposable import BindingChanged, image_lease
 from .evidence import check_storage, new_journal, observer
 from .health_provider import disk_health
 from .intake import Intake
@@ -334,57 +333,12 @@ class _Owned(_Custody, DirectOwner):
         if self._image_version is None:
             yield
             return
-        fd = self._pin
-        previous = signal.getsignal(signal.SIGIO)
-        if previous not in (signal.SIG_DFL, signal.SIG_IGN):
-            self.revoke()
-            raise BindingChanged("image lease notification unavailable")
-        held = broken = False
-
-        def release():
-            nonlocal held
-            if held:
-                held = False
-                fcntl.fcntl(fd, fcntl.F_SETLEASE, fcntl.F_UNLCK)
-
-        def conflict(*_):
-            nonlocal broken
-            broken = True
-            self.revoke()
-            # Release immediately, including when a blocking peer is waiting.
-            try:
-                release()
-            except OSError:
-                pass
-
-        try:
-            signal.signal(signal.SIGIO, conflict)
-        except ValueError as exc:
-            self.revoke()
-            raise BindingChanged("image lease needs the foreground owner") from exc
-        try:
-            try:
-                fcntl.fcntl(fd, fcntl.F_SETLEASE, fcntl.F_WRLCK)
-                self.image_leased = held = True
-            except OSError as exc:
-                self.revoke()
-                raise BindingChanged("cannot isolate the submitted image write") from exc
+        with image_lease(self._pin, self.revoke, settle=True):
+            self.image_leased = True
             try:
                 yield
             finally:
-                try:
-                    # F_GETLEASE exposes a pending break before Python delivers
-                    # SIGIO. Keep any break from earning settled coverage.
-                    if broken or fcntl.fcntl(fd, fcntl.F_GETLEASE) != fcntl.F_WRLCK:
-                        self.revoke()
-                        raise BindingChanged("image opened during submission")
-                finally:
-                    release()
-        finally:
-            self.image_leased = False
-            signal.signal(signal.SIGIO, previous)
-        if broken:
-            raise BindingChanged("image lease broken during settlement")
+                self.image_leased = False
 
     def observe_write(self, length):
         try:

@@ -219,3 +219,65 @@ class OrderedExt4(TestCase):
                 child = replace(row.child, **update) if update else None
                 with self.subTest(stage=stage, update=update), self.assertRaises(ValueError):
                     project(replace(r, child=child) if r is row else r for r in rows)
+
+    def test_tool_success_requires_an_integer_status(self):
+        for command in TOOLS:
+            for invalid in (None, 0.0, False):
+                with self.subTest(command=command, invalid=invalid), trial() as row:
+                    def wrong_status(name, fd, identity):
+                        result = tool(name, fd, identity)
+                        return invalid if name == command else result
+                    with patch.object(ext4, "_invoke", wrong_status):
+                        step(*row[:3], "baseline")
+                        step(*row[:3], "label")
+                    s = row[0]
+                    self.assertNotIn("label", s.proofs)
+                    self.assertEqual(s.journal.history.child_bytes, 0 if command == TOOLS[0] else SIZE)
+                    self.assertEqual(row[4], [] if command == TOOLS[0] else [True])
+
+    def test_staging_cannot_mask_a_changed_front_before_the_first_backup_update(self):
+        with trial() as row:
+            s, layout, worker, file, changes, live, root = row
+            write = file.write
+            def change(name, fd, identity):
+                result = tool(name, fd, identity)
+                write(0, b"!")
+                return result
+            with patch.object(ext4, "_invoke", change), patch.object(file, "write", wraps=write) as writes:
+                step(s, layout, worker, "baseline")
+                step(s, layout, worker, "label")
+                writes.assert_not_called()
+            self.assertEqual(s.journal.history.metadata_bytes, 0)
+            self.assertEqual(changes, [])
+
+    def test_receipt_with_untouched_child_never_counts_as_a_synced_copy(self):
+        from disktest.disposable import SyncedWrite
+        for stage in ("label", "clear"):
+            with self.subTest(stage=stage), trial() as row, patch.object(ext4, "_invoke", tool):
+                s, layout, worker, file, changes, live, root = row
+                for method in ORDER[:ORDER.index(stage)]:
+                    step(s, layout, worker, method)
+                before = s.journal.history.child_bytes
+                write = file.write
+                def skip(offset, data):
+                    return SyncedWrite((offset, offset+SIZE)) if len(data) == SIZE else write(offset, data)
+                with patch.object(file, "write", skip):
+                    step(s, layout, worker, stage)
+                history = replay(root, s.journal_witness).history
+                self.assertEqual(history.child_bytes, before)
+                self.assertTrue(history.unresolved)
+                self.assertFalse(history.last_child.synced)
+                self.assertEqual(changes, [True])
+
+    def test_a_read_order_does_not_permit_new_effects_on_the_cleared_child(self):
+        from .test_scratch_history import change
+        with patch.object(ext4, "_invoke", tool):
+            rows = self.finish(512)
+        first, end = rows[0].scratch.extent
+        capacity = rows[0].blocks*512
+        for method, span in (("write", (first, first+512)), ("write", (end-512, end)),
+                             ("write", (capacity-512, capacity)), ("write", (0, 1024)),
+                             ("zero", (0, 512)), ("pattern", (0, 512)), ("discard", (0, capacity))):
+            with self.subTest(method=method, span=span), self.assertRaises(ValueError):
+                project(change(r, "write", method=method, span=span) for r in rows)
+        self.assertEqual(project(rows).history.review.decision.grade, "PASS")

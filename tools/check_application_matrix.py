@@ -52,6 +52,66 @@ def report_session(text, digest, fixture, mode):
 JOURNEYS = {"hdd":"verify", "hpe-ssd":"read", "sas-direct":"smart", "sas-direct-ssd":"auto"}
 
 
+# The application CLI additionally covers segmented writes, spare-aware
+# extended SSD testing and a protected PI2 target. The Linux job set stays
+# independent of the per-interpreter expectations and their producer.
+CLI_JOURNEYS = {"hdd":"verify", "hpe-ssd":"read", "hdd-segmented":"write", "sas-direct":"smart",
+                "sas-direct-ssd":"auto", "sas-direct-ssd-extended":"verify", "sas-direct-pi2":"verify"}
+
+
+def validate_cli_lane(row, python, manifest, root, reader, seen, references):
+    """Reconstruct the expected invocations. Never execute arguments or a path from the receipt."""
+    expected = dict(scope="offline CLI",status="passed",version=manifest["version"],
+                    source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
+                    python_version=python,python_implementation="CPython",
+                    harness_sha256=sha256((root/"tools/qualify_application_cli.py").read_bytes()).hexdigest())
+    require(type(row) is dict and set(row)==set(expected)|{"schema","physical_qualification_performed",
+                "invocations_sha256","orders","refusals"} and exact_counts(row,schema=1)
+            and row["physical_qualification_performed"] is False and all(row[k]==v for k,v in expected.items())
+            and type(row["orders"]) is list and len(row["orders"])==len(CLI_JOURNEYS)
+            and type(row["refusals"]) is list and len(row["refusals"])==6,
+            "Wrong CLI input, interpreter or scope for "+python)
+    raw = [manifest["commit"],manifest["runtime_tree_sha256"],python,row["orders"],row["refusals"]]
+    digest = sha256(json.dumps(raw,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    require(row["invocations_sha256"]==digest,"Mixed CLI evidence for "+python)
+
+    stop = "STOP  This SAS SSD trial supports Auto or Read without a short test."
+    controls = (
+        ("--fixture sas-direct-ssd --scripted verify --report",4,stop),
+        ("--fixture sas-direct-ssd --scripted smart --report",4,stop),
+        ("--fixture sas-direct-ssd --scripted read --short-test --report",4,stop),
+        ("--fixture hpe-ssd --scripted smart --report",4,"STOP  This profile requires a full host workload"),
+        ("--fixture sas-direct --scripted verify --report --keep-evidence record",2,
+         "run.py: error: retaining a direct order requires --keep-native"),
+        ("--device no-such-input",2,"run.py: error: unrecognized arguments: --device no-such-input"))
+    for item,(args,code,reason) in zip(row["refusals"],controls):
+        require(type(item) is dict and exact_counts(item,exit=code) and item.get("created") is False
+                and item==dict(argv=args.split(),exit=code,reason=reason,created=False),
+                "Wrong CLI refusal for "+python)
+
+    observed = {}
+    for index,(fixture,mode) in enumerate(CLI_JOURNEYS.items()):
+        item = row["orders"][index]
+        args = ["--fixture",fixture,"--scripted",mode,"--report","--keep-evidence","order-%d"%index]
+        if fixture.startswith("sas-direct"):
+            args.append("--keep-native")
+        require(type(item) is dict and exact_counts(item,exit=0,edited_exit=3)
+                and item.get("verification") is True and valid_digest(item.get("report_sha256"))
+                and item==dict(argv=args,fixture=fixture,mode=mode,exit=0,verification=True,edited_exit=3,
+                               report_sha256=item["report_sha256"],report=item.get("report"),
+                               evidence=item.get("evidence")), "Wrong CLI order for "+python)
+        digest = item["report_sha256"]
+        session = report_session(item["report"],digest,fixture,mode)
+        require(digest not in seen and digest not in observed
+                and session not in observed.values() and session not in seen.values(),
+                "Reused CLI transcript for "+python)
+        observed[digest] = session
+    # Reject an incomplete or contradictory lane before accepting any of it.
+    for item in row["orders"]:
+        replay_recording(reader,item["fixture"],item["report"],item["evidence"],references=references)
+    seen.update(observed)
+
+
 def _projection(text):
     """Only fixture-specific attributes, limits and ordered issued extents."""
     keys = ("Drive", "Model", "Geometry", "Long step", "Sample limit", "Principal write", "Policy")
@@ -63,10 +123,10 @@ def _projection(text):
 
 
 def _reference(reader, fixture):
-    require(fixture in JOURNEYS, "Unexpected qualification fixture")
+    require(fixture in CLI_JOURNEYS, "Unexpected qualification fixture")
     with TemporaryDirectory() as folder:
         cmd = [sys.executable, "-IBS", str(reader.resolve()), "--fixture", fixture,
-               "--scripted", JOURNEYS[fixture], "--report", "--keep-evidence", str(Path(folder)/"record")]
+               "--scripted", CLI_JOURNEYS[fixture], "--report", "--keep-evidence", str(Path(folder)/"record")]
         if fixture.startswith("sas-direct"):
             cmd.append("--keep-native")
         env = dict(os.environ, HOME=folder, XDG_CONFIG_HOME=folder+"/config", XDG_STATE_HOME=folder+"/state")
@@ -75,7 +135,7 @@ def _reference(reader, fixture):
         text = result.stdout.decode("utf-8")
         digests = re.findall(r"^Report SHA-256  ([0-9a-f]{64})$", text, re.M)
         require(len(digests)==1, "Reference must contain one closed report")
-        report_session(text, digests[0], fixture, JOURNEYS[fixture])
+        report_session(text, digests[0], fixture, CLI_JOURNEYS[fixture])
         return _projection(text)
 
 

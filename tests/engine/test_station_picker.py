@@ -73,14 +73,17 @@ class Selection(TestCase):
             size = 14*10**12
             (disk/"size").write_text(str(size//512)+"\n")
             row, setup = host.select(host.refresh(),1)
-            self.assertEqual(setup.checkpoint,1<<30)
+            self.assertEqual(setup.checkpoint,13<<30)
             target = row.drive.target
             layout = LayoutObservation(target, LayoutState.BLANK)
             candidate = plan(target, Order(None,"HPE",True,long_step="verify",tail_sample=True),
                              setup.rules,layout=layout)
             self.assertIsNone(candidate.transfer)
             count = candidate.procedure.evidence_records(target.blocks,candidate.surface,setup.checkpoint//512)
-            self.assertGreater(count,52000)
+            original = candidate.procedure.evidence_records(target.blocks,candidate.surface,(1<<30)//512)
+            self.assertGreater(original,52000)
+            self.assertEqual(count,4028)
+            self.assertLess(count,original//12)
             self.assertLess(setup.evidence_bytes,100<<20)
             with TemporaryDirectory() as tmp, new_journal(tmp,limit=setup.evidence_bytes,reserve=True,grow=True) as journal:
                 journal.check_capacity(count)

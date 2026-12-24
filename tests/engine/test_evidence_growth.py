@@ -23,8 +23,13 @@ class LargeOrders(TestCase):
             needed = evidence.reservation_bytes(p.procedure.evidence_records(
                 p.target.blocks,p.surface,station.checkpoint//p.target.logical))
             self.assertLess(station.evidence_bytes,needed)
-            self.assertGreater(needed,256<<20)
-            self.assertLess(needed,512<<20)
+            original = evidence.reservation_bytes(p.procedure.evidence_records(
+                p.target.blocks,p.surface,(1<<30)//p.target.logical))
+            self.assertGreater(original,256<<20)
+            self.assertLess(original,512<<20)
+            self.assertEqual(station.checkpoint,32<<30)
+            self.assertEqual(needed,12_184_384)
+            self.assertLess(needed,original//30)
             with TemporaryDirectory() as where:
                 space = SimpleNamespace(f_frsize=4096,f_bavail=(needed+4095)//4096)
                 with patch("os.fstatvfs", return_value=space):

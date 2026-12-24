@@ -84,12 +84,39 @@ class TransferReceipts(unittest.TestCase):
         length = 1088*MIB+4096
         good = dict(length=length,window=GIB,failure=GIB,principal=[[0,GIB],[GIB,length-GIB]],
                     corrections=[[GIB,64*MIB],[1088*MIB,4096]],comparison_bytes=length,
+                    corrective_syncs=2,corrective_read_bytes=length-GIB,independent_check_bytes=length,
                     verified=True,grade="PASS")
         checks.repair(good)
         for edit in (dict(corrections=[[GIB,64*MIB],[GIB,4096]]),dict(verified=1),
                      dict(comparison_bytes=length-4096),dict(failure=False),dict(grade=None)):
             with self.assertRaises(ValueError):
                 checks.repair(dict(good,**edit))
+
+    def test_each_repair_needs_separate_integer_evidence_for_all_three_checks(self):
+        tail = 64*MIB+4096
+        length = GIB+tail
+        for offset,corrections,read_bytes in (
+                (None,[],0),
+                (0,[[i*64*MIB,64*MIB] for i in range(16)],GIB),
+                (GIB,[[GIB,64*MIB],[1088*MIB,4096]],tail)):
+            old = dict(length=length,window=GIB,failure=offset,principal=[[0,GIB],[GIB,tail]],
+                       corrections=corrections,comparison_bytes=length if offset==GIB else 0,
+                       verified=True,grade="PASS")
+            proof = dict(corrective_syncs=len(corrections),corrective_read_bytes=read_bytes,
+                         independent_check_bytes=length)
+            good = dict(old,**proof)
+            self.assertEqual(checks.repair(good),offset)
+            with self.subTest(offset=offset,legacy=True),self.assertRaises(ValueError):
+                checks.repair(old)
+            for name,value in proof.items():
+                for replacement in (None,value+1,float(value),False):
+                    altered = good.copy()
+                    if replacement is None:
+                        del altered[name]
+                    else:
+                        altered[name] = replacement
+                    with self.subTest(offset=offset,name=name,replacement=replacement),self.assertRaises(ValueError):
+                        checks.repair(altered)
 
     def test_reject_short_sparse_read_and_false_tool_timings(self):
         size = 48*10**9

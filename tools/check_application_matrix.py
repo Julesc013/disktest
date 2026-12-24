@@ -2,6 +2,7 @@
 import argparse
 import base64
 import os
+import platform
 import subprocess
 import sys
 from hashlib import sha256
@@ -28,7 +29,7 @@ def unique_lane(root, name, filename):
     return report
 
 
-def report_session(text, digest, fixture, mode):
+def report_session(text, digest, fixture, mode, python):
     """Inspect retained fictional output independently of the in-image replay."""
     require(isinstance(text,str) and text.endswith("Report SHA-256  "+digest+"\n"),
             "Missing report or changed trailer")
@@ -45,6 +46,10 @@ def report_session(text, digest, fixture, mode):
             and lines[-2:]==["Procedure  complete","Result  PASS"]
             and len(re.findall(r"^Native SAS SHA-256  [a-f0-9]{64}$",body,re.M))==
                 int(fixture.startswith("sas-direct")),"Inconsistent synthetic report")
+    # Compare with the expected job independently of the invocation digest.
+    # The rebuilt reader must reproduce this field from the journal too.
+    require([line for line in lines if line.startswith("Interpreter  ")]==["Interpreter  cpython "+python],
+            "Wrong originating interpreter for "+python)
     return sessions[0]
 
 
@@ -101,11 +106,7 @@ def validate_cli_lane(row, python, manifest, root, reader, seen, references):
                                report_sha256=item["report_sha256"],report=item.get("report"),
                                evidence=item.get("evidence")), "Wrong CLI order for "+python)
         digest = item["report_sha256"]
-        session = report_session(item["report"],digest,fixture,mode)
-        # The rebuilt reader below must reproduce this line from the original
-        # journal. Never trust the wrapper or the reader's own interpreter.
-        require([line for line in item["report"].splitlines() if line.startswith("Interpreter  ")]
-                ==["Interpreter  cpython "+python], "Wrong originating interpreter for "+python)
+        session = report_session(item["report"],digest,fixture,mode,python)
         require(digest not in seen and digest not in observed
                 and session not in observed.values() and session not in seen.values(),
                 "Reused CLI transcript for "+python)
@@ -139,7 +140,7 @@ def _reference(reader, fixture):
         text = result.stdout.decode("utf-8")
         digests = re.findall(r"^Report SHA-256  ([0-9a-f]{64})$", text, re.M)
         require(len(digests)==1, "Reference must contain one closed report")
-        report_session(text, digests[0], fixture, CLI_JOURNEYS[fixture])
+        report_session(text, digests[0], fixture, CLI_JOURNEYS[fixture], platform.python_version())
         return _projection(text)
 
 
@@ -214,7 +215,7 @@ def validate_userspace(row, lane, manifest, seen, images):
                                edited_rejected=True,report_sha256=digest,report=item.get("report"),
                                evidence=item.get("evidence")),
                 "Unverified, changed or repeated report in " + lane)
-        session = report_session(item["report"],digest,fixture,mode)
+        session = report_session(item["report"],digest,fixture,mode,row["python_version"])
         require(session not in seen.values() and session not in observed.values(),
                 "Repeated session in " + lane)
         observed[digest] = session

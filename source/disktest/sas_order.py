@@ -253,6 +253,11 @@ class _Owned(_Custody, DirectOwner):
                 if commands is not None:
                     trace.commands.observe(commands)
                 trace.activity(asdict(event), encode_reply(history) if history is not None else None, station=station)
+        # A Linux lease already checked identity inside its ordered command
+        # group. A file station has no such group, but the same live replies
+        # are mandatory before it can dispatch data or start a diagnostic.
+        if before_io and not self.command_pins:
+            self.recheck_device(before_io=True)
         self.check_descriptor()
         return event
 
@@ -413,28 +418,33 @@ class _Owned(_Custody, DirectOwner):
 
     def check_review(self):
         """An operator may have left the settled result open for hours."""
-        if self.command_pins:
+        session = self.binding._session
+        # Reopen makes its own fresh external observation on both sides
+        # of consent. A temporary busy external observer can recover on
+        # an unfinished file order. Never export a complete result on it.
+        if self.command_pins or session.decision().complete:
             try:
-                self.inspect_idle(self.binding._session.evidence_scope)
+                self.inspect_idle(session.evidence_scope)
             except BindingChanged as exc:
                 raise PermissionError("lost SAS route during review") from exc
         # Cached kernel VPD and a quiet link can outlive a change on the
         # same target. Check the held unit again at each review decision.
-        if self.command_pins or self.row.drive.transport == "SATA":
-            self.recheck_device()
+        self.recheck_device()
         if self.row.drive.transport == "SAS" and self.received is not None:
             reply = sas_wire.observe(self,"statistics",timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
             if not reply.clean:
                 raise PermissionError("lost SAS write observation during review")
             self.check_received(received_blocks(reply.payload))
 
-    def recheck_device(self):
-        """Verify a held device before approval and during review."""
+    def recheck_device(self, *, before_io=False):
+        """Verify the live unit on the held descriptor, independent of cached VPD."""
         drive = self.row.drive
         replies = []
 
         def read(name):
-            reply = sas_wire.observe(self,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
+            # In a dispatch batch each command checks the descriptor.
+            # The complete inventory and journal gate follows the batch.
+            reply = sas_wire._observe(self,name,sas_wire.COMMAND_TIMEOUT_MS,before_io)
             replies.append(reply)
             return reply
 
@@ -817,6 +827,9 @@ class _Order:
                 retain(before,"lost")
             s.refuse_diagnostic_start(ticket,now)
             return
+        # An explicit short test can be the first operation that supplies
+        # history. Bind its quiet page before recording or claiming intent.
+        self.owner.quiet_log = before[0].log
         retain(before,"before")
         if s.actor is Actor.DRAINING or s.submission_cancelled(ticket):
             return cancel(True)
@@ -827,8 +840,7 @@ class _Order:
         try:
             # The final live check is independent of the earlier log sample.
             # Consume its ordinal so the first poll can never reuse it.
-            if self.owner.command_pins:
-                ordinal += 1
+            ordinal += 1
             reply = sas_wire.start_diagnostic(self.owner,run,ordinal=ordinal)
         except sas_wire.Withdrawn:
             if run.submitted:

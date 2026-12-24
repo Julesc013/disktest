@@ -99,7 +99,10 @@ class DirectDiagnostic(TestCase):
                 self.assertEqual(station.commands,["1d2000000000","1d4000000000"])
                 self.assertEqual(len(s.diagnostics),2)
                 tests = {receipt.ticket.sequence for receipt in s.diagnostics.values()}
-                self.assertEqual(sum(t in tests for t, _ in station.events), 6 if not issue else 8)
+                for sequence in tests:
+                    # Before, after durable intent, active, optional short reply, terminal.
+                    self.assertEqual([n for t,n in station.events if t==sequence],
+                                     [1,2,3,4,5] if issue else [1,2,3,4])
                 self.assertTrue(any(t not in tests for t, _ in station.events))
                 self.assertEqual(image.read_bytes(),b"\xa5"*512+bytes(127*512))
                 self.assertEqual(replay(root,s.journal_witness).history.principal_bytes,0)
@@ -239,7 +242,7 @@ class DiagnosticContinuity(TestCase):
                         verify_saved_report(root,BytesIO(text.getvalue().encode()))
 
     def test_loss_at_the_independent_observation_retains_an_incomplete_report(self):
-        for when in (1,2,3):
+        for when in (1,2,3,4):
             class Revoked(Station):
                 def observe_activity(self,*args):
                     event = super().observe_activity(*args)
@@ -258,8 +261,10 @@ class DiagnosticContinuity(TestCase):
                 self.assertFalse(any(image.read_bytes()))
                 self.assertTrue(s.lost)
                 self.assertIsNone(s.decision().grade)
-                self.assertEqual(len(station.commands), int(when > 1))
-                self.assertEqual(bool(replay(root,s.journal_witness).history.unresolved),when > 1)
+                # Both pre-command observations precede submission. Loss
+                # during either poll leaves the accepted effect unresolved.
+                self.assertEqual(len(station.commands), int(when > 2))
+                self.assertEqual(bool(replay(root,s.journal_witness).history.unresolved),when > 2)
                 body = StringIO()
                 export_prefix(root,s.journal_witness,body,native=order.recorder)
                 verify_saved_report(root,BytesIO(body.getvalue().encode()),incomplete=True)

@@ -319,10 +319,9 @@ def start_diagnostic(owner, run, *, ordinal=None):
                      mx_sb_len=len(sense),timeout=COMMAND_TIMEOUT_MS,cmdp=C.addressof(raw),sbp=C.addressof(sense))
     def admit():
         s.check_pending_intent(t)
-        if owner.command_pins:
-            if type(ordinal) is not int or ordinal < 2:
-                raise PermissionError("missing final activity sequence")
-            owner.require_idle(s,t,ordinal,before_io=True)
+        if type(ordinal) is not int or ordinal < 2:
+            raise PermissionError("missing final activity sequence")
+        owner.require_idle(s,t,ordinal,before_io=True)
         owner.check_dispatch()
         if not s.approved or s.lost or s.journal_failed:
             raise PermissionError("diagnostic authority lost")

@@ -33,6 +33,8 @@ class ScratchScope:
     child: Tuple[int, int]
     regions: Tuple[_Interval, _Interval]
     limit: int
+    child_instance: Optional[int] = None
+    child_digest: Optional[str] = None
 
     @classmethod
     def for_image(cls, child, logical, capacity):
@@ -48,7 +50,13 @@ class ScratchScope:
                 or any(type(span) is not tuple or len(span) != 2 or not all(type(k) is int for k in span)
                        for span in self.regions)):
             return False
-        return self == self.for_image(self.child, logical, capacity)
+        if self.child_instance is not None or self.child_digest is not None:
+            if (type(self.child_instance) is not int or not 0 < self.child_instance < 2**63
+                    or type(self.child_digest) is not str or len(self.child_digest) != 64
+                    or any(c not in "0123456789abcdef" for c in self.child_digest)):
+                return False
+        expected = self.for_image(self.child, logical, capacity)
+        return self.limit == expected.limit and self.regions == expected.regions
 
 
 def partial_prefix(method, span, end):

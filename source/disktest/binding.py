@@ -17,7 +17,7 @@ from .disposable import BindingChanged, _DisposableFile
 from .layout import inspect
 from .model import LayoutState, Report
 from .procedure import METHODS
-from .records import LINUX_BUILD, LINUX_SAT_BUILD, Preview, ScratchScope
+from .records import LINUX_BUILD, LINUX_SAT_BUILD, Preview, ScratchScope, identity_digest
 from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
 from .topology import DeviceNumber, Edge, Topology, _devnum, admit, physical_key
@@ -121,7 +121,7 @@ class _Guard:
     def __init__(self, root, folder, observe, opened, scope, locks, reserve):
         self.root, self.folder, self.observe = root, folder, observe
         self.opened, self.scope, self.locks = opened, scope, locks
-        self.reserve = reserve
+        self._reserve = reserve
         self.mapping = None
         self.changed = self.adopted = None
         self.windows = ()
@@ -134,6 +134,10 @@ class _Guard:
         self._session = None
         self.object_lock = None
         self._pins = {}
+
+    @property
+    def reserve(self):
+        return self._reserve
 
     def pin(self, fd, mode, stack):
         pin = os.dup(fd)
@@ -276,7 +280,9 @@ class _Guard:
                 raise PermissionError("scratch metadata is no longer blank")
         except BindingChanged as exc:
             raise PermissionError("scratch file changed during preview") from exc
-        return ScratchScope.for_image(self.reserve.child.device, plan.target.logical, file.capacity)
+        child = self.reserve.child
+        scope = ScratchScope.for_image(child.device, plan.target.logical, file.capacity)
+        return replace(scope, child_instance=child.instance, child_digest=identity_digest(child.identity))
 
     def begin_layout_write(self, ticket, span):
         if (self._claimed is not ticket or self._pending_window is not None
@@ -399,6 +405,7 @@ def guard(directory, observe, *, reserve=None):
             raise PermissionError("new scratch trial needs an unused child slot")
         reserve.validate(opened.target)
         _reserved_child(opened.graph, reserve.child, False)
+        keys["identity-" + physical_key(reserve.child.identity)] = fcntl.LOCK_EX
         keys["device-%d-%d" % reserve.child.device] = fcntl.LOCK_EX
     for node in scope[1]:
         keys["identity-" + physical_key(node.identity)] = fcntl.LOCK_SH

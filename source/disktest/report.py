@@ -78,7 +78,12 @@ def lines(row, sequence, *, header=True):
         yield from workload(row)
         if row.scratch is not None:
             yield "Scratch metadata  %d bytes for creation and removal" % row.scratch.limit
-            yield "Reserved child  %d:%d" % row.scratch.child
+            child = "Reserved child  %d:%d" % row.scratch.child
+            if row.scratch.child_instance is None:
+                yield child
+            else:
+                yield child + "  instance %d" % row.scratch.child_instance
+                yield "Child identity SHA-256  " + row.scratch.child_digest
             for region in row.scratch.regions:
                 yield "Metadata bytes  [%d, %d)" % region
         label = "Planned content" if row.sample_alternative else "Final content"

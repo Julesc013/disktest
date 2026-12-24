@@ -424,6 +424,9 @@ def _body(record):
         value = {"kind": "intent", "value": asdict(record)}
     elif type(record) is Preview:
         value = {"kind": "preview", "value": asdict(record)}
+        if record.scratch and record.scratch.child_instance is None and record.scratch.child_digest is None:
+            child = value["value"]["scratch"]
+            del child["child_instance"], child["child_digest"]
         if record.interpreter is None:
             del value["value"]["interpreter"]
         if record.ata_revision is None:

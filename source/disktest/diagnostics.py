@@ -263,8 +263,8 @@ class Trace:
 
 
 @contextmanager
-def recording(defaults, mode, **settings):
-    trace = Trace()
+def recording(defaults, mode, *, _trace=None, **settings):
+    trace = Trace() if _trace is None else _trace
     with ExitStack() as cleanup:
         try:
             folder = private(defaults.directory("debug"))

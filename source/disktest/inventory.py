@@ -48,6 +48,8 @@ class Facts:
     instance: Optional[int]
     issues: Tuple[str, ...]
     protection_mode: Optional[str] = None
+    device_pi: Optional[int] = None
+    class_pi: Optional[int] = None
 
 
 def _attr(path):
@@ -126,16 +128,38 @@ def _scsi_disk(device, root, path):
     return None
 
 
-def protection_type(device, root, path):
-    direct = _number(device/"protection_type")
-    details = _scsi_disk(device, root, path)
-    if details is None:
-        return direct
-    # sd exports this on the scsi_disk class object, not the block queue.
-    observed = _number(details/"protection_type")
+def _pi_source(directory):
+    if directory is None:
+        return None, False
+    path = directory/"protection_type"
+    value = _number(path)
+    if value is not None:
+        return value, False
+    # Absence permits the other source to speak for itself. An unreadable,
+    # empty or malformed attribute is contrary evidence, even beside type 0.
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return None, False
+    except OSError:
+        pass
+    return None, True
+
+
+def _protection(device, details):
+    direct, invalid_device = _pi_source(device)
+    observed, invalid_class = _pi_source(details)
+    if invalid_class or invalid_device:
+        source = "device and scsi_disk" if invalid_class and invalid_device else (
+            "device" if invalid_device else "scsi_disk")
+        return None, direct, observed, "invalid protection type on "+source
     if direct is not None and observed is not None and direct != observed:
-        return None
-    return observed if observed is not None else direct
+        return None, direct, observed, "conflicting protection types (device %d, scsi_disk %d)" % (direct,observed)
+    return observed if observed is not None else direct, direct, observed, None
+
+
+def protection_type(device, root, path):
+    return _protection(device, _scsi_disk(device, root, path))[0]
 
 
 def _observe(node, root, path, *, attached=True):
@@ -149,8 +173,8 @@ def _observe(node, root, path, *, attached=True):
     physical = _number(queue/"physical_block_size")
     sectors = _number(node/"size")
     size = None if sectors is None else sectors*SECTOR_BYTES
-    pi = protection_type(device, root, path)
     details = _scsi_disk(device, root, path)
+    pi, direct, observed, problem = _protection(device, details)
     mode = _attr(details/"protection_mode") if details is not None else None
     readonly, rotation = _number(node/"ro"), _number(queue/"rotational")
     zoned = _attr(queue/"zoned")
@@ -164,8 +188,10 @@ def _observe(node, root, path, *, attached=True):
     if (not aligned_pair(logical, physical) or not size or size % logical
             or not valid_extent(size//logical, logical)):
         issues.append("block geometry unavailable or incompatible")
-    if pi is None:
-        issues.append("protection unconfirmed")
+    if problem:
+        issues.append(problem)
+    elif pi is None:
+        issues.append("unconfirmed protection type")
     elif pi:
         issues.append("protection type %s requires an observed transfer path" % pi)
     if readonly != 0:
@@ -177,7 +203,7 @@ def _observe(node, root, path, *, attached=True):
     if not protocol:
         issues.append("command protocol unknown")
     return Facts(node.name if attached else "scsi/"+node.name, protocol,transport,vendor,model,firmware,logical,physical,size,pi,
-                 readonly,rotation,zoned,instance,tuple(issues),mode)
+                 readonly,rotation,zoned,instance,tuple(issues),mode,direct,observed)
 
 
 def inventory(sysfs=SYSFS):

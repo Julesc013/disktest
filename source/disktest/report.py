@@ -260,6 +260,17 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
     return "Linux "+protocol if physical else "offline"
 
 
+class DestinationError(OSError):
+    """Only the selected output failed. The source was already verified."""
+
+
+def _deliver(operation, *args):
+    try:
+        return operation(*args)
+    except (OSError,ValueError) as exc:
+        raise DestinationError("report destination unavailable") from exc
+
+
 def export_prefix(directory, witness, stream, *, native=None):
     """Stage a read-only text projection. Never print an unverified partial scan."""
     from tempfile import TemporaryFile
@@ -272,11 +283,11 @@ def export_prefix(directory, witness, stream, *, native=None):
             if not block:
                 break
             while block:
-                count = stream.write(block)
+                count = _deliver(stream.write,block)
                 if type(count) is not int or not 0 < count <= len(block):
-                    raise OSError("short report write")
+                    raise DestinationError("short report write")
                 block = block[count:]
-        stream.flush()
+        _deliver(stream.flush)
 
 
 def verify_saved_report(directory, source, *, incomplete=False):

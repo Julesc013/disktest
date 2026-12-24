@@ -13,7 +13,7 @@ from .locations import open_output
 from .menu import choose, change
 from .operator_io import LEVELS, Output, activity_file, export_prefix
 from .records import RevisedWork
-from .report import exposure_lines, verified_review
+from .report import DestinationError, exposure_lines, verified_review
 from .terminal import ask, ask_order, brand_response, edit_text, say, show_panel, review_input
 
 
@@ -369,7 +369,11 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                 # Only the latest verified review determines closeout.
                 reason, pending = verified_review(records, s)
             elif command == "report":
-                export_prefix(records, s.journal_witness, sys.stdout, native=provider.recorder)
+                try:
+                    export_prefix(records, s.journal_witness, sys.stdout, native=provider.recorder)
+                except DestinationError:
+                    connected = False
+                    trace.event("terminal-lost",stage="report")
             else:
                 show_panel(s, s.clock)
         if not reason:
@@ -385,7 +389,12 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
         if save_report:
             try:
                 with output("report") as (path, stream):
-                    export_prefix(records, s.journal_witness, stream, native=provider.recorder)
+                    try:
+                        export_prefix(records, s.journal_witness, stream, native=provider.recorder)
+                    except DestinationError:
+                        raise
+                    except OSError as exc:
+                        raise RuntimeError("private report projection unavailable") from exc
             except OSError as exc:
                 unavailable("report-unavailable","Report unavailable. Check private evidence.",exc)
             else:

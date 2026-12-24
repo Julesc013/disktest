@@ -180,6 +180,7 @@ for kind in ("source","pyz","installed"):
         text = ("DiskTest 0.9 RC14   OFFLINE   Private session report v2\n"
                 "Fictional target and injected provider evidence. No hardware qualification.\n"
                 f"Session  {len(checks)+1:032x}  DiskTest 0.9 RC14 offline\n"
+                "Interpreter  cpython 3.13.5\n"
                 f"Long step  {mode}  Principal transfer  0 bytes\n"
                 "Approved  revision 1\npost  ok\n")
         if fixture.startswith("sas-direct"):
@@ -205,7 +206,7 @@ assert len(seen)==12 and len(images)==1
 def reject(data,lane="debian",old=None,taken=None):
     try: validate_userspace(data,lane,manifest,{} if old is None else old,set() if taken is None else taken)
     except ReceiptError: return
-    raise AssertionError(data)
+    raise AssertionError(("Inconsistent userspace receipt accepted",lane,data.get("python_version")))
 # A complete fresh-looking report can be wrong for its producing entry.
 swapped = deepcopy(good)
 for a,b in ((0,8),(5,9)):
@@ -216,6 +217,27 @@ reject(swapped)
 reject(dict(good,invocations_sha256="f"*64))
 reject(dict(good,image="sha256:"+"7"*64))
 reject(dict(good,python_version="3.13.6"))
+def reseal(row):
+    witness = sha256()
+    for entry in row["checked"]:
+        call = [row["source_commit"],row["runtime_tree_sha256"],row["lane"],row["image"],row["python_version"],
+                entry["entry"],("d" if entry["entry"]=="pyz" else "c")*64,
+                entry["fixture"],entry["mode"],entry["report_sha256"],entry["evidence"]]
+        witness.update(json.dumps(call,sort_keys=True,separators=(",",":")).encode())
+    return dict(row,invocations_sha256=witness.hexdigest())
+assert reseal(good)==good
+reject(reseal(dict(good,python_version="3.12.16")))
+# A single substituted order must disagree even under a freshly recalculated
+# invocation list. Exercise every entry kind, including the installed program.
+for index in (0,6,11):
+    for label in ("", "pypy 3.13.5", "cpython 3.12.16", "cpython 3.13.5\nInterpreter  cpython 3.13.5"):
+        mixed = deepcopy(good)
+        part = mixed["checked"][index]
+        body = part["report"].rsplit("Report SHA-256  ",1)[0]
+        body = body.replace("Interpreter  cpython 3.13.5\n",("Interpreter  "+label+"\n") if label else "")
+        h = sha256(body.encode()).hexdigest()
+        part.update(report_sha256=h,report=body+"Report SHA-256  "+h+"\n")
+        reject(reseal(mixed))
 reject(dict(good,schema=4))
 altered = deepcopy(good)
 altered["checked"][0]["evidence"]["extra"] = "AAAA"

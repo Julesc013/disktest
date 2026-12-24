@@ -37,11 +37,11 @@ class IdleDurations(TestCase):
         from disktest import diagnostics
         from io import BytesIO
         rows = record([batch(i) for i in range(1,12)])
-        self.assertEqual(rows[0]["schema"],3)
+        self.assertEqual(rows[0]["schema"],4)
         old_rows = [dict(rows[0],schema=2)]+rows[1:]
         self.assertEqual(list(diagnostics.expand_activity(old_rows)),list(diagnostics.expand_activity(rows)))
         self.assertTrue(any("durations_ms" in row for row in rows))
-        for invalid in (1,4,True,2.0):
+        for invalid in (1,5,True,2.0):
             with self.assertRaises(ValueError):
                 list(diagnostics.expand_activity([dict(rows[0],schema=invalid)]+rows[1:]))
         identity = rows[0]["id"]
@@ -49,7 +49,7 @@ class IdleDurations(TestCase):
         old = b"".join(diagnostics._blocks(BytesIO(header),identity))
         self.assertTrue(old.startswith(header))
         self.assertEqual(json.loads(old.splitlines()[1])["data"]["event"],"interrupted")
-        for bad in (True,4,1.0):
+        for bad in (True,5,1.0):
             with self.assertRaises(ValueError):
                 list(diagnostics._blocks(BytesIO(diagnostics._line(dict(rows[0],schema=bad))),identity))
 
@@ -189,6 +189,7 @@ class CorroboratedDurations(TestCase):
         self.assertEqual(sum(e["event"]=="activity" for e in rows),1)
         group, = [e for e in rows if e["event"]=="activity-repeat"]
         self.assertEqual(group["durations_ms"],[(n+k)%13 for n in range(2,129) for k in range(5)])
+        self.assertEqual(list(expand_activity([dict(rows[0],schema=3)]+rows[1:])),json.loads(json.dumps(inputs)))
         for schema in (1,2):
             with self.assertRaises(ValueError):
                 list(expand_activity([dict(rows[0],schema=schema)]+rows[1:]))
@@ -229,3 +230,18 @@ class CorroboratedDurations(TestCase):
                 source["witness"]["evidence"] = station_digest(station)
                 with self.assertRaises(ValueError):
                     list(expand_activity(rows))
+
+    def test_long_identification_transfer_does_not_change_timing_order(self):
+        from disktest.sas_capture import timing_width
+        from disktest.sas_wire import identity_command
+        names = ("request-sense","ports","inquiry","serial","identity","characteristics","capacity")
+        head = encode_reply(reply("diagnostics",history()))
+        station = [encode_reply(reply(name,b"x")) for name in names]
+        for size in (255,256,1024,65535):
+            command,allocation = identity_command(size)
+            row = replace(reply("identity",b"x"),command=command,requested=allocation,resid=allocation-1)
+            station[4] = encode_reply(row)
+            self.assertEqual(timing_width(head,station),8)
+            for bad in (0,True,255.0,size+1,65536):
+                station[4] = encode_reply(replace(row,requested=bad))
+                self.assertEqual(timing_width(head,station),0)

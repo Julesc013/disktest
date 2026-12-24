@@ -18,8 +18,8 @@ from .preferences import private
 from .evidence import observer
 from .version import VERSION
 
-SCHEMA = 3
-_READABLE_SCHEMAS = (1, 2, SCHEMA)
+SCHEMA = 4
+_READABLE_SCHEMAS = (1, 2, 3, SCHEMA)
 SYNC_BYTES = 1024 * 1024
 SYNC_SECONDS = 30
 RECOVERY_BATCH = 2
@@ -167,7 +167,8 @@ def expand_activity(events):
                 raise ValueError("invalid idle reference")
             changes = row.get("timings_ms",[])
             width = timing_width(source["reply"],source.get("station"))
-            if (changes or "durations_ms" in row) and (not width or (width==5 and schema<3)):
+            if (changes or "durations_ms" in row) and (
+                    not width or (width==5 and schema<3) or (width>5 and schema<4)):
                 raise ValueError("timings do not match the recorded command group")
             columns = width+1
             if "durations_ms" in row:

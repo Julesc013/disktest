@@ -11,7 +11,7 @@ from .health_provider import Channel, Frame, Route, disk_health
 from .model import Report
 from .picker import Drive
 from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, received_blocks, supported_pages
-from .sas_wire import COMMANDS, Identity, Reply, command_for, identify, observe
+from .sas_wire import COMMANDS, Identity, Reply, command_for, identify, identity_command, observe
 from .procedure import FIRMWARE, HEALTH
 
 _IDENTITY = ("inquiry","serial","identity","characteristics","capacity")
@@ -20,6 +20,7 @@ _COUNTERS = ("non-medium","write-errors","read-errors","verify-errors")
 
 _FIELDS = tuple(f.name for f in fields(Reply))
 _DURATION = _FIELDS.index("duration_ms")
+_REQUESTED = _FIELDS.index("requested")
 
 
 def station_digest(wire):
@@ -39,18 +40,29 @@ def confirm_identity(drive, expected, read):
 
 
 def timing_width(reply, station):
-    """Recognise only the original pair/triple or the corroborated SAS batch."""
+    """Match actual command order, including a variable VPD allocation."""
     if not station:
         return 0
     if len(station)==2:
         return 2 if reply is None else 3
-    if len(station)==4 and reply is not None:
-        names = ("diagnostics","request-sense","ports","phy-control","ports")
-        if all(type(row) in (tuple,list) and len(row)==len(_FIELDS)
-               and row[0]==COMMANDS[name][0].hex()
-               for row,name in zip((reply,*station),names)):
-            return 5
-    return 0
+    if reply is None or len(station) not in (4,7,9):
+        return 0
+    names = ("diagnostics","request-sense","ports")
+    if len(station) in (4,9):
+        names += ("phy-control","ports")
+    if len(station) in (7,9):
+        names += _IDENTITY
+    for row,name in zip((reply,*station),names):
+        if type(row) not in (tuple,list) or len(row)!=len(_FIELDS):
+            return 0
+        size = row[_REQUESTED]
+        try:
+            command,allocation = identity_command(size) if name=="identity" else COMMANDS[name]
+        except ValueError:
+            return 0
+        if type(size) is not int or size!=allocation or row[0]!=command.hex():
+            return 0
+    return len(names)
 
 
 def idle_signature(witness, reply, station):

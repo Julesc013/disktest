@@ -53,10 +53,14 @@ COMMANDS = _commands()
 
 
 def command_for(name, drive):
-    command, allocation = COMMANDS[name]
     if name != "identity":
-        return command, allocation
-    size = drive.identification_bytes
+        return COMMANDS[name]
+    return identity_command(drive.identification_bytes)
+
+
+def identity_command(size):
+    """Use the same declared page-83 transfer in observations and trace replay."""
+    command, allocation = COMMANDS["identity"]
     if type(size) is not int or not 0 <= size <= MAX_INQUIRY:
         raise ValueError("invalid observed identification length")
     if size <= allocation:

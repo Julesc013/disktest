@@ -10,6 +10,7 @@ import struct
 import zlib
 
 from . import ext4
+from .controls import Actor
 from .records import ChildWrite
 from .geometry import (ARRAY_BYTES, ENTRY_COUNT, ENTRY_BYTES, EXT4_CHILD_BYTES, MBR_BYTES,
                        array_blocks, block_unit)
@@ -189,7 +190,10 @@ class ScratchFile:
                 cancelled = index == 1 and s.submission_cancelled(ticket)
                 self._before_metadata(ticket, backup_written=index == 2)
                 s.check_pending_intent(ticket)
-                if cancelled:
+                # A control can arrive in the creator or in the last view
+                # callback. The first parent submission commits this unit.
+                # Drain an issued unit and its mandatory cleanup exactly once.
+                if create and index == 1 and (cancelled or s.actor is not Actor.RUNNING):
                     return Report(target, "busy", captured_for=ticket)
                 data = image if create else bytes(len(image))
                 span = offset, offset+len(data)

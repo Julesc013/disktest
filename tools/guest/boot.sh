@@ -4,22 +4,33 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for controller in virtio-scsi-pci mptsas1068,sas_address=0x5000000000000011; do
-    echo "Emulating $controller"
+for mode in verify virtio sas; do
+    controller=mptsas1068,sas_address=0x5000000000000011
+    marker=1
+    extra=()
+    if [[ $mode == virtio ]]; then controller=virtio-scsi-pci; fi
+    if [[ $mode == verify ]]; then marker=verify; extra=(-uuid 00000000-0000-4000-8000-000000000014); fi
+    echo "Emulating $controller ($mode)"
     cp /image/table sample
     truncate -s 32M sample
     cp --sparse=always /image/records neighbour
     sha256sum sample > before
     timeout 300 qemu-system-x86_64 -no-user-config -nodefaults -no-reboot \
         -accel tcg -cpu max -machine pc -smp 2 -m 1536 -display none -monitor none -serial stdio -nic none \
-        -kernel /image/kernel -initrd /image/root.gz -append 'console=ttyS0 quiet panic=1 disktest_guest=1' \
+        -kernel /image/kernel -initrd /image/root.gz -append "console=ttyS0 quiet panic=1 disktest_guest=$marker" "${extra[@]}" \
         -device "$controller,id=scsi" \
         -drive file=sample,if=none,id=a,format=raw \
         -device scsi-hd,drive=a,bus=scsi.0,scsi-id=0,lun=0,serial=DTGUEST01,rotation_rate=7200,wwn=0x5000000000000031,port_wwn=0x5000000000000041 \
         -drive file=neighbour,if=none,id=b,format=raw \
         -device scsi-hd,drive=b,bus=scsi.0,scsi-id=1,lun=0,serial=DTGUEST02,rotation_rate=7200,wwn=0x5000000000000032,port_wwn=0x5000000000000042 \
         </dev/null | tr -d '\r' | tee console
-    sha256sum -c before
+    if [[ $mode == verify ]]; then
+        digest=$(sed -n 's/^EXPECTED \([0-9a-f]\{64\}\)$/\1/p' console)
+        test "$digest" = "$(sha256sum sample | cut -d' ' -f1)"
+        echo "Whole Verify image independently matched after power down"
+    else
+        sha256sum -c before
+    fi
     if [[ $(grep -cx 'DISKTEST GUEST PASS' console) != 1 ]]; then
         failures=$((failures+1))
     fi

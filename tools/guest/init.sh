@@ -5,7 +5,7 @@ test "$$" = 1
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 HOME=/root TERM=dumb
 mkdir -p /proc /sys /dev /run
 mount -t proc proc /proc
-grep -qw 'disktest_guest=1' /proc/cmdline
+grep -Eq ' disktest_guest=(1|verify)( |$)' /proc/cmdline
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 exec </dev/console >/dev/console 2>&1
@@ -29,17 +29,21 @@ done
 test -b /dev/sdb
 test -c /dev/sg1
 cd /bench
-python3 -IBS tools/guest/check.py
-installed=0
-python3 -IBS tools/guest/installed.py || installed=$?
+if ! grep -qw 'disktest_guest=verify' /proc/cmdline; then
+    python3 -IBS tools/guest/check.py
+    python3 -IBS tools/guest/installed.py
+fi
 mkdir -m 700 -p /var/lib/disktest
 for device in sda sdb; do
     if [[ $(cat /sys/class/block/"$device"/size) = 98304 ]]; then
         mount -t ext4 -o nodev,nosuid,noexec "/dev/$device" /var/lib/disktest
     fi
 done
-python3 -IBS tools/guest/survey.py
+if grep -qw 'disktest_guest=verify' /proc/cmdline; then
+    python3 -IBS tools/guest/verify.py
+else
+    python3 -IBS tools/guest/survey.py
+fi
 umount /var/lib/disktest
-test "$installed" = 0
 echo 'DISKTEST GUEST PASS'
 shutdown

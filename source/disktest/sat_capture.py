@@ -62,6 +62,12 @@ class Reading:
     history_reply = None
 
     @property
+    def epoch(self):
+        # A reset or a change of representation breaks comparability,
+        # even if all the numeric counter values still happen to agree.
+        return self.identity,self.counts.resets,tuple(r.payload[:2] for r in self.observations[3:-1])
+
+    @property
     def received(self):
         return self.counts.written
 

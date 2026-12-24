@@ -412,8 +412,8 @@ class _Owned(_Custody, DirectOwner):
         sample = sat_capture.capture(self.row.drive,self.station.profile.revision,
                                      lambda name: sas_wire.observe(self,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS))
         batch(3, self.recorder.session, None, sample.observations, sample, phase="recheck")
-        if (sample.identity, sample.counts, sample.condition) != (
-                self.latest.identity,self.latest.counts,self.latest.condition):
+        if (sample.epoch, sample.counts, sample.condition) != (
+                self.latest.epoch,self.latest.counts,self.latest.condition):
             raise PermissionError("ATA health, write count or attachment changed during review")
 
     def check_received(self, current):

@@ -101,7 +101,9 @@ def _checked(raw):
 def identity(drive, firmware, raw):
     _checked(raw)
     # ACS IDENTIFY DEVICE words 0, 82–85, 100–103, 106, 108–111, 117–118, 217, 255.
-    if (raw[510] != 0xa5 or _uint(raw, 0, 2) & 0x8080
+    # Word 0 bit 2 marks an incomplete reply. Security status word 128
+    # bit 2 means locked. Bit 3 only freezes changes to security settings.
+    if (raw[510] != 0xa5 or _uint(raw, 0, 2) & 0x8084 or raw[256] & 4
             or _uint(raw, 166, 2) & 0xc400 != 0x4400
             or _uint(raw, 168, 2) & 0xc120 != 0x4120
             or not raw[164] & raw[170] & 1):

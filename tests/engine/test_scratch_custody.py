@@ -141,3 +141,61 @@ class ReservationLifetime(TestCase):
                     project((replace(preview, scratch=replace(claim, **update)),))
             earlier = replace(preview, scratch=replace(claim, child_digest=None, child_instance=None))
             self.assertEqual(project((earlier,)).history.preview, earlier)
+
+    def test_first_observation_after_notification_cannot_be_discarded(self):
+        for stage in ("label", "clear"):
+            for issue in ("identity", "mapping", "handle", "namespace", "unchanged"):
+                with self.subTest(stage=stage, issue=issue), ready() as row:
+                    s, layout, worker, file, changes, live, root = row
+                    step(s, layout, worker, "baseline")
+                    if stage == "clear":
+                        for method in "label activity health read".split():
+                            step(s, layout, worker, method)
+                    notify, once = layout.notify, []
+                    def observe():
+                        return once.pop() if once else live[0]
+                    def transition(create):
+                        notify(create)
+                        view = live[0]
+                        child = s.binding.reserve.child
+                        if issue == "identity":
+                            other = replace(child, device=(8, 64), instance=27)
+                            view = replace(view, graph=replace(view.graph, blocks=view.graph.blocks+(other,)))
+                        elif issue == "mapping":
+                            view = replace(view, mapping=None if create else s.binding.reserve)
+                        elif issue == "handle":
+                            view = replace(view, handle=object())
+                        elif issue == "namespace":
+                            view = replace(view, namespace="other")
+                        once.append(view)
+                    with patch.object(s.binding, "observe", observe), patch.object(layout, "notify", transition):
+                        step(s, layout, worker, stage)
+                    self.assertFalse(once)
+                    self.assertEqual(stage in s.proofs, issue == "unchanged")
+                    self.assertEqual(replay(root, s.journal_witness).history.unresolved, issue != "unchanged")
+
+    def test_already_observed_child_and_reservation_share_the_identity_lease(self):
+        from tempfile import TemporaryDirectory
+        from disktest.binding import guard
+        from disktest.scratch import Reservation
+        from .test_guarded_dispatch import scope
+        original = scope()
+        observed = replace(original, graph=replace(original.graph, blocks=tuple(
+            replace(n, identity="naa.abc") if not n.physical else n for n in original.graph.blocks)))
+        other = replace(original, target=replace(original.target, identity="SATA-B", instance=8, blocks=128),
+                        graph=replace(original.graph, edges=(), blocks=tuple(
+                            n for n in original.graph.blocks if n.physical)), device=(8, 16), handle=object())
+        for first in (True, False):
+            for identity in ("NAA.ABC", "distinct"):
+                with self.subTest(first=first, identity=identity), TemporaryDirectory() as root:
+                    claim = Reservation(Block((8, 17), 12, identity, False), (34, 95))
+                    existing = guard(root, lambda: observed)
+                    reserved = guard(root, lambda: other, reserve=claim)
+                    a, b = (existing, reserved) if first else (reserved, existing)
+                    with a:
+                        if identity == "distinct":
+                            with b:
+                                pass
+                        else:
+                            with self.assertRaises(BlockingIOError), b:
+                                pass

@@ -110,6 +110,17 @@ jobs:
           path: ${{ runner.temp }}/application-${{ matrix.python }}.json
           if-no-files-found: error
           retention-days: 7
+      - name: Verify current CLI orders and refusals independently of the method run
+        id: application_cli
+        if: ${{ !cancelled() && (steps.interpreter.outcome == 'success' || steps.source_interpreter.outcome == 'success') }}
+        run: python -IB tools/qualify_application_cli.py --expected-python "${{ matrix.reported }}" --output "$RUNNER_TEMP/application-cli-${{ matrix.python }}.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() && steps.application_cli.outcome == 'success' }}
+        with:
+          name: application-cli-${{ matrix.python }}
+          path: ${{ runner.temp }}/application-cli-${{ matrix.python }}.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Interleave the eight archived drive specifications at full symbolic capacity
         if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
         run: python -B -m tests.engine.measure_workshop
@@ -178,7 +189,7 @@ jobs:
         run: |
           set -euo pipefail
           gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/lanes" \
-            --pattern 'application-3.*' --pattern 'workshop-linux-*' --pattern 'transfer-controls' --pattern 'delivery-controls'
+            --pattern 'application-3.*' --pattern 'application-cli-3.*' --pattern 'workshop-linux-*' --pattern 'transfer-controls' --pattern 'delivery-controls'
           python3 -B tools/check_application_matrix.py "$RUNNER_TEMP/lanes" > "$RUNNER_TEMP/matrix.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

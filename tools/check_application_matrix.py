@@ -267,13 +267,26 @@ def check_delivery(row, manifest):
                                                        "refused_wrong_archive")), "Wrong installed transition")
 
 
-def bind_matrix(matrix, manifest, root):
-    """Bind the development proof to candidate bytes in addition to the release suite."""
+def bind_matrix(matrix, manifest, root, *, reader=None):
+    """Require the complete CLI reports in addition to the other development proofs."""
+    seen = _check_summary(matrix,manifest,root)
+    lanes = matrix.get("python_cli")
+    versions = set(matrix["python_methods"])
+    expected = len(versions)*len(CLI_JOURNEYS)
+    require(type(lanes) is dict and set(lanes)==versions and exact_counts(matrix,verified_cli_reports=expected),
+            "Missing current CLI receipts or wrong interpreter set")
+    references = {}
+    for python in sorted(versions):
+        validate_cli_lane(lanes[python],python,manifest,root,reader or root/"run.py",seen,references)
+
+
+def _check_summary(matrix, manifest, root):
+    """Check each independently generated delivery, method, Linux and transfer result."""
     version = manifest["version"]
     pythons = {lane["reported"] for lane in python_matrix(version)["include"]}
     from qualify_software083 import test_catalog
     systems = linux_images(version)
-    require(type(matrix) is dict and matrix.get("scope")=="offline application" and exact_counts(matrix, schema=2)
+    require(type(matrix) is dict and matrix.get("scope")=="offline application" and exact_counts(matrix, schema=3)
             and matrix.get("physical_qualification_performed") is False and matrix.get("version")==version
             and matrix.get("source_commit")==manifest["commit"]
             and matrix.get("runtime_tree_sha256")==manifest["runtime_tree_sha256"]
@@ -282,7 +295,7 @@ def bind_matrix(matrix, manifest, root):
             and type(matrix.get("delivery")) is dict, "Current application qualification is absent or stale")
     check_delivery(matrix["delivery"],manifest)
     per_system = 3*len(JOURNEYS)
-    images, invocations, reports = set(), set(), set()
+    images, invocations, reports = set(), set(), {}
     for name,image in systems.items():
         lane = matrix["linux"][name]
         require(type(lane) is dict and lane.get("image")==image, "Missing Linux lane "+name)
@@ -294,8 +307,12 @@ def bind_matrix(matrix, manifest, root):
         values = lane.get("reports")
         require(type(values) is list and len(values)==per_system and all(map(valid_digest,values)),
                 "Missing Linux report identities")
-        reports.update(values)
-    require(type(matrix.get("verified_reports")) is int and
+        sessions = lane.get("sessions")
+        require(type(sessions) is list and len(sessions)==per_system
+                and all(type(s) is str and re.fullmatch("[0-9a-f]{32}",s) for s in sessions),
+                "Invalid Linux sessions")
+        reports.update(zip(values,sessions))
+    require(type(matrix.get("verified_reports")) is int and len(set(reports.values()))==len(reports) and
             matrix["verified_reports"]==len(reports)==len(systems)*per_system,
             "Missing or repeated Linux reports")
     controls = matrix.get("transfer_controls",{})
@@ -304,6 +321,7 @@ def bind_matrix(matrix, manifest, root):
     count = len(test_catalog(root,application=True))
     require(count>0 and all(type(n) is int and n==count for n in matrix["python_methods"].values()),
             "Interpreter totals differ from the application catalog")
+    return reports
 
 
 def check(root, folder):
@@ -318,18 +336,21 @@ def reconcile(root, folder, manifest, reader):
     python = python_matrix(version)["include"]
     systems = linux_images(version)
     names = {"application-"+item["python"] for item in python}
+    names.update("application-cli-"+item["python"] for item in python)
     names.update("workshop-linux-"+lane for lane in systems)
     names.update(("transfer-controls","delivery-controls"))
     require(set(p.name for p in folder.iterdir())==names,"Wrong development job set")
     transfers = transfer_controls.matrix(folder/"transfer-controls",manifest["commit"])
     delivery = unique_lane(folder,"delivery-controls","delivery.json")
     check_delivery(delivery,manifest)
-    methods, userspace, reports, images = {}, {}, {}, set()
+    methods, cli, userspace, reports, images = {}, {}, {}, {}, set()
     for item in python:
         name = "application-"+item["python"]
         row = unique_lane(folder,name,name+".json")
         validate_application_suite(row,root,item["reported"])
         methods[item["reported"]] = row["test_methods_run"]
+        cli_name = "application-cli-"+item["python"]
+        cli[item["reported"]] = unique_lane(folder,cli_name,cli_name+".json")
     references = {}
     for lane in systems:
         row = unique_lane(folder,"workshop-linux-"+lane,lane+".json")
@@ -338,13 +359,15 @@ def reconcile(root, folder, manifest, reader):
             replay_recording(reader,case["fixture"],case["report"],case["evidence"],references=references)
         userspace[lane] = dict(image=systems[lane],identity=row["image"],python=row["python_version"],
                                invocations_sha256=row["invocations_sha256"],
-                               reports=[case["report_sha256"] for case in row["checked"]])
+                               reports=[case["report_sha256"] for case in row["checked"]],
+                               sessions=[reports[case["report_sha256"]] for case in row["checked"]])
     clean_snapshot(root,manifest["commit"])
-    matrix = dict(schema=2,scope="offline application",physical_qualification_performed=False,
+    matrix = dict(schema=3,scope="offline application",physical_qualification_performed=False,
+                python_cli=cli,verified_cli_reports=len(cli)*len(CLI_JOURNEYS),
                 transfer_controls=transfers,delivery=delivery,
                 source_commit=manifest["commit"],runtime_tree_sha256=manifest["runtime_tree_sha256"],
                 version=version,python_methods=methods,linux=userspace,verified_reports=len(reports))
-    bind_matrix(matrix,manifest,root)
+    bind_matrix(matrix,manifest,root,reader=reader)
     return matrix
 
 

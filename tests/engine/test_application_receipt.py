@@ -396,7 +396,7 @@ for path,val in ((("source",),"f"*40),(("entries",),checks[:-1]),(("rejected",),
     try: check_delivery(bad,manifest)
     except ReceiptError: continue
     accepted.append(path)
-from check_application_matrix import bind_matrix
+from check_application_matrix import _check_summary, bind_matrix
 from qualify_linux import RESCUE_SHA256
 from validation_lanes import linux_images,python_matrix
 from qualify_software083 import test_catalog
@@ -405,14 +405,16 @@ root = Path(sys.argv[1])
 count = len(test_catalog(root,application=True))
 systems = linux_images(version)
 linux = {lane:dict(image=image,identity="sha256:%064x" % (i+1),python="3.12.16",
-            invocations_sha256="%064x" % (i+1),reports=["%064x" % (12*i+j) for j in range(12)])
+            invocations_sha256="%064x" % (i+1),reports=["%064x" % (12*i+j) for j in range(12)],
+            sessions=["%032x" % (12*i+j) for j in range(12)])
          for i,(lane,image) in enumerate(systems.items())}
 linux["systemrescue"]["identity"] = "sha256:"+RESCUE_SHA256
-whole = dict(schema=2,scope="offline application",physical_qualification_performed=False,
+whole = dict(schema=3,scope="offline application",physical_qualification_performed=False,
              version=version,source_commit=good["source"],runtime_tree_sha256="b"*64,delivery=good,
              python_methods={r["reported"]:count for r in python_matrix(version)["include"]},
              linux=linux,verified_reports=12*len(linux),
              transfer_controls=dict(stream=14,requests=39,repair=3,sparse=2,capacity=18,manifest_sha256="c"*64))
+assert len(_check_summary(whole,manifest,root))==len(systems)*12
 try: bind_matrix(whole,manifest,root)
 except ReceiptError: pass
 else: raise AssertionError("method counts accepted without current CLI receipts")
@@ -423,12 +425,13 @@ for group,key,val in (("python_methods",next(iter(whole["python_methods"])),coun
                       ("linux",first,dict(linux[first],reports=["c"*64]*12))):
     bad = deepcopy(whole)
     bad[group][key] = val
-    try: bind_matrix(bad,manifest,root)
+    try: _check_summary(bad,manifest,root)
     except ReceiptError: continue
     accepted.append(key)
 for field,value in (("identity",linux[second]["identity"]),("python","3.7.9"),("invocations_sha256","bad"),
                     ("invocations_sha256",linux[second]["invocations_sha256"]),("reports",[None]*12),
-                    ("rescue","sha256:"+"0"*64),("schema",2.0)):
+                    ("rescue","sha256:"+"0"*64),("schema",3.0),("sessions",linux[second]["sessions"]),
+                    ("sessions",["0"*32]*12),("sessions",[None]*12)):
     for omit in (True,False):
         bad = deepcopy(whole)
         target = bad["linux"][first]
@@ -441,7 +444,7 @@ for field,value in (("identity",linux[second]["identity"]),("python","3.7.9"),("
             del target[key]
         else:
             target[key]=value
-        try: bind_matrix(bad,manifest,root)
+        try: _check_summary(bad,manifest,root)
         except ReceiptError: continue
         except TypeError: accepted.append(("uncaught",field,omit))
         else: accepted.append((field,omit))

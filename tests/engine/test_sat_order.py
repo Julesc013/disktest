@@ -151,6 +151,27 @@ def threshold():
 
 
 class Contradictions(TestCase):
+    def test_identity_change_withdraws_before_either_diagnostic_callback(self):
+        from disktest.evidence import observer
+        from unittest.mock import Mock
+
+        for hook in ("commands", "event"):
+            with self.subTest(hook=hook), disk() as (host,root,image,_,data,issued), \
+                    open_order(host,root) as order:
+                data["identify"] = identify(32,logical=512,model="Changed HDD",firmware="E007")
+                trace = Mock()
+                failed = trace.event if hook == "event" else trace.commands.observe
+                failed.side_effect = OSError("observer failed")
+                token = observer.set(trace)
+                try:
+                    with self.assertRaises(OSError):
+                        order.owner.inspect_idle(order.recorder.session)
+                finally:
+                    observer.reset(token)
+                failed.assert_called_once()
+                self.assertFalse(order.owner._active)
+                self.assertFalse(any(image.read_bytes()))
+
     def test_prebaseline_change_or_disappearing_warning_is_never_a_clean_start(self):
         for name,before,after in (("log-3",pages()[1],pages(remapped=1)[1]),
                                   ("log-3",pages(remapped=7)[1],pages()[1]),

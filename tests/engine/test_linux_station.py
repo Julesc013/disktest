@@ -60,10 +60,11 @@ def connect(root):
 def peer_node(root, name, number, block):
     # Only the device node and its initial type/number are substituted.
     # Linux still supplies real path-only descriptors and inode notifications.
-    expected = {"/dev/bsg/0:0:0:3": ((244, 3), False), "/dev/sda1": ((8, 1), True)}
+    expected = {"/dev/bsg/0:0:0:3": ((244, 3), False), "/dev/sda1": ((8, 1), True),
+                "/dev/sda3": ((8, 2), True)}
     if expected.get(name) != (number, block):
         raise AssertionError("unexpected peer node %r" % (name,))
-    path = root/("child-node" if block else "bsg-node")
+    path = root/("second-node" if number==(8,2) else "child-node" if block else "bsg-node")
     path.touch()
     return path, path.lstat()
 

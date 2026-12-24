@@ -27,7 +27,7 @@ def mbr(unit, kind=0x83, length=51):
 
 
 @contextmanager
-def incoming(contents, *, children=True, number=1, size=51, response="ok"):
+def incoming(contents, *, children=True, number=1, size=51, response="ok", slots=None):
     unit = len(contents)//128
     with private_station(128, unit) as (host, root, image, opened):
         disk = (root/"dev"/"block"/"8:0").resolve()
@@ -36,10 +36,24 @@ def incoming(contents, *, children=True, number=1, size=51, response="ok"):
             child = node(root, "sda1", "8:1", None, 3, parent=disk)
             for key, value in (("partition",number), ("start",40*unit//512), ("size",size*unit//512)):
                 (child/key).write_text(str(value)+"\n")
+        if slots is not None:
+            second = node(root,"sda3","8:2",None,3,parent=disk)
+            for key,value in (("partition",3),("start",98*unit//512),("size",25*unit//512)):
+                (second/key).write_text(str(value)+"\n")
         calls = []
-        def rescan(fd):
+        def remove(fd,slot):
             assert os.path.samestat(os.fstat(fd), image.stat())
             calls.append(image.read_bytes()[510:512])
+            if slots is not None:
+                slots.append(slot)
+                if slot == 3:
+                    if response == "second-busy" and slots.count(3) == 1:
+                        raise OSError(errno.EBUSY,"second still busy")
+                    (root/"dev"/"block"/"8:2").unlink()
+                    shutil.rmtree(second)
+                    (root/"second-node").unlink()
+                    return
+            assert slot == number
             if response == "unchanged":
                 return
             if response == "busy-changed":
@@ -52,7 +66,7 @@ def incoming(contents, *, children=True, number=1, size=51, response="ok"):
             (root/"child-node").unlink(missing_ok=True)
             if response == "different":
                 node(root, "sda2", "8:2", None, 3, parent=disk)
-        with patch.object(linux_station, "reread_partitions", rescan):
+        with patch.object(linux_station, "remove_partition", remove,create=True):
             view = host.refresh()
             if len(view.rows) != 1:
                 raise AssertionError(view.excluded)
@@ -62,6 +76,43 @@ def incoming(contents, *, children=True, number=1, size=51, response="ok"):
 
 
 class ReceivedPartitions(TestCase):
+    def test_each_received_slot_is_confirmed_separately_and_only_the_busy_one_retried(self):
+        data = bytearray(mbr(4096))
+        struct.pack_into("<B3xII",data,450+2*16,0x83,98,25)
+        slots = []
+        with incoming(data,response="second-busy",slots=slots) as (order, image, calls):
+            ui = prepare(order,"write")
+            with patch.object(os,"pwritev",wraps=os.pwritev) as writes:
+                s = run(order,ui)
+            self.assertEqual(slots,[1,3,3])
+            self.assertTrue(s.decision().complete)
+            self.assertEqual(s.decision().grade,"PASS")
+            self.assertEqual(writes.call_count,2)
+            self.assertFalse(s.binding.scope[0].dependants)
+            self.assertEqual(order.owner._claimed_scope.dependants,((8,1),(8,2)))
+
+    def test_specific_kernel_request_uses_a_slot_not_a_minor_and_cannot_take_a_file(self):
+        import ctypes
+        from types import SimpleNamespace
+        from stat import S_IFBLK
+        from tempfile import TemporaryFile
+        with TemporaryFile() as output, patch.object(linux_station.fcntl,"ioctl") as issue:
+            with self.assertRaises(PermissionError):
+                linux_station.remove_partition(output.fileno(),3)
+            with patch.object(os,"fstat",return_value=SimpleNamespace(st_mode=S_IFBLK)):
+                for bad in (True, 0, -1, 1<<31, 1.0):
+                    with self.assertRaises((ValueError,PermissionError)):
+                        linux_station.remove_partition(output.fileno(),bad)
+                issue.assert_not_called()
+                def inspect(fd,op,arg):
+                    self.assertEqual((fd,op),(output.fileno(),0x1269))
+                    self.assertEqual((arg.op,arg.flags,arg.datalen),(2,0,152))
+                    self.assertEqual(ctypes.string_at(arg.data,152),struct.pack("@qqi",0,0,3)+bytes(132))
+                    return 0
+                issue.side_effect = inspect
+                linux_station.remove_partition(output.fileno(),3)
+                issue.assert_called_once()
+
     def test_whole_write_replaces_confirmed_layout_then_refreshes_only_the_held_disk(self):
         for unit, label, mode in ((512, "gpt", "write"), (4096, "mbr", "verify"),
                                   (4096, "gpt", "verify")):
@@ -159,14 +210,14 @@ class ReceivedPartitions(TestCase):
             with self.subTest(when=when), incoming(fixture(4096)) as (order, _, calls):
                 ui = prepare(order, "write")
                 trigger = order.owner._proc/"101/task/101/fd/99"
-                original, device = linux_station.reread_partitions, linux_owner._raw_device
-                def refresh(fd):
-                    original(fd)
+                original, device = linux_station.remove_partition, linux_owner._raw_device
+                def refresh(fd,slot):
+                    original(fd,slot)
                     if when == "during":
                         trigger.touch()
                 def inspect(entry):
                     return ("block", (8,1)) if entry.name == "99" else device(entry)
-                with patch.object(linux_station, "reread_partitions", refresh), \
+                with patch.object(linux_station, "remove_partition", refresh), \
                         patch.object(linux_owner, "_raw_device", inspect):
                     s = run(order, ui)
                     self.assertEqual(len(calls), 1)

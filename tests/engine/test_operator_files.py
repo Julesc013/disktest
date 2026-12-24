@@ -121,3 +121,24 @@ class Files(TestCase):
                 os.close(files.pin("log"))
             final = entries(trace.path)[-1]
             self.assertEqual((final["event"],final["dropped"]),("close",2))
+
+    def test_only_the_owner_decides_how_to_close_after_terminal_signals(self):
+        import signal
+        for sig in (signal.SIGINT,signal.SIGHUP,signal.SIGTERM,signal.SIGKILL):
+            with self.subTest(sig=sig), TemporaryDirectory() as d:
+                with access(Path(d)) as (_,trace,files):
+                    os.kill(files.pid,sig)
+                    if sig == signal.SIGKILL:
+                        os.waitid(os.P_PID,files.pid,os.WEXITED|os.WNOWAIT)
+                    trace.event("after")
+                    trace.code = 3
+                if sig == signal.SIGKILL:
+                    self.assertTrue(trace.failed)
+                    raw, = Path(d,"debug").glob("session-*.jsonl")
+                    with access(Path(d)):
+                        pass
+                    archive, = raw.parent.glob(raw.name+".*")
+                    self.assertEqual(entries(archive)[-1]["event"],"interrupted")
+                else:
+                    self.assertEqual([row["event"] for row in entries(trace.path)],["open","after","close"])
+                    self.assertEqual(entries(trace.path)[-1]["code"],3)

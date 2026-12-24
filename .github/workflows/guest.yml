@@ -1,0 +1,33 @@
+name: Disposable Debian guest
+
+on:
+  push:
+    branches: [work/rc14/guest]
+    paths:
+      - .github/workflows/guest.yml
+      - tools/guest/**
+      - source/disktest/**
+      - install.py
+      - tools/disktest_launcher.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guest:
+    name: Isolated kernel and installation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build the guest from a tracked source subset
+        run: |
+          git archive HEAD tools/guest source/disktest run.py install.py tools/disktest_launcher.py |
+            docker build -t disktest-guest -f tools/guest/Dockerfile -
+      - name: Exercise only file-backed virtual drives
+        run: |
+          docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m disktest-guest

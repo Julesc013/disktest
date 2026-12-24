@@ -84,3 +84,40 @@ class Files(TestCase):
             with self.assertRaises(ChildProcessError):
                 os.waitpid(files.pid,os.WNOHANG)
             self.assertEqual(entries(trace.path)[-2]["event"],"exception")
+
+    def test_incomplete_preferences_and_path_only_pins_cannot_reach_picker(self):
+        from disktest import operator_files
+        send = operator_files._reply
+        for case in ("missing","unset","path-only","unmodified"):
+            with self.subTest(case=case), TemporaryDirectory() as d:
+                def reply(channel, value, fd=None):
+                    if isinstance(value,dict) and "debug_directory" in value:
+                        if case == "missing":
+                            del value["prefix"]
+                        elif case == "unset":
+                            value["report_directory"] = None
+                        elif case == "path-only":
+                            pin = os.open(value["debug_directory"],os.O_PATH|os.O_DIRECTORY)
+                            try:
+                                return send(channel,value,pin)
+                            finally:
+                                os.close(pin)
+                    return send(channel,value,fd)
+                with patch.object(operator_files,"_reply",reply):
+                    if case == "unmodified":
+                        with access(Path(d)) as (prefs,trace,files):
+                            self.assertEqual(prefs.prefix,"Bench / Ω ")
+                    else:
+                        with self.assertRaises((PermissionError,ValueError)):
+                            with access(Path(d)):
+                                self.fail("incomplete response entered the picker")
+
+    def test_diagnostic_encoding_loss_does_not_abort_or_claim_complete_recording(self):
+        with TemporaryDirectory() as d:
+            with access(Path(d)) as (_,trace,files):
+                trace.event("unavailable",value=object())
+                self.assertTrue(trace.failed)
+                trace.event("still-running")
+                os.close(files.pin("log"))
+            final = entries(trace.path)[-1]
+            self.assertEqual((final["event"],final["dropped"]),("close",2))

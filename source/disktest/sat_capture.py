@@ -23,6 +23,22 @@ def checked(name, reply):
     return reply.payload
 
 
+_NAMES = {cdb: (key, {"status":"SMART RETURN STATUS","identify":"IDENTIFY DEVICE",
+                     "smart":"SMART READ DATA"}.get(key,"READ LOG EXT"))
+          for key,(cdb,_) in sat.COMMANDS.items()}
+
+
+def describe(reply):
+    key, title = _NAMES.get(reply.command,(None,"ATA PASS-THROUGH"))
+    if key is not None:
+        try:
+            checked(key,reply)
+            return title, False
+        except ValueError:
+            pass
+    return title, True
+
+
 def activity(reply):
     body = checked("smart", reply)
     test = sat.self_test(body)

@@ -8,6 +8,7 @@ from .version import VERSION
 
 OFFLINE_BUILD = "DiskTest 0.9 RC14 offline"
 LINUX_BUILD = "DiskTest "+VERSION+" Linux SAS"
+LINUX_SAT_BUILD = "DiskTest "+VERSION+" Linux SAT"
 
 _Interval = Tuple[int, int]
 
@@ -218,6 +219,7 @@ class Preview:
 
     observed_brand: bool = False
     verify_counter: Optional[bool] = None
+    ata_revision: Optional[str] = None
     native_digest: Optional[str] = None
     rule_ids: Tuple[str, ...] = ()
 

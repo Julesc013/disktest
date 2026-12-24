@@ -2,7 +2,7 @@
 from hashlib import sha256
 
 from .console import safe_text
-from .records import LINUX_BUILD, Intent, Preview, Resolution, Review
+from .records import LINUX_BUILD, LINUX_SAT_BUILD, Intent, Preview, Resolution, Review
 
 
 def verified_review(records, s):
@@ -68,7 +68,9 @@ def lines(row, sequence, *, header=True):
                 yield "Model  %s  Serial  %s" % (row.model, row.serial)
             yield "Session  %s  %s" % (row.session, row.build)
             yield "Initial layout  %s  Health  %s" % (row.layout, row.health)
-            if row.verify_counter is not None:
+            if row.ata_revision:
+                yield "SATA  Firmware %s  Device Statistics" % row.ata_revision
+            elif row.verify_counter is not None:
                 yield "Device VERIFY counter  "+row.counter_label
         yield "Geometry  %d blocks of %d bytes  PI type %d" % (row.blocks, row.logical, row.pi)
         yield from workload(row)
@@ -179,7 +181,7 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
             bodies[0](row)
         native_digest = getattr(row,"native_digest",None)
         if native_digest is not None and (not bodies or bodies[1].hexdigest() != native_digest):
-            raise ValueError("SAS evidence differs from its journal checkpoint")
+            raise ValueError("native evidence differs from its journal checkpoint")
         if type(row) is Review and row.method in reads and row.span and (row.result == "ok" or row.read_hole):
             first, end = row.span
             if end > checked.history.preview.blocks:
@@ -197,10 +199,12 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
         if type(row) is Review and row.decision.failures:
             emit("Findings at frame %d  %s" % (seq, ", ".join(row.decision.failures)))
 
-    physical = checked.history.preview.build == LINUX_BUILD
+    protocol = "SAT" if checked.history.preview.ata_revision else "SAS"
+    build = checked.history.preview.build
+    physical = build in (LINUX_BUILD, LINUX_SAT_BUILD)
     if physical:
-        emit(LINUX_BUILD+"   Private session report v2")
-        emit("Direct Linux SAS order. Results apply to the identified attachment and recorded scope.")
+        emit(build+"   Private session report v2")
+        emit("Direct Linux "+protocol+" order. Results apply to the identified attachment and recorded scope.")
     else:
         emit(_REPORT if legacy else _REPORT+" v2")
         emit("Fictional target and injected provider evidence. No hardware qualification.")
@@ -208,10 +212,10 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
     emit("Journal SHA-256  " + witness.digest)
     with verify_record(directory, native) as bodies:
         if physical and not bodies:
-            raise ValueError("physical order requires its SAS evidence")
+            raise ValueError("physical order requires its native evidence")
         snapshot = _scan(directory, witness, False, render)
     if bodies:
-        emit("Native SAS SHA-256  " + bodies[1].hexdigest())
+        emit("Native "+protocol+" SHA-256  " + bodies[1].hexdigest())
     if not snapshot.verified or seq != witness.sequence or snapshot.history != checked.history:
         raise ValueError("evidence changed during projection")
     history = snapshot.history
@@ -253,7 +257,7 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
         result = "FAIL"
     emit("Result  " + (result or "No grade"))
     staged.write("Report SHA-256  " + checksum.hexdigest() + "\n")
-    return "Linux SAS" if physical else "offline"
+    return "Linux "+protocol if physical else "offline"
 
 
 def export_prefix(directory, witness, stream, *, native=None):

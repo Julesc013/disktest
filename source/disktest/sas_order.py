@@ -177,6 +177,7 @@ class _Owned(_Custody, DirectOwner):
     def __init__(self, station, ports, transport, *args):
         super().__init__(*args)
         self.station, self.ports = station, ports
+        self.selected = self.row.drive
         self.host_access = transport
         self.quiet_log = None
         self.received = None
@@ -218,7 +219,7 @@ class _Owned(_Custody, DirectOwner):
         station = None
         if sampled and self.command_pins:
             history,event,station = self.station.exclusion.sample(
-                scope, sequence, self.row.drive, ordinal, history=True, before_io=before_io)
+                scope, sequence, self.selected, ordinal, history=True, before_io=before_io)
         else:
             if sampled:
                 history = sas_wire.observe(self, "diagnostics", timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
@@ -286,14 +287,14 @@ class _Owned(_Custody, DirectOwner):
                 raise
 
     def _inventory(self):
-        ports = _match(self.row,self._sysfs,self.station)
+        ports = _match(replace(self.row,drive=self.selected),self._sysfs,self.station)
         if ports != self.ports:
             raise PermissionError("reviewed route changed")
         return super()._inventory()
 
     def _verify(self):
         super()._verify()
-        self.station.check(self.row.drive)
+        self.station.check(self.selected)
         if not fcntl.fcntl(self.disk_fd,fcntl.F_GETFL) & os.O_DIRECT:
             raise PermissionError("lost aligned access")
         if self._image_version is not None and self._file_version() != self._image_version:
@@ -454,6 +455,10 @@ class _Owned(_Custody, DirectOwner):
         # recompute a trusted value from the bytes supplied for projection.
         return self.recorder.digest.hexdigest()
 
+    def ata_revision(self):
+        if self.selected.transport == "SATA":
+            return self.initial.identity.firmware
+
     def verify_counter(self):
         return self.initial.verify_counter
 
@@ -492,8 +497,15 @@ class _Order:
         self.drive = owner.row.drive
         self.recorder = owner.recorder
         if self.drive.transport == "SATA":
-            owner.initial = sat_capture.capture(self.drive,owner.station.profile.revision,self._read)
-            owner.latest = owner.initial
+            first = sat_capture.capture(self.drive,owner.station.profile.revision,self._read)
+            # Retain the original sysfs projection for every hardware check.
+            # Expand only the policy model, once, before intake or approval.
+            target = replace(self.drive.target,model=first.identity.model)
+            self.drive = replace(self.drive,target=target)
+            owner.row = replace(owner.row,drive=self.drive)
+            owner.binding.opened = replace(owner.binding.opened,target=target)
+            owner.initial = owner.latest = replace(first,drive=self.drive)
+            owner.check()
         else:
             owner.initial = capture(self.drive, self._read, observe_spare=self._spare(0),
                                     discover=bool(owner.command_pins))

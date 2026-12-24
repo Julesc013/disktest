@@ -7,6 +7,8 @@ The transport sector stays 512 bytes even on a 4Kn disk.
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from .inventory import array_reason
+
 SECTOR = 512
 # Page, offset and width. Values count logical sectors or events, never bytes.
 STATISTICS = {
@@ -116,9 +118,14 @@ def identity(drive, firmware, raw):
     result = Identity(_text(raw[20:40]), _text(raw[46:54]), _text(raw[54:94]),
                       "naa." + _swap(raw[216:224]).hex(), _uint(raw, 200, 8),
                       logical, logical << exponent, _uint(raw, 434, 2))
+    # libata-scsi.c ata_scsiop_inq_std exposes the first 16 model
+    # bytes and the last four firmware bytes unless the latter are blank.
+    product = _swap(raw[54:70]).decode("ascii").strip(" ")
+    revision = _swap(raw[50:54] if raw[50:54] != b"    " else raw[46:50]).decode("ascii").strip(" ")
     target = drive.target
-    if (drive.transport != "SATA" or result.serial != drive.serial or result.model != drive.model
-            or result.wwn != target.identity or result.firmware != firmware
+    if (drive.transport != "SATA" or result.serial != drive.serial or drive.model != product
+            or array_reason(target.brand,result.model) or result.wwn != target.identity
+            or firmware not in (result.firmware, revision)
             or result.blocks != target.blocks or not 0 < result.blocks < 1 << 48
             or (logical, result.physical) != (target.logical, target.physical)
             or not 0x401 <= result.rpm < 0xffff):

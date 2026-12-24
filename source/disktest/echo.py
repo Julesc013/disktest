@@ -40,13 +40,18 @@ class CommandStats:
 
     def observe(self, replies):
         for reply in replies:
-            opcode = reply.command[0] if reply.command else None
-            self.names[_SCSI.get(opcode, "SCSI")] += 1
             self.size += len(reply.payload)
             self.duration += reply.duration_ms
-            if any((reply.status, reply.masked_status, reply.msg_status, reply.host_status,
-                    reply.driver_status, reply.info, reply.sb_len_wr, reply.sense)):
-                self.errors += 1
+            opcode = reply.command[0] if reply.command else None
+            if opcode == 0x85:
+                from .sat_capture import describe
+                name, problem = describe(reply)
+            else:
+                name = _SCSI.get(opcode, "SCSI")
+                problem = any((reply.status, reply.masked_status, reply.msg_status, reply.host_status,
+                               reply.driver_status, reply.info, reply.sb_len_wr, reply.sense))
+            self.names[name] += 1
+            self.errors += int(problem)
 
     def merge(self, other):
         self.names.update(other.names)
@@ -158,7 +163,9 @@ def _preview(row, initial, commands):
         yield field("Capacity", amount(row.logical*row.blocks))
         yield field("Geometry", "%d blocks of %d bytes  PI type %d" % (row.blocks, row.logical, row.pi))
         yield field("Initial layout", row.layout)
-        if row.verify_counter is not None:
+        if row.ata_revision:
+            yield field("SATA", "Firmware %s   Device Statistics" % row.ata_revision)
+        elif row.verify_counter is not None:
             yield field("VERIFY counter", row.counter_label)
         yield from commands.take()
         yield field("Health", health_text(row.health), "warning" if row.health.media_errors else "field")

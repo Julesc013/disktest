@@ -25,7 +25,7 @@ from .assessment import evaluate
 from .model import Action, Content, Decision, Health, LONG_STEPS, valid_text
 from .procedure import METHODS
 from .site import valid_ids
-from .records import (LINUX_BUILD, OFFLINE_BUILD, CounterLink, Intent, Preview, Resolution, Review,
+from .records import (LINUX_BUILD, LINUX_SAT_BUILD, OFFLINE_BUILD, CounterLink, Intent, Preview, Resolution, Review,
                       RevisedWork, ScratchScope, Settlement,
                       metadata_sizes, partial_prefix, principal_change)
 
@@ -234,13 +234,17 @@ class _History:
             raise ValueError("conflicting evidence requires adjudication")
         if type(record) is Preview:
             if (self.last or self.review or not _token(record.session, 80)
-                    or record.build not in (OFFLINE_BUILD, LINUX_BUILD)
+                    or record.build not in (OFFLINE_BUILD, LINUX_SAT_BUILD if record.ata_revision else LINUX_BUILD)
                     or (record.verify_counter is not None and type(record.verify_counter) is not bool)
                     or (record.verify_counter is not None and native is None)
+                    or (record.ata_revision is not None and (not valid_text(record.ata_revision)
+                        or len(record.ata_revision)>8 or record.verify_counter is not False or record.media != "hdd"
+                        or type(record.maker) is not str or record.maker.upper() != "ATA"))
                     or (self.preview and self.preview.native_digest != native)
                     or (record.build == LINUX_BUILD and record.verify_counter is None)
                     or (self.preview and (self.preview.session != record.session or self.preview.build != record.build
-                                          or self.preview.verify_counter != record.verify_counter))
+                                          or self.preview.verify_counter != record.verify_counter
+                                          or self.preview.ata_revision != record.ata_revision))
                     or (record.order is not None and not valid_text(record.order))
                     or type(record.observed_brand) is not bool
                     or (record.observed_brand and record.maker != record.brand)
@@ -368,6 +372,8 @@ def _body(record):
         value = {"kind": "intent", "value": asdict(record)}
     elif type(record) is Preview:
         value = {"kind": "preview", "value": asdict(record)}
+        if record.ata_revision is None:
+            del value["value"]["ata_revision"]
         if record.verify_counter is None:
             del value["value"]["verify_counter"]
         if record.model is None and record.serial is None:

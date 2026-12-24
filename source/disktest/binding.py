@@ -17,7 +17,7 @@ from .disposable import BindingChanged, _DisposableFile
 from .layout import inspect
 from .model import LayoutState, Report
 from .procedure import METHODS
-from .records import LINUX_BUILD, Preview, ScratchScope
+from .records import LINUX_BUILD, LINUX_SAT_BUILD, Preview, ScratchScope
 from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
 from .topology import DeviceNumber, Edge, Topology, _devnum, admit, physical_key
@@ -55,6 +55,9 @@ class DirectOwner:
     """Require provider-specific admission and receipts on direct byte routes."""
 
     def native_digest(self):
+        return None
+
+    def ata_revision(self):
         return None
 
     def verify_counter(self):
@@ -239,8 +242,11 @@ class _Guard:
         header = Preview.from_plan(session,plan,health,scratch=self.prepare_layout(plan))
         owner = self.opened.handle
         if isinstance(owner,DirectOwner):
-            build = LINUX_BUILD if owner.physical_evidence() is True else header.build
-            return replace(header,build=build,verify_counter=owner.verify_counter(),
+            firmware = owner.ata_revision()
+            build = header.build
+            if owner.physical_evidence() is True:
+                build = LINUX_SAT_BUILD if firmware else LINUX_BUILD
+            return replace(header,build=build,verify_counter=owner.verify_counter(),ata_revision=firmware,
                            native_digest=owner.native_digest())
         return header
 

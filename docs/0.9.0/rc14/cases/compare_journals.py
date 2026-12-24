@@ -19,7 +19,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]/"source"))
 
 from disktest.evidence import EVIDENCE_NAME, PrefixWitness, _frame, _FRAME, _History, _record, new_journal, replay
-from disktest.records import Intent, Resolution, Settlement
+from disktest.records import Intent, Preview, Resolution, Review, Settlement
 
 
 def events(job):
@@ -44,8 +44,9 @@ def measurement():
 def _store(folder, method, rows):
     if method == "append":
         with new_journal(folder) as store:
+            put = {Preview: store.preview, Review: store.review, Intent: store.intent,
+                   Settlement: store.settlement, Resolution: store.resolution}
             for row in rows:
-                put = {Intent: store.intent, Settlement: store.settlement, Resolution: store.resolution}
                 yield put[type(row)](row)
         return
     if method != "sqlite":

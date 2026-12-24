@@ -920,6 +920,10 @@ def _order(row, leases, records, proc, sysfs, station, opener, transport):
     def factory(*args):
         return _Owned(station,ports,transport,*args)
     with _hold(row,leases,records,proc,sysfs,opener,factory) as owner:
+        if type(station.exclusion) is LinuxLease:
+            station.exclusion.isolate(owner)
+        elif stat.S_ISBLK(os.fstat(owner.disk_fd).st_mode):
+            raise PermissionError("physical access needs device-number exclusion")
         trace = observer.get()
         name = trace.claim_id() if trace is not None else token_hex(16)
         with new_journal(records,limit=station.evidence_bytes,reserve=True,grow=True) as journal, \

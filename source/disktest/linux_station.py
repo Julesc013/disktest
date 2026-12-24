@@ -274,6 +274,19 @@ def _check_peers(pins, scope):
             raise PermissionError("secondary device name changed")
 
 
+def _protect_devices(stack, disk, generic, scope):
+    # The test harness substitutes both descriptors with private files.
+    # No file or partial substitution may load a kernel device program.
+    block, command = os.fstat(disk), os.fstat(generic)
+    if stat.S_ISREG(block.st_mode) and stat.S_ISREG(command.st_mode):
+        return None
+    if (not stat.S_ISBLK(block.st_mode) or not stat.S_ISCHR(command.st_mode)
+            or ("block",_dev(block.st_rdev)) not in scope or ("char",_dev(command.st_rdev)) not in scope):
+        raise PermissionError("device scope differs from held descriptors")
+    from .device_access import protect
+    return protect(stack, scope)
+
+
 class LinuxLease:
     """Never recover a lost open by reacquiring the same name."""
     held = False
@@ -311,14 +324,14 @@ class LinuxLease:
                 if info.st_ino != inode or not stat.S_ISREG(info.st_mode):
                     raise PermissionError("protection attribute changed before acquisition")
                 self.integrity[fd] = info
-            self.stack, self.watch = stack, None
+            self.stack, self.watch, self.access = stack, None, None
             self.held = True
             try:
                 self.check(drive)
                 yield self
             finally:
                 self.held, self.owner = False, None
-                self.stack = self.watch = None
+                self.stack = self.watch = self.access = None
 
     def check(self, drive):
         if (not self.held or self.pid != os.getpid() or drive is not self.drive
@@ -334,6 +347,8 @@ class LinuxLease:
                 raise PermissionError("changed protection attribute")
         if self.owner is not None:
             self.watch.check()
+            if self.access is not None:
+                self.access.check()
             _check_peers(self.peers, self.owner.row.scope)
         return True
 
@@ -370,6 +385,18 @@ class LinuxLease:
         _check_peers(self.peers, owner.row.scope)
         self.owner = owner
         return (self.fd, self.pin, *self.peers, *self.integrity)
+
+    def isolate(self, owner):
+        """Apply only after the complete admission survey, before inspection.
+
+        Recheck for pre-existing descriptors after linking. The original
+        partition numbers remain protected through removal and final review.
+        """
+        if owner is not self.owner or self.access is not None:
+            raise PermissionError("different station owner")
+        owner.check()
+        self.access = _protect_devices(self.stack,owner.disk_fd,self.fd,owner._scope[1])
+        owner.check()
 
     def observe_activity(self, scope, sequence, drive, ordinal):
         return self.sample(scope,sequence,drive,ordinal,history=False)[1]

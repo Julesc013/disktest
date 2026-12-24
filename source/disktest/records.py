@@ -1,5 +1,7 @@
 """Typed intent and settlement shared by the session and evidence store."""
 from dataclasses import dataclass
+import platform
+import sys
 from typing import Optional, Tuple
 
 from .geometry import array_blocks, block_unit
@@ -223,6 +225,9 @@ class Preview:
     native_digest: Optional[str] = None
     rule_ids: Tuple[str, ...] = ()
 
+    # Older journals have no recorded runtime. Never infer one on replay.
+    interpreter: Optional[str] = None
+
     @property
     def counter_label(self):
         return "available" if self.verify_counter else "unsupported"
@@ -243,4 +248,4 @@ class Preview:
                    tail_sample=plan.order.tail_sample, model=target.model, serial=target.serial,
                    principal_write_limit=plan.principal_write_limit, stability_seconds=plan.stability_seconds,
                    sample_alternative=plan.sample_alternative, observed_brand=plan.order.observed_brand,
-                   rule_ids=plan.rule_ids)
+                   rule_ids=plan.rule_ids, interpreter=sys.implementation.name+" "+platform.python_version())

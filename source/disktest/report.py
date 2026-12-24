@@ -67,6 +67,8 @@ def lines(row, sequence, *, header=True):
             if row.model is not None:
                 yield "Model  %s  Serial  %s" % (row.model, row.serial)
             yield "Session  %s  %s" % (row.session, row.build)
+            if row.interpreter is not None:
+                yield "Interpreter  "+row.interpreter
             yield "Initial layout  %s  Health  %s" % (row.layout, row.health)
             if row.ata_revision:
                 yield "SATA  Firmware %s  Device Statistics" % row.ata_revision

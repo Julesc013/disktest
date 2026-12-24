@@ -96,6 +96,11 @@ def _interval(span):
             and 0 <= span[0] < span[1] <= 2**63 - 1)
 
 
+_INTERPRETER = re.compile(
+    r"[a-z][a-z0-9_]{0,23} [0-9]{1,3}(?:\.[0-9]{1,3}){2}(?:(?:a|b|rc)[0-9]{1,3})?\+?"
+)
+
+
 def _token(value, length):
     return type(value) is str and 0 < len(value) <= length and bool(re.fullmatch(r"[A-Za-z0-9_.:-]+", value))
 
@@ -235,6 +240,8 @@ class _History:
         if type(record) is Preview:
             if (self.last or self.review or not _token(record.session, 80)
                     or record.build not in (OFFLINE_BUILD, LINUX_SAT_BUILD if record.ata_revision else LINUX_BUILD)
+                    or (record.interpreter is not None and (type(record.interpreter) is not str
+                        or not _INTERPRETER.fullmatch(record.interpreter)))
                     or (record.verify_counter is not None and type(record.verify_counter) is not bool)
                     or (record.verify_counter is not None and native is None)
                     or (record.ata_revision is not None and (not valid_text(record.ata_revision)
@@ -243,6 +250,7 @@ class _History:
                     or (self.preview and self.preview.native_digest != native)
                     or (record.build == LINUX_BUILD and record.verify_counter is None)
                     or (self.preview and (self.preview.session != record.session or self.preview.build != record.build
+                                          or self.preview.interpreter != record.interpreter
                                           or self.preview.verify_counter != record.verify_counter
                                           or self.preview.ata_revision != record.ata_revision))
                     or (record.order is not None and not valid_text(record.order))
@@ -372,6 +380,8 @@ def _body(record):
         value = {"kind": "intent", "value": asdict(record)}
     elif type(record) is Preview:
         value = {"kind": "preview", "value": asdict(record)}
+        if record.interpreter is None:
+            del value["value"]["interpreter"]
         if record.ata_revision is None:
             del value["value"]["ata_revision"]
         if record.verify_counter is None:

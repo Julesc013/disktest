@@ -102,6 +102,10 @@ def validate_cli_lane(row, python, manifest, root, reader, seen, references):
                                evidence=item.get("evidence")), "Wrong CLI order for "+python)
         digest = item["report_sha256"]
         session = report_session(item["report"],digest,fixture,mode)
+        # The rebuilt reader below must reproduce this line from the original
+        # journal. Never trust the wrapper or the reader's own interpreter.
+        require([line for line in item["report"].splitlines() if line.startswith("Interpreter  ")]
+                ==["Interpreter  cpython "+python], "Wrong originating interpreter for "+python)
         require(digest not in seen and digest not in observed
                 and session not in observed.values() and session not in seen.values(),
                 "Reused CLI transcript for "+python)

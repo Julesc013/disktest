@@ -291,3 +291,58 @@ class ScratchReceipts(TestCase):
                         self.assertTrue(state.history.conflict and state.history.unresolved)
                         self.assertNotIn(stage, s.proofs)
                         self.assertIsNone(s.decision().grade)
+
+    def test_late_mapping_can_confirm_notification_loss_but_not_a_failed_final_sync(self):
+        from disktest import ext4
+        from .test_ext4_order import SIZE, tool, trial
+        for unit in (512, 4096):
+            for stage in ("label", "clear"):
+                for filesystem in (False, True):
+                    for fault in ("notify", "sync", "lost-return"):
+                        with self.subTest(unit=unit, stage=stage, filesystem=filesystem, fault=fault), \
+                                (trial(unit) if filesystem else ready(unit)) as row, patch.object(ext4, "_invoke", tool):
+                            self.exercise_last_sync(row, stage, filesystem, fault, SIZE)
+
+    def exercise_last_sync(self, row, stage, filesystem, fault, size):
+        s, layout, worker, file, changes, live, root = row
+        reach(row, stage)
+        before = s.journal.history.metadata_bytes
+        pair = sum(len(data) for _, data in layout.windows)
+        sync, notify = file.barrier, layout.notify
+        calls = []
+        def barrier():
+            calls.append(1)
+            if len(calls) == 1 and filesystem and stage == "clear":
+                return sync()  # Separate completed child cleanup.
+            if fault != "sync":
+                sync()
+            if fault != "notify":
+                raise OSError("no final persistence acknowledgement")
+        with patch.object(file, "barrier", barrier), \
+                patch.object(layout, "notify", side_effect=OSError("notification lost")) as posted:
+            ticket = step(s, layout, worker, stage)
+        self.assertEqual(len(calls), 1+int(filesystem and stage == "clear"))
+        self.assertEqual(posted.call_count, int(fault == "notify"))
+        self.assertEqual(changes, [] if stage == "label" else [True])
+        pending = replay(root, s.journal_witness)
+        self.assertTrue(pending.verified and pending.history.unresolved)
+        notify(stage == "label")
+        receipt = EffectReceipt(ticket, s.plan.target, True, Effect.COMPLETE, "present")
+        # A layout alone cannot prove an unsubmitted filesystem creation.
+        recoverable = fault == "notify" and not (filesystem and stage == "label")
+        with patch.object(file, "write", side_effect=AssertionError("duplicate parent write")), \
+                patch.object(layout, "notify", side_effect=AssertionError("duplicate notification")):
+            if recoverable:
+                self.assertTrue(s.resolve_effect(receipt))
+            else:
+                with self.assertRaises((PermissionError, ValueError)):
+                    s.resolve_effect(receipt)
+        state = replay(root, s.journal_witness)
+        self.assertTrue(state.verified)
+        self.assertEqual(state.history.metadata_bytes, before+pair)
+        self.assertEqual(state.history.child_bytes, 2*size if filesystem and stage == "clear" else 0)
+        self.assertEqual(state.history.unresolved, not recoverable)
+        self.assertEqual(stage in s.proofs, recoverable)
+        if fault != "notify":
+            self.assertTrue(pending.history.conflict and state.history.conflict)
+            self.assertIsNone(s.decision().grade)

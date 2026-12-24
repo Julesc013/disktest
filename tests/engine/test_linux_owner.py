@@ -173,6 +173,50 @@ class ReadCustody(TestCase):
                 lease.check()
             self.assertTrue((root/"done").is_dir())
 
+    def test_empty_task_directory_requires_confirmed_group_retirement_and_new_sweeps(self):
+        for sweep in (1, 2):
+            for outcome in ("gone", "live", "threads-only", "reused", "new-mount", "deadline"):
+                with self.subTest(sweep=sweep, outcome=outcome), station() as (acquire, root, *_), acquire() as lease:
+                    proc = root/"proc"
+                    peer = task(proc, 312, root/"ns")
+                    listing = os.listdir
+                    visits, populations = [], []
+                    def retire(path):
+                        entries = listing(path)
+                        if path == proc:
+                            populations.append(tuple(entries))
+                        if path == peer.parent:
+                            visits.append(1)
+                            if len(visits) == sweep:
+                                if outcome == "threads-only":
+                                    peer.parent.rename(root/"old")
+                                elif outcome != "live":
+                                    (proc/"312").rename(root/"old")
+                                    if outcome == "reused":
+                                        task(proc, 312, root/"ns")
+                                    if outcome == "new-mount":
+                                        late = task(proc, 313, root/"ns")
+                                        (late/"mountinfo").write_text(ROOT+"65 31 8:1 / /late rw - ext4 /dev/sda1 rw\n")
+                                return []
+                        return entries
+                    times = [0.0, 10.0 if outcome == "deadline" else 0.1]
+                    with patch.object(os, "listdir", side_effect=retire), \
+                            patch("disktest.linux_owner.monotonic", side_effect=times):
+                        if outcome == "gone":
+                            lease.check()
+                            self.assertEqual(len(populations), sweep+2)
+                        else:
+                            with self.assertRaises(OSError):
+                                lease.check()
+                            if outcome == "new-mount":
+                                self.assertIn("313", populations[-1])
+                            if outcome == "deadline":
+                                self.assertEqual(len(populations), sweep)
+                    self.assertEqual(len(visits), sweep)
+                    if outcome != "gone":
+                        with self.assertRaises(PermissionError):
+                            lease.check()
+
     def test_continuous_churn_never_reuses_last_good_observation(self):
         with station() as (acquire, root, *_), acquire() as lease:
             observe = lease._inventory

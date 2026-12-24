@@ -155,6 +155,34 @@ class Discovery(TestCase):
             with self.assertRaises(PermissionError):
                 picker.select(snapshot,1)
 
+    def test_empty_thread_list_cannot_reuse_picker_or_skip_an_arriving_mount(self):
+        import os
+        from unittest.mock import patch
+        from disktest.simulation.host_fixture import task
+        for outcome in ("gone", "live", "mounted"):
+            with self.subTest(outcome=outcome), rig() as (scan, picker, profile, root, *_):
+                initial = scan()
+                proc = root/"proc"
+                peer = task(proc, 312, root/"ns")
+                listing = os.listdir
+                def disappear(path):
+                    if path == peer.parent:
+                        if outcome != "live":
+                            (proc/"312").rename(root/"old")
+                            if outcome == "mounted":
+                                late = task(proc, 313, root/"ns")
+                                (late/"mountinfo").write_text(ROOT+"65 31 8:0 / /late rw - ext4 /dev/sda rw\n")
+                        return []
+                    return listing(path)
+                with patch.object(os, "listdir", side_effect=disappear):
+                    if outcome == "live":
+                        with self.assertRaises(PermissionError):
+                            scan()
+                    else:
+                        self.assertEqual(len(scan().rows), int(outcome == "gone"))
+                with self.assertRaises(PermissionError):
+                    picker.select(initial, 1)
+
     def test_unsettled_population_has_no_stale_picker_after_the_deadline(self):
         from unittest.mock import patch
         from disktest import discovery

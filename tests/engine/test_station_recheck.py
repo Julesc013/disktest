@@ -142,7 +142,7 @@ class IdleHistory(TestCase):
 class LiveIdentity(TestCase):
     """Linux metadata and the cached VPD stay put while the held disk changes."""
     @staticmethod
-    def changed(name,seen):
+    def changed(name,seen,enabled=lambda:True):
         import ctypes
         from unittest.mock import patch
         from disktest import sas_wire
@@ -153,7 +153,7 @@ class LiveIdentity(TestCase):
             raw = ctypes.string_at(header.cmdp,header.cmd_len)
             for key,offset,value in (("capacity",12,3),("identity",15,0x99),("inquiry",35,ord("9")),
                                      ("serial",6,ord("X")),("characteristics",5,0x21)):
-                if raw==sas_wire.COMMANDS[key][0]:
+                if raw==sas_wire.COMMANDS[key][0] and enabled():
                     seen.append(key)
                     if name==key:
                         ctypes.memset(header.dxferp+offset,value,1)
@@ -221,3 +221,39 @@ class LiveIdentity(TestCase):
                 self.assertFalse(order.owner._active)
                 self.assertEqual(order.owner.submitted_bytes,0)
                 self.assertFalse(any(image.read_bytes()))
+
+    def test_selected_identity_must_survive_the_final_write_or_firmware_gate(self):
+        from disktest.simulation.direct_fixture import Station
+        from .test_direct_diagnostic import start
+        from .test_direct_order import step, launch
+        for firmware in (False,True):
+            for field in ("identity","capacity",None):
+                device = Station() if firmware else None
+                with self.subTest(firmware=firmware,field=field), connected(
+                        blocks=32,firmware=device) as (order,image,_,_,_):
+                    if firmware:
+                        s = start(order,device)
+                    else:
+                        ui = prepare(order,"verify",tail=True)
+                        s = order.start(ui,ui.preview)
+                    self.assertEqual(step(order,s),"baseline")
+                    t = launch(s)
+                    self.assertEqual(t.action.method,"short-self-test" if firmware else "write")
+                    seen = []
+                    # The pre-start identity has already been collected when
+                    # the firmware owner claims its single dispatch.
+                    with self.changed(field,seen,lambda:not firmware or s._diagnostic is not None):
+                        if firmware:
+                            poll = order.submit(t,s.clock)
+                            self.assertEqual(len(device.commands),int(field is None))
+                            self.assertEqual(bool(poll),field is None)
+                        else:
+                            with order.transfer(t,lambda:False) as job:
+                                job.poll(s.clock)
+                            self.assertEqual(any(image.read_bytes()),field is None)
+                    self.assertIn(field or "capacity",seen)
+                    if field:
+                        self.assertFalse(order.owner._active)
+                        self.assertTrue(s.lost)
+                        self.assertEqual(order.owner.submitted_bytes,0)
+                        self.assertIsNone(s.decision().grade)

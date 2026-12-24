@@ -196,3 +196,36 @@ class CorroboratedDurations(TestCase):
             changed = [dict(e,durations_ms=invalid) if e is group else e for e in rows]
             with self.assertRaises(ValueError):
                 list(expand_activity(changed))
+
+    def test_dispatch_identity_durations_are_bound_to_the_actual_command_group(self):
+        from disktest.diagnostics import expand_activity
+        from disktest.sas_capture import station_digest
+        from disktest.simulation.host_fixture import PAGES
+        from .test_sas_phy import current, log
+        for disputed in (False,True):
+            payloads = [("diagnostics",history()),("request-sense",QUIET),("ports",log())]
+            if disputed:
+                payloads.extend((("phy-control",current()),("ports",log())))
+            payloads.extend(zip(("inquiry","serial","identity","characteristics","capacity"),PAGES))
+            width = len(payloads)
+            def poll(n):
+                head,*wire = [encode_reply(replace(reply(name,data),duration_ms=(n+j)%17))
+                              for j,(name,data) in enumerate(payloads)]
+                witness = dict(ordinal=n,ticket=5,scope="private",idle=True,evidence=station_digest(wire))
+                return witness,head,tuple(wire)
+            with self.subTest(width=width):
+                inputs = [poll(i) for i in range(1,129)]
+                rows = record(inputs)
+                self.assertEqual(list(expand_activity(rows)),json.loads(json.dumps(inputs)))
+                self.assertEqual(sum(r["event"]=="activity" for r in rows),1)
+                compressed, = [r for r in rows if r["event"]=="activity-repeat"]
+                self.assertEqual(len(compressed["durations_ms"]),127*width)
+                for old in (1,2,3):
+                    with self.assertRaises(ValueError):
+                        list(expand_activity([dict(rows[0],schema=old)]+rows[1:]))
+                source, = [r for r in rows if r["event"]=="activity"]
+                station = source["station"]
+                station[-2],station[-1] = station[-1],station[-2]
+                source["witness"]["evidence"] = station_digest(station)
+                with self.assertRaises(ValueError):
+                    list(expand_activity(rows))

@@ -24,6 +24,7 @@ def main(argv=None):
         parser.add_argument("--inventory", action="store_true", required=True)
         parser.add_argument("--json", action="store_true")
         options = parser.parse_args(args)
+        from datetime import datetime, timezone
         from .inventory import inventory, describe
         from .diagnostics import recording
         from .preferences import current, Preferences
@@ -32,21 +33,28 @@ def main(argv=None):
         except (ValueError, OSError):
             defaults = Preferences()
         with recording(defaults, "inventory") as trace:
+            observed_at = datetime.now(timezone.utc).isoformat()
+            warnings = []
             try:
-                rows = inventory()
+                rows = inventory(notify=warnings.append)
             except OSError as exc:
                 trace.event("metadata-unavailable", reason=str(exc))
                 print("Metadata unavailable. " + str(exc), file=sys.stderr)
                 trace.code = 2
                 return 2
+            trace.event("inventory", observed_at=observed_at, warnings=warnings)
             for row in rows:
                 trace.event("metadata", **asdict(row))
             trace.code = 0
         if options.json:
-            print(json.dumps(dict(mode="metadata-only", devices=[asdict(row) for row in rows]),
+            print(json.dumps(dict(mode="metadata-only", observed_at=observed_at, warnings=warnings,
+                                  devices=[asdict(row) for row in rows]),
                              ensure_ascii=True, sort_keys=True))
         else:
             print("Metadata only. No device opened or approved for testing.")
+            print("Observed", observed_at)
+            for warning in warnings:
+                print("Warning  "+warning)
             for row in rows:
                 print(describe(row))
         return 0

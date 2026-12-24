@@ -173,7 +173,7 @@ class Inventory(TestCase):
                 (node/"device").rename(node/"old")
                 (node/"device").symlink_to(unit)
             out = StringIO()
-            with patch("disktest.inventory.inventory", side_effect=lambda:inventory(root)), redirect_stdout(out):
+            with patch("disktest.inventory.inventory", side_effect=lambda **kw:inventory(root,**kw)), redirect_stdout(out):
                 self.assertEqual(engine.main(["--inventory","--json"]),0)
             data = json.loads(out.getvalue())
             self.assertEqual(data["mode"], "metadata-only")

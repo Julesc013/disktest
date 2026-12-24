@@ -50,6 +50,8 @@ class Facts:
     protection_mode: Optional[str] = None
     device_pi: Optional[int] = None
     class_pi: Optional[int] = None
+    sectors_512: Optional[int] = None
+    source: str = ""
 
 
 def _attr(path):
@@ -162,9 +164,8 @@ def protection_type(device, root, path):
     return _protection(device, _scsi_disk(device, root, path))[0]
 
 
-def _observe(node, root, path, *, attached=True):
+def _observe(node, root, path, instance, *, attached, block_listed):
     device, queue = node/"device", node/"queue"
-    instance = _number(node/"diskseq")
     vendor = _attr(device/"vendor")
     model = _attr(device/"model")
     firmware = _first(device, RULES["firmware_fields"])
@@ -180,8 +181,8 @@ def _observe(node, root, path, *, attached=True):
     zoned = _attr(queue/"zoned")
     issues = []
     if not attached:
-        issues.append("no Linux block device for this SCSI unit")
-        instance = logical = physical = size = readonly = rotation = zoned = None
+        issues.append("no Linux block device for this SCSI unit" if block_listed else "block inventory unavailable")
+        instance = logical = physical = sectors = size = readonly = rotation = zoned = None
     reason = array_reason(vendor, model)
     if reason:
         issues.append(reason)
@@ -198,36 +199,72 @@ def _observe(node, root, path, *, attached=True):
         issues.append("read-only" if readonly else "write access unknown")
     if zoned != "none":
         issues.append("zoned queue" if zoned else "zoning unknown")
-    if attached and (not instance or instance != _number(node/"diskseq") or path != _real_device(node)):
-        issues.append("attachment missing or changed")
+    if attached and not instance:
+        issues.append("attachment sequence unavailable")
     if not protocol:
         issues.append("command protocol unknown")
-    return Facts(node.name if attached else "scsi/"+node.name, protocol,transport,vendor,model,firmware,logical,physical,size,pi,
-                 readonly,rotation,zoned,instance,tuple(issues),mode,direct,observed)
+    return Facts(node.name if attached else "scsi/"+node.name, protocol,transport,vendor,model,firmware,
+                 logical,physical,size,pi,readonly,rotation,zoned,instance,tuple(issues),mode,direct,observed,
+                 sectors,str(node.relative_to(root)))
 
 
-def inventory(sysfs=SYSFS):
+def _attachment(node, attached):
+    # Reuse a class name or an address only while the kernel objects still
+    # match. Optional diskseq is separate from the identity of a SCSI object.
+    unit = _real_device(node)
+    entry = node.stat()
+    identifier = None
+    if unit is not None:
+        info = unit.stat()
+        identifier = (unit,info.st_dev,info.st_ino)
+    number = _number(node/"diskseq" if attached else node/"device/type")
+    return entry.st_dev, entry.st_ino, identifier, number
+
+
+def _changed(node, root, attached):
+    return Facts(name=node.name if attached else "scsi/"+node.name, source=str(node.relative_to(root)),
+                 protocol=None,transport=None,vendor=None,model=None,firmware=None,logical=None,
+                 physical=None,size=None,pi=None,readonly=None,rotational=None,zoning=None,instance=None,
+                 issues=("attachment changed or inaccessible during inspection, rescan",))
+
+
+def inventory(sysfs=SYSFS, *, notify=None):
     """No udev waits, discovery subprocesses, device files or health commands."""
     root = Path(sysfs).resolve(strict=True)
     seen, rows = set(), []
-    for node in sorted((root/"class"/"block").iterdir()):
-        if (node/"partition").exists():
+    block_listed = False
+    for kind in ("block","scsi_device"):
+        attached = kind=="block"
+        try:
+            entries = sorted((root/"class"/kind).iterdir())
+        except OSError as exc:
+            if not attached and not block_listed:
+                raise OSError("Neither block nor SCSI inventory is available") from exc
+            if notify is not None and (attached or not isinstance(exc,FileNotFoundError)):
+                notify("class/"+kind+" unavailable, inventory may be incomplete")
             continue
-        path = _real_device(node)
-        rows.append(_observe(node,root,path))
-        seen.add(path)
-    # A drive may answer INQUIRY even when sd cannot expose a block queue.
-    # A class address identifies a metadata row only, never a /dev target.
-    try:
-        entries = sorted((root/"class"/"scsi_device").iterdir())
-    except FileNotFoundError:
-        entries = ()
-    for node in entries:
-        path = _real_device(node)
-        if path is None or path in seen or _number(node/"device"/"type") not in DISK_TYPES:
-            continue
-        rows.append(_observe(node,root,path,attached=False))
-        seen.add(path)
+        if attached:
+            block_listed = True
+        for node in entries:
+            try:
+                if attached and (node/"partition").exists():
+                    continue
+                start = _attachment(node, attached)
+                identifier, number = start[2:]
+                if not attached and (identifier is None or identifier in seen or number not in DISK_TYPES):
+                    continue
+                path = identifier[0] if identifier is not None else None
+                row = _observe(node,root,path,number,attached=attached,block_listed=block_listed)
+                if start == _attachment(node, attached):
+                    rows.append(row)
+                    if identifier is not None:
+                        seen.add(identifier)
+                    continue
+            except OSError:
+                pass
+            # A mixed row must neither describe a replacement using old facts
+            # nor suppress an independently observable SCSI unit.
+            rows.append(_changed(node,root,attached))
     return tuple(rows)
 
 

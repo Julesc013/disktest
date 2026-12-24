@@ -89,9 +89,9 @@ def _open_selected(drive):
 
 
 def _open_node(drive, flags):
-    if (drive.transport != "SAS" or type(drive.path) is not str
+    if (drive.transport not in ("SAS", "SATA") or type(drive.path) is not str
             or not re.fullmatch("/dev/sd[a-z]+", drive.path)):
-        raise PermissionError("need a canonical SAS disk path")
+        raise PermissionError("need a canonical SCSI disk path")
     info = os.lstat(drive.path)
     if not stat.S_ISBLK(info.st_mode) or _dev(info.st_rdev) != drive.device:
         raise PermissionError("drive node changed before open")

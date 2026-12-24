@@ -14,7 +14,7 @@ import re
 import select
 import stat
 
-from . import sas_link, sas_wire
+from . import sas_link, sas_wire, sat, sat_capture
 from .evidence import observer
 from .geometry import SECTOR_BYTES
 from .inventory import protection_type
@@ -369,6 +369,30 @@ class LinuxLease:
         if (scope != expected or (sequence and (not session or session.active is None
                                                 or session.active.sequence != sequence))):
             raise PermissionError("wrong approval or ticket for activity observation")
+        if drive.transport == "SATA":
+            if not history:
+                raise PermissionError("SAT requires an idle and identity pair")
+            if not before_io:
+                self.owner.check()
+            replies = tuple(sas_wire._observe(self.owner,name,sas_wire.COMMAND_TIMEOUT_MS,True)
+                            for name in ("identify","smart"))
+            self.check(drive)
+            wire = tuple(map(encode_reply,replies))
+            trace = observer.get()
+            if trace is not None:
+                trace.commands.observe(replies)
+            try:
+                first = self.owner.initial
+                uid = sat.identity(drive,first.identity.firmware,sat_capture.checked("identify",replies[0]))
+                if uid != first.identity or sat_capture.activity(replies[1]) != first.condition[1:]:
+                    raise PermissionError("ATA attachment or diagnostic activity changed")
+            except (PermissionError,ValueError):
+                if trace is not None:
+                    trace.event("sat-station",session=scope,ticket=sequence,ordinal=ordinal,replies=wire)
+                self.owner.revoke()
+                raise
+            return None, ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
+                                       drive.namespace,ordinal,True,station_digest(wire)),wire
         log = None
         if history:
             log,sense,ports = sas_wire.activity_batch(self.owner, before_io=before_io)

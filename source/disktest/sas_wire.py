@@ -14,6 +14,7 @@ import sys
 from types import MappingProxyType
 from typing import Tuple
 
+from . import sat
 from .geometry import valid_extent, aligned_pair
 from .linux_owner import _Inspection
 from .inflight import call
@@ -140,18 +141,27 @@ def activity_batch(owner, *, before_io=False):
 
 
 def _observe(owner, name, timeout_ms, batch):
-    if type(name) is not str or name not in COMMANDS or type(timeout_ms) is not int or not 1 <= timeout_ms <= MAX_COMMAND_TIMEOUT_MS:
+    if (type(name) is not str or name not in COMMANDS and name not in sat.COMMANDS
+            or type(timeout_ms) is not int or not 1 <= timeout_ms <= MAX_COMMAND_TIMEOUT_MS):
         raise ValueError("unsupported inspection or timeout")
     from .sas_order import _Owned
     if (type(owner) not in (_Inspection, _Owned) or sys.platform != "linux"
             or platform.machine() not in ("x86_64", "aarch64") or C.sizeof(_Header) != 88):
         raise PermissionError("requires the inspection owner and a supported Linux SG_IO layout")
-    command, size = command_for(name, owner.row.drive)
+    if type(owner) is _Owned and owner.row.drive.transport == "SATA":
+        if not owner.command_pins or owner.host_access is not None or name not in sat.COMMANDS:
+            raise PermissionError("need a held SAT observation")
+        command, size = sat.COMMANDS[name]
+    else:
+        if name not in COMMANDS:
+            raise PermissionError("SAT command requires a confirmed SATA link")
+        command, size = command_for(name, owner.row.drive)
     raw = C.create_string_buffer(command, len(command))
     sense, payload = C.create_string_buffer(SENSE_BYTES), C.create_string_buffer(size)
-    header = _Header(interface_id=ord("S"), dxfer_direction=-3, cmd_len=len(command),
+    direction, pointer = (-3, C.addressof(payload)) if size else (-1, None)
+    header = _Header(interface_id=ord("S"), dxfer_direction=direction, cmd_len=len(command),
                      mx_sb_len=len(sense), dxfer_len=size, timeout=timeout_ms,
-                     cmdp=C.addressof(raw), dxferp=C.addressof(payload), sbp=C.addressof(sense))
+                     cmdp=C.addressof(raw), dxferp=pointer, sbp=C.addressof(sense))
     if batch:
         owner.check_descriptor()
     else:
@@ -159,8 +169,8 @@ def _observe(owner, name, timeout_ms, batch):
     try:
         _dispatch(owner, header)
         if (raw.raw != command or header.cmd_len != len(command) or header.dxfer_len != size
-                or header.dxfer_direction != -3 or header.mx_sb_len != len(sense)
-                or header.cmdp != C.addressof(raw) or header.dxferp != C.addressof(payload)
+                or header.dxfer_direction != direction or header.mx_sb_len != len(sense)
+                or header.cmdp != C.addressof(raw) or header.dxferp != pointer
                 or header.sbp != C.addressof(sense)):
             raise ValueError("inconsistent SG_IO completion")
         body = payload.raw[:size-header.resid] if 0 <= header.resid <= size else b""

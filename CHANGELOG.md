@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Recheck SAS identity and block protection before each direct operation, firmware start and review. A changed history cannot be undone by a later clean reply. A temporarily busy independent observer with unchanged history can still recover.
+- Reject contradictory physical limits and conflicting logical unit, host or port addresses. Reconstruct all eight or ten command durations in an idle dispatch record.
+
 - Added a physical-port cross-check for a transient SAS discrepancy at initial inspection. A sustained conflict or lost evidence blocks the order. Diagnostics retain both logs and the intervening command.
 - Verified the installed terminal and direct Verify against a separate emulated SAS controller through Linux. The public launcher remains offline with passive inventory.
 

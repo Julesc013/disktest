@@ -7,10 +7,12 @@ failures=0
 for mode in terminal verify virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
+    emulator=(qemu-system-x86_64)
     extra=()
     if [[ $mode == virtio ]]; then controller=virtio-scsi-pci; fi
     if [[ $mode == verify || $mode == terminal ]]; then
         marker=$mode
+        emulator=(/controller -L /usr/share/qemu -bios /usr/share/seabios/bios-256k.bin)
         extra=(-uuid 00000000-0000-4000-8000-000000000014)
     fi
     echo "Emulating $controller ($mode)"
@@ -18,7 +20,7 @@ for mode in terminal verify virtio sas; do
     truncate -s 32M sample
     cp --sparse=always /image/records neighbour
     sha256sum sample > before
-    timeout 300 qemu-system-x86_64 -no-user-config -nodefaults -no-reboot \
+    timeout 300 "${emulator[@]}" -no-user-config -nodefaults -no-reboot \
         -accel tcg -cpu max -machine pc -smp 2 -m 1536 -display none -monitor none -serial stdio -nic none \
         -kernel /image/kernel -initrd /image/root.gz -append "console=ttyS0 quiet panic=1 disktest_guest=$marker" "${extra[@]}" \
         -device "$controller,id=scsi" \

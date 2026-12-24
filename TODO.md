@@ -94,6 +94,9 @@ Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.
 
 ## Completed work
 
+- [x] W14-03/04 · A04/A08/A12/A18 · Refuse changes before writing, starting firmware or retaining PASS on the ordinary and held file providers. [251 independent rechecks on 7518a5b7](docs/WORK_0.9.0.md#24-december-2026-aedt--file-stations-and-current-cli).
+- [x] W14-03 · A04/A09 · Keep five earlier descriptors visible after the opener exits under both stock guest controllers. [Twelve boots on fe16f53b](https://github.com/Julesc013/disktest/actions/runs/51571832104).
+- [x] W14-07 · A28/A30 · Collect and replay the current seven CLI fixtures with refusal controls on two local interpreters. [6c239dd1 and the remaining hosted requirement](docs/WORK_0.9.0.md#24-december-2026-aedt--file-stations-and-current-cli).
 - [x] W14-03/04 · A04/A09/A12 · Complete a two-port Verify through Linux and refuse the seven adverse controller profiles. [Ten passing boots on 11053e9e](https://github.com/Julesc013/disktest/actions/runs/51540700604) include these eight scenarios. The two separate stock controls stopped in their harness and need a new run.
 - [x] W14-03/04 · A04/A17/A18 · Reject restored diagnostic history during Reopen, invalid physical rates and unit or port address conflicts. [Independent recheck on 241b868d](docs/WORK_0.9.0.md#24-december-2026-aedt--late-sas-identity-and-recovery).
 - [x] W14-03/04 · A04/A08/A09 · Check the held SAS identity and protection through dispatch and review with the kernel view unchanged. [Review](https://github.com/Julesc013/disktest/commit/8eb5b81ae221215a8bcb16968e2eb8e2fc138544) and [dispatch](https://github.com/Julesc013/disktest/commit/de8e4eeeb280c6f6e765afea9250a176ae8c924b) regressions use disposable files.

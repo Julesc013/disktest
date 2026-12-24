@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Refuse a changed disk or self-test result on both file-backed test paths. Preserve the difference between an unissued test and a command already running when contact is lost.
+- Verify the seven current command-line fixtures on every Python lane. Rebuild and replay their reports and check six refusal cases alongside the existing Linux package checks.
+
 - Recheck SAS identity and block protection before each direct operation, firmware start and review. A changed history cannot be undone by a later clean reply. A temporarily busy independent observer with unchanged history can still recover.
 - Reject contradictory physical limits and conflicting logical unit, host or port addresses. Reconstruct all eight or ten command durations in an idle dispatch record.
 

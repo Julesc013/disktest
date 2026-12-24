@@ -26,6 +26,18 @@ def station_digest(wire):
     return sha256(json.dumps(wire,separators=(",",":")).encode("ascii")).hexdigest()
 
 
+def confirm_identity(drive, expected, read):
+    """Check the selected attachment through the same open command path."""
+    bodies = []
+    for name in _IDENTITY:
+        reply = read(name)
+        if not reply.clean:
+            raise PermissionError("incomplete live SAS identity")
+        bodies.append(reply.payload)
+    if identify(drive,tuple(bodies)) != expected:
+        raise PermissionError("live drive identity changed")
+
+
 def timing_width(reply, station):
     """Recognise only the original pair/triple or the corroborated SAS batch."""
     if not station:

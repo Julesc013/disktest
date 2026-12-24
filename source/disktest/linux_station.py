@@ -21,7 +21,7 @@ from .inventory import protection_type
 from .binding import _same_description
 from .linux_owner import _endpoints
 from .linux_view import _dev, _number, _read, _scalar
-from .sas_capture import encode_reply, station_digest
+from .sas_capture import confirm_identity, encode_reply, station_digest
 from .topology import physical_key
 
 
@@ -493,6 +493,11 @@ class LinuxLease:
                 raise ValueError("SAS port query did not complete cleanly")
             current = sas_link.confirm(ports.payload,self.route.peer,self.port_map,read_link,
                                        unit=self.owner.initial.identity.unit_id)
+            if before_io:
+                # Cached VPD and port addresses can stay unchanged when
+                # the live unit or its block protection changes. Check the
+                # complete identity on the held descriptor before dispatch.
+                confirm_identity(drive,self.owner.initial.identity,read_link)
             self.check(drive)
             self.port_map = current
         except (ValueError,OSError) as exc:

@@ -33,7 +33,7 @@ from .policy import _read, allowances
 from .geometry import MAX_OFFSET, MAX_REQUEST_BYTES
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
-from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, encode_reply
+from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, confirm_identity, encode_reply
 from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, received_blocks, supported_pages
 from .sas_record import batch, native_reservation, new_record
 
@@ -448,11 +448,7 @@ class _Owned(_Custody, DirectOwner):
                         self.latest.epoch,self.latest.counts,self.latest.condition):
                     raise PermissionError("ATA health, write count or attachment changed during review")
             else:
-                for name in ("inquiry","serial","identity","characteristics","capacity"):
-                    if not read(name).clean:
-                        raise PermissionError("incomplete live SAS identity")
-                if sas_wire.identify(drive,tuple(r.payload for r in replies)) != self.initial.identity:
-                    raise PermissionError("live drive identity changed")
+                confirm_identity(drive,self.initial.identity,read)
                 if self.command_pins:
                     directory = read("supported")
                     pages = supported_pages(directory.payload) if directory.clean else ()

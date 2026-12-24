@@ -441,20 +441,24 @@ class LinuxLease:
             replies = tuple(sas_wire._observe(self.owner,name,sas_wire.COMMAND_TIMEOUT_MS,True)
                             for name in ("identify","smart"))
             self.check(drive)
-            wire = tuple(map(encode_reply,replies))
             trace = observer.get()
-            if trace is not None:
-                trace.commands.observe(replies)
+            failure = None
             try:
                 first = self.owner.initial
                 uid = sat.identity(drive,first.identity.firmware,sat_capture.checked("identify",replies[0]))
                 if uid != first.identity or sat_capture.activity(replies[1]) != first.condition[1:]:
                     raise PermissionError("ATA attachment or diagnostic activity changed")
-            except (PermissionError,ValueError):
-                if trace is not None:
-                    trace.event("sat-station",session=scope,ticket=sequence,ordinal=ordinal,replies=wire)
+            except (PermissionError,ValueError) as exc:
                 self.owner.revoke()
+                failure = str(exc)
                 raise
+            finally:
+                wire = tuple(map(encode_reply,replies))
+                if trace is not None:
+                    trace.commands.observe(replies)
+                    if failure is not None:
+                        trace.event("sat-station",session=scope,ticket=sequence,ordinal=ordinal,
+                                    replies=wire,reason=failure)
             return None, ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
                                        drive.namespace,ordinal,True,station_digest(wire)),wire
         log = None
@@ -465,27 +469,34 @@ class LinuxLease:
                            for name in ("request-sense","ports"))
         self.check(drive)
         # Sample the remote peer last, then check local custody at dispatch.
+        failure = None
+        try:
+            if not ports.clean:
+                raise ValueError("SAS port query did not complete cleanly")
+            peer, current = sas_link.survey(ports.payload)
+            if peer != self.route.peer:
+                raise ValueError("Live SAS peer disagrees with host attachment")
+            if self.port_map not in (None, current):
+                raise ValueError("SAS port map or generation changed")
+            self.port_map = current
+        except ValueError as exc:
+            # A reporting failure cannot preserve an invalid device claim.
+            self.owner.revoke()
+            failure = str(exc)
         replies = sense,ports
         wire = tuple(map(encode_reply,replies))
         digest = station_digest(wire)
         trace = observer.get()
-        try:
-            peer, current = sas_link.survey(ports.payload)
-            linked = ports.clean and peer == self.route.peer and self.port_map in (None, current)
-            if linked:
-                self.port_map = current
-        except ValueError:
-            linked = False
         if trace is not None:
             trace.commands.observe(((log,) if history else ()) + replies)
             # A failed link has no ActivityEvent. Standalone diagnostic polls
             # are also recorded here. Idle batches travel together to Trace.
-            if not linked or not history:
+            if failure is not None or not history:
                 trace.event("sas-station", session=scope, ticket=sequence, ordinal=ordinal,
-                            replies=wire, evidence=digest, history=encode_reply(log) if history else None)
-        if not linked:
-            self.owner.revoke()
-            raise PermissionError("live SAS link disagrees with host attachment")
+                            replies=wire, evidence=digest, history=encode_reply(log) if history else None,
+                            reason=failure)
+        if failure is not None:
+            raise PermissionError(failure)
         idle = sense.clean and sas_link.quiet(sense.payload)
         return log, ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
                              drive.namespace,ordinal,idle,digest), wire

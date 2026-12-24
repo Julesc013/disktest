@@ -9,7 +9,9 @@ from .sas_sense import decode_sense
 SAS = 6
 SSP = 8
 END_DEVICE = 1
-NEGOTIATED = frozenset(range(8, 13))  # SAS 1.5 through 22.5 Gbit/s
+# Low nibble of the negotiated logical link rate, in Gbit/s.
+NEGOTIATED = {8: "1.5", 9: "3", 10: "6", 11: "12", 12: "22.5"}
+VACANT_RATES = (0, 1)  # Unknown or disabled, with all peer fields clear.
 PHY_BASE = 48
 EVENT_BYTES = 12
 
@@ -79,12 +81,20 @@ def survey(data):
         # unknown, and an unchanged byte alone cannot prove isolation.
         ports.append((number, local, phy[1], generation))
         kind, rate = (phy[4] >> 4) & 7, phy[5] & 15
-        if not kind and rate in (0, 1) and not any(phy[6:8]+phy[16:25]):
-            continue
-        if (active or kind != END_DEVICE or rate not in NEGOTIATED
+        if not kind and not any(phy[6:8]+phy[16:25]):
+            if rate in VACANT_RATES:
+                continue
+            if rate in NEGOTIATED:
+                # Do not infer a peer or allow writes from a rate alone.
+                raise ValueError("SAS port %d reports no device but a %s Gbit/s link" %
+                                 (number, NEGOTIATED[rate]))
+        if (kind != END_DEVICE or rate not in NEGOTIATED
                 or not phy[6] & SSP or phy[7] & SSP):
-            raise ValueError("another initiator or unknown link state")
-        active = local, _address(phy[16:24]), phy[24]
+            raise ValueError("SAS port %d has an unconfirmed peer or link state" % number)
+        remote = _address(phy[16:24])
+        if active:
+            raise ValueError("Multiple active SAS ports")
+        active = local, remote, phy[24]
     if active is None or active[1] in addresses:
         raise ValueError("missing or contradictory host port")
     return active, tuple(sorted(ports))

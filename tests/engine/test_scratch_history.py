@@ -97,3 +97,28 @@ class ScratchHistory(TestCase):
                                                            if m not in ("label", "clear")))
         with self.assertRaises(ValueError):
             project((plain, *(replace(r, metadata_bytes=0) if type(r) is Settlement else r for r in tail)))
+
+    def test_review_result_must_match_the_same_settlement_or_delayed_resolution(self):
+        for stage in ("label", "clear"):
+            for delay, result in ((None, "busy"), (None, "unknown"), (stage, "absent")):
+                rows = finish(delay)
+                method = "resolve" if delay else stage
+                self.assertEqual(project(rows).history.review.decision.grade, "PASS")
+                with self.subTest(stage=stage, result=result), self.assertRaises(ValueError):
+                    project(replace(r, result=result) if type(r) is Review and r.method == method
+                            else r for r in rows)
+
+    def test_scratch_child_is_independent_and_cleared_before_sample_dispatch(self):
+        from disktest.records import identity_digest
+        rows = finish()
+        header = rows[0]
+        with self.subTest(case="child-is-parent"), self.assertRaises(ValueError):
+            other = replace(header.scratch, child_digest=identity_digest(header.identity))
+            project((replace(header, scratch=other), *rows[1:]))
+        creation = next(i for i, row in enumerate(rows) if type(row) is Intent and row.method == "label")
+        removal = next(i for i, row in enumerate(rows) if type(row) is Intent and row.method == "clear")
+        sample = next(row for row in rows if type(row) is Intent and row.method == "write")
+        for cut in (creation, removal):
+            with self.subTest(cut=cut), self.assertRaises(ValueError):
+                project((*rows[:cut], replace(sample, ticket=rows[cut].ticket)))
+        self.assertTrue(project(rows[:removal+3]+(sample,)).history.outstanding)

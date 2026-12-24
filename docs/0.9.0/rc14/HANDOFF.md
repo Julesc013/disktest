@@ -6,6 +6,14 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**25 December · Discovery deadline and partition persistence.** Repeat the [paired cases](../../WORK_0.9.0.md#25-december-2026-aedt--process-departure-and-final-partition-checks) on a clean checkout. Exercise an uninterrupted slow scan and a confirmed departure in each sweep. Keep the deadline fixed. At expiry, require an empty picker state and a withdrawn held inspection. Keep the [persistent profile failure](https://github.com/Julesc013/disktest/actions/runs/51606371488) visible. Require all 19 guest boots, the specific message `Refused before layout persistent closing SAS log did not confirm the disabled phy` and the unchanged image. Also require the generation result below. An unrelated early stop cannot satisfy either test.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_retired_group tests.engine.test_linux_owner tests.engine.test_discovery tests.engine.test_acquisition_owner tests.engine.test_station_recheck tests.engine.test_scratch_receipts tests.engine.test_scratch_file tests.engine.test_ext4_order
+```
+
+Keep a final persistence error separate from a missed notification. Verify the first replay before supplying the later mapping. The recorded conflict must survive restoration. For the clean lag control, complete the original ticket without another write or notification. Retain the original pending intent after worker loss and continue the [priority work](../../../TODO.md#next-action).
+
 **25 December · Final observations.** Reproduce [the paired checks](../../WORK_0.9.0.md#25-december-2026-aedt--final-observations-and-interruption) below. Include the first and second process sweeps, a newly mounted peer and a vanished group. In the isolated guest require the generation profile to reach the intended change in the SAS port map and withdraw before the first write. A process observation error cannot stand in for that outcome. Retain the [earlier failed run](https://github.com/Julesc013/disktest/actions/runs/51599315504).
 
 **25 December · One disposable filesystem order.** Read the [engineering record](../../WORK_0.9.0.md#25-december-2026-aedt--temporary-filesystem-and-child-ownership) and the [partition example](PROCEDURE.md#the-partition-example). Reproduce the focused checks on a fresh checkout. Keep native filesystem checks separate from scripted observations. An unavailable tool may skip a local experiment. Require every native method on the hosted application lanes.

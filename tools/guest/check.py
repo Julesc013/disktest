@@ -3,6 +3,7 @@ from contextlib import ExitStack
 import errno
 import os
 from pathlib import Path
+import socket
 import stat
 import subprocess
 import sys
@@ -27,6 +28,52 @@ def denied(name, mode=os.O_RDONLY):
         raise AssertionError("unblocked endpoint " + str(name))
 
 
+def require_busy(linux_owner, endpoints, owned):
+    try:
+        linux_owner._visible(PROC,endpoints,owned)
+    except PermissionError as exc:
+        if "already open" not in str(exc):
+            raise
+    else:
+        raise AssertionError("missed earlier device reader")
+
+
+def earlier_opener(names, endpoints, disk, generic):
+    """The process that opened a command endpoint has already exited."""
+    from disktest import linux_owner, linux_station
+    opener = ("import os,socket,sys\n"
+              "channel=socket.socket(fileno=int(sys.argv[1]))\n"
+              "fd=os.open(sys.argv[2],os.O_RDONLY|os.O_NONBLOCK)\n"
+              "assert socket.send_fds(channel,[b'R'],[fd])==1\n")
+    with ExitStack() as held:
+        block,sg = opened(disk),opened(generic)
+        held.callback(os.close,block)
+        held.callback(os.close,sg)
+        for name in names:
+            with socket.socketpair() as (reader,writer):
+                subprocess.run([sys.executable,"-IBS","-c",opener,str(writer.fileno()),name],
+                               check=True,pass_fds=(writer.fileno(),),timeout=15)
+                message,fds,flags,_ = socket.recv_fds(reader,1,1)
+                fd, = fds
+            try:
+                assert message==b"R" and not flags and os.path.samestat(os.fstat(fd),name.stat())
+                with ExitStack() as claim:
+                    link = linux_station._protect_devices(claim,block,sg,endpoints)
+                    link.check()
+                    denied(name)
+                    require_busy(linux_owner,endpoints,(block,sg))
+                    os.close(fd)
+                    fd = None
+                    linux_owner._visible(PROC,endpoints,(block,sg))
+                    denied(name)
+                    link.check()
+            finally:
+                if fd is not None:
+                    os.close(fd)
+            os.close(opened(name))
+    print("Opener exited. All five transferred descriptors independently blocked admission until close",flush=True)
+
+
 def check_access(sample, neighbour):
     from disktest import device_access, linux_owner, linux_station
     linux_owner.require_host(PROC)
@@ -47,6 +94,7 @@ def check_access(sample, neighbour):
         os.close(opened(path))
     print("Before acquisition all five names and the neighbour open",flush=True)
 
+    earlier_opener(names,endpoints,disk,generic)
     # An unrelated process keeps a read-only description from before acquisition.
     # Its previous open must be visible even while fresh opens are denied.
     code = ("import os,sys\n"
@@ -79,13 +127,7 @@ def check_access(sample, neighbour):
         denied(disk)
         watch.check()
         print("Independent second link came and went without disturbing the first",flush=True)
-        try:
-            linux_owner._visible(PROC,endpoints,(block,sg))
-        except PermissionError as exc:
-            if "already open" not in str(exc):
-                raise
-        else:
-            raise AssertionError("missed earlier device reader")
+        require_busy(linux_owner,endpoints,(block,sg))
         reader.communicate("read\n",timeout=10)
         assert reader.returncode == 0
         linux_owner._visible(PROC,endpoints,(block,sg))

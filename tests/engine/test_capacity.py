@@ -263,6 +263,20 @@ class Capacity(TestCase):
                     self.assertEqual(result["independent_check_bytes"],length)
                     self.assertTrue(result["verified"])
 
+    def test_corrective_trace_has_a_fixed_shape_even_for_equal_numeric_values(self):
+        from .measure_repair import _corrective_reads
+        request = [(0,4096)]
+        write = ("write",0,4096)
+        sync = ("sync",)
+        read = ("read",0,4096)
+        correct = [write,sync,read]
+        self.assertEqual(_corrective_reads(request,correct),4096)
+        for events in (correct+[None,read],[write,sync,("read",False,4096)],
+                       [write,sync,("read",0,4096.0)],[write,sync,read+(0,)],
+                       [("write",0,4096.0),sync,read],[write,sync,("read",)]):
+            with self.subTest(events=events),self.assertRaisesRegex(AssertionError,"corrective proof"):
+                _corrective_reads(request,events)
+
     def test_independent_file_check_cannot_mask_an_unverified_repair(self):
         from unittest.mock import patch
         from disktest import direct_io

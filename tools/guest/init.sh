@@ -7,7 +7,7 @@ mkdir -p /proc /sys /dev /run
 mount -t proc proc /proc
 mode=$(sed -n 's/.* disktest_guest=\([a-z0-9]*\)\( .*\)\?$/\1/p' /proc/cmdline)
 case $mode in
-    1|verify|terminal|transient|persistent|interrupted|limits|alias|alternate|generation|history|drain|missed|protection) ;;
+    1|verify|terminal|transient|persistent|interrupted|limits|alias|alternate|generation|history|drain|missed|protection|delayed) ;;
     *) exit 1 ;;
 esac
 mount -t sysfs sysfs /sys

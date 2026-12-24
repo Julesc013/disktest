@@ -24,7 +24,7 @@ AFTER_APPROVAL = {
     "generation":"SAS port map or generation changed",
 }
 FIRMWARE = ("drain","missed")
-ORDERS = ("verify","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
+ORDERS = ("delayed","verify","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
 
 
 def require_guest(mode):
@@ -229,6 +229,64 @@ def protection(order,ui):
     print("Verified changed protection before first write and incomplete report",flush=True)
 
 
+def delayed(order,ui):
+    """Deliver Ctrl+C and End through the foreground during a kernel write."""
+    import signal
+    from time import monotonic
+    from disktest.controls import Actor, Command
+    from disktest.execution import control, run_session
+    flags = Path("/sys/class/block",Path(order.drive.path).name,"inflight")
+    observed = []
+    pending = []
+
+    def outstanding():
+        return tuple(map(int,flags.read_text().split()))==(0,1)
+
+    def pulse(s,now):
+        if not s.active or s.active.action.method!="write" or not outstanding():
+            return
+        if not pending:
+            pending.append(s.active)
+            observed.append(monotonic())
+            os.kill(os.getpid(),signal.SIGINT)
+        elif s.actor is Actor.DRAINING and len(observed)==2:
+            assert s.stop is Command.END and s.active is pending[0]
+            assert not order.owner.submitted_bytes and not s.decision().grade
+            guarded(order.drive.path)
+            observed.append(monotonic())
+
+    def show(s,now):
+        assert len(observed)==1 and outstanding()
+        assert s.actor is Actor.PAUSE_REQUESTED and s.active is pending[0]
+        assert s.decision().grade is None and "write" not in s.proofs
+        guarded(order.drive.path)
+        observed.append(monotonic())
+        assert os.write(master,b"end\n")==4
+
+    master,slave = os.openpty()
+    original = sys.stdin
+    try:
+        with os.fdopen(slave,"r") as stream:
+            sys.stdin = stream
+            run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=order.transfer,
+                        show=show,prompt=input,repaint=lambda s,now:None,interactive=True,pulse=pulse,
+                        suspend=lambda s:s.lost or s.possible or s.concerns or "write" in s.proofs and not s.stop)
+    finally:
+        sys.stdin = original
+        os.close(master)
+    s = ui.session
+    assert len(observed)==3 and not outstanding(),observed
+    assert s.stop is Command.END and not s.lost and not s.possible and s.active is None
+    assert order.owner.submitted_bytes==SECTOR and s.proofs["write"]==pending[0].sequence
+    assert s.proofs["write"] < s.proofs["flush"] < s.proofs["post"]
+    assert s.decision().grade is None and not s.decision().complete
+    guarded(order.drive.path)
+    assert control(s,Command.EXIT)
+    report(order,s)
+    print("Ctrl+C and End observed with write pending. Panel ms",round(1000*(observed[1]-observed[0])),
+          "draining ms",round(1000*(observed[2]-observed[0])),"one sample then flush and post",flush=True)
+
+
 def run(host, leases, mode):
     from disktest import sas_order
     from disktest.controls import Command
@@ -258,7 +316,7 @@ def run(host, leases, mode):
             assert [p.rate for p in evidence.ports]==[9,1]
             assert evidence.ports[1].address=="naa.5000000000000043"
             print("Two ports confirmed with current physical page and a closing log",flush=True)
-        if mode in FIRMWARE:
+        if mode in FIRMWARE or mode=="delayed":
             assert order.layout.kind=="blank" and not order.layout.partitions
         else:
             assert order.layout.kind=="mbr" and order.layout.partitions==((2048,18432),)
@@ -268,6 +326,8 @@ def run(host, leases, mode):
         ui.answer("QEMU")
         if not ui.preview.transfer:
             ui.answer("none")
+        if mode=="delayed":
+            return delayed(order,ui)
         if mode in FIRMWARE:
             return settle(order,ui,mode)
         assert ui.preview.received_fingerprint

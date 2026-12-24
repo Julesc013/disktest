@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Check corrective writes, flushes and readbacks separately from the final image inspection. Reject incomplete development results.
+- Stop crediting an emulated write when a second initiator appears during completion. Confirm that no second write was sent.
 - Verify filesystem contents across an exact temporary GPT partition and a separate read-only copy in the private test environment.
 - Keep readable inventory rows when a Linux class is unavailable. Show the source, scan time, NVMe parent and namespace, protection conflicts and changed attachments. Ignore a substituted protection reading even if the original class link has returned.
 - Include the originating Python implementation and version in new private reports. Older saved reports still replay. Development checks reject reports reassigned to a different Python version.

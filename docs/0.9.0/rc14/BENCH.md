@@ -16,7 +16,19 @@
 | `python3 -B -m tests.engine.measure_sparse --large` | 24 MB and 48 GB. The latter completed 716 direct reads with guards around 4 GiB and a final 17,162,240 bytes. Only 24,576 bytes allocated. | 34.424 s, 114,684 KiB |
 | `python3 -B -m tests.engine.measure_repair --large` | Three 1,140,854,784-byte files. Clean, interrupted after the first block and interrupted after the first block of the tail. All three complete contents and journal replays checked. | 23.206 s, 107,264 KiB |
 
-Each interrupted call changed 4,096 bytes then returned an injected I/O error. The first case retried exactly 1 GiB. The second retried only 64 MiB and the final 4,096 bytes. Each recovery compared the entire file. The clean order needed neither retry nor recovery comparison. Sparse holes, modeled capacity and injected errors cannot predict physical throughput, firmware behaviour or controller contention.
+Each interrupted call changed 4,096 bytes then returned an injected I/O error. The first case retried exactly 1 GiB. The second retried only 64 MiB and the final 4,096 bytes. The independent test inspected every byte of all three files. Only the interrupted tail required the application to recheck earlier output with a separate full comparison. Sparse holes, modeled capacity and injected errors cannot predict physical throughput, firmware behaviour or controller contention.
+
+### Which bytes were actually checked
+
+**W14-04/05/07 · A14/A16/A28/A29.** The [first measurement](https://github.com/Julesc013/disktest/tree/477d0df8af23d6df66c5ec72421792943c14de82) still accepted correct final contents after deliberately removing the corrective sync or read from the test double. Neither omission occurs in the normal provider. The [new observer](../../../tests/engine/measure_repair.py) requires each successful correction to be followed by a successful sync and exactly its own reread before the next correction. A later inspection cannot supply missing events.
+
+| Injected error position | Corrective syncs | Corrective reads in bytes | Separate comparison in bytes | Independent final inspection in bytes |
+| --- | ---: | ---: | ---: | ---: |
+| None | 0 | 0 | 0 | 1,140,854,784 |
+| Start | 16 | 1,073,741,824 | 0 | 1,140,854,784 |
+| At 1 GiB | 2 | 67,112,960 | 1,140,854,784 | 1,140,854,784 |
+
+The [first instrumented run](https://github.com/Julesc013/disktest/tree/068b090af1b1a5d1ee118802cb15cd5fdc191aea) took 20.434 s and 107,208 KiB peak resident memory. With an interruption on the first request there is no earlier output to revisit. With an interruption in the tail, the previous GiB is already credited. The [transfer reader](../../../tools/transfer_controls.py) now independently derives all expected counts from the fixture geometry. Historical records lacking these checks do not qualify a new build.
 
 ## Capacity and settlement
 

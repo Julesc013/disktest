@@ -140,7 +140,9 @@ class ScratchEnd(TestCase):
                 with self.subTest(point=point, command=command), trial() as row:
                     s, layout, worker, file, changes, live, root = row
                     stage = False
+                    signals = []
                     def panel():
+                        signals.append(command)
                         self.assertTrue(control(s, Command.INTERRUPT))
                         self.assertIs(s.actor, Actor.PAUSE_REQUESTED)
                         if command:
@@ -156,11 +158,12 @@ class ScratchEnd(TestCase):
                     check = s.check_pending_intent
                     def observe(ticket):
                         check(ticket)
-                        if point == "intent" and stage and not changes and not s.binding.changed:
+                        if point == "intent" and stage and not signals and not changes and not s.binding.changed:
                             panel()
                     step(s, layout, worker, "baseline")
                     with patch.object(ext4, "_invoke", invoke), patch.object(s, "check_pending_intent", observe):
                         step(s, layout, worker, "label")
+                    self.assertEqual(signals, [command])
                     proceed = command in (Command.FINISH, Command.RESUME)
                     self.assertEqual(changes, [True] if proceed else [])
                     self.assertEqual("label" in s.proofs, proceed)

@@ -4,6 +4,10 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Resume a short private file write only from the first unsubmitted byte after checking the whole request and current permission.
+- Honour End and Finish during preparation of a private test image. Check for Ctrl+C again before the first partition or sample write.
+- Withdraw a result if a partition record, endpoint sample or cleared filesystem changes before Exit. Keep a missing write receipt unresolved.
+- Repeat both process checks when a group vanishes mid-scan. Keep a disk unavailable when a live thread list is incomplete.
 - Prevent a later sample from hiding a stale partition record in a disposable test. Keep conflicting observations visible even after the original mapping returns.
 - Verify creation, independent readback and cleanup of a temporary ext4 filesystem within one private file order. Recheck an interrupted reader without rewriting the image.
 - Reject inconsistent scratch histories before accepting an offline PASS report. Show filesystem writes separately from partition metadata and sample writes.

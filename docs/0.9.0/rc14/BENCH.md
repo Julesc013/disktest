@@ -4,6 +4,21 @@
 
 **19 December 2026 · Investigation plan.** The reported symptom is that a long transfer coincides with setup failures on other drives and that a later isolated run can succeed. The first question is whether the delayed command even launched. Queue saturation remains unverified. An elapsed timeout cannot answer that question. Do not reproduce this using RC13 on hardware.
 
+## Private file orders · 25 December 2026 AEDT
+
+On [f54778e5](https://github.com/Julesc013/disktest/commit/f54778e527bcf6f8b4e23d53cf29c3081061858b), run the [focused checks](HANDOFF.md#current-checkpoint-and-next-integration). The [short write controls](../../../tests/engine/test_scratch_short.py) cover two logical units, seven positions and two fragmentation patterns. Compare the complete requested interval after every short return. For length L and K short returns, the ordinary file provider requests L bytes for the original view and K × L bytes for subsequent checks. These reads are separate from independent workload coverage and the final checks. A one-byte-at-a-time provider can make this expensive. The disposable file has a 16 MiB ceiling. No direct I/O throughput claim follows.
+
+The [abrupt exit exercise](../../../tests/engine/test_scratch_process.py) ends the private worker at 42 points across both logical sizes. It predicts the image bytes in advance, then checks the actual file and independently retained journal witness from the supervising process. All three forms of interruption leave an open intent. The operating system stayed running throughout.
+
+| Additional private experiment | Measured result |
+| --- | --- |
+| Two cohorts at each of 1, 8, 12 and 16 workers with a shared lease directory per cohort | 74 distinct orders, 74 competing child claims refused. 56 PASS, seven conflicts, six missing receipts and five changed layouts before sampling. All 18 adverse orders remained ungraded. |
+| Submitted bytes and observed output | 1,615,856,640 application bytes submitted to the private parents, 817,074 journal bytes and 472,818 report bytes. The sum of worker write counters was 2,492,588,032 bytes including other file activity. |
+| Time and memory | 15.037 seconds elapsed with concurrent checks, 21.1361 worker CPU seconds and a largest single worker RSS of 56,108 KiB. |
+| [Append and SQLite references](../../../tests/engine/test_store_comparison.py) | The same 192 prefixes from 16 orders produced 384 matching recoveries. Rejected 384 wrong witnesses, 1,152 truncations and 192 changed frames. The comparison took 9.871 seconds with peak child RSS 56,888 KiB. |
+
+The byte counts describe newly allocated regular files and userspace observations. The additional experiments used scripted tools, synthetic identities and a temporary workspace. They establish neither power-loss persistence nor hardware performance. The reference stores cannot grant permission to resume a previous order.
+
 ## Long transfers and partial requests on cab6adfc
 
 **24 December 2026 AEDT · W14-04/05 · A14/A16/A29.** Reproduction from the [frozen source](https://github.com/Julesc013/disktest/tree/cab6adfce65c4e0ff01af922c9d45e9e0e2f87f3) uses synthetic clocks, ordinary temporary files and simulated station observations. Run from the repository root. The clock values below belong to a single run with other tests active. Direct script invocation omitted the package import path for four tools. The module commands below completed successfully.

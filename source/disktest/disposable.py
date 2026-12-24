@@ -38,6 +38,13 @@ class SyncedWrite:
     span: Tuple[int, int]
 
 
+def synced_write(receipt, span):
+    """A completed request needs the provider's exact integer byte range."""
+    return (type(receipt) is SyncedWrite and type(receipt.span) is tuple
+            and len(receipt.span) == 2 and all(type(n) is int for n in receipt.span)
+            and receipt.span == span)
+
+
 def _identity(info):
     return info.st_dev, info.st_ino
 

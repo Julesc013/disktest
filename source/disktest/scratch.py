@@ -13,7 +13,7 @@ from . import ext4
 from .records import ChildWrite
 from .geometry import (ARRAY_BYTES, ENTRY_COUNT, ENTRY_BYTES, EXT4_CHILD_BYTES, MBR_BYTES,
                        array_blocks, block_unit)
-from .disposable import _DisposableFile, BindingChanged, SyncedWrite
+from .disposable import _DisposableFile, BindingChanged, synced_write
 from .layout import inspect
 from .model import LayoutState, Report, Span
 from .topology import Block, _devnum
@@ -72,11 +72,6 @@ def matches(storage, unit, windows, labelled, span):
     return layout.state is LayoutState.BLANK
 
 
-def _synced(receipt, span):
-    return (type(receipt) is SyncedWrite and type(receipt.span) is tuple
-            and receipt.span == span and all(type(n) is int for n in receipt.span))
-
-
 class ScratchFile:
     def __init__(self, session, storage, notify):
         target = session.plan.target
@@ -119,7 +114,7 @@ class ScratchFile:
                 data = bytes(EXT4_CHILD_BYTES)
         s.check_pending_intent(ticket)
         lease.begin_child(ticket, ChildWrite(span, identity.hex(), digest))
-        if not _synced(storage.write(first, data), span):
+        if not synced_write(storage.write(first, data), span):
             raise OSError("filesystem write has no synced receipt")
         storage.barrier()
         if staged is not None:
@@ -197,7 +192,7 @@ class ScratchFile:
                 span = offset, offset+len(data)
                 lease.begin_layout_write(ticket, span)
                 receipt = storage.write(offset, data)
-                if not _synced(receipt, span) or storage.read(offset, len(data)) != data:
+                if not synced_write(receipt, span) or storage.read(offset, len(data)) != data:
                     return Report(target, "unknown")
                 # Each returned write already carries its own successful sync.
                 lease.note_layout(ticket, self.windows[:index])

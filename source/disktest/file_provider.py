@@ -8,7 +8,7 @@ import struct
 from .supervision import DOMAIN
 from .inflight import between_batches
 from .geometry import block_unit, IO_BUFFER_BYTES, MAX_REQUEST_BYTES
-from .disposable import BindingChanged, _DisposableFile
+from .disposable import BindingChanged, _DisposableFile, synced_write
 from .layout import boundaries
 from .model import Content, LayoutState, Report
 
@@ -146,7 +146,7 @@ class _ByteWorker:
         # a wholly unissued ticket can carry an absence receipt.
         if first == ticket.action.span[0] and not self.session.file_submission_ready(ticket):
             return Report(self.session.plan.target, "busy", captured_for=ticket)
-        if len(data) != count*unit or self.storage.write(offset, data).span != (offset, offset+count*unit):
+        if len(data) != count*unit or not synced_write(self.storage.write(offset, data), (offset, offset+count*unit)):
             raise OSError("incomplete write")
         actual.update(data)
 

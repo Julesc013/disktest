@@ -1,7 +1,10 @@
 """Foreground terminal input and independent, bounded scripted pipe output."""
 import codecs
+from contextlib import ExitStack, contextmanager, redirect_stdout, redirect_stderr
+from io import TextIOWrapper
 import os
 import select
+import signal
 import stat
 import sys
 import termios
@@ -14,6 +17,57 @@ from .progress import LABEL_WIDTH, field_prefix
 from .controls import Actor
 from .echo import Line, field, heading
 from .operator_io import Output
+
+
+@contextmanager
+def terminal_output():
+    """Expose a failed terminal write now, never at interpreter shutdown."""
+    with ExitStack() as stack:
+        for stream,redirect in ((sys.stdout,redirect_stdout),(sys.stderr,redirect_stderr)):
+            if stream is None or not stream.isatty():
+                continue
+            stream.flush()
+            raw = os.fdopen(stream.fileno(),"wb",buffering=0,closefd=False)
+            wrapper = stack.enter_context(TextIOWrapper(raw,encoding=stream.encoding,
+                                                        errors=stream.errors,write_through=True))
+            stack.enter_context(redirect(wrapper))
+        yield
+
+
+class ReviewInput:
+    """Signals may break a blocking console read, never an evidence operation."""
+    ended = waiting = False
+
+    def stop(self, *_):
+        self.ended = True
+        if self.waiting:
+            self.waiting = False
+            raise EOFError
+
+    def read(self, prompt, *args, **kwargs):
+        try:
+            self.waiting = True
+            if not self.ended:
+                answer = prompt(*args,**kwargs)
+                if not self.ended:
+                    return answer
+        except (EOFError, OSError, termios.error):
+            self.ended = True
+        finally:
+            self.waiting = False
+        return None
+
+
+@contextmanager
+def review_input():
+    # Active execution installs its own worker-aware handlers. Its caller
+    # keeps these in force for review, Exit and checked export.
+    channel = ReviewInput()
+    with ExitStack() as stack:
+        for sig in (signal.SIGHUP,signal.SIGTERM):
+            previous = signal.signal(sig,channel.stop)
+            stack.callback(signal.signal,sig,previous)
+        yield channel
 
 
 class ScriptedOutput:

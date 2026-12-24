@@ -14,7 +14,7 @@ from .menu import choose, change
 from .operator_io import LEVELS, Output, activity_file, export_prefix
 from .records import RevisedWork
 from .report import exposure_lines, verified_review
-from .terminal import ask, ask_order, brand_response, edit_text, say, show_panel
+from .terminal import ask, ask_order, brand_response, edit_text, say, show_panel, review_input
 
 
 def present_drives(inventory, trace):
@@ -101,7 +101,7 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
         ui.output.set_display(settings["display"])
 
 
-def retry(s, command):
+def retry(s, command, *, channel=None):
     request = command.split()
     available = s.review_options()
     if request == ["retry", "skipped"] and len(available) == 1 and available[0]:
@@ -123,7 +123,10 @@ def retry(s, command):
         if method:
             say("Restore skipped method  " + method)
         try:
-            answer = confirmation("Approve remaining", hint="approve | no")
+            if channel is None:
+                answer = confirmation("Approve remaining", hint="approve | no")
+            else:
+                answer = channel.read(confirmation,"Approve remaining",hint="approve | no")
         except (KeyboardInterrupt, EOFError):
             say("Approval declined. Returning to review.")
             answer = "no"
@@ -343,11 +346,15 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
         elif level != "none":
             ui.output.attach_recording(level, stream, ui.journal.history.preview)
             ui.level = level
+        channel = None if scripted else stack.enter_context(review_input())
         connected = run(ui, not scripted, provider, practice=practice)
         s = ui.session
         reason, pending = verified_review(records, s)
         while not scripted and connected is not False and not reason:
-            command = review_command(s)
+            command = channel.read(review_command,s)
+            if channel.ended:
+                connected,command = False,"exit"
+                trace.event("terminal-lost",stage="review")
             # The operator may have been away for hours. Never redisplay or
             # export a provisional assessment for an attachment since lost.
             if not s.review_binding(s.clock):
@@ -356,7 +363,7 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
             if command == "exit":
                 break
             if command == "reopen" or command == "retry" or command.startswith("retry "):
-                if retry(s, command):
+                if retry(s, command, channel=channel):
                     connected = run(ui, True, provider, practice=practice)
                 # A rejected continuation can itself record custody loss.
                 # Only the latest verified review determines closeout.
@@ -383,10 +390,13 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                 unavailable("report-unavailable","Report unavailable. Check private evidence.",exc)
             else:
                 trace.event("saved-report")
-                if connected is not False:
-                    say(field("Saved report", path, "note"))
-            if connected is not False and retained:
-                say(field("Private evidence", records, "note"))
+                if connected is not False and not (channel and channel.ended):
+                    try:
+                        say(field("Saved report", path, "note"))
+                        if retained:
+                            say(field("Private evidence", records, "note"))
+                    except (OSError,termios.error):
+                        trace.event("terminal-lost",stage="confirmation")
         if "recording" in ui.output.lost and (report_to or display == "none" or "screen" in ui.output.lost):
             say("Recording incomplete. Check the private evidence.", file=sys.stderr)
         return 0 if not reason and s.decision().grade == "PASS" else 3

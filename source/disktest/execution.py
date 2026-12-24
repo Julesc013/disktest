@@ -55,12 +55,15 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
         return max(s.clock, int(monotonic() - start))
 
     def terminal(callback, *args):
-        nonlocal disconnected
+        nonlocal disconnected, waiting_at_menu
         try:
             return callback(*args)
         except (OSError, termios.error, EOFError, UnicodeError):
             # Loss of the interactive panel requests End. Keep consuming
             # the original worker's receipt, including accepted firmware.
+            # EOF and HUP may be delivered together. A second signal must
+            # never raise inside END after we have stopped accepting input.
+            waiting_at_menu = False
             disconnected = True
             control(s, Command.END)
             return None

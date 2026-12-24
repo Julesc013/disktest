@@ -8,7 +8,7 @@ from . import discovery, linux_owner, sas_order, workflow
 from .echo import field
 from .evidence import _open_directory
 from .preferences import private
-from .terminal import say, ask
+from .terminal import say, ask, terminal_output
 from .evidence import reservation_bytes
 from .linux_station import LinuxLease, attachment
 from .model import LayoutObservation, LayoutState, Order
@@ -134,7 +134,7 @@ def supervised():
     from .operator_files import operator
     workflow.require_terminal()
     _require_host()
-    with operator() as (defaults,trace,files):
+    with operator() as (defaults,trace,files), terminal_output():
         trace.code = foreground(defaults,trace,files=files)
         return trace.code
 

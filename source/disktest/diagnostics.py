@@ -151,9 +151,10 @@ def expand_activity(events):
                     or last+row["additional"] != row["last_ordinal"]):
                 raise ValueError("invalid idle reference")
             changes = row.get("timings_ms",[])
-            if type(changes) is not list or any(type(c) is not list or len(c)!=4
+            columns = 3 if source["reply"] is None else 4
+            if type(changes) is not list or any(type(c) is not list or len(c)!=columns
                                                 or type(c[0]) is not int for c in changes):
-                raise ValueError("malformed SAS timing")
+                raise ValueError("malformed station timing")
             updates = iter(changes)
             change = next(updates,None)
             for ordinal in range(last+1,row["last_ordinal"]+1):
@@ -163,7 +164,7 @@ def expand_activity(events):
                     change = next(updates,None)
                 yield batch
             if change is not None:
-                raise ValueError("unmatched SAS timing")
+                raise ValueError("unmatched station timing")
             last = row["last_ordinal"]
         else:
             source = None

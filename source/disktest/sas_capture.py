@@ -27,10 +27,10 @@ def station_digest(wire):
 
 
 def idle_signature(witness, reply, station):
-    """Separate only reconstructible timings from a complete idle SAS batch."""
+    """Separate reconstructible timings from a SAT pair or SAS triple."""
     fields = {k:v for k,v in witness.items() if k != "ordinal"}
     if station and len(station) == 2 and witness["idle"] is True:
-        rows = (reply, *station)
+        rows = station if reply is None else (reply, *station)
         if (all(type(row) is tuple and len(row)==len(_FIELDS)
                 and type(row[_DURATION]) is int and row[_DURATION]>=0 for row in rows)
                 and witness.get("evidence")==station_digest(station)):
@@ -42,16 +42,17 @@ def idle_signature(witness, reply, station):
 
 def retime(witness, reply, station, times):
     """Rebuild an encoded idle response without changing the stored source."""
-    if (not station or len(station)!=2 or len(times)!=3
+    if (not station or len(station)!=2 or len(times)!=(2 if reply is None else 3)
             or any(type(t) is not int or t<0 for t in times)
             or witness.get("evidence")!=station_digest(station)):
         raise ValueError("invalid SAS timings or reference")
-    rows = [list(r) for r in (reply,*station)]
+    rows = [list(r) for r in (station if reply is None else (reply,*station))]
     for row, duration in zip(rows,times):
         if len(row)!=len(_FIELDS):
             raise ValueError("incomplete SAS timing source")
         row[_DURATION] = duration
-    return [dict(witness,evidence=station_digest(rows[1:])),rows[0],rows[1:]]
+    history = None if reply is None else rows.pop(0)
+    return [dict(witness,evidence=station_digest(rows)),history,rows]
 
 
 def encode_reply(reply):

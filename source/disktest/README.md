@@ -12,7 +12,9 @@ The [earlier design examples](../../docs/0.9.0/rc14/ACCEPTANCE.md) remain indepe
 
 ## Passive discovery
 
-From a Linux checkout, `python3 -IBS run.py --inventory` reports observed metadata. Add `--json` for machine-readable output. On SCSI units the `protection_mode` field records the Linux transfer mode when available. An unknown mode, unusual block size or unsupported command path can still be reported. [Internal selection](../../docs/0.9.0/rc14/PROCEDURE.md#current-direct-sas-development-route) applies additional checks before any order. This command cannot start a physical test.
+From a Linux checkout, `python3 -IBS run.py --inventory` reports observed metadata. Add `--json` to get the UTC start time in `observed_at`, list-level `warnings` and a `devices` array. Each row includes the relative class path in `source`, the raw `sectors_512` count when available, byte size and logical and physical block sizes. A SCSI device can appear without a block queue. Incomplete enumeration and an observed absence are separate cases. A row that changed while being read asks for a rescan.
+
+On SCSI, `device_pi` and `class_pi` are separate numeric observations. An invalid, inaccessible or contradictory source prevents a confirmed `pi`. A changed association with the SCSI unit invalidates the protection readings and mode together. On NVMe, `namespace_parent` and `namespace_id` describe the observed controller or subsystem and namespace. Equal IDs on different parents do not merge rows. An unknown ID stays unknown. [Internal selection](../../docs/0.9.0/rc14/PROCEDURE.md#current-direct-sas-development-route) requires additional evidence before any order. Inventory cannot start a test.
 
 ## Try the disposable rehearsal
 

@@ -59,6 +59,8 @@ Apply the [discovery and policy contract](PROCEDURE.md#discovery-survives-an-una
 
 | Pair | First difference and expected consequence | Contrary control |
 | --- | --- | --- |
+| A04/A06 | Change the SCSI class outside and during an individual type or mode read. Replace the directory at the same address. Retain the stable model, mark protection unresolved and leave the sibling visible. | Both attached and SCSI-only controls retain matching type and mode. A missing optional type can coexist with a confirmed type from the other source. |
+| A04/A06 | Two namespaces share a parent. Preserve each exported ID, exact raw units and capacity. Repeat with equal IDs on separate parents and a missing block list beside a SCSI class. | A namespace ID that changes during observation invalidates the row. A missing or broadcast ID cannot be replaced by the disk suffix. |
 | A05/A06 | A report directory resolves to a mounted child. The row remains visible in exclusions and cannot start. | An unrelated process starts on another target. Refresh without changing this order. |
 | A06/A08 | No block queue, unusable length, missing field or unsupported protection. Preserve identity, explain each unavailable method and keep the next disk visible. | A supported provider with matching units and protection may proceed to review. A missing queue never supplies a guessed size. |
 | A07 routing | Same 512-byte device. Only the entered brand changes to an explicit specialist alias. Retain the original facts and remove conflicting effects. | A Dell order with a Dell EMC manufacturer string stays ordinary unless independent positive evidence restricts it. |

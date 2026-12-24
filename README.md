@@ -36,7 +36,7 @@ python3 -IBS run.py --inventory
 python3 -IBS run.py --inventory --json
 ```
 
-Inventory reads Linux block and SCSI classes. A SCSI unit without a usable block queue remains visible with unknown geometry. Protocol, attachment transport and protection information are separate observations. It preserves partial observations, reports incompatible geometry or protected identities, and grants no write permission. The application accepts no physical drive argument. These commands cannot be combined with a simulated order.
+Inventory reads Linux block and SCSI metadata without opening a disk. A unit without a block queue can still appear with unknown geometry. Look for warnings about an incomplete list. If an attachment changes, rescan before relying on its details. NVMe namespace IDs appear alongside their observed parent. A disk name, an ID or a reported protection type never authorises a command. Inventory accepts no target path and cannot be combined with a simulated order.
 
 ## Save settings or a report
 

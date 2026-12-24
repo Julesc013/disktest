@@ -68,6 +68,18 @@ def operator_files():
 
 def check_install():
     assert os.getppid()==1 and not Path(ENTRY).exists()
+    installer = Path("/bench/install.py")
+    mode = stat.S_IMODE(installer.stat().st_mode)
+    assert mode==0o644
+    installer.chmod(mode|0o020)
+    try:
+        rejected = subprocess.run(["/usr/bin/python3","-IBS",installer,"install","--scope","system",
+                                   "--source","/bench","--json"],capture_output=True)
+        assert rejected.returncode==2 and b"not administrator-controlled" in rejected.stderr
+        assert not Path(ENTRY).exists()
+    finally:
+        installer.chmod(mode)
+    print("Rejected group-writable installer before any changes",flush=True)
     manage("install","preview","--source","/bench")
     assert not Path(ENTRY).exists()
     manage("install","committed","--source","/bench","--apply")

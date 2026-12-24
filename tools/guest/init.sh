@@ -22,7 +22,7 @@ echo '127.0.0.1 localhost' > /etc/hosts
 hostname localhost
 uname -srmo
 while read -r driver; do insmod "$driver"; done < /drivers
-for n in {1..150}; do
+for n in {1..600}; do
     [[ -b /dev/sdb && -c /dev/sg1 ]] && break
     sleep 0.1
 done
@@ -30,6 +30,16 @@ test -b /dev/sdb
 test -c /dev/sg1
 cd /bench
 python3 -IBS tools/guest/check.py
-python3 -IBS tools/guest/installed.py
+installed=0
+python3 -IBS tools/guest/installed.py || installed=$?
+mkdir -m 700 -p /var/lib/disktest
+for device in sda sdb; do
+    if [[ $(cat /sys/class/block/"$device"/size) = 98304 ]]; then
+        mount -t ext4 -o nodev,nosuid,noexec "/dev/$device" /var/lib/disktest
+    fi
+done
+python3 -IBS tools/guest/survey.py
+umount /var/lib/disktest
+test "$installed" = 0
 echo 'DISKTEST GUEST PASS'
 shutdown

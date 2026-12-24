@@ -14,11 +14,13 @@ with open("/image/table","xb") as target:
     sector[510:] = bytes((85,170))
     target.write(sector)
 PYTHON
-chmod 0644 /image/kernel /image/table
+truncate -s 48M /image/records
+mkfs.ext4 -q -m 0 -L guest-state /image/records
+chmod 0644 /image/kernel /image/table /image/records
 install -m 0755 /bench/tools/guest/init.sh /init
 useradd --create-home --shell /bin/bash technician
 kernel=$(basename /lib/modules/*)
-for driver in virtio_pci virtio_scsi sd_mod sg; do
+for driver in virtio_pci virtio_scsi sd_mod sg mptsas ext4; do
     modprobe -S "$kernel" --show-depends "$driver" | awk '/^insmod / { print $2 }'
 done | xargs -r -n1 readlink -f | awk '!seen[$0]++' >/drivers
 {

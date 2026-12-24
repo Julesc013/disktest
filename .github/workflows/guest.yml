@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - name: Build the guest from a tracked source subset
         run: |
-          git archive HEAD tools/guest source/disktest run.py install.py tools/disktest_launcher.py |
+          git -c tar.umask=0022 archive HEAD tools/guest source/disktest run.py install.py tools/disktest_launcher.py |
             docker build -t disktest-guest -f tools/guest/Dockerfile -
       - name: Exercise only file-backed virtual drives
         run: |

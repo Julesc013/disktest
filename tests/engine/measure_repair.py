@@ -17,9 +17,30 @@ MIB = 1 << 20
 UNIT = 4096
 
 
+def _corrective_reads(corrections, events):
+    """Require each successful retry to sync, then read exactly its own bytes."""
+    def require(ok):
+        if not ok:
+            raise AssertionError(("corrective proof",corrections,events))
+    observed = iter(events)
+    read_bytes = 0
+    for start,size in corrections:
+        require(next(observed,None)==("write",start,size))
+        require(next(observed,None)==("sync",))
+        cursor = start
+        while cursor < start+size:
+            event = next(observed,None)
+            require(event and event[0]=="read" and event[1]==cursor and 0<event[2]<=start+size-cursor)
+            cursor += event[2]
+            read_bytes += event[2]
+    require(next(observed,None) is None)
+    return read_bytes
+
+
 def exercise(length, fail_at=None):
     calls, corrections, comparisons = [], [], []
-    read, write = os.preadv, os.pwritev
+    proof = []
+    read, write, sync = os.preadv, os.pwritev, os.fsync
     with private_station(length//UNIT,UNIT) as (host,root,image,opened), ExitStack() as stack:
         # Leave markers across the interior, clear of label regions. A
         # no-op on an already-zero test image must not pass the file check.
@@ -40,6 +61,9 @@ def exercise(length, fail_at=None):
             size = sum(map(len,buffers))
             if s.active.retry:
                 corrections.append((offset,size))
+                written = write(fd,buffers,offset)
+                proof.append(("write",offset,written))
+                return written
             else:
                 calls.append((offset,size))
                 if offset == fail_at:
@@ -50,14 +74,27 @@ def exercise(length, fail_at=None):
                     raise OSError(errno.EIO,"injected error after the first block")
             return write(fd,buffers,offset)
 
+        def retry(fd):
+            return (fd == order.owner.disk_fd and s.active and s.active.retry
+                    and s.active.action.method=="zero")
+
+        def persist(fd):
+            result = sync(fd)
+            if retry(fd):
+                proof.append(("sync",))
+            return result
+
         def observe(fd,buffers,offset):
             n = read(fd,buffers,offset)
             if fd == order.owner.disk_fd and s.active and s.active.action.method == "readback":
                 comparisons.append((offset,n))
+            elif retry(fd):
+                proof.append(("read",offset,n))
             return n
 
         stack.enter_context(patch.object(os,"pwritev",submit))
         stack.enter_context(patch.object(os,"preadv",observe))
+        stack.enter_context(patch.object(os,"fsync",persist))
         # Virtual scheduling advances only to a named wake. A stalled test
         # fails instead of treating the harness budget as a product verdict.
         for _ in range(100):
@@ -74,7 +111,7 @@ def exercise(length, fail_at=None):
         h = state.history
         window = station.checkpoint
         request = s.plan.request_for("zero")
-        retry = s.plan.request_for("zero",retry=True)
+        retry_limit = s.plan.request_for("zero",retry=True)
         expected = []
         for first in range(0,length,window):
             end = min(first+window,length)
@@ -82,9 +119,10 @@ def exercise(length, fail_at=None):
         repair = 0 if fail_at is None else dict(expected)[fail_at]
         cursor = fail_at
         for start,count in corrections:
-            if start != cursor or not 0 < count <= retry:
+            if start != cursor or not 0 < count <= retry_limit:
                 raise AssertionError(corrections)
             cursor += count
+        corrected = _corrective_reads(corrections,proof)
         compared = 0
         for start,count in comparisons:
             if start != compared or not 0 < count <= s.plan.request_for("readback"):
@@ -93,18 +131,22 @@ def exercise(length, fail_at=None):
         if (not state.verified or calls != expected or h.principal_bytes != length
                 or h.interrupted_bytes != repair or h.retry_bytes != repair
                 or sum(n for _,n in corrections) != repair
-                or compared != (length if fail_at else 0)):
+                or compared != (length if fail_at not in (None,0) else 0)):
             raise AssertionError((calls,corrections,comparisons,h.interrupted_bytes,h.retry_bytes))
+        independent = 0
         with image.open("rb") as stream:
             zero = bytes(MIB)
             for start in range(0,length,MIB):
                 size = min(length-start,MIB)
                 if stream.read(size) != zero[:size]:
                     raise AssertionError(("unexpected content",start))
+                independent += size
             if stream.read(1):
                 raise AssertionError("file grew")
         return dict(length=length, window=window, failure=fail_at, principal=calls,
-                    corrections=corrections, comparison_bytes=compared, verified=True, grade=s.decision().grade)
+                    corrections=corrections, corrective_syncs=proof.count(("sync",)),
+                    corrective_read_bytes=corrected, comparison_bytes=compared,
+                    independent_check_bytes=independent, verified=True, grade=s.decision().grade)
 
 
 if __name__ == "__main__":

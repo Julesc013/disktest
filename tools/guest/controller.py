@@ -49,8 +49,48 @@ def configure(root):
     }
 """)
     s = disk.read_text()
-    start = "static int32_t scsi_disk_emulate_command(SCSIRequest *req, uint8_t *buf)"
-    s = replace_once(s,start,'#include "guest-target.h"\n\n'+start)
+    start = "static void scsi_write_do_fua(SCSIDiskReq *r)"
+    delay = r"""#include "qemu/timer.h"
+#include "guest-target.h"
+
+/* A single TCG guest with one fixture unit in the main AioContext.
+ * The write already returned. Keep the request's existing reference
+ * through the timer and run the original completion path exactly once.
+ */
+static void scsi_write_do_fua(SCSIDiskReq *r);
+static QEMUTimer *guest_timer;
+static bool guest_delayed;
+
+static void guest_write_ready(void *opaque)
+{
+    SCSIDiskReq *r = opaque;
+
+    timer_free(guest_timer);
+    guest_timer = NULL;
+    if (r->req.io_canceled) {
+        scsi_req_unref(&r->req);
+    } else {
+        scsi_write_do_fua(r);
+    }
+}
+
+"""
+    s = replace_once(s,start,delay+start)
+    anchor = """    assert(!r->req.io_canceled);
+
+    if (r->need_fua_emulation) {"""
+    s = replace_once(s,anchor,"""    assert(!r->req.io_canceled);
+
+    if (!guest_delayed && guest_profile("delayed") &&
+        s->qdev.wwn == UINT64_C(0x5000000000000031) &&
+        s->qdev.port_wwn == UINT64_C(0x5000000000000041)) {
+        guest_delayed = true;
+        guest_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, guest_write_ready, r);
+        timer_mod(guest_timer, qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + 6000);
+        return;
+    }
+
+    if (r->need_fua_emulation) {""")
     anchor = "    case INQUIRY:\n        buflen = scsi_disk_emulate_inquiry(req, outbuf);"
     s = replace_once(s,anchor,"""    case SEND_DIAGNOSTIC:
         if (s->qdev.wwn != UINT64_C(0x5000000000000031) ||

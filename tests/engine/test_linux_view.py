@@ -11,6 +11,26 @@ from disktest.simulation.host_fixture import SWAPS, ROOT, TARGET, DRIVE, node, d
 
 
 class Host(TestCase):
+    def test_unrelated_initramfs_root_does_not_hide_a_mounted_partition_or_back_evidence(self):
+        # The guest supplies an anonymous initramfs and a separate state volume.
+        from disktest.linux_view import _uses
+        ram = "20 1 0:2 / / rw - rootfs rootfs rw\n"
+        state = "31 20 8:16 / /var/lib/disktest rw - ext4 /dev/sdb rw\n"
+        active = "40 20 8:1 / /media rw - ext4 /dev/sda1 rw\n"
+        with TemporaryDirectory() as folder:
+            mounts = Path(folder,"mountinfo")
+            swaps = Path(folder,"swaps")
+            swaps.write_text(SWAPS)
+            def view(first,records=(8,16)):
+                mounts.write_text(first+state+active)
+                return {(u.device,u.kind) for u in _uses((mounts,),swaps,records,{(8,16),(8,1)})}
+            for first in (ram.replace("0:2","8:1"),ram.replace("rootfs","unknown")):
+                with self.assertRaises(PermissionError):
+                    view(first)
+            with self.assertRaises(PermissionError):
+                view(ram,records=(0,2))
+            self.assertEqual(view(ram),{((8,16),"records"),((8,16),"mount"),((8,1),"mount")})
+
     def test_each_task_is_read_even_when_adjacent_mount_tables_are_identical(self):
         from disktest import linux_view
 

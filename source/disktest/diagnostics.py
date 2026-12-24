@@ -152,6 +152,17 @@ def expand_activity(events):
                 raise ValueError("invalid idle reference")
             changes = row.get("timings_ms",[])
             columns = 3 if source["reply"] is None else 4
+            if "durations_ms" in row:
+                values = row["durations_ms"]
+                width = columns-1
+                if ("timings_ms" in row or type(values) is not list
+                        or len(values)!=width*row["additional"]):
+                    raise ValueError("invalid dense timing group")
+                for index in range(0,len(values),width):
+                    witness = dict(source["witness"],ordinal=last+1+index//width)
+                    yield retime(witness,source["reply"],source.get("station"),values[index:index+width])
+                last = row["last_ordinal"]
+                continue
             if type(changes) is not list or any(type(c) is not list or len(c)!=columns
                                                 or type(c[0]) is not int for c in changes):
                 raise ValueError("malformed station timing")
@@ -214,7 +225,19 @@ class Trace:
 
     def _flush_activity(self):
         if self.repeated:
-            data = {"timings_ms":self.timings} if self.timings else {}
+            data = {}
+            if self.timings:
+                # Compare integer counts. A complete timing vector needs
+                # neither a per-poll ordinal nor a separate list per call.
+                width = len(self.base_times)
+                if self.repeated*width < len(self.timings)*(width+1):
+                    values = list(self.base_times)*self.repeated
+                    for ordinal,*times in self.timings:
+                        index = (ordinal-self.ordinal+self.repeated-1)*width
+                        values[index:index+width] = times
+                    data["durations_ms"] = values
+                else:
+                    data["timings_ms"] = self.timings
             self._append("activity-repeat", source=self.source, additional=self.repeated,
                          last_ordinal=self.ordinal, **data)
             self.timings, self.repeated = [], 0

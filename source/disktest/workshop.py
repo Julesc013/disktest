@@ -24,23 +24,40 @@ LEASES = Path("/run/disktest")
 HOST_RECORDS = Path("/var/lib/disktest/jobs")
 
 
-def _rules(target):
-    """Resolve units before the ordinary policy validator and approval digest."""
-    rules = json.loads(_TEMPLATE,object_pairs_hook=_unique)
-    # Price a clean pass arithmetically. The goal controls evidence density,
-    # never the number of observations, attempts or completed requests.
-    sizing = rules.pop("settlement")
-    if type(sizing) is not dict or set(sizing) != {"base_bytes","windows_per_pass"}:
+def _checkpoint(target, sizing):
+    """Group durable receipts without resizing individual calls or retry allowances."""
+    required = {"base_bytes","windows_per_pass"}
+    if type(sizing) is not dict or set(sizing) not in (required,required|{"preferred"}):
         raise ValueError("invalid settlement definition")
     base, goal = sizing["base_bytes"], sizing["windows_per_pass"]
     if (type(base) is not int or not 0 < base <= MAX_REQUEST_BYTES or base % target.logical
             or type(goal) is not int or not 0 < goal <= MAX_OFFSET):
         raise ValueError("invalid settlement sizes")
     capacity = target.blocks * target.logical
-    checkpoint = (1 + (capacity-1)//(base*goal))*base
-    # Rounding to a multiple of base can put the last window past off_t.
-    if checkpoint > MAX_OFFSET:
-        checkpoint = capacity
+
+    def interval(windows):
+        return (1 + (capacity-1)//(base*windows))*base
+
+    checkpoint = interval(goal)
+    if "preferred" in sizing:
+        preferred = sizing["preferred"]
+        if type(preferred) is not dict or set(preferred) != {"windows_per_pass","max_bytes"}:
+            raise ValueError("invalid settlement preference")
+        windows, maximum = preferred["windows_per_pass"], preferred["max_bytes"]
+        if (type(windows) is not int or not 0 < windows <= MAX_OFFSET
+                or type(maximum) is not int or not 0 < maximum <= MAX_OFFSET or maximum % base):
+            raise ValueError("invalid settlement preference sizes")
+        checkpoint = max(checkpoint,min(maximum,interval(windows)))
+    # Rounding a single interval to whole base units can cross off_t.
+    return capacity if checkpoint > MAX_OFFSET else checkpoint
+
+
+def _rules(target):
+    """Resolve units before the ordinary policy validator and approval digest."""
+    rules = json.loads(_TEMPLATE,object_pairs_hook=_unique)
+    sizing = rules.pop("settlement")
+    checkpoint = _checkpoint(target,sizing)
+    base = sizing["base_bytes"]
     for settings in rules["profiles"].values():
         settings["checkpoint_bytes"] = checkpoint
         if settings.get("zero_request_bytes") == "base":

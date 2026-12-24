@@ -47,7 +47,11 @@ class Capacity(TestCase):
                         count = (capacity+station.checkpoint-1)//station.checkpoint
                         self.assertEqual(station.checkpoint%GIB,0)
                         self.assertLessEqual(count,GOAL)
-                        self.assertLess((station.checkpoint-GIB)*GOAL,capacity)
+                        if station.checkpoint > 32*GIB:
+                            self.assertLess((station.checkpoint-GIB)*GOAL,capacity)
+                        else:
+                            self.assertLess((station.checkpoint-GIB)*1024,capacity)
+                            self.assertTrue(count<=1024 or station.checkpoint==32*GIB)
                         self.assertLess(station.evidence_bytes, 600<<20)
                         for mode in ("write","read","verify"):
                             p = preview(row,station,mode)
@@ -98,6 +102,20 @@ class Capacity(TestCase):
                     settings[key] = 2*GIB
                 with self.subTest(key=key), self.assertRaisesRegex(PermissionError,"checkpoint"):
                     replace(station,rules=json.dumps(raw)).check(row.drive)
+
+    def test_preferred_record_size_needs_complete_positive_aligned_data(self):
+        from disktest import workshop
+        with bench(logical=4096) as (host,root,disk,*_):
+            row, _ = select(host,disk,20*10**12)
+            base = dict(base_bytes=GIB, windows_per_pass=GOAL)
+            target = row.drive.target
+            self.assertEqual(workshop._checkpoint(target,base),GIB)
+            for bad in (None,{},{"windows_per_pass":1},
+                        {"windows_per_pass":False,"max_bytes":GIB},
+                        {"windows_per_pass":1,"max_bytes":GIB+1},
+                        {"windows_per_pass":0,"max_bytes":2*GIB}):
+                with self.assertRaises(ValueError):
+                    workshop._checkpoint(target,dict(base,preferred=bad))
 
     def test_unselected_verify_cannot_exclude_read_before_the_workload_choice(self):
         from disktest.evidence import reservation_bytes, check_storage

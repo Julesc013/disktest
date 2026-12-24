@@ -1,7 +1,11 @@
 {
   "schema": 2,
   "revision": "direct-sas-2",
-  "settlement": {"base_bytes": 1073741824, "windows_per_pass": 131072},
+  "settlement": {
+    "base_bytes": 1073741824,
+    "windows_per_pass": 131072,
+    "preferred": {"windows_per_pass": 1024, "max_bytes": 34359738368}
+  },
   "allow_missing_order": true,
   "transfer": [],
   "profiles": {

@@ -386,3 +386,51 @@ class Inventory(TestCase):
                     else:
                         self.assertEqual((a.pi,a.class_pi,a.protection_mode),(None,None,None))
                         self.assertIn("protection",describe(a))
+
+    def test_opened_protection_file_must_match_even_when_the_original_link_returns(self):
+        import os
+        for attached in (True,False):
+            for field in ("protection_type","protection_mode"):
+                for transient in (True,False):
+                    with self.subTest(attached=attached,field=field,swap=transient), TemporaryDirectory() as d:
+                        root = Path(d)
+                        unit = root/"1:0:1:0"
+                        node = simulate(root,dict(CASES[0],case=1,model="Original",pi_type=None),transport="sas")
+                        (node/"device").rename(unit)
+                        (unit/"type").write_text("0\n")
+                        entry = root/"class/scsi_device"/unit.name
+                        entry.mkdir(parents=True)
+                        (entry/"device").symlink_to(unit)
+                        if attached:
+                            (node/"device").symlink_to(unit)
+                        else:
+                            node.rename(root/"offline")
+                        here = disk_class(root,unit)
+                        other = disk_class(root,root/"2:0:1:0")
+                        for directory,kind,mode in ((here,2,"dif2"),(other,0,"dix0")):
+                            (directory/"protection_type").write_text("%d\n"%kind)
+                            (directory/"protection_mode").write_text(mode+"\n")
+                        original = Path.open
+                        saved = root/"previous"
+                        local = here.resolve()
+                        before = here.lstat()
+                        observed = []
+                        def substitute(path,*args,**kwargs):
+                            if path!=here/field:
+                                return original(path,*args,**kwargs)
+                            if transient:
+                                here.rename(saved)
+                                here.symlink_to(other.resolve())
+                            try:
+                                stream = original(path,*args,**kwargs)
+                                observed.append(os.fstat(stream.fileno()).st_ino)
+                                return stream
+                            finally:
+                                if transient:
+                                    saved.replace(here)
+                        with patch.object(Path,"open",substitute):
+                            row, = inventory(root)
+                        self.assertEqual(here.lstat().st_ino,before.st_ino)
+                        self.assertEqual(observed,[((other if transient else local)/field).stat().st_ino])
+                        self.assertEqual(row.model,"Original")
+                        self.assertEqual((row.pi,row.protection_mode),(None,None) if transient else (2,"dif2"))

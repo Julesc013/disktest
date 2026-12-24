@@ -79,7 +79,7 @@ static bool guest_sas_start(const uint8_t *cdb)
 static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
 {
     static const uint8_t pages[] = { 0, 2, 3, 5, 6, 16, 24 };
-    static unsigned port_reads, history_reads;
+    static unsigned port_reads, history_reads, health_reads, final_history;
     unsigned page = cdb[2] & 0x3f;
     uint8_t *p = data + 4;
     int count;
@@ -101,6 +101,7 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
         count = 8;
         break;
     case 6:                         /* Non-medium errors */
+        ++health_reads;
         p[3] = 1;
         p[4] = 10;
         count = 5;
@@ -119,7 +120,13 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
             p[4] = active ? 0x2f : 0x20;
             p[7] = active ? 0 : 40;
             memset(p + 8, 0xff, 8);
-        } else if (guest_profile("history") && ++history_reads == 2) {
+        } else if ((guest_profile("history") && ++history_reads == 2) ||
+                   /* On the third health survey the first history belongs
+                    * to post, the second to the settled review. Supply the
+                    * failure once on the next command at Exit.
+                    */
+                   (guest_profile("late") && health_reads == 3 &&
+                    ++final_history == 3)) {
             p[1] = 1;               /* One failed short test at LBA 2 */
             p[2] = 3;
             p[3] = 16;

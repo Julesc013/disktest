@@ -412,6 +412,18 @@ class Channel:
                 stats = sample.counts
                 counters = CounterSample(at,self.domain,stats.remapped,stats.pending,stats.uncorrected)
                 health = sample.inspection()
+                # A ticket-zero observation cannot earn baseline credit.
+                # It can still contradict the first in-order observation.
+                if s.trend.original is None:
+                    initial = s._acquisition.first
+                    before = initial.counts
+                    if initial.inspection().advisory:
+                        s._retain("native-warning", s.inspection)
+                    if before.pending:
+                        s._retain("pending-defects", s.inspection)
+                    if before.remapped != stats.remapped:
+                        reason = "counter-regression" if stats.remapped < before.remapped else "pre-baseline-change"
+                        s._retain(reason, health, s.inspection)
                 valid = health.advisory is None
                 raw = (sample.fingerprint.encode("ascii"),)
             elif target.media == "hdd":

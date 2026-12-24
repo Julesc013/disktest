@@ -32,8 +32,8 @@ from tests.engine.test_guarded_dispatch import scope
 from tests.engine.test_file_workloads import report
 
 
-def counters(name):
-    lines = Path("/proc/self", name).read_text().splitlines()
+def counters(name, pid="self"):
+    lines = Path("/proc", str(pid), name).read_text().splitlines()
     return {key: int(text.split()[0]) for key, sep, text in (row.partition(":") for row in lines)
             if sep and text.split() and text.split()[0].isdecimal()}
 

@@ -18,7 +18,11 @@ def owner(protocol):
                                     log_directory=str(root/"logs"),report_directory=str(root/"reports"),
                                     long_step="verify")
     provider = disk() if protocol == "sat" else private_station()
-    with patch.object(preferences,"current",return_value=prefs), \
+    def current():
+        (root/"writer.pid").write_text(str(os.getpid()))
+        return prefs
+
+    with patch.object(preferences,"current",current), \
             patch.object(workshop,"HOST_RECORDS",root/"host"),provider:
         return workshop.supervised()
 

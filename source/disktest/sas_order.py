@@ -412,12 +412,17 @@ class _Owned(_Custody, DirectOwner):
             self.check_received(received_blocks(reply.payload))
 
     def recheck_ata(self):
-        sample = sat_capture.capture(self.row.drive,self.station.profile.revision,
-                                     lambda name: sas_wire.observe(self,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS))
-        batch(3, self.recorder.session, None, sample.observations, sample, phase="recheck")
-        if (sample.epoch, sample.counts, sample.condition) != (
-                self.latest.epoch,self.latest.counts,self.latest.condition):
-            raise PermissionError("ATA health, write count or attachment changed during review")
+        try:
+            sample = sat_capture.capture(self.row.drive,self.station.profile.revision,
+                                         lambda name: sas_wire.observe(self,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS),
+                                         expected=self.initial.identity)
+            batch(3, self.recorder.session, None, sample.observations, sample, phase="recheck")
+            if (sample.epoch, sample.counts, sample.condition) != (
+                    self.latest.epoch,self.latest.counts,self.latest.condition):
+                raise PermissionError("ATA health, write count or attachment changed during review")
+        except (PermissionError, ValueError):
+            self.revoke()
+            raise
 
     def check_received(self, current):
         """A second contradiction check across all ports, independent of Linux."""

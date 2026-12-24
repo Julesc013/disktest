@@ -192,14 +192,16 @@ class Contradictions(TestCase):
                     while s.choose(s.clock).method != "review":
                         step(order,s)
                     self.assertEqual(s.decision().grade,"PASS")
+                    self.assertTrue(control(s,Command.EXIT))
                 else:
                     self.assertFalse(order.owner._active)
                     self.assertFalse(any(image.read_bytes()))
                     self.assertNotEqual(s.decision().grade,"PASS")
-                control(s,Command.EXIT)
+                    with self.assertRaises(PermissionError):
+                        control(s,Command.EXIT)
                 report = StringIO()
                 export_prefix(host.records,s.journal_witness,report,native=order.recorder)
-                verify_saved_report(host.records,BytesIO(report.getvalue().encode()))
+                verify_saved_report(host.records,BytesIO(report.getvalue().encode()),incomplete=not retry)
 
     def test_identity_change_withdraws_before_either_diagnostic_callback(self):
         from disktest.evidence import observer

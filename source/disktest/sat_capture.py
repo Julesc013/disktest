@@ -104,12 +104,18 @@ def _decode(drive, firmware, replies, start, end):
     return Reading(drive,identity,replies,start,end,counts,condition)
 
 
-def capture(drive, firmware, read):
-    start = monotonic_ns()
+def begin(drive, firmware, read, *, expected=None):
+    """A second command must never obscure the identity returned by the first."""
     first = read("identify")
-    # A wrong device must not receive even the remaining observations.
-    sat.identity(drive,firmware,checked("identify",first))
+    current = sat.identity(drive,firmware,checked("identify",first))
+    if expected is not None and current != expected:
+        raise PermissionError("ATA identity changed since inspection")
     smart = read("smart")
-    activity(smart)
+    return first,smart,activity(smart)
+
+
+def capture(drive, firmware, read, *, expected=None):
+    start = monotonic_ns()
+    first,smart,_ = begin(drive,firmware,read,expected=expected)
     replies = (first,smart,read("status"),*(read("log-%d" % n) for n in sat.PAGES),read("identify"))
     return _decode(drive,firmware,replies,start,monotonic_ns())

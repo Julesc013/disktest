@@ -366,7 +366,7 @@ class HealthStream:
         if state.route.protocol == "sat":
             if terminal_log is not None or include_history or observe_spare:
                 raise PermissionError("unexpected SAS inputs for ATA measurement")
-            sample = sat_capture.capture(state.first.drive,state.route.firmware,read)
+            sample = sat_capture.capture(state.first.drive,state.route.firmware,read,expected=state.first.identity)
             if sample.epoch != state.first.epoch:
                 raise PermissionError("changed ATA identity, statistics revision or power-on epoch")
         elif terminal_log is None and not include_history:

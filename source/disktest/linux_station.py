@@ -14,7 +14,7 @@ import re
 import select
 import stat
 
-from . import sas_link, sas_wire, sat, sat_capture
+from . import sas_link, sas_wire, sat_capture
 from .evidence import observer
 from .geometry import SECTOR_BYTES
 from .inventory import protection_type
@@ -438,18 +438,26 @@ class LinuxLease:
                 raise PermissionError("SAT requires an idle and identity pair")
             if not before_io:
                 self.owner.check()
-            replies = tuple(sas_wire._observe(self.owner,name,sas_wire.COMMAND_TIMEOUT_MS,True)
-                            for name in ("identify","smart"))
-            self.check(drive)
+            replies = []
+
+            def read(name):
+                reply = sas_wire._observe(self.owner,name,sas_wire.COMMAND_TIMEOUT_MS,True)
+                replies.append(reply)
+                return reply
+
             trace = observer.get()
             failure = None
             try:
                 first = self.owner.initial
-                uid = sat.identity(drive,first.identity.firmware,sat_capture.checked("identify",replies[0]))
-                if uid != first.identity or sat_capture.activity(replies[1]) != first.condition[1:]:
-                    raise PermissionError("ATA attachment or diagnostic activity changed")
-            except (PermissionError,ValueError) as exc:
-                self.owner.revoke()
+                _,_,condition = sat_capture.begin(drive,first.identity.firmware,read,expected=first.identity)
+                self.check(drive)
+                if condition != first.condition[1:]:
+                    raise PermissionError("ATA diagnostic activity changed")
+            except (OSError,ValueError) as exc:
+                # Losing a SMART read can be transient. Losing a trustworthy
+                # identity or seeing foreign activity invalidates the claim.
+                if isinstance(exc,(PermissionError,ValueError)):
+                    self.owner.revoke()
                 failure = str(exc)
                 raise
             finally:

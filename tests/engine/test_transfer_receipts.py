@@ -9,6 +9,37 @@ GIB = 1 << 30
 
 
 class TransferReceipts(unittest.TestCase):
+    def test_all_six_station_windows_match_the_independent_release_matrix(self):
+        from dataclasses import replace
+        from disktest.workshop import _rules
+        from .measure_capacity import CASES, HDD, measure
+
+        self.assertEqual({size for size,_,_ in CASES},set(checks.CASES))
+        for size,unit,rate in CASES:
+            with self.subTest(size=size):
+                target = replace(HDD,blocks=size//unit,logical=unit,physical=unit)
+                _,interval = _rules(target)
+                self.assertEqual((unit,rate,interval//GIB),checks.CASES[size])
+                self.assertEqual(interval%GIB,0)
+
+        # 36 decimal TB reaches the preferred ceiling. Reject even an internally
+        # consistent receipt describing the superseded 1 GiB policy.
+        size = 36*10**12
+        for mode in ("read","write","verify"):
+            row = measure(size,4096,200*10**6,mode)
+            self.assertEqual(checks.capacity(row),(size,mode))
+            self.assertEqual(row["interval_bytes"],32*GIB)
+            self.assertTrue(all(n==1048 for n in row["checkpoints"].values()))
+            old_count = -(-size//GIB)
+            old_records = old_count*{"read":1,"write":3,"verify":4}[mode]
+            old = dict(row,interval_bytes=GIB,calls_per_full_interval=1 if mode=="write" else 16,
+                       checkpoints=dict.fromkeys(row["checkpoints"],old_count),
+                       journal_estimate=checks.FIXED[mode]+checks.RECORD*old_records)
+            for bad in (old,dict(row,principal_bytes=row["principal_bytes"]-4096),
+                        dict(row,checkpoints=dict.fromkeys(row["checkpoints"],1047))):
+                with self.subTest(mode=mode), self.assertRaises(ValueError):
+                    checks.capacity(bad)
+
     def test_single_block_above_64_pib_cannot_be_rounded_off(self):
         from .measure_capacity import measure
         size = (64<<50)+4096

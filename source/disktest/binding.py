@@ -108,6 +108,15 @@ def _scope(view):
     return selected, tuple(backing[k] for k in sorted(backing))
 
 
+def _reserved_child(graph, child, present):
+    """The slot and identity must agree even outside the current dependency tree."""
+    key = physical_key(child.identity)
+    found = tuple(node for node in graph.blocks
+                  if node.device == child.device or physical_key(node.identity) == key)
+    if found != ((child,) if present else ()):
+        raise PermissionError("reserved child slot or identity changed")
+
+
 class _Guard:
     def __init__(self, root, folder, observe, opened, scope, locks, reserve):
         self.root, self.folder, self.observe = root, folder, observe
@@ -325,6 +334,8 @@ class _Guard:
                 or current.namespace != self.opened.namespace
                 or not self.opened.target.matches(current.target) or not current.target.matches(target)):
             raise PermissionError("opened target, namespace, scope or backing changed")
+        if self.reserve is not None:
+            _reserved_child(current.graph, self.reserve.child, self.mapping is not None)
         if current.mapping is not None:
             if type(current.mapping) is not Reservation:
                 raise PermissionError("invalid current mapping")
@@ -364,9 +375,7 @@ def guard(directory, observe, *, reserve=None):
         if type(reserve) is not Reservation or selected.dependants:
             raise PermissionError("new scratch trial needs an unused child slot")
         reserve.validate(opened.target)
-        if any(node.device == reserve.child.device or node.identity == reserve.child.identity
-               for node in opened.graph.blocks):
-            raise PermissionError("reserved child is already present")
+        _reserved_child(opened.graph, reserve.child, False)
         keys["device-%d-%d" % reserve.child.device] = fcntl.LOCK_EX
     for node in scope[1]:
         keys["identity-" + physical_key(node.identity)] = fcntl.LOCK_SH

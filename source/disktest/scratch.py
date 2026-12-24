@@ -107,6 +107,10 @@ class ScratchFile:
             storage.barrier()
             if not matches(storage, target.logical, self.windows, create, lease.reserve.span):
                 return Report(target, "unknown")
+            # A new conflicting node must not disappear behind the fixture's
+            # topology update after the last metadata write.
+            s.check_pending_intent(ticket)
+            lease.check(target)
             self.notify(create)
             lease.adopt_layout(target, ticket)
         except BindingChanged:

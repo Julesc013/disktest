@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Keep a change of target or ownership visible when recovering a failed journal. A later return to the original view cannot restore the old approval.
+- Check a private file again after the last read before writing. Preserve unexpected content and distinguish a request withdrawn before submission from a missing response afterwards.
 - Resume a short private file write only from the first unsubmitted byte after checking the whole request and current permission.
 - Honour End and Finish during preparation of a private test image. Check for Ctrl+C again before the first partition or sample write.
 - Withdraw a result if a partition record, endpoint sample or cleared filesystem changes before Exit. Keep a missing write receipt unresolved.

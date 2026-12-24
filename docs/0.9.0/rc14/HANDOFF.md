@@ -6,6 +6,15 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**25 December · Journal replacement and file submission.** Start with the [paired results](../../WORK_0.9.0.md#25-december-2026-aedt--journal-replacement-and-custody). Run these checks from the root on one clean revision.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_store_custody tests.engine.test_file_submission tests.engine.test_scratch_short tests.engine.test_scratch_receipts tests.engine.test_scratch_closeout tests.engine.test_scratch_process tests.engine.test_ext4_order tests.engine.test_intent_gate tests.engine.test_resolution_history tests.engine.test_custody_evidence
+python3 -IB -m unittest discover -s tests/engine -t . -v
+```
+
+Compare actual submissions with the witnessed prefix, including a three-byte short return, a failed first read, an unacknowledged child erase and a rejected replacement. For the installed terminal, require the expected Review action, both competing readers refused, a verified report and PASS. Record the first failing profile and the remaining unrun profiles. Recent guest exceptions give code locations only. A handled exception alone does not establish causation. Check the [next work](../../../TODO.md#next-action) before starting another integration.
+
 **25 December · Discovery deadline and partition persistence.** Repeat the [paired cases](../../WORK_0.9.0.md#25-december-2026-aedt--process-departure-and-final-partition-checks) on a clean checkout. Exercise an uninterrupted slow scan and a confirmed departure in each sweep. Keep the deadline fixed. At expiry, require an empty picker state and a withdrawn held inspection. Keep the [persistent profile failure](https://github.com/Julesc013/disktest/actions/runs/51606371488) visible. Require all 19 guest boots, the specific message `Refused before layout persistent closing SAS log did not confirm the disabled phy` and the unchanged image. Also require the generation result below. An unrelated early stop cannot satisfy either test.
 
 ```sh

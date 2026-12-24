@@ -4,6 +4,12 @@
 
 **19 December 2026 · Investigation plan.** The reported symptom is that a long transfer coincides with setup failures on other drives and that a later isolated run can succeed. The first question is whether the delayed command even launched. Queue saturation remains unverified. An elapsed timeout cannot answer that question. Do not reproduce this using RC13 on hardware.
 
+## Journal limits and replacement
+
+On [4b2b1889](https://github.com/Julesc013/disktest/commit/4b2b1889dfef42a6a4808678c085ec8aacad1a19), 444 private orders used 1, 8, 12 and 16 processes. A worker reduced only its own soft file size limit to the previous acknowledged end or 17 bytes beyond it for a single journal append. Restore the limit before recovery. Compare the exact witnessed prefix, reissued ranges, image bytes and saved report with the original order. The 296 unchanged orders completed once. In 148 controls a changed byte prevented a completed report. No recovery repeated a submission. The run took 14.160 seconds and the maximum child resident set reported by the harness was 68,704 KiB.
+
+The two sizes were 512 and 4,096 logical bytes. The 222 filesystem cases used a modelled tool on a real temporary file. The remaining 222 used partition and sample operations alone. These limits exercised partial writes and refusal by the host filesystem. They do not model a controller power cut, a full physical device or an independent initiator. Reproduce the logic with the [focused cases](HANDOFF.md#current-checkpoint-and-next-integration).
+
 ## Private file orders · 25 December 2026 AEDT
 
 On [f54778e5](https://github.com/Julesc013/disktest/commit/f54778e527bcf6f8b4e23d53cf29c3081061858b), run the [focused checks](HANDOFF.md#current-checkpoint-and-next-integration). The [short write controls](../../../tests/engine/test_scratch_short.py) cover two logical units, seven positions and two fragmentation patterns. Compare the complete requested interval after every short return. For length L and K short returns, the ordinary file provider requests L bytes for the original view and K × L bytes for subsequent checks. These reads are separate from independent workload coverage and the final checks. A one-byte-at-a-time provider can make this expensive. The disposable file has a 16 MiB ceiling. No direct I/O throughput claim follows.

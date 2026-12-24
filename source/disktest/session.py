@@ -338,6 +338,8 @@ class Session:
                 raise PermissionError("owned work or possible effects remain unsettled")
             if not self.reopening and self.choose(self.clock).method != "review":
                 return False
+            if self.plan.order.scratch and not self.review_binding(self.clock):
+                return False
             self.reopening = False
             self.closed = True
         else:
@@ -1604,6 +1606,9 @@ class Session:
                 self.binding.check(self.plan.target)
                 if method in ("label", "clear") and report.result == "ok":
                     self.binding.check_layout(self.plan.target, ticket)
+                elif self.plan.order.scratch and ((method == "verify" and report.result == "blank")
+                        or (method == "post" and "verify" in self.proofs)):
+                    self.binding.check_scratch_end(self)
             except (OSError, ValueError):
                 report = Report(None, "lost")
         receipt = None

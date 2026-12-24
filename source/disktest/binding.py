@@ -175,9 +175,21 @@ class _Guard:
         if isinstance(self.opened.handle, DirectOwner):
             self.opened.handle.validate_revision(plan)
 
+    def check_scratch_end(self, session):
+        if self.reserve is None or "clear" not in session.proofs:
+            return
+        if self._session is not session or self.mapping is not None:
+            raise PermissionError("scratch trial has no settled owner")
+        # Read through the issuing provider's exact sample and layout rules.
+        # No new worker claim, mutation or execution credit is created here.
+        from .file_provider import FileWorker
+        FileWorker(session, self.opened.handle).check_end_state()
+
     def check_review(self, session):
         self.check(session.plan.target)
-        if "clear" in session.proofs:
+        if "verify" in session.proofs:
+            self.check_scratch_end(session)
+        elif "clear" in session.proofs:
             self.check_cleared_child()
         owner = self.opened.handle
         if isinstance(owner, DirectOwner):

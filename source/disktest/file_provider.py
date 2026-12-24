@@ -265,6 +265,10 @@ class FileWorker(_ByteWorker):
         if len(self.nonce) != 16:
             raise ValueError("need a 16-byte trial nonce")
 
+    def check_end_state(self):
+        if self._layout(None).result != "blank":
+            raise PermissionError("layout or sample changed since verification")
+
     def _recheck(self, ticket):
         self.session.binding.check(self.session.plan.target)
 

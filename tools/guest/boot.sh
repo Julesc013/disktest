@@ -3,6 +3,7 @@
 set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
+failures=0
 for controller in virtio-scsi-pci mptsas1068,sas_address=0x5000000000000011; do
     echo "Emulating $controller"
     cp /image/table sample
@@ -19,5 +20,8 @@ for controller in virtio-scsi-pci mptsas1068,sas_address=0x5000000000000011; do
         -device scsi-hd,drive=b,bus=scsi.0,scsi-id=1,lun=0,serial=DTGUEST02,wwn=0x5000000000000032,port_wwn=0x5000000000000042 \
         </dev/null | tr -d '\r' | tee console
     sha256sum -c before
-    test "$(grep -cx 'DISKTEST GUEST PASS' console)" = 1
+    if [[ $(grep -cx 'DISKTEST GUEST PASS' console) != 1 ]]; then
+        failures=$((failures+1))
+    fi
 done
+test "$failures" = 0

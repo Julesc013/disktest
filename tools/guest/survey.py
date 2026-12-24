@@ -24,7 +24,7 @@ def main():
     selected = {r.drive.path for r in survey.rows}
     excluded = dict(survey.excluded)
     print("Nominees",sorted(selected),"excluded",excluded,flush=True)
-    assert "/dev/"+other.name in excluded
+    assert "mount, records" in excluded["/dev/"+other.name]
     assert selected.isdisjoint(excluded) and selected.union(excluded)=={"/dev/sda","/dev/sdb"}
 
 

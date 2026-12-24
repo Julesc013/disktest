@@ -205,7 +205,10 @@ def _blocks(nodes, opened=None):
 # Only single-device filesystems have a sufficiently direct st_dev mapping
 # here. For example a btrfs or overlay mount needs a separate backing resolver.
 _SINGLE = frozenset(("ext2", "ext3", "ext4", "xfs", "vfat", "exfat", "ntfs3", "iso9660"))
-_PSEUDO = frozenset(("proc", "sysfs", "tmpfs", "devtmpfs", "devpts", "ramfs", "cgroup",
+# Linux rootfs is the initial RAM filesystem. Only anonymous major zero
+# mounts can take this path and none of them can supply storage evidence.
+# https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html
+_PSEUDO = frozenset(("rootfs", "proc", "sysfs", "tmpfs", "devtmpfs", "devpts", "ramfs", "cgroup",
                      "cgroup2", "securityfs", "pstore", "efivarfs", "bpf", "tracefs", "debugfs",
                      "configfs", "fusectl", "mqueue", "hugetlbfs", "autofs", "nsfs", "binfmt_misc"))
 

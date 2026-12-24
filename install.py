@@ -1145,8 +1145,13 @@ def verify_installed(prefix, selections):
                 result = subprocess.run([str(entry), "--version"], cwd=directory, env=environment,
                     stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
                 if result.returncode or result.stdout.strip() != "disktest " + expected:
+                    # A failed launcher can report its only useful diagnosis on stderr.
+                    lines = (result.stderr.strip() or result.stdout.strip()).splitlines()
+                    detail = lines[-1][-160:] if lines else "no output"
+                    if not detail.isprintable():
+                        detail = ascii(detail)
                     raise InstallError("Actual installed entry did not report " + expected +
-                        " (exit %s): " % result.returncode + result.stdout.strip()[-160:])
+                        " (exit %s): " % result.returncode + detail)
             checks.append({"product": product, "active_version": expected,
                            "entry": str(entry), "path_resolution": shutil.which("disktest"),
                            "version_verified": True})

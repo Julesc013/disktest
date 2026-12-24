@@ -2,8 +2,8 @@
 # Build only inside the dedicated image. Include just the guest's storage drivers.
 set -euo pipefail
 cd /
-test -f /bench/tools/guest/Dockerfile
-mkdir /image
+test -d /image
+cmp /init /bench/tools/guest/init.sh
 cp /boot/vmlinuz-* /image/kernel
 # Give one disk a single primary partition. Never pass a device pathname to the writer.
 python3 -IBS - <<'PYTHON'
@@ -17,8 +17,6 @@ PYTHON
 truncate -s 48M /image/records
 mkfs.ext4 -q -m 0 -L guest-state /image/records
 chmod 0644 /image/kernel /image/table /image/records
-install -m 0755 /bench/tools/guest/init.sh /init
-useradd --create-home --shell /bin/bash technician
 kernel=$(basename /lib/modules/*)
 for driver in virtio_pci virtio_scsi sd_mod sg mptsas ext4; do
     modprobe -S "$kernel" --show-depends "$driver" | awk '/^insmod / { print $2 }'

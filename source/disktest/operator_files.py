@@ -7,7 +7,8 @@ device selections or approvals are accepted from the child.
 """
 from array import array
 from contextlib import ExitStack, contextmanager
-from dataclasses import asdict, replace
+from dataclasses import asdict, fields, replace
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,7 @@ import time
 from . import diagnostics, preferences
 from .evidence import observer
 from .locations import open_output
+from .policy import _unique
 from .operator_io import activity_file
 
 _ROLES = ("log","report")
@@ -48,14 +50,16 @@ def _receive(channel, *, folder=False):
                     pins.append(fd)
         if not data or flags & (socket.MSG_TRUNC|socket.MSG_CTRUNC):
             raise OSError("operator channel unavailable")
-        message = json.loads(data)
+        message = json.loads(data,object_pairs_hook=_unique)
         if message is False:
             raise OSError("operator file unavailable or changed")
         if len(pins) != int(folder) or len(ancillary) != len(pins):
             raise PermissionError("unexpected operator descriptor")
         if folder:
             fd, = pins
-            if not stat.S_ISDIR(os.fstat(fd).st_mode) or os.get_inheritable(fd):
+            flags = fcntl.fcntl(fd,fcntl.F_GETFL)
+            if (not stat.S_ISDIR(os.fstat(fd).st_mode) or os.get_inheritable(fd)
+                    or flags & (os.O_PATH|os.O_ACCMODE) != os.O_RDONLY):
                 raise PermissionError("invalid operator directory")
             close.pop_all()
             return message,fd
@@ -67,7 +71,8 @@ def _serve(requests, channel, identity):
     from .bootstrap import _restore_operator
     signal.signal(signal.SIGINT,signal.SIG_IGN)
     _restore_operator()
-    if os.geteuid() == 0 or os.geteuid() != os.getuid():
+    if (os.geteuid() == 0 or os.getresuid() != (os.geteuid(),)*3
+            or os.getresgid() != (os.getegid(),)*3):
         raise PermissionError("need the ordinary invoking account")
     prefs = preferences.current()
     prefs = replace(prefs,state_directory=None,**{
@@ -75,14 +80,15 @@ def _serve(requests, channel, identity):
     trace = diagnostics.Trace()
     trace.identity = identity
     with diagnostics.recording(prefs,"workshop",_trace=trace) as trace, ExitStack() as stack:
-        if trace.directory_fd is None:
+        if trace.failed or trace.directory_fd is None:
             raise OSError("cannot confirm private diagnostic directory")
         _reply(channel,asdict(prefs),trace.directory_fd)
         pins,files = {},{}
         for row in requests:
             action,*args = json.loads(row)
             if action == "finish":
-                trace.code, = args
+                trace.code,lost = args
+                trace.lost = max(trace.lost,lost)
                 break
             if action == "event":
                 key,values = args
@@ -171,7 +177,7 @@ class _Events(diagnostics.Trace):
                 if time.monotonic()-self.last_sync >= diagnostics.SYNC_SECONDS:
                     self.last_sync = time.monotonic()
                 return
-            except (OSError,ValueError):
+            except (OSError,ValueError,TypeError,OverflowError,RecursionError):
                 self.failed = True
                 diagnostics._warning("operator diagnostic stream interrupted")
         self.lost += 1
@@ -218,7 +224,11 @@ def operator():
         stack.callback(requests.close)
         prefs,fd = _receive(channel,folder=True)
         stack.callback(os.close,fd)
+        if type(prefs) is not dict or set(prefs) != {field.name for field in fields(preferences.Preferences)}:
+            raise PermissionError("incomplete operator settings")
         defaults = preferences.Preferences(**prefs)
+        if any(getattr(defaults,role+"_directory") is None for role in (*_ROLES,"debug")):
+            raise PermissionError("unresolved operator directory")
         if defaults.state_directory is not None:
             raise PermissionError("operator cannot supply the host evidence directory")
         files = _Files(pid,requests,channel)
@@ -234,7 +244,7 @@ def operator():
             trace._flush_activity()
             trace.directory_fd = None
             try:
-                trace.path = Path(files.request("finish",trace.code))
+                trace.path = Path(files.request("finish",trace.code,trace.lost))
             except (OSError,ValueError):
                 trace.failed = True
                 diagnostics._warning("operator log closeout unavailable")

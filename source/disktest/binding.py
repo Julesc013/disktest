@@ -364,6 +364,16 @@ class _Guard:
             raise PermissionError("unapproved filesystem change")
         self._child_ticket, self._child = ticket, attempt
 
+    def submit_child(self, ticket, attempt, data):
+        # Creation follows two metadata writes. Erasure begins a new clear
+        # ticket and can still be withdrawn before its very first call.
+        previous = self._child_ticket, self._child
+        self.begin_child(ticket, attempt)
+        receipt = self.submit_file(ticket, attempt.span[0], data, first=ticket.action.method == "clear")
+        if receipt is UNISSUED:
+            self._child_ticket, self._child = previous
+        return receipt
+
     def confirm_child(self, ticket, *, checked):
         attempt = self.child_receipt(ticket)
         if not attempt or attempt.checked or attempt.synced != checked:

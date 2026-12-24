@@ -113,8 +113,10 @@ class ScratchFile:
                 ext4._confirm(storage, first, identity, digest)
                 data = bytes(EXT4_CHILD_BYTES)
         s.check_pending_intent(ticket)
-        lease.begin_child(ticket, ChildWrite(span, identity.hex(), digest))
-        if not synced_write(lease.submit_file(ticket, first, data), span):
+        receipt = lease.submit_child(ticket, ChildWrite(span, identity.hex(), digest), data)
+        if receipt is UNISSUED:
+            return UNISSUED
+        if not synced_write(receipt, span):
             raise OSError("filesystem write has no synced receipt")
         storage.barrier()
         if staged is not None:
@@ -178,8 +180,8 @@ class ScratchFile:
                         # be unchanged before recording retryable absence.
                         self._before_metadata(ticket)
                         return Report(target, "busy", captured_for=ticket)
-                else:
-                    self._child_transfer(ticket)
+                elif self._child_transfer(ticket) is UNISSUED:
+                    return Report(target, "busy", captured_for=ticket)
             for index, (offset, image) in enumerate(self.windows, 1):
                 self._before_metadata(ticket, backup_written=index == 2)
                 s.check_pending_intent(ticket)

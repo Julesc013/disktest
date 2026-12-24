@@ -24,7 +24,7 @@ AFTER_APPROVAL = {
     "generation":"SAS port map or generation changed",
 }
 FIRMWARE = ("drain","missed")
-ORDERS = ("delayed","late","verify","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
+ORDERS = ("delayed","peer","late","verify","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
 
 
 def require_guest(mode):
@@ -126,10 +126,13 @@ def firmware_station(host,row,station):
     return fresh,replace(station,profile=profile,diagnostic_polls=8)
 
 
-def guarded(path):
+def guarded(path, access=os.O_RDONLY):
+    import errno
     try:
-        fd = os.open(path,os.O_RDONLY)
-    except PermissionError:
+        fd = os.open(path,access|os.O_NONBLOCK|os.O_CLOEXEC|os.O_NOFOLLOW)
+    except PermissionError as exc:
+        if exc.errno!=errno.EPERM:
+            raise
         return
     os.close(fd)
     raise AssertionError("competing open allowed while the claim was held")
@@ -229,12 +232,33 @@ def protection(order,ui):
     print("Verified changed protection before first write and incomplete report",flush=True)
 
 
-def delayed(order,ui):
+def competing(path):
+    """Separate opens inside the isolated guest. Never issue a command."""
+    unit = Path("/sys/class/block",Path(path).name,"device")
+    sg, = (unit/"scsi_generic").iterdir()
+    bsg, = (unit/"bsg").iterdir()
+    for name in (path,Path("/dev",sg.name),Path("/dev/bsg",bsg.name)):
+        for access in (os.O_RDONLY,os.O_WRONLY,os.O_RDWR):
+            guarded(name,access)
+
+
+def delayed(order,ui,peer):
     """Deliver Ctrl+C and End through the foreground during a kernel write."""
     import signal
     from time import monotonic
     from disktest.controls import Actor, Command
     from disktest.execution import control, run_session
+    from disktest.diagnostics import Trace
+    from disktest.evidence import observer
+    from disktest.sas_wire import COMMANDS
+
+    rejected = []
+    class Witness(Trace):
+        def event(self,event,**values):
+            if event=="sas-station" and values.get("reason")=="Multiple active SAS ports":
+                rejected.extend(bytes.fromhex(r[1]) for r in values["replies"]
+                                if r[0]==COMMANDS["ports"][0].hex())
+
     flags = Path("/sys/class/block",Path(order.drive.path).name,"inflight")
     observed = []
     pending = []
@@ -252,7 +276,8 @@ def delayed(order,ui):
         elif s.actor is Actor.DRAINING and len(observed)==2:
             assert s.stop is Command.END and s.active is pending[0]
             assert not order.owner.submitted_bytes and not s.decision().grade
-            guarded(order.drive.path)
+            competing(order.drive.path)
+            assert outstanding()
             observed.append(monotonic())
 
     def show(s,now):
@@ -265,6 +290,7 @@ def delayed(order,ui):
 
     master,slave = os.openpty()
     original = sys.stdin
+    token = observer.set(Witness())
     try:
         with os.fdopen(slave,"r") as stream:
             sys.stdin = stream
@@ -272,12 +298,25 @@ def delayed(order,ui):
                         show=show,prompt=input,repaint=lambda s,now:None,interactive=True,pulse=pulse,
                         suspend=lambda s:s.lost or s.possible or s.concerns or "write" in s.proofs and not s.stop)
     finally:
+        observer.reset(token)
         sys.stdin = original
         os.close(master)
     s = ui.session
     assert len(observed)==3 and not outstanding(),observed
-    assert s.stop is Command.END and not s.lost and not s.possible and s.active is None
-    assert order.owner.submitted_bytes==SECTOR and s.proofs["write"]==pending[0].sequence
+    assert s.stop is Command.END and s.active is None and order.owner.submitted_bytes==SECTOR
+    print("Nine competing block and generic opens refused while the write was pending",flush=True)
+    if peer:
+        assert len(rejected)==1 and len(rejected[0])==124,rejected
+        assert rejected[0][76:79]==bytes.fromhex("100908")
+        assert rejected[0][88:96]==bytes.fromhex("5000000000000012")
+        assert s.lost and not order.owner._active and "write" not in s.proofs
+        assert not s.review_binding(s.clock) and not s.review_options()
+        assert s.decision().grade is None and not s.decision().complete
+        report(order,s)
+        print("New initiator observed after submission. No credit, no second write, verified incomplete report",flush=True)
+        return
+    assert not rejected and not s.lost and not s.possible
+    assert s.proofs["write"]==pending[0].sequence
     assert s.proofs["write"] < s.proofs["flush"] < s.proofs["post"]
     assert s.decision().grade is None and not s.decision().complete
     guarded(order.drive.path)
@@ -348,7 +387,7 @@ def run(host, leases, mode):
             assert [p.rate for p in evidence.ports]==[9,1]
             assert evidence.ports[1].address=="naa.5000000000000043"
             print("Two ports confirmed with current physical page and a closing log",flush=True)
-        if mode in FIRMWARE or mode=="delayed":
+        if mode in FIRMWARE or mode in ("delayed","peer"):
             assert order.layout.kind=="blank" and not order.layout.partitions
         else:
             assert order.layout.kind=="mbr" and order.layout.partitions==((2048,18432),)
@@ -358,8 +397,8 @@ def run(host, leases, mode):
         ui.answer("QEMU")
         if not ui.preview.transfer:
             ui.answer("none")
-        if mode=="delayed":
-            return delayed(order,ui)
+        if mode in ("delayed","peer"):
+            return delayed(order,ui,mode=="peer")
         if mode in FIRMWARE:
             return settle(order,ui,mode)
         assert ui.preview.received_fingerprint

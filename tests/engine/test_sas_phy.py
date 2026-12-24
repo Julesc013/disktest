@@ -158,3 +158,47 @@ class SecondPort(TestCase):
         with patch("tests.engine.test_linux_station.HBA",NAA), self.assertRaises(PermissionError), \
                 connected(issue={"ports":page(port(host=NAA))}):
             self.fail("the logical unit cannot be its own initiator")
+
+    def test_new_peer_while_first_write_returns_never_authorises_a_second_effect(self):
+        from io import BytesIO, StringIO
+        import os
+        from disktest.controls import Command
+        from disktest.execution import control
+        from disktest.report import export_prefix, verify_saved_report
+
+        idle = page(port(),port(2,SECOND,None,attached=0,rate=1))
+        changed = page(port(),port(2,SECOND))
+        original = os.pwritev
+        for kind in ("stable","persistent","once"):
+            with self.subTest(kind=kind), connected(blocks=32,issue={"ports":idle}) as item:
+                order,image,_,state,_ = item
+                ui = prepare(order,"verify",tail=True)
+                writes = []
+                def submit(*args):
+                    count = original(*args)
+                    writes.append(count)
+                    if kind=="persistent":
+                        state["ports"] = changed
+                    elif kind=="once":
+                        state["ports"] = sequence(changed,idle)
+                    return count
+                with patch.object(os,"pwritev",submit):
+                    s = run(order,ui)
+                if kind=="stable":
+                    self.assertEqual(writes,[512,512,32*512])
+                    self.assertTrue(s.decision().complete)
+                    self.assertEqual(s.decision().grade,"PASS")
+                    self.assertTrue(control(s,Command.EXIT))
+                else:
+                    state["ports"] = idle
+                    self.assertFalse(s.review_binding(s.clock))
+                    self.assertTrue(s.lost)
+                    self.assertIsNone(s.active)
+                    self.assertIsNone(s.decision().grade)
+                    self.assertFalse(s.decision().complete)
+                    self.assertNotIn("write",s.proofs)
+                    self.assertEqual(writes,[512])
+                    self.assertEqual(image.read_bytes(),bytes([165])*512+bytes(31*512))
+                text = StringIO()
+                export_prefix(order.recorder.directory,s.journal_witness,text,native=order.recorder)
+                verify_saved_report(order.recorder.directory,BytesIO(text.getvalue().encode()),incomplete=s.lost)

@@ -4,7 +4,7 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
+for mode in peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
@@ -16,7 +16,7 @@ for mode in delayed late drain missed protection transient persistent interrupte
         extra=(-uuid 00000000-0000-4000-8000-000000000014)
     fi
     echo "Emulating $controller ($mode)"
-    if [[ $mode == delayed || $mode == drain || $mode == missed ]]; then
+    if [[ $mode == delayed || $mode == peer || $mode == drain || $mode == missed ]]; then
         : > sample
     else
         cp /image/table sample
@@ -33,7 +33,7 @@ for mode in delayed late drain missed protection transient persistent interrupte
         -drive file=neighbour,if=none,id=b,format=raw \
         -device scsi-hd,drive=b,bus=scsi.0,scsi-id=1,lun=0,serial=DTGUEST02,rotation_rate=7200,wwn=0x5000000000000032,port_wwn=0x5000000000000042 \
         </dev/null | tr -d '\r' | tee console
-    if [[ $mode == delayed ]]; then
+    if [[ $mode == delayed || $mode == peer ]]; then
         # Only the first sample was submitted. Check the entire image
         # independently of the command counter and the in-guest report.
         head -c 512 /dev/zero | tr '\000' '\245' > wanted

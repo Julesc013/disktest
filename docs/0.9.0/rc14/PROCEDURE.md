@@ -200,6 +200,8 @@ Separate **order requirements**, **chosen methods** and **physical conclusions**
 
 ### The partition example
 
+The [private filesystem check](../../../tests/engine/test_ext4_file.py) never accepts a supplied disk or path. A fresh GPT with two exact metadata windows contains a 12 MiB span. Only a separate empty file receives the creation command. The trial verifies the new superblock and UUID, copies and syncs that span, then extracts it to a second new file for a forced read-only check. Recheck the extracted bytes, the parent bytes and both GPT copies. A tool failure, a different extent, a changed byte or a missing barrier leaves the trial unproved. The trial does not request a kernel partition change, mount the filesystem, offer a live effect or settle a drive order.
+
 - **Creation was only a way to test I/O.** After a settled tool failure, establish actual layout, schedule the raw path within the reviewed effects and retry the original method if still useful. A full persisted zero plus an independently checked sample, healthy post and verified blank layout can satisfy the functional and end-state goals. Explain exactly why the unused scratch path is now redundant. Do not recreate a partition solely to make the checklist green.
 - **Partition support is on the order.** A raw transfer is useful evidence but cannot fulfil that separate claim. Revisit creation with a compatible method. A demonstrated device inability can justify FAIL under policy. Inadequate host tooling is a host issue.
 - **The error indicated media damage.** Keep the incident alive even after a complete zero. Investigate the range and counter trend. A later successful command cannot retroactively make the original failure a tooling issue.

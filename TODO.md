@@ -6,7 +6,7 @@
 
 ## Next action
 
-**24 December · W14-01/03/04 · A04–A12.** Extend passive discovery to distinguish missing and contradictory protection and current attachment observations without hiding readable neighbours or double-counting a unit. Test a logical unit without a Linux block device and a changing mapping. Preserve the [four observed conflicts](docs/WORK_0.9.0.md#24-december-2026-aedt--unused-sas-ports-and-loss-of-observation) as unresolved without current corroboration.
+**24 December · W14-01/03/04 · A04–A12.** Carry the [attachment and filesystem checks](docs/WORK_0.9.0.md#24-december-2026-aedt--attachment-observations-and-private-filesystem-checks) through the order. The next filesystem step needs an approved temporary extent, exact child identity, recorded and bounded effects, interrupted creation, a fresh readback and cleanup after settlement. A synthetic copy confers no permission to use a drive. Preserve the [four observed conflicts](docs/WORK_0.9.0.md#24-december-2026-aedt--unused-sas-ports-and-loss-of-observation) as unresolved without current corroboration.
 
 **24 December · W14-03/04 · P0.** The [17 guest boots](docs/WORK_0.9.0.md#24-december-2026-aedt--kernel-settlement-and-interpreter-evidence) exercise a delayed initial write, firmware settlement, changed protection and final review. Keep the [numbered drive](source/disktest/workshop.py) and [device link](source/disktest/device_access.py) bound until all commands settle. Still test a competing generic or block operation during the pending request and a peer appearing after the last observation. Simulated port activity cannot establish independent writer exclusion. No advance workshop test is required.
 
@@ -94,6 +94,9 @@ Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.
 
 ## Completed work
 
+- [x] W14-01/03 · A04–A08 · Retain a SCSI unit without a block node, report incomplete scans, reject substituted protection observations and keep namespaces distinct by observed parent and ID. [Independent rechecks](docs/WORK_0.9.0.md#24-december-2026-aedt--attachment-observations-and-private-filesystem-checks) covered 88 association cases and 240 namespace rows.
+- [x] W14-04 · A11/A14/A16 · Prove that an exact synthetic GPT extent survives copying and independent readback at 512 and 4,096 logical bytes. The [74-case review](docs/WORK_0.9.0.md#24-december-2026-aedt--attachment-observations-and-private-filesystem-checks) used private files and substituted tool responses. The order and kernel child lifecycle remain open.
+- [x] W14-07 · A28/A31 · Recheck the two Linux interpreter discrepancies with 20 independent envelopes. The [25 jobs](https://github.com/Julesc013/disktest/actions/runs/51578305046) rebuilt and reconciled the development matrix on f57fef3d.
 - [x] W14-03/04 · A04/A12/A17/A18/A24 · Verify a delayed kernel completion, an interrupted short test, absent activation, changed protection and a failed diagnostic at Exit in the [17-boot run](https://github.com/Julesc013/disktest/actions/runs/51574726733). This covers emulated responses and the saved images.
 - [x] W14-05/07 · A28/A30 · Verify the originating Python version on seven CLI orders per interpreter and all three Linux entry types against each retained journal. Preserve prior reports without retroactive interpreter credit. [Adverse checks](docs/WORK_0.9.0.md#24-december-2026-aedt--kernel-settlement-and-interpreter-evidence).
 - [x] W14-03/04 · A04/A08/A12/A18 · Refuse changes before writing, starting firmware or retaining PASS on the ordinary and held file providers. [251 independent rechecks on 7518a5b7](docs/WORK_0.9.0.md#24-december-2026-aedt--file-stations-and-current-cli).

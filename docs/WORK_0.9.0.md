@@ -2,6 +2,25 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 24 December 2026 AEDT · Attachment observations and private filesystem checks
+
+**W14-01/03 · A04–A08.** The [inventory](../source/disktest/inventory.py) keeps a SCSI unit visible without a block node and reports incomplete scans. A malformed or contradictory protection value used to look like a missing value or an unprotected target. The CLI now preserves that distinction and drops a mixed observation. NVMe namespace numbers come from the current attribute with a separate observed parent. No row authorises a test.
+
+| Frozen input | Independent evidence from `/root/dispatch_review` |
+| --- | --- |
+| [c29cd22c](https://github.com/Julesc013/disktest/tree/c29cd22c083502aefffe5d2106328d6a0f843566) | Six discrepancies in 46 synthetic cases. The SCSI class could supply protection facts for another unit. |
+| [1ba77808](https://github.com/Julesc013/disktest/tree/1ba778085edbe686942a09a74beed4cc53f984cd) | All six corrected. Four of 88 cases still mixed observations when the class changed only for one open and returned before the final check. |
+| [8af9a835](https://github.com/Julesc013/disktest/tree/8af9a8352a08a10b96468543c1092154e7a53076) | All 88 passed after checking the actual opened attribute. Both attached and standalone rows discarded the substituted observations. |
+| [65e789b1](https://github.com/Julesc013/disktest/tree/65e789b10ae69d056a01274f2653b696712af9aa) | All 12 namespace scenarios passed in text and JSON across 24 scans and 240 rows. Reused IDs on different parents stayed separate. Missing, invalid and changing IDs did not fall back to the name. |
+
+The [inventory regressions](../tests/engine/test_inventory.py) preceded each correction at c360134e, cb339d59, 99cb3cb1 and 81ca9bc1. The 15 inventory methods passed on CPython 3.12.16 and 3.13.5. The full frozen run at 65e789b1 ran 1,048 methods in 739.364 s with one native filesystem skip. Two builds of 243b2915 matched, including the installable artifacts. The two local interpreter runs checked 14 CLI orders and 24 source, archive and installation reports. The latter used the local Linux environment. They cannot stand in for the hosted distribution matrix.
+
+**W14-04 · A11/A14/A16.** [6b84b0fd](https://github.com/Julesc013/disktest/tree/6b84b0fd35167c709576b80155e3685dfb398d60) produced 16 errors before the [private partition experiment](../tests/engine/test_ext4_file.py) existed. On [cab6adfc](https://github.com/Julesc013/disktest/tree/cab6adfce65c4e0ff01af922c9d45e9e0e2f87f3), the independent review ran three clean and 71 adverse cases with temporary files, independent CRC checks and substituted tool replies. All matched. The 12 MiB interval starts at byte 17,408 for a 512-byte logical sector or 24,576 for 4,096. The trial compares both tables and the whole image around extraction and verification on a separate file. It accepts no external path, mounts nothing and has no grading authority. Tool execution, temporary child creation by a real order, interruption and cleanup each require their own proof. One local command named a nonexistent test_layout module. The corrected layout and intake run included 34 methods and skipped both native methods because the tools were absent.
+
+**W14-04/05 · A14/A16/A29.** The [large-file checks](0.9.0/rc14/BENCH.md#long-transfers-and-partial-requests-on-cab6adfc) independently checked both sides of a 1 GiB request boundary after partial writes, a 48 GB sparse read and three modeled journal replays. All five studies completed after correcting four module invocations.
+
+**W14-07 · A28/A31.** On [3d7f7d0f](https://github.com/Julesc013/disktest/tree/3d7f7d0fdb9df5033682ac73a43e3e8cc9fabc8c), the independent reader rechecked both directions with 20 Linux envelopes. Two intact controls covering 24 original journals passed. Fourteen adverse headers failed early and four altered and rehashed reports failed at replay. The [25 application jobs](https://github.com/Julesc013/disktest/actions/runs/51578305046), [17 boots](https://github.com/Julesc013/disktest/actions/runs/51578305036) and [preflight](https://github.com/Julesc013/disktest/actions/runs/51578305064) passed on f57fef3d. These are development checks. Candidate qualification and public delivery are outstanding.
+
 ## 24 December 2026 AEDT · Kernel settlement and interpreter evidence
 
 **W14-03/04 · A04/A12/A17/A18/A24.** [86f939ca](https://github.com/Julesc013/disktest/actions/runs/51574726733) passed 17 isolated boots. The [earlier 15-boot job](https://github.com/Julesc013/disktest/actions/runs/51573608814) reached its 20-minute limit after 12 completed boots. The 30-minute run included all previous cases. Linux, the file-backed controller, the terminal and the application ran together. The controller replies are simulated. Only the private raw images were disposable targets.

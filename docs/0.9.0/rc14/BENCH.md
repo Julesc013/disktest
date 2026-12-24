@@ -4,6 +4,20 @@
 
 **19 December 2026 · Investigation plan.** The reported symptom is that a long transfer coincides with setup failures on other drives and that a later isolated run can succeed. The first question is whether the delayed command even launched. Queue saturation remains unverified. An elapsed timeout cannot answer that question. Do not reproduce this using RC13 on hardware.
 
+## Long transfers and partial requests on cab6adfc
+
+**24 December 2026 AEDT · W14-04/05 · A14/A16/A29.** Reproduction from the [frozen source](https://github.com/Julesc013/disktest/tree/cab6adfce65c4e0ff01af922c9d45e9e0e2f87f3) uses synthetic clocks, ordinary temporary files and simulated station observations. Run from the repository root. The clock values below belong to a single run with other tests active. Direct script invocation omitted the package import path for four tools. The module commands below completed successfully.
+
+| Command | Evidence | Wall time and peak resident memory for the parent |
+| --- | --- | --- |
+| `python3 -IB tests/engine/measure_diagnostic.py` | 226,803 virtual seconds, one firmware start, 3,785 active observations, 10,114,493 native bytes, 8,985 journal bytes. Replay passed and a one-byte change failed. | 16.050 s, 32,340 KiB |
+| `python3 -B -m tests.engine.measure_capacity --all` | 18 symbolic Read, Write and Verify runs from 24 MB to 96 PB. All 1,574,108 checkpoint intervals accounted for. | 54.672 s, 74,092 KiB |
+| `python3 -B -m tests.engine.measure_recording` | All three replay digests matched. The two 20 TB Verify models each regenerated 596,048 polls and 2,030,974 journal bytes. The compressed files took 393,091 and 565,766 bytes. | 47.750 s, 35,896 KiB |
+| `python3 -B -m tests.engine.measure_sparse --large` | 24 MB and 48 GB. The latter completed 716 direct reads with guards around 4 GiB and a final 17,162,240 bytes. Only 24,576 bytes allocated. | 34.424 s, 114,684 KiB |
+| `python3 -B -m tests.engine.measure_repair --large` | Three 1,140,854,784-byte files. Clean, interrupted after the first block and interrupted after the first block of the tail. All three complete contents and journal replays checked. | 23.206 s, 107,264 KiB |
+
+Each interrupted call changed 4,096 bytes then returned an injected I/O error. The first case retried exactly 1 GiB. The second retried only 64 MiB and the final 4,096 bytes. Each recovery compared the entire file. The clean order needed neither retry nor recovery comparison. Sparse holes, modeled capacity and injected errors cannot predict physical throughput, firmware behaviour or controller contention.
+
 ## Capacity and settlement
 
 **24 December 2026 AEDT.** The [new grouping](https://github.com/Julesc013/disktest/tree/f251459e41cdfd796f7a04b5de83394a0dcb5639) begins above 1 TiB. A preference for 1,024 groups per pass avoids thousands of extra command and settlement headers at workshop sizes. A 32 GiB soft ceiling keeps ordinary groups from growing proportionally on larger drives. Beyond 4 PiB the existing 131,072-group bound takes precedence. This controls clean grouping only. Keep the same 1 GiB maximum zero submission and 64 MiB normal requests. Both are clipped to the remaining aligned extent. A 24 MB target therefore takes a single clean principal call per leg. On a 96 PB drive one full checkpoint contains 683 such zero submissions or 10,928 normal requests. Real dispatch, polling and mandatory evidence still have costs.

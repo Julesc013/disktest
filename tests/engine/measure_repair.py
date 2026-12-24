@@ -22,6 +22,10 @@ def _corrective_reads(corrections, events):
     def require(ok):
         if not ok:
             raise AssertionError(("corrective proof",corrections,events))
+    for event in events:
+        require(type(event) is tuple and (event==("sync",) or (
+                len(event)==3 and event[0] in ("write","read")
+                and type(event[1]) is int and type(event[2]) is int)))
     observed = iter(events)
     read_bytes = 0
     for start,size in corrections:

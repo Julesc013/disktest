@@ -248,7 +248,7 @@ class Capacity(TestCase):
         rules["profiles"]["hdd"]["request_bytes"] = MIB//2
         length = 10*MIB+UNIT
         with patch.object(workshop,"_TEMPLATE",json.dumps(rules)):
-            for offset in (None,2*MIB,6*MIB,10*MIB):
+            for offset in (None,0,2*MIB,6*MIB,10*MIB):
                 with self.subTest(offset=offset):
                     result = exercise(length,offset)
                     self.assertEqual(result["window"],6*MIB)
@@ -257,8 +257,32 @@ class Capacity(TestCase):
                     expected = [] if offset is None else [(offset,UNIT)] if offset==10*MIB else [
                         (offset+i*MIB//2,MIB//2) for i in range(4)]
                     self.assertEqual(result["corrections"],expected)
-                    self.assertEqual(result["comparison_bytes"],0 if offset is None else length)
+                    self.assertEqual(result["comparison_bytes"],length if offset not in (None,0) else 0)
+                    self.assertEqual(result["corrective_read_bytes"],sum(n for _,n in expected))
+                    self.assertEqual(result["corrective_syncs"],len(expected))
+                    self.assertEqual(result["independent_check_bytes"],length)
                     self.assertTrue(result["verified"])
+
+    def test_independent_file_check_cannot_mask_an_unverified_repair(self):
+        from unittest.mock import patch
+        from disktest import direct_io
+        from .measure_repair import MIB, exercise
+        # The bytes on the private file are correct either way. The observer
+        # must still reject omission of the corrective fence or reread.
+        for missing in ("read","sync"):
+            with self.subTest(missing=missing):
+                if missing=="read":
+                    def no_read(worker, method, offset, buffers):
+                        worker._fence()
+                    replacement = patch.object(direct_io._Transfer,"_confirm",no_read)
+                else:
+                    fence = direct_io._Transfer._fence
+                    def skip_retry_sync(worker):
+                        if not worker.ticket.retry:
+                            fence(worker)
+                    replacement = patch.object(direct_io._Transfer,"_fence",skip_retry_sync)
+                with replacement,self.assertRaisesRegex(AssertionError,"corrective proof"):
+                    exercise(8*MIB,0)
 
     def test_blank_image_does_not_allocate_or_write_a_capacity_sized_buffer(self):
         from unittest.mock import patch

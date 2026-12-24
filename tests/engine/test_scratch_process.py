@@ -21,12 +21,14 @@ def cut_order(base, pipe, unit, position, cut):
     # workspace. No cleanup or settlement handler runs in the child.
     tempfile.tempdir = base
     with trial(unit) as (s, layout, worker, image, changes, live, root):
-        write = image.write
+        pwrite = os.pwrite
         spans = []
-        def submit(offset, data):
+        def submit(fd, data, offset):
+            if fd != image._file_fd:
+                return pwrite(fd, data, offset)
             spans.append((offset, len(data)))
             if len(spans) != position:
-                return write(offset, data)
+                return pwrite(fd, data, offset)
             count = {"before": 0, "prefix": len(data)//2, "full": len(data)}[cut]
             # Predict the bytes before the injected partial or full sync.
             # These private test observations never enter the order journal.
@@ -37,12 +39,14 @@ def cut_order(base, pipe, unit, position, cut):
                                folder=Path(root).name, image=image.path.parent.name,
                                digest=expected.hexdigest())
             if count:
-                write(offset, data[:count])
+                if pwrite(fd, data[:count], offset) != count:
+                    os._exit(3)
+                os.fsync(fd)
             payload = json.dumps(observation).encode("ascii")
             if os.write(pipe, payload) == len(payload):
                 os._exit(0)
             os._exit(2)
-        with patch.object(ext4, "_invoke", tool), patch.object(image, "write", submit):
+        with patch.object(ext4, "_invoke", tool), patch.object(os, "pwrite", submit):
             for method in ORDER:
                 step(s, layout, worker, method)
 

@@ -216,17 +216,19 @@ class _Guard:
     def claim(self, ticket):
         self._claimed, self._observed = ticket, None
 
-    def submit_file(self, ticket, offset, data, *, first=False):
+    def submit_file(self, ticket, offset, data, *, first=False, expected=None):
         """An incomplete first snapshot permits withdrawal only before any effect."""
         admitted = None
 
-        def admit(complete):
+        def admit(original):
             nonlocal admitted
             if admitted is not None:
                 raise PermissionError("duplicate start of one file request")
+            if original is not None and expected is not None and not expected(original):
+                raise PermissionError("file content changed before submission")
             self._check_file_claim(ticket)
-            admitted = not first or (complete and (ticket.action.method == "clear"
-                                                    or self._session.file_submission_ready(ticket)))
+            admitted = not first or (original is not None and (ticket.action.method == "clear"
+                                                              or self._session.file_submission_ready(ticket)))
             return admitted
 
         receipt = self.opened.handle.submit(offset, data, admit)
@@ -369,7 +371,10 @@ class _Guard:
         # ticket and can still be withdrawn before its very first call.
         previous = self._child_ticket, self._child
         self.begin_child(ticket, attempt)
-        receipt = self.submit_file(ticket, attempt.span[0], data, first=ticket.action.method == "clear")
+        clearing = ticket.action.method == "clear"
+        def expected(raw):
+            return hashlib.sha256(raw).hexdigest() == attempt.digest if clearing else raw == bytes(len(data))
+        receipt = self.submit_file(ticket, attempt.span[0], data, first=clearing, expected=expected)
         if receipt is UNISSUED:
             self._child_ticket, self._child = previous
         return receipt

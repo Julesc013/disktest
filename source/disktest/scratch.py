@@ -193,7 +193,9 @@ class ScratchFile:
                 data = image if create else bytes(len(image))
                 span = offset, offset+len(data)
                 lease.begin_layout_write(ticket, span)
-                receipt = lease.submit_file(ticket, offset, data, first=index == 1 and (create or not lease.reserve.ext4))
+                prior = bytes(len(image)) if create else image
+                receipt = lease.submit_file(ticket, offset, data, first=index == 1 and (create or not lease.reserve.ext4),
+                                            expected=lambda raw: raw == prior)
                 if receipt is UNISSUED:
                     return Report(target, "busy", captured_for=ticket)
                 if not synced_write(receipt, span) or storage.read(offset, len(data)) != data:

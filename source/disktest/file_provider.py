@@ -148,7 +148,11 @@ class _ByteWorker:
             return Report(self.session.plan.target, "busy", captured_for=ticket)
         if len(data) != count*unit:
             raise OSError("incomplete write buffer")
-        receipt = self.session.binding.submit_file(ticket, offset, data, first=first == ticket.action.span[0])
+        def expected(raw):
+            return all(self._expected(first+i, raw[i*unit:(i+1)*unit]) for i in range(count))
+        sample = self.session.plan.order.scratch and ticket.action.method == "write"
+        receipt = self.session.binding.submit_file(ticket, offset, data, first=first == ticket.action.span[0],
+                                                   expected=expected if sample else None)
         if receipt is UNISSUED:
             return Report(self.session.plan.target, "busy", captured_for=ticket)
         if not synced_write(receipt, (offset, offset+count*unit)):

@@ -210,7 +210,7 @@ class _DisposableFile:
                     original = None
                 complete = type(original) is bytes and len(original) == len(data)
                 self._check()
-                if self._first_call is not None and not self._first_call(complete):
+                if self._first_call is not None and not self._first_call(original if complete else None):
                     self._check()
                     self._uncertain = None
                     return UNISSUED

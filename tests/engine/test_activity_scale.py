@@ -99,3 +99,23 @@ class IdleDurations(TestCase):
                         rows[:b]+[dict(rows[b],last_ordinal=True)]+rows[c:]):
             with self.assertRaises(ValueError):
                 list(diagnostics.expand_activity(changed))
+
+
+class SatDurations(TestCase):
+    def test_varying_sat_durations_preserve_two_commands_without_repeating_sectors(self):
+        from disktest import diagnostics
+        from disktest.sas_capture import station_digest
+        from .test_sat_order import disk, open_order
+        with disk() as (host,root,*_), open_order(host,root) as order:
+            observations = order.owner.initial.observations[:2]
+        def sample(n):
+            rows = tuple(encode_reply(replace(r,duration_ms=1 + (n+j)%2)) for j,r in enumerate(observations))
+            return dict(ordinal=n,ticket=1,scope="private",idle=True,evidence=station_digest(rows)), None, rows
+        inputs = [sample(n) for n in range(1,1025)]
+        rows = record(inputs)
+        self.assertEqual(list(diagnostics.expand_activity(rows)),json.loads(json.dumps(inputs)))
+        self.assertLess(len(json.dumps(rows)),len(json.dumps(inputs))//50)
+        changed = next(r for r in rows if r["event"]=="activity-repeat")
+        changed["timings_ms"][0].append(0)
+        with self.assertRaises(ValueError):
+            list(diagnostics.expand_activity(rows))

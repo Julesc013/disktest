@@ -209,3 +209,31 @@ class Projection(TestCase):
         self.assertEqual(stats.names["SMART RETURN STATUS"],1)
         stats.observe((replace(reply,sense=GOOD[:-1]),replace(reply,host_status=1)))
         self.assertEqual(stats.errors,2)
+
+
+class Readiness(TestCase):
+    def test_incomplete_or_locked_identity_never_receives_writes_but_frozen_is_not_locked(self):
+        from .test_sat import checked
+        for offset,mask in ((0,4),(256,7),(256,9)):
+            with self.subTest(offset=offset,mask=mask), disk() as (host,root,image,_,data,issued):
+                raw = bytearray(data["identify"])
+                raw[offset] |= mask
+                data["identify"] = checked(raw)
+                if mask == 9:
+                    with open_order(host,root) as order:
+                        self.assertEqual(run(order,prepare(order,"verify")).decision().grade,"PASS")
+                else:
+                    with self.assertRaises((ValueError,PermissionError)):
+                        with open_order(host,root):
+                            self.fail("incomplete or locked IDENTIFY reached intake")
+                    self.assertEqual(issued,["identify"])
+                    self.assertFalse(any(image.read_bytes()))
+
+    def test_a_new_counter_revision_after_writes_is_incomparable(self):
+        with disk() as (host,root,image,_,data,issued):
+            initial = data["log-3"]
+            data["log-3"] = lambda names: initial if names.count("log-3") < 4 else b"\x02\x00"+initial[2:]
+            with open_order(host,root) as order:
+                s = run(order,prepare(order,"verify"))
+                self.assertTrue(any(image.read_bytes()))
+                self.assertNotEqual(s.decision().grade,"PASS")

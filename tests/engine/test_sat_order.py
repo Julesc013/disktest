@@ -108,3 +108,48 @@ class HeldOrder(TestCase):
                         self.fail("presented an unverified attachment")
                 self.assertIn(name,issued)
                 self.assertFalse(any(image.read_bytes()))
+
+
+def threshold():
+    body = bytearray(GOOD)
+    body[17],body[19] = 0xf4,0x2c
+    return bytes(body)
+
+
+class Contradictions(TestCase):
+    def test_prebaseline_change_or_disappearing_warning_is_never_a_clean_start(self):
+        for name,before,after in (("log-3",pages()[1],pages(remapped=1)[1]),
+                                  ("log-3",pages(remapped=7)[1],pages()[1]),
+                                  ("log-3",pages(pending=1)[1],pages()[1]),
+                                  ("status",threshold(),GOOD)):
+            with self.subTest(name=name,before=before[32:36]), disk() as (host,root,image,_,data,issued):
+                data[name] = lambda calls: before if calls.count(name) <= 2 else after
+                with open_order(host,root) as order:
+                    s = run(order,prepare(order,"verify",tail=True))
+                    self.assertGreaterEqual(issued.count(name),3)
+                    self.assertNotEqual(s.decision().grade,"PASS")
+                    self.assertTrue(s.concerns)
+                    self.assertFalse(any(image.read_bytes()))
+
+    def test_stable_old_remaps_are_distinct_from_new_damage(self):
+        with disk() as (host,root,image,_,data,issued):
+            data["log-3"] = pages(remapped=2)[1]
+            with open_order(host,root) as order:
+                s = run(order,prepare(order,"verify",tail=True))
+                self.assertEqual(s.decision().grade,"PASS")
+                self.assertEqual(s.trend.original.remapped,2)
+                self.assertTrue(any(image.read_bytes()))
+
+    def test_late_fault_or_counter_reset_cannot_close_a_verify(self):
+        for name,changed in (("log-1",pages(resets=7)[0]), ("log-1",pages(written=1000)[0]),
+                             ("log-3",pages(pending=1)[1]), ("log-3",pages(remapped=1)[1]),
+                             ("log-4",pages(errors=1)[2]), ("status",threshold())):
+            with self.subTest(name=name), disk() as (host,root,image,_,data,issued):
+                original = data[name]
+                data[name] = lambda calls: original if calls.count(name) < 4 else changed
+                with open_order(host,root) as order:
+                    s = run(order,prepare(order,"verify",tail=True))
+                    self.assertTrue(any(image.read_bytes()))
+                    self.assertGreaterEqual(issued.count(name),4)
+                    self.assertNotEqual(s.decision().grade,"PASS")
+                    self.assertTrue(s.lost or s.concerns)

@@ -151,6 +151,17 @@ class DisposableBinding(unittest.TestCase):
             self.assertEqual(receipt.span, (3, 8))
             self.assertEqual(target.path.read_bytes(), bytes(3) + b"abcde" + bytes(8))
 
+    def test_malformed_short_progress_never_advances_to_another_offset(self):
+        for amount in (True, 1.0, None, "1", 0, -1, 4):
+            with self.subTest(amount=amount), disposable_file(16) as image, \
+                    patch("os.pwrite", return_value=amount) as submit:
+                with self.assertRaises(UncertainWrite) as error:
+                    image.write(3, b"abc")
+                self.assertEqual(error.exception.span, (3, 6))
+                submit.assert_called_once()
+                with self.assertRaises(UncertainWrite):
+                    image.barrier()
+
     def test_sync_error_records_possible_interval_and_prevents_retry(self):
         with disposable_file(16) as target:
             with patch("os.fsync", side_effect=OSError(errno.EIO, "sync failed")):

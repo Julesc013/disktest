@@ -142,6 +142,10 @@ class _ByteWorker:
             self.session.binding.check(self.session.plan.target)
             if self._layout(ticket).result != "blank":
                 raise BindingChanged("scratch endpoints changed before sample")
+        # A signal can arrive during the last layout or intent read. Only
+        # a wholly unissued ticket can carry an absence receipt.
+        if first == ticket.action.span[0] and not self.session.file_submission_ready(ticket):
+            return Report(self.session.plan.target, "busy", captured_for=ticket)
         if len(data) != count*unit or self.storage.write(offset, data).span != (offset, offset+count*unit):
             raise OSError("incomplete write")
         actual.update(data)
@@ -218,7 +222,9 @@ class _ByteWorker:
                             return Report(None, "lost")
                     count = min(blocks, hi-first)
                     if method in ("write", "pattern", "zero"):
-                        self._write_request(ticket, first, count, actual)
+                        report = self._write_request(ticket, first, count, actual)
+                        if report is not None:
+                            return report
                     else:
                         try:
                             equal, report = self._check_read(ticket, first, count, actual, expected)

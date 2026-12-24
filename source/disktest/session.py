@@ -1205,6 +1205,14 @@ class Session:
         return (ticket.action.method != "clear" and self._cancelled is not None
                 and self._cancelled())
 
+    def file_submission_ready(self, ticket):
+        """Called by the claimed file worker just before its first write."""
+        if self.submission_cancelled(ticket) or self.worker_sequence != ticket.sequence:
+            return False
+        if self.actor is Actor.RESUME_REQUESTED:
+            self.observe_resumed(ticket, self.actor_revision)
+        return self.actor is Actor.RUNNING and self.approved and not self.lost and not self.journal_failed
+
     def launch(self, action, live, now, *, limit=None, cancelled=None):
         if (type(action) is not Action or type(action.method) is not str or type(action.route) is not str
                 or type(action.reason) is not str or (action.wake is not None and type(action.wake) is not int)

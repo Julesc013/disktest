@@ -21,6 +21,7 @@ _WORKLOADS = ("auto","write","read","verify")
 
 
 LEASES = Path("/run/disktest")
+HOST_RECORDS = Path("/var/lib/disktest/jobs")
 
 
 def _rules(target):
@@ -128,11 +129,23 @@ def _pick(host, trace):
                 say("  Choose a listed drive number",role="warning")
 
 
-def foreground(defaults, trace):
+def supervised():
+    """Internal system-owner route. Open no devices before starting the file child."""
+    from .operator_files import operator
+    workflow.require_terminal()
+    _require_host()
+    with operator() as (defaults,trace,files):
+        trace.code = foreground(defaults,trace,files=files)
+        return trace.code
+
+
+def foreground(defaults, trace, *, files=None):
     """Internal provider boundary. No scripted answers or caller-supplied device."""
     workflow.require_terminal()
     _require_host()
-    directory = private(defaults.directory("state"))
+    if os.geteuid() == 0 and files is None:
+        raise PermissionError("device owner requires the ordinary operator file process")
+    directory = private(HOST_RECORDS if files else defaults.directory("state"))
     selection = _pick(Workshop(directory), trace)
     if selection is None:
         trace.event("cancelled",stage="picker")
@@ -164,4 +177,4 @@ def foreground(defaults, trace):
         if mode == "exit":
             return 0
         ui = provider.intake(long_step=mode)
-        return workflow.conduct(provider,ui,trace,defaults)
+        return workflow.conduct(provider,ui,trace,defaults,files=files)

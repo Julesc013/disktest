@@ -278,7 +278,7 @@ class Operator(TestCase):
                         if branch in ("separate-verify","sat-verify"):
                             t.send(b"c\n")
                             t.expect(b"Apply")
-                            t.send(b"\x1b[B"*4 + b"\x1b[C\n")
+                            t.send(b"\x1b[B"*4 + b"\x1b[C\x1b[B\n")
                             t.expect(b"Start or change")
                             t.expect(b"Exit")
                         t.send(b"exit\n" if branch=="decline" else b"\x1b[D\n")

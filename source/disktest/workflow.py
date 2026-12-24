@@ -209,10 +209,12 @@ def run(ui, interactive, provider, *, practice=None):
 
 
 def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, record=None,
-            log_directory=None, report_to=None, save_report=False, retained=True, practice=None):
+            log_directory=None, report_to=None, save_report=False, retained=True, practice=None, files=None):
     """Enter only at the inspection boundary. The caller retains ownership until return."""
     if ui.prompt != "quality-order" or ui.session is not None:
         raise PermissionError("need a fresh inspection")
+    if files is not None and (not provider.native or log_directory is not None):
+        raise PermissionError("operator files require the held foreground order")
     if provider.native:
         if scripted is not None or practice is not None or report_to is not None:
             raise PermissionError("native orders require foreground approval")
@@ -272,13 +274,23 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
 
         pinned = None
 
+        def pin(role, directory, *, create=False):
+            return files.pin(role) if files else open_output(directory,create=create)
+
+        def output(role):
+            parts = (ui.number,ui.preview.order.brand,drive.target.model or drive.model,drive.serial,session_id)
+            if files:
+                return files.open(role,*parts)
+            report = role == "report"
+            return activity_file(reports if report else logs,*parts,report=report,directory_fd=pins[role])
+
         def reserve(selection):
             nonlocal pinned
             for key, active, folder_path, create in (
                     ("log", selection["recording"] != "none", logs, log_directory is None),
                     ("report", selection["report"], reports, True)):
                 if active and key not in pins:
-                    fd = open_output(folder_path, create=create)
+                    fd = pin(key,folder_path,create=create)
                     stack.callback(os.close, fd)
                     directories.append(fd)
                     pins[key] = fd
@@ -297,7 +309,7 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
             display, level, save_report = settings["display"], settings["recording"], settings["report"]
         for key, path in (("log", logs), ("report", reports)):
             if key in pins:
-                current_fd = open_output(path)
+                current_fd = pin(key,path)
                 try:
                     if not os.path.samestat(os.fstat(current_fd), os.fstat(pins[key])):
                         raise PermissionError("output path changed since preview")
@@ -305,9 +317,7 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                     os.close(current_fd)
         stream = None
         if level != "none":
-            path, stream = stack.enter_context(activity_file(logs, ui.number,
-                                                              ui.preview.order.brand, drive.model,
-                                                              drive.serial, session_id, directory_fd=pins["log"]))
+            path, stream = stack.enter_context(output("log"))
             say(field("Recording", path, "note"))
         trace.event("recording", level=level)
         if scripted:
@@ -350,8 +360,7 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
         if report_to is not None:
             export_prefix(records, s.journal_witness, report_to, native=provider.recorder)
         if save_report:
-            with activity_file(reports, ui.number, ui.preview.order.brand, drive.model,
-                               drive.serial, session_id, report=True, directory_fd=pins["report"]) as (path, stream):
+            with output("report") as (path, stream):
                 export_prefix(records, s.journal_witness, stream, native=provider.recorder)
             trace.event("saved-report")
             if connected is not False:

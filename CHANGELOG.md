@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Include the originating Python implementation and version in new private reports. Older saved reports still replay. Development checks reject reports reassigned to a different Python version.
+- Exercise Ctrl+C during an outstanding kernel write, firmware still running at End, changed block protection and a late failure at Exit in file-backed Debian guests.
+
 - Refuse a changed disk or self-test result on both file-backed test paths. Preserve the difference between an unissued test and a command already running when contact is lost.
 - Verify the seven current command-line fixtures on every Python lane. Rebuild and replay their reports and check six refusal cases alongside the existing Linux package checks.
 

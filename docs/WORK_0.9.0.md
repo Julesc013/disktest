@@ -2,6 +2,26 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 24 December 2026 AEDT · Kernel settlement and interpreter evidence
+
+**W14-03/04 · A04/A12/A17/A18/A24.** [86f939ca](https://github.com/Julesc013/disktest/actions/runs/51574726733) passed 17 isolated boots. The [earlier 15-boot job](https://github.com/Julesc013/disktest/actions/runs/51573608814) reached its 20-minute limit after 12 completed boots. The 30-minute run included all previous cases. Linux, the file-backed controller, the terminal and the application ran together. The controller replies are simulated. Only the private raw images were disposable targets.
+
+| Witness | Required result observed |
+| --- | --- |
+| Initial write held by controller | The kernel still showed one write outstanding at Ctrl+C, the panel at 55 ms and End draining at 110 ms. Another open was denied. One 512-byte sample settled, followed by flush and post. No grade. |
+| Accepted short self-test | One command, two active observations and the matching terminal result. End waited for settlement. The incomplete report verified with no writes. |
+| Activation not seen | No automatic reissue. A terminal response alone left the command uncertain. No writes or grade. |
+| Late protection change | The actual capacity reply changed before the first write. The order withdrew without a write and retained an incomplete report. |
+| Failure at Exit | The earlier full comparison passed. A new failed device test during review withdrew the provisional PASS and prevented another command. |
+
+**Independent image checks.** After shutdown all four 32 MiB Verify images matched their expected content, including the order with the late health change. The delayed sample image matched exactly one initial block with a zero remainder. Twelve images kept their initial hash. The two latency measurements belong to one run. The test does not establish a worst-case bound or simultaneous independent initiator exclusion.
+
+**W14-05/07 · A28/A30.** A [failing case](https://github.com/Julesc013/disktest/commit/881c533cba126aaf5bb9b731ee8eb10a4e1aa107) reproduced version reassignment. [c0eec82f](https://github.com/Julesc013/disktest/commit/c0eec82f0dd959ae2edc4ed859ea4e0b1b23ae1a) records the original interpreter in the preview. The reader reproduces that observation, including its absence on old journals. All six regression methods and 74 related checks passed. Two builds matched again and all 140 workload combinations matched their expectations. The full earlier 6c239dd1 run took 791.293 seconds with 1,038 methods and one skip for unavailable native filesystem tools. The earlier [fe16f53b verification](https://github.com/Julesc013/disktest/actions/runs/51571832026) passed all 25 jobs.
+
+**Independent recheck.** The reviewer reproduced the original eight CLI substitutions as refusals. All 190 CLI checks matched, including 41 positives, 145 refusals and four unsupported plans. This covered 14 previous reports and 56 altered projections with new checksums. The reviewer then found two adjacent Linux receipt gaps. A [fresh failing control](https://github.com/Julesc013/disktest/commit/e92b49100d9b5f9d959ade80a01631d042376214) and [the shared check](https://github.com/Julesc013/disktest/commit/3d7f7d0fdb9df5033682ac73a43e3e8cc9fabc8c) cover all three entry types. Fourteen application and link methods passed in 38.702 seconds. The original 12-order synthetic Linux control passed and both mixed inputs and both stale controls were refused. A trusted workflow is still required for the reported image and actual entry path. These private trials are development evidence only.
+
+**Concurrent orders.** At c0eec82f, `python3 -IB tests/engine/measure_held_orders.py` ran 73 independent synthetic orders at widths 1, 8, 12 and 16. All 70 clean orders passed. Three late faults withheld the affected grade. Elapsed time was 34.857 s and aggregate CPU was 184.377 s. `python3 -IB tests/engine/measure_held_terminals.py` ran 73 pairs in 42.710 s using 162.954 s aggregate CPU. Three changed export directories refused reports. Three other sessions lost their terminals and still saved their reports. Peak sampled combined proportional memory at review was 584,617 KiB for 16 pairs. Host write accounting returned zeros on this scratch filesystem. This does not establish physical write cost or overnight behaviour.
+
 ## 24 December 2026 AEDT · File stations and current CLI
 
 **W14-03/04 · A04/A08/A09/A12/A17/A18.** Independent development review of [131e040a](https://github.com/Julesc013/disktest/tree/131e040aa4ed6737d5414e940f7ce35295fc15a3) found 22 missing refusals in the two regular-file providers. Six reviews retained PASS, four requests wrote 4,096 bytes each, four continuations were allowed and eight synthetic firmware commands started. None of these providers can open a block target. The pinned Linux path refused 102 adverse cases with six successful controls. Four separate Verify runs matched all 990 recorded commands in 110 dispatch groups. Reconstruction covered 15,570 timing observations and rejected 1,580 malformed inputs.

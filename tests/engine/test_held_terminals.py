@@ -26,7 +26,10 @@ def owner(protocol):
         def observe(*args,**kwargs):
             project(*args,**kwargs)
             report._project = project
-            print("Projection prepared",flush=True)
+            # One syscall. A separate newline can itself fail after the
+            # parent sees the marker and hangs up, before delivery begins.
+            marker = b"Projection prepared"
+            assert os.write(sys.stdout.fileno(),marker) == len(marker)
             poller = select.poll()
             poller.register(sys.stdout.fileno(),select.POLLHUP)
             assert poller.poll(10000)

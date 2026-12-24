@@ -4,12 +4,15 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in verify virtio sas; do
+for mode in terminal verify virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     extra=()
     if [[ $mode == virtio ]]; then controller=virtio-scsi-pci; fi
-    if [[ $mode == verify ]]; then marker=verify; extra=(-uuid 00000000-0000-4000-8000-000000000014); fi
+    if [[ $mode == verify || $mode == terminal ]]; then
+        marker=$mode
+        extra=(-uuid 00000000-0000-4000-8000-000000000014)
+    fi
     echo "Emulating $controller ($mode)"
     cp /image/table sample
     truncate -s 32M sample
@@ -24,7 +27,7 @@ for mode in verify virtio sas; do
         -drive file=neighbour,if=none,id=b,format=raw \
         -device scsi-hd,drive=b,bus=scsi.0,scsi-id=1,lun=0,serial=DTGUEST02,rotation_rate=7200,wwn=0x5000000000000032,port_wwn=0x5000000000000042 \
         </dev/null | tr -d '\r' | tee console
-    if [[ $mode == verify ]]; then
+    if [[ $marker != 1 ]]; then
         digest=$(sed -n 's/^EXPECTED \([0-9a-f]\{64\}\)$/\1/p' console)
         test "$digest" = "$(sha256sum sample | cut -d' ' -f1)"
         echo "Whole Verify image independently matched after power down"

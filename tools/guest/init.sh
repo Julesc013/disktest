@@ -5,7 +5,7 @@ test "$$" = 1
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 HOME=/root TERM=dumb
 mkdir -p /proc /sys /dev /run
 mount -t proc proc /proc
-grep -Eq ' disktest_guest=(1|verify)( |$)' /proc/cmdline
+grep -Eq ' disktest_guest=(1|verify|terminal)( |$)' /proc/cmdline
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 exec </dev/console >/dev/console 2>&1
@@ -29,7 +29,7 @@ done
 test -b /dev/sdb
 test -c /dev/sg1
 cd /bench
-if ! grep -qw 'disktest_guest=verify' /proc/cmdline; then
+if grep -qw 'disktest_guest=1' /proc/cmdline; then
     python3 -IBS tools/guest/check.py
     python3 -IBS tools/guest/installed.py
 fi
@@ -41,6 +41,12 @@ for device in sda sdb; do
 done
 if grep -qw 'disktest_guest=verify' /proc/cmdline; then
     python3 -IBS tools/guest/verify.py
+elif grep -qw 'disktest_guest=terminal' /proc/cmdline; then
+    home=/var/lib/disktest/technician
+    install -d -m 700 -o technician -g technician "$home"
+    mount --bind "$home" /home/technician
+    python3 -IBS tools/guest/terminal.py
+    umount /home/technician
 else
     python3 -IBS tools/guest/survey.py
 fi

@@ -17,9 +17,9 @@ SIZE = 32 << 20
 SECTOR = 512
 
 
-def require_guest():
-    if (not __debug__ or os.getppid()!=1 or len(sys.argv)!=1
-            or "disktest_guest=verify" not in Path("/proc/cmdline").read_text().split()
+def require_guest(mode):
+    if (not __debug__ or os.geteuid()!=0 or mode not in ("verify","terminal")
+            or "disktest_guest="+mode not in Path("/proc/cmdline").read_text().split()
             or Path("/sys/class/dmi/id/product_uuid").read_text().strip()!="00000000-0000-4000-8000-000000000014"
             or Path("/init").read_bytes()!=Path("/bench/tools/guest/init.sh").read_bytes()
             or {n.name for n in Path("/sys/class/block").glob("sd?")}!={"sda","sdb"}):
@@ -28,7 +28,6 @@ def require_guest():
 
 def firmware(link):
     from disktest import sas_wire
-    from disktest.simulation.direct_fixture import fixture, page
     remote, local, number = link.peer
     assert remote == UNIT and local != PORT
     phy = bytearray(52)
@@ -37,9 +36,11 @@ def firmware(link):
     phy[24] = number
     phy[50] = 12
     ports = bytes.fromhex("1800003c0001033806000901")+phy
-    data = {name:reply.payload for name,reply in fixture().items()
-            if name.endswith("errors") or name=="non-medium"}
-    data.update(supported=bytes.fromhex("0000000700020305061018"),diagnostics=page(),ports=ports)
+    data = {name:bytes((code,0,0,8,0,6,0,4))+bytes(4)
+            for name,code in (("write-errors",2),("read-errors",3),("verify-errors",5))}
+    data.update(supported=bytes.fromhex("0000000700020305061018"),
+                diagnostics=bytes.fromhex("10000190")+bytes(400),ports=ports)
+    data["non-medium"] = bytes.fromhex("06000005000000010a")
     data["request-sense"] = bytes.fromhex("700000000000000a")+bytes(10)
     packets = {sas_wire.COMMANDS[name][0]:raw for name,raw in data.items()}
     submit = sas_wire._submit
@@ -96,25 +97,9 @@ def run(host, leases):
             ui.answer("none")
         assert ui.preview.received_fingerprint
         print("Virtual MBR confirmed before Verify approval",flush=True)
-        import time
-        def record(code, offset, exc):
-            if ("/disktest/" in code.co_filename
-                    and isinstance(exc,(ValueError,OSError,RuntimeError))
-                    and not isinstance(exc, FileNotFoundError)):
-                print("Observation",code.co_name,code.co_firstlineno,str(exc)[:200],flush=True)
-
-        def stop(s):
-            print("Settlement",int(time.monotonic()),s.sequence,s.principal_blocks,
-                  "lost",s.lost,"possible",s.possible,"concerns",s.concerns,flush=True)
-            return s.lost or s.possible or s.concerns
-        m = sys.monitoring
-        m.use_tool_id(m.DEBUGGER_ID,"guest")
-        m.register_callback(m.DEBUGGER_ID,m.events.RAISE,record)
-        m.set_events(m.DEBUGGER_ID,m.events.RAISE)
         run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=order.transfer,
                     show=None,prompt=None,repaint=None,interactive=False,
-                    suspend=stop)
-        m.set_events(m.DEBUGGER_ID,0)
+                    suspend=lambda s:s.lost or s.possible or s.concerns)
         s = ui.session
         print("Virtual order decision",s.decision(),flush=True)
         assert s.decision().grade=="PASS" and s.decision().complete
@@ -135,9 +120,8 @@ def run(host, leases):
     print("EXPECTED",expected(s.session_id),flush=True)
 
 
-def main():
-    require_guest()
-    sys.path.insert(0,"/bench/source")
+def exercise(mode):
+    require_guest(mode)
     from disktest import linux_station, sas_wire
     from disktest.workshop import HOST_RECORDS, LEASES, Workshop
     HOST_RECORDS.mkdir(mode=0o700)
@@ -155,8 +139,14 @@ def main():
         return PORT if node.parent.name=="sas_device" and value==UNIT else value
 
     with patch.object(linux_station,"_address",virtual_port), patch.object(sas_wire,"_submit",firmware(link)):
+        if mode=="terminal":
+            from disktest.workshop import supervised
+            return supervised()
         run(host,LEASES)
 
 
 if __name__=="__main__":
-    main()
+    if os.getppid()!=1 or len(sys.argv)!=1:
+        raise SystemExit("Requires the isolated Verify guest")
+    sys.path.insert(0,"/bench/source")
+    exercise("verify")

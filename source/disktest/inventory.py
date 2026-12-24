@@ -2,6 +2,8 @@
 
 Read the exported Linux block class, even if direct execution has no provider.
 https://www.kernel.org/doc/Documentation/ABI/stable/sysfs-block
+https://github.com/torvalds/linux/blob/master/drivers/nvme/host/sysfs.c
+https://github.com/linux-nvme/libnvme/blob/master/src/nvme/types.h
 """
 from dataclasses import dataclass
 import json
@@ -54,6 +56,8 @@ class Facts:
     class_pi: Optional[int] = None
     sectors_512: Optional[int] = None
     source: str = ""
+    namespace_parent: Optional[str] = None
+    namespace_id: Optional[int] = None
 
 
 class _ChangedAttribute(ValueError):
@@ -220,7 +224,7 @@ def protection_type(device, root, path):
     return _observed_protection(device,root,path)[0]
 
 
-def _observe(node, root, path, instance, *, attached, block_listed):
+def _observe(node, root, path, instance, nsid, *, attached, block_listed):
     device, queue = node/"device", node/"queue"
     vendor = _attr(device/"vendor")
     model = _attr(device/"model")
@@ -237,6 +241,16 @@ def _observe(node, root, path, instance, *, attached, block_listed):
     if not attached:
         issues.append("no Linux block device for this SCSI unit" if block_listed else "block inventory unavailable")
         instance = logical = physical = sectors = size = readonly = rotation = zoned = None
+    parent = None
+    if protocol=="nvme" and attached:
+        # The disk name and the namespace identifier have different lifetimes.
+        # ID zero and the all-namespaces selector never identify one namespace.
+        parent = path.name if path is not None else None
+        if nsid is None or not 0 < nsid < 0xffffffff:
+            nsid = None
+            issues.append("NVMe namespace ID unavailable or invalid")
+    else:
+        nsid = None
     reason = array_reason(vendor, model)
     if reason:
         issues.append(reason)
@@ -259,7 +273,7 @@ def _observe(node, root, path, instance, *, attached, block_listed):
         issues.append("command protocol unknown")
     return Facts(node.name if attached else "scsi/"+node.name, protocol,transport,vendor,model,firmware,
                  logical,physical,size,pi,readonly,rotation,zoned,instance,tuple(issues),mode,direct,observed,
-                 sectors,str(node.relative_to(root)))
+                 sectors,str(node.relative_to(root)),parent,nsid)
 
 
 def _attachment(node, attached):
@@ -272,7 +286,10 @@ def _attachment(node, attached):
         info = unit.stat()
         identifier = (unit,info.st_dev,info.st_ino)
     number = _number(node/"diskseq" if attached else node/"device/type")
-    return entry.st_dev, entry.st_ino, identifier, number
+    nsid = None
+    if attached and RULES["protocol_by_bus"].get(_bus(node/"device"))=="nvme":
+        nsid = _number(node/"nsid")
+    return entry.st_dev, entry.st_ino, identifier, number, nsid
 
 
 def _changed(node, root, attached):
@@ -304,11 +321,11 @@ def inventory(sysfs=SYSFS, *, notify=None):
                 if attached and (node/"partition").exists():
                     continue
                 start = _attachment(node, attached)
-                identifier, number = start[2:]
+                identifier, number, nsid = start[2:]
                 if not attached and (identifier is None or identifier in seen or number not in DISK_TYPES):
                     continue
                 path = identifier[0] if identifier is not None else None
-                row = _observe(node,root,path,number,attached=attached,block_listed=block_listed)
+                row = _observe(node,root,path,number,nsid,attached=attached,block_listed=block_listed)
                 if start == _attachment(node, attached):
                     rows.append(row)
                     if identifier is not None:
@@ -327,6 +344,10 @@ def describe(facts):
         "?" if value is None else value for value in
         (facts.name, facts.protocol, facts.transport, facts.vendor, facts.model, facts.firmware,
          amount(facts.size), facts.logical, facts.physical))
+    if facts.namespace_parent:
+        summary += "  Parent "+facts.namespace_parent
+    if facts.namespace_id is not None:
+        summary += "  NSID %d" % facts.namespace_id
     if facts.protection_mode:
         summary += "  Linux " + facts.protection_mode
     return summary + "  Metadata only  " + (", ".join(facts.issues) or "live checks still required")

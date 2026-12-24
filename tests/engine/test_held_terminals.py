@@ -12,12 +12,26 @@ from unittest.mock import patch
 def owner(protocol):
     from tests.engine.test_sat_order import disk
     from tests.engine.test_station_picker import private_station
-    from disktest import preferences, workshop
+    from disktest import preferences, report, workshop
     root = Path.cwd()
     prefs = preferences.Preferences(recording="verbose",debug_directory=str(root/"debug"),
                                     log_directory=str(root/"logs"),report_directory=str(root/"reports"),
                                     long_step="verify")
-    provider = disk() if protocol == "sat" else private_station()
+    provider = disk() if protocol.startswith("sat") else private_station()
+    if protocol == "sat-screen":
+        # Stop after verified projection and before copying to the terminal.
+        # No sleep or race against the operator's keystroke.
+        import select
+        project = report._project
+        def observe(*args,**kwargs):
+            project(*args,**kwargs)
+            report._project = project
+            print("Projection prepared",flush=True)
+            poller = select.poll()
+            poller.register(sys.stdout.fileno(),select.POLLHUP)
+            assert poller.poll(10000)
+        report._project = observe
+
     def current():
         (root/"writer.pid").write_text(str(os.getpid()))
         return prefs
@@ -72,6 +86,36 @@ def verify(folder,expected):
 
 
 class TerminalLoss(TestCase):
+    def test_lost_report_screen_still_exports_the_separate_checked_file(self):
+        with TemporaryDirectory() as d, terminal(d,0,"sat-screen") as t:
+            prepare(t)
+            t.send(b"yes\n")
+            t.expect(b"Review action")
+            t.expect(b"Exit")
+            t.send(b"report\n")
+            t.expect(b"Projection prepared")
+            os.close(t.fd)
+            t.fd = None
+            t.wait_for_exit(0)
+            verify(Path(d),0)
+
+    def test_only_destination_errors_mean_screen_loss(self):
+        from disktest import report
+        from io import StringIO
+        class Failed(StringIO):
+            def write(self, block):
+                raise OSError("terminal disconnected")
+
+        for source in (True, False):
+            with self.subTest(source=source), TemporaryDirectory() as d:
+                def project(*args):
+                    if source:
+                        raise OSError("journal read")
+                    args[2].write("checked")
+                with patch.object(report,"_project",project), self.assertRaises(OSError) as raised:
+                    report.export_prefix(d,None,Failed())
+                self.assertEqual(isinstance(raised.exception,report.DestinationError),not source)
+
     def test_lost_terminal_settles_once_without_new_consent_or_exit_120(self):
         for stage in ("exit","review","terminate","pause","approval"):
             with self.subTest(stage=stage), TemporaryDirectory() as d, \

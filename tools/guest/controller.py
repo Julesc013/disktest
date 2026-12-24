@@ -23,6 +23,30 @@ def configure(root):
     if sas.count("dev->wwn")!=3:
         raise ValueError("Unexpected MPT address fields")
     sas = sas.replace("dev->wwn","(dev->port_wwn ? dev->port_wwn : dev->wwn)")
+    # Linux mptsas_probe_hba_phys resolves the controller and attached device
+    # through separate SAS Device Page 0 handles. Stock QEMU reuses the latter.
+    sas = replace_once(sas, "                 dev_handle,\n                 dev_handle,",
+                       "                 dev_handle,\n                 phy_handle,")
+    sas = replace_once(sas, "dev_handle, s->sas_addr, dev_handle, i,",
+                       "phy_handle, s->sas_addr, dev_handle, i,")
+    header = "size_t mptsas_config_sas_device_0(MPTSASState *s, uint8_t **data, int address)\n{"
+    sas = replace_once(sas,header,header+"""
+    uint32_t form = (uint32_t)address >> MPI_SAS_PHY_PGAD_FORM_SHIFT;
+    int handle = address & MPI_SAS_DEVICE_PGAD_H_HANDLE_MASK;
+
+    if (form == MPI_SAS_DEVICE_PGAD_FORM_HANDLE &&
+        handle > 0 && handle <= MPTSAS_NUM_PORTS) {
+        /* The initiator is an end device with the SSP initiator bit. */
+        return MPTSAS_CONFIG_PACK_EXT(0, MPI_CONFIG_EXTPAGETYPE_SAS_DEVICE, 0x05,
+                                      "*w*wqwbbwbblwb*b",
+                                      s->sas_addr, 0, handle - 1,
+                                      MPI_SAS_DEVICE0_ASTATUS_NO_ERRORS,
+                                      handle, handle - 1, 0,
+                                      MPI_SAS_DEVICE_INFO_END_DEVICE | 0x40,
+                                      MPI_SAS_DEVICE0_FLAGS_DEVICE_PRESENT,
+                                      handle - 1);
+    }
+""")
     s = disk.read_text()
     start = "static int32_t scsi_disk_emulate_command(SCSIRequest *req, uint8_t *buf)"
     s = replace_once(s,start,'#include "guest-target.h"\n\n'+start)

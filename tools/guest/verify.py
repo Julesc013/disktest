@@ -28,6 +28,7 @@ def inspect(host, leases):
     """No substitution inside the guest. Check framing before taking write custody."""
     from disktest import linux_owner, sas_wire
     view = host.refresh()
+    print("SAS endpoints",[link.peer for _,link in host.routes.values()],flush=True)
     assert len(view.rows)==1, view.excluded
     row, = view.rows
     link = host.routes[row.drive.device][1]

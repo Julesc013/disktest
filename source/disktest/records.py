@@ -146,6 +146,7 @@ class Settlement:
     # One submitted GPT window without its matching, synced return.
     pending_metadata: Optional[_Interval] = None
     child: Optional[ChildWrite] = None
+    layout_conflict: bool = False
 
 
 @dataclass(frozen=True)

@@ -22,7 +22,7 @@ from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
 from .topology import DeviceNumber, Edge, Topology, _devnum, admit, physical_key
 from .scratch import Reservation, matches
-from .ext4 import _confirm, _require_empty, _verify_copy
+from .ext4 import CheckerUnavailable, _confirm, _require_empty, _verify_copy
 
 
 def _same_description(fd, pin):
@@ -118,6 +118,10 @@ def _reserved_child(graph, child, present):
         raise PermissionError("reserved child slot or identity changed")
 
 
+class _LayoutPending(PermissionError):
+    """An exact prior observation still awaits the requested transition."""
+
+
 class _Guard:
     def __init__(self, root, folder, observe, opened, scope, locks, reserve):
         self.root, self.folder, self.observe = root, folder, observe
@@ -126,7 +130,7 @@ class _Guard:
         self.mapping = None
         self.changed = self.adopted = None
         self.windows = ()
-        self._pending_window = None
+        self._pending_window = self._layout_conflict = None
         self._child_ticket = self._child = None
         self._claimed = self._observed = None
         self.closed = False
@@ -360,12 +364,35 @@ class _Guard:
     def metadata_bytes(self, ticket):
         return sum(len(raw) for _, raw in self.windows) if ticket is self.changed else 0
 
+    def layout_conflict(self, ticket):
+        return self._layout_conflict is ticket
+
+    @contextmanager
+    def _transition(self, ticket):
+        if self._layout_conflict is not None:
+            raise PermissionError("conflicting scratch observation")
+        try:
+            yield
+        except (_LayoutPending, CheckerUnavailable):
+            raise
+        except (BindingChanged, ValueError, OSError) as exc:
+            self._layout_conflict = ticket
+            raise PermissionError("conflicting scratch observation") from exc
+
     def adopt_layout(self, target, ticket):
         if ticket is not self.changed or len(self.windows) != 2 or self.reserve is None or ticket is self.adopted:
             raise PermissionError("unwitnessed layout change")
+        with self._transition(ticket):
+            self._adopt(target, ticket)
+
+    def _adopt(self, target, ticket):
         creating = ticket.action.method == "label"
         view = self.observe()
         selected, backing = _scope(view)
+        if (selected, backing) == self.scope:
+            self._check_view(target, view)
+            self._check_lease()
+            raise _LayoutPending("await a matching child transition")
         node = self.reserve.child
         if (selected.device != self.opened.device or backing != self.scope[1]
                 or selected.observed_children != ((node,) if creating else ())
@@ -393,11 +420,12 @@ class _Guard:
     def check_layout(self, target, ticket, *, reconcile=False):
         if self.reserve is None:
             return
-        try:
-            if (ticket is not self.changed or len(self.windows) != 2
-                    or not matches(self.opened.handle, target.logical, self.windows,
-                                   ticket.action.method == "label", self.reserve.span)):
-                raise PermissionError("layout changed or unconfirmed")
+        if ticket is not self.changed or len(self.windows) != 2:
+            raise PermissionError("missing layout windows")
+        with self._transition(ticket):
+            if not matches(self.opened.handle, target.logical, self.windows,
+                           ticket.action.method == "label", self.reserve.span):
+                raise PermissionError("layout changed")
             if self.reserve.ext4:
                 child = self.child_receipt(ticket)
                 if reconcile and child and child.deferred:
@@ -409,18 +437,14 @@ class _Guard:
                     _confirm(self.opened.handle, child.span[0], bytes.fromhex(child.uuid), child.digest)
                 else:
                     self.check_cleared_child()
-        except BindingChanged as exc:
-            raise PermissionError("lost file binding during observation") from exc
-        if reconcile:
-            if self.adopted is not ticket:
-                self.adopt_layout(target, ticket)
-            # A delayed child observation can itself outlive the byte view
-            # above. Finish on a new pair before resolving the intent.
-            self.check(target)
-            self.check_layout(target, ticket)
-            return
-        if self.adopted is not ticket:
-            raise PermissionError("await a confirmed child transition")
+            if reconcile:
+                if self.adopted is not ticket:
+                    self._adopt(target, ticket)
+                # End delayed confirmation with another read of both windows.
+                self.check(target)
+                self.check_layout(target, ticket)
+            elif self.adopted is not ticket:
+                raise PermissionError("await a confirmed child transition")
 
     def check(self, target):
         if self.closed or os.getpid() != self.owner:

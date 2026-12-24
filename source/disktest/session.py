@@ -899,7 +899,14 @@ class Session:
             if receipt.effect is Effect.ABSENT and self.binding.metadata_bytes(ticket):
                 raise PermissionError("confirmed metadata contradicts absence")
             if receipt.effect is Effect.COMPLETE:
-                self.binding.check_layout(receipt.target, ticket, reconcile=True)
+                try:
+                    self.binding.check_layout(receipt.target, ticket, reconcile=True)
+                except PermissionError:
+                    if self.binding.layout_conflict(ticket):
+                        self._resolve_record(receipt, self.journal_intent, conflict=True)
+                        self.effect_conflict = self.possible
+                        self._invalidate_post()
+                    raise
         self._resolve_record(receipt, self.journal_intent)
         self._account_principal(ticket, receipt.effect, receipt.prefix_end)
         self.last_resolution = receipt, self.journal_intent
@@ -1083,12 +1090,16 @@ class Session:
             if self.binding and intent.method in FIRMWARE and effect is Effect.UNKNOWN:
                 native = self.binding.native_digest()
             pending = child = None
+            conflict = False
             if self.binding is not None and intent.method in ("label", "clear"):
+                conflict = self.binding.layout_conflict(ticket)
                 child = self.binding.child_receipt(ticket)
                 pending = self.binding.pending_metadata(ticket)
             self.journal_witness = self.journal.settlement(
                 Settlement(intent, effect.value, span, cut, metadata, failed_from, native,
-                           pending_metadata=pending, child=child))
+                           pending_metadata=pending, child=child, layout_conflict=conflict))
+            if conflict:
+                self.effect_conflict = ticket.action.span or self.surface.whole
         except (OSError, ValueError):
             self.journal_failed = True
             raise

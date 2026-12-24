@@ -381,7 +381,9 @@ class _History:
             if (type(record.checked_child) is not bool or (record.checked_child and record.effect != "complete")
                     or not _token(record.witness, 64)):
                 raise ValueError("missing resolution evidence")
-            if record.effect == "conflict" and self.resolved and record.span is None:
+            layout = (self.unresolved and self.preview and self.preview.scratch
+                      and record.intent.method in ("label", "clear"))
+            if record.effect == "conflict" and (self.resolved or layout) and record.span is None:
                 return replace(self, unresolved=True, conflict=True, review=None)
             if not self.unresolved or record.effect == "unknown":
                 raise ValueError("resolution requires an uncertain settlement")
@@ -390,6 +392,10 @@ class _History:
         elif (type(record.attempted_cut) is not bool or (record.attempted_cut and (
                 record.effect != "absent" or record.intent.method not in ("zero", "pattern")))):
             raise ValueError("invalid attempt charge")
+        conflict = type(record) is Settlement and record.layout_conflict
+        if type(conflict) is not bool or (conflict and (not self.preview or not self.preview.scratch
+                or record.intent.method not in ("label", "clear") or record.effect != "unknown")):
+            raise ValueError("invalid layout conflict")
         metadata = record.metadata_bytes if type(record) is Settlement else 0
         front, backup = metadata_sizes(record.intent.logical) if record.intent.logical != 1 else (0, 0)
         pair = front + backup
@@ -466,7 +472,7 @@ class _History:
         # Retry intent is debited separately. Never subtract its failed
         # bytes from the initial pass or add them to principal authority.
         lost_initial = 0 if record.intent.retry else interrupted
-        return replace(self, outstanding=False, unresolved=record.effect == "unknown",
+        return replace(self, outstanding=False, unresolved=record.effect == "unknown", conflict=conflict,
                        initial_write_bytes=self.initial_write_bytes + initial - lost_initial,
                        interrupted_bytes=self.interrupted_bytes + lost_initial,
                        interrupted_retry_bytes=self.interrupted_retry_bytes + interrupted - lost_initial,
@@ -510,6 +516,8 @@ def _body(record):
             del value["value"]["checked_child"]
     else:
         value = {"kind": "settlement", "value": asdict(record)}
+        if record.layout_conflict is False:
+            del value["value"]["layout_conflict"]
         if record.failed_from is None:
             del value["value"]["failed_from"]
         if record.child is None:

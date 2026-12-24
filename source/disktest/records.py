@@ -99,6 +99,8 @@ class Settlement:
     # from here to span[1] was exposed but earns no coverage.
     failed_from: Optional[int] = None
     native_digest: Optional[str] = None
+    # One submitted GPT window without its matching, synced return.
+    pending_metadata: Optional[_Interval] = None
 
 
 @dataclass(frozen=True)

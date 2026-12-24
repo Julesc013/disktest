@@ -141,6 +141,8 @@ def lines(row, sequence, *, header=True):
             yield "Uncredited write  bytes [%d, %d)" % (row.failed_from, row.span[1])
         if type(row) is Resolution:
             yield "Resolution witness  " + row.witness
+        elif row.pending_metadata is not None:
+            yield "Unconfirmed scratch write  bytes [%d, %d)" % row.pending_metadata
     yield "Evidence frame %d  %s" % (sequence, type(row).__name__)
 
 

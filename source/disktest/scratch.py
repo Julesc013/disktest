@@ -10,7 +10,7 @@ import struct
 import zlib
 
 from .geometry import ARRAY_BYTES, ENTRY_COUNT, ENTRY_BYTES, MBR_BYTES, array_blocks, block_unit
-from .disposable import _DisposableFile, BindingChanged
+from .disposable import _DisposableFile, BindingChanged, SyncedWrite
 from .layout import inspect
 from .model import LayoutState, Report, Span
 from .topology import Block, _devnum
@@ -100,7 +100,11 @@ class ScratchFile:
                 s.check_pending_intent(ticket)
                 if index == 1 and s.submission_cancelled(ticket):
                     return Report(target, "busy", captured_for=ticket)
-                if storage.write(offset, data).span != (offset, offset+len(data)):
+                span = offset, offset+len(data)
+                lease.begin_layout_write(ticket, span)
+                receipt = storage.write(offset, data)
+                if (type(receipt) is not SyncedWrite or type(receipt.span) is not tuple
+                        or receipt.span != span or any(type(n) is not int for n in receipt.span)):
                     return Report(target, "unknown")
                 # Each returned write already carries its own successful sync.
                 lease.note_layout(ticket, self.windows[:index])

@@ -151,6 +151,7 @@ class _History:
     interrupted_retry_bytes: int = 0
     metadata_bytes: int = 0
     last_metadata_bytes: int = 0
+    pending_metadata: Optional[Tuple[int, int]] = None
     sample_bytes: int = 0
     retry_bytes: int = 0
     review: Optional[Review] = None
@@ -325,6 +326,18 @@ class _History:
                 or (metadata != pair and not (record.effect == "unknown" and metadata == backup))
                 or record.intent.span[0] or pair >= record.intent.span[1])):
             raise ValueError("invalid scratch metadata extent")
+        pending = record.pending_metadata if type(record) is Settlement else None
+        if pending is not None:
+            scope = self.preview.scratch if self.preview else None
+            if (not scope or not _interval(pending) or record.intent.method not in ("label", "clear")
+                    or record.effect != "unknown" or not pair or metadata not in (0, backup)
+                    or record.intent.span != (0, scope.regions[1][1])
+                    or pending != scope.regions[0 if metadata else 1]
+                    or pending[1]-pending[0] != (front if metadata else backup)
+                    or self.metadata_bytes + pair > scope.limit):
+                raise ValueError("invalid pending scratch write")
+        if type(record) is Resolution and self.pending_metadata is not None:
+            raise ValueError("missing synced metadata receipt")
         if type(record) is Resolution and self.last_metadata_bytes and (
                 record.effect == "absent" or self.last_metadata_bytes != pair):
             raise ValueError("resolution contradicts the witnessed scratch writes")
@@ -371,6 +384,7 @@ class _History:
                        interrupted_retry_bytes=self.interrupted_retry_bytes + interrupted - lost_initial,
                        metadata_bytes=self.metadata_bytes + metadata,
                        last_metadata_bytes=metadata or self.last_metadata_bytes,
+                       pending_metadata=pending,
                        resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount - interrupted,
                        sample_bytes=self.sample_bytes-samples, retry_bytes=self.retry_bytes-retries)
 
@@ -402,6 +416,8 @@ def _body(record):
         value = {"kind": "settlement", "value": asdict(record)}
         if record.failed_from is None:
             del value["value"]["failed_from"]
+        if record.pending_metadata is None:
+            del value["value"]["pending_metadata"]
         if not record.metadata_bytes:
             del value["value"]["metadata_bytes"]
     if value["value"].get("native_digest") is None:
@@ -477,6 +493,10 @@ def _record(payload):
         return Review(**dict(value, next_action=Action(**action), decision=Decision(**decision),
                              health=None if health is None else Health(**health)))
     if obj["kind"] in ("settlement", "resolution"):
+        if "pending_metadata" in value:
+            if type(value["pending_metadata"]) is not list:
+                raise ValueError("invalid pending metadata range")
+            value["pending_metadata"] = tuple(value["pending_metadata"])
         cls = Resolution if obj["kind"] == "resolution" else Settlement
         span = None if value["span"] is None else tuple(value["span"])
         return cls(**dict(value, intent=_read_intent(value["intent"]), span=span))

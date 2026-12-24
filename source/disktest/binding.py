@@ -125,6 +125,7 @@ class _Guard:
         self.mapping = None
         self.changed = self.adopted = None
         self.windows = ()
+        self._pending_window = None
         self._claimed = self._observed = None
         self.closed = False
         self.folder_id = _identity(os.fstat(folder))
@@ -221,6 +222,8 @@ class _Guard:
                 and self._claimed is ticket and self._observed is report)
 
     def check_effect(self, ticket, effect):
+        if self.pending_metadata(ticket) is not None:
+            raise PermissionError("a metadata write lacks its synced receipt")
         if ((type(self.opened.handle) is not _DisposableFile and not isinstance(self.opened.handle, DirectOwner))
                 or METHODS[ticket.action.method].effect != "write"):
             return
@@ -275,8 +278,22 @@ class _Guard:
             raise PermissionError("scratch file changed during preview") from exc
         return ScratchScope.for_image(self.reserve.child.device, plan.target.logical, file.capacity)
 
+    def begin_layout_write(self, ticket, span):
+        if (self._claimed is not ticket or self._pending_window is not None
+                or ticket.action.method not in ("label", "clear")):
+            raise PermissionError("unclaimed or unsettled metadata write")
+        self._pending_window = ticket, span
+
+    def pending_metadata(self, ticket):
+        attempt = self._pending_window
+        return attempt[1] if attempt and attempt[0] is ticket else None
+
     def note_layout(self, ticket, windows):
+        offset, data = windows[-1]
+        if self.pending_metadata(ticket) != (offset, offset+len(data)):
+            raise PermissionError("metadata receipt has no matching submission")
         self.changed, self.windows = ticket, windows
+        self._pending_window = None
 
     def metadata_bytes(self, ticket):
         return sum(len(raw) for _, raw in self.windows) if ticket is self.changed else 0

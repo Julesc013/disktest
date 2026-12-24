@@ -75,6 +75,10 @@ def public_path(name):
     if (parts[0] == "docs" and "receipts" in parts[1:-1]
             and name.endswith((".zip", ".gz", ".xz", ".zst"))):
         return False
+    # The CI-only synthetic HBA and private VM bootstrap belong to the
+    # repository. They are never operator or installation tools.
+    if name.startswith("tools/guest/"):
+        return False
     return (not adaptive_input(name) and not name.startswith(ARCHIVED_GALLERIES) and not EXCLUDED_PARTS.intersection(parts) and not name.endswith((".pyc", ".pyo")) and
             (name in ROOT_FILES or name in PUBLIC_EXAMPLES or parts[0] in PUBLIC_DIRS or name.startswith("source/disktest/")))
 

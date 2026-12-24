@@ -26,10 +26,25 @@ def station_digest(wire):
     return sha256(json.dumps(wire,separators=(",",":")).encode("ascii")).hexdigest()
 
 
+def timing_width(reply, station):
+    """Recognise only the original pair/triple or the corroborated SAS batch."""
+    if not station:
+        return 0
+    if len(station)==2:
+        return 2 if reply is None else 3
+    if len(station)==4 and reply is not None:
+        names = ("diagnostics","request-sense","ports","phy-control","ports")
+        if all(type(row) in (tuple,list) and len(row)==len(_FIELDS)
+               and row[0]==COMMANDS[name][0].hex()
+               for row,name in zip((reply,*station),names)):
+            return 5
+    return 0
+
+
 def idle_signature(witness, reply, station):
-    """Separate reconstructible timings from a SAT pair or SAS triple."""
+    """Separate reconstructible timings from the ordered observations."""
     fields = {k:v for k,v in witness.items() if k != "ordinal"}
-    if station and len(station) == 2 and witness["idle"] is True:
+    if witness["idle"] is True and timing_width(reply,station):
         rows = station if reply is None else (reply, *station)
         if (all(type(row) is tuple and len(row)==len(_FIELDS)
                 and type(row[_DURATION]) is int and row[_DURATION]>=0 for row in rows)
@@ -42,7 +57,7 @@ def idle_signature(witness, reply, station):
 
 def retime(witness, reply, station, times):
     """Rebuild an encoded idle response without changing the stored source."""
-    if (not station or len(station)!=2 or len(times)!=(2 if reply is None else 3)
+    if (not times or len(times)!=timing_width(reply,station)
             or any(type(t) is not int or t<0 for t in times)
             or witness.get("evidence")!=station_digest(station)):
         raise ValueError("invalid SAS timings or reference")

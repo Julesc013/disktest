@@ -18,8 +18,8 @@ from .preferences import private
 from .evidence import observer
 from .version import VERSION
 
-SCHEMA = 2
-_READABLE_SCHEMAS = (1, SCHEMA)
+SCHEMA = 3
+_READABLE_SCHEMAS = (1, 2, SCHEMA)
 SYNC_BYTES = 1024 * 1024
 SYNC_SECONDS = 30
 RECOVERY_BATCH = 2
@@ -148,7 +148,7 @@ def _recover(root, folder, own):
 
 def expand_activity(events):
     """Yield original activity triples from decoded, integrity-checked data rows."""
-    from .sas_capture import retime
+    from .sas_capture import retime, timing_width
     source = None
     schema = SCHEMA
     for row in events:
@@ -166,10 +166,12 @@ def expand_activity(events):
                     or last+row["additional"] != row["last_ordinal"]):
                 raise ValueError("invalid idle reference")
             changes = row.get("timings_ms",[])
-            columns = 3 if source["reply"] is None else 4
+            width = timing_width(source["reply"],source.get("station"))
+            if (changes or "durations_ms" in row) and (not width or (width==5 and schema<3)):
+                raise ValueError("timings do not match the recorded command group")
+            columns = width+1
             if "durations_ms" in row:
                 values = row["durations_ms"]
-                width = columns-1
                 if (schema == 1 or "timings_ms" in row or type(values) is not list
                         or len(values)!=width*row["additional"]):
                     raise ValueError("invalid dense timing group")

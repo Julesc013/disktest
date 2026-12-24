@@ -122,3 +122,39 @@ class SecondPort(TestCase):
                 with self.assertRaises(PermissionError):
                     order.start(ui,ui.preview)
                 self.assertFalse(any(image.read_bytes()))
+
+    def test_current_physical_limits_must_be_possible_on_both_ports(self):
+        # The programmed range can change after negotiation. An active
+        # physical rate outside either immutable bound is contradictory.
+        for minimum,maximum in ((0x88,0xaa),(0x08,0x0a),(0x88,0x9a),(0xaa,0xaa)):
+            mode = change(change(current(),48,minimum),49,maximum)
+            with self.subTest(allowed=mode[48:50]), connected(
+                    issue={"ports":sequence(log(8),log()),"phy-control":mode}) as (_,_,lease,_,calls):
+                self.assertEqual(lease.port_map.physical,mode[8:])
+                self.assertEqual(calls.count("phy-control"),1)
+        for start,minimum,maximum in ((48,0x88,0x99),(96,0xbb,0xaa),(48,0x88,0xaf),
+                                      (96,0x80,0xaa),(48,0x88,0x1a),(96,0xc8,0xaa),
+                                      (48,0x89,0xaa),(96,0x88,0xba),(96,0xa8,0x9a),(96,0x98,0x8a)):
+            mode = change(change(current(),start,minimum),start+1,maximum)
+            with self.subTest(start=start,limits=mode[start:start+2]), patch("disktest.direct_io.initial_layout") as layout:
+                issue = {"ports":sequence(log(8),log()),"phy-control":mode}
+                with self.assertRaises(PermissionError), connected(issue=issue):
+                    self.fail("contradictory physical bounds reached intake")
+                layout.assert_not_called()
+
+    def test_unit_address_and_local_phys_cannot_be_reused_by_another_port(self):
+        from disktest.simulation.host_fixture import NAA
+        unit = bytes.fromhex(NAA)
+        def alias(data):
+            return data[:80]+unit+data[88:]
+        mode = current()[:72]+unit+current()[80:]
+        for issue in ({"ports":alias(log())},
+                      {"ports":sequence(alias(log(8)),alias(log())),"phy-control":mode},
+                      {"ports":change(log(),73,0)}):
+            with self.subTest(profile=tuple(issue)), patch("disktest.direct_io.initial_layout") as layout:
+                with self.assertRaises(PermissionError), connected(issue=issue):
+                    self.fail("ambiguous port identity reached intake")
+                layout.assert_not_called()
+        with patch("tests.engine.test_linux_station.HBA",NAA), self.assertRaises(PermissionError), \
+                connected(issue={"ports":page(port(host=NAA))}):
+            self.fail("the logical unit cannot be its own initiator")

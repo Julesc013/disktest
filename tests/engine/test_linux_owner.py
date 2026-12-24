@@ -199,7 +199,7 @@ class ReadCustody(TestCase):
                                         (late/"mountinfo").write_text(ROOT+"65 31 8:1 / /late rw - ext4 /dev/sda1 rw\n")
                                 return []
                         return entries
-                    times = [0.0, 10.0 if outcome == "deadline" else 0.1]
+                    times = [0.0, 10.0 if outcome == "deadline" else 0.1, 0.2]
                     with patch.object(os, "listdir", side_effect=retire), \
                             patch("disktest.linux_owner.monotonic", side_effect=times):
                         if outcome == "gone":

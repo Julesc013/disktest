@@ -50,7 +50,7 @@ class RetiredGroup(TestCase):
         for position in (1, 2, 3, 4):
             for outcome in ("retired", "present", "task-only", "replacement", "new-mount", "deadline", "other", "io"):
                 with self.subTest(position=position, outcome=outcome), station() as (acquire, root, *_), acquire() as lease:
-                    times = [0.0, 10.0 if outcome == "deadline" else 0.1]
+                    times = [0.0, 10.0 if outcome == "deadline" else 0.1, 0.2]
                     sweeps = 1 if position <= 2 else 2
                     with interrupt(root, position, outcome) as populations, \
                             patch("disktest.linux_owner.monotonic", side_effect=times):
@@ -104,3 +104,65 @@ class RetiredGroup(TestCase):
                 return inspect(path)
             with patch.object(Path, "lstat", reused):
                 self.assertFalse(_retired(proc, error))
+
+
+@contextmanager
+def closing_sweep(module, root, retirement, finish):
+    """Advance time on the actual final inventory, independently of clock reads."""
+    from contextlib import nullcontext
+    visible = module._visible
+    time = [0.0]
+    calls = []
+    def sweep(*args, **kwargs):
+        calls.append(1)
+        try:
+            result = visible(*args, **kwargs)
+        except OSError:
+            time[0] = 1.99
+            raise
+        if len(calls) == retirement+2:
+            time[0] = finish
+        return result
+    departure = interrupt(root, retirement*2, "retired") if retirement else nullcontext()
+    with departure, patch.object(module, "monotonic", lambda: time[0]), patch.object(module, "_visible", sweep):
+        yield
+    if len(calls) != retirement+2:
+        raise AssertionError("required a complete final pair")
+
+
+class ObservationDeadline(TestCase):
+    def test_discovery_never_numbers_an_expired_pair(self):
+        from disktest import discovery
+        for retirement in (0, 1, 2):
+            for finish in (1.999, 2.0, 2.01):
+                with self.subTest(retirement=retirement, finish=finish), rig() as (scan, picker, _, root, *_):
+                    old = scan()
+                    with closing_sweep(discovery, root, retirement, finish), \
+                            patch.object(picker, "refresh", wraps=picker.refresh) as publish:
+                        if finish < 2.0:
+                            self.assertEqual(len(scan().rows), 1)
+                            publish.assert_called_once()
+                        else:
+                            with self.assertRaisesRegex(PermissionError, "consistent task"):
+                                scan()
+                            publish.assert_not_called()
+                            self.assertIsNone(picker.current)
+                    with self.assertRaises(PermissionError):
+                        picker.select(old, 1)
+
+    def test_held_check_withdraws_when_the_final_pair_takes_too_long(self):
+        from disktest import linux_owner
+        for retirement in (0, 1, 2):
+            for finish in (1.999, 2.0, 2.01):
+                with self.subTest(retirement=retirement, finish=finish), station() as (acquire, root, *_), acquire() as lease:
+                    with closing_sweep(linux_owner, root, retirement, finish):
+                        if finish < 2.0:
+                            lease.check()
+                        else:
+                            with self.assertRaisesRegex(PermissionError, "consistent task"):
+                                lease.check()
+                    if finish < 2.0:
+                        lease.check()
+                    else:
+                        with self.assertRaises(PermissionError):
+                            lease.check()

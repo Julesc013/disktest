@@ -210,3 +210,47 @@ class ScratchEnd(TestCase):
                     self.assertTrue(final.verified)
                     self.assertEqual(final.history.review.method, "exit" if s.closed else "custody")
                     self.assertEqual(final.history.metadata_bytes + final.history.child_bytes, 0)
+
+    def test_interrupt_during_last_read_blocks_first_write_but_never_undoes_a_submission(self):
+        from disktest.records import Settlement
+        for unit in (512, 4096):
+            for method in ("label", "write", "clear"):
+                for when in ("quiet", "read", "sent"):
+                    with self.subTest(unit=unit, method=method, when=when), ready(unit) as row:
+                        s, layout, worker, image, changes, live, root = row
+                        for op in ORDER[:ORDER.index(method)]:
+                            step(s, layout, worker, op)
+                        read, write = image.read, image.write
+                        interrupted = False
+                        issued = []
+                        def observe(offset, count):
+                            nonlocal interrupted
+                            data = read(offset, count)
+                            if when == "read" and not issued:
+                                interrupted = True
+                            return data
+                        def submit(offset, data):
+                            nonlocal interrupted
+                            issued.append((offset, len(data)))
+                            result = write(offset, data)
+                            if when == "sent":
+                                interrupted = True
+                            return result
+                        ticket = s.launch(s.choose(0), s.plan.target, 0, cancelled=lambda: interrupted)
+                        self.assertEqual(ticket.action.method, method)
+                        with patch.object(image, "read", observe), patch.object(image, "write", submit):
+                            reply = (worker if method == "write" else layout).execute(ticket)
+                        s.settle(ticket, reply, 0)
+                        self.assertEqual(interrupted, when != "quiet")
+                        withheld = when == "read" and method != "clear"
+                        self.assertEqual(len(issued), 0 if withheld else 1 if method == "write" else 2)
+                        self.assertFalse(s.possible)
+                        self.assertFalse(s.lost)
+                        history = replay(root, s.journal_witness)
+                        self.assertTrue(history.verified)
+                        last = [r for r in history.synced if type(r) is Settlement][-1]
+                        self.assertEqual(last.effect, "absent" if withheld else "complete")
+                        if withheld:
+                            self.assertNotIn(method, s.proofs)
+                            self.assertEqual(history.history.sample_bytes, 0)
+                            self.assertEqual(image.read(0, image.capacity), bytes(image.capacity))

@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Added a physical-port cross-check for a transient SAS discrepancy at initial inspection. A sustained conflict or lost evidence blocks the order. Diagnostics retain both logs and the intervening command.
+- Verified the installed terminal and direct Verify against a separate emulated SAS controller through Linux. The public launcher remains offline with passive inventory.
+
 - Scaled the [evidence interval](docs/0.9.0/rc14/BENCH.md#capacity-and-settlement) above 128 TiB while retaining small aligned buffers. Reserve space for the selected procedure. Show decimal capacity, exact bytes and unconfirmed worker activity separately from settled progress.
 - Reduced repeated idle SAS debug pages while preserving recoverable command timings. Recheck the held image after a delayed review. Concurrent writes during an accepted submission still need independent exclusion.
 - Bound the development matrix to the actual transfer controls, all four packages and both upgrade histories. Rehearsal and release qualification remain distinct.

@@ -102,6 +102,8 @@ Each site rule needs an ID, revision, scope, authority, source or rationale, unr
 
 ## Technical sources and limits
 
+**24 December · Engineering constraint for A04/A09.** Compare [Seagate 100293068J tables 335–338 and 412–413](https://www.seagate.com/files/staticfiles/support/docs/manual/Interface%20manuals/100293068j.pdf#page=440). A port log reports a logical rate. The separate mode page reports a physical rate. They can differ with multiplexing. The [narrow direct profile](PROCEDURE.md#current-direct-sas-development-route) requires matching active rates and accepts only a confirmed disabled secondary when resolving the transient discrepancy. This restriction leaves unsupported and persistent cases visible for investigation.
+
 Sources checked on 19 December 2026. These establish platform semantics. The workshop defines its acceptance thresholds.
 
 | Evidence | Consequence for this design |

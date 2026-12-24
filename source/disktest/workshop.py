@@ -10,7 +10,7 @@ from .evidence import _open_directory
 from .preferences import private
 from .terminal import say, ask
 from .evidence import reservation_bytes
-from .linux_station import LinuxLease, SATA_PROTOCOLS, attachment
+from .linux_station import LinuxLease, attachment
 from .model import LayoutObservation, LayoutState, Order
 from .geometry import MAX_OFFSET, MAX_REQUEST_BYTES
 from .picker import Picker
@@ -86,7 +86,7 @@ class Workshop:
             link = attachment(root,number)
             profile = discovery.Profile.observed(root,node,policy=revision,io_pi=link.io_pi,
                                                   workloads=_WORKLOADS,
-                                                  transport="SATA" if link.protocol in SATA_PROTOCOLS else "SAS")
+                                                  transport=link.transport)
             if profile.media != "hdd":
                 raise PermissionError("no independent SAS SSD spare measurement")
             self.routes[number] = profile,link

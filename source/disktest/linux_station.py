@@ -39,6 +39,17 @@ class Attachment:
     attributes: tuple
     protocol: str = ""
 
+    @property
+    def transport(self):
+        if self.protocol in SATA_PROTOCOLS:
+            return "SATA"
+        # With no attribute, SAS still requires complete VPD, a matching
+        # live target port and SAS transport log at acquisition. An explicit
+        # conflicting protocol must never be treated as missing.
+        if self.protocol in ("ssp", ""):
+            return "SAS"
+        raise PermissionError("ambiguous or non-disk SAS target protocol")
+
 
 def _integrity(root, source):
     """Match sd's transfer mode on this LUN, independent of READ CAPACITY.
@@ -116,7 +127,11 @@ def attachment(root, device):
     remote = attributes(end,"sas_device")
     peer = (_address(remote), _address(local), _scalar(local,"phy_identifier"))
     protocols = remote/"target_port_protocols"
-    protocol = _read(protocols)[:-1] if os.path.lexists(protocols) else ""
+    protocol = ""
+    if os.path.lexists(protocols):
+        protocol = _read(protocols)[:-1]
+        if not protocol:
+            raise PermissionError("empty target port protocol")
     generic = tuple((source/"scsi_generic").iterdir())
     if len(generic) != 1 or not re.fullmatch("sg[0-9]+",generic[0].name):
         raise PermissionError("need one SCSI generic endpoint")
@@ -347,7 +362,7 @@ class LinuxLease:
         # still be pinned and any reported target port must match it.
         sat = owner.row.drive.transport == "SATA"
         if (self.owner is not None or owner.host_access is not None
-                or (sat and self.route.protocol not in SATA_PROTOCOLS)
+                or owner.row.drive.transport != self.route.transport
                 or ((owner.ports or not sat) and self.route.peer[0] not in owner.ports)):
             raise PermissionError("cannot bind SAS lease to the selected port")
         self.peers = _pin_peers(self.stack, owner)

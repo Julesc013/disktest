@@ -385,9 +385,16 @@ class _Owned(_Custody, DirectOwner):
             raise BindingChanged("partition scope no longer matches the order")
         remaining = replace(scope, dependants=tuple(n for n in scope.dependants if n != child.device),
                             observed_children=tuple(c for c in scope.observed_children if c != child))
+        previous = self.row, self.binding.scope
         self.row = replace(self.row, scope=remaining)
         self.binding.scope = remaining, self.binding.scope[1]
-        self.check_dispatch()
+        try:
+            self.check_dispatch()
+        except BaseException:
+            # Keep the last confirmed view for reporting, never for retry.
+            self.row, self.binding.scope = previous
+            self.revoke()
+            raise
 
     def check_review(self):
         """An operator may have left the settled result open for hours."""

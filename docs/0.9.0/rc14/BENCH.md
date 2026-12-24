@@ -6,24 +6,32 @@
 
 ## Capacity and settlement
 
-**23 December 2026 AEDT.** The direct workshop profile scales evidence intervals above 128 TiB. Keep the same 1 GiB maximum zero submission and 64 MiB normal requests. Both are clipped to the remaining aligned extent. A 24 MB target therefore takes a single clean principal call per leg. On a 96 PB drive one full checkpoint contains 683 such zero submissions or 10,928 normal requests. Real dispatch, polling and mandatory evidence still have costs.
+**24 December 2026 AEDT.** The [new grouping](https://github.com/Julesc013/disktest/tree/f251459e41cdfd796f7a04b5de83394a0dcb5639) begins above 1 TiB. A preference for 1,024 groups per pass avoids thousands of extra command and settlement headers at workshop sizes. A 32 GiB soft ceiling keeps ordinary groups from growing proportionally on larger drives. Beyond 4 PiB the existing 131,072-group bound takes precedence. This controls clean grouping only. Keep the same 1 GiB maximum zero submission and 64 MiB normal requests. Both are clipped to the remaining aligned extent. A 24 MB target therefore takes a single clean principal call per leg. On a 96 PB drive one full checkpoint contains 683 such zero submissions or 10,928 normal requests. Real dispatch, polling and mandatory evidence still have costs.
 
 | Nominal capacity | Logical bytes | Interval GiB | Ranges per pass | Read journal bytes | Verify journal bytes |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 24 MB | 512 | 1 | 1 | 28,048 | 32,224 |
 | 48 GB | 1,024 | 1 | 45 | 73,984 | 215,968 |
-| 36 TB | 4,096 | 1 | 33,528 | 35,030,236 | 140,040,976 |
+| 36 TB | 4,096 | 32 | 1,048 | 1,121,116 | 4,404,496 |
 | 24 PB | 8,192 | 171 | 130,712 | 136,490,332 | 545,881,360 |
 | 64 PiB + 4 KiB | 4,096 | 513 | 130,817 | 136,599,952 | 546,319,840 |
 | 96 PB | 65,536 | 683 | 130,904 | 136,690,780 | 546,683,152 |
 
-Run `python3 -B -m tests.engine.measure_capacity --all` on a clean checkout as an ordinary user. Six inputs times Read, Write and Verify walk 1,704,028 symbolic transfer ranges. The fixture checks exact coverage, persistence before comparison, final health, high-address pattern distinction and the last block. Reported journal amounts are projected clean admission space with both samples. The fixed 1 GiB comparison for 96 PB Verify was 373,363,526,416 bytes. Neither figure includes the other evidence files, optional logs or unforeseen recovery. The 131,072 target applies to regular forward windows per pass. A final tail, extra observations, faults, retries and authorised edits are accounted separately. No physical throughput is inferred.
+Run `python3 -B -m tests.engine.measure_capacity --all` on a clean checkout as an ordinary user. Six inputs times Read, Write and Verify walk 1,574,108 symbolic transfer ranges. The fixture checks exact coverage, persistence before comparison, final health, high-address pattern distinction and the last block. Reported journal amounts are projected clean admission space with both samples. The fixed 1 GiB comparison for 96 PB Verify was 373,363,526,416 bytes. Neither figure includes the other evidence files, optional logs or unforeseen recovery. The 131,072 target applies to regular forward windows per pass. A final tail, extra observations, faults, retries and authorised edits are accounted separately. No physical throughput is inferred.
 
 Run `python3 -B -m tests.engine.measure_sparse --large` for actual Linux reads on private files. The 24 MB and 48 GB images require 1 and 716 principal calls respectively. The latter includes a 17,162,240-byte tail. Markers straddle the 4 GiB boundary. Setup uses sparse files, then writes small samples at the endpoints. This checks offsets and native returns without allocating 48 GB of Python memory. A sparse file omits physical work at holes. Use [the regular-file controls](#request-size-and-recovery) for independent write and compare trials.
 
 Run `python3 -B -m unittest tests.engine.test_capacity tests.engine.test_activity_scale tests.engine.test_transfer_receipts` to challenge interval rounding, the maximum aligned offset, a one-byte short reservation, a revised order, an interrupted request inside a larger interval and edited summaries. The largest geometry above is a model input. It asserts no support for that exact transport, device firmware or logical block on a particular host.
 
 ### What gets written during a long Verify
+
+**24 December · Revised groups.** On [f251459e](https://github.com/Julesc013/disktest/tree/f251459e41cdfd796f7a04b5de83394a0dcb5639), `python3 -B -m tests.engine.measure_capacity --recorded-verify` recorded 30 and 981 groups per leg. Without station polls, the 32 GB control used 69,449 journal bytes, 80,238 raw debug bytes and 6,027 archived bytes. The 20 TB model used 2,030,942 journal bytes, 2,347,769 raw debug bytes and 154,983 archived bytes. Both verbose outputs had 46 lines. Run-specific identifiers and timings affect exact archive sizes.
+
+A separate 20 TB experiment used an ordinary operator file process and 596,048 generated SAS observations, one per principal request, with repeating 0–6 ms command durations. The complete stream expanded to the same count and digest. It occupied 9,408,312 raw and 392,359 compressed bytes. The verbose log used 2,174 bytes. At the simulated 200 MB/s a 19 GiB group needs about 102 seconds to finish, versus about 5 seconds at 1 GiB. Interruption still applies between individual requests. The accelerated wall clock, repeated page contents and synthetic timings make this a cost study. A live drive may need many more records.
+
+Use `python3 -B -m tests.engine.measure_recording` for the [repeatable measurement](../../../tests/engine/measure_recording.py). It runs the small control and the large case twice, once accelerated and once advancing the owner clock at the simulated device rate. The file child and compression use actual elapsed time in both runs. The second large run sent 8,542 idle summaries instead of 3,922. All 596,048 observations again matched. The modelled cadence cost 10,261,178 raw and 561,419 compressed bytes. The clock controls owner batching only. It does not reproduce two days of actual disk latency or power interruptions.
+
+**Earlier 1 GiB control.**
 
 Run `python3 -B -m tests.engine.measure_capacity --recorded-verify` with a private temporary folder. On [24 December](https://github.com/Julesc013/disktest/tree/cb85077e8f82ccf2d3f8bb7951f2a148f44f9c20), a 32 GB control and a 20 TB model used the same 4 KiB logical blocks and 1 GiB coverage intervals. The engine wrote real temporary journals and automatic diagnostics and decoded the archives to check their digests. The verbose renderer wrote to memory. The target, clock, activity and health were simulated. The measurement excludes a real terminal, progress snapshots, native command responses, retries and device transfers.
 

@@ -325,6 +325,9 @@ class _Guard:
         self.scope = selected, backing
         self.mapping = self.reserve if creating else None
         try:
+            # The transition observation is itself evidence. Never let a
+            # clean second snapshot hide a different opened object or child.
+            self._check_view(target, view)
             self.check(target)
         except BaseException:
             self.scope, self.mapping = prior
@@ -355,7 +358,10 @@ class _Guard:
     def check(self, target):
         if self.closed or os.getpid() != self.owner:
             raise PermissionError("lease owner no longer active")
-        current = self.observe()
+        self._check_view(target, self.observe())
+        self._check_lease()
+
+    def _check_view(self, target, current):
         if (_scope(current) != self.scope or current.handle is not self.opened.handle
                 or current.observation_only is not self.opened.observation_only
                 or current.evidence_chain != self.opened.evidence_chain
@@ -369,6 +375,8 @@ class _Guard:
             if type(current.mapping) is not Reservation:
                 raise PermissionError("invalid current mapping")
             current.mapping.validate(target)
+
+    def _check_lease(self):
         if self.object_lock is not None:
             try:
                 self.opened.handle._check()
@@ -398,6 +406,8 @@ def guard(directory, observe, *, reserve=None):
     keys = {"identity-" + physical_key(selected.identity): fcntl.LOCK_EX}
     for device in (selected.device,) + selected.dependants:
         keys["device-%d-%d" % device] = fcntl.LOCK_EX
+    for child in selected.observed_children:
+        keys["identity-" + physical_key(child.identity)] = fcntl.LOCK_EX
     if opened.mapping is not None:
         raise PermissionError("cannot inherit a previous reservation")
     if reserve is not None:
@@ -408,7 +418,10 @@ def guard(directory, observe, *, reserve=None):
         keys["identity-" + physical_key(reserve.child.identity)] = fcntl.LOCK_EX
         keys["device-%d-%d" % reserve.child.device] = fcntl.LOCK_EX
     for node in scope[1]:
-        keys["identity-" + physical_key(node.identity)] = fcntl.LOCK_SH
+        identity_key = "identity-" + physical_key(node.identity)
+        if keys.get(identity_key) == fcntl.LOCK_EX:
+            raise PermissionError("a selected child aliases the evidence backing")
+        keys[identity_key] = fcntl.LOCK_SH
         keys["device-%d-%d" % node.device] = fcntl.LOCK_SH
     root = Path(directory).absolute()
     with ExitStack() as stack:

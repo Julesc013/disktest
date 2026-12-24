@@ -287,9 +287,14 @@ class Capacity(TestCase):
         from .test_direct_order import prepare, step
         from .test_station_picker import private_station
 
-        def trial(size, unit, misplaced):
+        from .test_sat_order import disk
+        from .test_workshop_drives import CASES, FIELD_MODELS
+
+        def trial(size, unit, misplaced, *, ata=None):
             blocks = size//unit
-            with private_station(blocks,unit,image_blocks=256) as (host,root,image,_):
+            source = (disk(blocks=blocks,unit=unit,image_blocks=256,model=ata["model"],revision=ata["firmware"])
+                      if ata else private_station(blocks,unit,image_blocks=256))
+            with source as (host,root,image,*_):
                 row, station = host.select(host.refresh(),1)
                 self.assertEqual(row.drive.target.blocks,blocks)
                 self.assertEqual(image.stat().st_size,256*unit)
@@ -341,6 +346,15 @@ class Capacity(TestCase):
             for misplaced in (False,True):
                 with self.subTest(size=size,unit=unit,misplaced=misplaced):
                     trial(size,unit,misplaced)
+
+        # These are nominal field geometries and synthetic protocol replies.
+        # No historical verdict or drive identifier supplies test authority.
+        rows = [row for row in CASES+FIELD_MODELS if row["case"] in (4,5,6,121)]
+        self.assertEqual([row["case"] for row in rows],[4,5,6,121])
+        for row in rows:
+            for misplaced in (False,True):
+                with self.subTest(case=row["case"],misplaced=misplaced):
+                    trial(row["size"],row["logical"],misplaced,ata=row)
 
     def test_long_delays_never_pass_on_busy_or_restart_a_completed_sweep(self):
         from .bench import Bench, HDD, ORDER

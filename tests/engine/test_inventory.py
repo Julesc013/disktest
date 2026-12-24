@@ -53,7 +53,7 @@ class Inventory(TestCase):
     def test_older_model_observations_do_not_imply_a_live_route(self):
         # The transport and vendor attributes here are test inputs. One model
         # lacks a physical block size. Do not fill that in from the LBA.
-        self.assertEqual(len({r["model"] for r in FIELD_MODELS}), 20)
+        self.assertEqual(len({r["model"] for r in FIELD_MODELS}), 21)
         self.assertEqual([r["case"] for r in FIELD_MODELS if r["physical"] is None], [120])
         with TemporaryDirectory() as d:
             root = Path(d)

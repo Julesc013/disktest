@@ -16,8 +16,9 @@ from .test_station_picker import private_station
 
 
 @contextmanager
-def disk(*, unit=512, blocks=32, model="Example HDD", revision="E007"):
-    with private_station(blocks,unit,physical=4096,model=model,revision=revision) as (host,root,image,opened):
+def disk(*, unit=512, blocks=32, model="Example HDD", revision="E007", image_blocks=None):
+    with private_station(blocks,unit,physical=4096,model=model[:16].strip(),revision=revision,
+                         image_blocks=image_blocks) as (host,root,image,opened):
         device = root/"dev/block/8:0/device"
         (device/"vendor").write_text("ATA\n")
         protocol = root/"class/sas_device/end_device-0:3/target_port_protocols"

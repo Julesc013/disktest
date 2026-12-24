@@ -281,3 +281,48 @@ class OrderedExt4(TestCase):
             with self.subTest(method=method, span=span), self.assertRaises(ValueError):
                 project(change(r, "write", method=method, span=span) for r in rows)
         self.assertEqual(project(rows).history.review.decision.grade, "PASS")
+
+    def test_no_parent_write_during_creation_is_not_evidence_of_continuous_ownership(self):
+        for state in ("front", "backup", "child", "unchanged"):
+            for status in (0, 1):
+                if not status and state == "unchanged":
+                    continue
+                with self.subTest(state=state, status=status), trial() as row:
+                    s, layout, worker, file, changes, live, root = row
+                    first, end = s.journal.history.preview.scratch.extent
+                    at = {"front":0, "backup":end, "child":first}.get(state)
+                    write = file.write
+                    def interrupt(name, fd, identity):
+                        tool(name, fd, identity)
+                        if at is not None:
+                            write(at, b"!")
+                        return status
+                    step(s, layout, worker, "baseline")
+                    with patch.object(ext4, "_invoke", interrupt), patch.object(file, "write") as issued:
+                        ticket = step(s, layout, worker, "label")
+                        issued.assert_not_called()
+                    self.assertEqual(changes, [])
+                    state_record = replay(root, s.journal_witness).history
+                    self.assertEqual((state_record.metadata_bytes, state_record.child_bytes), (0, 0))
+                    if at is None:
+                        self.assertFalse(state_record.conflict or state_record.unresolved)
+                        continue
+                    with self.assertRaises(PermissionError):
+                        s.resolve_effect(EffectReceipt(ticket, s.plan.target, True, Effect.ABSENT, "unissued"))
+                    write(at, b"\0")
+                    self.assertTrue(state_record.conflict and state_record.unresolved)
+                    self.assertEqual(s.choose(100).method, "reconcile")
+                    self.assertIsNone(s.decision().grade)
+
+    def test_foreign_image_at_cleanup_never_becomes_retryable_by_restoration(self):
+        with trial() as row, patch.object(ext4, "_invoke", tool):
+            s, layout, worker, file, changes, live, root = row
+            for method in ORDER[:ORDER.index("clear")]:
+                step(s, layout, worker, method)
+            file.write(17408, b"!")
+            with patch.object(file, "write", side_effect=AssertionError("foreign cleanup")):
+                ticket = step(s, layout, worker, "clear")
+            file.write(17408, b"f")
+            with self.assertRaises(PermissionError):
+                s.resolve_effect(EffectReceipt(ticket, s.plan.target, True, Effect.ABSENT, "unissued"))
+            self.assertTrue(replay(root, s.journal_witness).history.conflict)

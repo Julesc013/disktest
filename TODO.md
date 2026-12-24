@@ -94,6 +94,7 @@ Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.
 
 ## Completed work
 
+- [x] W14-01/07 · A06/A08 · Check [unprivileged inventory on a stock virtual NVMe controller](https://github.com/Julesc013/disktest/actions/runs/51581075137) beside two SCSI disks. Confirm both namespace IDs, parent, sector counts and logical sizes. Verify all four images after shutdown. This is passive discovery only.
 - [x] W14-03/04 · A04/A09/A12/A24 · Deny competing block, generic and BSG opens during an outstanding sample. Withdraw credit and forbid a second submission when the controller reports another initiator in the [18-boot experiment](https://github.com/Julesc013/disktest/actions/runs/51580021297).
 - [x] W14-04/05/07 · A14/A16/A28/A29 · [Check each corrective sync and read](docs/0.9.0/rc14/BENCH.md#which-bytes-were-actually-checked) and refuse missing or mistyped counters in current saved results. Keep historical receipts unchanged.
 - [x] W14-01/03 · A04–A08 · Retain a SCSI unit without a block node, report incomplete scans, reject substituted protection observations and keep namespaces distinct by observed parent and ID. [Independent rechecks](docs/WORK_0.9.0.md#24-december-2026-aedt--attachment-observations-and-private-filesystem-checks) covered 88 association cases and 240 namespace rows.

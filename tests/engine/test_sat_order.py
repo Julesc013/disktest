@@ -1,0 +1,110 @@
+"""W14-01/04 A04/A06/A09/A17/A18. Real owner, synthetic HBA, private data."""
+from contextlib import contextmanager
+import ctypes
+from io import BytesIO, StringIO
+import os
+from unittest import TestCase
+from unittest.mock import patch
+
+from disktest import sas_order, sas_wire, sat
+from disktest.controls import Command
+from disktest.execution import control
+from disktest.operator_io import export_prefix, verify_saved_report
+from .test_direct_order import prepare, run
+from .test_sat import GOOD, identify, pages, smart
+from .test_station_picker import private_station
+
+
+@contextmanager
+def disk(*, unit=512, blocks=32, model="Example HDD", revision="E007"):
+    with private_station(blocks,unit,physical=4096,model=model,revision=revision) as (host,root,image,opened):
+        device = root/"dev/block/8:0/device"
+        (device/"vendor").write_text("ATA\n")
+        protocol = root/"class/sas_device/end_device-0:3/target_port_protocols"
+        protocol.write_text("sata\n")
+        issued = []
+        data = dict(zip(("log-1","log-3","log-4","log-6"),pages()))
+        data.update(identify=identify(blocks,logical=unit,model=model,firmware=revision),
+                    smart=smart(),status=GOOD)
+
+        def submit(fd, header):
+            assert os.path.samestat(os.fstat(fd),image.stat())
+            cdb = ctypes.string_at(header.cmdp,header.cmd_len)
+            name, = (k for k,(command,size) in sat.COMMANDS.items() if command == cdb and size == header.dxfer_len)
+            issued.append(name)
+            packet = data[name]
+            if callable(packet):
+                packet = packet(issued)
+            if name == "status":
+                assert header.dxfer_direction == -1 and not header.dxferp
+                header.status,header.masked_status,header.driver_status,header.info = 2,1,8,1
+                ctypes.memmove(header.sbp,packet,len(packet))
+                header.sb_len_wr = len(packet)
+            else:
+                assert header.dxfer_direction == -3 and len(packet) <= header.dxfer_len
+                ctypes.memmove(header.dxferp,packet,len(packet))
+                header.resid = header.dxfer_len-len(packet)
+            return 0
+
+        with patch.object(sas_wire,"_submit",submit):
+            yield host,root,image,protocol,data,issued
+
+
+def open_order(host,root):
+    row, station = host.select(host.refresh(),1)
+    return sas_order.acquire_native(row,root/"leases",host.records,station=station)
+
+
+class Attachment(TestCase):
+    def test_vendor_needs_a_confirmed_sata_peer_and_cannot_change_after_picker(self):
+        with disk() as (host,root,image,protocol,data,issued):
+            for marker in ("ssp","smp","", "sata, ssp", "unknown"):
+                protocol.write_text(marker+"\n")
+                self.assertFalse(host.refresh().rows)
+            protocol.write_text("sata\n")
+            view = host.refresh()
+            row, = view.rows
+            self.assertEqual(row.drive.transport,"SATA")
+            protocol.write_text("ssp\n")
+            with self.assertRaises(PermissionError):
+                host.select(view,1)
+            self.assertFalse(issued)
+            self.assertFalse(any(image.read_bytes()))
+
+    def test_missing_sas_port_is_allowed_only_with_physical_sata_peer(self):
+        from disktest.simulation.host_fixture import page, descriptor, NAA
+        with disk() as (host,root,image,protocol,data,issued):
+            (root/"dev/block/8:0/device/vpd_pg83").write_bytes(page(0x83, descriptor(NAA)))
+            row, = host.refresh().rows
+            self.assertEqual(row.drive.transport,"SATA")
+            (root/"dev/block/8:0/device/vendor").write_text("HPE\n")
+            self.assertFalse(host.refresh().rows)
+
+
+class HeldOrder(TestCase):
+    def test_ata_hdds_share_approval_native_verify_and_checked_export(self):
+        for unit,model,revision in ((512,"MB014000GWRTN","HPG2"),(4096,"MB008000GYDPE","HPG4")):
+            with self.subTest(unit=unit), disk(unit=unit,model=model,revision=revision) as state:
+                host,root,image,protocol,data,issued = state
+                with open_order(host,root) as order:
+                    ui = prepare(order,"verify",tail=True)
+                    self.assertFalse(any(image.read_bytes()))
+                    session = run(order,ui)
+                    self.assertEqual(session.decision().grade,"PASS")
+                    self.assertTrue(any(image.read_bytes()))
+                    self.assertGreaterEqual(issued.count("status"),3)
+                    control(session,Command.EXIT)
+                    output = StringIO()
+                    export_prefix(host.records,session.journal_witness,output,native=order.recorder)
+                    verify_saved_report(host.records,BytesIO(output.getvalue().encode()))
+
+    def test_foreign_busy_unreadable_or_partial_initial_response_never_reaches_intake(self):
+        for name,body in (("identify",identify(32,serial="OTHER")),("smart",smart(0xf5)),
+                          ("status",GOOD[:-1]),("log-1",pages()[0][:-1])):
+            with self.subTest(name=name), disk() as (host,root,image,protocol,data,issued):
+                data[name] = body
+                with self.assertRaises((ValueError,PermissionError)):
+                    with open_order(host,root):
+                        self.fail("presented an unverified attachment")
+                self.assertIn(name,issued)
+                self.assertFalse(any(image.read_bytes()))

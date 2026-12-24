@@ -153,3 +153,59 @@ class Contradictions(TestCase):
                     self.assertGreaterEqual(issued.count(name),4)
                     self.assertNotEqual(s.decision().grade,"PASS")
                     self.assertTrue(s.lost or s.concerns)
+
+
+class Projection(TestCase):
+    model = "Example HDD ABCD"
+    raw = identify(32,model=model+"-V123",firmware="AB12E007")
+
+    def test_scsi_projection_uses_full_ata_model_in_approval_policy_and_report(self):
+        with disk(model=self.model) as (host,root,image,_,data,issued):
+            data["identify"] = self.raw
+            with open_order(host,root) as order:
+                ui = prepare(order,"verify",tail=True)
+                self.assertEqual(ui.preview.target.model,self.model+"-V123")
+                s = run(order,ui)
+                self.assertEqual(s.decision().grade,"PASS")
+                control(s,Command.EXIT)
+                output = StringIO()
+                export_prefix(host.records,s.journal_witness,output,native=order.recorder)
+                report = output.getvalue().encode()
+                verify_saved_report(host.records,BytesIO(report))
+                for label in (b"Native SAT SHA-256",b"AB12E007",b"Example HDD ABCD-V123"):
+                    self.assertIn(label,report)
+                self.assertNotIn(b"Native SAS",report)
+                self.assertNotIn(b"Device VERIFY counter",report)
+
+    def test_replaced_full_identity_sharing_projection_is_not_authority(self):
+        for after in (identify(32,model=self.model+"-X999",firmware="AB12E007"),
+                      identify(32,model=self.model+"-V123",firmware="CD34E007")):
+            with disk(model=self.model) as (host,root,image,_,data,issued):
+                data["identify"] = self.raw
+                with open_order(host,root) as order:
+                    ui = prepare(order,"verify",tail=True)
+                    data["identify"] = after
+                    with self.assertRaises(PermissionError):
+                        order.start(ui,ui.preview)
+                    self.assertIsNone(order.session)
+                    self.assertFalse(any(image.read_bytes()))
+
+    def test_hidden_array_marker_or_unrelated_model_is_not_a_projection(self):
+        for extra in (self.model+" DACSTORE",self.model[:12]+"-other"):
+            with disk(model=self.model) as (host,root,image,_,data,issued):
+                data["identify"] = identify(32,model=extra)
+                with self.assertRaises(PermissionError):
+                    with open_order(host,root):
+                        self.fail("unverified projection")
+                self.assertFalse(any(image.read_bytes()))
+
+    def test_ata_return_registers_are_not_transport_failures(self):
+        from disktest.echo import CommandStats
+        from dataclasses import replace
+        stats = CommandStats()
+        reply = sas_wire.Reply(sat.COMMANDS["status"][0],b"",GOOD,2,1,0,0,8,1,0,len(GOOD),1,0)
+        stats.observe((reply,))
+        self.assertEqual(stats.errors,0)
+        self.assertEqual(stats.names["SMART RETURN STATUS"],1)
+        stats.observe((replace(reply,sense=GOOD[:-1]),replace(reply,host_status=1)))
+        self.assertEqual(stats.errors,2)

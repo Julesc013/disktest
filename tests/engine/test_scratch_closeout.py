@@ -74,3 +74,59 @@ class ScratchCloseout(TestCase):
                     if s.lost:
                         self.assertNotIn(moment, s.proofs)
                         self.assertIsNone(replay(root, s.journal_witness).history.review.decision.grade)
+
+
+class ScratchEnd(TestCase):
+    def test_end_before_the_first_parent_submission_withdraws_only_unissued_work(self):
+        from disktest.records import Settlement
+        for moment in ("staging", "last-view", "backup", "cleanup"):
+            for command in (Command.END, Command.FINISH):
+                with self.subTest(moment=moment, command=command), trial() as row:
+                    s, layout, worker, image, changes, live, root = row
+                    write = image.write
+                    issued, signals = [], []
+                    staged = False
+                    def stop():
+                        state = s.control_status()
+                        signals.append((state.ticket, len(issued)))
+                        self.assertTrue(s.control(ControlRequest(state.revision, state.ticket, command)))
+                    def invoke(name, fd, identity):
+                        nonlocal staged
+                        result = tool(name, fd, identity)
+                        if not staged:
+                            staged = True
+                            if moment == "staging":
+                                stop()
+                        return result
+                    def observe():
+                        if moment == "last-view" and staged and not signals:
+                            stop()
+                        return live[0]
+                    def submit(offset, data):
+                        receipt = write(offset, data)
+                        issued.append((offset, len(data)))
+                        if (moment == "backup" and len(issued)==1) or (moment == "cleanup" and len(issued)==4):
+                            stop()
+                        return receipt
+                    with patch.object(ext4, "_invoke", invoke), patch.object(image, "write", submit), \
+                            patch.object(s.binding, "observe", observe):
+                        for _ in range(16):
+                            method = s.choose(0).method
+                            if method == "review":
+                                break
+                            self.assertIn(method, ORDER)
+                            step(s, layout, worker, method)
+                    self.assertEqual(len(signals), 1)
+                    self.assertEqual(s.choose(0).method, "review")
+                    self.assertIsNone(s.decision().grade)
+                    self.assertTrue({"verify", "post"}.issubset(s.proofs))
+                    self.assertEqual(image.read(0, image.capacity), bytes(image.capacity))
+                    unissued = command is Command.END and moment in ("staging", "last-view")
+                    self.assertEqual(len(issued), 0 if unissued else 6)
+                    self.assertEqual(changes, [] if unissued else [True, False])
+                    state = replay(root, s.journal_witness)
+                    self.assertFalse(state.history.unresolved)
+                    self.assertEqual(state.history.sample_bytes, 0)
+                    self.assertEqual(state.history.child_bytes, 0 if unissued else 2*(12 << 20))
+                    self.assertEqual([r.effect for r in state.synced if type(r) is Settlement],
+                                     ["absent"] if unissued else ["complete", "complete"])

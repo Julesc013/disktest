@@ -198,10 +198,15 @@ class ScratchFile:
                                             expected=lambda raw: raw == prior)
                 if receipt is UNISSUED:
                     return Report(target, "busy", captured_for=ticket)
-                if not synced_write(receipt, span) or storage.read(offset, len(data)) != data:
+                if not synced_write(receipt, span):
                     return Report(target, "unknown")
-                # Each returned write already carries its own successful sync.
+                # Sync and correct readback are independent observations. A
+                # failed read must not remove the write from the byte count.
                 lease.note_layout(ticket, self.windows[:index])
+                with lease.observe_layout(ticket):
+                    observed = storage.read(offset, len(data))
+                    if type(observed) is not bytes or observed != data:
+                        raise PermissionError("scratch readback disagrees with synced bytes")
             # Both writes are charged. A failed barrier or contradictory
             # final view must survive restored bytes and a late mapping.
             with lease.observe_layout(ticket):

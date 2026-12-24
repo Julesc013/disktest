@@ -1,5 +1,6 @@
 """Typed intent and settlement shared by the session and evidence store."""
 from dataclasses import dataclass
+import hashlib
 import platform
 import sys
 from typing import Optional, Tuple
@@ -13,6 +14,10 @@ LINUX_BUILD = "DiskTest "+VERSION+" Linux SAS"
 LINUX_SAT_BUILD = "DiskTest "+VERSION+" Linux SAT"
 
 _Interval = Tuple[int, int]
+
+
+def identity_digest(identity):
+    return hashlib.sha256(identity.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def metadata_sizes(unit):
@@ -38,15 +43,12 @@ class ScratchScope:
             raise ValueError("invalid metadata scope")
         return cls(child, ((0, first), (capacity-last, capacity)), 2*(first+last))
 
-    def valid(self):
+    def matches(self, logical, capacity):
         if (type(self.regions) is not tuple or len(self.regions) != 2 or type(self.limit) is not int
                 or any(type(span) is not tuple or len(span) != 2 or not all(type(k) is int for k in span)
                        for span in self.regions)):
             return False
-        unit = self.regions[0][1] - (self.regions[1][1] - self.regions[1][0])
-        if not block_unit(unit):
-            return False
-        return self == self.for_image(self.child, unit, self.regions[1][1])
+        return self == self.for_image(self.child, logical, capacity)
 
 
 def partial_prefix(method, span, end):

@@ -27,7 +27,7 @@ from .procedure import METHODS
 from .site import valid_ids
 from .records import (LINUX_BUILD, LINUX_SAT_BUILD, OFFLINE_BUILD, CounterLink, Intent, Preview, Resolution, Review,
                       RevisedWork, ScratchScope, Settlement,
-                      metadata_sizes, partial_prefix, principal_change)
+                      identity_digest, metadata_sizes, partial_prefix, principal_change)
 
 
 # Scoped to the foreground order. Observation grants no access to the journal.
@@ -161,6 +161,22 @@ class _History:
     confirmed_failures: Tuple[str, ...] = ()
     sample_alternative: Optional[str] = None
 
+    def _check_scratch_intent(self, intent):
+        # Bare effect-store tests have no order, review or approval transcript.
+        header = self.preview
+        if not header:
+            return
+        scope = header.scratch
+        if scope and (intent.target != identity_digest(header.identity) or intent.logical != header.logical
+                      or intent.span[1] > header.blocks * header.logical):
+            raise ValueError("scratch order changed target or extent")
+        if intent.method in ("label", "clear"):
+            # At an intent boundary every previous effect must be settled.
+            # Absence spends nothing. Exactly one pair permits cleanup.
+            if (not scope or intent.span != (0, header.blocks * header.logical)
+                    or self.metadata_bytes != (0 if intent.method == "label" else scope.limit // 2)):
+                raise ValueError("layout intent outside the approved sequence")
+
     def _review(self, row):
         previous = self.review or self.last
         if row.method in ("reapprove", "approve-return"):
@@ -227,6 +243,14 @@ class _History:
                          or previous.revision > row.revision or (previous.revision == row.revision
                          and previous.approval != row.approval)):
             raise ValueError("review does not follow the witnessed session")
+        if self.preview:
+            scope = self.preview.scratch
+            if row.method in ("label", "clear") and row.result == "ok" and (
+                    not scope or self.review or not self.last or self.last.method != row.method
+                    or self.last.ticket != row.ticket or self.last_metadata_bytes != scope.limit // 2):
+                raise ValueError("layout review lacks its settled pair")
+            if scope and row.decision.complete and self.metadata_bytes != scope.limit:
+                raise ValueError("incomplete scratch exercise")
         if self.review and row.clock < self.review.clock:
             raise ValueError("review time moved backwards")
         return replace(self, review=row, confirmed_failures=row.decision.failures,
@@ -272,8 +296,10 @@ class _History:
                     or type(record.discard_supported) is not bool
                     or ("discard" in record.required and not record.discard_supported)
                     or ("label" in record.required) != (record.scratch is not None)
+                    or ("clear" in record.required) != (record.scratch is not None)
                     or (record.scratch is not None and (type(record.scratch) is not ScratchScope
-                        or not record.scratch.valid()))):
+                        or not valid_text(record.identity)
+                        or not record.scratch.matches(record.logical, record.blocks * record.logical)))):
                 raise ValueError("invalid private preview")
             return replace(self, preview=record, sample_alternative=record.sample_alternative)
         if type(record) is Review:
@@ -294,6 +320,7 @@ class _History:
                     raise ValueError("Wrong session or target, or non-advancing ticket")
                 if record.generation != self.last.generation and record.approval == self.last.approval:
                     raise ValueError("Changed generation needs a different approval")
+            self._check_scratch_intent(record)
             samples, retries = record.charge()
             return replace(self, last=record, outstanding=True, resolved=False, review=None, last_metadata_bytes=0,
                            sample_bytes=self.sample_bytes+samples, retry_bytes=self.retry_bytes+retries)
@@ -317,6 +344,9 @@ class _History:
         metadata = record.metadata_bytes if type(record) is Settlement else 0
         front, backup = metadata_sizes(record.intent.logical) if record.intent.logical != 1 else (0, 0)
         pair = front + backup
+        if (self.preview and record.intent.method in ("label", "clear") and record.effect == "complete"
+                and (metadata if type(record) is Settlement else self.last_metadata_bytes) != pair):
+            raise ValueError("completion lacks both synced metadata windows")
         if type(metadata) is int and metadata and self.preview and (
                 not self.preview.scratch or self.metadata_bytes + metadata > self.preview.scratch.limit
                 or self.preview.scratch.regions[-1][1] != record.intent.span[1]):

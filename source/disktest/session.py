@@ -14,7 +14,7 @@ from .procedure import FIRMWARE, HEALTH, MUTATIONS
 from .surface import Surface
 from .geometry import IO_BUFFER_BYTES
 from .records import (CounterLink, Intent, Resolution, Review, RevisedWork, Settlement, charge,
-                      partial_prefix, principal_change)
+                      identity_digest, partial_prefix, principal_change)
 from .scheduling import deferred, OBSERVATION_PERIOD
 
 CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed", "refresh-identity-and-use"))
@@ -1009,7 +1009,7 @@ class Session:
             return
         target = self.plan.target
         lo, hi = ticket.action.span or self.surface.whole
-        identity = hashlib.sha256(target.identity.encode("utf-8", "surrogatepass")).hexdigest()
+        identity = identity_digest(target.identity)
         intent = Intent(self.session_id, self.plan.scope_digest, identity, target.instance,
                         ticket.sequence, ticket.action.method, (lo * target.logical, hi * target.logical),
                         target.logical, self.approval_revision, ticket.action.route, ticket.retry)

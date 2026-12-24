@@ -16,7 +16,7 @@ from .inventory import array_reason, DISK_TYPES, protection_type
 from .geometry import SECTOR_BYTES, aligned_pair, valid_extent
 from . import linux_view as host
 from .evidence import _open_directory
-from .linux_owner import _endpoints, _visible, _retired, TASK_SETTLE_SECONDS
+from .linux_owner import _endpoints, _visible, _retired, _require_fresh_observation, TASK_SETTLE_SECONDS
 from .model import Target, LONG_STEPS
 from .picker import Drive, Inventory
 from .procedure import EXTENDED_SELF_TEST, SHORT_SELF_TEST, FIRMWARE
@@ -170,19 +170,22 @@ def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys"), b
         deadline = monotonic() + TASK_SETTLE_SECONDS
         while True:
             try:
-                result = _survey(picker, fd, profiles, proc, sysfs, backing)
-                if result is not None:
-                    return result
+                survey = _survey(fd, profiles, proc, sysfs, backing)
             except OSError as exc:
                 if not _retired(proc, exc):
                     raise
-            if monotonic() >= deadline:
-                raise PermissionError("cannot obtain a consistent task observation")
+                survey = None
+            _require_fresh_observation(monotonic(), deadline)
+            if survey is not None:
+                graph, drives, excluded = survey
+                result = picker.refresh(graph, drives)
+                picker.current = Inventory(result.rows, tuple(sorted(result.excluded+excluded)))
+                return picker.current
     finally:
         os.close(fd)
 
 
-def _survey(picker, fd, profiles, proc, sysfs, backing):
+def _survey(fd, profiles, proc, sysfs, backing):
     if backing is None:
         backing = host.backing_device
     records_dev = backing(fd)
@@ -230,6 +233,4 @@ def _survey(picker, fd, profiles, proc, sysfs, backing):
         return None
     if host._uses(final[1], proc/"swaps", records_dev, set(nodes.values())) != uses:
         raise PermissionError("host inventory changed during discovery")
-    result = picker.refresh(graph, drives)
-    picker.current = Inventory(result.rows, tuple(sorted(result.excluded+tuple(excluded))))
-    return picker.current
+    return graph, drives, tuple(excluded)

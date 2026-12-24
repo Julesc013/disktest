@@ -48,6 +48,13 @@ def require_host(proc):
             raise PermissionError("need the initial Linux %s namespace and host procfs" % name)
 
 
+def _require_fresh_observation(now, deadline):
+    # Even a matching pair can finish late. Never publish that view or
+    # begin another pair under a new timeout.
+    if not now < deadline:
+        raise PermissionError("cannot obtain a consistent task observation")
+
+
 def _retired(proc, exc):
     """Only the loss of a named task or fd can invalidate a partial scan."""
     if (not exc.filename or (not isinstance(exc,FileNotFoundError)
@@ -286,6 +293,7 @@ class _Custody:
             deadline = monotonic() + TASK_SETTLE_SECONDS
             while True:
                 self._verify()
+                matched = False
                 try:
                     collection, inputs = self._inventory()
                     observed = _scope_of(collection)
@@ -299,17 +307,16 @@ class _Custody:
                     final, paths = self._inventory()
                     if _scope_of(final) != scope:
                         raise PermissionError("visible namespace or endpoint changed during inspection")
-                    if (final, paths) == (collection, inputs):
-                        self._verify()
-                        self._scope = scope
-                        return replace(snapshot, handle=self, observation_only=self.observation_only)
+                    matched = (final, paths) == (collection, inputs)
                 except OSError as exc:
                     if not _retired(self._proc, exc):
                         raise
-                # A task appeared or retired. Discard the whole sample and
-                # inspect every mount and descriptor in the new population.
-                if monotonic() >= deadline:
-                    raise PermissionError("cannot obtain a consistent task observation")
+                if matched:
+                    self._verify()
+                _require_fresh_observation(monotonic(), deadline)
+                if matched:
+                    self._scope = scope
+                    return replace(snapshot, handle=self, observation_only=self.observation_only)
         except BaseException:
             self._active = False
             raise

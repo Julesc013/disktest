@@ -223,3 +223,48 @@ class Snapshot(TestCase):
         self.assertEqual(image.read(0, image.capacity), bytes(image.capacity))
         self.assertIn("clear", s.proofs)
         self.assertEqual(replay(root, s.journal_witness).history.child_bytes, 2*size)
+
+    def test_changed_content_seen_by_the_writer_cannot_be_erased_by_a_full_write(self):
+        for unit in (512, 4096):
+            for index in range(7):
+                for changed in (False, True):
+                    with self.subTest(unit=unit, index=index, changed=changed), trial(unit) as row:
+                        self.snapshot_bytes(row, index, changed)
+
+    def snapshot_bytes(self, row, index, changed):
+        s, layout, worker, image, changes, live, root = row
+        write, pread, pwrite = image.write, os.pread, os.pwrite
+        starts, sent, seen = [], [], []
+        def observe(fd, length, offset):
+            if fd == image._file_fd and len(starts) == index+1 and not seen:
+                location = offset + length//2
+                value = pread(fd, 1, location)
+                if changed:
+                    value = bytes([value[0] ^ 1])
+                    self.assertEqual(pwrite(fd, value, location), 1)
+                seen.append((location, value))
+            return pread(fd, length, offset)
+        def submit(fd, data, offset):
+            if fd == image._file_fd:
+                sent.append(offset)
+            return pwrite(fd, data, offset)
+        def transfer(offset, data):
+            starts.append(offset)
+            with patch.object(os, "pread", observe), patch.object(os, "pwrite", submit):
+                return write(offset, data)
+        with patch.object(ext4, "_invoke", tool), patch.object(image, "write", transfer):
+            for op in ORDER:
+                step(s, layout, worker, op)
+                if s.possible or s.lost:
+                    break
+        location, value = seen[0]
+        state = replay(root, s.journal_witness)
+        self.assertTrue(state.verified)
+        if changed:
+            self.assertEqual(sent, starts[:index])
+            self.assertEqual(image.read(location, 1), value)
+            self.assertIsNone(s.decision().grade)
+            self.assertTrue(state.history.unresolved)
+        else:
+            self.assertEqual(len(sent), 7)
+            self.assertEqual(s.decision().grade, "PASS")

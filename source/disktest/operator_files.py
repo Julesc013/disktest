@@ -69,7 +69,10 @@ def _receive(channel, *, folder=False):
 def _serve(requests, channel, identity):
     """The only process on this route allowed to read saved preferences."""
     from .bootstrap import _restore_operator
-    signal.signal(signal.SIGINT,signal.SIG_IGN)
+    # The foreground owner handles terminal loss and settles the order.
+    # A terminated owner closes the request pipe even after SIGKILL.
+    for sig in (signal.SIGINT, signal.SIGHUP, signal.SIGTERM):
+        signal.signal(sig,signal.SIG_IGN)
     _restore_operator()
     if (os.geteuid() == 0 or os.getresuid() != (os.geteuid(),)*3
             or os.getresgid() != (os.getegid(),)*3):
@@ -148,8 +151,12 @@ class _Files:
         self.pid, self.requests, self.channel = pid,requests,channel
 
     def request(self, *message, folder=False):
-        self.requests.write(_json(message)+b"\n")
-        self.requests.flush()
+        pending = memoryview(_json(message)+b"\n")
+        while pending:
+            sent = self.requests.write(pending)
+            if not sent:
+                raise OSError("short operator request")
+            pending = pending[sent:]
         return _receive(self.channel,folder=folder)
 
     def pin(self, role):
@@ -208,7 +215,7 @@ def operator():
     trace = _Events()
     with ExitStack() as stack:
         reader,writer = os.pipe()
-        requests = stack.enter_context(os.fdopen(writer,"wb"))
+        requests = stack.enter_context(os.fdopen(writer,"wb",buffering=0))
         try:
             channel,peer = socket.socketpair(type=socket.SOCK_SEQPACKET)
             stack.enter_context(channel)
@@ -245,6 +252,6 @@ def operator():
             trace.directory_fd = None
             try:
                 trace.path = Path(files.request("finish",trace.code,trace.lost))
-            except (OSError,ValueError):
+            except (OSError,ValueError,TypeError):
                 trace.failed = True
                 diagnostics._warning("operator log closeout unavailable")

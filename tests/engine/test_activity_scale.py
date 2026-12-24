@@ -33,6 +33,24 @@ def record(inputs):
 
 
 class IdleDurations(TestCase):
+    def test_dense_timing_archives_have_a_distinct_schema_and_old_interruptions_still_seal(self):
+        from disktest import diagnostics
+        from io import BytesIO
+        rows = record([batch(i) for i in range(1,12)])
+        self.assertEqual(rows[0]["schema"],2)
+        self.assertTrue(any("durations_ms" in row for row in rows))
+        for invalid in (1,3,True,2.0):
+            with self.assertRaises(ValueError):
+                list(diagnostics.expand_activity([dict(rows[0],schema=invalid)]+rows[1:]))
+        identity = rows[0]["id"]
+        header = diagnostics._line(dict(rows[0],schema=1))
+        old = b"".join(diagnostics._blocks(BytesIO(header),identity))
+        self.assertTrue(old.startswith(header))
+        self.assertEqual(json.loads(old.splitlines()[1])["data"]["event"],"interrupted")
+        for bad in (True,3,1.0):
+            with self.assertRaises(ValueError):
+                list(diagnostics._blocks(BytesIO(diagnostics._line(dict(rows[0],schema=bad))),identity))
+
     def test_dense_durations_are_stored_in_command_order_without_per_call_ordinals(self):
         from disktest.diagnostics import expand_activity
         first = 596000

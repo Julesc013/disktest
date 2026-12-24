@@ -360,13 +360,19 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
         if report_to is not None:
             export_prefix(records, s.journal_witness, report_to, native=provider.recorder)
         if save_report:
-            with output("report") as (path, stream):
-                export_prefix(records, s.journal_witness, stream, native=provider.recorder)
-            trace.event("saved-report")
-            if connected is not False:
-                say(field("Saved report", path, "note"))
-                if retained:
-                    say(field("Private evidence", records, "note"))
+            try:
+                with output("report") as (path, stream):
+                    export_prefix(records, s.journal_witness, stream, native=provider.recorder)
+            except OSError as exc:
+                trace.event("report-unavailable",reason=str(exc))
+                say("Report unavailable. Check private evidence.",role="warning",
+                    file=sys.stderr if connected is False else sys.stdout)
+            else:
+                trace.event("saved-report")
+                if connected is not False:
+                    say(field("Saved report", path, "note"))
+            if connected is not False and retained:
+                say(field("Private evidence", records, "note"))
         if "recording" in ui.output.lost and (report_to or display == "none" or "screen" in ui.output.lost):
             say("Recording incomplete. Check the private evidence.", file=sys.stderr)
         return 0 if not reason and s.decision().grade == "PASS" else 3

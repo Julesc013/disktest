@@ -113,15 +113,21 @@ def _serve(requests, channel, identity):
                 elif action == "create":
                     if role in files:
                         raise ValueError("duplicate operator stream")
-                    path,stream = stack.enter_context(activity_file(folder,*args,report=role=="report",
+                    scope = stack.enter_context(ExitStack())
+                    path,stream = scope.enter_context(activity_file(folder,*args,report=role=="report",
                                                                       directory_fd=pins[role]))
-                    files[role] = stream
+                    files[role] = scope,stream
                     _reply(channel,str(path))
                 elif action == "write":
                     text, = args
-                    count = files[role].write(text)
-                    files[role].flush()
+                    _,stream = files[role]
+                    count = stream.write(text)
+                    stream.flush()
                     _reply(channel,count)
+                elif action == "confirm":
+                    scope,_ = files.pop(role)
+                    scope.close()
+                    _reply(channel,True)
                 else:
                     raise ValueError("unknown file operation")
             except (OSError,ValueError):
@@ -169,7 +175,16 @@ class _Files:
         if role not in _ROLES:
             raise ValueError("unknown output")
         path = self.request("create",role,*parts)
-        yield Path(path),_Stream(self,role)
+        try:
+            yield Path(path),_Stream(self,role)
+        except BaseException:
+            try:
+                self.request("confirm",role)
+            except (OSError,ValueError):
+                pass
+            raise
+        if self.request("confirm",role) is not True:
+            raise OSError("operator file closeout unavailable")
 
 
 class _Events(diagnostics.Trace):

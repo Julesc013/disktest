@@ -9,6 +9,7 @@ import re
 from .console import progress_row, render, safe_text
 from .echo import Echo, LEVELS, Line
 from .locations import open_output
+from .evidence import _check_file
 from .records import Preview
 from .report import export, export_prefix, verify_saved_report
 
@@ -20,6 +21,50 @@ def _component(value):
     if len(safe) > 48 or safe != value:
         safe = safe[:36] + "-" + sha256(value.encode()).hexdigest()[:10]
     return safe
+
+
+class _Text:
+    """Check the selected name on writes and read back the exact bytes once."""
+    def __init__(self, root, folder, name, stream):
+        self.root,self.folder,self.name,self.stream = root,folder,name,stream
+        self.size,self.digest = 0,sha256()
+        self._check()
+
+    def _check(self):
+        info = os.fstat(self.stream.fileno())
+        _check_file(info)
+        if (info.st_size != self.size or not os.path.samestat(self.root.lstat(),os.fstat(self.folder))
+                or not os.path.samestat(info,os.stat(self.name,dir_fd=self.folder,follow_symlinks=False))):
+            raise OSError("operator output replaced or truncated")
+        return info.st_mtime_ns,info.st_ctime_ns
+
+    def write(self, text):
+        self._check()
+        block = text.encode("utf-8")
+        if self.stream.write(block) != len(block):
+            raise OSError("short operator file write")
+        self.size += len(block)
+        self.digest.update(block)
+        return len(text)
+
+    def flush(self):
+        self.stream.flush()
+        self._check()
+
+    def confirm(self):
+        self.flush()
+        before = self._check()
+        actual = sha256()
+        self.stream.seek(0)
+        left = self.size
+        while left:
+            block = self.stream.read(min(left,64*1024))
+            if not block:
+                raise OSError("short operator file read")
+            left -= len(block)
+            actual.update(block)
+        if self._check() != before or actual.digest() != self.digest.digest():
+            raise OSError("operator output content changed")
 
 
 @contextmanager
@@ -38,13 +83,15 @@ def activity_file(directory, order, brand, model, serial, session, *, report=Fal
             extra = "-%d" % index if index else ""
             name = stem + extra + (".report.txt" if report else ".log.txt")
             try:
-                fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                fd = os.open(name, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
                              0o600, dir_fd=folder)
                 break
             except FileExistsError:
                 index += 1
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-            yield root / name, stream
+        with os.fdopen(fd, "r+b", buffering=0) as stream:
+            sink = _Text(root,folder,name,stream)
+            yield root / name, sink
+            sink.confirm()
     finally:
         os.close(folder)
 

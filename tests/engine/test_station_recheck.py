@@ -137,3 +137,87 @@ class IdleHistory(TestCase):
                 out = StringIO()
                 export_prefix(folder,s.journal_witness,out,native=order.recorder)
                 verify_saved_report(folder,BytesIO(out.getvalue().encode()),incomplete=bool(position))
+
+
+class LiveIdentity(TestCase):
+    """Linux metadata and the cached VPD stay put while the held disk changes."""
+    @staticmethod
+    def changed(name,seen):
+        import ctypes
+        from unittest.mock import patch
+        from disktest import sas_wire
+        submit = sas_wire._submit
+
+        def altered(fd,header):
+            status = submit(fd,header)
+            raw = ctypes.string_at(header.cmdp,header.cmd_len)
+            for key,offset,value in (("capacity",12,3),("identity",15,0x99),("inquiry",35,ord("9")),
+                                     ("serial",6,ord("X")),("characteristics",5,0x21)):
+                if raw==sas_wire.COMMANDS[key][0]:
+                    seen.append(key)
+                    if name==key:
+                        ctypes.memset(header.dxferp+offset,value,1)
+            return status
+        return patch.object(sas_wire,"_submit",altered)
+
+    def test_cached_host_cannot_close_over_a_new_live_identity_or_protection(self):
+        from io import BytesIO, StringIO
+        from disktest.controls import Command
+        from disktest.execution import control
+        from disktest.report import export_prefix, verify_saved_report
+        from .test_direct_order import run
+        for name in ("capacity","identity","serial","inquiry","characteristics","supported",None):
+            with self.subTest(field=name), connected(blocks=32) as (order,_,_,state,_):
+                s = run(order,prepare(order,"verify",tail=True))
+                self.assertEqual(s.decision().grade,"PASS")
+                if name=="supported":
+                    state[name] = NO_VERIFY
+                seen = []
+                with self.changed(name,seen):
+                    self.assertEqual(s.review_binding(s.clock),name is None)
+                if name:
+                    self.assertFalse(order.owner._active)
+                    self.assertTrue(s.lost)
+                    self.assertIsNone(s.decision().grade)
+                    self.assertFalse(s.review_binding(s.clock))
+                else:
+                    self.assertEqual(seen,["inquiry","serial","identity","characteristics","capacity"])
+                    self.assertTrue(control(s,Command.EXIT))
+                out = StringIO()
+                folder = order.recorder.directory
+                export_prefix(folder,s.journal_witness,out,native=order.recorder)
+                verify_saved_report(folder,BytesIO(out.getvalue().encode()),incomplete=bool(name))
+
+    def test_live_protection_change_at_either_reopen_decision_blocks_every_write(self):
+        from unittest.mock import patch
+        from disktest import workflow
+        from disktest.controls import Command
+        from disktest.execution import control
+        from .test_direct_order import step
+        for when in ("entry","approval"):
+            with self.subTest(when=when), connected(blocks=32) as (order,image,_,_,_):
+                ui = prepare(order,"verify",tail=True)
+                s = order.start(ui,ui.preview)
+                self.assertEqual(step(order,s),"baseline")
+                self.assertTrue(control(s,Command.END))
+                self.assertEqual([step(order,s),step(order,s)],["verify","post"])
+                seen = []
+                hook = self.changed("capacity",seen)
+                def approve(*args,**kwargs):
+                    if when=="approval":
+                        hook.start()
+                    return "approve"
+                if when=="entry":
+                    hook.start()
+                try:
+                    with patch.object(workflow,"say"), patch.object(workflow,"show_panel"), \
+                            patch.object(workflow,"confirmation",side_effect=approve) as confirm:
+                        self.assertFalse(workflow.retry(s,"reopen"))
+                        self.assertEqual(confirm.call_count,int(when=="approval"))
+                finally:
+                    hook.stop()
+                self.assertIn("capacity",seen)
+                self.assertTrue(s.lost)
+                self.assertFalse(order.owner._active)
+                self.assertEqual(order.owner.submitted_bytes,0)
+                self.assertFalse(any(image.read_bytes()))

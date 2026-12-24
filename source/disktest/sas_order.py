@@ -412,16 +412,18 @@ class _Owned(_Custody, DirectOwner):
                 self.inspect_idle(self.binding._session.evidence_scope)
             except BindingChanged as exc:
                 raise PermissionError("lost SAS route during review") from exc
-        if self.row.drive.transport == "SATA":
+        # Cached kernel VPD and a quiet link can outlive a change on the
+        # same target. Check the held unit again at each review decision.
+        if self.command_pins or self.row.drive.transport == "SATA":
             self.recheck_device()
-        elif self.received is not None:
+        if self.row.drive.transport == "SAS" and self.received is not None:
             reply = sas_wire.observe(self,"statistics",timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
             if not reply.clean:
                 raise PermissionError("lost SAS write observation during review")
             self.check_received(received_blocks(reply.payload))
 
     def recheck_device(self):
-        """Verify a held device before approval or during a SAT review."""
+        """Verify a held device before approval and during review."""
         drive = self.row.drive
         replies = []
 
@@ -442,15 +444,15 @@ class _Owned(_Custody, DirectOwner):
             else:
                 for name in ("inquiry","serial","identity","characteristics","capacity"):
                     if not read(name).clean:
-                        raise PermissionError("incomplete SAS identity during preview")
+                        raise PermissionError("incomplete live SAS identity")
                 if sas_wire.identify(drive,tuple(r.payload for r in replies)) != self.initial.identity:
-                    raise PermissionError("drive changed during preview")
+                    raise PermissionError("live drive identity changed")
                 if self.command_pins:
                     directory = read("supported")
                     pages = supported_pages(directory.payload) if directory.clean else ()
                     if (not directory.clean or (VERIFY_PAGE in pages) != self.verify_counter()
                             or (STATISTICS_PAGE in pages) != (self.received is not None)):
-                        raise PermissionError("counter support changed during preview")
+                        raise PermissionError("live counter support changed")
             matched = True
         finally:
             # Do not let a broken diagnostic callback hide a changed device.

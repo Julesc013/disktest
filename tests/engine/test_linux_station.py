@@ -429,8 +429,10 @@ class LocalStation(TestCase):
                 s = run(order,prepare(order,"verify"))
                 self.assertEqual(s.decision().grade,"PASS")
                 self.assertEqual(s.surface.coverage.count("compared"),order.drive.target.blocks)
-                self.assertGreaterEqual(issued.count("supported"),4)
-                self.assertEqual(issued.count("verify-errors"),issued.count("supported")-1 if support==ALL else 0)
+                # Three measurements (intake, baseline and post) plus
+                # capability checks at approval and final PASS review.
+                self.assertEqual(issued.count("supported"),5)
+                self.assertEqual(issued.count("verify-errors"),3 if support==ALL else 0)
                 output = StringIO()
                 export_prefix(order.recorder.directory,s.journal_witness,output,native=order.recorder)
                 self.assertIn("Device VERIFY counter  "+("available" if support==ALL else "unsupported"),output.getvalue())

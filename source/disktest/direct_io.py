@@ -37,10 +37,10 @@ def _dispatch(owner, function, *args, observe=None):
     return call(function, owner.disk_fd, *args, before=ready, proc=owner._proc)
 
 
-def _refresh_map(fd):
+def _remove_child(fd, slot):
     """A busy map earns no credit and may be retried under the same owner."""
     try:
-        linux_station.reread_partitions(fd)
+        linux_station.remove_partition(fd,slot)
     except OSError as exc:
         if exc.errno != errno.EBUSY:
             raise
@@ -225,10 +225,15 @@ class _Transfer(_ByteWorker):
                     or self.cancelled() or s.submission_cancelled(ticket)):
                 raise _GateClosed(False)
         try:
-            if not _dispatch(owner, _refresh_map, observe=admit):
-                owner.check_dispatch()
-                return result
-            owner.confirm_removed_children()
+            received = set(zip(owner.layout.slots,owner.layout.partitions))
+            for child in owner.row.scope.observed_children:
+                slot, extent = linux_view.partition_entry(child,target.logical)
+                if (slot,extent) not in received:
+                    raise BindingChanged("partition absent from approved layout")
+                if not _dispatch(owner, _remove_child, slot, observe=admit):
+                    owner.check_dispatch()
+                    return result
+                owner.confirm_removed_child(child)
         except (OSError, ValueError, BindingChanged):
             owner.revoke()
             return Report(None, "lost")

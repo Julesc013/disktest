@@ -166,14 +166,31 @@ def _open_generic(path, number):
         raise
 
 
-# Linux UAPI linux/fs.h. The sole effect is a reread of this whole disk's
-# partition map. Never invoke a global settle or scan another disk.
-_BLKRRPART = 0x125f
+# linux/blkpg.h and block/partitions/core.c bdev_del_partition().
+# BLKRRPART scans by opening the disk again. New opens stay denied through
+# review. Remove only a checked, superseded kernel slot on the held disk.
+_BLKPG = 0x1269
+_BLKPG_DEL_PARTITION = 2
 
 
-def reread_partitions(fd):
-    if not stat.S_ISBLK(os.fstat(fd).st_mode) or fcntl.ioctl(fd, _BLKRRPART, 0) != 0:
-        raise PermissionError("unconfirmed kernel partition refresh")
+class _Partition(ctypes.Structure):
+    _fields_ = (("start",ctypes.c_longlong), ("length",ctypes.c_longlong),
+                ("pno",ctypes.c_int), ("devname",ctypes.c_char*64), ("volname",ctypes.c_char*64))
+
+
+class _PartitionRequest(ctypes.Structure):
+    _fields_ = (("op",ctypes.c_int), ("flags",ctypes.c_int), ("datalen",ctypes.c_int),
+                ("data",ctypes.c_void_p))
+
+
+def remove_partition(fd, slot):
+    if (type(slot) is not int or not 0 < slot < 1 << 31
+            or not stat.S_ISBLK(os.fstat(fd).st_mode)):
+        raise PermissionError("need the original partition slot on a block device")
+    partition = _Partition(pno=slot)
+    request = _PartitionRequest(_BLKPG_DEL_PARTITION,0,ctypes.sizeof(partition),ctypes.addressof(partition))
+    if fcntl.ioctl(fd, _BLKPG, request) != 0:
+        raise PermissionError("unconfirmed kernel partition removal")
 
 
 def _changes(path):
@@ -236,12 +253,12 @@ def _peer_paths(owner):
     _, address = _endpoints(root, row.scope, row.drive.namespace)
     for kind, name, _, number in address[-1]:
         if kind == "bsg":
-            yield _peer_node(root, "/dev/bsg/"+name, number, False), False
+            yield _peer_node(root, "/dev/bsg/"+name, number, False), None
     for number in row.scope.dependants:
         name = (root/"dev"/"block"/("%d:%d" % number)).resolve(strict=True).name
         if not re.fullmatch(re.escape(row.drive.path) + r"[1-9][0-9]*", "/dev/"+name):
             raise PermissionError("unexpected partition node")
-        yield _peer_node(root, "/dev/"+name, number, True), True
+        yield _peer_node(root, "/dev/"+name, number, True), number
 
 
 def _pin_path(stack, path):
@@ -252,7 +269,7 @@ def _pin_path(stack, path):
 
 def _pin_peers(stack, owner):
     # O_PATH references the inode without opening another data or command
-    # channel. Keep the old partition inodes watched even after BLKRRPART.
+    # channel. Keep the old partition inodes watched even after removal.
     pins = {}
     for (path, info), child in _peer_paths(owner):
         pins[_pin_path(stack,path)] = path, info, child
@@ -267,7 +284,7 @@ def _check_peers(pins, scope):
         try:
             current = os.lstat(path)
         except FileNotFoundError:
-            if child and not scope.dependants:
+            if child is not None and child not in scope.dependants:
                 continue
             raise
         if not os.path.samestat(current, info):

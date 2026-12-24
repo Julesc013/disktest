@@ -66,7 +66,7 @@ def incoming(contents, *, children=True, number=1, size=51, response="ok", slots
             (root/"child-node").unlink(missing_ok=True)
             if response == "different":
                 node(root, "sda2", "8:2", None, 3, parent=disk)
-        with patch.object(linux_station, "remove_partition", remove,create=True):
+        with patch.object(linux_station, "remove_partition", remove):
             view = host.refresh()
             if len(view.rows) != 1:
                 raise AssertionError(view.excluded)

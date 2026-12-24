@@ -378,19 +378,15 @@ class _Owned(_Custody, DirectOwner):
                 raise BindingChanged("image write without its lease")
             self._image_version = self._file_version()
 
-    def confirm_removed_children(self):
-        """Expect only the authorised child removals, keeping all original locks.
-
-        The old snapshot remains the exclusion scope until the held ioctl
-        returns. Require both sides of a fresh view to match the exact expected
-        change, including the same evidence backing and command endpoints.
-        """
+    def confirm_removed_child(self, child):
+        """Accept exactly one predicted removal. Keep all original locks and denied numbers."""
         scope = self.row.scope
-        if not scope.dependants or self.binding.scope[0] != scope:
+        if child not in scope.observed_children or self.binding.scope[0] != scope:
             raise BindingChanged("partition scope no longer matches the order")
-        empty = replace(scope, dependants=(), observed_children=())
-        self.row = replace(self.row, scope=empty)
-        self.binding.scope = empty, self.binding.scope[1]
+        remaining = replace(scope, dependants=tuple(n for n in scope.dependants if n != child.device),
+                            observed_children=tuple(c for c in scope.observed_children if c != child))
+        self.row = replace(self.row, scope=remaining)
+        self.binding.scope = remaining, self.binding.scope[1]
         self.check_dispatch()
 
     def check_review(self):

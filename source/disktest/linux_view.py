@@ -141,20 +141,21 @@ def _links(node, name, nodes):
         yield nodes[dest]
 
 
+def partition_entry(child, logical):
+    key = child.identity.split("/")
+    if len(key) != 5 or key[0] != "partition" or not all(n.isdecimal() for n in key[1:]):
+        raise PermissionError("unconfirmed kernel partition identity")
+    _, slot, start, length = map(int, key[1:])
+    first, r = divmod(start*SECTOR_BYTES, logical)
+    count, tail = divmod(length*SECTOR_BYTES, logical)
+    if r or tail or not count or not first:
+        raise PermissionError("unaligned kernel partition")
+    return slot, (first, first+count)
+
+
 def partition_map(scope, logical):
     """Decode exactly the child geometry frozen by _blocks, in the target's LBAs."""
-    entries = []
-    for child in scope.observed_children:
-        key = child.identity.split("/")
-        if len(key) != 5 or key[0] != "partition" or not all(n.isdecimal() for n in key[1:]):
-            raise PermissionError("unconfirmed kernel partition identity")
-        _, slot, start, length = map(int, key[1:])
-        first, r = divmod(start*SECTOR_BYTES, logical)
-        count, tail = divmod(length*SECTOR_BYTES, logical)
-        if r or tail or not count or not first:
-            raise PermissionError("unaligned kernel partition")
-        entries.append((slot, (first, first+count)))
-    return tuple(sorted(entries))
+    return tuple(sorted(partition_entry(child,logical) for child in scope.observed_children))
 
 
 def _blocks(nodes, opened=None):

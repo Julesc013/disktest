@@ -122,3 +122,37 @@ class Snapshot(TestCase):
         self.assertNotIn(stage, s.proofs)
         self.assertTrue(s.lost or s.possible)
         self.assertTrue(replay(root, s.journal_witness).verified)
+
+    def test_a_return_value_cannot_withdraw_an_issued_request_or_certify_no_call(self):
+        from disktest.disposable import SyncedWrite, UNISSUED
+        for stage in ("label", "clear", "write"):
+            for kind in ("real", "false-withdrawal", "no-call"):
+                with self.subTest(stage=stage, kind=kind), ready() as row:
+                    s, layout, worker, image, changes, live, root = row
+                    for op in ORDER[:ORDER.index(stage)]:
+                        step(s, layout, worker, op)
+                    write, issued = image.write, []
+                    def replace_reply(offset, data):
+                        if kind == "no-call":
+                            return SyncedWrite((offset, offset+len(data)))
+                        receipt = write(offset, data)
+                        issued.append(receipt.span)
+                        return UNISSUED if kind == "false-withdrawal" else receipt
+                    with patch.object(image, "write", replace_reply):
+                        ticket = step(s, layout, worker, stage)
+                    state = replay(root, s.journal_witness)
+                    self.assertTrue(state.verified)
+                    last = [r for r in state.synced if type(r) is Settlement][-1]
+                    if kind == "real":
+                        self.assertEqual(last.effect, "complete")
+                        self.assertIn(stage, s.proofs)
+                        continue
+                    self.assertEqual(len(issued), int(kind == "false-withdrawal"))
+                    self.assertEqual(last.effect, "unknown")
+                    self.assertIs(s.effect_ticket, ticket)
+                    self.assertTrue(state.history.unresolved)
+                    self.assertIsNone(s.decision().grade)
+                    if stage == "write":
+                        self.assertEqual(state.history.sample_bytes, 512)
+                    else:
+                        self.assertIsNotNone(last.pending_metadata)

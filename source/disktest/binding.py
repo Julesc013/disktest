@@ -216,6 +216,18 @@ class _Guard:
     def claim(self, ticket):
         self._claimed, self._observed = ticket, None
 
+    def _check_file_suffix(self):
+        """Revalidate the same live claim after a positive short file write."""
+        session, ticket = self._session, self._claimed
+        if (session is None or ticket is None or session.binding is not self
+                or self._observed is not None or session.active is not ticket
+                or METHODS[ticket.action.method].effect not in ("write", "layout")):
+            raise PermissionError("no current file write claim")
+        self.check(session.plan.target)
+        session.check_pending_intent(ticket)
+        if session.active is not ticket or session.lost or not session.approved or session.journal_failed:
+            raise PermissionError("file write authority changed")
+
     def witnessed(self, ticket, report):
         if self._claimed is not ticket or self._observed is not None or type(report) is not Report:
             raise PermissionError("a file receipt requires one outstanding claim")
@@ -558,6 +570,8 @@ def guard(directory, observe, *, reserve=None):
                 raise PermissionError("target lease identity changed")
             held.object_lock = fd
             held.pin(fd, fcntl.LOCK_EX, stack)
+            target._before_suffix = held._check_file_suffix
+            stack.callback(setattr, target, "_before_suffix", None)
         held.check(opened.target)
         try:
             yield held

@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 import stat
 import tempfile
-from threading import Lock
+from threading import RLock
 from typing import Tuple
 
 
@@ -79,7 +79,10 @@ class _DisposableFile:
         self._file_id = file_id
         self._capacity = capacity
         self._owner = os.geteuid()
-        self._lock = Lock()
+        # A continuation observation may inspect the same file. A nested
+        # write still sees the outstanding interval and cannot submit.
+        self._lock = RLock()
+        self._before_suffix = None
         self._invalid = False
         self._uncertain = None
 
@@ -178,19 +181,28 @@ class _DisposableFile:
             if self._uncertain is not None:
                 raise UncertainWrite(self._uncertain)
             self._uncertain = span
+            before_suffix = self._before_suffix
             try:
                 remaining = memoryview(data)
                 while remaining:
                     self._check()
                     written = os.pwrite(self._file_fd, remaining, offset)
-                    if not 0 < written <= len(remaining):
+                    if type(written) is not int or not 0 < written <= len(remaining):
                         raise OSError(errno.EIO, "No valid write progress")
+                    if written < len(remaining):
+                        if before_suffix is not self._before_suffix:
+                            raise PermissionError("Disposable write lease changed")
+                        if before_suffix is not None:
+                            before_suffix()
+                        self._check()
+                        if os.pread(self._file_fd, written, offset) != remaining[:written]:
+                            raise OSError(errno.EIO, "Short write differs from submitted bytes")
                     offset += written
                     remaining = remaining[written:]
                 self._check()
                 os.fsync(self._file_fd)
                 self._check()
-            except (OSError, BindingChanged) as exc:
+            except (OSError, ValueError, BindingChanged) as exc:
                 raise UncertainWrite(span) from exc
             self._uncertain = None
             return SyncedWrite(span)

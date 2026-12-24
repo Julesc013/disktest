@@ -134,6 +134,12 @@ class _ByteWorker:
         self.session.check_pending_intent(ticket)
         unit = self.session.plan.target.logical
         offset = first*unit
+        if self.session.plan.order.scratch:
+            # A sample must never erase evidence of a label that reappeared
+            # after removal. Include already compared endpoint samples.
+            self.session.binding.check(self.session.plan.target)
+            if self._layout(ticket).result != "blank":
+                raise BindingChanged("scratch endpoints changed before sample")
         if len(data) != count*unit or self.storage.write(offset, data).span != (offset, offset+count*unit):
             raise OSError("incomplete write")
         actual.update(data)

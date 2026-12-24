@@ -104,7 +104,8 @@ class ScratchFile:
                 lease.begin_layout_write(ticket, span)
                 receipt = storage.write(offset, data)
                 if (type(receipt) is not SyncedWrite or type(receipt.span) is not tuple
-                        or receipt.span != span or any(type(n) is not int for n in receipt.span)):
+                        or receipt.span != span or any(type(n) is not int for n in receipt.span)
+                        or storage.read(offset, len(data)) != data):
                     return Report(target, "unknown")
                 # Each returned write already carries its own successful sync.
                 lease.note_layout(ticket, self.windows[:index])

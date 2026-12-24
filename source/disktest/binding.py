@@ -335,8 +335,14 @@ class _Guard:
                 raise PermissionError("layout changed or unconfirmed")
         except BindingChanged as exc:
             raise PermissionError("lost file binding during observation") from exc
-        if reconcile and self.adopted is not ticket:
-            self.adopt_layout(target, ticket)
+        if reconcile:
+            if self.adopted is not ticket:
+                self.adopt_layout(target, ticket)
+            # A delayed child observation can itself outlive the byte view
+            # above. Finish on a new pair before resolving the intent.
+            self.check(target)
+            self.check_layout(target, ticket)
+            return
         if self.adopted is not ticket:
             raise PermissionError("await a confirmed child transition")
 

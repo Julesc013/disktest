@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Prevent a later sample from hiding a stale partition record in a disposable test. Keep conflicting observations visible even after the original mapping returns.
+- Verify creation, independent readback and cleanup of a temporary ext4 filesystem within one private file order. Recheck an interrupted reader without rewriting the image.
+- Reject inconsistent scratch histories before accepting an offline PASS report. Show filesystem writes separately from partition metadata and sample writes.
 - Check corrective writes, flushes and readbacks separately from the final image inspection. Reject incomplete development results.
 - Stop crediting an emulated write when a second initiator appears during completion. Confirm that no second write was sent.
 - Verify filesystem contents across an exact temporary GPT partition and a separate read-only copy in the private test environment.

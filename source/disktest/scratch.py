@@ -197,12 +197,14 @@ class ScratchFile:
                 # Each returned write already carries its own successful sync.
                 lease.note_layout(ticket, self.windows[:index])
             storage.barrier()
-            if not matches(storage, target.logical, self.windows, create, lease.reserve.span):
-                return Report(target, "unknown")
-            # A new conflicting node must not disappear behind the fixture's
-            # topology update after the last metadata write.
+            # Both writes are charged. A contradictory final observation
+            # must survive restored bytes or the later expected mapping.
+            with lease.observe_layout(ticket):
+                if not matches(storage, target.logical, self.windows, create, lease.reserve.span):
+                    raise PermissionError("scratch windows changed after sync")
             s.check_pending_intent(ticket)
-            lease.check(target)
+            with lease.observe_layout(ticket):
+                lease.check(target)
             self.notify(create)
             lease.adopt_layout(target, ticket)
             if staged is not None:

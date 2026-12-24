@@ -96,9 +96,25 @@ def run(host, leases):
             ui.answer("none")
         assert ui.preview.received_fingerprint
         print("Virtual MBR confirmed before Verify approval",flush=True)
+        import time
+        def record(code, offset, exc):
+            if ("/disktest/" in code.co_filename
+                    and isinstance(exc,(ValueError,OSError,RuntimeError))
+                    and not isinstance(exc, FileNotFoundError)):
+                print("Observation",code.co_name,code.co_firstlineno,str(exc)[:200],flush=True)
+
+        def stop(s):
+            print("Settlement",int(time.monotonic()),s.sequence,s.principal_blocks,
+                  "lost",s.lost,"possible",s.possible,"concerns",s.concerns,flush=True)
+            return s.lost or s.possible or s.concerns
+        m = sys.monitoring
+        m.use_tool_id(m.DEBUGGER_ID,"guest")
+        m.register_callback(m.DEBUGGER_ID,m.events.RAISE,record)
+        m.set_events(m.DEBUGGER_ID,m.events.RAISE)
         run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=order.transfer,
                     show=None,prompt=None,repaint=None,interactive=False,
-                    suspend=lambda s:s.lost or s.possible or s.concerns)
+                    suspend=stop)
+        m.set_events(m.DEBUGGER_ID,0)
         s = ui.session
         print("Virtual order decision",s.decision(),flush=True)
         assert s.decision().grade=="PASS" and s.decision().complete

@@ -18,15 +18,20 @@ from disktest.topology import Block, Edge, Use
 
 
 @contextmanager
-def ready(unit=512, *, fault=""):
+def ready(unit=512, *, fault="", ext4=False, child_bytes=None):
     from disktest.scratch import ScratchFile, Reservation
     view = scope()
-    disk = replace(view.target, media="ssd", blocks=128, logical=unit)
+    count = max(1, 16384//unit)
+    blocks = 128 if child_bytes is None else 3+2*count+child_bytes//unit
+    disk = replace(view.target, media="ssd", blocks=blocks, logical=unit)
     graph = replace(view.graph, edges=(), blocks=tuple(n for n in view.graph.blocks if n.physical))
     child = Block((8, 1), 11, "synthetic-part", False)
-    count = max(1, 16384//unit)
-    claim = Reservation(child, (2+count, 127-count))
+    claim = Reservation(child, (2+count, blocks-1-count))
+    if ext4 is not False:
+        claim = replace(claim, ext4=ext4)
     with TemporaryDirectory() as root, disposable_file(disk.blocks*unit) as file, new_journal(root) as store:
+        if fault == "dirty":
+            file.write((2+count)*unit+123, b"x")
         blank = replace(view, target=disk, graph=graph, handle=file)
         live = [blank]
         changes = []

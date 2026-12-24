@@ -1,0 +1,143 @@
+"""A04/A11/A14–A16/A28. Ordered filesystem exercise on a private regular file."""
+from dataclasses import replace
+from io import BytesIO, StringIO
+import os
+from struct import pack_into
+from unittest import TestCase, skipUnless
+from unittest.mock import patch
+
+from disktest import ext4
+from disktest.controls import Command, ControlRequest, Effect, EffectReceipt
+from disktest.evidence import replay
+from disktest.records import Settlement
+from disktest.report import export_prefix, verify_saved_report
+from .test_ext4_file import TOOLS, header
+from .test_scratch_file import ready, step
+from .test_scratch_history import project
+
+SIZE = 12 << 20
+ORDER = "baseline label activity health read clear write flush compare wear verify post".split()
+
+
+def trial(unit=512, **kwargs):
+    return ready(unit, ext4=True, child_bytes=SIZE, **kwargs)
+
+
+def tool(name, fd, identity):
+    assert os.fstat(fd).st_size == SIZE
+    if name == TOOLS[0]:
+        raw = bytearray(header(identity))
+        pack_into("<I", raw, 4, SIZE // 4096)
+        os.pwrite(fd, raw, 1024)
+        os.pwrite(fd, b"first", 0)
+        os.pwrite(fd, b"last", SIZE-4)
+    else:
+        assert name == TOOLS[1] and os.pread(fd, 5, 0) == b"first" and os.pread(fd, 4, SIZE-4) == b"last"
+    return 0
+
+
+class OrderedExt4(TestCase):
+    def finish(self, unit):
+        with trial(unit) as (s, layout, worker, file, changes, live, root):
+            first = 16384+2*unit
+            scope = s.journal.history.preview.scratch
+            self.assertTrue(scope.ext4)
+            self.assertEqual(scope.extent, (first, first+SIZE))
+            self.assertEqual(scope.child_limit, 2*SIZE)
+            with patch.object(file, "write", wraps=file.write) as writes:
+                for method in ORDER:
+                    step(s, layout, worker, method)
+                    if method == "label":
+                        self.assertEqual(file.read(first+1080, 2), b"\x53\xef")
+                        self.assertEqual(s.journal.history.child_bytes, SIZE)
+                    if method == "clear":
+                        self.assertEqual(file.read(0, file.capacity), bytes(file.capacity))
+                        self.assertEqual(s.journal.history.child_bytes, 2*SIZE)
+                back = file.capacity-first-SIZE
+                pair = [(first+SIZE, back), (0, first)]
+                self.assertEqual([(a[0], len(a[1])) for a, _ in writes.call_args_list],
+                                 pair + [(first, SIZE)]*2 + pair + [(0, unit)])
+            self.assertEqual(changes, [True, False])
+            self.assertEqual(s.decision().grade, "PASS")
+            self.assertTrue(s.control(ControlRequest(s.control_revision, None, Command.EXIT)))
+            history = replay(root, s.journal_witness)
+            self.assertTrue(history.verified)
+            self.assertEqual(history.history.metadata_bytes, scope.limit)
+            self.assertEqual(history.history.child_bytes, 25165824)
+            self.assertEqual(history.history.sample_bytes, unit)
+            self.assertEqual(history.history.principal_bytes, 0)
+            output = StringIO()
+            export_prefix(root, s.journal_witness, output)
+            text = output.getvalue()
+            self.assertIn("Temporary ext4  bytes [%d, %d)" % scope.extent, text)
+            self.assertIn("Observed filesystem writes  25165824 bytes", text)
+            self.assertIn("Result  PASS", text)
+            self.assertEqual(verify_saved_report(root, BytesIO(text.encode())), "offline")
+            return history.synced
+
+    def test_fresh_independent_reader_and_cleanup_under_one_witness(self):
+        for unit in (512, 4096):
+            with self.subTest(unit=unit), patch.object(ext4, "_invoke", side_effect=tool) as invoke:
+                rows = self.finish(unit)
+                self.assertEqual([args[0] for args, _ in invoke.call_args_list], list(TOOLS))
+                effects = [r.child for r in rows if type(r) is Settlement and r.child]
+                self.assertEqual(len(effects), 2)
+                self.assertEqual(effects[0], effects[1])
+                self.assertTrue(effects[0].synced and effects[0].checked)
+                self.assertEqual(project(rows).synced, rows)
+
+    @skipUnless(all(os.access(name, os.X_OK) for name in TOOLS), "native e2fsprogs unavailable")
+    def test_native_ext4_order_at_both_units(self):
+        for unit in (512, 4096):
+            with self.subTest(unit=unit):
+                self.finish(unit)
+
+    def test_only_the_reviewed_blank_extent_may_receive_an_image(self):
+        with patch.object(ext4, "_invoke", side_effect=AssertionError("unapproved")):
+            for options in (dict(unit=1024), dict(fault="dirty"), dict(child_bytes=SIZE-512),
+                            dict(child_bytes=SIZE+512), dict(ext4=1)):
+                args = dict(ext4=True, child_bytes=SIZE)
+                args.update(options)
+                with self.subTest(options=options), self.assertRaises((PermissionError, ValueError)):
+                    with ready(**args):
+                        self.fail("ineligible scope reached approval")
+            with ready(child_bytes=SIZE) as row:
+                for method in ORDER:
+                    step(*row[:3], method)
+                self.assertEqual(row[0].decision().grade, "PASS")
+                self.assertEqual(row[0].journal.history.child_bytes, 0)
+
+    def test_a_failed_staging_tool_never_changes_the_parent(self):
+        with trial() as (s, layout, worker, file, changes, live, root):
+            step(s, layout, worker, "baseline")
+            with patch.object(ext4, "_invoke", return_value=1), patch.object(file, "write") as write:
+                step(s, layout, worker, "label")
+                write.assert_not_called()
+            last = next(row for row in reversed(replay(root, s.journal_witness).synced) if type(row) is Settlement)
+            self.assertEqual(last.effect, "absent")
+            self.assertFalse(changes)
+            self.assertNotIn("label", s.proofs)
+            self.assertIsNone(s.decision().grade)
+
+    def test_a_missing_child_write_receipt_permits_neither_absence_nor_completion(self):
+        for stage in ("label", "clear"):
+            with self.subTest(stage=stage), trial() as row, patch.object(ext4, "_invoke", tool):
+                s, layout, worker, file, changes, live, root = row
+                for method in ORDER[:ORDER.index(stage)]:
+                    step(s, layout, worker, method)
+                original = file.write
+                def lose(offset, data):
+                    result = original(offset, data)
+                    return None if len(data) == SIZE else result
+                with patch.object(file, "write", side_effect=lose):
+                    t = step(s, layout, worker, stage)
+                self.assertIs(t, s.effect_ticket)
+                history = replay(root, s.journal_witness)
+                self.assertTrue(history.history.unresolved)
+                self.assertFalse(history.synced[-1].child.synced)
+                self.assertEqual(history.history.child_bytes, SIZE if stage == "clear" else 0)
+                self.assertEqual(changes, [True])
+                for effect in (Effect.ABSENT, Effect.COMPLETE):
+                    with self.assertRaises(PermissionError):
+                        s.resolve_effect(EffectReceipt(t, s.plan.target, True, effect, "unproved"))
+                self.assertIsNone(s.decision().grade)

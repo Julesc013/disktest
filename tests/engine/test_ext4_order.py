@@ -141,3 +141,77 @@ class OrderedExt4(TestCase):
                     with self.assertRaises(PermissionError):
                         s.resolve_effect(EffectReceipt(t, s.plan.target, True, effect, "unproved"))
                 self.assertIsNone(s.decision().grade)
+
+    def test_checker_outage_can_be_settled_by_a_fresh_copy_without_parent_rewrite(self):
+        for failure in ("temporary", "changed", "reported-error", "copy-changed"):
+            with self.subTest(failure=failure), trial() as row:
+                s, layout, worker, file, changes, live, root = row
+                calls = []
+                def unavailable(name, fd, identity):
+                    calls.append(name)
+                    if name == TOOLS[0]:
+                        return tool(name, fd, identity)
+                    if failure == "reported-error":
+                        return 4
+                    if failure == "copy-changed":
+                        with open("/proc/self/fd/%d" % fd, "r+b") as alternate:
+                            alternate.write(b"x")
+                    raise OSError("cannot start checker")
+                step(s, layout, worker, "baseline")
+                with patch.object(ext4, "_invoke", unavailable):
+                    ticket = step(s, layout, worker, "label")
+                prefix = replay(root, s.journal_witness)
+                self.assertTrue(prefix.history.unresolved)
+                self.assertEqual(prefix.history.child_bytes, SIZE)
+                self.assertFalse(prefix.synced[-1].child.checked)
+                self.assertEqual(calls, list(TOOLS))
+                if failure == "changed":
+                    file.write(17408 + 8192, b"x")
+                receipt = EffectReceipt(ticket, s.plan.target, True, Effect.COMPLETE, "repeat-check")
+                with patch.object(file, "write", side_effect=AssertionError("repeat parent effect")), \
+                        patch.object(ext4, "_invoke", side_effect=tool) as checker:
+                    if failure != "temporary":
+                        with self.assertRaises((ValueError, OSError)):
+                            s.resolve_effect(receipt)
+                        checker.assert_not_called()
+                        self.assertEqual(replay(root, s.journal_witness), prefix)
+                        continue
+                    self.assertTrue(s.resolve_effect(receipt))
+                    self.assertTrue(s.resolve_effect(receipt))
+                    self.assertEqual([a[0] for a, _ in checker.call_args_list], [TOOLS[1]])
+                self.assertEqual(changes, [True])
+                for method in ORDER[2:]:
+                    step(s, layout, worker, method)
+                history = replay(root, s.journal_witness)
+                self.assertEqual(history.synced[:len(prefix.synced)], prefix.synced)
+                self.assertEqual(history.history.child_bytes, 2*SIZE)
+                self.assertEqual(history.history.review.decision.grade, "PASS")
+                from disktest.records import Resolution
+                proof, = (r for r in history.synced if type(r) is Resolution)
+                self.assertTrue(proof.checked_child)
+                with self.assertRaises(ValueError):
+                    project(replace(r, checked_child=False) if r is proof else r for r in history.synced)
+
+    def test_changed_child_is_never_cleared_or_hidden_by_a_sample(self):
+        for stage in ("clear", "write", "verify"):
+            with self.subTest(stage=stage), trial() as row, patch.object(ext4, "_invoke", tool):
+                s, layout, worker, file, changes, live, root = row
+                for method in ORDER[:ORDER.index(stage)]:
+                    step(s, layout, worker, method)
+                file.write(17408+SIZE-1, b"!")
+                with patch.object(file, "write", side_effect=AssertionError("unexpected effect")):
+                    step(s, layout, worker, stage)
+                self.assertNotIn(stage, s.proofs)
+                self.assertIsNone(s.decision().grade)
+                self.assertEqual(changes, [True] if stage == "clear" else [True, False])
+
+    def test_unverified_receipts_and_cross_image_removal_cannot_reach_pass(self):
+        with patch.object(ext4, "_invoke", tool):
+            rows = self.finish(512)
+        for stage in ("label", "clear"):
+            row, = (r for r in rows if type(r) is Settlement and r.intent.method == stage)
+            for update in (None, dict(checked=False), dict(synced=False), dict(span=(0, SIZE)),
+                           dict(uuid="0"*32), dict(digest="a"*64), dict(checked=1)):
+                child = replace(row.child, **update) if update else None
+                with self.subTest(stage=stage, update=update), self.assertRaises(ValueError):
+                    project(replace(r, child=child) if r is row else r for r in rows)

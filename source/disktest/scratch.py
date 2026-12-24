@@ -196,10 +196,10 @@ class ScratchFile:
                     return Report(target, "unknown")
                 # Each returned write already carries its own successful sync.
                 lease.note_layout(ticket, self.windows[:index])
-            storage.barrier()
-            # Both writes are charged. A contradictory final observation
-            # must survive restored bytes or the later expected mapping.
+            # Both writes are charged. A failed barrier or contradictory
+            # final view must survive restored bytes and a late mapping.
             with lease.observe_layout(ticket):
+                storage.barrier()
                 if not matches(storage, target.logical, self.windows, create, lease.reserve.span):
                     raise PermissionError("scratch windows changed after sync")
             s.check_pending_intent(ticket)

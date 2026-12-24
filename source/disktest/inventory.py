@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 from pkgutil import get_data
+import stat
 from typing import Optional, Tuple
 
 from .geometry import aligned_pair, SECTOR_BYTES, valid_extent
@@ -160,8 +161,51 @@ def _protection(device, details):
     return observed if observed is not None else direct, direct, observed, None
 
 
+def _object(path, *, attribute=False):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if attribute and not stat.S_ISREG(info.st_mode):
+        raise ValueError("indirect protection attribute")
+    return info.st_dev, info.st_ino
+
+
+def _association(device, unit, details):
+    direct = _object(device/"protection_type",attribute=True)
+    if details is None:
+        return direct, None
+    local = unit/"scsi_disk"/unit.name
+    link = _object(details)
+    directory = _object(local)
+    if link is None and directory is None:
+        return direct, None
+    if directory is None or link is None or details.resolve(strict=True)!=local:
+        raise ValueError("foreign or incomplete SCSI class link")
+    owner = details/"device"
+    if _object(owner) is not None and owner.resolve(strict=True)!=unit:
+        raise ValueError("different SCSI logical unit")
+    return (direct,link,directory,_object(details/"protection_type",attribute=True),
+            _object(details/"protection_mode",attribute=True))
+
+
+def _observed_protection(device, root, unit):
+    # The outer unit can remain stable while the separately exported class
+    # changes. Do not retain a type, mode or raw value from a different unit.
+    details = _scsi_disk(device,root,unit)
+    try:
+        before = _association(device,unit,details)
+        selected = _protection(device,details)
+        mode = _attr(details/"protection_mode") if details is not None else None
+        if before == _association(device,unit,details):
+            return (*selected,mode)
+    except (OSError,RuntimeError,ValueError):
+        pass
+    return None, None, None, "changed or invalid protection association", None
+
+
 def protection_type(device, root, path):
-    return _protection(device, _scsi_disk(device, root, path))[0]
+    return _observed_protection(device,root,path)[0]
 
 
 def _observe(node, root, path, instance, *, attached, block_listed):
@@ -174,9 +218,7 @@ def _observe(node, root, path, instance, *, attached, block_listed):
     physical = _number(queue/"physical_block_size")
     sectors = _number(node/"size")
     size = None if sectors is None else sectors*SECTOR_BYTES
-    details = _scsi_disk(device, root, path)
-    pi, direct, observed, problem = _protection(device, details)
-    mode = _attr(details/"protection_mode") if details is not None else None
+    pi, direct, observed, problem, mode = _observed_protection(device,root,path)
     readonly, rotation = _number(node/"ro"), _number(queue/"rotational")
     zoned = _attr(queue/"zoned")
     issues = []

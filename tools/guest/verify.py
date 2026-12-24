@@ -23,7 +23,8 @@ AFTER_APPROVAL = {
     "alternate":"Multiple active SAS ports",
     "generation":"SAS port map or generation changed",
 }
-ORDERS = ("verify","transient","history",*BEFORE_LAYOUT,*AFTER_APPROVAL)
+FIRMWARE = ("drain","missed")
+ORDERS = ("verify","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
 
 
 def require_guest(mode):
@@ -111,14 +112,132 @@ def negative(order, ui, mode):
     print("Withdrew before first write",mode,flush=True)
 
 
+def firmware_station(host,row,station):
+    """Only this fixture advertises the explicit short-test capability."""
+    from dataclasses import replace
+    from disktest import discovery, sas_order
+    from disktest.procedure import SHORT_SELF_TEST
+    profile = replace(station.profile,diagnostics=(SHORT_SELF_TEST,))
+    view = discovery.scan(host.picker,host.records,(profile,),proc=sas_order.PROC,sysfs=sas_order.SYSFS)
+    assert len(view.rows)==1,view.excluded
+    fresh = host.picker.select(view,1)
+    expected = replace(row.drive.target,short_self_test_supported=True)
+    assert fresh.drive==replace(row.drive,target=expected)
+    return fresh,replace(station,profile=profile,diagnostic_polls=8)
+
+
+def guarded(path):
+    try:
+        fd = os.open(path,os.O_RDONLY)
+    except PermissionError:
+        return
+    os.close(fd)
+    raise AssertionError("competing open allowed while the claim was held")
+
+
+def report(order,s):
+    from disktest.report import export_prefix, verify_saved_report
+    text = StringIO()
+    folder = order.recorder.directory
+    export_prefix(folder,s.journal_witness,text,native=order.recorder)
+    data = text.getvalue().encode()
+    verify_saved_report(folder,BytesIO(data),incomplete=s.lost)
+    if s.lost:
+        try:
+            verify_saved_report(folder,BytesIO(data))
+        except ValueError:
+            return
+        raise AssertionError("incomplete report also verified as complete")
+
+
+def launch(s,method):
+    action = s.choose(s.clock)
+    assert action.method==method,action
+    return s.launch(action,s.plan.target,s.clock)
+
+
+def settle(order,ui,mode):
+    """Prove acceptance, continuing custody, no restart and the actual saved disposition."""
+    import json
+    from disktest.controls import Actor, Command
+    from disktest.execution import control
+    from disktest.model import SelfTestOutcome
+    from disktest.procedure import SHORT_SELF_TEST
+    s = order.start(ui,ui.preview)
+    order.submit(launch(s,"baseline"),s.clock)
+    ticket = launch(s,SHORT_SELF_TEST)
+    poll = order.submit(ticket,s.clock)
+    assert poll and s._diagnostic.accepted and s.active is ticket
+    poll(s.clock+1)
+    if mode=="drain":
+        assert s.active is ticket and s._diagnostic.started
+        assert control(s,Command.INTERRUPT)
+        assert control(s,Command.END)
+        for turn in range(2):
+            assert s.active is ticket and s.actor is Actor.DRAINING and not s.lost
+            assert not order.owner.submitted_bytes and s.decision().grade is None
+            guarded(order.drive.path)
+            poll(s.clock+1)
+        assert s.active is None and not s.lost and not s.possible
+        assert s.diagnostics[SHORT_SELF_TEST].outcome is SelfTestOutcome.PASSED
+        for method in ("verify","post"):
+            order.submit(launch(s,method),s.clock)
+        assert s.choose(s.clock).method=="review"
+        assert control(s,Command.EXIT)
+        phases = ["before","accepted","active","active","terminal"]
+    else:
+        assert mode=="missed" and s.active is None and s.lost and s.possible
+        assert SHORT_SELF_TEST not in s.diagnostics
+        assert s.choose(s.clock+3600).method not in ("write","pattern",SHORT_SELF_TEST)
+        phases = ["before","accepted","lost"]
+    assert s.decision().grade is None and not s.decision().complete and not order.owner.submitted_bytes
+    report(order,s)
+    rows = [json.loads(line) for line in (order.recorder.directory/"sas.jsonl").read_text().splitlines()]
+    tests = [r for r in rows if r["method"]==SHORT_SELF_TEST]
+    assert [r["phase"] for r in tests]==phases,tests
+    assert [r["replies"][0][0] for r in tests if r["phase"]=="accepted"]==["1d2000000000"]
+    print("Verified firmware report",mode,phases,"no writes",flush=True)
+
+
+def protection(order,ui):
+    """Require a PI change in the actual late READ CAPACITY reply, not just any refusal."""
+    from disktest.diagnostics import Trace
+    from disktest.evidence import observer
+    from disktest.sas_wire import COMMANDS
+
+    class Witness(Trace):
+        def event(self,event,**values):
+            if event=="sas-station" and values.get("reason"):
+                evidence.extend(values["replies"])
+
+    s = order.start(ui,ui.preview)
+    order.submit(launch(s,"baseline"),s.clock)
+    ticket = launch(s,"write")
+    evidence = []
+    token = observer.set(Witness())
+    try:
+        with order.transfer(ticket,lambda:False) as job:
+            job.poll(s.clock)
+            assert job.settled
+    finally:
+        observer.reset(token)
+    capacities = [bytes.fromhex(r[1]) for r in evidence if r[0]==COMMANDS["capacity"][0].hex()]
+    assert len(capacities)==1 and len(capacities[0])==32 and capacities[0][12]==3,capacities
+    assert s.lost and not s.possible and not order.owner._active
+    assert not order.owner.submitted_bytes and s.decision().grade is None
+    report(order,s)
+    print("Verified changed protection before first write and incomplete report",flush=True)
+
+
 def run(host, leases, mode):
     from disktest import sas_order
     from disktest.controls import Command
     from disktest.execution import control, run_session
-    from disktest.report import export_prefix, verify_saved_report
     view = host.refresh()
     assert len(view.rows)==1,view.excluded
     row, station = host.select(view,1)
+    if mode in FIRMWARE:
+        row, station = firmware_station(host,row,station)
     d = row.drive
     assert (d.serial,d.target.identity,d.target.blocks,d.target.logical)==("DTGUEST01",UNIT,SIZE//SECTOR,SECTOR)
     assert d.model=="QEMU HARDDISK" and d.path in ("/dev/sda","/dev/sdb")
@@ -139,15 +258,22 @@ def run(host, leases, mode):
             assert [p.rate for p in evidence.ports]==[9,1]
             assert evidence.ports[1].address=="naa.5000000000000043"
             print("Two ports confirmed with current physical page and a closing log",flush=True)
-        assert order.layout.kind=="mbr" and order.layout.partitions==((2048,18432),)
-        assert "read" not in order.workloads
-        ui = order.intake(long_step="verify",tail_sample=True)
+        if mode in FIRMWARE:
+            assert order.layout.kind=="blank" and not order.layout.partitions
+        else:
+            assert order.layout.kind=="mbr" and order.layout.partitions==((2048,18432),)
+            assert "read" not in order.workloads
+        ui = order.intake(long_step="verify",tail_sample=True,short_self_test=mode in FIRMWARE)
         ui.answer("VM14")
         ui.answer("QEMU")
         if not ui.preview.transfer:
             ui.answer("none")
+        if mode in FIRMWARE:
+            return settle(order,ui,mode)
         assert ui.preview.received_fingerprint
         print("Virtual MBR confirmed before Verify approval",flush=True)
+        if mode=="protection":
+            return protection(order,ui)
         if mode in AFTER_APPROVAL or mode=="history":
             return negative(order,ui,mode)
         run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=order.transfer,
@@ -158,17 +284,9 @@ def run(host, leases, mode):
         assert s.decision().grade=="PASS" and s.decision().complete
         assert s.surface.coverage.count("compared")==SIZE//SECTOR
         assert not s.binding.scope[0].dependants and not Path(d.path+"1").exists()
-        try:
-            fd = os.open(d.path,os.O_RDONLY)
-        except PermissionError:
-            pass
-        else:
-            os.close(fd)
-            raise AssertionError("unguarded disk during review")
+        guarded(d.path)
         assert control(s,Command.EXIT)
-        text = StringIO()
-        export_prefix(host.records,s.journal_witness,text,native=order.recorder)
-        verify_saved_report(host.records,BytesIO(text.getvalue().encode()))
+        report(order,s)
         print("Kernel removed original child. Verified report and denied competing review open",flush=True)
     print("EXPECTED",expected(s.session_id),flush=True)
 

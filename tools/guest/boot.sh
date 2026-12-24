@@ -4,7 +4,7 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
+for mode in drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
@@ -16,7 +16,11 @@ for mode in transient persistent interrupted alternate generation history limits
         extra=(-uuid 00000000-0000-4000-8000-000000000014)
     fi
     echo "Emulating $controller ($mode)"
-    cp /image/table sample
+    if [[ $mode == drain || $mode == missed ]]; then
+        : > sample
+    else
+        cp /image/table sample
+    fi
     truncate -s 32M sample
     cp --sparse=always /image/records neighbour
     sha256sum sample > before

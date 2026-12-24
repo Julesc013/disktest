@@ -17,6 +17,8 @@ done | xargs -r -n1 readlink -f | awk '!seen[$0]++' >/drivers
         -o -path ./var/cache -o -path ./var/lib/apt -o -path ./etc/hosts \
         -o -path ./etc/resolv.conf -o -path ./etc/hostname -o -path ./run \
         -o -path ./sys -o -path ./dev -o -path ./proc \) -prune -o -print
+    # The kernel unpacks newc in order and requires parents before the .ko files.
+    find ./usr/lib/modules -type d -print
     sed 's/^/./' /drivers
 } | cpio --quiet -o -H newc | gzip -1 > /image/root.gz
 chmod 0644 /image/root.gz

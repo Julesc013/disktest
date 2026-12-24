@@ -9,7 +9,10 @@ grep -qw 'disktest_guest=1' /proc/cmdline
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 exec </dev/console >/dev/console 2>&1
-trap 'echo "Guest stopped at line $LINENO" >&2' ERR
+shutdown() {
+    python3 -IBS -c 'import ctypes; ctypes.CDLL(None).reboot(0x4321fedc)'
+}
+trap 'echo "Guest stopped at line $LINENO" >&2; shutdown' ERR
 mkdir -p /dev/pts /dev/shm /sys/fs/cgroup
 mount -t devpts devpts /dev/pts
 mount -t tmpfs tmpfs /dev/shm
@@ -28,4 +31,4 @@ test -c /dev/sg1
 cd /bench
 python3 -IBS tools/guest/check.py
 echo 'DISKTEST GUEST PASS'
-python3 -IBS -c 'import ctypes; ctypes.CDLL(None).reboot(0x4321fedc)'
+shutdown

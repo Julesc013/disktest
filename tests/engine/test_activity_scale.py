@@ -33,6 +33,34 @@ def record(inputs):
 
 
 class IdleDurations(TestCase):
+    def test_dense_durations_are_stored_in_command_order_without_per_call_ordinals(self):
+        from disktest.diagnostics import expand_activity
+        first = 596000
+        inputs = [batch(n) for n in range(first,first+255)]
+        rows = record(inputs)
+        self.assertEqual(list(expand_activity(rows)),json.loads(json.dumps(inputs)))
+        index, = [i for i,row in enumerate(rows) if row["event"]=="activity-repeat"]
+        entry = rows[index]
+        values = [n*m%7 for n in range(first+1,first+255) for m in (1,2,3)]
+        self.assertEqual(entry.get("durations_ms"),values)
+        self.assertNotIn("timings_ms",entry)
+        for damaged in (dict(durations_ms=values[:-1]),dict(durations_ms=values+[1]),
+                        dict(durations_ms=values[:-1]+[True]),dict(durations_ms=None),
+                        dict(durations_ms=values[:-1]+[-1]),dict(timings_ms=[])):
+            with self.assertRaises(ValueError):
+                list(expand_activity(rows[:index]+[dict(entry,**damaged)]))
+
+    def test_one_timing_change_in_an_idle_group_keeps_only_the_difference(self):
+        from disktest.diagnostics import expand_activity
+        inputs = [batch(n*7+int(n==30)) for n in range(1,101)]
+        for n,(witness,_,_) in enumerate(inputs,1):
+            witness["ordinal"] = n
+        rows = record(inputs)
+        self.assertEqual(list(expand_activity(rows)),json.loads(json.dumps(inputs)))
+        group, = [r for r in rows if r["event"]=="activity-repeat"]
+        self.assertEqual(group["timings_ms"],[[30,1,2,3]])
+        self.assertNotIn("durations_ms",group)
+
     def test_time_only_changes_do_not_duplicate_three_native_pages(self):
         inputs = [batch(n) for n in range(1,513)]
         rows = record(inputs)

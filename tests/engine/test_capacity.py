@@ -24,6 +24,18 @@ def preview(row, station, mode):
 
 
 class Capacity(TestCase):
+    def test_medium_and_large_drives_trade_record_cost_against_time_to_finish_one_group(self):
+        with bench(logical=4096) as (host,root,disk,*_):
+            for capacity,expected in ((1<<40,1),((1<<40)+4096,2),(20*10**12,19),
+                                      (96*10**12,32),(4<<50,32),((4<<50)+4096,33)):
+                with self.subTest(capacity=capacity):
+                    row, station = select(host,disk,capacity)
+                    self.assertEqual(station.checkpoint,expected*GIB)
+                    verify = preview(row,station,"verify")
+                    self.assertEqual(verify.request_for("pattern"),64<<20)
+                    self.assertEqual(verify.retry_write_blocks*4096,GIB)
+                    self.assertEqual(verify.procedure.principal_bytes,2*capacity)
+
     def test_picker_scales_clean_evidence_while_calls_and_exposure_stay_bounded(self):
         for logical in (512,1024,2048,4096,8192,65536):
             with bench(logical=logical) as (host, root, disk, image, phy):

@@ -6,6 +6,7 @@ import re
 from time import monotonic_ns
 from typing import Optional, Tuple
 
+from . import sat_capture
 from .health_provider import Channel, Frame, Route, disk_health
 from .model import Report
 from .picker import Drive
@@ -251,7 +252,7 @@ def read_inspection(lease, *, timeout_ms):
 class _Acquisition:
     scope: str
     route: Route
-    first: Reading
+    first: object
     last: int
     issued: int = 0
     pending: object = None
@@ -268,7 +269,8 @@ class DiagnosticLoss(PermissionError):
 
 class HealthStream:
     def __init__(self, session, first, address, epoch):
-        if (type(first) is not Reading or not first.complete
+        ata = type(first) is sat_capture.Reading
+        if ((not ata and (type(first) is not Reading or not first.complete))
                 or not session.plan.target.matches(first.drive.target)
                 or type(address) is not str or not re.fullmatch(r"(?:0|[1-9][0-9]{0,9})(?::(?:0|[1-9][0-9]{0,9})){3}",address)):
             raise PermissionError("need the inspected target and canonical SCSI address")
@@ -276,11 +278,19 @@ class HealthStream:
         lun = int(address.split(":")[-1])
         if first.drive.namespace != "lun-%d" % lun:
             raise PermissionError("different SCSI logical unit")
-        route = Route("sas", address, lun, epoch, first.identity.model, first.identity.revision)
-        current = session._sas_acquisition
+        route = (Route("sat", address, lun, epoch, first.identity.model, first.identity.firmware) if ata else
+                 Route("sas", address, lun, epoch, first.identity.model, first.identity.revision))
+        current = session._acquisition
         vector = None
         scope = session.evidence_scope
-        if current is None or current.scope != scope:
+        if ata:
+            if session.inspection != first.inspection():
+                raise PermissionError("ATA intake differs from the reviewed measurement")
+            if current is None or current.scope != scope:
+                current = _Acquisition(scope, route, first, first.ended)
+            elif current.first != first or current.route != route:
+                raise PermissionError("cannot replace ATA intake within an approval")
+        elif current is None or current.scope != scope:
             # Keep each error page and its representation. A sum can
             # conceal a drop on one page and a rise on another.
             media = first.drive.target.media
@@ -295,7 +305,7 @@ class HealthStream:
             current = _Acquisition(scope, route, first, first.ended)
         elif current.first != first or current.route != route:
             raise PermissionError("cannot replace SAS intake within an approval")
-        self.channel = Channel(session, route)
+        self.channel = Channel(session, route, attributes=first.identity if ata else None)
         if session.scsi_counters is None and vector is not None:
             # Only the first verified acquisition can seed the trend. A new
             # decoder or approval must not replay intake over newer readings.
@@ -303,12 +313,12 @@ class HealthStream:
                 session._observe_counters(replace(health, source=self.channel.domain,
                                                   observation=first.fingerprint))
             session.scsi_counters = vector
-        self.state = session._sas_acquisition = current
+        self.state = session._acquisition = current
 
     def _check(self, ticket):
         owner = self.channel.session
         owner._check_ticket(ticket)
-        if (ticket.action.method not in HEALTH or owner._sas_acquisition is not self.state
+        if (ticket.action.method not in HEALTH or owner._acquisition is not self.state
                 or self.state.scope != owner.evidence_scope or owner._native_receipt is not None):
             raise PermissionError("not a current SAS health ticket")
         return owner
@@ -318,7 +328,7 @@ class HealthStream:
         from .sas_activity import Snapshot
         owner, state = self.channel.session, self.state
         owner._check_ticket(ticket)
-        if (ticket.action.method not in FIRMWARE | {"activity"} or owner._sas_acquisition is not state
+        if (ticket.action.method not in FIRMWARE | {"activity"} or owner._acquisition is not state
                 or owner.evidence_scope != state.scope or owner._native_receipt is not None):
             raise PermissionError("need the current diagnostic observation owner")
         state.snapshot = None
@@ -330,7 +340,7 @@ class HealthStream:
             raise DiagnosticLoss(evidence) from error
         owner._check_ticket(ticket)
         if (measurement.identity != state.first.identity or measurement.started <= state.last
-                or owner._sas_acquisition is not state or owner.evidence_scope != state.scope):
+                or owner._acquisition is not state or owner.evidence_scope != state.scope):
             raise DiagnosticLoss(evidence)
         state.last = measurement.ended
         if observe_idle is not None:
@@ -352,7 +362,13 @@ class HealthStream:
         state.issued, state.pending = ticket.sequence, None
         start = monotonic_ns()
         discover = state.first.verify_counter is not None
-        if terminal_log is None and not include_history:
+        if state.route.protocol == "sat":
+            if terminal_log is not None or include_history or observe_spare:
+                raise PermissionError("unexpected SAS inputs for ATA measurement")
+            sample = sat_capture.capture(state.first.drive,state.route.firmware,read)
+            if sample.identity != state.first.identity or sample.counts.resets != state.first.counts.resets:
+                raise PermissionError("changed ATA identity or power-on epoch")
+        elif terminal_log is None and not include_history:
             sample = capture(state.first.drive, read, observe_spare=observe_spare,discover=discover)
         else:
             # Include page 10h inside the same two identity checks and the
@@ -388,8 +404,13 @@ class HealthStream:
             return Report(None, "lost")
         # Bind both identity checks and transport metadata to the acquisition.
         point = replace(point, raw_id=sample.fingerprint)
-        frame = Frame(self.channel.route, point, ticket, sample.pages, spare=sample.spare_value(spare),
-                      exit_status=int(not sample.complete))
+        if state.route.protocol == "sat":
+            if spare is not None:
+                raise PermissionError("unexpected spare gauge for ATA disk")
+            frame = Frame(self.channel.route, point, ticket, sample)
+        else:
+            frame = Frame(self.channel.route, point, ticket, sample.pages, spare=sample.spare_value(spare),
+                          exit_status=int(not sample.complete))
         state.frame = frame
         try:
             return self.channel.receive(frame, now=now)

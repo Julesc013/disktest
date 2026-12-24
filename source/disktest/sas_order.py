@@ -849,6 +849,8 @@ class _Order:
                 self.owner.check_received(measurement.received)
                 point = self._point(ticket,now)
                 report = self.health.receive(ticket,measurement,point,now=now)
+                if self.drive.transport == "SATA":
+                    self.owner.latest = measurement
             except (OSError, ValueError):
                 report = Report(None,"lost")
             self._settle_observation(ticket,now,attempts,measurement,report,event)

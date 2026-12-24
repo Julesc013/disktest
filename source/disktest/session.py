@@ -109,7 +109,7 @@ class Session:
         self.last_observation = None
         self.native_samples = set()
         self._native_scope = None
-        self._sas_acquisition = None
+        self._acquisition = None
         self.scsi_counters = None
         self._native_receipt = None
         self._diagnostic = None

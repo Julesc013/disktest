@@ -74,7 +74,7 @@ class Snapshot:
 
 
 def _current(s, sample, lun, start, now):
-    source = s._sas_acquisition
+    source = s._acquisition
     if source is not None:
         held, source.snapshot = source.snapshot, None
         if (not held or held[0] is not s.active or held[1] is not sample

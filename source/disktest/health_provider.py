@@ -15,6 +15,7 @@ import hashlib
 import json
 from typing import Optional, Tuple
 
+from . import sat, sat_capture
 from .geometry import block_unit
 from .assessment import Capture, CounterSample, _capture_valid
 from .model import Health, Report
@@ -331,7 +332,13 @@ class Channel:
                     (session.plan.target.media != "hdd" or route.protocol not in ("sas", "scsi", "fc", "ata", "sat")))
                 or not session.approved):
             raise ValueError("need an approved, scoped health route")
-        if route.protocol in ("ata", "sat") and session.plan.target.media == "hdd":
+        if route.protocol == "sat" and type(attributes) is sat.Identity:
+            t = session.plan.target
+            if (t.media != "hdd" or (route.model,route.firmware) != (attributes.model,attributes.firmware)
+                    or (t.identity,t.serial,t.blocks,t.logical,t.physical) != (
+                        attributes.wwn,attributes.serial,attributes.blocks,attributes.logical,attributes.physical)):
+                raise ValueError("ATA geometry or identity differs from target")
+        elif route.protocol in ("ata", "sat") and session.plan.target.media == "hdd":
             if type(attributes) is not DiskAttributes:
                 raise ValueError("ATA HDD requires an explicit calibration")
             attributes.check(route)
@@ -358,10 +365,10 @@ class Channel:
 
     def receive(self, frame, *, now):
         s = self.session
-        acquisition = s._sas_acquisition
+        acquisition = s._acquisition
         if (acquisition is not None and acquisition.scope == s.evidence_scope
                 and (frame is None or acquisition.frame is not frame)):
-            raise PermissionError("need the issued SAS acquisition")
+            raise PermissionError("need the issued SCSI acquisition")
         if s._native_receipt is not None:
             raise PermissionError("settle the original acquisition before another observation")
         report = self._decode(frame, now)
@@ -394,6 +401,19 @@ class Channel:
                 health, valid = _scsi(frame) if supplemental else _disk_errors(s, frame)
                 raw = tuple(data if type(data) is bytes and len(data) <= 65539 else b""
                             for data in frame.payload[:8]) if type(frame.payload) is tuple else ()
+            elif type(self.attributes) is sat.Identity:
+                sample = frame.payload
+                if (s._acquisition is None or s._acquisition.frame is not frame
+                        or type(sample) is not sat_capture.Reading or sample.identity != self.attributes
+                        or at.raw_id != sample.fingerprint or not target.matches(sample.drive.target)
+                        or any(v is not None for v in (frame.spare, frame.path_count, frame.media_count))):
+                    return unknown
+                sample.validate()
+                stats = sample.counts
+                counters = CounterSample(at,self.domain,stats.remapped,stats.pending,stats.uncorrected)
+                health = sample.inspection()
+                valid = health.advisory is None
+                raw = (sample.fingerprint.encode("ascii"),)
             elif target.media == "hdd":
                 health, valid, counters = _ata_disk(frame, self.attributes, self.domain, s)
                 raw = (frame.payload,)

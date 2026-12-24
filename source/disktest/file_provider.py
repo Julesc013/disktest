@@ -115,6 +115,8 @@ class _ByteWorker:
                         raise OSError("short layout read")
                     chunks.append(chunk)
                 return b"".join(chunks)
+            if s.plan.order.scratch and "clear" in s.proofs:
+                s.binding.check_cleared_child()
             media = boundaries(self.storage.capacity, s.plan.target.logical, read,
                                expected=self._expected)
         except BindingChanged:

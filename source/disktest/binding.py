@@ -17,12 +17,12 @@ from .disposable import BindingChanged, _DisposableFile
 from .layout import inspect
 from .model import LayoutState, Report
 from .procedure import METHODS
-from .records import LINUX_BUILD, LINUX_SAT_BUILD, Preview, ScratchScope, identity_digest
+from .records import LINUX_BUILD, LINUX_SAT_BUILD, ChildWrite, Preview, ScratchScope, identity_digest
 from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
 from .topology import DeviceNumber, Edge, Topology, _devnum, admit, physical_key
 from .scratch import Reservation, matches
-from .ext4 import _require_empty
+from .ext4 import _confirm, _require_empty
 
 
 def _same_description(fd, pin):
@@ -127,6 +127,7 @@ class _Guard:
         self.changed = self.adopted = None
         self.windows = ()
         self._pending_window = None
+        self._child_ticket = self._child = None
         self._claimed = self._observed = None
         self.closed = False
         self.folder_id = _identity(os.fstat(folder))
@@ -172,6 +173,8 @@ class _Guard:
 
     def check_review(self, session):
         self.check(session.plan.target)
+        if "clear" in session.proofs:
+            self.check_cleared_child()
         owner = self.opened.handle
         if isinstance(owner, DirectOwner):
             if self._session is not session:
@@ -227,6 +230,9 @@ class _Guard:
                 and self._claimed is ticket and self._observed is report)
 
     def check_effect(self, ticket, effect):
+        child = self.child_receipt(ticket)
+        if child and (effect != "complete" or not child.checked):
+            raise PermissionError("unconfirmed or contradictory filesystem effect")
         if self.pending_metadata(ticket) is not None:
             raise PermissionError("a metadata write lacks its synced receipt")
         if ((type(self.opened.handle) is not _DisposableFile and not isinstance(self.opened.handle, DirectOwner))
@@ -290,6 +296,31 @@ class _Guard:
         return replace(scope, child_instance=child.instance, child_digest=identity_digest(child.identity),
                        ext4=self.reserve.ext4)
 
+    def child_receipt(self, ticket):
+        return self._child if self._child_ticket is ticket else None
+
+    def begin_child(self, ticket, attempt):
+        scope = self._session.journal.history.preview.scratch
+        creating = ticket.action.method == "label"
+        if (self._claimed is not ticket or self._child_ticket is ticket or self.mapping != self.reserve
+                or not scope or not scope.ext4 or type(attempt) is not ChildWrite or not attempt.valid(scope)
+                or attempt.checked or attempt.synced or ticket.action.method not in ("label", "clear")
+                or (creating and (self.adopted is not ticket or self._child is not None))
+                or (not creating and replace(attempt, synced=True, checked=True) != self._child)):
+            raise PermissionError("unapproved filesystem change")
+        self._child_ticket, self._child = ticket, attempt
+
+    def confirm_child(self, ticket, *, checked):
+        attempt = self.child_receipt(ticket)
+        if not attempt or attempt.checked or attempt.synced != checked:
+            raise PermissionError("unexpected filesystem acknowledgement")
+        self._child = replace(attempt, synced=True, checked=checked)
+
+    def check_cleared_child(self):
+        if self.reserve and self.reserve.ext4:
+            scope = self._session.journal.history.preview.scratch
+            _require_empty(self.opened.handle, scope.extent[0])
+
     def begin_layout_write(self, ticket, span):
         if (self._claimed is not ticket or self._pending_window is not None
                 or ticket.action.method not in ("label", "clear")):
@@ -348,6 +379,14 @@ class _Guard:
                     or not matches(self.opened.handle, target.logical, self.windows,
                                    ticket.action.method == "label", self.reserve.span)):
                 raise PermissionError("layout changed or unconfirmed")
+            if self.reserve.ext4:
+                child = self.child_receipt(ticket)
+                if not child or not child.checked:
+                    raise PermissionError("filesystem not confirmed")
+                if ticket.action.method == "label":
+                    _confirm(self.opened.handle, child.span[0], bytes.fromhex(child.uuid), child.digest)
+                else:
+                    self.check_cleared_child()
         except BindingChanged as exc:
             raise PermissionError("lost file binding during observation") from exc
         if reconcile:

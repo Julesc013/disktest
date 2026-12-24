@@ -9,6 +9,8 @@ import hashlib
 import struct
 import zlib
 
+from . import ext4
+from .records import ChildWrite
 from .geometry import (ARRAY_BYTES, ENTRY_COUNT, ENTRY_BYTES, EXT4_CHILD_BYTES, MBR_BYTES,
                        array_blocks, block_unit)
 from .disposable import _DisposableFile, BindingChanged, SyncedWrite
@@ -70,6 +72,11 @@ def matches(storage, unit, windows, labelled, span):
     return layout.state is LayoutState.BLANK
 
 
+def _synced(receipt, span):
+    return (type(receipt) is SyncedWrite and type(receipt.span) is tuple
+            and receipt.span == span and all(type(n) is int for n in receipt.span))
+
+
 class ScratchFile:
     def __init__(self, session, storage, notify):
         target = session.plan.target
@@ -90,6 +97,45 @@ class ScratchFile:
         s.claim_worker(ticket)
         return lease.witnessed(ticket, self._transfer(ticket))
 
+    def _child_transfer(self, ticket, staged=None):
+        s, lease, storage = self.session, self.binding, self.storage
+        target = s.plan.target
+        history = s.journal.history
+        span = history.preview.scratch.extent
+        first = span[0]
+        lease.check(target)
+        if not matches(storage, target.logical, self.windows, True, lease.reserve.span):
+            raise PermissionError("missing approved temporary partition")
+        if staged is not None:
+            identity, digest, data = staged
+            ext4._require_empty(storage, first)
+        else:
+            original = history.created_child
+            if not original or original.span != span:
+                raise PermissionError("no verified child to remove")
+            identity, digest = bytes.fromhex(original.uuid), original.digest
+            ext4._confirm(storage, first, identity, digest)
+            data = bytes(EXT4_CHILD_BYTES)
+        s.check_pending_intent(ticket)
+        lease.begin_child(ticket, ChildWrite(span, identity.hex(), digest))
+        if not _synced(storage.write(first, data), span):
+            raise OSError("filesystem write has no synced receipt")
+        lease.confirm_child(ticket, checked=False)
+        storage.barrier()
+        if staged is not None:
+            ext4._verify_copy(storage, first, identity, digest)
+        else:
+            ext4._require_empty(storage, first)
+        s.check_pending_intent(ticket)
+        lease.check(target)
+        if not matches(storage, target.logical, self.windows, True, lease.reserve.span):
+            raise PermissionError("temporary partition changed during verification")
+        if staged is not None:
+            ext4._confirm(storage, first, identity, digest)
+        else:
+            ext4._require_empty(storage, first)
+        lease.confirm_child(ticket, checked=True)
+
     def _transfer(self, ticket):
         lease, storage, target = self.binding, self.storage, self.session.plan.target
         s = self.session
@@ -97,8 +143,20 @@ class ScratchFile:
         try:
             if not matches(storage, target.logical, self.windows, not create, lease.reserve.span):
                 return Report(target, "unknown")
+            staged = None
+            if lease.reserve.ext4:
+                if create:
+                    try:
+                        staged = ext4._stage()
+                    except (BindingChanged, OSError, ValueError):
+                        # Only the separate staging file has been opened for writing.
+                        return Report(target, "busy", captured_for=ticket)
+                else:
+                    self._child_transfer(ticket)
             for index, (offset, image) in enumerate(self.windows, 1):
                 lease.check(target)
+                if lease.reserve.ext4:
+                    lease.check_cleared_child()
                 data = image if create else bytes(len(image))
                 if storage.read(offset, len(data)) != (bytes(len(data)) if create else image):
                     return Report(target, "unknown")
@@ -108,9 +166,7 @@ class ScratchFile:
                 span = offset, offset+len(data)
                 lease.begin_layout_write(ticket, span)
                 receipt = storage.write(offset, data)
-                if (type(receipt) is not SyncedWrite or type(receipt.span) is not tuple
-                        or receipt.span != span or any(type(n) is not int for n in receipt.span)
-                        or storage.read(offset, len(data)) != data):
+                if not _synced(receipt, span) or storage.read(offset, len(data)) != data:
                     return Report(target, "unknown")
                 # Each returned write already carries its own successful sync.
                 lease.note_layout(ticket, self.windows[:index])
@@ -123,6 +179,8 @@ class ScratchFile:
             lease.check(target)
             self.notify(create)
             lease.adopt_layout(target, ticket)
+            if staged is not None:
+                self._child_transfer(ticket, staged)
         except BindingChanged:
             return Report(None, "lost")
         except (ValueError, OSError):

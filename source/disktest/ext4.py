@@ -1,6 +1,6 @@
 """Qualification of the optional filesystem tools on a new regular file.
 
-No supplied path, block target, mount, repair, live session or grading authority.
+No supplied path, block target, mount, repair or grading authority.
 The images exist only during a private trial. See the kernel ext4 superblock table
 https://www.kernel.org/doc/html/latest/filesystems/ext4/super.html and the
 mke2fs(8) and e2fsck(8) manual pages.
@@ -68,9 +68,12 @@ def _invoke(tool, fd, identity):
         args = [tool, "-f", "-n", target]
     else:
         raise ValueError("unknown filesystem tool")
-    return subprocess.run(args, pass_fds=(fd,), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                          stderr=subprocess.DEVNULL, env={"LC_ALL":"C", "PATH":"/usr/sbin:/usr/bin"},
-                          timeout=_TOOL_TIMEOUT_SECONDS, start_new_session=True).returncode
+    try:
+        return subprocess.run(args, pass_fds=(fd,), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, env={"LC_ALL":"C", "PATH":"/usr/sbin:/usr/bin"},
+                              timeout=_TOOL_TIMEOUT_SECONDS, start_new_session=True).returncode
+    except subprocess.TimeoutExpired as exc:
+        raise OSError("filesystem tool timed out") from exc
 
 
 def _inspect(storage, identity, offset=0, size=None):
@@ -105,6 +108,34 @@ def _require_empty(storage, first):
     for delta in range(0, _CHILD_SIZE, _INSPECTION_BYTES):
         if storage.read(first+delta, _INSPECTION_BYTES) != bytes(_INSPECTION_BYTES):
             raise PermissionError("temporary child is not empty")
+
+
+def _stage():
+    """Only a separate blank file can receive the creation command."""
+    identity = uuid4().bytes
+    with disposable_file(_CHILD_SIZE) as source:
+        digest = _create(source, identity)
+        image = source.read(0, _CHILD_SIZE)
+        if len(image) != _CHILD_SIZE or sha256(image).hexdigest() != digest:
+            raise OSError("created image changed before transfer")
+        return identity, digest, image
+
+
+def _confirm(parent, first, identity, digest):
+    if _inspect(parent, identity, first, _CHILD_SIZE) != digest:
+        raise OSError("partition differs from the created filesystem")
+
+
+def _verify_copy(parent, first, identity, digest):
+    _confirm(parent, first, identity, digest)
+    with disposable_file(_CHILD_SIZE) as extracted:
+        for offset in range(0, _CHILD_SIZE, _INSPECTION_BYTES):
+            extracted.write(offset, parent.read(first+offset, _INSPECTION_BYTES))
+        if _inspect(extracted, identity) != digest:
+            raise OSError("copied extent differs from the created filesystem")
+        result = _check(extracted, identity, digest)
+    _confirm(parent, first, identity, digest)
+    return result
 
 
 def exercise():
@@ -152,11 +183,6 @@ def exercise_partition(logical):
             if not matches(parent,logical,windows,labelled,reserved.span):
                 raise OSError("private GPT and reserved partition disagree")
 
-        def confirm():
-            layout(True)
-            if _inspect(parent, identity.bytes, first, _CHILD_SIZE) != digest:
-                raise OSError("partition differs from the created filesystem")
-
         layout(False)
         for offset, data in windows:
             parent.write(offset,data)
@@ -166,12 +192,7 @@ def exercise_partition(logical):
         for offset in range(0,_CHILD_SIZE,_INSPECTION_BYTES):
             parent.write(first+offset,source.read(offset,_INSPECTION_BYTES))
         parent.barrier()
-        confirm()
-        with disposable_file(_CHILD_SIZE) as extracted:
-            for offset in range(0,_CHILD_SIZE,_INSPECTION_BYTES):
-                extracted.write(offset,parent.read(first+offset,_INSPECTION_BYTES))
-            if _inspect(extracted,identity.bytes)!=digest:
-                raise OSError("copied extent differs from the created filesystem")
-            verified = _check(extracted,identity.bytes,digest)
-        confirm()
+        layout(True)
+        verified = _verify_copy(parent, first, identity.bytes, digest)
+        layout(True)
         return PartitionTrial(capacity,(first,end),verified)

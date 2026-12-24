@@ -1074,12 +1074,13 @@ class Session:
             native = None
             if self.binding and intent.method in FIRMWARE and effect is Effect.UNKNOWN:
                 native = self.binding.native_digest()
-            pending = None
+            pending = child = None
             if self.binding is not None and intent.method in ("label", "clear"):
+                child = self.binding.child_receipt(ticket)
                 pending = self.binding.pending_metadata(ticket)
             self.journal_witness = self.journal.settlement(
                 Settlement(intent, effect.value, span, cut, metadata, failed_from, native,
-                           pending_metadata=pending))
+                           pending_metadata=pending, child=child))
         except (OSError, ValueError):
             self.journal_failed = True
             raise

@@ -58,6 +58,24 @@ static int guest_sas_phy(const uint8_t *cdb, uint8_t *data)
     return guest_profile("interrupted") ? 64 : 112;
 }
 
+/* The controller accepts only a single parameter-free short background
+ * test. No other profile or LUN gains a firmware command.
+ */
+static bool guest_test_sent, guest_protection_changed;
+static unsigned guest_test_polls;
+
+static bool guest_sas_start(const uint8_t *cdb)
+{
+    static const uint8_t request[] = { 0x1d, 0x20, 0, 0, 0, 0 };
+
+    if (guest_test_sent || (!guest_profile("drain") && !guest_profile("missed")) ||
+        memcmp(cdb, request, sizeof(request))) {
+        return false;
+    }
+    guest_test_sent = true;
+    return true;
+}
+
 static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
 {
     static const uint8_t pages[] = { 0, 2, 3, 5, 6, 16, 24 };
@@ -89,7 +107,19 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
         break;
     case 16:
         count = 20 * 20;
-        if (guest_profile("history") && ++history_reads == 2) {
+        if (guest_test_sent) {
+            /* Foreground interruption cannot affect this progression.
+             * The missed control exposes only the terminal result.
+             */
+            bool active = guest_profile("drain") && guest_test_polls++ < 2;
+
+            p[1] = 1;
+            p[2] = 3;
+            p[3] = 16;
+            p[4] = active ? 0x2f : 0x20;
+            p[7] = active ? 0 : 40;
+            memset(p + 8, 0xff, 8);
+        } else if (guest_profile("history") && ++history_reads == 2) {
             p[1] = 1;               /* One failed short test at LBA 2 */
             p[2] = 3;
             p[3] = 16;
@@ -117,6 +147,12 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
         p[58] = 12;
         count = 60;
         ++port_reads;
+        /* Inspection, approval and baseline are clean. The dispatch
+         * group reads this port before its live READ CAPACITY(16).
+         */
+        if (guest_profile("protection") && port_reads == 4) {
+            guest_protection_changed = true;
+        }
         if (guest_disputed() || guest_profile("alternate") ||
             guest_profile("generation")) {
             if (guest_profile("generation") && port_reads >= 3) {

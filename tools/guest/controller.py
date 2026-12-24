@@ -1,8 +1,9 @@
 """Build-time edits to a private Debian QEMU 10.0 source tree.
 
 Use the configured target port on the virtual SAS fabric and teach just the
-fixture LUN to answer current LOG SENSE and Phy Control and Discover. Keep QEMU's DMA, sense handling,
-residuals, block commands and the Linux driver and application unchanged.
+fixture LUN to answer LOG SENSE and Phy Control and Discover. Exercise a late
+protection change and one background diagnostic. Keep QEMU's DMA, sense
+handling, block I/O, Linux driver and the application unchanged.
 """
 from pathlib import Path
 from shutil import copyfile
@@ -51,7 +52,14 @@ def configure(root):
     start = "static int32_t scsi_disk_emulate_command(SCSIRequest *req, uint8_t *buf)"
     s = replace_once(s,start,'#include "guest-target.h"\n\n'+start)
     anchor = "    case INQUIRY:\n        buflen = scsi_disk_emulate_inquiry(req, outbuf);"
-    s = replace_once(s,anchor,"""    case LOG_SENSE:
+    s = replace_once(s,anchor,"""    case SEND_DIAGNOSTIC:
+        if (s->qdev.wwn != UINT64_C(0x5000000000000031) ||
+            s->qdev.port_wwn != UINT64_C(0x5000000000000041) ||
+            !guest_sas_start(req->cmd.buf)) {
+            goto illegal_request;
+        }
+        break;
+    case LOG_SENSE:
         if (s->qdev.wwn != UINT64_C(0x5000000000000031) ||
             s->qdev.port_wwn != UINT64_C(0x5000000000000041)) {
             scsi_check_condition(r, SENSE_CODE(INVALID_OPCODE));
@@ -77,6 +85,12 @@ def configure(root):
             break;
         }
 """+anchor)
+    anchor = "            /* Protection, exponent and lowest lba field left blank. */"
+    s = replace_once(s,anchor,"""            if (guest_protection_changed &&
+                s->qdev.wwn == UINT64_C(0x5000000000000031) &&
+                s->qdev.port_wwn == UINT64_C(0x5000000000000041)) {
+                outbuf[12] = 3;  /* Protection enabled, type 2 */
+            }""")
     # The stock emulator transmits the entire allocation for REQUEST SENSE,
     # even when it constructed only 18 bytes. Report the genuine residual.
     anchor = """        break;

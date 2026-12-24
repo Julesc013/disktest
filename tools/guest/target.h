@@ -62,6 +62,7 @@ static int guest_sas_phy(const uint8_t *cdb, uint8_t *data)
  * test. No other profile or LUN gains a firmware command.
  */
 static bool guest_test_sent, guest_protection_changed;
+static bool guest_delayed, guest_peer_seen;
 static unsigned guest_test_polls;
 
 static bool guest_sas_start(const uint8_t *cdb)
@@ -160,7 +161,7 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
         if (guest_profile("protection") && port_reads == 4) {
             guest_protection_changed = true;
         }
-        if (guest_disputed() || guest_profile("alternate") ||
+        if (guest_disputed() || guest_profile("alternate") || guest_profile("peer") ||
             guest_profile("generation")) {
             if (guest_profile("generation") && port_reads >= 3) {
                 p[6] = 10;
@@ -181,7 +182,12 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
             if (guest_profile("persistent") ||
                 (guest_disputed() && port_reads == 1)) {
                 p[13] = 8;           /* Claimed rate on vacant port */
-            } else if (guest_profile("alternate") && port_reads >= 3) {
+            } else if ((guest_profile("alternate") && port_reads >= 3) ||
+                       (guest_profile("peer") && guest_delayed && !guest_peer_seen)) {
+                /* First observation after the back end accepted the sample.
+                 * Return to idle on the next poll to exercise sticky loss.
+                 */
+                guest_peer_seen = true;
                 p[12] = 0x10;
                 p[13] = 9;
                 p[14] = 8;

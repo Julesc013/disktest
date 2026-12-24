@@ -59,7 +59,6 @@ def configure(root):
  */
 static void scsi_write_do_fua(SCSIDiskReq *r);
 static QEMUTimer *guest_timer;
-static bool guest_delayed;
 
 static void guest_write_ready(void *opaque)
 {
@@ -81,7 +80,7 @@ static void guest_write_ready(void *opaque)
     if (r->need_fua_emulation) {"""
     s = replace_once(s,anchor,"""    assert(!r->req.io_canceled);
 
-    if (!guest_delayed && guest_profile("delayed") &&
+    if (!guest_delayed && (guest_profile("delayed") || guest_profile("peer")) &&
         s->qdev.wwn == UINT64_C(0x5000000000000031) &&
         s->qdev.port_wwn == UINT64_C(0x5000000000000041)) {
         guest_delayed = true;

@@ -51,7 +51,7 @@ def require_host(proc):
 def _retired(proc, exc):
     """Only the loss of a named task or fd can invalidate a partial scan."""
     if (not exc.filename or (not isinstance(exc,FileNotFoundError)
-            and exc.errno not in (errno.ESRCH, errno.EINVAL))):
+            and exc.errno not in (errno.ESRCH, errno.EINVAL, errno.EACCES))):
         return False
     try:
         parts = Path(exc.filename).relative_to(proc).parts
@@ -66,6 +66,19 @@ def _retired(proc, exc):
     if len(parts) > 2 and not parts[2].isdecimal():
         return False
     path = proc.joinpath(*parts[:3]) if len(parts) > 2 else proc/parts[0]
+    if exc.errno == errno.EACCES:
+        # A denied namespace read never supplies clearance. Invalidate
+        # the collection only when both the entire thread directory and
+        # the process itself have since vanished. A live, unreadable or
+        # immediately reused group still ends this attempt.
+        if parts[3:] != ("ns", "mnt"):
+            return False
+        try:
+            (proc/parts[0]/"task").lstat()
+        except FileNotFoundError:
+            path = proc/parts[0]
+        else:
+            return False
     if len(parts) == 5 and parts[3] == "fd" and parts[4].isdecimal():
         path = path/"fd"/parts[4]
     try:

@@ -82,3 +82,25 @@ class RetiredGroup(TestCase):
                             self.assertEqual(len(scan().rows), int(outcome == "retired"))
                     with self.assertRaises(PermissionError):
                         picker.select(old, 1)
+
+    def test_failed_observation_is_specific_to_the_departed_group(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from disktest.linux_owner import _retired
+        with TemporaryDirectory() as folder:
+            proc = Path(folder)
+            def denied(path):
+                return PermissionError(errno.EACCES, "denied", str(proc/path))
+            for other in ("self/ns/mnt", "312/task/312/fd/9", "312/task/312/mountinfo",
+                          "312/task/312/ns/pid", "312/task/312/ns/mnt/extra",
+                          "312/task/bad/ns/mnt", "312/ns/mnt", "other/task/312/ns/mnt"):
+                with self.subTest(path=other):
+                    self.assertFalse(_retired(proc, denied(other)))
+            error = denied("312/task/312/ns/mnt")
+            inspect = Path.lstat
+            def reused(path):
+                if path == proc/"312":
+                    (path/"task"/"312").mkdir(parents=True)
+                return inspect(path)
+            with patch.object(Path, "lstat", reused):
+                self.assertFalse(_retired(proc, error))

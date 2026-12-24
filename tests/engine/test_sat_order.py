@@ -57,6 +57,39 @@ def open_order(host,root):
 
 
 class Attachment(TestCase):
+    def test_direct_sata_requires_distinct_endpoints_and_one_consistent_port_if_reported(self):
+        from disktest.simulation.host_fixture import page, descriptor, NAA, PORT
+        from .test_sas_link import HBA, SECOND
+        for remote,ports,eligible in ((HBA,(),False),(PORT,(PORT,SECOND),False),
+                                      (PORT,(SECOND,),False),(PORT,(),True),(PORT,(PORT,),True)):
+            with self.subTest(remote=remote,ports=ports), disk() as (host,root,image,_,data,issued):
+                (root/"class/sas_device/end_device-0:3/sas_address").write_text("0x"+remote+"\n")
+                raw = descriptor(NAA)+b"".join(descriptor(p,port=True) for p in ports)
+                (root/"dev/block/8:0/device/vpd_pg83").write_bytes(page(0x83,raw))
+                view = host.refresh()
+                self.assertEqual(len(view.rows),int(eligible))
+                self.assertFalse(issued)
+                self.assertFalse(any(image.read_bytes()))
+                if eligible:
+                    with open_order(host,root) as order:
+                        self.assertEqual(run(order,prepare(order,"verify")).decision().grade,"PASS")
+                        self.assertTrue(any(image.read_bytes()))
+                else:
+                    self.assertIn("port",dict(view.excluded)["/dev/sda"])
+
+    def test_sas_allows_a_second_target_but_never_the_initiator_or_an_unrelated_route(self):
+        from disktest.simulation.host_fixture import page, descriptor, NAA, PORT
+        from .test_sas_link import HBA, SECOND
+        with private_station() as (host,root,image,opened):
+            for ports,eligible in (((PORT,HBA),False),((SECOND,),False),((PORT,SECOND),True)):
+                with self.subTest(ports=ports):
+                    raw = descriptor(NAA)+b"".join(descriptor(p,port=True) for p in ports)
+                    (root/"dev/block/8:0/device/vpd_pg83").write_bytes(page(0x83,raw))
+                    view = host.refresh()
+                    self.assertEqual(len(view.rows),int(eligible))
+                    self.assertFalse(opened)
+                    self.assertFalse(any(image.read_bytes()))
+
     def test_vendor_needs_a_confirmed_sata_peer_and_cannot_change_after_picker(self):
         with disk() as (host,root,image,protocol,data,issued):
             for marker in ("ssp","smp","", "sata, ssp", "unknown"):

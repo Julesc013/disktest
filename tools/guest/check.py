@@ -50,7 +50,8 @@ def earlier_opener(names, endpoints, disk, generic):
         held.callback(os.close,block)
         held.callback(os.close,sg)
         for name in names:
-            with socket.socketpair() as (reader,writer):
+            reader,writer = socket.socketpair()
+            with reader,writer:
                 subprocess.run([sys.executable,"-IBS","-c",opener,str(writer.fileno()),name],
                                check=True,pass_fds=(writer.fileno(),),timeout=15)
                 message,fds,flags,_ = socket.recv_fds(reader,1,1)

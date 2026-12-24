@@ -237,3 +237,57 @@ class ScratchReceipts(TestCase):
                     self.assertIsNotNone(s.effect_conflict)
                     self.assertNotIn(stage, s.proofs)
                     self.assertIsNone(s.decision().grade)
+
+    def test_final_parent_disagreement_survives_restored_bytes_and_late_mapping(self):
+        from dataclasses import replace
+        for unit in (512, 4096):
+            for stage in ("label", "clear"):
+                for fault in ("none", "front", "backup", "namespace", "unreadable"):
+                    with self.subTest(unit=unit, stage=stage, fault=fault), ready(unit) as row:
+                        s, layout, worker, file, changes, live, root = row
+                        reach(row, stage)
+                        before = s.journal.history.metadata_bytes
+                        pair = sum(len(data) for _, data in layout.windows)
+                        sync, read, observe = file.barrier, file.read, s.binding.observe
+                        restored = []
+                        synced = []
+                        def barrier():
+                            sync()
+                            synced.append(1)
+                            if fault in ("front", "backup"):
+                                offset = 0 if fault == "front" else file.capacity-1
+                                saved = read(offset, 1)
+                                restored.append((offset, saved))
+                                file.write(offset, bytes([saved[0]^1]))
+                        def inspect(offset, length):
+                            if synced and fault == "unreadable":
+                                raise OSError("cannot observe synced windows")
+                            return read(offset, length)
+                        def current():
+                            if synced and fault == "namespace":
+                                return replace(observe(), namespace="other")
+                            return observe()
+                        ticket = s.launch(s.choose(0), s.plan.target, 0)
+                        with patch.object(file, "barrier", barrier), patch.object(file, "read", inspect), \
+                                patch.object(s.binding, "observe", current):
+                            reply = layout.execute(ticket)
+                        self.assertEqual(synced, [1])
+                        for offset, saved in restored:
+                            file.write(offset, saved)
+                        s.settle(ticket, reply, 0)
+                        state = replay(root, s.journal_witness)
+                        self.assertTrue(state.verified)
+                        self.assertEqual(state.history.metadata_bytes, before+pair)
+                        if fault == "none":
+                            self.assertFalse(state.history.conflict or state.history.unresolved)
+                            self.assertIn(stage, s.proofs)
+                            continue
+                        self.assertEqual(changes, [] if stage == "label" else [True])
+                        layout.notify(stage == "label")  # Simulate the later expected child transition.
+                        with patch.object(file, "write", side_effect=AssertionError("unexpected write")):
+                            for effect in (Effect.ABSENT, Effect.COMPLETE):
+                                with self.assertRaises(PermissionError):
+                                    s.resolve_effect(EffectReceipt(ticket, s.plan.target, True, effect, "later-view"))
+                        self.assertTrue(state.history.conflict and state.history.unresolved)
+                        self.assertNotIn(stage, s.proofs)
+                        self.assertIsNone(s.decision().grade)

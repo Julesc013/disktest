@@ -156,3 +156,70 @@ class Snapshot(TestCase):
                         self.assertEqual(state.history.sample_bytes, 512)
                     else:
                         self.assertIsNotNone(last.pending_metadata)
+
+    def test_first_cleanup_snapshot_preserves_verified_child_until_the_erase_is_issued(self):
+        from .test_ext4_order import SIZE
+        for unit in (512, 4096):
+            for fault in ("none", "short", "error", "after"):
+                with self.subTest(unit=unit, fault=fault), trial(unit) as row, patch.object(ext4, "_invoke", tool):
+                    self.cleanup(row, fault, SIZE)
+
+    def cleanup(self, row, fault, size):
+        s, layout, worker, image, changes, live, root = row
+        for op in ORDER[:ORDER.index("clear")]:
+            step(s, layout, worker, op)
+        before = replay(root, s.journal_witness).history
+        first, end = before.created_child.span
+        original = image.read(first, size)
+        calls = []
+        write, pread, pwrite = image.write, os.pread, os.pwrite
+        def snapshot(fd, length, offset):
+            data = pread(fd, length, offset)
+            if fd == image._file_fd and (offset, length) == (first, size):
+                if fault == "short":
+                    return data[:-1]
+                if fault == "error":
+                    raise OSError("child observation lost")
+            return data
+        def transfer(offset, data):
+            with patch.object(os, "pread", snapshot):
+                return write(offset, data)
+        def issue(fd, data, offset):
+            count = pwrite(fd, data, offset)
+            if fd == image._file_fd:
+                calls.append((offset, count))
+                if fault == "after":
+                    raise OSError("child acknowledgement lost")
+            return count
+        with patch.object(image, "write", transfer), patch.object(os, "pwrite", issue):
+            ticket = step(s, layout, worker, "clear")
+        state = replay(root, s.journal_witness)
+        self.assertTrue(state.verified)
+        self.assertEqual(end-first, size)
+        last = [r for r in state.synced if type(r) is Settlement][-1]
+        if fault == "after":
+            self.assertEqual(calls, [(first, size)])
+            self.assertEqual(last.effect, "unknown")
+            self.assertIs(s.effect_ticket, ticket)
+            self.assertEqual(changes, [True])
+            return
+        if fault != "none":
+            self.assertEqual(calls, [])
+            self.assertEqual((last.effect, last.child), ("absent", None))
+            self.assertIsNone(s.binding.child_receipt(ticket))
+            self.assertEqual(state.history.created_child, before.created_child)
+            self.assertEqual(state.history.child_bytes, size)
+            self.assertEqual(state.history.metadata_bytes, before.metadata_bytes)
+            self.assertEqual(image.read(first, size), original)
+            self.assertEqual(changes, [True])
+            action = s.choose(100)
+            self.assertEqual(action.method, "clear")
+            retry = s.launch(action, s.plan.target, 100)
+            self.assertGreater(retry.sequence, ticket.sequence)
+            with patch.object(os, "pwrite", issue):
+                s.settle(retry, layout.execute(retry), 100)
+        self.assertEqual(calls, [(first, size)] + [(off, len(data)) for off, data in layout.windows])
+        self.assertEqual(changes, [True, False])
+        self.assertEqual(image.read(0, image.capacity), bytes(image.capacity))
+        self.assertIn("clear", s.proofs)
+        self.assertEqual(replay(root, s.journal_witness).history.child_bytes, 2*size)

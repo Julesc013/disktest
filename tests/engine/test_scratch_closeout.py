@@ -167,3 +167,46 @@ class ScratchEnd(TestCase):
                     settled, = (r for r in replay(root, s.journal_witness).synced if type(r) is Settlement)
                     self.assertEqual(settled.effect, "complete" if proceed else "absent")
                     self.assertEqual(s.panel_open, command is None)
+
+    def test_end_before_parent_effects_does_not_make_initial_blankness_permanent(self):
+        from disktest.execution import control
+        for moment in ("verify", "post", "review", "exit"):
+            for which in ("intact", "first", "last", "child"):
+                with self.subTest(moment=moment, which=which), trial() as row:
+                    s, layout, worker, image, changes, live, root = row
+                    def withdraw(name, fd, identity):
+                        self.assertTrue(control(s, Command.END))
+                        return tool(name, fd, identity)
+                    with patch.object(ext4, "_invoke", withdraw), patch.object(image, "write") as issued:
+                        step(s, layout, worker, "baseline")
+                        step(s, layout, worker, "label")
+                        issued.assert_not_called()
+                    self.assertFalse(changes)
+                    ticket = s.launch(s.choose(0), s.plan.target, 0)
+                    self.assertEqual(ticket.action.method, "verify")
+                    reply = worker.execute(ticket)
+                    self.assertEqual(reply.result, "blank")
+                    if moment != "verify":
+                        s.settle(ticket, reply, 0)
+                    if moment in ("review", "exit"):
+                        step(s, layout, worker, "post")
+                    if which == "child":
+                        image.write(17408+8192, b"!")
+                    else:
+                        change(which, 512, layout, image)
+                    with patch.object(image, "write", side_effect=AssertionError("unexpected cleanup")):
+                        if moment == "verify":
+                            s.settle(ticket, reply, 0)
+                        if moment in ("verify", "post") and not s.lost:
+                            step(s, layout, worker, "post")
+                        if moment == "review":
+                            self.assertEqual(s.review_binding(0), which == "intact")
+                        if not s.lost:
+                            self.assertEqual(control(s, Command.EXIT), which == "intact")
+                    self.assertEqual(s.closed, which == "intact")
+                    self.assertEqual(s.lost, which != "intact")
+                    self.assertIsNone(s.decision().grade)
+                    final = replay(root, s.journal_witness)
+                    self.assertTrue(final.verified)
+                    self.assertEqual(final.history.review.method, "exit" if s.closed else "custody")
+                    self.assertEqual(final.history.metadata_bytes + final.history.child_bytes, 0)

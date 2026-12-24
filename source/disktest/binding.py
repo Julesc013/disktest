@@ -176,7 +176,9 @@ class _Guard:
             self.opened.handle.validate_revision(plan)
 
     def check_scratch_end(self, session):
-        if self.reserve is None or "clear" not in session.proofs:
+        # End can withdraw a staged label before any parent write. The
+        # resulting blank proof is time-sensitive even without a clear.
+        if self.reserve is None or not session.plan.order.scratch:
             return
         if self._session is not session or self.mapping is not None:
             raise PermissionError("scratch trial has no settled owner")

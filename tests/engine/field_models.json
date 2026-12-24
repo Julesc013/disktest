@@ -18,5 +18,6 @@
   {"case": 117, "model": "SSDSC2KG480G7R", "firmware": "SCV1DL5C", "protocol": "ata", "media": "ssd", "size": 480103981056, "logical": 512, "physical": 4096, "pi_type": null},
   {"case": 118, "model": "MK000960GWCFA", "firmware": "HPG3", "protocol": "ata", "media": "ssd", "size": 960197124096, "logical": 512, "physical": 512, "pi_type": null},
   {"case": 119, "model": "EG1200JETKC", "firmware": "HPD8", "protocol": "scsi", "media": "hdd", "size": 1200243695616, "logical": 512, "physical": 512, "pi_type": 0},
-  {"case": 120, "model": "Dell Ent NVMe P5600 MU U.2 3.2TB", "firmware": "1.0.0", "protocol": "nvme", "media": "ssd", "size": 3200631791616, "logical": 512, "physical": null, "pi_type": null}
+  {"case": 120, "model": "Dell Ent NVMe P5600 MU U.2 3.2TB", "firmware": "1.0.0", "protocol": "nvme", "media": "ssd", "size": 3200631791616, "logical": 512, "physical": null, "pi_type": null},
+  {"case": 121, "model": "MG06ACA800E", "firmware": "TJ67", "protocol": "ata", "media": "hdd", "size": 8001563222016, "logical": 512, "physical": 4096, "pi_type": null}
 ]

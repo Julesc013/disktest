@@ -151,7 +151,7 @@ def private_station(blocks=32, unit=512, *, image_blocks=None, wire_pi=0, physic
             yield host,root,image,opened
 
 
-_FINISHED = ("verify","replace-verify","site-read","pi2-verify","replace-pi2-verify")
+_FINISHED = ("verify","replace-verify","site-read","pi2-verify","replace-pi2-verify","separate-verify","sat-verify")
 
 
 def _operator(branch):
@@ -171,6 +171,39 @@ def _operator(branch):
                                   forbid=["principal_write"])]
         # The launcher runs one isolated program per scenario.
         workshop._TEMPLATE = json.dumps(template).encode()
+    if branch in ("separate-verify","sat-verify"):
+        from .test_sat_order import disk
+        from .test_diagnostics import entries
+        from disktest import preferences
+        from disktest.operator_io import verify_saved_report
+        model = "Example HDD ABCD-001"
+        defaults = Preferences(debug_directory=str(folder/"debug"), state_directory=str(folder/"user-state"),
+                               log_directory=str(folder/"logs"),report_directory=str(folder/"reports"),
+                               recording="verbose",long_step="verify")
+        provider = disk(model=model) if branch=="sat-verify" else private_station()
+        # All program inputs and control are real terminal keystrokes.
+        with patch.object(preferences,"current",return_value=defaults), \
+                patch.object(workshop,"HOST_RECORDS",folder/"host"), provider as (_,root,image,*_):
+            assert workshop.supervised() == 0
+            assert any(image.read_bytes())
+        assert not (folder/"user-state").exists()
+        job, = (folder/"host").iterdir()
+        assert (job/"sas.jsonl").is_file()
+        log, = (folder/"logs").glob("*.log.txt")
+        assert "Compare surface" in log.read_text() and job.name in log.name
+        if branch == "sat-verify":
+            assert "Example-HDD-ABCD-001" in log.name
+            assert "Device Statistics" in log.read_text() and "SMART RETURN STATUS" in log.read_text()
+        report, = (folder/"reports").glob("*.report.txt")
+        with report.open("rb") as source:
+            verify_saved_report(job,source)
+        debug, = (folder/"debug").glob("session-*")
+        rows = entries(debug)
+        assert rows[0]["id"] == job.name
+        assert rows[-1]["event"] == "close" and rows[-1]["code"] == 0
+        assert rows[-1]["dropped"] == 0 and any(r["event"]=="activity" for r in rows)
+        print("Closed and checked",flush=True)
+        return
     protected = "pi2" in branch
     with private_station(wire_pi=2 if protected else 0) as (_,root,image,opened), recording(defaults,"guided") as trace:
         if protected:
@@ -242,6 +275,12 @@ class Operator(TestCase):
                     if branch not in ("exit","replace-exit","site-exit"):
                         t.expect(b"Start or change")
                         t.expect(b"Exit")
+                        if branch in ("separate-verify","sat-verify"):
+                            t.send(b"c\n")
+                            t.expect(b"Apply")
+                            t.send(b"\x1b[B"*4 + b"\x1b[C\n")
+                            t.expect(b"Start or change")
+                            t.expect(b"Exit")
                         t.send(b"exit\n" if branch=="decline" else b"\x1b[D\n")
                     if branch in _FINISHED:
                         t.expect(b"Review action")

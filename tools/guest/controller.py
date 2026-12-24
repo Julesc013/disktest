@@ -1,7 +1,7 @@
 """Build-time edits to a private Debian QEMU 10.0 source tree.
 
 Use the configured target port on the virtual SAS fabric and teach just the
-fixture LUN to answer current LOG SENSE. Keep QEMU's DMA, sense handling,
+fixture LUN to answer current LOG SENSE and Phy Control and Discover. Keep QEMU's DMA, sense handling,
 residuals, block commands and the Linux driver and application unchanged.
 """
 from pathlib import Path
@@ -63,6 +63,19 @@ def configure(root):
         }
         r->buflen = buflen;
         break;
+"""+anchor)
+    anchor = "        buflen = scsi_disk_emulate_mode_sense(r, outbuf);"
+    s = replace_once(s,anchor,"""        if (req->cmd.buf[0] == MODE_SENSE_10 &&
+            req->cmd.buf[2] == 0x19 && req->cmd.buf[3] == 1 &&
+            s->qdev.wwn == UINT64_C(0x5000000000000031) &&
+            s->qdev.port_wwn == UINT64_C(0x5000000000000041)) {
+            buflen = guest_sas_phy(req->cmd.buf, outbuf);
+            if (buflen < 0) {
+                goto illegal_request;
+            }
+            r->buflen = buflen;
+            break;
+        }
 """+anchor)
     # The stock emulator transmits the entire allocation for REQUEST SENSE,
     # even when it constructed only 18 bytes. Report the genuine residual.

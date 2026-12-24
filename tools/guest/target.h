@@ -2,9 +2,66 @@
  * Seagate 100293068J sections 5.2 and 5.3.27. One SAS disk on HBA phy 0.
  * Caller supplies a zeroed buffer of at least 4096 bytes. Never access a file.
  */
+/* One fixture disk per boot. Each profile follows a fixed sequence of
+ * inbound commands on that LUN. Nothing in the guest can set the profile.
+ */
+static bool guest_profile(const char *name)
+{
+    const char *value = getenv("DISKTEST_GUEST_PROFILE");
+    return value && !strcmp(value, name);
+}
+
+static bool guest_disputed(void)
+{
+    return guest_profile("transient") || guest_profile("persistent") ||
+           guest_profile("interrupted") || guest_profile("limits") ||
+           guest_profile("alias");
+}
+
+/* Current Phy Control and Discover page. DBD, two 48-byte descriptors.
+ * Encode the physical observation separately from the logical port log.
+ */
+static int guest_sas_phy(const uint8_t *cdb, uint8_t *data)
+{
+    static const uint8_t current[] = {
+        0x5a, 8, 0x19, 1, 0, 0, 0, 0x10, 0, 0
+    };
+    uint8_t *p = data + 16;
+
+    if (!guest_disputed() || memcmp(cdb, current, sizeof(current))) {
+        return -1;
+    }
+    data[1] = 110;
+    data[3] = 16;
+    data[8] = 0x59;
+    data[9] = 1;
+    data[11] = 100;
+    data[13] = 6;
+    data[14] = 9;
+    data[15] = 2;
+
+    p[4] = 0x10;
+    p[5] = 9;
+    p[6] = 8;
+    p[8] = p[16] = 0x50;
+    p[15] = 0x41;
+    p[23] = 0x11;
+    p[32] = 0x88;
+    p[33] = 0x99;
+    p += 48;
+    p[1] = 1;
+    p[5] = 1;                       /* Disabled, no attached device */
+    p[8] = 0x50;
+    p[15] = guest_profile("alias") ? 0x31 : 0x43;
+    p[32] = guest_profile("limits") ? 0xbb : 0x88;
+    p[33] = 0x99;
+    return guest_profile("interrupted") ? 64 : 112;
+}
+
 static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
 {
     static const uint8_t pages[] = { 0, 2, 3, 5, 6, 16, 24 };
+    static unsigned port_reads, history_reads;
     unsigned page = cdb[2] & 0x3f;
     uint8_t *p = data + 4;
     int count;
@@ -30,8 +87,18 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
         p[4] = 10;
         count = 5;
         break;
-    case 16:                        /* Twenty unused self-test slots */
+    case 16:
         count = 20 * 20;
+        if (guest_profile("history") && ++history_reads == 2) {
+            p[1] = 1;               /* One failed short test at LBA 2 */
+            p[2] = 3;
+            p[3] = 16;
+            p[4] = 0x27;
+            p[7] = 40;
+            p[15] = 2;
+            p[16] = 3;
+            p[17] = 0x11;
+        }
         break;
     case 24:                        /* Protocol-specific port log */
         p[1] = 1;                   /* Relative port */
@@ -49,6 +116,37 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
         p[31] = 0x11;
         p[58] = 12;
         count = 60;
+        ++port_reads;
+        if (guest_disputed() || guest_profile("alternate") ||
+            guest_profile("generation")) {
+            if (guest_profile("generation") && port_reads >= 3) {
+                p[6] = 10;
+            }
+            p += 60;
+            p[1] = 2;
+            p[2] = 3;
+            p[3] = 56;
+            p[4] = 6;
+            p[6] = data[10];
+            p[7] = 1;
+            p[9] = 1;
+            p[11] = 48;
+            p[13] = 1;
+            p[16] = 0x50;
+            p[23] = guest_profile("alias") ? 0x31 : 0x43;
+            p[58] = 12;
+            if (guest_profile("persistent") ||
+                (guest_disputed() && port_reads == 1)) {
+                p[13] = 8;           /* Claimed rate on vacant port */
+            } else if (guest_profile("alternate") && port_reads >= 3) {
+                p[12] = 0x10;
+                p[13] = 9;
+                p[14] = 8;
+                p[24] = 0x50;
+                p[31] = 0x12;        /* Different SSP initiator */
+            }
+            count = 120;
+        }
         break;
     default:
         return -1;

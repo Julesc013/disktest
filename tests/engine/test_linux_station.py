@@ -89,12 +89,27 @@ def connected(*, issue=None, **options):
                 ctypes.memmove(header.dxferp, data, len(data))
                 header.resid = header.dxfer_len-len(data)
                 return 0
+            if cdb == bytes.fromhex("5a081901000000100000"):
+                requests.append("phy-control")
+                if "phy-control" not in state:
+                    header.status, header.resid = 2, header.dxfer_len
+                    return 0
+                data = state["phy-control"]
+                if callable(data):
+                    data = data()
+                if len(data)>header.dxfer_len or header.dxfer_direction!=-3:
+                    raise AssertionError("unexpected MODE SENSE transfer")
+                ctypes.memmove(header.dxferp,data,len(data))
+                header.resid = header.dxfer_len-len(data)
+                return 0
             if cdb == sas_wire.COMMANDS["verify-errors"][0]:
                 requests.append("verify-errors")
             for name in ("ports", "request-sense", "diagnostics","supported"):
                 if cdb == sas_wire.COMMANDS[name][0]:
                     requests.append(name)
                     data = state[name]
+                    if callable(data):
+                        data = data()
                     ctypes.memmove(header.dxferp, data, len(data))
                     header.resid = header.dxfer_len-len(data)
                     return 0

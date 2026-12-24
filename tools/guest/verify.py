@@ -24,7 +24,7 @@ AFTER_APPROVAL = {
     "generation":"SAS port map or generation changed",
 }
 FIRMWARE = ("drain","missed")
-ORDERS = ("delayed","verify","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
+ORDERS = ("delayed","late","verify","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
 
 
 def require_guest(mode):
@@ -287,10 +287,42 @@ def delayed(order,ui):
           "draining ms",round(1000*(observed[2]-observed[0])),"one sample then flush and post",flush=True)
 
 
+def close(order,s,late):
+    """A completed comparison is not permission to keep a stale PASS."""
+    from disktest.controls import Command
+    from disktest.diagnostics import Trace
+    from disktest.evidence import observer
+    from disktest.execution import control
+    from disktest.sas_wire import COMMANDS
+    replies = []
+
+    class History(Trace):
+        def activity(self,witness,reply,*,station=None):
+            if reply and reply[0]==COMMANDS["diagnostics"][0].hex():
+                replies.append(bytes.fromhex(reply[1]))
+
+    submitted = order.owner.submitted_bytes
+    token = observer.set(History())
+    try:
+        assert control(s,Command.EXIT)
+    finally:
+        observer.reset(token)
+    assert order.owner.submitted_bytes==submitted
+    assert len(replies)==1 and len(replies[0])==404
+    assert replies[0][8]==(0x27 if late else 0)
+    if late:
+        assert s.lost and not order.owner._active
+        assert s.decision().grade is None and not s.decision().complete
+        assert not s.review_binding(s.clock) and not s.review_options()
+        print("An unsolicited failed diagnostic at Exit withdrew the earlier PASS",flush=True)
+    else:
+        assert not s.lost and s.decision().grade=="PASS" and s.decision().complete
+    report(order,s)
+
+
 def run(host, leases, mode):
     from disktest import sas_order
-    from disktest.controls import Command
-    from disktest.execution import control, run_session
+    from disktest.execution import run_session
     view = host.refresh()
     assert len(view.rows)==1,view.excluded
     row, station = host.select(view,1)
@@ -345,8 +377,7 @@ def run(host, leases, mode):
         assert s.surface.coverage.count("compared")==SIZE//SECTOR
         assert not s.binding.scope[0].dependants and not Path(d.path+"1").exists()
         guarded(d.path)
-        assert control(s,Command.EXIT)
-        report(order,s)
+        close(order,s,mode=="late")
         print("Kernel removed original child. Verified report and denied competing review open",flush=True)
     print("EXPECTED",expected(s.session_id),flush=True)
 

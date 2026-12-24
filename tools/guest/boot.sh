@@ -4,7 +4,7 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in delayed drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
+for mode in delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
@@ -40,7 +40,7 @@ for mode in delayed drain missed protection transient persistent interrupted alt
         truncate -s 32M wanted
         test "$(sha256sum wanted | cut -d' ' -f1)" = "$(sha256sum sample | cut -d' ' -f1)"
         echo "Interrupted image matched exactly one initial sample after power down"
-    elif [[ $mode == terminal || $mode == verify || $mode == transient ]]; then
+    elif [[ $mode == late || $mode == terminal || $mode == verify || $mode == transient ]]; then
         digest=$(sed -n 's/^EXPECTED \([0-9a-f]\{64\}\)$/\1/p' console)
         test "$digest" = "$(sha256sum sample | cut -d' ' -f1)"
         echo "Whole Verify image independently matched after power down"

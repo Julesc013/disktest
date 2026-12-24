@@ -62,3 +62,83 @@ class Ext4File(TestCase):
         self.assertEqual(result.size, 16777216)
         self.assertEqual(len(result.digest), 64)
         self.assertEqual(result.before, result.digest)
+
+    def test_partition_round_trip_has_exact_boundaries_and_an_independent_reader(self):
+        from disktest import ext4
+        size = 12 << 20
+        for unit,first,end_gap in ((512,17408,16896),(4096,24576,20480)):
+            with self.subTest(unit=unit):
+                calls = []
+                def tool(name,fd,identity):
+                    info = os.fstat(fd)
+                    self.assertEqual(info.st_size,size)
+                    calls.append((name,info.st_dev,info.st_ino))
+                    if name==TOOLS[0]:
+                        raw = bytearray(header(identity))
+                        pack_into("<I",raw,4,size//4096)
+                        os.pwrite(fd,raw,1024)
+                        os.pwrite(fd,b"begin",0)
+                        os.pwrite(fd,b"end",size-3)
+                    else:
+                        self.assertEqual(os.pread(fd,5,0),b"begin")
+                        self.assertEqual(os.pread(fd,3,size-3),b"end")
+                        with self.assertRaises(OSError):
+                            os.pwrite(fd,b"x",0)
+                    return 0
+                with patch.object(ext4,"_invoke",tool):
+                    result = ext4.exercise_partition(unit)
+                self.assertEqual([row[0] for row in calls],list(TOOLS))
+                self.assertNotEqual(calls[0][1:],calls[1][1:])
+                self.assertEqual(result.span,(first,first+size))
+                self.assertEqual(result.capacity,first+size+end_gap)
+                self.assertEqual(result.image.size,size)
+                self.assertEqual(result.image.before,result.image.digest)
+                self.assertEqual(len(result.image.digest),64)
+
+    def test_partition_trial_cannot_accept_failed_tools_or_a_changed_medium(self):
+        from disktest import ext4
+        from disktest.disposable import _DisposableFile
+        original = _DisposableFile.write
+        size = 12 << 20
+        for failure in ("format","geometry","first","last","inside","copy","checker","late"):
+            with self.subTest(failure=failure):
+                outer = []
+                def tool(name,fd,identity):
+                    if name==TOOLS[0]:
+                        raw = bytearray(header(identity))
+                        if failure!="geometry":
+                            pack_into("<I",raw,4,size//4096)
+                        os.pwrite(fd,raw,1024)
+                        return int(failure=="format")
+                    if failure=="late":
+                        original(outer[0],17408+3,b"z")
+                    return int(failure=="checker")
+                def change(storage,offset,data):
+                    receipt = original(storage,offset,data)
+                    if storage.capacity>size and offset==17408:
+                        outer.append(storage)
+                        at = {"first":512,"last":storage.capacity-512,"inside":offset+7}.get(failure)
+                        if at is not None:
+                            original(storage,at,b"!")
+                    if failure=="copy" and storage.capacity==size and offset==0:
+                        original(storage,12,b"!")
+                    return receipt
+                with patch.object(ext4,"_invoke",tool),patch.object(_DisposableFile,"write",change):
+                    with self.assertRaises((ValueError,OSError,RuntimeError)):
+                        ext4.exercise_partition(512)
+        for bad in (None,512.0,True,520,4097,"/dev/example"):
+            with self.subTest(unit=bad),patch.object(ext4,"_invoke") as tool,self.assertRaises(ValueError):
+                try:
+                    ext4.exercise_partition(bad)
+                finally:
+                    tool.assert_not_called()
+
+    @skipUnless(all(os.access(tool,os.X_OK) for tool in TOOLS), "native e2fsprogs unavailable")
+    def test_native_filesystem_round_trip_inside_exact_temporary_gpt(self):
+        from disktest.ext4 import exercise_partition
+        for unit in (512,4096):
+            with self.subTest(unit=unit):
+                result = exercise_partition(unit)
+                self.assertEqual(result.image.size,12<<20)
+                self.assertEqual(result.image.before,result.image.digest)
+                self.assertEqual(result.span[1]-result.span[0],12<<20)

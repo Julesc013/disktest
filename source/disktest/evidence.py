@@ -164,6 +164,10 @@ class _History:
     confirmed_failures: Tuple[str, ...] = ()
     sample_alternative: Optional[str] = None
 
+    def permits_conflict(self):
+        return self.resolved or bool(self.unresolved and self.preview and self.preview.scratch
+                                     and self.last and self.last.method in ("label", "clear"))
+
     def _check_scratch_intent(self, intent):
         # Bare effect-store tests have no order, review or approval transcript.
         header = self.preview
@@ -395,9 +399,7 @@ class _History:
             if (type(record.checked_child) is not bool or (record.checked_child and record.effect != "complete")
                     or not _token(record.witness, 64)):
                 raise ValueError("missing resolution evidence")
-            layout = (self.unresolved and self.preview and self.preview.scratch
-                      and record.intent.method in ("label", "clear"))
-            if record.effect == "conflict" and (self.resolved or layout) and record.span is None:
+            if record.effect == "conflict" and self.permits_conflict() and record.span is None:
                 return replace(self, unresolved=True, conflict=True, review=None)
             if not self.unresolved or record.effect == "unknown":
                 raise ValueError("resolution requires an uncertain settlement")

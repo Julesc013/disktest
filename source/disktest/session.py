@@ -68,6 +68,7 @@ class Session:
         self.journal_intent = None
         self.journal_witness = None
         self.journal_failed = False
+        self._recovery_changed = False
         self.unsynced_receipt = None
         self.surface = Surface(plan)
         self.principal_blocks = 0
@@ -971,51 +972,60 @@ class Session:
                 or self.closed or bound is None or not bound.matches(live)
                 or (self.active is not None and self.unsynced_receipt is None)):
             raise PermissionError("journal recovery requires the original live session and target")
-        def check_binding():
-            if self.binding is None or (self.denied is not None and self.lost) or custody_only:
-                return False
-            if self.lost:
-                self._check_return(live)
-                return False
-            try:
-                self.binding.check(live)
-            except (OSError, ValueError):
-                if self.unsynced_receipt is None and self.pending_review is None and self.denied is None:
-                    raise
-                # Can only reduce to unknown settlement or custody loss.
-                return True
-            return False
 
-        changed = check_binding()
+        def check_binding():
+            if (self._recovery_changed or self.binding is None or custody_only
+                    or (self.denied is not None and self.lost)):
+                return
+            try:
+                if self.lost:
+                    self._check_return(live)
+                else:
+                    self.binding.check(live)
+            except (OSError, ValueError):
+                # The replacement itself may fail. No later attempt can
+                # restore the continuity that was just lost.
+                self._recovery_changed = True
+
+        check_binding()
         if source is not None:
             if records is not None:
                 raise ValueError("choose one source for the acknowledged prefix")
             witness = replacement.restore_from(source, self.journal_witness)
         else:
             witness = replacement.restore_prefix(records, self.journal_witness)
-        changed = changed or check_binding()
+        check_binding()
         self.journal = replacement
         self.journal_witness = witness
         self.journal_failed = False
         self.control_revision += 1
-        if self.pending_review is not None:
-            if changed:
+        if self._recovery_changed:
+            receipt = self.unsynced_resolution
+            if receipt is not None:
+                # A pending layout decision can no longer confirm either
+                # absence or completion. Retain its charges and the dispute.
+                history = replacement.history
+                if history.permits_conflict():
+                    self._resolve_record(receipt, history.last, conflict=True)
+                    self.effect_conflict = self.possible or receipt.ticket.action.span or self.surface.whole
+                self.unsynced_resolution = None
+            self.pending_review = None
+            self._recovery_changed = False
+            if self.unsynced_receipt is None:
                 self._lose(now)
-            elif custody_only:
+            else:
+                ticket, _, observed_at = self.unsynced_receipt
+                self.unsynced_receipt = ticket, Report(None, "lost"), observed_at
+        elif self.pending_review is not None:
+            if custody_only:
                 self.clock = now
                 self._review("custody")
             else:
                 self._commit_review(self.pending_review)
         if self.denied is not None:
             self._record_denial()
-            if changed:
-                self._lose(now)
         if self.unsynced_receipt is not None:
-            ticket, report, observed_at = self.unsynced_receipt
-            if changed:
-                report = Report(None, "lost")
-                self.unsynced_receipt = ticket, report, observed_at
-            self.settle(ticket, report, observed_at)
+            self.settle(*self.unsynced_receipt)
         if self.unsynced_resolution is not None:
             self.resolve_effect(self.unsynced_resolution)
         self.clock = now

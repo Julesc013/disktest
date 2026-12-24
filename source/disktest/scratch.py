@@ -120,8 +120,12 @@ class ScratchFile:
         lease.begin_child(ticket, ChildWrite(span, identity.hex(), digest))
         if not _synced(storage.write(first, data), span):
             raise OSError("filesystem write has no synced receipt")
-        lease.confirm_child(ticket, checked=False)
         storage.barrier()
+        if staged is not None:
+            ext4._confirm(storage, first, identity, digest)
+        else:
+            ext4._require_empty(storage, first)
+        lease.confirm_child(ticket, checked=False)
         if staged is not None:
             try:
                 ext4._verify_copy(storage, first, identity, digest)
@@ -165,6 +169,8 @@ class ScratchFile:
                 lease.check(target)
                 if lease.reserve.ext4:
                     lease.check_cleared_child()
+                if index == 1 and not matches(storage, target.logical, self.windows, not create, lease.reserve.span):
+                    return Report(target, "unknown")
                 data = image if create else bytes(len(image))
                 if storage.read(offset, len(data)) != (bytes(len(data)) if create else image):
                     return Report(target, "unknown")

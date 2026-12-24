@@ -23,7 +23,7 @@ import zlib
 from .geometry import ALLOCATION_BYTES, MAX_OFFSET, SECTOR_BYTES, block_unit, valid_extent
 from .assessment import evaluate
 from .model import Action, Content, Decision, Health, LONG_STEPS, valid_text
-from .procedure import METHODS
+from .procedure import FIRMWARE, METHODS
 from .site import valid_ids
 from .records import (LINUX_BUILD, LINUX_SAT_BUILD, OFFLINE_BUILD, ChildWrite, CounterLink, Intent, Preview, Resolution, Review,
                       RevisedWork, ScratchScope, Settlement,
@@ -173,6 +173,20 @@ class _History:
         if scope and (intent.target != identity_digest(header.identity) or intent.logical != header.logical
                       or intent.span[1] > header.blocks * header.logical):
             raise ValueError("scratch order changed target or extent")
+        if scope and scope.ext4:
+            # This disposable profile allows only the two layout operations,
+            # reviewed endpoint samples and explicitly ordered diagnostics.
+            if (intent.method not in header.required
+                    or intent.method not in ("label", "clear", "write") and intent.method not in FIRMWARE):
+                raise ValueError("unapproved filesystem trial effect")
+            if intent.method == "write":
+                unit = header.logical
+                end = header.blocks * unit
+                if (intent.span != (0, unit)
+                        and not (header.tail_sample and intent.span == (end-unit, end))):
+                    raise ValueError("outside approved filesystem sample")
+                if self.sample_bytes + unit > header.sample_limit:
+                    raise ValueError("sample allowance exceeded")
         # After a proved absence the agenda may still authorise independent
         # samples. Never write through a live partition or skip its dispatch.
         if scope and intent.method == "write" and (

@@ -88,7 +88,8 @@ def _inspect(storage, identity, offset=0, size=None):
 def _create(storage, identity):
     with storage._writer(0, storage.capacity) as (fd, _, arm, confirm):
         arm()
-        if _invoke(_CREATE, fd, identity):
+        status = _invoke(_CREATE, fd, identity)
+        if type(status) is not int or status != 0:
             raise OSError("creation did not complete cleanly")
         os.fsync(fd)
         confirm()
@@ -108,7 +109,7 @@ def _check(storage, identity, before):
             raise OSError("extraction changed during the interrupted check") from exc
         raise CheckerUnavailable("read-only checker did not return a verdict") from exc
     after = _inspect(storage, identity)
-    if status or before != after:
+    if type(status) is not int or status != 0 or before != after:
         raise OSError("the checker failed or the image changed")
     return CheckedImage(storage.capacity, before, after)
 

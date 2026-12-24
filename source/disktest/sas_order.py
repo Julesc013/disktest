@@ -404,25 +404,52 @@ class _Owned(_Custody, DirectOwner):
             except BindingChanged as exc:
                 raise PermissionError("lost SAS route during review") from exc
         if self.row.drive.transport == "SATA":
-            self.recheck_ata()
+            self.recheck_device()
         elif self.received is not None:
             reply = sas_wire.observe(self,"statistics",timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
             if not reply.clean:
                 raise PermissionError("lost SAS write observation during review")
             self.check_received(received_blocks(reply.payload))
 
-    def recheck_ata(self):
+    def recheck_device(self):
+        """Verify a held device before approval or during a SAT review."""
+        drive = self.row.drive
+        replies = []
+
+        def read(name):
+            reply = sas_wire.observe(self,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
+            replies.append(reply)
+            return reply
+
+        sample = None
+        matched = False
         try:
-            sample = sat_capture.capture(self.row.drive,self.station.profile.revision,
-                                         lambda name: sas_wire.observe(self,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS),
-                                         expected=self.initial.identity)
-            batch(3, self.recorder.session, None, sample.observations, sample, phase="recheck")
-            if (sample.epoch, sample.counts, sample.condition) != (
-                    self.latest.epoch,self.latest.counts,self.latest.condition):
-                raise PermissionError("ATA health, write count or attachment changed during review")
-        except (PermissionError, ValueError):
-            self.revoke()
-            raise
+            if drive.transport == "SATA":
+                sample = sat_capture.capture(drive,self.station.profile.revision,read,
+                                             expected=self.initial.identity)
+                if (sample.epoch, sample.counts, sample.condition) != (
+                        self.latest.epoch,self.latest.counts,self.latest.condition):
+                    raise PermissionError("ATA health, write count or attachment changed during review")
+            else:
+                for name in ("inquiry","serial","identity","characteristics","capacity"):
+                    if not read(name).clean:
+                        raise PermissionError("incomplete SAS identity during preview")
+                if sas_wire.identify(drive,tuple(r.payload for r in replies)) != self.initial.identity:
+                    raise PermissionError("drive changed during preview")
+                if self.command_pins:
+                    directory = read("supported")
+                    pages = supported_pages(directory.payload) if directory.clean else ()
+                    if (not directory.clean or (VERIFY_PAGE in pages) != self.verify_counter()
+                            or (STATISTICS_PAGE in pages) != (self.received is not None)):
+                        raise PermissionError("counter support changed during preview")
+            matched = True
+        finally:
+            # Do not let a broken diagnostic callback hide a changed device.
+            # A partial response set is still useful when investigating loss.
+            if not matched:
+                self.revoke()
+            if replies:
+                batch(3, self.recorder.session, None, tuple(replies), sample, phase="recheck")
 
     def check_received(self, current):
         """A second contradiction check across all ports, independent of Linux."""
@@ -613,21 +640,9 @@ class _Order:
         owner.check()
         # VPD files may still be cached. Verify the command replies before
         # consuming approval, then acquire the normal fresh baseline ticket.
-        if self.drive.transport == "SATA":
-            owner.recheck_ata()
-        else:
-            supplied = tuple(self._read(name) for name in ("inquiry","serial","identity","characteristics","capacity"))
-            directory = (self._read("supported"),) if owner.command_pins else ()
-            batch(3, self.recorder.session, None, supplied + directory, None, phase="recheck")
-            if directory:
-                pages = supported_pages(directory[0].payload)
-                if (not directory[0].clean or (VERIFY_PAGE in pages) != owner.verify_counter()
-                        or (STATISTICS_PAGE in pages) != (owner.received is not None)):
-                    raise PermissionError("counter support changed during preview")
-                owner.inspect_idle(self.recorder.session)
-            if (not all(r.clean for r in supplied)
-                    or sas_wire.identify(self.drive,tuple(r.payload for r in supplied)) != owner.initial.identity):
-                raise PermissionError("drive changed during preview")
+        owner.recheck_device()
+        if self.drive.transport != "SATA" and owner.command_pins:
+            owner.inspect_idle(self.recorder.session)
         if direct_io.initial_layout(owner) != self.layout:
             raise PermissionError("received layout changed during preview")
         owner.approved_input = preview

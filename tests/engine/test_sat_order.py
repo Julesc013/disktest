@@ -291,7 +291,7 @@ class Projection(TestCase):
                 before = len(issued)
                 data["identify"] = identify(32,model=self.model+"-X999",firmware="AB12E007")
                 with self.assertRaises(PermissionError):
-                    order.owner.recheck_ata()
+                    order.owner.recheck_device()
                 self.assertEqual(issued[before:],["identify"])
                 self.assertFalse(order.owner._active)
                 self.assertFalse(any(image.read_bytes()))

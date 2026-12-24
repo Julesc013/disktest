@@ -1,15 +1,13 @@
-"""W14-03/04 · A04/A11/A17/A20. Disposable QEMU order with synthetic SAS logs.
+"""W14-03/04 · A04/A11/A17/A20. Require the virtual controller to answer through SG_IO.
 
-Only the third VM has this test identity. It receives new private files and no
+Only isolated order guests have this test identity. It receives new private files and no
 external devices. Never include this fixture in the application or installer.
 """
-import ctypes
 import hashlib
 from io import BytesIO, StringIO
 import os
 from pathlib import Path
 import sys
-from unittest.mock import patch
 
 UNIT = "naa.5000000000000031"
 PORT = "naa.5000000000000041"
@@ -26,36 +24,30 @@ def require_guest(mode):
         raise SystemExit("Requires the isolated Verify guest")
 
 
-def firmware(link):
-    from disktest import sas_wire
-    remote, local, number = link.peer
-    assert remote == UNIT and local != PORT
-    phy = bytearray(52)
-    phy[3:8] = bytes((48,16,10,8,0))
-    phy[8:24] = bytes.fromhex(PORT[4:]+local[4:])
-    phy[24] = number
-    phy[50] = 12
-    ports = bytes.fromhex("1800003c0001033806000901")+phy
-    data = {name:bytes((code,0,0,8,0,6,0,4))+bytes(4)
-            for name,code in (("write-errors",2),("read-errors",3),("verify-errors",5))}
-    data.update(supported=bytes.fromhex("0000000700020305061018"),
-                diagnostics=bytes.fromhex("10000190")+bytes(400),ports=ports)
-    data["non-medium"] = bytes.fromhex("06000005000000010a")
-    data["request-sense"] = bytes.fromhex("700000000000000a")+bytes(10)
-    packets = {sas_wire.COMMANDS[name][0]:raw for name,raw in data.items()}
-    submit = sas_wire._submit
-
-    def simulated(fd, header):
-        command = ctypes.string_at(header.cmdp,header.cmd_len)
-        if command not in packets:
-            # Real SG_IO for every inquiry, VPD, capacity and any unexpected command.
-            return submit(fd, header)
-        raw = packets[command]
-        assert header.dxfer_direction == -3 and len(raw)<=header.dxfer_len
-        ctypes.memmove(header.dxferp,raw,len(raw))
-        header.resid = header.dxfer_len-len(raw)
-        return 0
-    return simulated
+def inspect(host, leases):
+    """No substitution inside the guest. Check framing before taking write custody."""
+    from disktest import linux_owner, sas_wire
+    view = host.refresh()
+    assert len(view.rows)==1, view.excluded
+    row, = view.rows
+    link = host.routes[row.drive.device][1]
+    assert row.drive.target.identity==UNIT and link.peer==(PORT,"naa.5000000000000011",0), link.peer
+    with linux_owner.inspect_sas(row,leases,host.records) as owner:
+        for name,page,size in (("supported",0,11), ("non-medium",6,9), ("write-errors",2,12),
+                               ("read-errors",3,12), ("verify-errors",5,12), ("diagnostics",16,404),
+                               ("ports",24,64), ("request-sense",None,18)):
+            reply = sas_wire.observe(owner,name,timeout_ms=15000)
+            print("Controller",name,len(reply.payload),reply.resid,reply.status,flush=True)
+            assert reply.clean and len(reply.payload)==size
+            assert reply.resid==(252 if page is None else 4096)-size
+            if page is not None:
+                assert reply.payload[:4]==bytes((page,0))+(size-4).to_bytes(2,"big")
+        # A page outside the profile cannot return a fabricated zero counter.
+        unknown = sas_wire.observe(owner,"endurance",timeout_ms=15000)
+        assert unknown.status==2 and not unknown.clean and not unknown.payload
+        assert unknown.sense[2]&15==5 and unknown.sense[12:14]==bytes((36,0))
+        owner.check()
+    print("Controller returned eight framed observations and rejected an unsupported page",flush=True)
 
 
 def expected(session):
@@ -86,7 +78,7 @@ def run(host, leases):
     d = row.drive
     assert (d.serial,d.target.identity,d.target.blocks,d.target.logical)==("DTGUEST01",UNIT,SIZE//SECTOR,SECTOR)
     assert d.model=="QEMU HARDDISK" and d.path in ("/dev/sda","/dev/sdb")
-    print("Synthetic firmware and target port. Kernel data path",d.path,flush=True)
+    print("Virtual SAS controller. Kernel data path",d.path,flush=True)
     with sas_order.acquire_native(row,leases,host.records,station=station) as order:
         assert order.layout.kind=="mbr" and order.layout.partitions==((2048,18432),)
         assert "read" not in order.workloads
@@ -122,27 +114,15 @@ def run(host, leases):
 
 def exercise(mode):
     require_guest(mode)
-    from disktest import linux_station, sas_wire
     from disktest.workshop import HOST_RECORDS, LEASES, Workshop
     HOST_RECORDS.mkdir(mode=0o700)
     LEASES.mkdir(mode=0o700)
     host = Workshop(HOST_RECORDS)
-    original = host.refresh()
-    assert not original.rows and any("target port conflicts" in message for _,message in original.excluded)
-    link, = [link for _,link in host.routes.values() if link.peer[0]==UNIT]
-    address = linux_station._address
-
-    def virtual_port(node):
-        # Only the test HBA's remote address is synthetic. Page 83h, both
-        # sides of the ownership checks and the data device are unchanged.
-        value = address(node)
-        return PORT if node.parent.name=="sas_device" and value==UNIT else value
-
-    with patch.object(linux_station,"_address",virtual_port), patch.object(sas_wire,"_submit",firmware(link)):
-        if mode=="terminal":
-            from disktest.workshop import supervised
-            return supervised()
-        run(host,LEASES)
+    inspect(host,LEASES)
+    if mode=="terminal":
+        from disktest.workshop import supervised
+        return supervised()
+    run(host,LEASES)
 
 
 if __name__=="__main__":

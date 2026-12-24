@@ -295,10 +295,21 @@ def recording(defaults, mode, *, _trace=None, **settings):
             trace.directory_fd = None
             if trace.raw is not None:
                 trace.event("close", code=trace.code, dropped=trace.lost)
+                expected = os.fstat(raw.fileno())
                 if not trace.failed:
-                    target = _publish(root, folder, name, raw, (trace.size, trace.digest.digest()))
-                    if target:
+                    result = _publish(root, folder, name, raw, (trace.size, trace.digest.digest()))
+                    if result:
+                        target,expected = result
                         trace.path = folder/target
+                try:
+                    if not os.path.samestat(os.fstat(root),folder.lstat()):
+                        raise OSError("diagnostic directory changed")
+                    current = archive._same(root,trace.path.name,expected)
+                    if archive._snapshot(current) != archive._snapshot(expected):
+                        raise OSError("diagnostic content changed")
+                except (OSError,ValueError) as exc:
+                    trace.failed,trace.path = True,None
+                    _warning("Diagnostic location unavailable (%s)" % exc)
                 try:
                     _recover(root, folder, name)
                 except Exception as exc:

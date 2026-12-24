@@ -173,7 +173,7 @@ def seal(root, name, raw, blocks, *, witness=None):
                 raise ValueError("diagnostic changed during compression")
             os.unlink(name, dir_fd=root)
             os.fsync(root)
-            return target
+            return target,published
         finally:
             if not final:
                 current = _stat(root, stage)

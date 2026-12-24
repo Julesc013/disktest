@@ -315,9 +315,25 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                         raise PermissionError("output path changed since preview")
                 finally:
                     os.close(current_fd)
+        def unavailable(event, message, exc):
+            trace.event(event,reason=str(exc))
+            try:
+                say(message,file=sys.stderr,role="warning")
+            except (OSError,ValueError):
+                pass  # The foreground terminal itself may have closed.
+
         stream = None
         if level != "none":
-            path, stream = stack.enter_context(output("log"))
+            recording = ExitStack()
+            path, stream = recording.enter_context(output("log"))
+
+            @stack.callback
+            def finish_recording():
+                try:
+                    recording.close()
+                except OSError as exc:
+                    unavailable("recording-unavailable","Recording incomplete. Check private evidence.",exc)
+
             say(field("Recording", path, "note"))
         trace.event("recording", level=level)
         if scripted:
@@ -364,9 +380,7 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                 with output("report") as (path, stream):
                     export_prefix(records, s.journal_witness, stream, native=provider.recorder)
             except OSError as exc:
-                trace.event("report-unavailable",reason=str(exc))
-                say("Report unavailable. Check private evidence.",role="warning",
-                    file=sys.stderr if connected is False else sys.stdout)
+                unavailable("report-unavailable","Report unavailable. Check private evidence.",exc)
             else:
                 trace.event("saved-report")
                 if connected is not False:

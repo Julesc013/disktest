@@ -135,7 +135,7 @@ def _serve(requests, channel, identity):
         else:
             trace.event("owner-disconnected")
             return
-    _reply(channel,str(trace.path))
+    _reply(channel,False if trace.failed or trace.path is None else str(trace.path))
 
 
 class _Stream:

@@ -1,9 +1,10 @@
 """W14-03 · A04/A12/A20/A28. An external write must not inherit our file stamp."""
-from contextlib import contextmanager, redirect_stdout
+from contextlib import contextmanager, ExitStack, redirect_stdout
 from io import BytesIO, StringIO
 from itertools import product
 import os
 from pathlib import Path
+import select
 import signal
 import subprocess
 import sys
@@ -18,11 +19,32 @@ from .test_linux_station import connected, prepare, run
 from .test_direct_order import trial
 
 
-def peer_write(image, offset):
-    subprocess.run([sys.executable, "-IBS", "-c",
-                    "import os,sys\nwith open(sys.argv[1],'r+b') as f:\n"
-                    " assert os.pwrite(f.fileno(),b'X',int(sys.argv[2]))==1",
-                    str(image), str(offset)], check=True, timeout=10)
+def peer_write(pending, image, offset):
+    # A waiting opener must not require a synchronous handoff inside the
+    # outstanding request. Prove it was denied there, then join after unwind.
+    code = """import os,sys
+try:
+    fd = os.open(sys.argv[1], os.O_RDWR | os.O_NONBLOCK)
+except BlockingIOError:
+    print("blocked", flush=True)
+else:
+    raise SystemExit("opened before the owner unwound")
+with open(sys.argv[1], "r+b") as f:
+    assert os.pwrite(f.fileno(), b"X", int(sys.argv[2])) == 1
+"""
+    child = pending.enter_context(subprocess.Popen(
+        [sys.executable, "-IBS", "-c", code, str(image), str(offset)], stdout=subprocess.PIPE))
+
+    def join():
+        try:
+            if child.wait(timeout=10):
+                raise AssertionError("waiting peer did not write")
+        finally:
+            if child.poll() is None:
+                child.kill()
+    pending.callback(join)
+    if not select.select([child.stdout], [], [], 10)[0] or child.stdout.readline() != b"blocked\n":
+        raise AssertionError("peer did not encounter the active lease")
 
 
 class WriterOverlap(TestCase):
@@ -35,7 +57,7 @@ class WriterOverlap(TestCase):
 
                 @contextmanager
                 def intercepted(*args, **kwargs):
-                    with trial(*args, **kwargs) as acquired:
+                    with trial(*args, **kwargs) as acquired, ExitStack() as pending:
                         image = acquired[1]
 
                         def overlap(fd, buffers, offset):
@@ -43,7 +65,7 @@ class WriterOverlap(TestCase):
                             if os.path.samestat(os.fstat(fd), image.stat()):
                                 calls.append((offset, count))
                                 if len(calls) == when:
-                                    peer_write(image, offset)
+                                    peer_write(pending, image, offset)
                             return count
 
                         with patch.object(os, "pwritev", side_effect=overlap):
@@ -73,10 +95,10 @@ class WriterOverlap(TestCase):
                     if n == 262144:
                         calls.append(offset)
                         if offset == at:
-                            peer_write(image, 48*4096)
+                            peer_write(pending, image, 48*4096)
                     return n
 
-                with patch.object(os, "pwritev", side_effect=overlap):
+                with ExitStack() as pending, patch.object(os, "pwritev", side_effect=overlap):
                     s = run(order, ui)
                 self.assertIs(signal.getsignal(signal.SIGIO), previous)
                 if at is None:

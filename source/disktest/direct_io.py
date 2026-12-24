@@ -255,6 +255,10 @@ class _Transfer(_ByteWorker):
         if (s.actor is not Actor.RUNNING or cancelled or s.submission_cancelled(t)
                 or not s.approved or s.lost or s.journal_failed or s.active is not t):
             raise _GateClosed(False)
+        try:
+            self.owner.confirm_write_window()
+        except (BindingChanged, OSError) as exc:
+            raise _GateClosed(True) from exc
         self.submitted = True
 
     def _write_request(self, ticket, first, count, actual):

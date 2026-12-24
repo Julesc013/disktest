@@ -192,7 +192,12 @@ class _Guard:
         if "verify" in session.proofs:
             self.check_scratch_end(session)
         elif "clear" in session.proofs:
-            self.check_cleared_child()
+            try:
+                self.check_cleared_child()
+            except BindingChanged as exc:
+                raise PermissionError("scratch child changed during review") from exc
+        if self.closed:
+            raise PermissionError("binding lost during review")
         owner = self.opened.handle
         if isinstance(owner, DirectOwner):
             if self._session is not session:
@@ -553,6 +558,9 @@ class _Guard:
                     or not _has_lock(pin, leased=True)):
                 revoke()
                 raise BindingChanged("scratch file lost the original lease")
+            # Reading fdinfo can block. A successful snapshot taken before
+            # a break cannot substitute for the current kernel lease.
+            verify()
 
         image._check_image = check
         stack.callback(setattr, image, "_check_image", None)

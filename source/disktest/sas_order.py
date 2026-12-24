@@ -333,12 +333,23 @@ class _Owned(_Custody, DirectOwner):
         if self._image_version is None:
             yield
             return
-        with image_lease(self._pin, self.revoke, settle=True):
+        with image_lease(self._pin, self.revoke, settle=True) as check:
             self.image_leased = True
+            self._check_window = check
             try:
                 yield
             finally:
+                self._check_window = None
                 self.image_leased = False
+
+    def confirm_write_window(self):
+        """The last control poll can itself outlive the admission check."""
+        if self._image_version is not None:
+            if not self.image_leased:
+                raise BindingChanged("image write outside its lease")
+            self._check_window()
+        if not self._active:
+            raise BindingChanged("writer was revoked during admission")
 
     def observe_write(self, length):
         try:

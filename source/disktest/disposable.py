@@ -2,7 +2,8 @@
 
 A flock excludes cooperating writers. Reserved scratch orders also take a
 kernel write lease against independent opens of this private regular file.
-Neither mechanism establishes production block-device ownership. A synced receipt records successful fsync on this
+Neither mechanism establishes production block-device ownership.
+A synced receipt records successful fsync on this
 file during this context, with no promise about unobserved crash outcomes.
 """
 from contextlib import ExitStack, contextmanager
@@ -82,7 +83,9 @@ def image_lease(fd, revoke, *, settle=False):
     https://man7.org/linux/man-pages/man2/F_SETLEASE.2const.html
     """
     previous = signal.getsignal(signal.SIGIO)
-    if previous not in (signal.SIG_DFL, signal.SIG_IGN):
+    if (previous not in (signal.SIG_DFL, signal.SIG_IGN)
+            or signal.SIGIO in signal.pthread_sigmask(signal.SIG_BLOCK, ())
+            or signal.SIGIO in signal.sigpending()):
         revoke()
         raise BindingChanged("image lease notification unavailable")
     held = broken = False
@@ -102,15 +105,13 @@ def image_lease(fd, revoke, *, settle=False):
         nonlocal broken
         broken = True
         revoke()
-        # A blocked opener must be able to finish after revocation.
-        try:
-            release()
-        except OSError:
-            pass
+        # Do not release from the handler. An admitted request can still
+        # be executing on another thread. Unwind the owner first.
 
     def check():
         # F_GETLEASE exposes a pending break before SIGIO delivery.
-        if broken or fcntl.fcntl(fd, fcntl.F_GETLEASE) != fcntl.F_WRLCK:
+        if (fcntl.fcntl(fd, fcntl.F_GETLEASE) != fcntl.F_WRLCK
+                or signal.getsignal(signal.SIGIO) is not conflict or broken):
             revoke()
             raise BindingChanged("image opened during submission")
 

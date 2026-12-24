@@ -349,7 +349,7 @@ class Session:
         if self.actor != view.actor:
             self.actor_revision = self.control_revision
         self._review(command.value)
-        return True
+        return command is not Command.EXIT or not self.lost
 
     def _observe_actor(self, ticket, state, permitted):
         self._check_ticket(ticket)
@@ -757,6 +757,8 @@ class Session:
         self.possible = ticket.action.span or self.surface.whole
 
     def _lose(self, now, ticket=None):
+        # Exit is provisional until its final review retains custody.
+        self.closed = False
         self.clock = now
         self.reopening = False
         self.reopen_preview = None

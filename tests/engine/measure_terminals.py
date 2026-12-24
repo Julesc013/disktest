@@ -46,7 +46,8 @@ class Terminal:
                     pass
                 os.waitpid(self.pid, 0)
         finally:
-            os.close(self.fd)
+            if self.fd is not None:
+                os.close(self.fd)
 
     def resize(self, width):
         fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, width, 0, 0))

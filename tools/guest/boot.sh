@@ -10,7 +10,7 @@ for controller in virtio-scsi-pci mptsas1068,sas_address=0x5000000000000011; do
     cp --sparse=always /image/records neighbour
     sha256sum sample > before
     timeout 300 qemu-system-x86_64 -no-user-config -nodefaults -no-reboot \
-        -accel tcg -machine pc -smp 2 -m 1536 -display none -monitor none -serial stdio -nic none \
+        -accel tcg -cpu max -machine pc -smp 2 -m 1536 -display none -monitor none -serial stdio -nic none \
         -kernel /image/kernel -initrd /image/root.gz -append 'console=ttyS0 quiet panic=1 disktest_guest=1' \
         -device "$controller,id=scsi" \
         -drive file=sample,if=none,id=a,format=raw \

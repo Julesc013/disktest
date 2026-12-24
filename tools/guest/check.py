@@ -12,13 +12,13 @@ PROC = Path("/proc")
 SYS = Path("/sys")
 
 
-def opened(name):
-    return os.open(name,os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+def opened(name, mode=os.O_RDONLY):
+    return os.open(name,mode | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
 
 
-def denied(name):
+def denied(name, mode=os.O_RDONLY):
     try:
-        fd = opened(name)
+        fd = opened(name,mode)
     except PermissionError as exc:
         if exc.errno != errno.EPERM:
             raise
@@ -28,7 +28,7 @@ def denied(name):
 
 
 def check_access(sample, neighbour):
-    from disktest import linux_owner, linux_station
+    from disktest import device_access, linux_owner, linux_station
     linux_owner.require_host(PROC)
     disk, other = Path("/dev",sample.name), Path("/dev",neighbour.name)
     child = Path(str(disk)+"1")
@@ -60,13 +60,25 @@ def check_access(sample, neighbour):
         block,sg = opened(disk),opened(generic)
         held.callback(os.close,block)
         held.callback(os.close,sg)
+        watch = linux_station._WriterWatch(held,block,sg)
         link = linux_station._protect_devices(held,block,sg,endpoints)
         link.check()
         assert os.pread(block,512,0)[510:]==bytes((85,170))
         for path in names:
-            denied(path)
+            for mode in (os.O_RDONLY,os.O_WRONLY,os.O_RDWR):
+                denied(path,mode)
         os.close(opened(other))
-        print("Live link denied disk, partition, sg, bsg and alias. Neighbour accessible.",flush=True)
+        print("Denied read, write and combined opens of disk, partition, sg, bsg and alias",flush=True)
+        with ExitStack() as second:
+            adjacent = device_access.protect(second,frozenset({linux_owner._raw_device(other)}))
+            adjacent.check()
+            link.check()
+            denied(other)
+            denied(disk)
+        os.close(opened(other))
+        denied(disk)
+        watch.check()
+        print("Independent second link came and went without disturbing the first",flush=True)
         try:
             linux_owner._visible(PROC,endpoints,(block,sg))
         except PermissionError as exc:
@@ -78,6 +90,7 @@ def check_access(sample, neighbour):
         assert reader.returncode == 0
         linux_owner._visible(PROC,endpoints,(block,sg))
         link.check()
+        watch.check()
         denied(disk)
         print("Earlier descriptor remained usable and blocked admission until closed",flush=True)
     for path in names+[other]:

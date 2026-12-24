@@ -15,11 +15,11 @@ from typing import Tuple
 from uuid import UUID, uuid4
 
 from .disposable import disposable_file
+from .geometry import EXT4_CHILD_BYTES as _CHILD_SIZE
 
 _CREATE = "/usr/sbin/mke2fs"
 _CHECK = "/usr/sbin/e2fsck"
 _SIZE = 16 << 20
-_CHILD_SIZE = 12 << 20
 _BLOCK_BYTES = 4096
 _SUPERBLOCK_OFFSET = 1024
 _SUPERBLOCK_BYTES = 1024
@@ -99,6 +99,12 @@ def _check(storage, identity, before):
     if status or before != after:
         raise OSError("the checker failed or the image changed")
     return CheckedImage(storage.capacity, before, after)
+
+
+def _require_empty(storage, first):
+    for delta in range(0, _CHILD_SIZE, _INSPECTION_BYTES):
+        if storage.read(first+delta, _INSPECTION_BYTES) != bytes(_INSPECTION_BYTES):
+            raise PermissionError("temporary child is not empty")
 
 
 def exercise():

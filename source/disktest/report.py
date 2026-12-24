@@ -84,6 +84,9 @@ def lines(row, sequence, *, header=True):
             else:
                 yield child + "  instance %d" % row.scratch.child_instance
                 yield "Child identity SHA-256  " + row.scratch.child_digest
+            if row.scratch.ext4:
+                yield "Temporary ext4  bytes [%d, %d)" % row.scratch.extent
+                yield "Filesystem allowance  %d bytes for creation and removal" % row.scratch.child_limit
             for region in row.scratch.regions:
                 yield "Metadata bytes  [%d, %d)" % region
         label = "Planned content" if row.sample_alternative else "Final content"
@@ -148,6 +151,12 @@ def lines(row, sequence, *, header=True):
             yield "Resolution witness  " + row.witness
         elif row.pending_metadata is not None:
             yield "Unconfirmed scratch write  bytes [%d, %d)" % row.pending_metadata
+        if type(row) is not Resolution and row.child is not None:
+            child = row.child
+            state = "checked" if child.checked else "synced" if child.synced else "unconfirmed"
+            yield "Filesystem write  bytes [%d, %d)  %s" % (*child.span, state)
+            yield "Temporary ext4 UUID  " + child.uuid
+            yield "Created image SHA-256  " + child.digest
     yield "Evidence frame %d  %s" % (sequence, type(row).__name__)
 
 
@@ -243,6 +252,8 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
     emit("Charged samples  %d bytes  Charged retries  %d bytes" % (
         history.sample_bytes, history.retry_bytes))
     emit("Observed scratch metadata  %d bytes" % history.metadata_bytes)
+    if history.preview and history.preview.scratch and history.preview.scratch.ext4:
+        emit("Observed filesystem writes  %d bytes" % history.child_bytes)
     decision = history.review.decision if history.review else None
     if history.outstanding or history.unresolved:
         emit("Outstanding effect  #%d  %s  bytes [%d, %d)" % (

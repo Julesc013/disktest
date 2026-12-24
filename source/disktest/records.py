@@ -5,7 +5,7 @@ import platform
 import sys
 from typing import Optional, Tuple
 
-from .geometry import array_blocks, block_unit
+from .geometry import EXT4_CHILD_BYTES, array_blocks, block_unit
 from .model import Action, Content, Decision, Health
 from .version import VERSION
 
@@ -35,6 +35,15 @@ class ScratchScope:
     limit: int
     child_instance: Optional[int] = None
     child_digest: Optional[str] = None
+    ext4: bool = False
+
+    @property
+    def extent(self):
+        return self.regions[0][1], self.regions[1][0]
+
+    @property
+    def child_limit(self):
+        return 2*EXT4_CHILD_BYTES if self.ext4 else 0
 
     @classmethod
     def for_image(cls, child, logical, capacity):
@@ -55,6 +64,10 @@ class ScratchScope:
                     or type(self.child_digest) is not str or len(self.child_digest) != 64
                     or any(c not in "0123456789abcdef" for c in self.child_digest)):
                 return False
+        if type(self.ext4) is not bool or (self.ext4 and (
+                self.child_instance is None or logical not in (512, 4096)
+                or self.extent[1] - self.extent[0] != EXT4_CHILD_BYTES)):
+            return False
         expected = self.for_image(self.child, logical, capacity)
         return self.limit == expected.limit and self.regions == expected.regions
 
@@ -97,6 +110,25 @@ class Intent:
 
 
 @dataclass(frozen=True)
+class ChildWrite:
+    """Image identity at creation and removal. A submission alone earns no credit."""
+    span: _Interval
+    uuid: str
+    digest: str
+    synced: bool = False
+    checked: bool = False
+
+    def valid(self, scope):
+        return (type(self.span) is tuple and self.span == scope.extent
+                and all(type(n) is int for n in self.span)
+                and type(self.synced) is bool and type(self.checked) is bool
+                and (not self.checked or self.synced)
+                and self.uuid != "0"*32 and all(
+                    type(value) is str and len(value) == count and all(c in "0123456789abcdef" for c in value)
+                    for value, count in ((self.uuid, 32), (self.digest, 64))))
+
+
+@dataclass(frozen=True)
 class Settlement:
     """Observable settled effect. Partial asserts an exact change and no others."""
 
@@ -111,6 +143,7 @@ class Settlement:
     native_digest: Optional[str] = None
     # One submitted GPT window without its matching, synced return.
     pending_metadata: Optional[_Interval] = None
+    child: Optional[ChildWrite] = None
 
 
 @dataclass(frozen=True)

@@ -22,6 +22,7 @@ from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
 from .topology import DeviceNumber, Edge, Topology, _devnum, admit, physical_key
 from .scratch import Reservation, matches
+from .ext4 import _require_empty
 
 
 def _same_description(fd, pin):
@@ -282,7 +283,12 @@ class _Guard:
             raise PermissionError("scratch file changed during preview") from exc
         child = self.reserve.child
         scope = ScratchScope.for_image(child.device, plan.target.logical, file.capacity)
-        return replace(scope, child_instance=child.instance, child_digest=identity_digest(child.identity))
+        if self.reserve.ext4:
+            if plan.surface != "read" or plan.order.discard:
+                raise PermissionError("filesystem trial requires a read sweep without discard")
+            _require_empty(file, scope.extent[0])
+        return replace(scope, child_instance=child.instance, child_digest=identity_digest(child.identity),
+                       ext4=self.reserve.ext4)
 
     def begin_layout_write(self, ticket, span):
         if (self._claimed is not ticket or self._pending_window is not None

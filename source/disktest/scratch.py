@@ -9,7 +9,8 @@ import hashlib
 import struct
 import zlib
 
-from .geometry import ARRAY_BYTES, ENTRY_COUNT, ENTRY_BYTES, MBR_BYTES, array_blocks, block_unit
+from .geometry import (ARRAY_BYTES, ENTRY_COUNT, ENTRY_BYTES, EXT4_CHILD_BYTES, MBR_BYTES,
+                       array_blocks, block_unit)
 from .disposable import _DisposableFile, BindingChanged, SyncedWrite
 from .layout import inspect
 from .model import LayoutState, Report, Span
@@ -20,6 +21,7 @@ from .topology import Block, _devnum
 class Reservation:
     child: Block
     span: Span
+    ext4: bool = False
 
     def validate(self, target):
         child = self.child
@@ -32,6 +34,9 @@ class Reservation:
         count = array_blocks(target.logical)
         if self.span != (2+count, target.blocks-1-count) or self.span[0] >= self.span[1]:
             raise PermissionError("unsupported scratch geometry")
+        if type(self.ext4) is not bool or (self.ext4 and (target.logical not in (512, 4096)
+                or (self.span[1]-self.span[0])*target.logical != EXT4_CHILD_BYTES)):
+            raise PermissionError("unsupported disposable filesystem extent")
 
 
 def _windows(target, reservation, session_id):

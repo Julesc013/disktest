@@ -16,6 +16,8 @@ ENTRY_COUNT = 128
 ENTRY_BYTES = 128
 ARRAY_BYTES = ENTRY_COUNT * ENTRY_BYTES
 MBR_BYTES = 512
+# Exact, opt-in child size used only by the disposable ext4 exercise.
+EXT4_CHILD_BYTES = 12 << 20
 IO_BUFFER_BYTES = 1 << 20
 # Scheduling latency and memory choices, independent of durable checkpoints.
 DIRECT_REQUEST_BYTES = 64 << 20

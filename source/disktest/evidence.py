@@ -25,7 +25,7 @@ from .assessment import evaluate
 from .model import Action, Content, Decision, Health, LONG_STEPS, valid_text
 from .procedure import METHODS
 from .site import valid_ids
-from .records import (LINUX_BUILD, LINUX_SAT_BUILD, OFFLINE_BUILD, CounterLink, Intent, Preview, Resolution, Review,
+from .records import (LINUX_BUILD, LINUX_SAT_BUILD, OFFLINE_BUILD, ChildWrite, CounterLink, Intent, Preview, Resolution, Review,
                       RevisedWork, ScratchScope, Settlement,
                       identity_digest, metadata_sizes, partial_prefix, principal_change)
 
@@ -150,6 +150,9 @@ class _History:
     interrupted_bytes: int = 0
     interrupted_retry_bytes: int = 0
     metadata_bytes: int = 0
+    child_bytes: int = 0
+    created_child: Optional[ChildWrite] = None
+    last_child: Optional[ChildWrite] = None
     last_metadata_bytes: int = 0
     pending_metadata: Optional[Tuple[int, int]] = None
     sample_bytes: int = 0
@@ -182,6 +185,29 @@ class _History:
             if (not scope or intent.span != (0, header.blocks * header.logical)
                     or self.metadata_bytes != (0 if intent.method == "label" else scope.limit // 2)):
                 raise ValueError("layout intent outside the approved sequence")
+
+    def _child_receipt(self, record, pair, metadata, pending):
+        """Creation follows the GPT pair. Removal must precede its first change."""
+        scope = self.preview.scratch if self.preview else None
+        method = record.intent.method
+        child = record.child if type(record) is Settlement else self.last_child
+        if not scope or not scope.ext4 or method not in ("label", "clear"):
+            if child is not None:
+                raise ValueError("unapproved filesystem submission")
+            return None
+        if child is not None:
+            if (type(child) is not ChildWrite or not child.valid(scope)
+                    or record.effect not in ("complete", "unknown")):
+                raise ValueError("invalid filesystem receipt")
+            if method == "label":
+                if (metadata if type(record) is Settlement else self.last_metadata_bytes) != pair:
+                    raise ValueError("child write without confirmed layout")
+            elif replace(child, synced=True, checked=True) != self.created_child:
+                raise ValueError("different filesystem at cleanup")
+        if record.effect == "complete" or (method == "clear" and (metadata or pending)):
+            if not child or not child.checked:
+                raise ValueError("missing filesystem verification")
+        return child
 
     def _review(self, row):
         previous = self.review or self.last
@@ -262,7 +288,8 @@ class _History:
                     expected = ("ok",) if self.last_metadata_bytes else ("busy", "unavailable-no-effect")
                 if row.result not in expected:
                     raise ValueError("layout review contradicts settlement")
-            if scope and row.decision.complete and self.metadata_bytes != scope.limit:
+            if scope and row.decision.complete and (
+                    self.metadata_bytes != scope.limit or self.child_bytes != scope.child_limit):
                 raise ValueError("incomplete scratch exercise")
         if self.review and row.clock < self.review.clock:
             raise ValueError("review time moved backwards")
@@ -312,6 +339,9 @@ class _History:
                     or ("clear" in record.required) != (record.scratch is not None)
                     or (record.scratch is not None and (type(record.scratch) is not ScratchScope
                         or not valid_text(record.identity)
+                        or (record.scratch.ext4 and (record.build != OFFLINE_BUILD
+                            or record.layout != "blank" or "read" not in record.required
+                            or any(m in record.required for m in ("zero", "pattern", "discard"))))
                         or record.scratch.child_digest == identity_digest(record.identity)
                         or not record.scratch.matches(record.logical, record.blocks * record.logical)))):
                 raise ValueError("invalid private preview")
@@ -336,7 +366,7 @@ class _History:
                     raise ValueError("Changed generation needs a different approval")
             self._check_scratch_intent(record)
             samples, retries = record.charge()
-            return replace(self, last=record, outstanding=True, resolved=False, review=None, last_metadata_bytes=0,
+            return replace(self, last=record, outstanding=True, resolved=False, review=None, last_metadata_bytes=0, last_child=None,
                            sample_bytes=self.sample_bytes+samples, retry_bytes=self.retry_bytes+retries)
         if type(record) not in (Settlement, Resolution):
             raise ValueError("Unknown record type")
@@ -385,6 +415,15 @@ class _History:
         if type(record) is Resolution and self.last_metadata_bytes and (
                 record.effect == "absent" or self.last_metadata_bytes != pair):
             raise ValueError("resolution contradicts the witnessed scratch writes")
+        child = self._child_receipt(record, pair, metadata, pending)
+        child_bytes = self.child_bytes
+        if type(record) is Settlement and child and child.synced:
+            child_bytes += child.span[1] - child.span[0]
+            if child_bytes > self.preview.scratch.child_limit:
+                raise ValueError("filesystem allowance exceeded")
+        created = self.created_child
+        if child and record.intent.method == "label" and record.effect == "complete":
+            created = child
         interrupted = 0
         if type(record) is Settlement and record.failed_from is not None and record.effect != "interrupted":
             raise ValueError("unexpected write interruption")
@@ -428,6 +467,7 @@ class _History:
                        interrupted_retry_bytes=self.interrupted_retry_bytes + interrupted - lost_initial,
                        metadata_bytes=self.metadata_bytes + metadata,
                        last_metadata_bytes=metadata or self.last_metadata_bytes,
+                       child_bytes=child_bytes, last_child=child, created_child=created,
                        pending_metadata=pending,
                        resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount - interrupted,
                        sample_bytes=self.sample_bytes-samples, retry_bytes=self.retry_bytes-retries)
@@ -438,6 +478,8 @@ def _body(record):
         value = {"kind": "intent", "value": asdict(record)}
     elif type(record) is Preview:
         value = {"kind": "preview", "value": asdict(record)}
+        if record.scratch and record.scratch.ext4 is False:
+            del value["value"]["scratch"]["ext4"]
         if record.scratch and record.scratch.child_instance is None and record.scratch.child_digest is None:
             child = value["value"]["scratch"]
             del child["child_instance"], child["child_digest"]
@@ -463,6 +505,8 @@ def _body(record):
         value = {"kind": "settlement", "value": asdict(record)}
         if record.failed_from is None:
             del value["value"]["failed_from"]
+        if record.child is None:
+            del value["value"]["child"]
         if record.pending_metadata is None:
             del value["value"]["pending_metadata"]
         if not record.metadata_bytes:
@@ -540,6 +584,11 @@ def _record(payload):
         return Review(**dict(value, next_action=Action(**action), decision=Decision(**decision),
                              health=None if health is None else Health(**health)))
     if obj["kind"] in ("settlement", "resolution"):
+        if "child" in value:
+            child = value["child"]
+            if type(child) is not dict or type(child.get("span")) is not list:
+                raise ValueError("invalid filesystem submission")
+            value["child"] = ChildWrite(**dict(child, span=tuple(child["span"])))
         if "pending_metadata" in value:
             if type(value["pending_metadata"]) is not list:
                 raise ValueError("invalid pending metadata range")

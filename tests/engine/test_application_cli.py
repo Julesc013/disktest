@@ -80,6 +80,23 @@ for field,value in (("source_commit","f"*40),("python_version","3.5.12"),("schem
                     ("physical_qualification_performed",0),("orders",row["orders"][:-1]),
                     ("refusals",row["refusals"][:-1])):
     reject(seal(dict(row,**{field:value})))
+# Copy the same genuine orders to a different expected interpreter. Changing
+# the claimed lane and recalculating the outer digest is still insufficient.
+original=version
+version="3.12.16" if version!="3.12.16" else "3.13.18"
+foreign=seal(dict(row,python_version=version))
+reject(foreign)
+# Recalculating the report trailers too may fool a text-only comparison.
+# Each unchanged private journal must contradict the edited projection.
+changed=deepcopy(foreign)
+for item in changed["orders"]:
+    entry="Interpreter  cpython "+original+"\n"
+    assert item["report"].count(entry)==1
+    body=item["report"].rsplit("Report SHA-256  ",1)[0].replace(entry,"Interpreter  cpython "+version+"\n")
+    digest=sha256(body.encode()).hexdigest()
+    item.update(report=body+"Report SHA-256  "+digest+"\n",report_sha256=digest)
+reject(seal(changed))
+version=original
 reject(dict(row,invocations_sha256="2"*64))
 for group,key,value in (("orders","exit",False),("orders","verification",1),
                         ("orders","edited_exit",0),("orders","fixture","hpe-ssd"),

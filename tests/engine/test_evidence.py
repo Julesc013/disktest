@@ -259,6 +259,32 @@ class AppendEvidence(unittest.TestCase):
 
 
 class FullPreview(unittest.TestCase):
+    def test_interpreter_is_original_acquisition_evidence_and_absent_for_legacy_records(self):
+        import platform
+        import sys
+        from .bench import HDD, GOOD
+        from .test_class_limits import limits, resolve
+        from disktest.records import Preview
+        from disktest.evidence import _History, _body, _record
+        from disktest.report import lines
+        row = Preview.from_plan("f"*32,resolve(HDD, limits()),GOOD)
+        label = sys.implementation.name+" "+platform.python_version()
+        self.assertIn("Interpreter  "+label,list(lines(row,1)))
+        history = _History().accept(row)
+        self.assertEqual(_record(_body(row)),row)
+        old = replace(row,interpreter=None)
+        self.assertNotIn(b'"interpreter"',_body(old))
+        self.assertEqual(_record(_body(old)),old)
+        self.assertFalse(any(line.startswith("Interpreter") for line in lines(old,1)))
+        new = replace(row,interpreter="cpython 3.16.0a2")
+        _History().accept(new)
+        for other in (old,replace(row,interpreter="cpython 3.1.1")):
+            with self.assertRaises(ValueError):
+                history.accept(other)
+        for bad in (False,1,["3.8.20"],"","cpython 3","cpython 3.12.16\nResult  PASS","x"*300):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                _History().accept(replace(row,interpreter=bad))
+
     def test_large_drive_and_maximum_printable_vpd_serial_round_trip(self):
         from .bench import SSD, GOOD
         from .test_class_limits import limits, resolve

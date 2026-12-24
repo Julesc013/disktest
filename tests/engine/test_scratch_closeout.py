@@ -130,3 +130,40 @@ class ScratchEnd(TestCase):
                     self.assertEqual(state.history.child_bytes, 0 if unissued else 2*(12 << 20))
                     self.assertEqual([r.effect for r in state.synced if type(r) is Settlement],
                                      ["absent"] if unissued else ["complete", "complete"])
+
+    def test_live_worker_acknowledges_panel_finish_or_resume_at_the_submission_gate(self):
+        from disktest.controls import Actor
+        from disktest.execution import control
+        from disktest.records import Settlement
+        for point in ("creator", "intent"):
+            for command in (Command.END, Command.FINISH, Command.RESUME, None):
+                with self.subTest(point=point, command=command), trial() as row:
+                    s, layout, worker, file, changes, live, root = row
+                    stage = False
+                    def panel():
+                        self.assertTrue(control(s, Command.INTERRUPT))
+                        self.assertIs(s.actor, Actor.PAUSE_REQUESTED)
+                        if command:
+                            self.assertTrue(control(s, command))
+                    def invoke(name, fd, identity):
+                        nonlocal stage
+                        result = tool(name, fd, identity)
+                        if not stage:
+                            stage = True
+                            if point == "creator":
+                                panel()
+                        return result
+                    check = s.check_pending_intent
+                    def observe(ticket):
+                        check(ticket)
+                        if point == "intent" and stage and not changes and not s.binding.changed:
+                            panel()
+                    step(s, layout, worker, "baseline")
+                    with patch.object(ext4, "_invoke", invoke), patch.object(s, "check_pending_intent", observe):
+                        step(s, layout, worker, "label")
+                    proceed = command in (Command.FINISH, Command.RESUME)
+                    self.assertEqual(changes, [True] if proceed else [])
+                    self.assertEqual("label" in s.proofs, proceed)
+                    settled, = (r for r in replay(root, s.journal_witness).synced if type(r) is Settlement)
+                    self.assertEqual(settled.effect, "complete" if proceed else "absent")
+                    self.assertEqual(s.panel_open, command is None)

@@ -469,42 +469,46 @@ class LinuxLease:
                                     replies=wire,reason=failure)
             return None, ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
                                        drive.namespace,ordinal,True,station_digest(wire)),wire
-        log = None
-        if history:
-            log,sense,ports = sas_wire.activity_batch(self.owner, before_io=before_io)
-        else:
-            sense,ports = (sas_wire.observe(self.owner,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
-                           for name in ("request-sense","ports"))
-        self.check(drive)
-        # Sample the remote peer last, then check local custody at dispatch.
-        failure = None
+        log = failure = None
+        received = []
+
+        def read_link(name):
+            reply = sas_wire._observe(self.owner,name,sas_wire.COMMAND_TIMEOUT_MS,history)
+            received.append(reply)
+            return reply
+
         try:
+            # A batch still checks its pinned descriptors around every ioctl.
+            # Data commands have a complete, separate pre-dispatch survey.
+            if history:
+                if not self.owner.command_pins:
+                    raise PermissionError("unbound SAS command endpoint")
+                if not before_io:
+                    self.owner.check()
+                log = sas_wire._observe(self.owner,"diagnostics",sas_wire.COMMAND_TIMEOUT_MS,True)
+            sense = read_link("request-sense")
+            ports = read_link("ports")
             if not ports.clean:
                 raise ValueError("SAS port query did not complete cleanly")
-            peer, current = sas_link.survey(ports.payload)
-            if peer != self.route.peer:
-                raise ValueError("Live SAS peer disagrees with host attachment")
-            if self.port_map not in (None, current):
-                raise ValueError("SAS port map or generation changed")
+            current = sas_link.confirm(ports.payload,self.route.peer,self.port_map,read_link)
+            self.check(drive)
             self.port_map = current
-        except ValueError as exc:
-            # A reporting failure cannot preserve an invalid device claim.
+        except (ValueError,OSError) as exc:
+            # Missing corroboration, including a lost closing command, must
+            # withdraw before diagnostics or a second approval attempt.
             self.owner.revoke()
             failure = str(exc)
-        replies = sense,ports
-        wire = tuple(map(encode_reply,replies))
-        digest = station_digest(wire)
-        trace = observer.get()
-        if trace is not None:
-            trace.commands.observe(((log,) if history else ()) + replies)
-            # A failed link has no ActivityEvent. Standalone diagnostic polls
-            # are also recorded here. Idle batches travel together to Trace.
-            if failure is not None or not history:
-                trace.event("sas-station", session=scope, ticket=sequence, ordinal=ordinal,
-                            replies=wire, evidence=digest, history=encode_reply(log) if history else None,
-                            reason=failure)
-        if failure is not None:
-            raise PermissionError(failure)
+            raise PermissionError(failure) from exc
+        finally:
+            wire = tuple(map(encode_reply,received))
+            digest = station_digest(wire)
+            trace = observer.get()
+            if trace is not None:
+                trace.commands.observe(((log,) if log is not None else ()) + tuple(received))
+                if failure is not None or not history:
+                    trace.event("sas-station", session=scope, ticket=sequence, ordinal=ordinal,
+                                replies=wire, evidence=digest, history=encode_reply(log) if log is not None else None,
+                                reason=failure)
         idle = sense.clean and sas_link.quiet(sense.payload)
         return log, ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
                              drive.namespace,ordinal,idle,digest), wire

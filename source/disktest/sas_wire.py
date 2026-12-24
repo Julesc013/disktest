@@ -34,7 +34,9 @@ VPD_HEADER = 4
 
 
 def _commands():
-    catalog = {"request-sense":(bytes.fromhex("03 00 00 00 fc 00"), 252),
+    # MODE SENSE(10), DBD, current values of SAS phy control and discover.
+    catalog = {"phy-control":(bytes.fromhex("5a 08 19 01 00 00 00 10 00 00"), LOG_PAGE_BYTES),
+               "request-sense":(bytes.fromhex("03 00 00 00 fc 00"), 252),
                "inquiry":(bytes.fromhex("12 00 00 00 ff 00"), 255),
                "capacity":(bytes.fromhex("9e 10")+bytes(8)+(32).to_bytes(4,"big")+bytes(2), 32)}
     for name, page in (("serial",0x80), ("identity",0x83), ("characteristics",0xb1)):
@@ -121,23 +123,6 @@ def _checked(submit, fd, header):
 def observe(owner, name, *, timeout_ms):
     """One data-in request. Short transfers retain the actual body length."""
     return _observe(owner,name,timeout_ms,False)
-
-
-def activity_batch(owner, *, before_io=False):
-    """Bracket a fixed three-command observation on the held descriptors.
-
-    Each ioctl checks the held descriptors on both sides. The consumer must
-    still check the host after the observation before any effect or credit.
-    """
-    from .sas_order import _Owned
-    if type(owner) is not _Owned or not owner.command_pins:
-        raise PermissionError("need the independently bound SAS command endpoint")
-    # Direct reads, writes and fences perform the full two-sided survey in
-    # check_dispatch after this observation with the submitting worker parked.
-    if not before_io:
-        owner.check()
-    return tuple(_observe(owner,name,COMMAND_TIMEOUT_MS,True)
-                 for name in ("diagnostics","request-sense","ports"))
 
 
 def _observe(owner, name, timeout_ms, batch):

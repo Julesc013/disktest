@@ -4,6 +4,8 @@ See smartmontools scsiprint.cpp, show_sas_port_param and scsiPrintSelfTest.
 Seagate 100293068J tables 334–335 and T10/08-199r0 table 14 (binary list).
 This describes the peer at observation time. It is not a persistent reservation.
 """
+from typing import NamedTuple
+
 from .sas_sense import decode_sense
 
 SAS = 6
@@ -45,7 +47,25 @@ def _address(raw):
     return "naa."+raw.hex()
 
 
-def survey(data):
+class _Port(NamedTuple):
+    number: int
+    address: str
+    phy: int
+    generation: int
+    # Bytes 4 through 24 include reasons, rates, protocols and both addresses.
+    # Keep counters and event totals out of the attachment comparison.
+    link: bytes
+
+    @property
+    def rate(self):
+        return self.link[1] & 15
+
+    @property
+    def disputed(self):
+        return not self.link[0] >> 4 and self.rate in NEGOTIATED
+
+
+def _decode(data):
     """Decode the single-phy-per-port disk profile. Inspect every parameter."""
     if (type(data) is not bytes or len(data) < 4 or data[0] & 0x7f != 0x18 or data[1]
             or int.from_bytes(data[2:4], "big") != len(data)-4):
@@ -79,15 +99,12 @@ def survey(data):
         # Seagate 100293068J section 5.3.27. A changed generation is
         # contradictory even when the same HBA has returned. Zero denotes
         # unknown, and an unchanged byte alone cannot prove isolation.
-        ports.append((number, local, phy[1], generation))
+        ports.append(_Port(number,local,phy[1],generation,phy[4:25]))
         kind, rate = (phy[4] >> 4) & 7, phy[5] & 15
         if not kind and not any(phy[6:8]+phy[16:25]):
-            if rate in VACANT_RATES:
+            if rate in VACANT_RATES or rate in NEGOTIATED:
+                # Parse the entire page before considering corroboration.
                 continue
-            if rate in NEGOTIATED:
-                # Do not infer a peer or allow writes from a rate alone.
-                raise ValueError("SAS port %d reports no device but a %s Gbit/s link" %
-                                 (number, NEGOTIATED[rate]))
         if (kind != END_DEVICE or rate not in NEGOTIATED
                 or not phy[6] & SSP or phy[7] & SSP):
             raise ValueError("SAS port %d has an unconfirmed peer or link state" % number)
@@ -100,5 +117,91 @@ def survey(data):
     return active, tuple(sorted(ports))
 
 
+def _conflict(port):
+    return "SAS port %d reports no device but a %s Gbit/s link" % (port.number,NEGOTIATED[port.rate])
+
+
+def survey(data):
+    """A log alone can never clear an asserted rate on a vacant port."""
+    active,ports = _decode(data)
+    for port in ports:
+        if port.disputed:
+            raise ValueError(_conflict(port))
+    return active,tuple(p[:4] for p in ports)
+
+
 def peer(data):
     return survey(data)[0]
+
+
+class Connection(NamedTuple):
+    ports: tuple
+    physical: bytes
+
+
+def _physical(data, ports):
+    """MODE SENSE(10) DBD, current page 19h/01h, original two-phy profile.
+
+    Seagate 100293068J tables 412–413. A disabled phy is affirmative
+    evidence. Unknown rate, incomplete peer fields and a zero generation
+    cannot resolve a dispute. Multiplexed rates are outside this profile.
+    """
+    if (type(data) is not bytes or len(data)!=112 or data[:3]!=b"\x00\x6e\x00"
+            or data[3] & ~0x10 or any(data[4:8]) or data[8] & 0x7f != 0x59
+            or data[9:14]!=b"\x01\x00\x64\x00\x06" or not data[14] or data[15]!=2):
+        raise ValueError("incomplete SAS phy control and discover page")
+    ordered = sorted(ports,key=lambda p:p.phy)
+    for index,port in enumerate(ordered):
+        start = 16+index*PHY_BASE
+        phy = data[start:start+PHY_BASE]
+        if (port.generation!=data[14] or port.phy!=index or phy[1]!=index
+                or phy[0] or any(phy[2:4]) or any(phy[25:32]) or any(phy[34:42])
+                or any(phy[44:]) or phy[4]!=port.link[0] & 0xf0
+                or phy[6:25]!=port.link[2:] or phy[5] >> 4 != port.link[1] >> 4):
+            raise ValueError("SAS phy identity, protocols or generation disagree")
+        rate = phy[5] & 15
+        if rate != (port.rate if phy[4] else 1):
+            raise ValueError("SAS physical link has no matching active or disabled state")
+    return data[8:]
+
+
+def confirm(data, expected, previous, read):
+    """Resolve only a transient discrepancy on first acquisition, before layout.
+
+    A fresh mode page and a closing log must independently show the
+    unused phy disabled. Retain the extra checks through final review.
+    The read callback always uses the same held descriptor.
+    """
+    active,ports = _decode(data)
+    if active != expected:
+        raise ValueError("Live SAS peer disagrees with host attachment")
+    disputed = next((p for p in ports if p.disputed),None)
+    if disputed:
+        if (previous is not None or len(ports)!=2 or disputed.rate!=8
+                or not ports[0].generation or ports[0].generation!=ports[1].generation):
+            raise ValueError(_conflict(disputed))
+    elif previous is not None and previous.ports!=ports:
+        raise ValueError("SAS port map or generation changed")
+    elif previous is None or not previous.physical:
+        return Connection(ports,b"")
+
+    mode = read("phy-control")
+    if not mode.clean:
+        raise ValueError(_conflict(disputed) if disputed else "lost physical SAS port observation")
+    physical = _physical(mode.payload,ports)
+    if previous is not None and previous.physical!=physical:
+        raise ValueError("SAS phy control page changed")
+    closing = read("ports")
+    if not closing.clean:
+        raise ValueError("incomplete closing SAS port log")
+    last,confirmed = _decode(closing.payload)
+    if last!=active or len(confirmed)!=len(ports):
+        raise ValueError("SAS port count or initiator changed")
+    for before,after in zip(ports,confirmed):
+        if before.disputed:
+            if (after.rate!=1 or before[:4]!=after[:4] or before.link[:1]!=after.link[:1]
+                    or before.link[1] >> 4 != after.link[1] >> 4 or before.link[2:]!=after.link[2:]):
+                raise ValueError("closing SAS log did not confirm the disabled phy")
+        elif before!=after:
+            raise ValueError("SAS port changed during physical cross-check")
+    return Connection(confirmed,physical)

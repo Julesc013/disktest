@@ -66,6 +66,39 @@ class ScratchReceipts(TestCase):
                         self.assertEqual(s.choose(100).method,"reconcile")
                         self.assertIsNone(s.decision().grade)
 
+    def test_only_an_exact_synced_receipt_can_credit_the_independent_sample(self):
+        from types import SimpleNamespace
+        for unit in (512, 4096):
+            for kind in ("exact", "absent", "short", "float", "boolean", "shape"):
+                with self.subTest(unit=unit, kind=kind), ready(unit) as row:
+                    s, layout, worker, image, changes, live, root = row
+                    reach(row, "clear")
+                    step(s, layout, worker, "clear")
+                    write = image.write
+                    def submitted(offset, data):
+                        receipt = write(offset, data)
+                        self.assertEqual(receipt.span, (0, unit))
+                        return {"exact": receipt, "absent": None, "short": SyncedWrite((0, unit-1)),
+                                "float": SyncedWrite((0, float(unit))), "boolean": SyncedWrite((False, unit)),
+                                "shape": SimpleNamespace(span=receipt.span)}[kind]
+                    with patch.object(image, "write", side_effect=submitted) as issued:
+                        ticket = step(s, layout, worker, "write")
+                    issued.assert_called_once()
+                    self.assertEqual(image.read(0, unit), bytes([0xA5])*unit)
+                    state = replay(root, s.journal_witness)
+                    self.assertTrue(state.verified)
+                    self.assertEqual(state.history.unresolved, kind != "exact")
+                    if kind == "exact":
+                        self.assertEqual(s.choose(0).method, "flush")
+                        self.assertIsNone(s.effect_ticket)
+                    else:
+                        self.assertIs(s.effect_ticket, ticket)
+                        for effect in (Effect.ABSENT, Effect.COMPLETE):
+                            with self.assertRaises(PermissionError):
+                                s.resolve_effect(EffectReceipt(ticket, s.plan.target, True, effect, "unwitnessed"))
+                        self.assertEqual(s.choose(100).method, "reconcile")
+                        self.assertIsNone(s.decision().grade)
+
     def test_no_write_invocation_remains_distinct_from_an_unconfirmed_return(self):
         for stage in ("label","clear"):
             with self.subTest(stage=stage),ready() as row:

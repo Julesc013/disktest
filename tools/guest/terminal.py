@@ -1,4 +1,5 @@
 """W14-03/06/07 · A04/A20/A23/A28. Installed code and two actual guest accounts."""
+from collections import deque
 import errno
 import os
 from pathlib import Path
@@ -19,6 +20,37 @@ def installed_source():
     sys.path.insert(0,str(version/"source"))
     import disktest
     assert Path(disktest.__file__).is_relative_to(version)
+
+
+def terminal_order():
+    """Retain only code locations in the installed guest, never exception text."""
+    from sys import monitoring
+    events = deque(maxlen=8)
+    def raised(code, offset, error):
+        if "/source/disktest/" not in code.co_filename:
+            return
+        name = type(error).__name__
+        if not isinstance(error, (OSError, ValueError)) and name not in ("BindingChanged", "_GateClosed"):
+            return
+        if isinstance(error, (BlockingIOError, InterruptedError)):
+            return
+        module = code.co_filename.rsplit("/", 1)[-1]
+        number = error.errno if isinstance(error, OSError) else None
+        events.append((module, code.co_name, code.co_firstlineno, offset, name, number))
+
+    tool = 3
+    monitoring.use_tool_id(tool, "guest terminal")
+    try:
+        monitoring.register_callback(tool, monitoring.events.RAISE, raised)
+        monitoring.set_events(tool, monitoring.events.RAISE)
+        return exercise("terminal")
+    finally:
+        monitoring.set_events(tool, 0)
+        monitoring.register_callback(tool, monitoring.events.RAISE, None)
+        monitoring.free_tool_id(tool)
+        # The parent prints its bounded transcript only on a failed journey.
+        print("Recent guest exceptions (module, function, first line, bytecode offset, kind, errno)",
+              list(events), flush=True)
 
 
 def competing_open():
@@ -125,6 +157,6 @@ if __name__=="__main__":
         check_terminal()
     elif sys.argv==ORDER[2:] and os.environ.get("SUDO_USER")=="technician":
         installed_source()
-        raise SystemExit(exercise("terminal"))
+        raise SystemExit(terminal_order())
     else:
         raise SystemExit("Invalid isolated guest invocation")

@@ -111,7 +111,8 @@ class Foreground(TestCase):
                 def flush(self):
                     pass
             @contextmanager
-            def fake(*args, directory_fd):
+            def fake(*args, directory_fd, report=False):
+                self.assertFalse(report)
                 from pathlib import Path
                 import os
                 self.assertTrue(os.path.samestat(os.fstat(directory_fd), Path(args[0]).stat()))

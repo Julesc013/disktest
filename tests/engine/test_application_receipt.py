@@ -413,7 +413,9 @@ whole = dict(schema=2,scope="offline application",physical_qualification_perform
              python_methods={r["reported"]:count for r in python_matrix(version)["include"]},
              linux=linux,verified_reports=12*len(linux),
              transfer_controls=dict(stream=14,requests=39,repair=3,sparse=2,capacity=18,manifest_sha256="c"*64))
-bind_matrix(whole,manifest,root)
+try: bind_matrix(whole,manifest,root)
+except ReceiptError: pass
+else: raise AssertionError("method counts accepted without current CLI receipts")
 first,second = [lane for lane in systems if lane!="systemrescue"][:2]
 for group,key,val in (("python_methods",next(iter(whole["python_methods"])),count-1),
                       ("transfer_controls","repair",0),("transfer_controls","manifest_sha256","invalid"),

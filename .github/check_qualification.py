@@ -23,6 +23,19 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         self.assertNotIn("continue-on-error",app.split("id: application_suite",1)[-1])
         self.assertIn("Archived controller regression witnesses only",workflow)
 
+    def test_every_interpreter_runs_the_current_cli_and_retains_its_inputs(self):
+        workflow = (Path(__file__).resolve().parent/"workflows/workshop.yml").read_text()
+        job = workflow.split("  offline:\n",1)[1].split("  linux-userspace:",1)[0]
+        self.assertIn("tools/qualify_application_cli.py",job)
+        cli = job.split("id: application_cli",1)[1].split("      - name:",1)[0]
+        self.assertIn("!cancelled()",cli)
+        self.assertNotIn("steps.application_suite",cli)
+        self.assertIn('--expected-python "${{ matrix.reported }}"',cli)
+        self.assertIn("name: application-cli-${{ matrix.python }}",cli)
+        self.assertIn("if-no-files-found: error",cli)
+        self.assertIn("--pattern 'application-cli-3.*'",workflow)
+        self.assertNotIn("--simulate",job)
+
     def test_offline_matrix_requires_all_three_producers_and_a_clean_rebuild(self):
         workflow = (Path(__file__).resolve().parent/"workflows/workshop.yml").read_text()
         self.assertIn("  matrix-check:",workflow)

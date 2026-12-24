@@ -5,7 +5,16 @@ cd /
 test -f /bench/tools/guest/Dockerfile
 mkdir /image
 cp /boot/vmlinuz-* /image/kernel
-chmod 0644 /image/kernel
+# Give one disk a single primary partition. Never pass a device pathname to the writer.
+python3 -IBS - <<'PYTHON'
+import struct
+with open("/image/table","xb") as target:
+    sector = bytearray(512)
+    struct.pack_into("<B3xII",sector,450,0x83,2048,16384)
+    sector[510:] = bytes((85,170))
+    target.write(sector)
+PYTHON
+chmod 0644 /image/kernel /image/table
 install -m 0755 /bench/tools/guest/init.sh /init
 useradd --create-home --shell /bin/bash technician
 kernel=$(basename /lib/modules/*)

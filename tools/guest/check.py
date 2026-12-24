@@ -1,22 +1,104 @@
-"""W14-03 · A04/A08. Only run inside the two-disk initramfs."""
+"""W14-03 · A04/A08. Read-only probes of the two disks inside our initramfs."""
+from contextlib import ExitStack
+import errno
 import os
 from pathlib import Path
+import stat
+import subprocess
 import sys
+from types import SimpleNamespace
+
+PROC = Path("/proc")
+SYS = Path("/sys")
+
+
+def opened(name):
+    return os.open(name,os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+
+def denied(name):
+    try:
+        fd = opened(name)
+    except PermissionError as exc:
+        if exc.errno != errno.EPERM:
+            raise
+    else:
+        os.close(fd)
+        raise AssertionError("unblocked endpoint " + str(name))
+
+
+def check_access(sample, neighbour):
+    from disktest import linux_owner, linux_station
+    linux_owner.require_host(PROC)
+    disk, other = Path("/dev",sample.name), Path("/dev",neighbour.name)
+    child = Path(str(disk)+"1")
+    assert (sample/child.name/"size").read_text().strip() == "16384"
+    number = lambda path: linux_owner._raw_device(path)[1]
+    scope = SimpleNamespace(device=number(disk),dependants=(number(child),))
+    endpoints, details = linux_owner._endpoints(SYS,scope,"lun-0")
+    paths = {kind: Path("/dev", "bsg" if kind=="bsg" else "", name)
+             for kind,name,_,_ in details[-1]}
+    generic = paths["scsi_generic"]
+    alias = Path("/dev/guest-alias")
+    os.mknod(alias,stat.S_IFBLK|0o600,disk.stat().st_rdev)
+    names = [disk,child,generic,paths["bsg"],alias]
+    assert {linux_owner._raw_device(name) for name in names} == endpoints and len(endpoints)==4
+    for path in names+[other]:
+        os.close(opened(path))
+    print("Before acquisition all five names and the neighbour open",flush=True)
+
+    # An unrelated process keeps a read-only description from before acquisition.
+    # Its previous open must be visible even while fresh opens are denied.
+    code = ("import os,sys\n"
+            "fd=os.open(sys.argv[1],os.O_RDONLY)\n"
+            "print('ready',flush=True)\n"
+            "assert input()=='read'\n"
+            "assert len(os.pread(fd,512,0))==512\n")
+    with subprocess.Popen([sys.executable,"-IBS","-c",code,alias],stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE,text=True) as reader, ExitStack() as held:
+        assert reader.stdout.readline().strip()=="ready"
+        block,sg = opened(disk),opened(generic)
+        held.callback(os.close,block)
+        held.callback(os.close,sg)
+        link = linux_station._protect_devices(held,block,sg,endpoints)
+        link.check()
+        assert os.pread(block,512,0)[510:]==bytes((85,170))
+        for path in names:
+            denied(path)
+        os.close(opened(other))
+        print("Live link denied disk, partition, sg, bsg and alias. Neighbour accessible.",flush=True)
+        try:
+            linux_owner._visible(PROC,endpoints,(block,sg))
+        except PermissionError as exc:
+            if "already open" not in str(exc):
+                raise
+        else:
+            raise AssertionError("missed earlier device reader")
+        reader.communicate("read\n",timeout=10)
+        assert reader.returncode == 0
+        linux_owner._visible(PROC,endpoints,(block,sg))
+        link.check()
+        denied(disk)
+        print("Earlier descriptor remained usable and blocked admission until closed",flush=True)
+    for path in names+[other]:
+        os.close(opened(path))
+    print("All opens restored after release",flush=True)
 
 
 def main():
-    if os.getppid() != 1 or "disktest_guest=1" not in Path("/proc/cmdline").read_text().split():
+    if os.getppid() != 1 or "disktest_guest=1" not in (PROC/"cmdline").read_text().split():
         raise SystemExit("Requires the disposable DiskTest guest")
-    sys.path.insert(0, "/bench/source")
+    sys.path.insert(0,"/bench/source")
     from disktest import device_access
-    drives = sorted(Path("/sys/class/block").glob("sd*"))
-    assert [p.name for p in drives] == ["sda","sdb"]
-    assert sorted(int((d/"size").read_text()) for d in drives) == [65536,98304]
+    drives = sorted((SYS/"class/block").glob("sd?"),key=lambda p:int((p/"size").read_text()))
+    assert [int((d/"size").read_text()) for d in drives]==[65536,98304]
+    assert {p.name for p in drives}=={"sda","sdb"}
     print("Two virtual disks and SCSI generic nodes present",flush=True)
     root = device_access._root()
     os.close(root)
     device_access._library()
     print("Initial cgroup v2 hierarchy and libbpf available",flush=True)
+    check_access(*drives)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
+cp /image/table sample
 truncate -s 32M sample
 truncate -s 48M neighbour
 timeout 300 qemu-system-x86_64 -no-user-config -nodefaults -no-reboot \

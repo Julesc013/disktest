@@ -151,6 +151,56 @@ def threshold():
 
 
 class Contradictions(TestCase):
+    def test_lost_smart_cannot_hide_foreign_or_incomplete_identify_during_reopen(self):
+        from disktest import workflow
+        from .test_direct_order import step
+
+        for kind in ("same","changed","short","malformed"):
+            with self.subTest(kind=kind), disk() as (host,root,image,_,data,issued), \
+                    open_order(host,root) as order:
+                ui = prepare(order,"verify",tail=True)
+                s = order.start(ui,ui.preview)
+                self.assertEqual(step(order,s),"baseline")
+                self.assertTrue(control(s,Command.END))
+                self.assertEqual([step(order,s),step(order,s)],["verify","post"])
+                binding = type(s.binding)
+                observe = binding.observe_reopen
+                observed = []
+                raw = {"same":data["identify"], "changed":identify(32,serial="Other"),
+                       "short":data["identify"][:-1], "malformed":bytes(512)}[kind]
+
+                def lost(calls):
+                    raise OSError(5,"lost SMART response")
+
+                def interrupted(owner,session):
+                    start = len(issued)
+                    try:
+                        with patch.dict(data,identify=raw,smart=lost):
+                            observe(owner,session)
+                    finally:
+                        observed.extend(issued[start:])
+
+                with patch.object(workflow,"show_panel"), patch.object(workflow,"say"), \
+                        patch.object(workflow,"confirmation",return_value="approve"):
+                    with patch.object(binding,"observe_reopen",interrupted):
+                        self.assertFalse(workflow.retry(s,"reopen"))
+                    retry = workflow.retry(s,"reopen")
+                    self.assertEqual(retry,kind=="same")
+                    self.assertEqual(s.lost,kind!="same")
+                    self.assertEqual(observed,["identify","smart"] if retry else ["identify"])
+                if retry:
+                    while s.choose(s.clock).method != "review":
+                        step(order,s)
+                    self.assertEqual(s.decision().grade,"PASS")
+                else:
+                    self.assertFalse(order.owner._active)
+                    self.assertFalse(any(image.read_bytes()))
+                    self.assertNotEqual(s.decision().grade,"PASS")
+                control(s,Command.EXIT)
+                report = StringIO()
+                export_prefix(host.records,s.journal_witness,report,native=order.recorder)
+                verify_saved_report(host.records,BytesIO(report.getvalue().encode()))
+
     def test_identity_change_withdraws_before_either_diagnostic_callback(self):
         from disktest.evidence import observer
         from unittest.mock import Mock
@@ -231,6 +281,18 @@ class Projection(TestCase):
                     self.assertIn(label,report)
                 self.assertNotIn(b"Native SAS",report)
                 self.assertNotIn(b"Device VERIFY counter",report)
+
+    def test_recheck_rejects_changed_hidden_suffix_before_smart(self):
+        with disk(model=self.model) as (host,root,image,_,data,issued):
+            data["identify"] = self.raw
+            with open_order(host,root) as order:
+                before = len(issued)
+                data["identify"] = identify(32,model=self.model+"-X999",firmware="AB12E007")
+                with self.assertRaises(PermissionError):
+                    order.owner.recheck_ata()
+                self.assertEqual(issued[before:],["identify"])
+                self.assertFalse(order.owner._active)
+                self.assertFalse(any(image.read_bytes()))
 
     def test_replaced_full_identity_sharing_projection_is_not_authority(self):
         for after in (identify(32,model=self.model+"-X999",firmware="AB12E007"),

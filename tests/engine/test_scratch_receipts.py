@@ -138,3 +138,55 @@ class ScratchReceipts(TestCase):
                 self.assertTrue(s.lost)
                 self.assertEqual(file.read(0,512),old)
                 self.assertIsNone(s.decision().grade)
+
+    def test_a_conflicting_observation_cannot_be_forgotten_on_the_next_resolution(self):
+        from dataclasses import replace
+        from disktest.topology import Block, Edge, Use
+        for stage in ("label", "clear"):
+            for problem in ("lag", "alias", "handle", "mapping", "use", "namespace", "front", "tail"):
+                fault = "missing" if stage == "label" else "late-removal"
+                with self.subTest(stage=stage, problem=problem), ready(fault=fault) as row:
+                    s, layout, worker, file, changes, live, root = row
+                    blank = live[0]
+                    reach(row, stage)
+                    ticket = step(s, layout, worker, stage)
+                    claim = s.binding.reserve
+                    graph = replace(blank.graph, blocks=blank.graph.blocks+(claim.child,),
+                                    edges=(Edge(claim.child.device, blank.device, "partition"),))
+                    mapped = replace(blank, mapping=claim, graph=graph)
+                    desired = mapped if stage == "label" else blank
+                    if problem != "lag":
+                        live[0] = desired
+                    if problem == "alias":
+                        duplicate = Block((8, 64), 17, claim.child.identity, True)
+                        live[0] = replace(desired, graph=replace(desired.graph,
+                                                               blocks=desired.graph.blocks+(duplicate,)))
+                    elif problem == "handle":
+                        live[0] = replace(desired, handle=object())
+                    elif problem == "mapping":
+                        live[0] = replace(desired, mapping=replace(claim, span=(35, 96)))
+                    elif problem == "use":
+                        live[0] = replace(desired, graph=replace(desired.graph, uses=(Use(blank.device,"mount"),)))
+                    elif problem == "namespace":
+                        live[0] = replace(desired, namespace="other")
+                    elif problem in ("front", "tail"):
+                        at = 0 if problem == "front" else file.capacity-1
+                        original = file.read(at, 1)
+                        file.write(at, bytes([original[0]^255]))
+                    receipt = EffectReceipt(ticket, s.plan.target, True, Effect.COMPLETE, "both")
+                    with self.assertRaises((PermissionError, ValueError)):
+                        s.resolve_effect(receipt)
+                    live[0] = desired
+                    if problem in ("front", "tail"):
+                        file.write(at, original)
+                    if problem == "lag":
+                        self.assertTrue(s.resolve_effect(receipt))
+                        self.assertIn(stage, s.proofs)
+                        continue
+                    with self.assertRaises(PermissionError):
+                        s.resolve_effect(receipt)
+                    history = replay(root, s.journal_witness).history
+                    self.assertTrue(history.unresolved and history.conflict)
+                    self.assertIsNotNone(s.effect_conflict)
+                    self.assertNotIn(stage, s.proofs)
+                    self.assertIsNone(s.decision().grade)

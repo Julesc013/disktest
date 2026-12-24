@@ -174,7 +174,11 @@ class OrderedExt4(TestCase):
                         with self.assertRaises((ValueError, OSError)):
                             s.resolve_effect(receipt)
                         checker.assert_not_called()
-                        self.assertEqual(replay(root, s.journal_witness), prefix)
+                        observed = replay(root, s.journal_witness)
+                        if failure == "changed":
+                            self.assertTrue(observed.history.conflict)
+                        else:
+                            self.assertEqual(observed, prefix)
                         continue
                     self.assertTrue(s.resolve_effect(receipt))
                     self.assertTrue(s.resolve_effect(receipt))

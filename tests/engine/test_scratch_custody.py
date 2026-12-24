@@ -172,7 +172,9 @@ class ReservationLifetime(TestCase):
                         step(s, layout, worker, stage)
                     self.assertFalse(once)
                     self.assertEqual(stage in s.proofs, issue == "unchanged")
-                    self.assertEqual(replay(root, s.journal_witness).history.unresolved, issue != "unchanged")
+                    history = replay(root, s.journal_witness).history
+                    self.assertEqual(history.unresolved, issue != "unchanged")
+                    self.assertEqual(history.conflict, issue != "unchanged")
 
     def test_already_observed_child_and_reservation_share_the_identity_lease(self):
         from tempfile import TemporaryDirectory

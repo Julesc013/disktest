@@ -22,7 +22,7 @@ from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
 from .topology import DeviceNumber, Edge, Topology, _devnum, admit, physical_key
 from .scratch import Reservation, matches
-from .ext4 import _confirm, _require_empty
+from .ext4 import _confirm, _require_empty, _verify_copy
 
 
 def _same_description(fd, pin):
@@ -231,7 +231,7 @@ class _Guard:
 
     def check_effect(self, ticket, effect):
         child = self.child_receipt(ticket)
-        if child and (effect != "complete" or not child.checked):
+        if child and (effect != "complete" or not (child.checked or child.deferred)):
             raise PermissionError("unconfirmed or contradictory filesystem effect")
         if self.pending_metadata(ticket) is not None:
             raise PermissionError("a metadata write lacks its synced receipt")
@@ -316,6 +316,25 @@ class _Guard:
             raise PermissionError("unexpected filesystem acknowledgement")
         self._child = replace(attempt, synced=True, checked=checked)
 
+    def defer_child(self, ticket):
+        attempt = self.child_receipt(ticket)
+        if (not attempt or not attempt.synced or attempt.checked or ticket.action.method != "label"
+                or self.adopted is not ticket):
+            raise PermissionError("filesystem creation has no eligible read-only check")
+        self._child = replace(attempt, deferred=True)
+
+    def _recheck_child(self, target, ticket, child):
+        session = self._session
+        if (session.effect_ticket is not ticket or self.adopted is not ticket
+                or session.journal.history.last_child != child or ticket.action.method != "label"):
+            raise PermissionError("no matching witnessed filesystem copy")
+        session.journal.check_ready(session.journal_witness)
+        self.check(target)
+        _verify_copy(self.opened.handle, child.span[0], bytes.fromhex(child.uuid), child.digest)
+        self.check(target)
+        session.journal.check_ready(session.journal_witness)
+        self._child = replace(child, checked=True, deferred=False)
+
     def check_cleared_child(self):
         if self.reserve and self.reserve.ext4:
             scope = self._session.journal.history.preview.scratch
@@ -381,6 +400,9 @@ class _Guard:
                 raise PermissionError("layout changed or unconfirmed")
             if self.reserve.ext4:
                 child = self.child_receipt(ticket)
+                if reconcile and child and child.deferred:
+                    self._recheck_child(target, ticket, child)
+                    child = self.child_receipt(ticket)
                 if not child or not child.checked:
                     raise PermissionError("filesystem not confirmed")
                 if ticket.action.method == "label":

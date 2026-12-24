@@ -836,8 +836,16 @@ class Session:
                 span = intent.span
             elif receipt.effect is Effect.PARTIAL:
                 span = intent.span[0], receipt.prefix_end * self.plan.target.logical
+        checked = False
+        if not conflict and intent.method == "label" and receipt.effect is Effect.COMPLETE and self.binding:
+            child = self.journal.history.last_child
+            if child and child.deferred:
+                if self.binding.child_receipt(receipt.ticket) != replace(child, checked=True, deferred=False):
+                    raise PermissionError("missing independent filesystem check")
+                checked = True
         resolution = Resolution(intent, "conflict" if conflict else receipt.effect.value, span,
-                                hashlib.sha256(receipt.witness.encode("utf-8", "surrogatepass")).hexdigest())
+                                hashlib.sha256(receipt.witness.encode("utf-8", "surrogatepass")).hexdigest(),
+                                checked_child=checked)
         try:
             self.journal_witness = self.journal.resolution(resolution)
         except (ValueError, OSError):

@@ -95,9 +95,18 @@ def _create(storage, identity):
     return _inspect(storage, identity)
 
 
+class CheckerUnavailable(OSError):
+    """No checker verdict and the extracted bytes still match the original."""
+
+
 def _check(storage, identity, before):
-    with storage.reader() as reader:
-        status = _invoke(_CHECK, reader, identity)
+    try:
+        with storage.reader() as reader:
+            status = _invoke(_CHECK, reader, identity)
+    except OSError as exc:
+        if _inspect(storage, identity) != before:
+            raise OSError("extraction changed during the interrupted check") from exc
+        raise CheckerUnavailable("read-only checker did not return a verdict") from exc
     after = _inspect(storage, identity)
     if status or before != after:
         raise OSError("the checker failed or the image changed")

@@ -191,6 +191,10 @@ class _History:
         scope = self.preview.scratch if self.preview else None
         method = record.intent.method
         child = record.child if type(record) is Settlement else self.last_child
+        if type(record) is Resolution and record.checked_child:
+            if not child or not child.deferred or method != "label" or record.effect != "complete":
+                raise ValueError("unexpected filesystem verification")
+            child = replace(child, checked=True, deferred=False)
         if not scope or not scope.ext4 or method not in ("label", "clear"):
             if child is not None:
                 raise ValueError("unapproved filesystem submission")
@@ -374,7 +378,8 @@ class _History:
         if record.intent != self.last or type(record.effect) is not str:
             raise ValueError("Settlement has no matching durable intent")
         if type(record) is Resolution:
-            if not _token(record.witness, 64):
+            if (type(record.checked_child) is not bool or (record.checked_child and record.effect != "complete")
+                    or not _token(record.witness, 64)):
                 raise ValueError("missing resolution evidence")
             if record.effect == "conflict" and self.resolved and record.span is None:
                 return replace(self, unresolved=True, conflict=True, review=None)
@@ -501,12 +506,16 @@ def _body(record):
             del value["value"]["work"]
     elif type(record) is Resolution:
         value = {"kind": "resolution", "value": asdict(record)}
+        if record.checked_child is False:
+            del value["value"]["checked_child"]
     else:
         value = {"kind": "settlement", "value": asdict(record)}
         if record.failed_from is None:
             del value["value"]["failed_from"]
         if record.child is None:
             del value["value"]["child"]
+        elif record.child.deferred is False:
+            del value["value"]["child"]["deferred"]
         if record.pending_metadata is None:
             del value["value"]["pending_metadata"]
         if not record.metadata_bytes:

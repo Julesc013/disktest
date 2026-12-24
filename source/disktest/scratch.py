@@ -123,7 +123,15 @@ class ScratchFile:
         lease.confirm_child(ticket, checked=False)
         storage.barrier()
         if staged is not None:
-            ext4._verify_copy(storage, first, identity, digest)
+            try:
+                ext4._verify_copy(storage, first, identity, digest)
+            except ext4.CheckerUnavailable:
+                lease.check(target)
+                s.check_pending_intent(ticket)
+                ext4._confirm(storage, first, identity, digest)
+                if matches(storage, target.logical, self.windows, True, lease.reserve.span):
+                    lease.defer_child(ticket)
+                raise
         else:
             ext4._require_empty(storage, first)
         s.check_pending_intent(ticket)

@@ -117,11 +117,13 @@ class ChildWrite:
     digest: str
     synced: bool = False
     checked: bool = False
+    deferred: bool = False
 
     def valid(self, scope):
         return (type(self.span) is tuple and self.span == scope.extent
                 and all(type(n) is int for n in self.span)
                 and type(self.synced) is bool and type(self.checked) is bool
+                and type(self.deferred) is bool and (not self.deferred or (self.synced and not self.checked))
                 and (not self.checked or self.synced)
                 and self.uuid != "0"*32 and all(
                     type(value) is str and len(value) == count and all(c in "0123456789abcdef" for c in value)
@@ -154,6 +156,7 @@ class Resolution:
     effect: str
     span: Optional[_Interval]
     witness: str
+    checked_child: bool = False
 
 @dataclass(frozen=True)
 class CounterLink:

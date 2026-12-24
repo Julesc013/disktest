@@ -149,12 +149,16 @@ def lines(row, sequence, *, header=True):
             yield "Uncredited write  bytes [%d, %d)" % (row.failed_from, row.span[1])
         if type(row) is Resolution:
             yield "Resolution witness  " + row.witness
+            if row.checked_child:
+                yield "Temporary ext4  fresh read-only check confirmed"
         elif row.pending_metadata is not None:
             yield "Unconfirmed scratch write  bytes [%d, %d)" % row.pending_metadata
         if type(row) is not Resolution and row.child is not None:
             child = row.child
             state = "checked" if child.checked else "synced" if child.synced else "unconfirmed"
             yield "Filesystem write  bytes [%d, %d)  %s" % (*child.span, state)
+            if child.deferred:
+                yield "Temporary ext4  read-only check interrupted"
             yield "Temporary ext4 UUID  " + child.uuid
             yield "Created image SHA-256  " + child.digest
     yield "Evidence frame %d  %s" % (sequence, type(row).__name__)

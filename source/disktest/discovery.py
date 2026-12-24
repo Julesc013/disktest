@@ -38,9 +38,10 @@ class Profile:
     diagnostics: Tuple[str, ...] = ()
     media: str = "hdd"
     io_pi: int = 0
+    transport: str = "SAS"
 
     @classmethod
-    def observed(cls, sysfs, node, *, policy, workloads, io_pi, diagnostics=()):
+    def observed(cls, sysfs, node, *, policy, workloads, io_pi, diagnostics=(), transport="SAS"):
         """Freeze this attachment for rechecks. A hardware catalogue is unnecessary.
 
         The provider independently supplies the protection it can transfer.
@@ -49,14 +50,16 @@ class Profile:
         observed = _attributes(sysfs, node, (node/"device").resolve(strict=True))
         if observed.pop("pi") != io_pi:
             raise PermissionError("provider cannot confirm the observed protection")
-        result = cls(policy=policy, workloads=workloads, diagnostics=diagnostics, io_pi=io_pi, **observed)
+        result = cls(policy=policy, workloads=workloads, diagnostics=diagnostics, io_pi=io_pi, transport=transport, **observed)
         result.validate()
         return result
 
     def validate(self):
         if (any(type(text) is not str or not text or not text.isprintable() or text != text.strip()
                 for text in (self.policy, self.vendor, self.model, self.revision, self.driver))
-                or self.vendor.upper() == "ATA" or array_reason(self.vendor,self.model)
+                or self.transport not in ("SAS","SATA") or array_reason(self.vendor,self.model)
+                or (self.vendor.upper() == "ATA") != (self.transport == "SATA")
+                or (self.transport == "SATA" and (self.media != "hdd" or self.io_pi or self.diagnostics))
                 or type(self.media) is not str or self.media not in ("hdd","ssd")
                 or type(self.io_pi) is not int or not 0 <= self.io_pi <= 3
                 or not aligned_pair(self.logical, self.physical)
@@ -125,7 +128,8 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
         raise PermissionError("direct SAS work requires a regular non-zoned queue")
     serial = _ascii(_page(source, 0x80))
     descriptors = _page(source, 0x83)
-    unit, ports = _designators(descriptors)
+    sat = len(profiles) == 1 and type(profiles[0]) is Profile and profiles[0].transport == "SATA"
+    unit, ports = _designators(descriptors, require_port=not sat)
     identifier = host._wwid(node)
     if not identifier or physical_key(identifier) != unit:
         raise PermissionError("inconsistent kernel and SAS identifiers")
@@ -145,7 +149,7 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
                     short_self_test_supported=SHORT_SELF_TEST in profile.diagnostics,
                     extended_self_test_supported=EXTENDED_SELF_TEST in profile.diagnostics,
                     model=profile.model, serial=serial, physical=profile.physical)
-    drive = Drive(target,number,"/dev/"+node.name,"SAS",profile.driver,profile.model,serial,"lun-"+address.split(":")[-1])
+    drive = Drive(target,number,"/dev/"+node.name,profile.transport,profile.driver,profile.model,serial,"lun-"+address.split(":")[-1])
     size = len(descriptors)+VPD_HEADER
     if size > SHORT_INQUIRY:
         drive = replace(drive, identification_bytes=size)

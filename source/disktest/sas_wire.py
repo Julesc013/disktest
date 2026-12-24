@@ -209,7 +209,7 @@ def _vpd(raw, page):
     return raw[4:]
 
 
-def _designators(raw):
+def _designators(raw, *, require_port=True):
     units, ports = [], []
     raw = memoryview(raw)
     while raw:
@@ -228,7 +228,7 @@ def _designators(raw):
             ports.append(value)
         elif attr & 0x30 != 0x20:
             raise ValueError("unrecognised NAA association or transport")
-    if len(units) != 1 or not ports or len(set(ports)) != len(ports) or units[0] in ports:
+    if len(units) != 1 or (require_port and not ports) or len(set(ports)) != len(ports) or units[0] in ports:
         raise ValueError("need one logical unit and distinct SAS target ports")
     return units[0], tuple(sorted(ports))
 

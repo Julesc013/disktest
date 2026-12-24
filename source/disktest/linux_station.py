@@ -24,6 +24,10 @@ from .linux_view import _dev, _number, _read, _scalar
 from .sas_capture import encode_reply, station_digest
 
 
+# scsi_transport_sas.c prints a comma-separated bitfield in table order.
+SATA_PROTOCOLS = ("sata", "sata, stp", "stp")
+
+
 @dataclass(frozen=True)
 class Attachment:
     unit: tuple
@@ -33,6 +37,7 @@ class Attachment:
     io_pi: int
     protection_mode: str
     attributes: tuple
+    protocol: str = ""
 
 
 def _integrity(root, source):
@@ -108,7 +113,10 @@ def attachment(root, device):
             or (phy/"port").resolve(strict=True) != port):
         raise PermissionError("unrelated initiator phy")
     local = attributes(phy,"sas_phy")
-    peer = (_address(attributes(end,"sas_device")), _address(local), _scalar(local,"phy_identifier"))
+    remote = attributes(end,"sas_device")
+    peer = (_address(remote), _address(local), _scalar(local,"phy_identifier"))
+    protocols = remote/"target_port_protocols"
+    protocol = _read(protocols)[:-1] if os.path.lexists(protocols) else ""
     generic = tuple((source/"scsi_generic").iterdir())
     if len(generic) != 1 or not re.fullmatch("sg[0-9]+",generic[0].name):
         raise PermissionError("need one SCSI generic endpoint")
@@ -116,7 +124,9 @@ def attachment(root, device):
     number = _number(_read(sg/"dev").strip())
     pi, mode, extra, attributes = _integrity(root, source)
     unit = tuple((path, path.stat().st_ino) for path in (source, port, phy, sg, *extra))
-    return Attachment(unit, "/dev/"+sg.name, number, peer, pi, mode, attributes)
+    if protocol:
+        attributes += ((protocols,protocols.lstat().st_ino),)
+    return Attachment(unit, "/dev/"+sg.name, number, peer, pi, mode, attributes, protocol)
 
 
 def _named_generic(fd, path, number):
@@ -333,8 +343,12 @@ class LinuxLease:
 
     def bind(self, owner):
         self.check(owner.row.drive)
+        # SAT may export only a logical-unit NAA. The direct link must
+        # still be pinned and any reported target port must match it.
+        sat = owner.row.drive.transport == "SATA"
         if (self.owner is not None or owner.host_access is not None
-                or self.route.peer[0] not in owner.ports):
+                or (sat and self.route.protocol not in SATA_PROTOCOLS)
+                or ((owner.ports or not sat) and self.route.peer[0] not in owner.ports)):
             raise PermissionError("cannot bind SAS lease to the selected port")
         self.peers = _pin_peers(self.stack, owner)
         self.watch = _WriterWatch(self.stack, owner.disk_fd, self.fd, *self.peers)

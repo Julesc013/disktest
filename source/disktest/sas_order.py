@@ -53,6 +53,9 @@ class Station:
     def check(self, drive):
         p = self.profile
         p.validate()
+        if p.transport != drive.transport or (p.transport == "SATA" and
+                (type(self.exclusion) is not LinuxLease or self.exclusion.expected is None)):
+            raise PermissionError("transport requires an observed and held endpoint")
         rules, _ = _read(self.rules)
         limits = rules["profiles"][p.media]
         _, _, principal, _ = allowances(rules, p.media, p.logical)

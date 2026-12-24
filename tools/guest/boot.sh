@@ -4,13 +4,13 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in terminal verify virtio sas; do
+for mode in transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
     extra=()
     if [[ $mode == virtio ]]; then controller=virtio-scsi-pci; fi
-    if [[ $mode == verify || $mode == terminal ]]; then
+    if [[ $mode != virtio && $mode != sas ]]; then
         marker=$mode
         emulator=(/controller -L /usr/share/qemu -bios /usr/share/seabios/bios-256k.bin)
         extra=(-uuid 00000000-0000-4000-8000-000000000014)
@@ -20,7 +20,7 @@ for mode in terminal verify virtio sas; do
     truncate -s 32M sample
     cp --sparse=always /image/records neighbour
     sha256sum sample > before
-    timeout 300 "${emulator[@]}" -no-user-config -nodefaults -no-reboot \
+    DISKTEST_GUEST_PROFILE="$mode" timeout 300 "${emulator[@]}" -no-user-config -nodefaults -no-reboot \
         -accel tcg -cpu max -machine pc -smp 2 -m 1536 -display none -monitor none -serial stdio -nic none \
         -kernel /image/kernel -initrd /image/root.gz -append "console=ttyS0 quiet panic=1 disktest_guest=$marker" "${extra[@]}" \
         -device "$controller,id=scsi" \
@@ -29,7 +29,7 @@ for mode in terminal verify virtio sas; do
         -drive file=neighbour,if=none,id=b,format=raw \
         -device scsi-hd,drive=b,bus=scsi.0,scsi-id=1,lun=0,serial=DTGUEST02,rotation_rate=7200,wwn=0x5000000000000032,port_wwn=0x5000000000000042 \
         </dev/null | tr -d '\r' | tee console
-    if [[ $marker != 1 ]]; then
+    if [[ $mode == terminal || $mode == verify || $mode == transient ]]; then
         digest=$(sed -n 's/^EXPECTED \([0-9a-f]\{64\}\)$/\1/p' console)
         test "$digest" = "$(sha256sum sample | cut -d' ' -f1)"
         echo "Whole Verify image independently matched after power down"

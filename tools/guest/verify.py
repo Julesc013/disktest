@@ -13,10 +13,21 @@ UNIT = "naa.5000000000000031"
 PORT = "naa.5000000000000041"
 SIZE = 32 << 20
 SECTOR = 512
+BEFORE_LAYOUT = {
+    "persistent":"closing SAS log did not confirm the disabled phy",
+    "interrupted":"incomplete SAS phy control and discover page",
+    "limits":"inconsistent SAS physical link limits",
+    "alias":"SAS port conflicts with logical unit identity",
+}
+AFTER_APPROVAL = {
+    "alternate":"Multiple active SAS ports",
+    "generation":"SAS port map or generation changed",
+}
+ORDERS = ("verify","transient","history",*BEFORE_LAYOUT,*AFTER_APPROVAL)
 
 
 def require_guest(mode):
-    if (not __debug__ or os.geteuid()!=0 or mode not in ("verify","terminal")
+    if (not __debug__ or os.geteuid()!=0 or mode not in (*ORDERS,"terminal")
             or "disktest_guest="+mode not in Path("/proc/cmdline").read_text().split()
             or Path("/sys/class/dmi/id/product_uuid").read_text().strip()!="00000000-0000-4000-8000-000000000014"
             or Path("/init").read_bytes()!=Path("/bench/tools/guest/init.sh").read_bytes()
@@ -68,7 +79,39 @@ def expected(session):
     return digest.hexdigest()
 
 
-def run(host, leases):
+def negative(order, ui, mode):
+    """Check an adverse command on either side of actual approval."""
+    if mode=="history":
+        try:
+            order.start(ui,ui.preview)
+        except PermissionError as exc:
+            assert str(exc)=="active, missing or changed diagnostic history",str(exc)
+        else:
+            raise AssertionError("accepted a failed diagnostic during approval")
+        # The target reports the original page on any subsequent history
+        # request. DiskTest must still refuse to consume the preview.
+        try:
+            order.start(ui,ui.preview)
+        except PermissionError:
+            assert order.session is None and not order.owner._active
+        else:
+            raise AssertionError("restored history revived the claim")
+    else:
+        s = order.start(ui,ui.preview)
+        assert s is ui.session and not s.lost
+        try:
+            order.owner.inspect_idle(s.evidence_scope)
+        except PermissionError as exc:
+            assert str(exc)==AFTER_APPROVAL[mode],str(exc)
+        else:
+            raise AssertionError("lost route survived approval")
+        assert not order.owner._active and not s.review_binding(s.clock)
+        assert s.lost and s.decision().grade!="PASS" and not s.decision().complete
+    assert not order.owner.submitted_bytes
+    print("Withdrew before first write",mode,flush=True)
+
+
+def run(host, leases, mode):
     from disktest import sas_order
     from disktest.controls import Command
     from disktest.execution import control, run_session
@@ -80,7 +123,22 @@ def run(host, leases):
     assert (d.serial,d.target.identity,d.target.blocks,d.target.logical)==("DTGUEST01",UNIT,SIZE//SECTOR,SECTOR)
     assert d.model=="QEMU HARDDISK" and d.path in ("/dev/sda","/dev/sdb")
     print("Virtual SAS controller. Kernel data path",d.path,flush=True)
-    with sas_order.acquire_native(row,leases,host.records,station=station) as order:
+    acquire = sas_order.acquire_native(row,leases,host.records,station=station)
+    if mode in BEFORE_LAYOUT:
+        try:
+            with acquire:
+                raise AssertionError("unconfirmed port reached intake")
+        except PermissionError as exc:
+            assert str(exc)==BEFORE_LAYOUT[mode],str(exc)
+            print("Refused before layout",mode,str(exc),flush=True)
+            return
+    with acquire as order:
+        if mode=="transient":
+            evidence = station.exclusion.port_map
+            assert len(evidence.physical)==104 and len(evidence.ports)==2
+            assert [p.rate for p in evidence.ports]==[9,1]
+            assert evidence.ports[1].address=="naa.5000000000000043"
+            print("Two ports confirmed with current physical page and a closing log",flush=True)
         assert order.layout.kind=="mbr" and order.layout.partitions==((2048,18432),)
         assert "read" not in order.workloads
         ui = order.intake(long_step="verify",tail_sample=True)
@@ -90,6 +148,8 @@ def run(host, leases):
             ui.answer("none")
         assert ui.preview.received_fingerprint
         print("Virtual MBR confirmed before Verify approval",flush=True)
+        if mode in AFTER_APPROVAL or mode=="history":
+            return negative(order,ui,mode)
         run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=order.transfer,
                     show=None,prompt=None,repaint=None,interactive=False,
                     suspend=lambda s:s.lost or s.possible or s.concerns)
@@ -119,15 +179,18 @@ def exercise(mode):
     HOST_RECORDS.mkdir(mode=0o700)
     LEASES.mkdir(mode=0o700)
     host = Workshop(HOST_RECORDS)
-    inspect(host,LEASES)
+    # The adverse profiles start at the first observation by the real
+    # owner. No preflight requests are allowed to consume those events.
+    if mode in ("terminal","verify"):
+        inspect(host,LEASES)
     if mode=="terminal":
         from disktest.workshop import supervised
         return supervised()
-    run(host,LEASES)
+    run(host,LEASES,mode)
 
 
 if __name__=="__main__":
-    if os.getppid()!=1 or len(sys.argv)!=1:
+    if os.getppid()!=1 or len(sys.argv)!=2 or sys.argv[1] not in ORDERS:
         raise SystemExit("Requires the isolated Verify guest")
     sys.path.insert(0,"/bench/source")
-    exercise("verify")
+    exercise(sys.argv[1])

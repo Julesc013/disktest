@@ -5,7 +5,11 @@ test "$$" = 1
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 HOME=/root TERM=dumb
 mkdir -p /proc /sys /dev /run
 mount -t proc proc /proc
-grep -Eq ' disktest_guest=(1|verify|terminal)( |$)' /proc/cmdline
+mode=$(sed -n 's/.* disktest_guest=\([a-z0-9]*\)\( .*\)\?$/\1/p' /proc/cmdline)
+case $mode in
+    1|verify|terminal|transient|persistent|interrupted|limits|alias|alternate|generation|history) ;;
+    *) exit 1 ;;
+esac
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 exec </dev/console >/dev/console 2>&1
@@ -29,7 +33,7 @@ done
 test -b /dev/sdb
 test -c /dev/sg1
 cd /bench
-if grep -qw 'disktest_guest=1' /proc/cmdline; then
+if [[ $mode == 1 ]]; then
     python3 -IBS tools/guest/check.py
     python3 -IBS tools/guest/installed.py
 fi
@@ -39,16 +43,16 @@ for device in sda sdb; do
         mount -t ext4 -o nodev,nosuid,noexec "/dev/$device" /var/lib/disktest
     fi
 done
-if grep -qw 'disktest_guest=verify' /proc/cmdline; then
-    python3 -IBS tools/guest/verify.py
-elif grep -qw 'disktest_guest=terminal' /proc/cmdline; then
+if [[ $mode == 1 ]]; then
+    python3 -IBS tools/guest/survey.py
+elif [[ $mode == terminal ]]; then
     home=/var/lib/disktest/technician
     install -d -m 700 -o technician -g technician "$home"
     mount --bind "$home" /home/technician
     python3 -IBS tools/guest/terminal.py
     umount /home/technician
 else
-    python3 -IBS tools/guest/survey.py
+    python3 -IBS tools/guest/verify.py "$mode"
 fi
 umount /var/lib/disktest
 echo 'DISKTEST GUEST PASS'

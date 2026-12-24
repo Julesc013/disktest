@@ -152,6 +152,9 @@ class ReceivedPartitions(TestCase):
                 self.assertTrue(calls)
                 self.assertNotEqual(s.decision().grade, "PASS")
                 self.assertFalse(s.decision().complete)
+                # A successful return alone cannot replace the last confirmed view.
+                self.assertEqual(order.owner.row.scope,order.owner._claimed_scope)
+                self.assertEqual(s.binding.scope[0],order.owner._claimed_scope)
 
     def test_busy_kernel_retries_only_the_confirmed_map_without_repeating_writes(self):
         for response in ("once", "busy"):

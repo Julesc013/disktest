@@ -103,19 +103,20 @@ class ScratchFile:
         history = s.journal.history
         span = history.preview.scratch.extent
         first = span[0]
-        lease.check(target)
-        if not matches(storage, target.logical, self.windows, True, lease.reserve.span):
-            raise PermissionError("missing approved temporary partition")
-        if staged is not None:
-            identity, digest, data = staged
-            ext4._require_empty(storage, first)
-        else:
-            original = history.created_child
-            if not original or original.span != span:
-                raise PermissionError("no verified child to remove")
-            identity, digest = bytes.fromhex(original.uuid), original.digest
-            ext4._confirm(storage, first, identity, digest)
-            data = bytes(EXT4_CHILD_BYTES)
+        with lease.observe_layout(ticket):
+            lease.check(target)
+            if not matches(storage, target.logical, self.windows, True, lease.reserve.span):
+                raise PermissionError("missing approved temporary partition")
+            if staged is not None:
+                identity, digest, data = staged
+                ext4._require_empty(storage, first)
+            else:
+                original = history.created_child
+                if not original or original.span != span:
+                    raise PermissionError("no verified child to remove")
+                identity, digest = bytes.fromhex(original.uuid), original.digest
+                ext4._confirm(storage, first, identity, digest)
+                data = bytes(EXT4_CHILD_BYTES)
         s.check_pending_intent(ticket)
         lease.begin_child(ticket, ChildWrite(span, identity.hex(), digest))
         if not _synced(storage.write(first, data), span):
@@ -148,35 +149,49 @@ class ScratchFile:
             ext4._require_empty(storage, first)
         lease.confirm_child(ticket, checked=True)
 
+    def _before_metadata(self, ticket, *, backup_written=False):
+        lease, storage, target = self.binding, self.storage, self.session.plan.target
+        creating = ticket.action.method == "label"
+        with lease.observe_layout(ticket):
+            lease.check(target)
+            if lease.reserve.ext4:
+                lease.check_cleared_child()
+            if not backup_written:
+                if not matches(storage, target.logical, self.windows, not creating, lease.reserve.span):
+                    raise PermissionError("scratch input changed")
+                return
+            # A valid intermediate layout consists of the completed backup
+            # and the untouched front. A normal GPT parser cannot prove it.
+            for index, (offset, image) in enumerate(self.windows):
+                expected = image if (index == 0) == creating else bytes(len(image))
+                if storage.read(offset, len(image)) != expected:
+                    raise PermissionError("scratch bytes changed between windows")
+
     def _transfer(self, ticket):
         lease, storage, target = self.binding, self.storage, self.session.plan.target
         s = self.session
         create = ticket.action.method == "label"
         try:
-            if not matches(storage, target.logical, self.windows, not create, lease.reserve.span):
-                return Report(target, "unknown")
             staged = None
             if lease.reserve.ext4:
                 if create:
+                    self._before_metadata(ticket)
                     try:
                         staged = ext4._stage()
                     except (BindingChanged, OSError, ValueError):
-                        # Only the separate staging file has been opened for writing.
+                        # No parent write was issued. The parent must still
+                        # be unchanged before recording retryable absence.
+                        self._before_metadata(ticket)
                         return Report(target, "busy", captured_for=ticket)
                 else:
                     self._child_transfer(ticket)
             for index, (offset, image) in enumerate(self.windows, 1):
-                lease.check(target)
-                if lease.reserve.ext4:
-                    lease.check_cleared_child()
-                if index == 1 and not matches(storage, target.logical, self.windows, not create, lease.reserve.span):
-                    return Report(target, "unknown")
-                data = image if create else bytes(len(image))
-                if storage.read(offset, len(data)) != (bytes(len(data)) if create else image):
-                    return Report(target, "unknown")
+                cancelled = index == 1 and s.submission_cancelled(ticket)
+                self._before_metadata(ticket, backup_written=index == 2)
                 s.check_pending_intent(ticket)
-                if index == 1 and s.submission_cancelled(ticket):
+                if cancelled:
                     return Report(target, "busy", captured_for=ticket)
+                data = image if create else bytes(len(image))
                 span = offset, offset+len(data)
                 lease.begin_layout_write(ticket, span)
                 receipt = storage.write(offset, data)

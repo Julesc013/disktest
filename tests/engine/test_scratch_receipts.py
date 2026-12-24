@@ -7,6 +7,7 @@ from disktest.controls import Effect, EffectReceipt
 from disktest.disposable import SyncedWrite
 from disktest.evidence import replay
 from disktest.records import Resolution
+from disktest.model import Report
 from .test_scratch_file import ready, step
 
 
@@ -70,11 +71,24 @@ class ScratchReceipts(TestCase):
             with self.subTest(stage=stage),ready() as row:
                 s,layout,worker,file,changes,live,root = row
                 reach(row,stage)
-                with patch("disktest.scratch.matches",return_value=False),patch.object(file,"write") as write:
-                    ticket = step(s,layout,worker,stage)
+                with patch.object(file, "write") as write:
+                    ticket = s.launch(s.choose(0), s.plan.target, 0)
+                    s.settle(ticket, Report(s.plan.target, "unknown"), 0)
                 write.assert_not_called()
                 self.assertTrue(s.resolve_effect(EffectReceipt(ticket,s.plan.target,True,Effect.ABSENT,"not-issued")))
                 self.assertFalse(replay(root,s.journal_witness).history.unresolved)
+
+    def test_negative_layout_observation_with_no_local_write_still_conflicts(self):
+        for stage in ("label", "clear"):
+            with self.subTest(stage=stage), ready() as row:
+                s, layout, worker, file, changes, live, root = row
+                reach(row, stage)
+                with patch("disktest.scratch.matches", return_value=False), patch.object(file, "write") as write:
+                    ticket = step(s, layout, worker, stage)
+                write.assert_not_called()
+                with self.assertRaises(PermissionError):
+                    s.resolve_effect(EffectReceipt(ticket, s.plan.target, True, Effect.ABSENT, "not-issued"))
+                self.assertTrue(replay(root, s.journal_witness).history.conflict)
 
     def test_partial_or_unwitnessed_backup_never_unlocks_the_primary(self):
         for stage in ("label","clear"):

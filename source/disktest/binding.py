@@ -368,7 +368,7 @@ class _Guard:
         return self._layout_conflict is ticket
 
     @contextmanager
-    def _transition(self, ticket):
+    def observe_layout(self, ticket):
         if self._layout_conflict is not None:
             raise PermissionError("conflicting scratch observation")
         try:
@@ -382,7 +382,7 @@ class _Guard:
     def adopt_layout(self, target, ticket):
         if ticket is not self.changed or len(self.windows) != 2 or self.reserve is None or ticket is self.adopted:
             raise PermissionError("unwitnessed layout change")
-        with self._transition(ticket):
+        with self.observe_layout(ticket):
             self._adopt(target, ticket)
 
     def _adopt(self, target, ticket):
@@ -422,7 +422,7 @@ class _Guard:
             return
         if ticket is not self.changed or len(self.windows) != 2:
             raise PermissionError("missing layout windows")
-        with self._transition(ticket):
+        with self.observe_layout(ticket):
             if not matches(self.opened.handle, target.logical, self.windows,
                            ticket.action.method == "label", self.reserve.span):
                 raise PermissionError("layout changed")

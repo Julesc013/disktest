@@ -192,3 +192,126 @@ class Inventory(TestCase):
             self.assertIsNone(inventory(root)[1].transport)
             (unit/"type").write_text("5")
             self.assertEqual(len(inventory(root)), 2)
+
+    def test_missing_block_class_keeps_independent_scsi_metadata(self):
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            source = root/"class/scsi_device/7:0:2:0/device"
+            source.mkdir(parents=True)
+            (source/"model").write_text("Visible even without sd\n")
+            (source/"type").write_text("0\n")
+            (source/"subsystem").symlink_to(root/"bus/scsi")
+            with patch("os.open", side_effect=AssertionError("device open")), \
+                    patch("subprocess.Popen", side_effect=AssertionError("subprocess")):
+                row, = inventory(root)
+            self.assertEqual((row.name,row.model,row.size),("scsi/7:0:2:0","Visible even without sd",None))
+            self.assertIn("block inventory unavailable",describe(row))
+            self.assertNotIn("no Linux block device",describe(row))
+            # A successful independent lookup can actually establish absence.
+            (root/"class/block").mkdir()
+            row, = inventory(root)
+            self.assertIn("no Linux block device",describe(row))
+            (source/"type").write_text("5\n")
+            self.assertFalse(inventory(root))
+            with self.assertRaises(OSError):
+                inventory(root/"empty")
+
+    def test_bad_or_contradictory_protection_is_not_missing_or_unprotected(self):
+        from disktest.inventory import protection_type
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            disk = simulate(root,dict(CASES[0],case=1,pi_type=0),transport="sas")
+            device = disk/"device"
+            detail = root/"class/scsi_disk"/device.name
+            detail.mkdir(parents=True)
+            for direct,reported,expected,reason in (
+                ("0","0",0,None), ("2","2",2,None), (None,"1",1,None), ("0",None,0,None),
+                ("2","0",None,"conflicting"), ("0","2",None,"conflicting"),
+                ("0","error",None,"invalid"), ("?","0",None,"invalid"),
+                ("0","",None,"invalid"), (None,None,None,"unconfirmed"),
+            ):
+                with self.subTest(direct=direct,reported=reported):
+                    for parent,value in ((device,direct),(detail,reported)):
+                        path = parent/"protection_type"
+                        path.unlink(missing_ok=True)
+                        if value is not None:
+                            path.write_text(value+"\n")
+                    row, = inventory(root)
+                    self.assertEqual(protection_type(device,root,device),expected)
+                    self.assertEqual(row.pi,expected)
+                    raw = lambda v:int(v) if v and v.isdecimal() else None
+                    self.assertEqual((row.device_pi,row.class_pi),(raw(direct),raw(reported)))
+                    if reason:
+                        self.assertIn(reason+" protection",describe(row))
+                    self.assertNotIn("PASS",describe(row))
+                    self.assertNotIn("FAIL",describe(row))
+
+    def test_replacement_during_metadata_read_cannot_merge_units_or_hide_scsi_peer(self):
+        import disktest.inventory as inv
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            node = simulate(root,dict(CASES[0],case=1,model="Old",pi_type=0),transport="sas")
+            peer = simulate(root,dict(CASES[0],case=2,model="Unaffected",pi_type=0),transport="sas")
+            old,new = root/"before",root/"after"
+            (node/"device").rename(old)
+            (node/"device").symlink_to(old)
+            old_entry = root/"class/scsi_device/7:0:2:0"
+            old_entry.mkdir(parents=True)
+            (old/"type").write_text("0\n")
+            (old_entry/"device").symlink_to(old)
+            new.mkdir()
+            (new/"model").write_text("New\n")
+            (new/"rev").write_text("different\n")
+            read = inv._attr
+            def swap(path):
+                value = read(path)
+                if path==node/"device/model" and value=="Old":
+                    (node/"device").unlink()
+                    (node/"device").symlink_to(new)
+                    (node/"diskseq").write_text("43\n")
+                return value
+            with patch.object(inv,"_attr",side_effect=swap):
+                rows = inventory(root)
+            self.assertEqual([r.name for r in rows],[node.name,peer.name,"scsi/7:0:2:0"])
+            changed,normal,recovered = rows
+            self.assertIn("attachment changed",describe(changed))
+            self.assertIsNone(changed.firmware)
+            self.assertIsNone(changed.model)
+            self.assertIsNone(changed.instance)
+            self.assertEqual((normal.model,recovered.model),("Unaffected","Old"))
+            new_row,_,_ = inventory(root)
+            self.assertEqual((new_row.model,new_row.firmware,new_row.instance),("New","different",43))
+
+    def test_partial_class_scan_warns_in_json_and_plain_text_without_losing_supported_peer(self):
+        from contextlib import redirect_stdout
+        from datetime import datetime
+        from io import StringIO
+        from disktest import engine
+        from disktest import inventory as inv
+
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            disk = simulate(root,dict(CASES[0],case=1,pi_type=0),transport="sas")
+            (root/"class/scsi_device").mkdir()
+            entries = Path.iterdir
+            def inspect(path):
+                if path==root/"class/scsi_device":
+                    raise PermissionError("no independent SCSI scan")
+                return entries(path)
+            with patch.object(inv,"inventory",side_effect=lambda *args,**kw:inventory(root,**kw)), \
+                    patch.object(Path,"iterdir",inspect):
+                out = StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(engine.main(["--inventory","--json"]),0)
+                data = json.loads(out.getvalue())
+                row, = data["devices"]
+                self.assertEqual(row["name"],disk.name)
+                self.assertEqual(row["sectors_512"]*512,row["size"])
+                self.assertEqual(row["source"],"class/block/"+disk.name)
+                self.assertIn("scsi_device",data["warnings"][0])
+                self.assertIsNotNone(datetime.fromisoformat(data["observed_at"]).utcoffset())
+                out = StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(engine.main(["--inventory"]),0)
+                self.assertIn("scsi_device",out.getvalue())
+                self.assertIn(disk.name,out.getvalue())

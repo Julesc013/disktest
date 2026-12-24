@@ -170,6 +170,12 @@ class _History:
         if scope and (intent.target != identity_digest(header.identity) or intent.logical != header.logical
                       or intent.span[1] > header.blocks * header.logical):
             raise ValueError("scratch order changed target or extent")
+        # After a proved absence the agenda may still authorise independent
+        # samples. Never write through a live partition or skip its dispatch.
+        if scope and intent.method == "write" and (
+                self.metadata_bytes == scope.limit // 2
+                or (self.review and self.review.next_action.method == "label")):
+            raise ValueError("sample would bypass scratch work")
         if intent.method in ("label", "clear"):
             # At an intent boundary every previous effect must be settled.
             # Absence spends nothing. Exactly one pair permits cleanup.
@@ -245,10 +251,17 @@ class _History:
             raise ValueError("review does not follow the witnessed session")
         if self.preview:
             scope = self.preview.scratch
-            if row.method in ("label", "clear") and row.result == "ok" and (
-                    not scope or self.review or not self.last or self.last.method != row.method
-                    or self.last.ticket != row.ticket or self.last_metadata_bytes != scope.limit // 2):
-                raise ValueError("layout review lacks its settled pair")
+            resolving = (row.method == "resolve" and self.last and self.last.method in ("label", "clear"))
+            if resolving or row.method in ("label", "clear"):
+                if (not scope or self.review or not self.last or self.last.ticket != row.ticket
+                        or bool(resolving) != self.resolved or (not resolving and self.last.method != row.method)):
+                    raise ValueError("layout review lacks its settled ticket")
+                if resolving:
+                    expected = ("complete",) if self.last_metadata_bytes else ("absent",)
+                else:
+                    expected = ("ok",) if self.last_metadata_bytes else ("busy", "unavailable-no-effect")
+                if row.result not in expected:
+                    raise ValueError("layout review contradicts settlement")
             if scope and row.decision.complete and self.metadata_bytes != scope.limit:
                 raise ValueError("incomplete scratch exercise")
         if self.review and row.clock < self.review.clock:
@@ -299,6 +312,7 @@ class _History:
                     or ("clear" in record.required) != (record.scratch is not None)
                     or (record.scratch is not None and (type(record.scratch) is not ScratchScope
                         or not valid_text(record.identity)
+                        or record.scratch.child_digest == identity_digest(record.identity)
                         or not record.scratch.matches(record.logical, record.blocks * record.logical)))):
                 raise ValueError("invalid private preview")
             return replace(self, preview=record, sample_alternative=record.sample_alternative)

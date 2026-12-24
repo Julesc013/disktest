@@ -183,6 +183,12 @@ class _DisposableFile:
             self._uncertain = span
             before_suffix = self._before_suffix
             try:
+                # Only the requested interval is relevant. Retain its
+                # original contents so a short return cannot hide a change
+                # to an earlier fragment or overwrite a changed suffix.
+                original = os.pread(self._file_fd, len(data), offset)
+                if type(original) is not bytes or len(original) != len(data):
+                    raise OSError(errno.EIO, "Incomplete initial file observation")
                 remaining = memoryview(data)
                 while remaining:
                     self._check()
@@ -195,8 +201,13 @@ class _DisposableFile:
                         if before_suffix is not None:
                             before_suffix()
                         self._check()
-                        if os.pread(self._file_fd, written, offset) != remaining[:written]:
-                            raise OSError(errno.EIO, "Short write differs from submitted bytes")
+                        end = offset + written - span[0]
+                        observed = os.pread(self._file_fd, len(data), span[0])
+                        if (type(observed) is not bytes or len(observed) != len(data)
+                                or memoryview(observed)[:end] != memoryview(data)[:end]
+                                or memoryview(observed)[end:] != memoryview(original)[end:]):
+                            raise OSError(errno.EIO, "File request changed during short write")
+                        del observed
                     offset += written
                     remaining = remaining[written:]
                 self._check()

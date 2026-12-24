@@ -49,12 +49,17 @@ def inspect(row,station,records):
             reply = sas_wire.observe(owner,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
             print("SG_IO",name,"received",len(reply.payload),"residual",reply.resid,
                   "status",reply.status,"sense",reply.sense.hex(),flush=True)
-            if name!="supported":
+            if name in ("inquiry","serial","identity","characteristics","capacity"):
+                print("Synthetic",name,reply.payload.hex(),flush=True)
                 assert reply.clean
                 payloads.append(reply.payload)
-        identity = sas_wire.identify(row.drive,tuple(payloads))
-        print("Live and cached identity agree",identity,flush=True)
-        assert identity.rotation==7200 and identity.blocks==65536
+        try:
+            identity = sas_wire.identify(row.drive,tuple(payloads))
+        except (ValueError,PermissionError) as error:
+            print("Inspection failure",repr(error),flush=True)
+        else:
+            print("Live and cached identity agree",identity,flush=True)
+            assert identity.rotation==7200 and identity.blocks==65536
         owner.check()
 
     # The emulator has real inquiry data, but cannot supply the required

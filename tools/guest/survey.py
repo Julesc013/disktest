@@ -1,4 +1,4 @@
-"""Live discovery only. Never send commands or approve a test."""
+"""Discover and inspect emulated drives. Never approve an order."""
 import os
 from pathlib import Path
 import sys
@@ -20,12 +20,51 @@ def main():
     for device,number in sorted(nodes.items()):
         if device.name.startswith("sd") and len(device.name)==3:
             print(device.name,number,linux_view._wwid(device),(device/"device").resolve(),flush=True)
-    survey = Workshop(HOST_RECORDS).refresh()
+    workshop = Workshop(HOST_RECORDS)
+    survey = workshop.refresh()
     selected = {r.drive.path for r in survey.rows}
     excluded = dict(survey.excluded)
     print("Nominees",sorted(selected),"excluded",excluded,flush=True)
     assert "mount, records" in excluded["/dev/"+other.name]
     assert selected.isdisjoint(excluded) and selected.union(excluded)=={"/dev/sda","/dev/sdb"}
+    sample, = {"/dev/sda","/dev/sdb"}-{"/dev/"+other.name}
+    if "virtio" in str(other.resolve()):
+        assert not selected and "direct HBA" in excluded[sample]
+        return
+    assert selected=={sample},excluded
+    row, station = workshop.select(survey,1)
+    inspect(row,station,HOST_RECORDS)
+
+
+def inspect(row,station,records):
+    from disktest import linux_owner, linux_view, sas_wire, sas_order
+    from disktest.workshop import LEASES
+    assert row.drive.serial=="DTGUEST01" and row.drive.target.blocks==65536
+    assert linux_view.partition_map(row.scope,512)==((1,(2048,18432)),)
+    LEASES.mkdir(mode=0o700)
+    with linux_owner.inspect_sas(row,LEASES,records) as owner:
+        names = ("inquiry","serial","identity","characteristics","capacity","supported")
+        payloads = []
+        for name in names:
+            reply = sas_wire.observe(owner,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
+            print("SG_IO",name,"received",len(reply.payload),"residual",reply.resid,
+                  "status",reply.status,"sense",reply.sense.hex(),flush=True)
+            if name!="supported":
+                assert reply.clean
+                payloads.append(reply.payload)
+        identity = sas_wire.identify(row.drive,tuple(payloads))
+        print("Live and cached identity agree",identity,flush=True)
+        assert identity.rotation==7200 and identity.blocks==65536
+        owner.check()
+
+    # The emulator has real inquiry data, but cannot supply the required
+    # health log pages. It must never reach an approval prompt.
+    try:
+        with sas_order.acquire_native(row,LEASES,records,station=station):
+            raise AssertionError("emulated health cannot qualify this drive")
+    except (OSError,ValueError) as exc:
+        print("Native intake stopped before approval",repr(exc),flush=True)
+        raise
 
 
 if __name__=="__main__":

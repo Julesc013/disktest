@@ -7,7 +7,7 @@ mkdir -p /proc /sys /dev /run
 mount -t proc proc /proc
 mode=$(sed -n 's/.* disktest_guest=\([a-z0-9]*\)\( .*\)\?$/\1/p' /proc/cmdline)
 case $mode in
-    1|verify|terminal|transient|persistent|interrupted|limits|alias|alternate|generation|history|drain|missed|protection|delayed|peer|late) ;;
+    1|namespaces|verify|terminal|transient|persistent|interrupted|limits|alias|alternate|generation|history|drain|missed|protection|delayed|peer|late) ;;
     *) exit 1 ;;
 esac
 mount -t sysfs sysfs /sys
@@ -33,6 +33,18 @@ done
 test -b /dev/sdb
 test -c /dev/sg1
 cd /bench
+if [[ $mode == namespaces ]]; then
+    for n in {1..300}; do
+        exports=(/sys/class/block/nvme*n*/nsid)
+        if (( ${#exports[@]} == 2 )); then break; fi
+        sleep 0.1
+    done
+    test "${#exports[@]}" = 2
+    runuser -u technician -- python3 -IBS tools/guest/namespaces.py
+    echo 'DISKTEST GUEST PASS'
+    shutdown
+    exit 0
+fi
 if [[ $mode == 1 ]]; then
     python3 -IBS tools/guest/check.py
     python3 -IBS tools/guest/installed.py

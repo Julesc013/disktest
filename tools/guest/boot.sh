@@ -4,13 +4,24 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
+for mode in namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
     extra=()
     if [[ $mode == virtio ]]; then controller=virtio-scsi-pci; fi
-    if [[ $mode != virtio && $mode != sas ]]; then
+    if [[ $mode == namespaces ]]; then
+        marker=namespaces
+        # Two nonconsecutive namespace identifiers share the stock controller.
+        # A disk suffix is not evidence of an NSID.
+        truncate -s 8M ns7
+        truncate -s 12M ns19
+        extra=(-device nvme,serial=DTNS001,id=nvm
+               -drive file=ns7,if=none,id=n7,format=raw
+               -device nvme-ns,drive=n7,nsid=7,logical_block_size=512,physical_block_size=512
+               -drive file=ns19,if=none,id=n19,format=raw
+               -device nvme-ns,drive=n19,nsid=19,logical_block_size=4096,physical_block_size=4096)
+    elif [[ $mode != virtio && $mode != sas ]]; then
         marker=$mode
         emulator=(/controller -L /usr/share/qemu -bios /usr/share/seabios/bios-256k.bin)
         extra=(-uuid 00000000-0000-4000-8000-000000000014)
@@ -24,6 +35,9 @@ for mode in peer delayed late drain missed protection transient persistent inter
     truncate -s 32M sample
     cp --sparse=always /image/records neighbour
     sha256sum sample > before
+    if [[ $mode == namespaces ]]; then
+        sha256sum neighbour ns7 ns19 >> before
+    fi
     DISKTEST_GUEST_PROFILE="$mode" timeout 300 "${emulator[@]}" -no-user-config -nodefaults -no-reboot \
         -accel tcg -cpu max -machine pc -smp 2 -m 1536 -display none -monitor none -serial stdio -nic none \
         -kernel /image/kernel -initrd /image/root.gz -append "console=ttyS0 quiet panic=1 disktest_guest=$marker" "${extra[@]}" \

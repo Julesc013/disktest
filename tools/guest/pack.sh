@@ -18,7 +18,7 @@ truncate -s 48M /image/records
 mkfs.ext4 -q -m 0 -L guest-state /image/records
 chmod 0644 /image/kernel /image/table /image/records
 kernel=$(basename /lib/modules/*)
-for driver in virtio_pci virtio_scsi sd_mod sg mptsas ext4; do
+for driver in virtio_pci virtio_scsi sd_mod sg mptsas ext4 nvme; do
     modprobe -S "$kernel" --show-depends "$driver" | awk '/^insmod / { print $2 }'
 done | xargs -r -n1 readlink -f | awk '!seen[$0]++' >/drivers
 {

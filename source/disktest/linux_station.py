@@ -287,6 +287,9 @@ def _protect_devices(stack, disk, generic, scope):
     return protect(stack, scope)
 
 
+_NOT_ARMED = object()
+
+
 class LinuxLease:
     """Never recover a lost open by reacquiring the same name."""
     held = False
@@ -324,14 +327,16 @@ class LinuxLease:
                 if info.st_ino != inode or not stat.S_ISREG(info.st_mode):
                     raise PermissionError("protection attribute changed before acquisition")
                 self.integrity[fd] = info
-            self.stack, self.watch, self.access = stack, None, None
+            self.stack, self.watch = stack, None
+            self.access = self._original_access = _NOT_ARMED
             self.held = True
             try:
                 self.check(drive)
                 yield self
             finally:
                 self.held, self.owner = False, None
-                self.stack = self.watch = self.access = None
+                self.stack = self.watch = None
+                self.access = self._original_access = _NOT_ARMED
 
     def check(self, drive):
         if (not self.held or self.pid != os.getpid() or drive is not self.drive
@@ -347,7 +352,9 @@ class LinuxLease:
                 raise PermissionError("changed protection attribute")
         if self.owner is not None:
             self.watch.check()
-            if self.access is not None:
+            if self.access is not self._original_access:
+                raise PermissionError("lost original device control reference")
+            if self.access is not _NOT_ARMED and self.access is not None:
                 self.access.check()
             _check_peers(self.peers, self.owner.row.scope)
         return True
@@ -392,10 +399,11 @@ class LinuxLease:
         Recheck for pre-existing descriptors after linking. The original
         partition numbers remain protected through removal and final review.
         """
-        if owner is not self.owner or self.access is not None:
+        if owner is not self.owner or self.access is not _NOT_ARMED:
             raise PermissionError("different station owner")
         owner.check()
-        self.access = _protect_devices(self.stack,owner.disk_fd,self.fd,owner._scope[1])
+        self.access = self._original_access = _protect_devices(
+            self.stack,owner.disk_fd,self.fd,owner._scope[1])
         owner.check()
 
     def observe_activity(self, scope, sequence, drive, ordinal):

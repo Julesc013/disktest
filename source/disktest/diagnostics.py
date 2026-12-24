@@ -18,7 +18,8 @@ from .preferences import private
 from .evidence import observer
 from .version import VERSION
 
-SCHEMA = 1
+SCHEMA = 2
+_READABLE_SCHEMAS = (1, SCHEMA)
 SYNC_BYTES = 1024 * 1024
 SYNC_SECONDS = 30
 RECOVERY_BATCH = 2
@@ -37,6 +38,13 @@ def _warning(message):
 def _line(values):
     body = json.dumps(values, ensure_ascii=True, separators=(",", ":"), allow_nan=False).encode("ascii")
     return b'{"crc32":"%08x","data":%s}\n' % (crc32(body), body)
+
+
+def _version(header):
+    schema = header.get("schema")
+    if type(schema) is not int or schema not in _READABLE_SCHEMAS:
+        raise ValueError("unknown diagnostic schema")
+    return schema
 
 
 def _blocks(raw, identity):
@@ -62,8 +70,12 @@ def _blocks(raw, identity):
             data = json.loads(line)["data"]
             if data["seq"] != number+1 or _line(data) != line:
                 raise ValueError("damaged diagnostic record")
-            if not number and (data["event"] != "open" or data["schema"] != SCHEMA or data["id"] != identity):
-                raise ValueError("unexpected diagnostic header")
+            if not number:
+                if data["event"] != "open" or data["id"] != identity:
+                    raise ValueError("unexpected diagnostic header")
+                schema = _version(data)
+            elif data["event"] == "activity-repeat" and "durations_ms" in data and schema == 1:
+                raise ValueError("dense timings require diagnostic schema 2")
             closed = data["event"] == "close"
             if closed and data["prefix_sha256"] != digest.hexdigest():
                 raise ValueError("diagnostic sequence changed")
@@ -138,7 +150,10 @@ def expand_activity(events):
     """Yield original activity triples from decoded, integrity-checked data rows."""
     from .sas_capture import retime
     source = None
+    schema = SCHEMA
     for row in events:
+        if row["event"] == "open":
+            schema = _version(row)
         if row["event"] == "activity":
             source = row
             last = row["witness"]["ordinal"]
@@ -155,7 +170,7 @@ def expand_activity(events):
             if "durations_ms" in row:
                 values = row["durations_ms"]
                 width = columns-1
-                if ("timings_ms" in row or type(values) is not list
+                if (schema == 1 or "timings_ms" in row or type(values) is not list
                         or len(values)!=width*row["additional"]):
                     raise ValueError("invalid dense timing group")
                 for index in range(0,len(values),width):

@@ -83,20 +83,14 @@ def sweep(b, interval, rate, started, cpu):
                 cpu_s=process_time()-cpu, elapsed_s=monotonic()-started)
 
 
-def recorded_verify(size):
-    """Real evidence for a symbolic transfer. Omit the terminal, device and SAS polls."""
-    from hashlib import sha256
+def record_order(size, state, trace, log, *, instrument=None):
+    """Use one symbolic order, journal, policy and renderer for both recorders."""
     from io import StringIO
-    from pathlib import Path
-    from tempfile import TemporaryDirectory
-    from disktest.archive import Gzip, Zstd
     from disktest.binding import guard
-    from disktest.diagnostics import recording
     from disktest.evidence import new_journal
     from disktest.intake import Intake
     from disktest.model import LayoutObservation, LayoutState
     from disktest.operator_io import Output
-    from disktest.preferences import Preferences
     from .test_guarded_dispatch import DISK, GOOD, scope
 
     started, cpu = monotonic(), process_time()
@@ -109,28 +103,47 @@ def recorded_verify(size):
     b = Bench(target)
     b.layout = False
     rules, interval = _rules(target)
-    log = StringIO()
     output = Output("normal", StringIO(), "verbose", log)
+    if instrument is not None:
+        instrument(b, trace)
+    with guard(state, lambda: live) as binding, new_journal(state, reserve=True, grow=True) as journal:
+        ui = Intake(rules, allow_writes=True, journal=journal, session_id=trace.identity,
+                    binding=binding, tail_sample=True, long_step="verify",
+                    transfer_blocks=interval//unit, output=output)
+        ui.answer(target)
+        ui.answer(GOOD, layout=LayoutObservation(target, LayoutState.BLANK))
+        for answer in ("Batch/零.0007", "", "verbose", "approve"):
+            ui.answer(answer)
+        b.order = ui.preview.order
+        b.allow = b.order.allow_writes
+        b.plan, b.session = ui.preview, ui.session
+        result = sweep(b, interval, 200*10**6, started, cpu)
+        output.finish()
+        trace.code = 0
+        witness = b.session.journal_witness
+        assert not output.lost
+        result.update(journal_bytes=witness.end, frames=witness.sequence)
+        return result
+
+
+def recorded_verify(size):
+    """Real evidence for a symbolic transfer. Omit the terminal, device and SAS polls."""
+    from hashlib import sha256
+    from io import StringIO
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from disktest.archive import Gzip, Zstd
+    from disktest.diagnostics import recording
+    from disktest.preferences import Preferences
+
+    started, cpu = monotonic(), process_time()
+    log = StringIO()
     with TemporaryDirectory() as debug, TemporaryDirectory() as state:
-        with recording(Preferences(debug_directory=debug), "symbolic") as trace, \
-                guard(state, lambda: live) as binding, new_journal(state, reserve=True, grow=True) as journal:
-            ui = Intake(rules, allow_writes=True, journal=journal, session_id=trace.identity,
-                        binding=binding, tail_sample=True, long_step="verify",
-                        transfer_blocks=interval//unit, output=output)
-            ui.answer(target)
-            ui.answer(GOOD, layout=LayoutObservation(target, LayoutState.BLANK))
-            for answer in ("Batch/零.0007", "", "verbose", "approve"):
-                ui.answer(answer)
-            b.order = ui.preview.order
-            b.allow = b.order.allow_writes
-            b.plan, b.session = ui.preview, ui.session
-            result = sweep(b, interval, 200*10**6, started, cpu)
-            output.finish()
-            trace.code = 0
-            witness = b.session.journal_witness
+        with recording(Preferences(debug_directory=debug), "symbolic") as trace:
+            result = record_order(size, state, trace, log)
         path, = Path(debug).iterdir()
         assert path.suffix in (".gz", ".zst") and not trace.failed and not trace.lost
-        assert trace.number == witness.sequence+2 and not output.lost
+        assert trace.number == result["frames"]+2
         codec = Gzip() if path.suffix == ".gz" else Zstd()
         digest = sha256()
         with path.open("rb") as stream:
@@ -140,7 +153,7 @@ def recorded_verify(size):
         text = log.getvalue()
         for label in ("Write pattern", "Compare surface"):
             assert sum(line.lstrip().startswith(label) for line in text.splitlines()) == 1
-        result.update(journal_bytes=witness.end, frames=witness.sequence, debug_bytes=trace.size,
+        result.update(debug_bytes=trace.size,
                       archived_bytes=path.stat().st_size, codec=path.suffix,
                       verbose_lines=len(text.splitlines()), verbose_bytes=len(text.encode()),
                       total_s=monotonic()-started, total_cpu_s=process_time()-cpu)

@@ -12,6 +12,23 @@ from disktest.simulation.direct_fixture import reply, fixture
 
 
 class Acquisition(TestCase):
+    def test_full_inquiry_padding_preserves_captured_bytes_and_residual_checks(self):
+        from disktest.sas_capture import capture
+        items = fixture()
+        for key in ("serial","identity","characteristics"):
+            full = items[key].payload.ljust(items[key].requested,b"\0")
+            items[key] = reply(key,full)
+        for changes in (dict(resid=1),dict(status=2),dict(host_status=1)):
+            altered = dict(items,serial=replace(items["serial"],**changes))
+            with self.assertRaises(ValueError):
+                capture(SELECTED,altered.__getitem__)
+        result = capture(SELECTED,items.__getitem__)
+        result.validate()
+        self.assertTrue(result.complete)
+        for key in ("serial","identity","characteristics"):
+            self.assertEqual(result.observations.count(items[key]),2)
+        self.assertEqual(result.identity, capture(SELECTED,fixture().__getitem__).identity)
+
     def test_independent_attachment_cross_check_encloses_the_health_commands(self):
         from disktest.sas_capture import capture
         items = fixture()

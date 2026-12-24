@@ -9,6 +9,33 @@ from disktest.simulation.host_fixture import page, descriptor, NAA, PORT, SELECT
 
 
 class Identity(TestCase):
+    def test_sas1068_returns_complete_allocations_with_zero_padded_inquiry_pages(self):
+        # Captured by the two-file Debian guest, job 159190121041. No workshop data.
+        from disktest.sas_wire import identify, _vpd
+        target = replace(SELECTED.target,identity="naa.5000000000000031",brand="QEMU",blocks=65536)
+        drive = replace(SELECTED,target=target,model="QEMU HARDDISK",serial="DTGUEST01")
+        values = tuple(bytes.fromhex(data).ljust(255,b"\0") for data in (
+            "00000512fa00001251454d552020202051454d5520484152444449534b202020322e352b",
+            "00800009445447554553543031",
+            "0083002502000009445447554553543031010300085000000000000031619300085000000000000041",
+            "00b1003c1c20"))+(bytes.fromhex("000000000000ffff0000020000008000")+bytes(16),)
+        exact = (values[0],values[1][:13],values[2][:41],values[3][:64],values[4])
+        expected = identify(drive,exact)
+        self.assertEqual(expected.ports,("naa.5000000000000041",))
+        for i in (1,2,3):
+            raw = values[i]
+            # sysfs itself has no allocation residual. Its frames must stay exact.
+            with self.assertRaises(ValueError):
+                _vpd(raw,raw[1])
+            end = len(exact[i])
+            for bad in (raw[:-1],raw+b"\0",raw[:-1]+b"\x01",raw[:end]+b"\x01"+raw[end+1:],
+                        raw[:2]+b"\x01\x00"+raw[4:],exact[i][:-1]):
+                with self.subTest(page=i,length=len(bad)),self.assertRaises(ValueError):
+                    identify(drive,exact[:i]+(bad,)+exact[i+1:])
+        self.assertEqual(identify(drive,values),expected)
+        with self.assertRaises(PermissionError):
+            identify(replace(drive,serial="other"),values)
+
     def test_cross_check_lun_not_port_and_actual_capacity(self):
         from disktest.sas_wire import identify
         answer = identify(SELECTED, PAGES)

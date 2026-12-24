@@ -116,7 +116,8 @@ def repair(row):
     end = GIB if offset==0 else GIB+TAIL
     fixes = [] if offset is None else [[pos,min(64*MIB,end-pos)] for pos in range(offset,end,64*MIB)]
     exact(row,window=GIB,length=GIB+TAIL,verified=True,grade="PASS",principal=[[0,GIB],[GIB,TAIL]],
-          corrections=fixes,comparison_bytes=GIB+TAIL if offset==GIB else 0)
+          corrections=fixes,corrective_syncs=len(fixes),corrective_read_bytes=sum(n for _,n in fixes),
+          comparison_bytes=GIB+TAIL if offset==GIB else 0,independent_check_bytes=GIB+TAIL)
     return offset
 
 

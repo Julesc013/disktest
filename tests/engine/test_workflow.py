@@ -121,10 +121,10 @@ class OperatorWorkflow(TestCase):
         from disktest.controls import Command
         from disktest.execution import control
         from disktest.evidence import replay
-        from disktest.simulation.direct_fixture import Station
+        from disktest.simulation.direct_fixture import Station, entry
         from .test_direct_order import step
 
-        for fault in ("busy", "active", "changed", "clean"):
+        for fault in ("busy", "active", "changed", "failed", "hidden", "clean"):
             lease, firmware = Lease(), Station()
             with self.subTest(fault=fault), patch.object(sas_order, "acquire", kernel), \
                     trial(external=lease, firmware=firmware, unit=4096) as (order, image, records, *_):
@@ -140,6 +140,8 @@ class OperatorWorkflow(TestCase):
                 lease.busy = fault == "busy"
                 if fault == "active":
                     firmware.issue = "active"
+                if fault in ("failed", "hidden"):
+                    firmware.history.append(entry(7,code=1,address=2,sense=(3,17,0)))
 
                 def answer(*_, **options):
                     lease.busy = fault == "changed"
@@ -148,6 +150,8 @@ class OperatorWorkflow(TestCase):
                 with patch.object(lease, "observe_activity", wraps=lease.observe_activity) as observe, \
                         patch.object(workflow, "confirmation", side_effect=answer) as prompt, \
                         patch.object(workflow, "show_panel"), patch.object(workflow, "say"):
+                    if fault == "hidden":
+                        observe.side_effect = OSError("independent observer stopped")
                     ok = workflow.retry(s, "reopen")
                     self.assertEqual(ok, fault == "clean")
                     self.assertEqual(prompt.called, fault in ("changed", "clean"))
@@ -155,18 +159,27 @@ class OperatorWorkflow(TestCase):
                     self.assertEqual(len(calls), 1 + int(prompt.called))
                     self.assertEqual(len({(a[0], a[1], a[3]) for a in calls}), len(calls))
                     self.assertTrue(all(a[1] == 0 and a[2] is order.drive for a in calls))
-                    self.assertFalse(s.reopening or s.lost)
+                    self.assertFalse(s.reopening)
+                    adverse = fault in ("active", "failed", "hidden")
+                    self.assertEqual(s.lost, adverse)
                     self.assertEqual(s.approval_revision, 1 + int(ok))
                     self.assertEqual(replay(records, s.journal_witness).history.review.revision, s.approval_revision)
                     self.assertFalse(any(image.read_bytes()))
                     if not ok:
-                        # A busy drive keeps the same order and can be retried
-                        # after fresh evidence. The earlier reply is discarded.
+                        # A busy observer with unchanged history may recover.
+                        # A contrary history survives restoration of both inputs.
+                        observe.side_effect = None
+                        firmware.history.clear()
                         firmware.issue = None
                         lease.busy = False
                         prompt.side_effect = None
                         prompt.return_value = "approve"
-                        self.assertTrue(workflow.retry(s, "reopen"))
+                        self.assertEqual(workflow.retry(s, "reopen"),not adverse)
+                        if adverse:
+                            self.assertFalse(order.owner._active)
+                            self.assertFalse(any(image.read_bytes()))
+                            self.assertIsNone(s.decision().grade)
+                            continue
                     self.assertIs(order.begin(ui), s)
                     self.assertEqual(step(order, s), "write")
                     self.assertTrue(any(image.read_bytes()))

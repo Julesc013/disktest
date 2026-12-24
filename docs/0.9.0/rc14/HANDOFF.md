@@ -2,9 +2,17 @@
 
 Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on current `dev`. The queue owns the order and status of every job. This page explains how to resume, reproduce the evidence and check a completed change. The [findings](REVIEW.md), [decisions](DECISIONS.md), [engine contracts](ENGINE.md#integration-decisions-after-the-restart-review) and [acceptance cases](ACCEPTANCE.md) are in the same checkout.
 
-**Development input, 24 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
+**Development input, 25 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
 ## Current checkpoint and next integration
+
+**25 December · One disposable filesystem order.** Read the [engineering record](../../WORK_0.9.0.md#25-december-2026-aedt--temporary-filesystem-and-child-ownership) and the [partition example](PROCEDURE.md#the-partition-example). Reproduce the focused checks on a fresh checkout. Keep native filesystem checks separate from scripted observations. An unavailable tool may skip a local experiment. Require every native method on the hosted application lanes.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_ext4_order tests.engine.test_ext4_file tests.engine.test_scratch_history tests.engine.test_scratch_file tests.engine.test_scratch_custody tests.engine.test_scratch_receipts tests.engine.test_resolution_history tests.engine.test_evidence tests.engine.test_guarded_dispatch tests.engine.test_scratch_closure tests.engine.test_topology
+```
+
+Continue from [the ordinary-file worker](../../../source/disktest/scratch.py) and [the append-only history](../../../source/disktest/evidence.py). Interrupt at every parent submission and distinguish no call, missing receipt, confirmed backup only, verified copies with a delayed child view and lost custody. Retain the exact byte interval and original approval, never repeat a confirmed effect and never infer ownership from restored bytes. The separate checker can be run on another extraction only with a verified parent, unchanged bytes and no tool verdict. A journal alone cannot authorise a write. Keep the launcher offline and use the existing disposable guest for subsequent kernel observation tests.
 
 **24 December · Mixed inventory guest.** Follow the [19-boot run](https://github.com/Julesc013/disktest/actions/runs/51581075137). In the first boot use the unprivileged account and stock emulator for passive inventory. Expect both SCSI rows, one shared NVMe parent, exported IDs 7 and 19 and the [exact sector counts](../../WORK_0.9.0.md#24-december-2026-aedt--peer-arrival-and-correction-evidence). Require four unchanged hashes before interpreting the remaining 18 boots. This is separate from direct command capability.
 

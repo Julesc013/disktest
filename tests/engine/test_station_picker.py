@@ -151,7 +151,7 @@ def private_station(blocks=32, unit=512, *, image_blocks=None, wire_pi=0, physic
             yield host,root,image,opened
 
 
-_SEPARATE = ("separate-verify","sat-verify","lost-report")
+_SEPARATE = ("separate-verify","sat-verify","lost-report","lost-log")
 _FINISHED = ("verify","replace-verify","site-read","pi2-verify","replace-pi2-verify",*_SEPARATE)
 
 
@@ -191,7 +191,10 @@ def _operator(branch):
         job, = (folder/"host").iterdir()
         assert (job/"sas.jsonl").is_file()
         log, = (folder/"logs").glob("*.log.txt")
-        assert "Compare surface" in log.read_text() and job.name in log.name
+        if branch == "lost-log":
+            assert log.read_text() == "unrelated"
+        else:
+            assert "Compare surface" in log.read_text() and job.name in log.name
         if branch == "sat-verify":
             assert "Example-HDD-ABCD-001" in log.name
             assert "Device Statistics" in log.read_text() and "SMART RETURN STATUS" in log.read_text()
@@ -204,6 +207,7 @@ def _operator(branch):
         debug, = (folder/"debug").glob("session-*")
         rows = entries(debug)
         events = [r["event"] for r in rows]
+        assert ("recording-unavailable" in events) == (branch == "lost-log")
         assert ("saved-report" in events) == (branch != "lost-report")
         assert ("report-unavailable" in events) == (branch == "lost-report")
         assert rows[0]["id"] == job.name
@@ -291,6 +295,10 @@ class Operator(TestCase):
                         t.send(b"exit\n" if branch=="decline" else b"\x1b[D\n")
                     if branch in _FINISHED:
                         t.expect(b"Review action")
+                        if branch == "lost-log":
+                            log, = Path(tmp,"logs").glob("*.log.txt")
+                            log.rename(Path(tmp,"old-log"))
+                            log.write_text("unrelated")
                         if branch == "lost-report":
                             Path(tmp,"reports").rename(Path(tmp,"old"))
                             Path(tmp,"reports").mkdir(mode=0o700)

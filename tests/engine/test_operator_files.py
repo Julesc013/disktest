@@ -179,3 +179,26 @@ class Files(TestCase):
                         else:
                             self.assertEqual(case,"intact")
                             self.assertEqual(path.read_bytes(),b"firstsecond")
+
+    def test_changed_diagnostic_location_never_returns_someone_elses_path(self):
+        for case in ("intact","folder","file"):
+            with self.subTest(case=case), TemporaryDirectory() as d:
+                root = Path(d)
+                with access(root) as (_,trace,files):
+                    trace.event("start")
+                    raw, = (root/"debug").glob("session-*.jsonl")
+                    if case == "folder":
+                        raw.parent.rename(root/"elsewhere")
+                        raw.parent.mkdir(mode=0o700)
+                    elif case == "file":
+                        raw.rename(root/"moved")
+                    if case != "intact":
+                        raw.write_bytes(b"unrelated")
+                        raw.chmod(0o600)
+                if case == "intact":
+                    self.assertFalse(trace.failed)
+                    self.assertTrue(trace.path.is_file())
+                else:
+                    self.assertTrue(trace.failed)
+                    self.assertIsNone(trace.path)
+                    self.assertEqual(raw.read_bytes(),b"unrelated")

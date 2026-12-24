@@ -462,13 +462,12 @@ class LinuxLease:
                 raise
             finally:
                 wire = tuple(map(encode_reply,replies))
-                if trace is not None:
+                if trace is not None and failure is not None:
                     trace.commands.observe(replies)
-                    if failure is not None:
-                        trace.event("sat-station",session=scope,ticket=sequence,ordinal=ordinal,
-                                    replies=wire,reason=failure)
+                    trace.event("sat-station",session=scope,ticket=sequence,ordinal=ordinal,
+                                replies=wire,reason=failure)
             return None, ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
-                                       drive.namespace,ordinal,True,station_digest(wire)),wire
+                                       drive.namespace,ordinal,True,station_digest(wire)),wire,tuple(replies)
         log = failure = None
         received = []
 
@@ -503,12 +502,14 @@ class LinuxLease:
             wire = tuple(map(encode_reply,received))
             digest = station_digest(wire)
             trace = observer.get()
-            if trace is not None:
-                trace.commands.observe(((log,) if log is not None else ()) + tuple(received))
-                if failure is not None or not history:
-                    trace.event("sas-station", session=scope, ticket=sequence, ordinal=ordinal,
-                                replies=wire, evidence=digest, history=encode_reply(log) if log is not None else None,
-                                reason=failure)
+            # For a complete idle batch the owner checks history and activity
+            # before publishing anything, including the command counters.
+            replies = ((log,) if log is not None else ()) + tuple(received)
+            if trace is not None and (failure is not None or not history):
+                trace.commands.observe(replies)
+                trace.event("sas-station", session=scope, ticket=sequence, ordinal=ordinal,
+                            replies=wire, evidence=digest, history=encode_reply(log) if log is not None else None,
+                            reason=failure)
         idle = sense.clean and sas_link.quiet(sense.payload)
         return log, ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
-                             drive.namespace,ordinal,idle,digest), wire
+                             drive.namespace,ordinal,idle,digest), wire, replies

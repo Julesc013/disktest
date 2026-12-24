@@ -467,9 +467,7 @@ class LocalStation(TestCase):
                 with self.assertRaises(PermissionError):
                     order.owner.inspect_idle(order.recorder.session)
                 self.assertEqual(sum(trace.commands.names.values()),18)
-                state["ports"] = page(port(host=SECOND))
-                with self.assertRaises(PermissionError):
-                    order.owner.inspect_idle(order.recorder.session)
+                self.assertFalse(order.owner._active)
             rows = entries(trace.path)
         batches = [r for r in rows if r["event"]=="activity"]
         self.assertEqual([r["witness"]["idle"] for r in batches],[True,False])
@@ -477,6 +475,15 @@ class LocalStation(TestCase):
         self.assertEqual(batches[0]["reply"][1],history().hex())
         self.assertEqual([(r["source"],r["additional"],r["last_ordinal"])
                           for r in rows if r["event"]=="activity-repeat"],[(2,4,6)])
+        self.assertEqual(rows[-1]["dropped"],0)
+        # Busy firmware withdrew the original claim. Use a separate order to
+        # retain the independent port-disagreement and partial trace control.
+        with TemporaryDirectory() as root, connected() as (order,_,_,state,_):
+            with recording(Preferences(debug_directory=root),"station") as trace:
+                state["ports"] = page(port(host=SECOND))
+                with self.assertRaises(PermissionError):
+                    order.owner.inspect_idle(order.recorder.session)
+            rows = entries(trace.path)
         adverse, = [r for r in rows if r["event"]=="sas-station"]
         self.assertEqual(adverse["replies"][1][1],state["ports"].hex())
         self.assertEqual(adverse["history"][1],history().hex())

@@ -53,14 +53,19 @@ class ScriptedClosure(TestCase):
 
     def test_late_loss_does_not_erase_a_confirmed_failure_or_create_one(self):
         for failed in (False, True):
-            for when in ("before", "after"):
+            for when in ("before", "dispatch", "after"):
                 class Lost(Outcome):
                     def observe_activity(self, scope, sequence, drive, ordinal):
-                        if when == "before" and len(self.commands) == 1 and ordinal == 1:
-                            return None
-                        if when == "after" and len(self.commands) == 2 and ordinal == 2:
-                            self.live = False
-                            return None
+                        # The dispatch recheck precedes acceptance. Inject
+                        # an actual late loss while the extended test runs,
+                        # independently of the number of pre-start checks.
+                        session = self.read_session()
+                        if session and session.active and session.active.action.method=="extended-self-test":
+                            if when=="after" and self.running==2:
+                                self.live = False
+                                return None
+                            if len(self.commands)==1 and ordinal=={"before":1,"dispatch":2}.get(when):
+                                return None
                         return super().observe_activity(scope, sequence, drive, ordinal)
 
                 with self.subTest(when=when, failed=failed), TemporaryDirectory() as tmp:

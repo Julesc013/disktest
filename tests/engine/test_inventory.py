@@ -434,3 +434,66 @@ class Inventory(TestCase):
                         self.assertEqual(observed,[((other if transient else local)/field).stat().st_ino])
                         self.assertEqual(row.model,"Original")
                         self.assertEqual((row.pi,row.protection_mode),(None,None) if transient else (2,"dif2"))
+
+    def test_namespace_ids_belong_to_the_exported_parent_not_the_device_name(self):
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            parent = root/"devices/nvme0"
+            parent.mkdir(parents=True)
+            (parent/"subsystem").symlink_to(root/"class/nvme")
+            (parent/"transport").write_text("pcie\n")
+            (parent/"model").write_text("Sample controller\n")
+            (parent/"firmware_rev").write_text("F1\n")
+            values = ("7","19",None,"0","4294967295","4294967296","-1","7x","4294967294")
+            for index,value in enumerate(values,1):
+                row = dict(CASES[0],case=index,logical=4096 if index==2 else 512,physical=4096)
+                node = simulate(root,row,transport="ignored").rename(root/"class/block"/("nvme0n%d"%index))
+                (node/"device").rename(node/"previous")
+                (node/"device").symlink_to(parent)
+                if value is not None:
+                    (node/"nsid").write_text(value+"\n")
+            peer = simulate(root,dict(CASES[0],case=20),transport="sas")
+            (peer/"nsid").write_text("7\n")
+            with patch("os.open",side_effect=AssertionError("device open")), \
+                    patch("subprocess.Popen",side_effect=AssertionError("subprocess")):
+                scsi,*rows = inventory(root)
+            self.assertIsNone(scsi.namespace_id)
+            self.assertEqual([r.namespace_id for r in rows],[7,19,None,None,None,None,None,None,4294967294])
+            self.assertEqual((rows[0].logical,rows[1].logical),(512,4096))
+            for r in rows:
+                self.assertEqual((r.protocol,r.namespace_parent,r.model,r.firmware),
+                                 ("nvme","nvme0","Sample controller","F1"))
+                if r.namespace_id is None:
+                    self.assertIn("namespace ID unavailable",describe(r))
+                else:
+                    self.assertIn("NSID %d"%r.namespace_id,describe(r))
+
+    def test_same_nsid_on_two_parents_and_a_changed_subsystem_namespace(self):
+        from disktest import inventory as inv
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            for index,parent in enumerate(("nvme1","nvme-subsys2")):
+                group = root/"devices"/parent
+                group.mkdir(parents=True)
+                kind = "nvme" if index==0 else "nvme-subsystem"
+                (group/"subsystem").symlink_to(root/"class"/kind)
+                node = simulate(root,dict(CASES[0],case=index),transport="ignored")
+                (node/"device").rename(node/"previous")
+                (node/"device").symlink_to(group)
+                (node/"nsid").write_text("17\n")
+            original = inv._attr
+            def change(path):
+                value = original(path)
+                if path==node/"nsid" and value=="17":
+                    path.write_text("23\n")
+                return value
+            first,second = inventory(root)
+            self.assertEqual([(r.namespace_parent,r.namespace_id) for r in (first,second)],
+                             [("nvme1",17),("nvme-subsys2",17)])
+            with patch.object(inv,"_attr",side_effect=change):
+                stable,changed = inventory(root)
+            self.assertEqual(stable,first)
+            self.assertIsNone(changed.namespace_id)
+            self.assertIsNone(changed.size)
+            self.assertIn("attachment changed",describe(changed))
+            self.assertEqual(inventory(root)[1].namespace_id,23)

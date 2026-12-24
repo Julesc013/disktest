@@ -237,3 +237,18 @@ class Readiness(TestCase):
                 s = run(order,prepare(order,"verify"))
                 self.assertTrue(any(image.read_bytes()))
                 self.assertNotEqual(s.decision().grade,"PASS")
+
+
+class PeerProtocols(TestCase):
+    def test_explicit_malformed_or_conflicting_peer_cannot_fall_back_to_sas(self):
+        with private_station() as (host,root,image,opened):
+            protocol = root/"class/sas_device/end_device-0:3/target_port_protocols"
+            for name in ("smp","sata, ssp","ssp, stp","sata","","n/a","ssp\nsata"):
+                with self.subTest(name=name):
+                    protocol.write_text(name+"\n")
+                    self.assertFalse(host.refresh().rows)
+            self.assertFalse(opened)
+            protocol.write_text("ssp\n")
+            with open_order(host,root) as order:
+                self.assertEqual(run(order,prepare(order,"verify")).decision().grade,"PASS")
+                self.assertTrue(any(image.read_bytes()))

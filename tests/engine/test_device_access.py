@@ -122,6 +122,16 @@ class HeldEndpoints(TestCase):
                     self.assertEqual(run(order,ui).decision().grade,"PASS")
                     self.assertTrue(any(image.read_bytes()))
 
+    def test_dropping_or_replacing_the_guard_handle_does_not_reenable_access(self):
+        from disktest import linux_station
+        for lost in (None,object()):
+            with patch.object(linux_station,"_protect_devices"), connected() as (order,image,lease,*_):
+                ui = prepare(order,"verify")
+                lease.access = lost
+                with self.assertRaises(PermissionError):
+                    order.start(ui,ui.preview)
+                self.assertFalse(any(image.read_bytes()))
+
     def test_unavailable_host_protection_prevents_even_intake(self):
         from disktest import linux_station
         with patch.object(linux_station,"_protect_devices",side_effect=PermissionError("device guard unavailable")):

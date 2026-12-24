@@ -31,6 +31,15 @@ def simulate(root, row, *, transport, subsystem="scsi"):
     return node
 
 
+def disk_class(root,unit):
+    info = unit/"scsi_disk"/unit.name
+    info.mkdir(parents=True)
+    link = root/"class/scsi_disk"/unit.name
+    link.parent.mkdir(parents=True,exist_ok=True)
+    link.symlink_to(info)
+    return link
+
+
 class Inventory(TestCase):
     def test_all_eight_are_visible_without_a_station_or_device_open(self):
         with TemporaryDirectory() as d:
@@ -162,8 +171,7 @@ class Inventory(TestCase):
                 entry = root/"class"/"scsi_device"/address
                 entry.mkdir(parents=True)
                 (entry/"device").symlink_to(unit)
-                details = root/"class"/"scsi_disk"/address
-                details.mkdir(parents=True)
+                details = disk_class(root,unit)
                 (details/"protection_type").write_text(str(pi))
                 if i != 1:
                     (details/"protection_mode").write_text(("dif2", "", "dix0")[i]+"\n")
@@ -222,8 +230,7 @@ class Inventory(TestCase):
             root = Path(d)
             disk = simulate(root,dict(CASES[0],case=1,pi_type=0),transport="sas")
             device = disk/"device"
-            detail = root/"class/scsi_disk"/device.name
-            detail.mkdir(parents=True)
+            detail = disk_class(root,device)
             for direct,reported,expected,reason in (
                 ("0","0",0,None), ("2","2",2,None), (None,"1",1,None), ("0",None,0,None),
                 ("2","0",None,"conflicting"), ("0","2",None,"conflicting"),
@@ -315,3 +322,67 @@ class Inventory(TestCase):
                     self.assertEqual(engine.main(["--inventory"]),0)
                 self.assertIn("scsi_device",out.getvalue())
                 self.assertIn(disk.name,out.getvalue())
+
+    def test_scsi_class_must_belong_to_the_same_unit_through_both_protection_reads(self):
+        from disktest import inventory as inv
+        for attached in (False,True):
+            for change in ("none","before","between","recreated","mode-link","type-link","missing-link"):
+                with self.subTest(attached=attached,change=change), TemporaryDirectory() as d:
+                    root = Path(d)
+                    links = []
+                    for index in (1,2):
+                        node = simulate(root,dict(CASES[0],case=index,model="Drive"+str(index),pi_type=None),
+                                        transport="sas")
+                        unit = root/("0:0:%d:0"%index)
+                        (node/"device").rename(unit)
+                        (unit/"type").write_text("0\n")
+                        entry = root/"class/scsi_device"/unit.name
+                        entry.mkdir(parents=True)
+                        (entry/"device").symlink_to(unit)
+                        if attached or index==2:
+                            (node/"device").symlink_to(unit)
+                        else:
+                            node.rename(root/"offline")
+                        link = disk_class(root,unit)
+                        (link/"protection_type").write_text("2\n" if index==1 else "0\n")
+                        (link/"protection_mode").write_text("dif2\n" if index==1 else "dix0\n")
+                        links.append(link)
+                    first,second = links
+                    moved = []
+                    def switch():
+                        first.unlink()
+                        first.symlink_to(second.resolve())
+                        moved.append(True)
+                    if change=="before":
+                        switch()
+                    if change=="missing-link":
+                        first.unlink()
+                    if change in ("mode-link","type-link"):
+                        key = "protection_"+change.split("-")[0]
+                        (first/key).unlink()
+                        (first/key).symlink_to(second/key)
+                    original = inv._attr
+                    def read(path):
+                        answer = original(path)
+                        if not moved and path.name=="protection_type" and answer=="2":
+                            if change=="between":
+                                switch()
+                            elif change=="recreated":
+                                local = first.resolve()
+                                local.rename(root/"departed")
+                                local.mkdir()
+                                (local/"protection_type").write_text("0\n")
+                                (local/"protection_mode").write_text("dix0\n")
+                                moved.append(True)
+                        return answer
+                    with patch.object(inv,"_attr",side_effect=read):
+                        rows = {row.model:row for row in inventory(root)}
+                    self.assertEqual(bool(moved),change in ("before","between","recreated"))
+                    self.assertEqual(set(rows),{"Drive1","Drive2"})
+                    a,b = rows["Drive1"],rows["Drive2"]
+                    self.assertEqual((b.pi,b.class_pi,b.protection_mode),(0,0,"dix0"))
+                    if change=="none":
+                        self.assertEqual((a.pi,a.class_pi,a.protection_mode),(2,2,"dif2"))
+                    else:
+                        self.assertEqual((a.pi,a.class_pi,a.protection_mode),(None,None,None))
+                        self.assertIn("protection",describe(a))

@@ -5,6 +5,7 @@ https://www.kernel.org/doc/Documentation/ABI/stable/sysfs-block
 """
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 from pkgutil import get_data
 import stat
@@ -55,9 +56,20 @@ class Facts:
     source: str = ""
 
 
+class _ChangedAttribute(ValueError):
+    pass
+
+
 def _attr(path):
     try:
+        expected = path.stat()
+        if not stat.S_ISREG(expected.st_mode):
+            return None
         with path.open("rb") as stream:
+            # A path may point back to the original unit by the time open
+            # returns. Verify the file itself before accepting any bytes.
+            if not os.path.samestat(expected,os.fstat(stream.fileno())):
+                raise _ChangedAttribute("metadata file changed during open")
             data = stream.read(ATTRIBUTE_LIMIT+1)
         if len(data) <= ATTRIBUTE_LIMIT:
             text = data.decode("utf-8").strip()
@@ -302,7 +314,7 @@ def inventory(sysfs=SYSFS, *, notify=None):
                     if identifier is not None:
                         seen.add(identifier)
                     continue
-            except OSError:
+            except (OSError,_ChangedAttribute):
                 pass
             # A mixed row must neither describe a replacement using old facts
             # nor suppress an independently observable SCSI unit.

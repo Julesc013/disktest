@@ -14,6 +14,18 @@ PHY_BASE = 48
 EVENT_BYTES = 12
 
 
+def require_ports(transport, peer, ports):
+    """Match a direct link against the target designators on page 83h."""
+    target, initiator, _ = peer
+    # SAT bridges may omit the target designator. A direct SATA link
+    # cannot explain two different targets. SAS may list other ports.
+    if (target == initiator or initiator in ports
+            or (transport == "SATA" and ports not in ((), (target,)))
+            or (transport == "SAS" and target not in ports)
+            or transport not in ("SAS", "SATA")):
+        raise PermissionError("target port conflicts with the direct link")
+
+
 def quiet(data):
     """Require a current empty response. Unknown descriptors may signal work."""
     sense = decode_sense(data)

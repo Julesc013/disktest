@@ -380,13 +380,10 @@ class LinuxLease:
 
     def bind(self, owner):
         self.check(owner.row.drive)
-        # SAT may export only a logical-unit NAA. The direct link must
-        # still be pinned and any reported target port must match it.
-        sat = owner.row.drive.transport == "SATA"
         if (self.owner is not None or owner.host_access is not None
-                or owner.row.drive.transport != self.route.transport
-                or ((owner.ports or not sat) and self.route.peer[0] not in owner.ports)):
+                or owner.row.drive.transport != self.route.transport):
             raise PermissionError("cannot bind SAS lease to the selected port")
+        sas_link.require_ports(self.route.transport, self.route.peer, owner.ports)
         self.peers = _pin_peers(self.stack, owner)
         self.watch = _WriterWatch(self.stack, owner.disk_fd, self.fd, *self.peers)
         _check_peers(self.peers, owner.row.scope)

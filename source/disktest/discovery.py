@@ -20,6 +20,7 @@ from .linux_owner import _endpoints, _visible, _retired, TASK_SETTLE_SECONDS
 from .model import Target, LONG_STEPS
 from .picker import Drive, Inventory
 from .procedure import EXTENDED_SELF_TEST, SHORT_SELF_TEST, FIRMWARE
+from .sas_link import require_ports
 from .sas_wire import MAX_INQUIRY, SHORT_INQUIRY, VPD_HEADER, _ascii, _designators, _vpd
 from .topology import Topology, admissions, physical_key
 
@@ -39,9 +40,10 @@ class Profile:
     media: str = "hdd"
     io_pi: int = 0
     transport: str = "SAS"
+    peer: tuple = ()
 
     @classmethod
-    def observed(cls, sysfs, node, *, policy, workloads, io_pi, diagnostics=(), transport="SAS"):
+    def observed(cls, sysfs, node, *, policy, workloads, io_pi, diagnostics=(), transport="SAS", peer=()):
         """Freeze this attachment for rechecks. A hardware catalogue is unnecessary.
 
         The provider independently supplies the protection it can transfer.
@@ -50,13 +52,15 @@ class Profile:
         observed = _attributes(sysfs, node, (node/"device").resolve(strict=True))
         if observed.pop("pi") != io_pi:
             raise PermissionError("provider cannot confirm the observed protection")
-        result = cls(policy=policy, workloads=workloads, diagnostics=diagnostics, io_pi=io_pi, transport=transport, **observed)
+        result = cls(policy=policy, workloads=workloads, diagnostics=diagnostics, io_pi=io_pi,
+                     transport=transport, peer=peer, **observed)
         result.validate()
         return result
 
     def validate(self):
         if (any(type(text) is not str or not text or not text.isprintable() or text != text.strip()
                 for text in (self.policy, self.vendor, self.model, self.revision, self.driver))
+                or type(self.peer) is not tuple or len(self.peer) not in (0,3)
                 or self.transport not in ("SAS","SATA") or array_reason(self.vendor,self.model)
                 or (self.vendor.upper() == "ATA") != (self.transport == "SATA")
                 or (self.transport == "SATA" and (self.media != "hdd" or self.io_pi or self.diagnostics))
@@ -144,6 +148,8 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
         raise PermissionError("need one matching SAS attachment and verified protection path")
     profile, = matches
     profile.validate()
+    if profile.peer:
+        require_ports(profile.transport, profile.peer, ports)
     target = Target(identifier, host._scalar(node,"diskseq"), profile.vendor, profile.media, profile.blocks,
                     profile.logical, pi, True, True, True, io_pi=profile.io_pi,
                     short_self_test_supported=SHORT_SELF_TEST in profile.diagnostics,

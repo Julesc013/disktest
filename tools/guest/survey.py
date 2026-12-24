@@ -31,13 +31,22 @@ def main():
     if "virtio" in str(other.resolve()):
         assert not selected and "direct HBA" in excluded[sample]
         return
-    assert selected=={sample},excluded
-    row, station = workshop.select(survey,1)
-    inspect(row,station,HOST_RECORDS)
+    assert not selected and "target port conflicts" in excluded[sample],excluded
+    # Still exercise the read-only observer independently. This inventory
+    # has no station, no native order and no means of requesting a write.
+    from disktest import discovery, linux_station
+    from disktest.picker import Picker
+    node = Path("/sys/class/block")/Path(sample).name
+    profile = discovery.Profile.observed(Path("/sys"),node,policy="inspection",
+                                         io_pi=0,workloads=("read",))
+    row, = discovery.scan(Picker(),HOST_RECORDS,(profile,)).rows
+    assert row.drive.path==sample
+    link = linux_station.attachment(Path("/sys"),row.drive.device)
+    inspect(row,link.peer[0],HOST_RECORDS)
 
 
-def inspect(row,station,records):
-    from disktest import linux_owner, linux_view, sas_wire, sas_order
+def inspect(row,peer,records):
+    from disktest import linux_owner, linux_view, sas_wire
     from disktest.workshop import LEASES
     assert row.drive.serial=="DTGUEST01" and row.drive.target.blocks==65536
     assert linux_view.partition_map(row.scope,512)==((1,(2048,18432)),)
@@ -59,16 +68,9 @@ def inspect(row,station,records):
         assert identity.rotation==7200 and identity.blocks==65536
         owner.check()
 
-    # The emulator has real inquiry data, but cannot supply the required
-    # health log pages. It must never reach an approval prompt.
-    peer = station.exclusion.expected.peer[0]
     print("Remote SAS peer",peer,"target port designators",identity.ports,flush=True)
-    try:
-        with sas_order.acquire_native(row,LEASES,records,station=station):
-            raise AssertionError("emulated health cannot qualify this drive")
-    except PermissionError as exc:
-        assert peer not in identity.ports and str(exc)=="cannot bind SAS lease to the selected port",exc
-        print("Native intake rejected the contradictory target port before approval",flush=True)
+    assert peer not in identity.ports
+    print("Native picker excluded the contradictory target port before approval",flush=True)
     assert not list(records.iterdir())
 
 

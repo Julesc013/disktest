@@ -2,7 +2,7 @@ name: Disposable Debian guest
 
 on:
   push:
-    branches: [work/rc14/guest]
+    branches: [dev, work/rc14/guest]
     paths:
       - .github/workflows/guest.yml
       - tools/guest/**

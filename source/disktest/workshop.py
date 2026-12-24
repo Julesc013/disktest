@@ -87,7 +87,7 @@ class Workshop:
             link = attachment(root,number)
             profile = discovery.Profile.observed(root,node,policy=revision,io_pi=link.io_pi,
                                                   workloads=_WORKLOADS,
-                                                  transport=link.transport)
+                                                  transport=link.transport,peer=link.peer)
             if profile.media != "hdd":
                 raise PermissionError("no independent SAS SSD spare measurement")
             self.routes[number] = profile,link

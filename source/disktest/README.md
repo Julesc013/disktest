@@ -256,7 +256,9 @@ See [the root work queue](../../TODO.md), [recovery commands](../../docs/0.9.0/r
 
 ## What runs
 
-The [foreground workflow](workflow.py) owns the operator interaction from the inspected device to the saved assessment. The [fixture launcher](simulation/rehearse.py) supplies fictional selection, a temporary file and optional fixed input. The [SAS order](sas_order.py) supplies identity, activity observations, transfers and settlement. For a native order the workflow requires one visible terminal and rejects scripted input. Linux operations in the [foreground test](../../tests/engine/test_workflow.py) use a substituted observer, private file and synthetic kernel responses. No production station or CLI switch is available.
+The [foreground workflow](workflow.py) owns interaction from inspection to the saved assessment. The [fixture launcher](simulation/rehearse.py) supplies fictional selection, a temporary file and optional fixed input. The [held order](sas_order.py) takes observed identity, activity and health from [SAS](sas_capture.py) or [SAT](sat_capture.py) before using the same transfer, settlement and report code. See the [scope and exclusions](../../docs/0.9.0/rc14/PROCEDURE.md#current-direct-sas-development-route).
+
+The [internal foreground route](workshop.py) requires a visible terminal, a separate [operator file owner](operator_files.py) under the invoking account and system-owned job evidence. Saved preferences cannot select a target or approve work. A failed optional export produces a warning. [Window closure tests](../../tests/engine/test_held_terminals.py) distinguish interrupted work from a run that already reached verified review. All device and host control evidence so far uses private files and simulated kernel responses. No production CLI switch is available.
 
 At final review, Ctrl+D closes the settled order and preserves a requested file. It cannot approve a new order or restore skipped work. A scripted command can save its file with standard output closed. If a requested standard output report cannot be delivered, the command returns status 3 and the independent file remains available.
 

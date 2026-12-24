@@ -30,5 +30,6 @@ test -b /dev/sdb
 test -c /dev/sg1
 cd /bench
 python3 -IBS tools/guest/check.py
+python3 -IBS tools/guest/installed.py
 echo 'DISKTEST GUEST PASS'
 shutdown

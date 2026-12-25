@@ -251,7 +251,7 @@ class ReceivedPartitions(TestCase):
         from disktest import direct_io
         from .test_closing_inventory import change
 
-        for fault in ("clean", "child", "extent", "backing", "mount"):
+        for fault in ("clean", "child", "extent", "backing", "mount", "end"):
             with self.subTest(fault=fault), incoming(mbr(512)) as (order, image, removals):
                 ui = prepare(order, "write")
                 owner = order.owner
@@ -262,7 +262,10 @@ class ReceivedPartitions(TestCase):
                     result = reserve(*args, **kwargs)
                     if not seen:
                         seen.append(fault)
-                        change(owner._sysfs, fault)
+                        if fault == "end":
+                            self.assertTrue(control(ui.session, Command.END))
+                        else:
+                            change(owner._sysfs, fault)
                     return result
                 def issue(function, *args, **kwargs):
                     if function is not direct_io._remove_child:
@@ -270,7 +273,13 @@ class ReceivedPartitions(TestCase):
                     with patch.object(owner.journal, "require_reservation", last_check):
                         return send(function, *args, **kwargs)
                 with patch.object(direct_io, "call", issue):
-                    s = run(order, ui)
+                    if fault == "end":
+                        s = order.start(ui, ui.preview)
+                        run_session(lambda: s, submit=order.submit, transfer=order.transfer, show=None,
+                                    prompt=None, repaint=None, interactive=False,
+                                    suspend=lambda session: seen or session.lost or session.sequence > 15)
+                    else:
+                        s = run(order, ui)
                 self.assertEqual(seen, [fault])
                 self.assertEqual(image.read_bytes(), bytes(128*512))
                 clean = fault == "clean"

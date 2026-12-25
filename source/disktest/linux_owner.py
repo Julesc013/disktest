@@ -290,9 +290,18 @@ class _Custody:
         try:
             row = self.row
             scope = self._scope
+            def close_inventory(graph):
+                nonlocal closing
+                if admit(graph, row.drive.device) != row.scope:
+                    raise PermissionError("selected inventory changed while acquiring the disk")
+                closing = self._inventory()
+                if _scope_of(closing[0]) != scope:
+                    raise PermissionError("visible namespace or endpoint changed during inspection")
+
             deadline = monotonic() + TASK_SETTLE_SECONDS
             while True:
                 self._verify()
+                closing = None
                 matched = False
                 try:
                     collection, inputs = self._inventory()
@@ -300,14 +309,12 @@ class _Custody:
                     if scope is not None and scope != observed:
                         raise PermissionError("visible namespace or endpoint changed")
                     scope = observed
-                    snapshot = LinuxView(row.drive, self.disk_fd, self._folder, inputs,
-                                         self._sysfs, self._proc/"swaps", self.host_access)()
-                    if admit(snapshot.graph, row.drive.device) != row.scope:
-                        raise PermissionError("selected inventory changed while acquiring the disk")
-                    final, paths = self._inventory()
-                    if _scope_of(final) != scope:
-                        raise PermissionError("visible namespace or endpoint changed during inspection")
-                    matched = (final, paths) == (collection, inputs)
+                    view = LinuxView(row.drive, self.disk_fd, self._folder, inputs,
+                                     self._sysfs, self._proc/"swaps", self.host_access)
+                    snapshot = view(before_confirmation=close_inventory)
+                    # A departed task during confirmation invalidates even
+                    # matching inventories. Set this only on a complete view.
+                    matched = closing == (collection, inputs)
                 except OSError as exc:
                     if not _retired(self._proc, exc):
                         raise

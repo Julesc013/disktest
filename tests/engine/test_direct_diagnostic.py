@@ -569,15 +569,21 @@ class StreamCost(TestCase):
                 if firmware:
                     firmware.events.clear()
                 with patch.object(rec, "verify", wraps=rec.verify) as proof, \
+                        patch.object(order.owner, "check_dispatch", wraps=order.owner.check_dispatch) as gates, \
+                        patch.object(order.owner, "_inventory", wraps=order.owner._inventory) as inventories, \
+                        patch.object(s.binding, "observe", wraps=s.binding.observe) as views, \
                         patch.object(linux_owner, "_visible", wraps=linux_owner._visible) as scans:
                     self.assertEqual(step(order, s), "read")
                 self.assertEqual(s.surface.coverage.count("read"), 128)
                 self.assertGreaterEqual(proof.call_count, 2)
                 self.assertLessEqual(proof.call_count, 4)
-                # Two inventory observations at each gate. There must
-                # still be a current dispatch gate on all eight requests.
-                self.assertGreaterEqual(scans.call_count, 16)
-                self.assertLessEqual(scans.call_count, (32 if firmware else 16)+8)
+                # Keep the full inventory budget. The last task walk checks
+                # for late peers without repeating the attachment discovery.
+                self.assertEqual(gates.call_count, 8)
+                self.assertGreaterEqual(views.call_count, gates.call_count)
+                self.assertEqual(inventories.call_count, 2*views.call_count)
+                self.assertLessEqual(inventories.call_count, (32 if firmware else 16)+8)
+                self.assertEqual(scans.call_count, 3*views.call_count)
                 if firmware:
                     self.assertEqual(len(firmware.events), 8)
 

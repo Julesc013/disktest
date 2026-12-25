@@ -69,6 +69,7 @@ class Session:
         self.journal_witness = None
         self.journal_failed = False
         self._recovery_changed = False
+        self._journal_restored_at = 0
         self.unsynced_receipt = None
         self.surface = Surface(plan)
         self.principal_blocks = 0
@@ -772,7 +773,10 @@ class Session:
     def _lose(self, now, ticket=None):
         # Exit is provisional until its final review retains custody.
         self.closed = False
-        self.clock = now
+        # A retained receipt belongs to the original observation. Keep
+        # that time for the retry below, but never backdate a new custody
+        # review to a point before its replacement journal was restored.
+        self.clock = max(now, self._journal_restored_at)
         self.reopening = False
         self.reopen_preview = None
         self.approved = False
@@ -1012,6 +1016,7 @@ class Session:
         check_binding()
         self.journal = replacement
         self.journal_witness = witness
+        self._journal_restored_at = now
         self.journal_failed = False
         self.control_revision += 1
         if self._recovery_changed:

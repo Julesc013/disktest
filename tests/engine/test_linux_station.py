@@ -413,13 +413,18 @@ class LocalStation(TestCase):
                         return ("char",(21,0)) if path.name == "99" else None
                     with patch.object(linux_owner,"_visible",wraps=linux_owner._visible) as scans, \
                             patch.object(linux_owner,"_raw_device",side_effect=foreign), \
+                            patch.object(order.owner,"check_dispatch",wraps=order.owner.check_dispatch) as gates, \
+                            patch.object(session.binding,"observe",wraps=session.binding.observe) as views, \
                             patch.object(sas_wire,"_submit",change):
                         job.poll(session.clock)
                     self.assertEqual(any(image.read_bytes()),not peer)
                     self.assertEqual(requests,["diagnostics","request-sense","ports"])
                     if not peer:
-                        # One complete pre-dispatch view, each side of the mount scan.
-                        self.assertEqual(scans.call_count,2)
+                        # One device observation and gate. Recheck the host
+                        # after polling controls without repeating commands.
+                        self.assertEqual(gates.call_count,1)
+                        self.assertEqual(views.call_count,2)
+                        self.assertEqual(scans.call_count,3*views.call_count)
 
     def test_only_declared_absence_can_remove_the_device_verify_counter(self):
         from io import StringIO

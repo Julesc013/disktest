@@ -6,6 +6,16 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**25 December · Guest task observation and terminal evidence.** Read the [two guest failures](../../WORK_0.9.0.md#25-december-2026-aedt--guest-observation-failures-and-terminal-diagnostics) and check the workflow runs attached to the exact integrated revision. From a complete repository checkout, exercise the [guest recorder](https://github.com/Julesc013/disktest/blob/f203977563eca33ea2dde8e731c6d52aefe350ee/tools/guest/test_terminal.py) with Python 3.12 or later and then check the application. The Debian build runs the two recorder controls before boot.
+
+```sh
+python3 -IBS tools/guest/test_terminal.py -v
+python3 -B -m unittest -v tests.engine.test_retired_group tests.engine.test_delivery_links
+python3 -IB -m unittest discover -s tests/engine -t . -v
+```
+
+For the alias case require the specific conflict between the SAS port and logical unit identity. For the terminal case require the entire installed order, both denied readers, review, saved report and independent image comparison. Preserve the first reported code location when a run fails. Do not infer the cause from another profile or accept an expired pair of observations. A later success cannot close the original timing question.
+
 **25 December · Delayed partition visibility and worker time.** Start with the [source and results](../../WORK_0.9.0.md#25-december-2026-aedt--delayed-partition-visibility-and-worker-time). Reproduce the two Linux access masks, the response to a late diagnostic and both observation modes from a clean checkout.
 
 ```sh

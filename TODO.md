@@ -6,7 +6,9 @@
 
 ## Next action
 
-**25 December · W14-03/04/05 · P0.** Start with the [delayed partition checks](docs/WORK_0.9.0.md#25-december-2026-aedt--delayed-partition-visibility-and-worker-time) and [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration). Verify the integrated source across the full application matrix and all 21 guest profiles. Next, challenge ownership throughout the order. Introduce a second opener or a replacement child between discovery and use, including during cleanup. Require the original parent, child and evidence backing before credit. Preserve the distinction between a late observation and a missing write receipt. The read-only guest view of a private file cannot qualify physical writer exclusion.
+**25 December · W14-03/04/05/06 · P0.** Start with the [guest observations](docs/WORK_0.9.0.md#25-december-2026-aedt--guest-observation-failures-and-terminal-diagnostics) and [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration). Verify the integrated application matrix and guest. Measure the first slow observation on the emulated station, distinguishing a deadline refusal from a peer, attachment or evidence change during use. Preserve both complete sweeps and the original deadline. The first installed terminal failure still needs a cause.
+
+**25 December · W14-03/04/05 · P0.** Carry the [delayed partition checks](docs/WORK_0.9.0.md#25-december-2026-aedt--delayed-partition-visibility-and-worker-time) and competing-open cases through station discovery, dispatch, observation and cleanup. Require the original parent, child and evidence backing before credit. Distinguish delayed observation from missing receipts. The read-only guest view and private file checks cannot qualify physical writer exclusion.
 
 **25 December · W14-03/04/05 · A04/A11/A14–A16/A28.** The [disposable filesystem order](docs/WORK_0.9.0.md#25-december-2026-aedt--temporary-filesystem-and-child-ownership) covers the approved extent, child identity, sync and readback, checker interruption and cleanup. Before enabling a station route, prove which child may be replaced or cleared and how an interrupted parent request settles. Preserve the [four conflicting observations](docs/WORK_0.9.0.md#24-december-2026-aedt--unused-sas-ports-and-loss-of-observation) as unresolved without current corroboration.
 
@@ -95,6 +97,8 @@ Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.
 - [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
 
 ## Completed work
+
+- [x] W14-03/06/07 · A04/A23/A28/A30 · Keep the initiating error in the [guest recorder](https://github.com/Julesc013/disktest/blob/f203977563eca33ea2dde8e731c6d52aefe350ee/tools/guest/test_terminal.py) through a long unwind. Confirm the paired deliberate stop and all 21 [guest profiles](https://github.com/Julesc013/disktest/actions/runs/51783156932) on [f2039775](https://github.com/Julesc013/disktest/commit/f203977563eca33ea2dde8e731c6d52aefe350ee). The original observation delay remains open.
 
 - [x] W14-03/04/05 · A04/A11/A14/A16/A23/A28 · [Keep the original worker](tests/engine/test_scratch_visibility.py) across a stale child view. Reject an earlier observation before issuing data or settling the ticket. [Review the independent checks](docs/WORK_0.9.0.md#25-december-2026-aedt--delayed-partition-visibility-and-worker-time) on [66a1e665](https://github.com/Julesc013/disktest/commit/66a1e6654f8e973e8b54a7a2810c610efbbd81cc).
 - [x] W14-03/04 · A04/A11/A16/A28 · [Distinguish the image pin and readable pipe](tests/engine/test_reader_access.py) under both access masks. Keep [Exit and the saved decision](tests/engine/test_station_recheck.py) in agreement after a late diagnostic.

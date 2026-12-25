@@ -2,6 +2,28 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 25 December 2026 AEDT · Guest observation failures and terminal diagnostics
+
+**W14-03/04/05/06/07 · A04/A11/A12/A14/A16/A23/A28/A30.** On [6d31278a](https://github.com/Julesc013/disktest/commit/6d31278aa73c25aebc616b231e929728ee2c29f9) all 25 jobs in the [application matrix](https://github.com/Julesc013/disktest/actions/runs/51779732410) and [publication preflight](https://github.com/Julesc013/disktest/actions/runs/51779732463) passed. The nine interpreters each ran 1,144 application methods with all three native ext4 cases. The matrix includes twelve Linux environments, the whole-file comparisons and the final reconciliation. The [first guest](https://github.com/Julesc013/disktest/actions/runs/51779732561) passed all 21 profiles.
+
+**Repeatability.** The [parallel guest](https://github.com/Julesc013/disktest/actions/runs/51779741064/attempts/1) confirmed 16 profiles. Both partition profiles passed all six rows each. Discovery in the alias profile exceeded the two-second observation deadline before reaching the intended alias rejection. The installed terminal withdrew the order before the review prompt. The last eight observations showed the same exception propagating through different callers. The terminal cause remains unknown. The final three profiles did not run. The [second attempt](https://github.com/Julesc013/disktest/actions/runs/51779741064/attempts/2) passed all 21 profiles on the unchanged revision.
+
+**Diagnostic correction.** [ada83d80](https://github.com/Julesc013/disktest/commit/ada83d8067d26c102eb38d94a2f51c2db39f8767) reproduces the lost observation with the real Python monitor and a synthetic stack. The paired deliberate stop passed. [f2039775](https://github.com/Julesc013/disktest/commit/f203977563eca33ea2dde8e731c6d52aefe350ee) records the innermost application location and coalesces adjacent repeats. The eight-entry history still omits paths, messages and frame values. Both controls passed in the [Debian image](https://github.com/Julesc013/disktest/actions/runs/51783156932) and locally using `python3 -IBS tools/guest/test_terminal.py -v`. The guest confirmed all 21 profiles, including the intended alias refusal, terminal review, two denied readers, four full image comparisons and both interruption checks. The deadlines, application and grade rules are unchanged.
+
+**Additional file checks on 6d31278a.** Private probes varied the child, parent, evidence backing, use and independent opens at three points in delayed visibility and at every final observation before seven file requests and their short continuations. The 80 controls completed. All 440 adverse cases prevented the next call and withheld a grade. The first test expectation confused charged exposure with actual bytes in 44 interrupted samples. A failed final view left no absence receipt. The corrected check requires one reserved block, no completed range, an unresolved journal and exactly zero or three sample bytes on the image. The 12 MiB filesystem helper and topology were simulated. The separate opener and temporary file operations were real.
+
+**Additional observation costs on f2039775.** Seven clean observations each for both discovery and held inspection with 2, 128, 512 and 1,024 simulated tasks all finished within the existing deadline. All eight late mounts withheld permission. For 1,024 tasks with 12,264 simulated descriptors, the two median times were 185.789 ms and 196.276 ms respectively. Synthetic directory timing cannot explain a missed guest deadline.
+
+| Check using Linux and Python 3.12.16 | Wall seconds | Peak RSS KiB | Captured bytes |
+| --- | ---: | ---: | ---: |
+| Delayed visibility, 156 cases | 29.501 | 379,036 | 5,821 |
+| Last observation, 364 cases | 80.812 | 70,552 | 12,019 |
+| Guest recorder, two cases | 0.157 | 21,952 | 348 |
+| Simulated task inventory, 56 clean and eight mounted | 7.551 | 31,192 | 1,499 |
+| Local discovery on f2039775, 1,141 passed and three native ext4 skips | 1,180.111 | 156,144 | 204,851 |
+
+The [handoff](0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) retains the commands. These results are development evidence. Keep the timing issue open, verify the integrated source again and continue the station work before release review.
+
 ## 25 December 2026 AEDT · Delayed partition visibility and worker time
 
 **W14-03/04/05 · A04/A11/A12/A14/A16/A17/A23/A28.** The [first integrated run](https://github.com/Julesc013/disktest/actions/runs/51774340527) on [4e892652](https://github.com/Julesc013/disktest/commit/4e892652fb910a3b5433e4b7ff2806ef59b814fa) exposed an Alpine error. The [dev guest](https://github.com/Julesc013/disktest/actions/runs/51774340579) and [repeat](https://github.com/Julesc013/disktest/actions/runs/51774399472) both stopped in the fourth profile at Exit. [Preflight](https://github.com/Julesc013/disktest/actions/runs/51774340544) passed independently. The original matrix finished with 23 successful jobs, one failure and the final comparison skipped. All nine interpreters passed 1,136 application methods each, including three native ext4 controls. Preserve the Alpine and guest failures alongside the corrected runs.

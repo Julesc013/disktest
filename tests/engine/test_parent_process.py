@@ -1,0 +1,118 @@
+"""W14-03/04/05 · A04/A11/A14/A16/A20/A28. Process loss with a received child."""
+from io import BytesIO, StringIO
+import json
+import os
+import tempfile
+from unittest import TestCase
+from unittest.mock import patch
+
+from disktest import direct_io
+from disktest.evidence import PrefixWitness, replay
+from disktest.report import export_prefix, verify_saved_report
+from disktest.simulation.host_fixture import _workspace
+from .test_direct_order import prepare, run
+from .test_received_partitions import incoming, mbr
+
+
+def received(unit):
+    # Keep data inside the child distinguishable from the requested final zeros.
+    table = bytearray(mbr(unit))
+    table[40*unit:91*unit] = b"\x39"*(51*unit)
+    return bytes(table)
+
+
+def interrupt(base, pipe, unit, cut):
+    # The parent chose a temporary filesystem supporting this alignment.
+    # It owns cleanup even when the session cannot run a finally block.
+    tempfile.tempdir = str(base)
+    with incoming(received(unit)) as (order, image, removals):
+        ui = prepare(order)
+        send = direct_io.call
+        writes, barriers = [], []
+
+        def stop(point):
+            if point == cut:
+                evidence = dict(witness=vars(ui.session.journal_witness),
+                                directory=str(order.recorder.directory.relative_to(base)),
+                                image=str(image.relative_to(base)), writes=writes,
+                                barriers=len(barriers), removals=len(removals))
+                os.write(pipe, json.dumps(evidence).encode("ascii"))
+                os._exit(0)
+
+        def intercept(function, *args, **kwargs):
+            if function not in (os.pwritev, os.fsync, direct_io._remove_child):
+                return send(function, *args, **kwargs)
+
+            def issue(*values):
+                assert image.is_file() and os.path.samestat(os.fstat(values[0]), image.stat())
+                if function is os.pwritev and writes:
+                    stop("before")
+                if function is os.fsync and len(writes) == 2:
+                    stop("settled")
+                result = function(*values)
+                if function is os.pwritev:
+                    writes.append(result)
+                    if len(writes) == 2:
+                        stop("returned")
+                elif function is os.fsync:
+                    barriers.append(result)
+                    if len(writes) == 2:
+                        stop("flushed")
+                else:
+                    stop("removed")
+                return result
+
+            return send(issue, *args, **kwargs)
+
+        with patch.object(direct_io, "call", intercept):
+            run(order, ui)
+
+
+class ParentProcess(TestCase):
+    def test_bytes_alone_cannot_settle_a_parent_write_or_a_child_removal(self):
+        for unit in (512, 4096):
+            for cut in ("before", "returned", "settled", "flushed", "removed"):
+                with self.subTest(unit=unit, cut=cut), _workspace(unit) as base:
+                    rd, wr = os.pipe()
+                    pid = os.fork()
+                    if not pid:
+                        os.close(rd)
+                        try:
+                            interrupt(base, wr, unit, cut)
+                        finally:
+                            os._exit(1)
+                    os.close(wr)
+                    with os.fdopen(rd, "rb") as stream:
+                        data = stream.read()
+                    self.assertEqual(os.waitpid(pid, 0)[1], 0)
+                    observed = json.loads(data)
+                    pending = cut in ("before", "returned")
+                    self.assertEqual(observed["writes"], [unit] if cut == "before" else [unit, 128*unit])
+                    self.assertEqual(observed["barriers"], 1 + int(cut in ("flushed", "removed")))
+                    self.assertEqual(observed["removals"], int(cut == "removed"))
+                    expected = b"\xa5"*unit + received(unit)[unit:] if cut == "before" else bytes(128*unit)
+                    self.assertEqual((base/observed["image"]).read_bytes(), expected)
+                    root = base/observed["directory"]
+                    witness = PrefixWitness(**observed["witness"])
+                    state = replay(root, witness)
+                    self.assertTrue(state.verified)
+                    h = state.history
+                    self.assertEqual(h.sample_bytes, unit)
+                    self.assertEqual(h.principal_bytes, 0 if pending else 128*unit)
+                    self.assertEqual(h.outstanding, pending)
+                    self.assertEqual(h.last.method, "zero")
+                    self.assertEqual(h.last.span, (0, 128*unit))
+                    slot = (base/observed["image"]).parent/"dev"/"block"/"8:1"
+                    self.assertEqual(slot.is_symlink(), cut != "removed")
+                    expected_review = None if pending else "flush" if cut == "removed" else "zero"
+                    self.assertEqual(h.review and h.review.method, expected_review)
+                    self.assertIsNone(h.review and h.review.decision.grade)
+                    self.assertIsNone(replay(root).history)
+                    report = StringIO()
+                    export_prefix(root, witness, report)
+                    text = report.getvalue()
+                    self.assertEqual("Outstanding effect" in text, pending)
+                    self.assertIn("Result  No grade", text)
+                    for incomplete in (False, True):
+                        with self.assertRaises(ValueError):
+                            verify_saved_report(root, BytesIO(text.encode()), incomplete=incomplete)

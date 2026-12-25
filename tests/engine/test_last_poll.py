@@ -78,3 +78,46 @@ class LastPoll(TestCase):
                 self.assertEqual(state.history.sample_bytes, unit if event == "clean" else 0)
                 self.assertFalse(state.history.unresolved)
                 self.assertEqual(s.lost, event in ("peer", "both"))
+
+    def test_control_callback_cannot_swap_the_target_or_its_users(self):
+        from unittest.mock import patch
+        from disktest import linux_owner
+        from .test_closing_inventory import change
+        from .test_received_partitions import incoming, mbr
+
+        for route in ("direct", "session"):
+            for fault in ("clean", "mount", "child", "backing", "descriptor"):
+                with self.subTest(route=route, fault=fault), incoming(mbr(512)) as (order, image, removals):
+                    owner = order.owner
+                    ui = prepare(order)
+                    s = order.start(ui, ui.preview)
+                    self.assertEqual(advance(order, s), "baseline")
+                    seen = []
+                    def poll(source):
+                        if source == route and owner.image_leased and not seen:
+                            seen.append(fault)
+                            if fault == "descriptor":
+                                (owner._proc/"101/task/101/fd/14").touch()
+                            else:
+                                change(owner._sysfs, fault)
+                        return False
+
+                    ticket = s.launch(s.choose(s.clock), s.plan.target, s.clock,
+                                      cancelled=lambda: poll("session"))
+                    self.assertEqual(ticket.action.method, "write")
+                    with patch.object(linux_owner, "_raw_device", return_value=("block", (8, 1))), \
+                            patch.object(os, "pwritev", wraps=os.pwritev) as writes, \
+                            order.transfer(ticket, lambda: poll("direct")) as job:
+                        while not job.settled:
+                            job.poll(s.clock)
+                    self.assertEqual(seen, [fault])
+                    clean = fault == "clean"
+                    self.assertEqual(writes.call_count, int(clean))
+                    self.assertFalse(removals)
+                    self.assertEqual(s.lost, not clean)
+                    if not clean:
+                        self.assertEqual(image.read_bytes(), mbr(512))
+                    history = replay(order.recorder.directory, s.journal_witness)
+                    self.assertTrue(history.verified)
+                    self.assertFalse(history.history.unresolved)
+                    self.assertEqual(history.history.sample_bytes, 512 if clean else 0)

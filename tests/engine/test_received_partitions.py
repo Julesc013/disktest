@@ -246,3 +246,37 @@ class ReceivedPartitions(TestCase):
                 order.start(ui, ui.preview)
             self.assertEqual(data, image.read_bytes())
             self.assertFalse(calls)
+
+    def test_removal_confirms_the_child_after_the_journal_reservation(self):
+        from disktest import direct_io
+        from .test_closing_inventory import change
+
+        for fault in ("clean", "child", "extent", "backing", "mount"):
+            with self.subTest(fault=fault), incoming(mbr(512)) as (order, image, removals):
+                ui = prepare(order, "write")
+                owner = order.owner
+                send = direct_io.call
+                reserve = owner.journal.require_reservation
+                seen = []
+                def last_check(*args, **kwargs):
+                    result = reserve(*args, **kwargs)
+                    if not seen:
+                        seen.append(fault)
+                        change(owner._sysfs, fault)
+                    return result
+                def issue(function, *args, **kwargs):
+                    if function is not direct_io._remove_child:
+                        return send(function, *args, **kwargs)
+                    with patch.object(owner.journal, "require_reservation", last_check):
+                        return send(function, *args, **kwargs)
+                with patch.object(direct_io, "call", issue):
+                    s = run(order, ui)
+                self.assertEqual(seen, [fault])
+                self.assertEqual(image.read_bytes(), bytes(128*512))
+                clean = fault == "clean"
+                state = replay(order.recorder.directory, s.journal_witness)
+                self.assertTrue(state.verified)
+                self.assertEqual(state.history.review.decision, s.decision())
+                self.assertEqual(len(removals), int(clean), s.decision())
+                self.assertEqual(s.decision().complete, clean)
+                self.assertEqual(s.decision().grade, "PASS" if clean else None)

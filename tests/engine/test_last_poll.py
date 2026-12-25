@@ -15,7 +15,7 @@ class LastPoll(TestCase):
     def test_control_and_intent_are_current_after_every_write_poll(self):
         for unit in (512, 4096):
             for route in ("file", "helper", "direct", "session"):
-                for event in ("clean", "cancel", "end", "journal", "both"):
+                for event in ("clean", "cancel", "end", "journal", "peer", "both"):
                     with self.subTest(unit=unit, route=route, event=event):
                         self.exercise(unit, route, event)
 
@@ -46,7 +46,7 @@ class LastPoll(TestCase):
                     damage(root, "replace")
                 if event == "end":
                     self.assertTrue(s.control(ControlRequest(s.control_revision, ticket.sequence, Command.END)))
-                if event == "both":
+                if event in ("peer", "both"):
                     self.assertEqual(peer(path), "blocked")
                 return event in ("cancel", "both")
 
@@ -77,4 +77,4 @@ class LastPoll(TestCase):
                 self.assertTrue(state.verified)
                 self.assertEqual(state.history.sample_bytes, unit if event == "clean" else 0)
                 self.assertFalse(state.history.unresolved)
-                self.assertEqual(s.lost, event == "both")
+                self.assertEqual(s.lost, event in ("peer", "both"))

@@ -19,7 +19,15 @@ from .test_linux_station import connected, prepare, run
 from .test_direct_order import trial
 
 
-def peer_write(pending, image, offset):
+def peer_write(image, offset):
+    """The block-counter simulation deliberately has no image lease."""
+    subprocess.run([sys.executable, "-IBS", "-c",
+                    "import os,sys\nwith open(sys.argv[1],'r+b') as f:\n"
+                    " assert os.pwrite(f.fileno(),b'X',int(sys.argv[2]))==1",
+                    str(image), str(offset)], check=True, timeout=10)
+
+
+def waiting_peer_write(pending, image, offset):
     # A waiting opener must not require a synchronous handoff inside the
     # outstanding request. Prove it was denied there, then join after unwind.
     code = """import os,sys
@@ -65,7 +73,7 @@ class WriterOverlap(TestCase):
                             if os.path.samestat(os.fstat(fd), image.stat()):
                                 calls.append((offset, count))
                                 if len(calls) == when:
-                                    peer_write(pending, image, offset)
+                                    waiting_peer_write(pending, image, offset)
                             return count
 
                         with patch.object(os, "pwritev", side_effect=overlap):
@@ -95,7 +103,7 @@ class WriterOverlap(TestCase):
                     if n == 262144:
                         calls.append(offset)
                         if offset == at:
-                            peer_write(pending, image, 48*4096)
+                            waiting_peer_write(pending, image, 48*4096)
                     return n
 
                 with ExitStack() as pending, patch.object(os, "pwritev", side_effect=overlap):

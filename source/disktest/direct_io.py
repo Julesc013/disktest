@@ -205,6 +205,20 @@ class _Transfer(_ByteWorker):
                 raise _ReadStopped(offset)
         return _aligned_read(self.owner, offset, length, observe=observe)
 
+    def _require_running(self):
+        s = self.session
+        if (s.actor is not Actor.RUNNING or s.active is not self.ticket
+                or not s.approved or s.lost or s.journal_failed):
+            raise _GateClosed(False)
+
+    def _confirm_change(self):
+        # A callback can change the host independently of its return value.
+        # Observe it again after the control and journal checks, while the
+        # helper is still parked. Never poll a callback after this walk.
+        self._require_running()
+        self.owner.check()
+        self._require_running()
+
     def _layout(self, ticket):
         result = super()._layout(ticket)
         if result.result != "kernel-child":
@@ -221,16 +235,18 @@ class _Transfer(_ByteWorker):
         def admit():
             self._idle()
             self._recheck(ticket)
-            if (not s.approved or s.lost or s.journal_failed or s.actor is not Actor.RUNNING
-                    or self.cancelled() or s.submission_cancelled(ticket)):
+            self._require_running()
+            if self.cancelled() or s.submission_cancelled(ticket):
                 raise _GateClosed(False)
+            owner.check_dispatch()
+            self._confirm_change()
         try:
             received = set(zip(owner.layout.slots,owner.layout.partitions))
             for child in owner.row.scope.observed_children:
                 slot, extent = linux_view.partition_entry(child,target.logical)
                 if (slot,extent) not in received:
                     raise BindingChanged("partition absent from approved layout")
-                if not _dispatch(owner, _remove_child, slot, observe=admit):
+                if not call(_remove_child, owner.disk_fd, slot, before=admit, proc=owner._proc):
                     owner.check_dispatch()
                     return result
                 owner.confirm_removed_child(child)
@@ -258,12 +274,12 @@ class _Transfer(_ByteWorker):
             s.check_pending_intent(t)
         except (ValueError, OSError) as exc:
             raise _GateClosed(self.submitted) from exc
-        if (s.actor is not Actor.RUNNING or cancelled
-                or not s.approved or s.lost or s.journal_failed or s.active is not t):
+        if cancelled:
             raise _GateClosed(False)
         try:
+            self._confirm_change()
             self.owner.confirm_write_window()
-        except (BindingChanged, OSError) as exc:
+        except (BindingChanged, OSError, ValueError) as exc:
             raise _GateClosed(True) from exc
         self.submitted = True
 

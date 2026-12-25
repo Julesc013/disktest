@@ -121,3 +121,57 @@ class LastPoll(TestCase):
                     self.assertTrue(history.verified)
                     self.assertFalse(history.history.unresolved)
                     self.assertEqual(history.history.sample_bytes, 512 if clean else 0)
+
+    def test_active_journal_must_survive_the_last_host_walk(self):
+        from unittest.mock import patch
+        from disktest import direct_io
+        from disktest.evidence import EVIDENCE_NAME, JournalUncertain
+        from .test_direct_order import run
+        from .test_received_partitions import incoming, mbr
+
+        for cleanup in (False, True):
+            for fault in ("clean", "stamp", "replace"):
+                with self.subTest(cleanup=cleanup, fault=fault), incoming(mbr(512)) as (order, image, removals):
+                    ui = prepare(order)
+                    owner = order.owner
+                    root = order.recorder.directory
+                    path = root/EVIDENCE_NAME
+                    chosen = direct_io._remove_child if cleanup else os.pwritev
+                    send, dispatch, tasks = direct_io.call, owner.check_dispatch, owner._tasks
+                    ready, seen, issued = [], [], []
+                    def checked():
+                        dispatch()
+                        ready.append(1)
+                    def walk(*args):
+                        if ready and not seen:
+                            seen.append(fault)
+                            data = path.read_bytes()
+                            if fault == "stamp":
+                                st = path.stat()
+                                os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns-10**9))
+                            elif fault == "replace":
+                                damage(root, fault)
+                            self.assertEqual(data, path.read_bytes())
+                        return tasks(*args)
+                    def issue(fn, *args, **kwargs):
+                        if fn is not chosen or seen:
+                            return send(fn, *args, **kwargs)
+                        def count(*values):
+                            issued.append(1)
+                            return fn(*values)
+                        with patch.object(owner, "check_dispatch", checked), patch.object(owner, "_tasks", walk):
+                            return send(count, *args, **kwargs)
+                    with patch.object(direct_io, "call", issue):
+                        try:
+                            run(order, ui)
+                        except (JournalUncertain, PermissionError):
+                            if fault == "clean" or not ui.session.journal_failed:
+                                raise
+                    self.assertEqual(seen, [fault])
+                    clean = fault == "clean"
+                    self.assertEqual(len(issued), int(clean))
+                    self.assertEqual(len(removals), int(clean))
+                    self.assertEqual(ui.session.decision().grade, "PASS" if clean else None)
+                    self.assertEqual(image.read_bytes(), bytes(128*512) if cleanup or clean else mbr(512))
+                    if not clean:
+                        self.assertTrue(ui.session.journal_failed)

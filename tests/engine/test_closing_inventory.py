@@ -88,18 +88,24 @@ class ClosingInventory(TestCase):
                 with self.subTest(when=when, fault=fault):
                     self.order(when, fault)
 
-    def order(self, when, fault):
+    def test_last_task_walk_cannot_hide_a_replacement_or_mount(self):
+        for when in ("sample", "cleanup"):
+            for fault in ("clean", "mount", "extent", "child", "backing"):
+                with self.subTest(when=when, fault=fault):
+                    self.order(when, fault, "_tasks", 3)
+
+    def order(self, when, fault, observe="_inventory", sweep=2):
         data = mbr(4096)
         with incoming(data) as (order, image, removals):
             ui = prepare(order, "write")
             owner = order.owner
-            call, inventory = direct_io.call, owner._inventory
+            call, inventory = direct_io.call, getattr(owner, observe)
             chosen = os.pwritev if when == "sample" else direct_io._remove_child
             seen, issued = [], []
-            def closing():
-                value = inventory()
+            def closing(*args):
+                value = inventory(*args)
                 seen.append(1)
-                if len(seen) == 2:
+                if len(seen) == sweep:
                     change(owner._sysfs, fault)
                 return value
             def submit(function, *args, **options):
@@ -108,16 +114,18 @@ class ClosingInventory(TestCase):
                 def record(*values):
                     issued.append(1)
                     return function(*values)
-                with patch.object(owner, "_inventory", closing):
+                with patch.object(owner, observe, closing):
                     return call(record, *args, **options)
             with patch.object(direct_io, "call", submit):
                 s = run(order, ui)
-            self.assertGreaterEqual(len(seen), 2)
+            self.assertGreaterEqual(len(seen), sweep)
             clean = fault == "clean"
-            self.assertEqual(len(issued), int(clean))
+            state = replay(order.recorder.directory, s.journal_witness)
+            self.assertTrue(state.verified)
+            self.assertEqual(len(issued), int(clean), (s.decision(), state.history.review))
             self.assertEqual(len(removals), int(clean))
             if not clean and when == "sample":
                 self.assertEqual(image.read_bytes(), data)
             self.assertEqual(s.decision().grade, "PASS" if clean else None)
             self.assertEqual(s.decision().complete, clean)
-            self.assertTrue(replay(order.recorder.directory, s.journal_witness).verified)
+            self.assertEqual(state.history.review.decision, s.decision())

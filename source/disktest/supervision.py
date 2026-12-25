@@ -304,9 +304,14 @@ class Transfer:
     def poll(self, now, *, timeout=0):
         if self.settled or self.uncertain:
             return
-        self.owner._check_time(now)
         if type(timeout) not in (int, float) or not 0 <= timeout <= 0.25:
             raise ValueError("need a bounded observation turn")
+        if self.started or self.owner.active is self.ticket:
+            self.owner.observe_worker_time(self.ticket, now)
+        else:
+            # An unstarted helper can outlive a denied ticket. Reaping it
+            # must not advance the clock of another operation.
+            self.owner._check_time(now)
         events = select.poll()
         streams = {stream.fileno(): stream for stream in self.sources}
         for fd in streams:

@@ -118,8 +118,7 @@ class ScratchFile:
         work = self._claim(ticket)
 
         def observe(at):
-            s._check_ticket(ticket)
-            s._check_time(at)
+            s.observe_worker_time(ticket, at)
             result = self._advance(work)
             if result is not None:
                 s.settle(ticket, self.binding.witnessed(ticket, result), at)

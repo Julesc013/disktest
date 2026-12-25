@@ -1300,6 +1300,12 @@ class Session:
         if not self.active or self.active is not ticket:
             raise ValueError("stale or unrelated completion")
 
+    def observe_worker_time(self, ticket, now):
+        """A waiting turn advances time even when it produces no receipt."""
+        self._check_ticket(ticket)
+        self._check_time(now)
+        self.clock = now
+
     def claim_worker(self, ticket):
         """Consume one actual execution right, even across worker replacement."""
         self._check_ticket(ticket)

@@ -137,7 +137,16 @@ def image_lease(fd, revoke, *, settle=False):
             finally:
                 release()
     finally:
-        signal.signal(signal.SIGIO, previous)
+        if signal.getsignal(signal.SIGIO) is conflict:
+            # A caller can block delivery after admission. Drain a pending
+            # lease notification while we still own the handler, after the
+            # kernel lease is gone. Leave the caller's current mask alone.
+            if (signal.SIGIO in signal.pthread_sigmask(signal.SIG_BLOCK, ())
+                    and signal.SIGIO in signal.sigpending()):
+                signal.sigtimedwait({signal.SIGIO}, 0)
+                revoke()
+                broken = True
+            signal.signal(signal.SIGIO, previous)
     if settle and broken:
         raise BindingChanged("image lease broken during settlement")
 

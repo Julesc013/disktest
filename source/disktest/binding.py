@@ -230,16 +230,19 @@ class _Guard:
             nonlocal admitted
             if admitted is not None:
                 raise PermissionError("duplicate start of one file request")
+            self.check_file_claim(ticket)
             prefix = None
             if observe_front is not None:
                 if (first or offset != 0 or self.changed is not ticket or len(self.windows) != 1
                         or self.pending_metadata(ticket) != (0, len(data))):
                     raise PermissionError("primary observation needs the same confirmed backup")
+                # The last topology callback must precede the full pair
+                # observation and final intent check. Do not call it again.
                 original, prefix = observe_front(original, failure)
+                self._session.check_pending_intent(ticket)
             complete = type(original) is bytes and len(original) == len(data)
             if complete and expected is not None and not expected(original):
                 raise PermissionError("file content changed before submission")
-            self.check_file_claim(ticket)
             admitted = not first or (complete and (ticket.action.method == "clear"
                                                     or self._session.file_submission_ready(ticket)))
             if first and admitted:

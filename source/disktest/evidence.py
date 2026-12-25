@@ -144,6 +144,9 @@ class _History:
     unresolved: bool = False
     resolved: bool = False
     conflict: bool = False
+    # A typed scratch conflict can be reported as incomplete. It cannot
+    # be resolved and is distinct from contradictory settlement records.
+    layout_conflict: bool = False
     # Cumulative observed bytes, never a claim of unique coverage or persistence.
     principal_bytes: int = 0
     initial_write_bytes: int = 0
@@ -498,6 +501,7 @@ class _History:
                        initial_write_bytes=self.initial_write_bytes + initial - lost_initial,
                        interrupted_bytes=self.interrupted_bytes + lost_initial,
                        interrupted_retry_bytes=self.interrupted_retry_bytes + interrupted - lost_initial,
+                       layout_conflict=conflict,
                        metadata_bytes=self.metadata_bytes + metadata,
                        last_metadata_bytes=metadata or self.last_metadata_bytes,
                        child_bytes=child_bytes, last_child=child, created_child=created,

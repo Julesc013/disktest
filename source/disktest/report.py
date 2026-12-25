@@ -14,7 +14,8 @@ def verified_review(records, s):
     history, ticket = state.history, s.effect_ticket
     if ticket is not None:
         expected = tuple(n*s.plan.target.logical for n in (ticket.action.span or s.surface.whole))
-        if (not history.unresolved or history.conflict or history.outstanding
+        if (not history.unresolved or history.outstanding
+                or (history.conflict and not (history.layout_conflict and s.effect_conflict))
                 or history.last is None or history.last.ticket != ticket.sequence
                 or history.last.method != ticket.action.method or history.last.span != expected
                 or history.last.session != s.session_id or s.decision().grade == "PASS"
@@ -335,7 +336,8 @@ def verify_saved_report(directory, source, *, incomplete=False):
     def check_state():
         state = _scan(directory, witness, False, exact=True)
         from .procedure import FIRMWARE, HEALTH, MUTATIONS
-        if not state.verified or state.problem or state.history.outstanding or state.history.conflict:
+        if (not state.verified or state.problem or state.history.outstanding
+                or (state.history.conflict and not (incomplete and state.history.layout_conflict))):
             raise ValueError("invalid or unacknowledged journal")
         if (incomplete and state.history.unresolved and state.history.last is not None
                 and state.history.last.method in FIRMWARE | MUTATIONS and state.history.review is None):

@@ -189,7 +189,20 @@ class Session:
             row = replace(row, native_digest=self.binding.native_digest())
         self._commit_review(row)
 
+    def _withdraw_detached_journal(self, now):
+        # A copy can settle a retained receipt. The direct owner's evidence
+        # location and space reservation do not follow the copied prefix.
+        if self.lost or self.binding is None or self.binding.owns_journal(self):
+            return False
+        self.pending_review = None
+        self._lose(now)
+        return True
+
     def _commit_review(self, row):
+        # Withdraw before an old verdict can reach the copy or an observer.
+        # The resulting custody row is still available on the new store.
+        if self._withdraw_detached_journal(self.clock):
+            return
         try:
             witness = self.journal.review(row)
             if row.decision.grade == "PASS":
@@ -1031,6 +1044,8 @@ class Session:
         if self.unsynced_resolution is not None:
             self.resolve_effect(self.unsynced_resolution)
         self.clock = now
+        # A failed intent or an unresolved outcome can have no review row.
+        self._withdraw_detached_journal(now)
 
     def _record_intent(self, ticket):
         if self.journal is None or (ticket.action.method not in MUTATIONS

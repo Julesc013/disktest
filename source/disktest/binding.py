@@ -55,6 +55,8 @@ def _has_lock(fd, mode=fcntl.LOCK_EX, *, leased=False):
 class DirectOwner:
     """Require provider-specific admission and receipts on direct byte routes."""
 
+    journal = None
+
     def native_digest(self):
         return None
 
@@ -171,6 +173,12 @@ class _Guard:
             if isinstance(self.opened.handle, DirectOwner):
                 self.opened.handle.validate_session(session)
             self._session = session
+
+    def owns_journal(self, session):
+        """Direct approval includes the evidence store admitted by this owner."""
+        owner = self.opened.handle
+        return (not isinstance(owner, DirectOwner)
+                or (self._session is session and owner.journal is not None and session.journal is owner.journal))
 
     def validate_revision(self, plan):
         if isinstance(self.opened.handle, DirectOwner):

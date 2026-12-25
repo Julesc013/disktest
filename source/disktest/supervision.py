@@ -174,7 +174,6 @@ def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, r
 
 def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source, digest, meter, pipe):
     opened = os.fstat(fd)
-    access = fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE
     if (not stat.S_ISREG(opened.st_mode) or unit <= 0 or _MAX_IO % unit
             or not 0 <= offset < offset+length <= opened.st_size == capacity
             or offset % unit or length % unit or capacity % unit
@@ -200,13 +199,17 @@ def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source,
         elif recipe not in (b"A", b"T", b"Z", b"R"):
             return 2
     writing = recipe[:1] in (b"A", b"T", b"Z", b"P")
-    identity_only = bool(fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_PATH)
-    if identity_only != (pipe >= 0) or (identity_only and (
-            writing or not stat.S_ISFIFO(os.fstat(pipe).st_mode)
-            or fcntl.fcntl(pipe, fcntl.F_GETFL) & os.O_ACCMODE != os.O_RDONLY)):
+    # musl includes O_PATH in O_ACCMODE, glibc omits it. Distinguish
+    # identity from data access on both sides of a leased read.
+    mask = os.O_ACCMODE | os.O_PATH
+    access = fcntl.fcntl(fd, fcntl.F_GETFL) & mask
+    if pipe >= 0:
+        if (writing or access != os.O_PATH or not stat.S_ISFIFO(os.fstat(pipe).st_mode)
+                or fcntl.fcntl(pipe, fcntl.F_GETFL) & mask != os.O_RDONLY):
+            return 2
+    elif access != (os.O_RDWR if writing else os.O_RDONLY):
         return 2
-    if (access != (os.O_RDWR if writing else os.O_RDONLY)
-            or not _matches(fd, folder, capacity)):
+    if not _matches(fd, folder, capacity):
         return 2
     # Linux UAPI linux/prctl.h. This process owns no unrelated children.
     signal.signal(signal.SIGCHLD, signal.SIG_DFL)

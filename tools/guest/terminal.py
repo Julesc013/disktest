@@ -34,9 +34,20 @@ def terminal_order():
             return
         if isinstance(error, (BlockingIOError, InterruptedError)):
             return
+        # A single refusal can raise a monitoring event at every caller.
+        # Keep its innermost application location without retaining frames,
+        # exceptions or their values in the bounded terminal transcript.
+        trace = error.__traceback__
+        while trace is not None:
+            origin = trace.tb_frame.f_code
+            if "/source/disktest/" in origin.co_filename:
+                code, offset = origin, trace.tb_lasti
+            trace = trace.tb_next
         module = code.co_filename.rsplit("/", 1)[-1]
         number = error.errno if isinstance(error, OSError) else None
-        events.append((module, code.co_name, code.co_firstlineno, offset, name, number))
+        location = (module, code.co_name, code.co_firstlineno, offset, name, number)
+        if not events or events[-1] != location:
+            events.append(location)
 
     tool = 3
     monitoring.use_tool_id(tool, "guest terminal")

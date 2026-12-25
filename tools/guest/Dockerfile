@@ -3,6 +3,7 @@ FROM debian:13-slim AS image
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     python3 sudo kmod libbpf1 libzstd1 e2fsprogs cpio gzip linux-image-amd64
 COPY . /bench
+RUN python3 -IBS /bench/tools/guest/test_terminal.py -v
 RUN install -m 0755 /bench/tools/guest/init.sh /init && \
     useradd --create-home --shell /bin/bash technician && \
     mkdir /image && bash /bench/tools/guest/pack.sh

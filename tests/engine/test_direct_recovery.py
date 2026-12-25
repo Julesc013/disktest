@@ -42,11 +42,11 @@ class DirectRecovery(TestCase):
                     self.assertEqual(image.read_bytes(), bytes(128*unit))
                     if fail:
                         self.assertEqual(ui.session.pending_review.decision.grade, "PASS")
-                        self.restore(order, ui.session, root, reserved, unit, 128*unit)
+                        self.restore(order, ui.session, root, reserved, unit, 128*unit, delay=60 if reserved else 0)
 
     def test_settle_only_the_live_receipt_on_a_private_copy(self):
-        for returned in (False, True):
-            with self.subTest(returned=returned), incoming(mbr(512)) as (order, image, removals):
+        for returned, delay in ((False, 0), (True, 0), (True, 60)):
+            with self.subTest(returned=returned, delay=delay), incoming(mbr(512)) as (order, image, removals):
                 ui = prepare(order)
                 root = order.recorder.directory
                 call = direct_io.call
@@ -68,9 +68,9 @@ class DirectRecovery(TestCase):
                 self.assertEqual(writes, [512] if returned else [])
                 self.assertFalse(removals)
                 self.assertTrue(replay(root, s.journal_witness).history.outstanding)
-                self.restore(order, s, root, True, 512 if returned else 0, 0)
+                self.restore(order, s, root, True, 512 if returned else 0, 0, delay=delay)
 
-    def restore(self, order, session, root, reserved, sample, principal):
+    def restore(self, order, session, root, reserved, sample, principal, *, delay):
         original = session.journal_witness
         previous = replay(root, original)
         self.assertTrue(previous.verified)
@@ -79,7 +79,8 @@ class DirectRecovery(TestCase):
         with TemporaryDirectory() as directory, new_journal(directory, reserve=reserved) as copy, \
                 patch.object(os, "pwritev", side_effect=AssertionError("repeated sample")), \
                 patch.object(direct_io, "_remove_child", side_effect=AssertionError("repeated removal")):
-            session.recover_journal(copy, None, session.plan.target, session.clock, source=root)
+            now = session.clock + delay
+            session.recover_journal(copy, None, session.plan.target, now, source=root)
             current = replay(directory, session.journal_witness)
             self.assertTrue(current.verified)
             self.assertEqual(current.synced[:len(previous.synced)], previous.synced)
@@ -95,6 +96,10 @@ class DirectRecovery(TestCase):
             self.assertIsNone(session.decision().grade)
             self.assertEqual(current.history.review.method, "custody")
             self.assertEqual(current.history.review.decision, session.decision())
+            self.assertEqual(current.history.review.clock, now)
+            self.assertEqual(current.history.review.next_action, session.choose(now))
+            if delay:
+                self.assertEqual(session.choose(now).method, "identify")
             for row in current.synced[len(previous.synced):]:
                 if hasattr(row, "decision"):
                     self.assertIsNone(row.decision.grade)

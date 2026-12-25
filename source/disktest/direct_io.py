@@ -249,10 +249,16 @@ class _Transfer(_ByteWorker):
             if s.actor is Actor.RESUME_REQUESTED:
                 s.observe_resumed(t, s.actor_revision)
             self.owner.check_dispatch()
-            cancelled = self.cancelled()
+            cancelled = self.cancelled() or s.submission_cancelled(t)
         except (BindingChanged, OSError, ValueError) as exc:
             raise _GateClosed(True) from exc
-        if (s.actor is not Actor.RUNNING or cancelled or s.submission_cancelled(t)
+        # A callback can change the session independently of its return.
+        # Never claim an absence once this ticket has started a request.
+        try:
+            s.check_pending_intent(t)
+        except (ValueError, OSError) as exc:
+            raise _GateClosed(self.submitted) from exc
+        if (s.actor is not Actor.RUNNING or cancelled
                 or not s.approved or s.lost or s.journal_failed or s.active is not t):
             raise _GateClosed(False)
         try:

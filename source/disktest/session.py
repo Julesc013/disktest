@@ -1531,6 +1531,9 @@ class Session:
         self._check_time(now)
         if self.binding is not None:
             self.binding.check_report(ticket, report)
+            if report.result == "busy" and self.binding.refused_before_loss(ticket, report):
+                self._deny_dispatch(ticket, now)
+                return
         if report.result != "lost":
             if (report.self_test is not None and
                     (self._diagnostic is not None or self._native_scope is not None)):

@@ -305,7 +305,8 @@ class _DisposableFile:
                 if self._first_call is not None:
                     original = self._first_call(original, failure)
                     if original is UNISSUED:
-                        self._check()
+                        # This owner witnessed refusal before any call. The
+                        # session separately checks for simultaneous loss.
                         self._uncertain = None
                         return UNISSUED
                 if type(original) is not bytes or len(original) != len(data):

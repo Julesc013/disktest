@@ -131,7 +131,7 @@ class _Guard:
         self.changed = self.adopted = None
         self.windows = ()
         self._pending_window = self._layout_conflict = None
-        self._front_observation = None
+        self._front_observation = self._withdrawn = None
         self._child_ticket = self._child = None
         self._claimed = self._observed = None
         self.closed = False
@@ -242,6 +242,12 @@ class _Guard:
             self.check_file_claim(ticket)
             admitted = not first or (complete and (ticket.action.method == "clear"
                                                     or self._session.file_submission_ready(ticket)))
+            if first and admitted:
+                self.check(self._session.plan.target)
+                try:
+                    self._session.check_pending_intent(ticket)
+                except (OSError, ValueError):
+                    admitted = False
             if not admitted:
                 return UNISSUED
             if prefix is not None:
@@ -254,11 +260,16 @@ class _Guard:
         if receipt is UNISSUED:
             if not first or admitted is not False:
                 raise PermissionError("no witnessed withdrawal for this request")
+            self._withdrawn = ticket
             if self.pending_metadata(ticket) == (offset, offset+len(data)):
                 self._pending_window = None
         elif admitted is not True:
             raise PermissionError("file receipt without an admitted request")
         return receipt
+
+    def refused_before_loss(self, ticket, report):
+        return (self.closed and ticket is self._withdrawn and self._claimed is ticket
+                and report is self._observed and report.result == "busy")
 
     def front_read_prefix(self, ticket):
         observation = self._front_observation

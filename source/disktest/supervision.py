@@ -533,28 +533,36 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
             storage._check()
             job.refusal = "not-started"
             session.check_supervised_gate(receiver, ticket)
-            # Set before attempting delivery. An interrupted write is not
-            # affirmative evidence that the worker never started.
-            if arm is not None:
-                arm()
-            # Last point before the permission byte. The staged helper
-            # cannot fork its worker without that byte. Reap it normally
-            # and undo only our own unsubmitted reservation.
-            if cancelled is not None and cancelled():
-                if confirm is not None:
-                    confirm()
-                proc.stdin.close()
-                yield job
-                return
-            # The control callback may have outlived the last lease check.
+            # Poll before arming. A callback can handle End or lose the
+            # journal or lease even when its return value is False.
+            stop = cancelled is not None and cancelled()
             try:
                 session.binding.check(target)
                 storage._check()
             except (BindingChanged, OSError, ValueError):
                 job.refusal = "gate-lost"
+                stop = True
+            if not stop:
+                try:
+                    session.check_supervised_gate(receiver, ticket)
+                except PermissionError:
+                    if session.journal_failed:
+                        raise
+                    stop = True
+            if not stop:
+                try:
+                    if arm is not None:
+                        arm()
+                    else:
+                        storage._check()
+                except BindingChanged:
+                    job.refusal = "gate-lost"
+                    stop = True
+            if stop:
                 proc.stdin.close()
                 yield job
                 return
+            # After this point a failed delivery cannot prove non-submission.
             job.started = True
             if proc.stdin.write(b"g") != 1:
                 raise OSError("unconfirmed gate delivery")

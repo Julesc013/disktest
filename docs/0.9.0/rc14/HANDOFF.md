@@ -2,9 +2,19 @@
 
 Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on current `dev`. The queue owns the order and status of every job. This page explains how to resume, reproduce the evidence and check a completed change. The [findings](REVIEW.md), [decisions](DECISIONS.md), [engine contracts](ENGINE.md#integration-decisions-after-the-restart-review) and [acceptance cases](ACCEPTANCE.md) are in the same checkout.
 
-**Development input, 25 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
+**Development input, 26 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
 ## Current checkpoint and next integration
+
+**26 December · Late changes before submission.** Read the [engineering results](../../WORK_0.9.0.md#26-december-2026-aedt--late-partition-changes-and-journal-custody) for [ec5340c5](https://github.com/Julesc013/disktest/commit/ec5340c529891ba66a6288e9c1fc0cca70ea071a). Start with the controls below. Check the number of actual requests and the bytes left on the private image independently of the decision and the replay. A disappearing child can hide removal of the wrong object.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_closing_inventory tests.engine.test_last_poll tests.engine.test_received_partitions tests.engine.test_retired_group tests.engine.test_linux_owner tests.engine.test_linux_view tests.engine.test_block_counters
+python3 -IBS tools/guest/test_terminal.py -v
+python3 -IB -m unittest discover -s tests/engine -t . -v
+```
+
+For the guest, compare the `Observation-us` rows with the profile, original exception and image check. Require a scan and held peak for alias, installed terminal and Verify. Count all boots and verify the expected refusal or completion of each. Retain failed attempts. After an interrupted parent request, distinguish a known absence from an uncertain effect before attempting the next child operation or granting persistence.
 
 **25 December · Guest task observation and terminal evidence.** Read the [two guest failures](../../WORK_0.9.0.md#25-december-2026-aedt--guest-observation-failures-and-terminal-diagnostics) and check the workflow runs attached to the exact integrated revision. From a complete repository checkout, exercise the [guest recorder](https://github.com/Julesc013/disktest/blob/f203977563eca33ea2dde8e731c6d52aefe350ee/tools/guest/test_terminal.py) with Python 3.12 or later and then check the application. The Debian build runs the two recorder controls before boot.
 

@@ -2,6 +2,50 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 26 December 2026 AEDT · Late partition changes and journal custody
+
+**W14-03/04/05/06 · A04/A05/A11/A13/A16/A20/A23/A28.** The previous integrated input [431fb3ae](https://github.com/Julesc013/disktest/commit/431fb3ae0c6593195752d519f604178d5f47e922) passed [application verification](https://github.com/Julesc013/disktest/actions/runs/51786795943), the [Debian guest](https://github.com/Julesc013/disktest/actions/runs/51786795946) and [publication preflight](https://github.com/Julesc013/disktest/actions/runs/51786795960). The following regression cases were missing from that evidence.
+
+**Wrong PASS after cleanup.** In the [received MBR order](../tests/engine/test_closing_inventory.py) a task walk could outlast the graph it was meant to confirm. The first reproduction [4b0dbbc4](https://github.com/Julesc013/disktest/commit/4b0dbbc439ad4b4d8dab27bdbfd42c0414d52a04) admitted five stale views and six unwanted operations. Independent review of [83281909](https://github.com/Julesc013/disktest/commit/832819096ecb154a109e4219317b33ef92d521d2) found 18 disagreements in 71 checks when a peer arrived during the second mount read. The additional descriptor walk in [9c28f889](https://github.com/Julesc013/disktest/commit/9c28f889ee38a1d983167f538f51b7001e71b20f) passed those 71 cases. The reviewer then found 20 disagreements in 53 further checks. Four changed children were removed and the resulting empty map earned PASS in both live and saved results. A matching report can faithfully repeat an incorrect decision.
+
+**Correction.** [3dc657d9](https://github.com/Julesc013/disktest/commit/3dc657d9d329ef3cbb5a6f53a9b8f89c9b7cf8a5) reproduced all eight changed sample or removal cases with both unchanged controls passing. [bc1f8343](https://github.com/Julesc013/disktest/commit/bc1f8343027ff3bf9aa2a7d025bee1cbe8168a11) compares each graph to the original through all three task walks. The first implementation missed a mount appearing inside the evidence probe. Restoring the backing check before reading mounts passed 66 methods, including a task departing during the final mount comparison. Discovery still uses two walks. Neither path extends the two-second deadline.
+
+**Before dispatch.** [354132fc](https://github.com/Julesc013/disktest/commit/354132fc3fe834839febe31cdce1977e03c9bc20) exposed eight unwanted sample writes after a [control poll](../tests/engine/test_last_poll.py) and four simulated removals during [journal reservation](../tests/engine/test_received_partitions.py). [bf7c6d8b](https://github.com/Julesc013/disktest/commit/bf7c6d8b4cf0b70895c25b7874e9deb20bb42f83) reproduced a further removal after an accepted End. [0ed1d2b2](https://github.com/Julesc013/disktest/commit/0ed1d2b27af14842456394e7b2d5a605252288f8) rechecks the same running ticket and held target with the helper parked. Three methods passed before a misspelled test class caused a loader error. Rerunning with the correct class and the block counter controls passed all ten.
+
+**Evidence after the host walk.** Independent review on [0ed1d2b2](https://github.com/Julesc013/disktest/commit/0ed1d2b27af14842456394e7b2d5a605252288f8) passed the 71 original and 53 additional cases. All eight End requests prevented submission. Four of 20 further cases still reached the target after a timestamp change to the private journal. Both images received a sample and both simulated removals proceeded. No grade followed. [c3a561af](https://github.com/Julesc013/disktest/commit/c3a561afb6b0a6bf1ea480642c56b2af2abdeda2) covers a changed timestamp and a byte-identical replacement. [ec5340c5](https://github.com/Julesc013/disktest/commit/ec5340c529891ba66a6288e9c1fc0cca70ea071a) confirms the original journal, current name, descriptor, stamp and allocated segments after the slow host check. Both unchanged orders completed. All four changed cases prevented the affected action.
+
+**Independent recheck.** Reviewer `/root/closing_review` used the frozen application at [ec5340c5](https://github.com/Julesc013/disktest/tree/ec5340c529891ba66a6288e9c1fc0cca70ea071a). All 144 independent cases (71 original, 53 extended and 20 control and reservation cases), four repeat probes and 27 selected repository methods passed. All four false PASS cases withheld removal and all ten deadline controls agreed. No physical equipment or publication approval was involved. The private evidence manifest SHA-256 is `372d8c22c210b456c6385c7b47632c082439027063fa4d0eecb7932ad2e7d5c5`. In both late timestamp sample cases the independently counted writes were zero, but the last verified prefix still contained an outstanding intent because the failed journal could not append the refusal. A new process cannot infer absence from that prefix alone.
+
+**Read cost.** The full suite exposed the old assumption that every task walk is a full inventory. On [ec5340c5](https://github.com/Julesc013/disktest/tree/ec5340c529891ba66a6288e9c1fc0cca70ea071a) the focused cost test measured 33 and 57 task walks for eight requests without and with the diagnostic link. [fbd42cbb](https://github.com/Julesc013/disktest/commit/fbd42cbbf23134afbbd4210a93b50b477b929529) counts each operation directly. It still caps full inventories at 24 and 40, verifies two attachment inventories on each view, requires exactly three task walks per view and checks eight actual dispatch gates. Both cost tests passed, including the altered digest refusal.
+
+**Guest measurements.** The guest-only [recorder](https://github.com/Julesc013/disktest/blob/ec5340c529891ba66a6288e9c1fc0cca70ea071a/tools/guest/observation_cost.py) observes the real scan and held owner on the calling thread. For each route it retains the longest observation, the first ordinary refusal and the first deadline refusal. Each numeric row gives calls, failures, deadline failures, call number, elapsed and thread CPU microseconds, exclusive task, mount, topology, link and remaining microseconds, then task walks. The task count includes retries. The measurements include monitoring overhead. Only numeric rows with fixed labels are forwarded from successful terminal orders.
+
+**Hosted input.** [The first timing run](https://github.com/Julesc013/disktest/actions/runs/51799290069) exercises [7f258753](https://github.com/Julesc013/disktest/commit/7f2587530754c68ac968e949faefd56fbbdba1c9), an intermediate input that predates the last graph and reservation corrections. Check the latest integrated revision separately. Keep the original alias deadline and unexplained terminal withdrawal as historical failures even if later observations are fast.
+
+**Synthetic scale on [0ed1d2b2](https://github.com/Julesc013/disktest/commit/0ed1d2b27af14842456394e7b2d5a605252288f8).** Seven observations each at 2, 128, 512 and 1,024 fictional tasks passed for both discovery and held inspection. All eight late mounts prevented use. With 12,264 descriptors across 1,024 tasks, median elapsed times were 239.331 ms for discovery and 331.020 ms for held inspection. The slowest of those 14 observations took 441.282 ms. Other tests shared the execution host. These file timings cannot identify a past guest failure or qualify a physical station.
+
+| Local Python 3.12.16 check | Wall seconds | Peak RSS KiB | Captured bytes |
+| --- | ---: | ---: | ---: |
+| First stale views and submissions, 11 failures | 12.529 | 37,860 | 10,154 |
+| First correction, 63 methods | 64.479 | 44,496 | 10,822 |
+| Peer during confirmation, three failures | 0.725 | 32,056 | 2,702 |
+| Third task walk, 64 methods | 69.899 | 45,520 | 10,974 |
+| Changed graph during last walk, eight failures | 19.150 | 38,300 | 12,161 |
+| First graph correction, one failure | 130.436 | 47,612 | 12,043 |
+| Graph and retirement controls, 66 methods | 145.308 | 46,284 | 11,355 |
+| Late poll, eight failures | 33.760 | 36,952 | 6,655 |
+| Late reservation, four failures | 18.054 | 37,376 | 4,133 |
+| Late reservation with End, five failures | 12.056 | 37,452 | 5,050 |
+| First command, one loader error | 37.142 | 43,376 | 1,247 |
+| Poll and activity checks, ten methods | 74.269 | 43,992 | 1,972 |
+| Changed journal, four failures | 20.840 | 36,472 | 3,287 |
+| Final submission controls, three methods | 36.439 | 41,352 | 631 |
+| Read cost, two count failures | 2.745 | 33,000 | 2,235 |
+| Separate inventory and task counts, two methods | 2.668 | 33,020 | 470 |
+| Synthetic populations, 56 clean observations and eight refusals | 9.931 | 32,128 | 1,511 |
+
+**Limits.** The application checks use fictional orders, disposable files and substituted device replies. Removal is simulated. Finite checks cannot establish continuous exclusion during an actual command. Preserve original identifiers, widths and unresolved effects across the next interruption tests. Verify the integrated application, guest and preflight on the same revision. The public launcher remains offline for orders. No release gate is closed by this record.
+
 ## 25 December 2026 AEDT · Guest observation failures and terminal diagnostics
 
 **W14-03/04/05/06/07 · A04/A11/A12/A14/A16/A23/A28/A30.** On [6d31278a](https://github.com/Julesc013/disktest/commit/6d31278aa73c25aebc616b231e929728ee2c29f9) all 25 jobs in the [application matrix](https://github.com/Julesc013/disktest/actions/runs/51779732410) and [publication preflight](https://github.com/Julesc013/disktest/actions/runs/51779732463) passed. The nine interpreters each ran 1,144 application methods with all three native ext4 cases. The matrix includes twelve Linux environments, the whole-file comparisons and the final reconciliation. The [first guest](https://github.com/Julesc013/disktest/actions/runs/51779732561) passed all 21 profiles.

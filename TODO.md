@@ -6,7 +6,7 @@
 
 ## Next action
 
-**25 December · W14-03/04/05/06 · P0.** Start with the [guest observations](docs/WORK_0.9.0.md#25-december-2026-aedt--guest-observation-failures-and-terminal-diagnostics) and [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration). Verify the integrated application matrix and guest. Measure the first slow observation on the emulated station, distinguishing a deadline refusal from a peer, attachment or evidence change during use. Preserve both complete sweeps and the original deadline. The first installed terminal failure still needs a cause.
+**26 December · W14-03/04/05/06 · P0.** Read the [latest cases](docs/WORK_0.9.0.md#26-december-2026-aedt--late-partition-changes-and-journal-custody) and [reproduction commands](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration). Check the integrated application, guest and preflight on the same revision. Compare the first slow scan with held observations and keep a refusal distinct from a deadline. The original intermittent terminal failure still lacks a confirmed cause. Carry the late journal and child substitutions through interruption after a parent request and before its persistence proof. Preserve every earlier charge. A repeated userspace check cannot establish physical writer exclusion.
 
 **25 December · W14-03/04/05 · P0.** Carry the [delayed partition checks](docs/WORK_0.9.0.md#25-december-2026-aedt--delayed-partition-visibility-and-worker-time) and competing-open cases through station discovery, dispatch, observation and cleanup. Require the original parent, child and evidence backing before credit. Distinguish delayed observation from missing receipts. The read-only guest view and private file checks cannot qualify physical writer exclusion.
 
@@ -97,6 +97,10 @@ Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.
 - [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
 
 ## Completed work
+
+- [x] W14-03/04/05/06 · A04/A11/A13/A20/A28 · Reproduce and correct the [false PASS after a changed child](tests/engine/test_closing_inventory.py), late callback and [journal substitution](tests/engine/test_last_poll.py) at the tested dispatch boundaries. See [frozen source](https://github.com/Julesc013/disktest/tree/ec5340c529891ba66a6288e9c1fc0cca70ea071a) and [independent results](docs/WORK_0.9.0.md#26-december-2026-aedt--late-partition-changes-and-journal-custody). Keep the operator and evidence checks on both sides of the final host walk.
+
+- [x] W14-03/05/06 · A04/A05/A23 · Separate the first expired observation from the peak and a busy target in [guest timings](https://github.com/Julesc013/disktest/blob/ec5340c529891ba66a6288e9c1fc0cca70ea071a/tools/guest/test_terminal.py). Exercise all held walks and the original deadline after task retirement.
 
 - [x] W14-03/06/07 · A04/A23/A28/A30 · Keep the initiating error in the [guest recorder](https://github.com/Julesc013/disktest/blob/f203977563eca33ea2dde8e731c6d52aefe350ee/tools/guest/test_terminal.py) through a long unwind. Confirm the paired deliberate stop and all 21 [guest profiles](https://github.com/Julesc013/disktest/actions/runs/51783156932) on [f2039775](https://github.com/Julesc013/disktest/commit/f203977563eca33ea2dde8e731c6d52aefe350ee). The original observation delay remains open.
 

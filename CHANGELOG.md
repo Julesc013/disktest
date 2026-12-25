@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Stop a simulated order if a newly mounted or replaced partition, a competing opener or a change to the evidence drive appears during the last checks. This fixes an incorrect PASS after a replacement partition disappeared during cleanup.
+- Honour End while checking journal space before partition removal. Recheck the drive and journal after the last operator poll before a write.
 - Let the HPE SSD rehearsal wait for the expected partition to appear or disappear without repeating either table write. End still completes required cleanup. A stale observation cannot settle a newer operation.
 - Correct an Alpine rehearsal failure when the supervised reader checks its private image and data pipe.
 

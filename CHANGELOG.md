@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Let the HPE SSD rehearsal wait for the expected partition to appear or disappear without repeating either table write. End still completes required cleanup. A stale observation cannot settle a newer operation.
+- Correct an Alpine rehearsal failure when the supervised reader checks its private image and data pipe.
+
 - Withdraw the result if a competing opener interrupts a private scratch order, including during Exit. Keep the incomplete report available for verification.
 - Honour End and a changed evidence file at the last control check before writing. Recheck both cleared partition regions before the independent sample.
 - Recover a short or interrupted read before the primary partition write under the original approval. Keep confirmed writes in the byte count when readback fails. A missing write receipt remains unresolved.

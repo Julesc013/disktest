@@ -6,6 +6,15 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**25 December · Delayed partition visibility and worker time.** Start with the [source and results](../../WORK_0.9.0.md#25-december-2026-aedt--delayed-partition-visibility-and-worker-time). Reproduce the two Linux access masks, the response to a late diagnostic and both observation modes from a clean checkout.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_reader_access tests.engine.test_station_recheck.IdleHistory.test_exit_agrees_with_the_saved_review_after_a_late_diagnostic tests.engine.test_scratch_visibility tests.engine.test_last_observation tests.engine.test_supervision
+python3 -IB -m unittest discover -s tests/engine -t . -v
+```
+
+Use the [isolated workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/guest.yml) for the kernel checks. The [guest fixture](https://github.com/Julesc013/disktest/blob/66a1e6654f8e973e8b54a7a2810c610efbbd81cc/tools/guest/partition.py) runs only inside the matching boot. Require six distinct confirmation rows for each of `scratch` and `scratchfs`, two unchanged neighbouring image hashes per profile and all 21 boot confirmations. Compare the child read through Linux with the stored filesystem digest. Keep the four whole-image comparisons, interrupted orders, installed terminal and both discovery refusals. Return to [the queue](../../../TODO.md#next-action) for the outstanding station work.
+
 **25 December · Private image custody and primary recovery.** Start with the [tested source and results](../../WORK_0.9.0.md#25-december-2026-aedt--private-image-custody-and-primary-recovery). Check current GitHub refs and the status of each workflow on the integrated commit. Reproduce from the root of a complete clean checkout.
 
 ```sh
@@ -13,7 +22,7 @@ python3 -B -m unittest -v tests.engine.test_lease_break tests.engine.test_scratc
 python3 -IB -m unittest discover -s tests/engine -t . -v
 ```
 
-Compare actual write counts, the first adverse observation, the stored charges and the independently verified report. Preserve the cases where another opener appears, End arrives in the final poll, the first primary read is short or interrupted, or the first readback contradicts an exact sync. Keep a lost return and a dead worker unresolved. A guest partition trial must establish kernel-visible ownership and cleanup independently of these private-file results. Use the [active queue](../../../TODO.md#next-action).
+Compare actual write counts, the first adverse observation, the stored charges and the independently verified report. Preserve the cases where another opener appears, End arrives in the final poll, the first primary read is short or interrupted, or the first readback contradicts an exact sync. Keep a lost return and a dead worker unresolved. Compare the independent read-only guest views with these private-file results. Use the [active queue](../../../TODO.md#next-action).
 
 **25 December · Journal replacement and file submission.** Start with the [paired results](../../WORK_0.9.0.md#25-december-2026-aedt--journal-replacement-and-custody). Run these checks from the root on one clean revision.
 

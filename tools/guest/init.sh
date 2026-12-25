@@ -7,7 +7,7 @@ mkdir -p /proc /sys /dev /run
 mount -t proc proc /proc
 mode=$(sed -n 's/.* disktest_guest=\([a-z0-9]*\)\( .*\)\?$/\1/p' /proc/cmdline)
 case $mode in
-    1|scratch|namespaces|verify|terminal|transient|persistent|interrupted|limits|alias|alternate|generation|history|drain|missed|protection|delayed|peer|late) ;;
+    1|scratch|scratchfs|namespaces|verify|terminal|transient|persistent|interrupted|limits|alias|alternate|generation|history|drain|missed|protection|delayed|peer|late) ;;
     *) exit 1 ;;
 esac
 mount -t sysfs sysfs /sys
@@ -33,7 +33,7 @@ done
 test -b /dev/sdb
 test -c /dev/sg1
 cd /bench
-if [[ $mode == scratch ]]; then
+if [[ $mode == scratch || $mode == scratchfs ]]; then
     while read -r driver; do
         case "$driver" in
             */loop.ko*) insmod "$driver" max_part=7 max_loop=1 ;;

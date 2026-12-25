@@ -97,7 +97,7 @@ def _retired(proc, exc):
 
 def _scope_of(collection):
     # Bind the caller and device for the order. The full peer population
-    # must agree across both sweeps of each individual _view, including all
+    # must agree across all sweeps of each individual _view, including all
     # per-task mount tables and descriptors. Clean peer churn between views
     # does not change the identity or the authority of this attachment.
     address, endpoints, (own, _) = collection
@@ -293,18 +293,27 @@ class _Custody:
         try:
             row = self.row
             scope = self._scope
-            def close_inventory(graph):
-                nonlocal closing
+            def close_inventory(graph, confirm):
+                nonlocal matched
                 if admit(graph, row.drive.device) != row.scope:
                     raise PermissionError("selected inventory changed while acquiring the disk")
                 closing = self._inventory()
                 if _scope_of(closing[0]) != scope:
                     raise PermissionError("visible namespace or endpoint changed during inspection")
+                if closing != (collection, inputs):
+                    return
+                # Check the graph after the second inventory, then look
+                # for peers that appeared during that comparison. LinuxView
+                # rechecks the same graph when this last walk returns.
+                confirm()
+                identities, paths = self._tasks(collection[1])
+                if identities[0] != scope[2]:
+                    raise PermissionError("visible namespace changed during confirmation")
+                matched = (identities, paths) == (collection[2], inputs)
 
             deadline = monotonic() + TASK_SETTLE_SECONDS
             while True:
                 self._verify()
-                closing = None
                 matched = False
                 try:
                     collection, inputs = self._inventory()
@@ -314,20 +323,13 @@ class _Custody:
                     scope = observed
                     view = LinuxView(row.drive, self.disk_fd, self._folder, inputs,
                                      self._sysfs, self._proc/"swaps", self.host_access)
-                    snapshot = view(before_confirmation=close_inventory)
-                    # A departed task during confirmation invalidates even
-                    # matching inventories. Set this only on a complete view.
-                    if closing == (collection, inputs):
-                        # A peer can appear during the confirming mount
-                        # read. Recheck every task and descriptor without
-                        # repeating the device commands or renewing time.
-                        identities, paths = self._tasks(collection[1])
-                        if identities[0] != scope[2]:
-                            raise PermissionError("visible namespace changed during confirmation")
-                        matched = (identities, paths) == (collection[2], inputs)
+                    snapshot = view(between=close_inventory)
                 except OSError as exc:
                     if not _retired(self._proc, exc):
                         raise
+                    # A task may retire on the last mount read even after
+                    # all descriptor walks matched. Never reuse that view.
+                    matched = False
                 if matched:
                     self._verify()
                 _require_fresh_observation(monotonic(), deadline)

@@ -313,7 +313,7 @@ class LinuxView(ObservationOnly):
     swaps: Path = Path("/proc/swaps")
     access: object = None
 
-    def __call__(self, *, before_confirmation=None):
+    def __call__(self, *, between=None):
         drive, target = self.drive, self.drive.target
         if type(self.mountinfo) is not tuple or not self.mountinfo:
             raise PermissionError("no mount namespaces supplied")
@@ -335,17 +335,21 @@ class LinuxView(ObservationOnly):
             raise PermissionError("physical identity differs from opened disk")
         uses = _uses(self.mountinfo, self.swaps, records, set(nodes.values()))
         graph = Topology(blocks, edges, uses, True)
-        # The closing descriptor sweep can block while the partition map,
-        # backing or mounts change. Compare all of them again on its return.
-        if before_confirmation is not None:
-            before_confirmation(graph)
-        # Double collection detects a changed observation, not a kernel
-        # transaction. Never translate a matching pair into execution rights.
-        if (backing(self.evidence_fd) != records or _devices(self.sysfs) != nodes
-                or _blocks(nodes, current) != (blocks, edges)
-                or _uses(self.mountinfo, self.swaps, records, set(nodes.values())) != uses
-                or inspect(self.disk_fd, drive.path) != current):
-            raise PermissionError("identity or use changed during host observation")
+        def confirm():
+            # Compare each pass to the original. In particular a removed
+            # child could hide a replacement from any subsequent inspection.
+            if (backing(self.evidence_fd) != records
+                    or _uses(self.mountinfo, self.swaps, records, set(nodes.values())) != uses
+                    or _devices(self.sysfs) != nodes
+                    or _blocks(nodes, current) != (blocks, edges)
+                    or inspect(self.disk_fd, drive.path) != current):
+                raise PermissionError("identity or use changed during host observation")
+
+        if between is not None:
+            between(graph, confirm)
+        # Always close the observation, even after the final task walk.
+        # These comparisons cannot establish kernel exclusion.
+        confirm()
         roots, chain = _backing(records, blocks, edges)
         return OpenView(target, current.device, drive.namespace, self, graph,
                         roots, observation_only=True, evidence_chain=chain)

@@ -53,7 +53,7 @@ class ClosingInventory(TestCase):
                     with self.assertRaises(PermissionError):
                         lease.check()
 
-    def test_final_mount_read_cannot_hide_a_new_user(self):
+    def test_confirming_mount_read_cannot_hide_a_new_user(self):
         for at in (1, 2):
             for fault in ("clean", "descriptor", "namespace", "new-mount"):
                 with self.subTest(at=at, fault=fault), station() as (acquire, root, _, peer, *_), acquire() as lease:
@@ -75,7 +75,7 @@ class ClosingInventory(TestCase):
                             patch.object(linux_owner, "_raw_device", return_value=("block", (8, 1))):
                         if fault == "clean":
                             lease.check()
-                            self.assertEqual(len(calls), 2)
+                            self.assertEqual(len(calls), 3)
                         else:
                             with self.assertRaises(PermissionError):
                                 lease.check()
@@ -87,6 +87,25 @@ class ClosingInventory(TestCase):
             for fault in ("clean", "mount", "child", "backing"):
                 with self.subTest(when=when, fault=fault):
                     self.order(when, fault)
+
+    def test_departure_during_final_mount_read_discards_even_matching_walks(self):
+        for finish in (1.999, 2.0):
+            with self.subTest(finish=finish), station() as (acquire, root, *_), acquire() as lease:
+                read, calls = linux_view._uses, []
+                def retire(*args):
+                    calls.append(1)
+                    if len(calls) == 3:
+                        (root/"proc/101").rename(root/"departed")
+                    return read(*args)
+                with patch.object(linux_view, "_uses", retire), \
+                        patch.object(linux_owner, "monotonic", side_effect=[0.0, 1.9, finish]):
+                    if finish < 2.0:
+                        lease.check()
+                    else:
+                        with self.assertRaisesRegex(PermissionError, "consistent task"):
+                            lease.check()
+                        self.assertFalse(lease._active)
+                self.assertEqual(len(calls), 6)
 
     def test_last_task_walk_cannot_hide_a_replacement_or_mount(self):
         for when in ("sample", "cleanup"):

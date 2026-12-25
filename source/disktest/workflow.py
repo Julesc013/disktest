@@ -377,7 +377,7 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
             else:
                 show_panel(s, s.clock)
         if not reason:
-            if not control(s, Command.EXIT):
+            if not control(s, Command.EXIT) and not s.lost:
                 raise RuntimeError("session not ready to exit")
             # Committing Exit can itself supersede a grade after replay.
             reason, pending = verified_review(records, s)

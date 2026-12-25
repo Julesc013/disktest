@@ -88,7 +88,17 @@ def _recipe(worker, method, start, stop):
     raise ValueError("invalid stream method")
 
 
-def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, result_fd, meter):
+def _receive(pipe, size):
+    data = bytearray()
+    while len(data) < size:
+        chunk = os.read(pipe, size-len(data))
+        if not chunk:
+            break
+        data.extend(chunk)
+    return data
+
+
+def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, result_fd, meter, pipe):
     if held:
         child = os.fork()
         if not child:
@@ -110,7 +120,7 @@ def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, r
         if not _matches(fd, folder, capacity):
             return 1
         if not writing:
-            data = os.pread(fd, size, pos)
+            data = os.pread(fd, size, pos) if pipe < 0 else _receive(pipe, size)
             if len(data) != size:
                 return 1
             if kind != b"D":
@@ -162,7 +172,7 @@ def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, r
     return 0
 
 
-def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source, digest, meter):
+def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source, digest, meter, pipe):
     opened = os.fstat(fd)
     access = fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE
     if (not stat.S_ISREG(opened.st_mode) or unit <= 0 or _MAX_IO % unit
@@ -190,6 +200,11 @@ def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source,
         elif recipe not in (b"A", b"T", b"Z", b"R"):
             return 2
     writing = recipe[:1] in (b"A", b"T", b"Z", b"P")
+    identity_only = bool(fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_PATH)
+    if identity_only != (pipe >= 0) or (identity_only and (
+            writing or not stat.S_ISFIFO(os.fstat(pipe).st_mode)
+            or fcntl.fcntl(pipe, fcntl.F_GETFL) & os.O_ACCMODE != os.O_RDONLY)):
+        return 2
     if (access != (os.O_RDWR if writing else os.O_RDONLY)
             or not _matches(fd, folder, capacity)):
         return 2
@@ -202,7 +217,7 @@ def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source,
     if not leader:
         try:
             os.close(reader)
-            os._exit(_transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, writer, meter))
+            os._exit(_transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, writer, meter, pipe))
         finally:
             os._exit(2)
     os.close(writer)
@@ -226,9 +241,37 @@ def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source,
     return 0
 
 
+class _PinnedRead:
+    """Feed a read-only child from the leased description, one pipe turn at a time."""
+
+    def __init__(self, stack, storage, offset, length):
+        self.storage = storage
+        self.pos, self.end = offset, offset+length
+        incoming, outgoing = os.pipe2(os.O_CLOEXEC)
+        self.reader = stack.enter_context(os.fdopen(incoming, "rb", buffering=0))
+        self.writer = stack.enter_context(os.fdopen(outgoing, "wb", buffering=0))
+        os.set_blocking(outgoing, False)
+
+    def send(self):
+        from .disposable import BindingChanged
+        try:
+            # A sole writer, POLLOUT and a request no larger than PIPE_BUF
+            # avoid queuing a pass or blocking the operator on a slow child.
+            size = min(self.end-self.pos, select.PIPE_BUF)
+            data = self.storage.read(self.pos, size)
+            if type(data) is not bytes or len(data) != size or self.writer.write(data) != size:
+                raise OSError("incomplete transfer to the isolated reader")
+            self.pos += size
+        except (BindingChanged, OSError, ValueError):
+            self.writer.close()
+        if self.pos == self.end:
+            self.writer.close()
+
+
 class Transfer:
     """Drain at most one bounded chunk per stream per turn."""
-    def __init__(self, owner, ticket, receiver, process, held, confirm, meter):
+    def __init__(self, owner, ticket, receiver, process, held, confirm, meter, feed=None):
+        self.feed = feed
         self.meter = meter
         self.confirm = confirm
         self.owner, self.ticket, self.receiver = owner, ticket, receiver
@@ -265,7 +308,14 @@ class Transfer:
         streams = {stream.fileno(): stream for stream in self.sources}
         for fd in streams:
             events.register(fd, select.POLLIN)
+        outgoing = None
+        if self.feed is not None and self.started and not self.feed.writer.closed:
+            outgoing = self.feed.writer.fileno()
+            events.register(outgoing, select.POLLOUT)
         for fd, _ in events.poll(round(timeout * 1000)) if streams else ():
+            if fd == outgoing:
+                self.feed.send()
+                continue
             stream = streams[fd]
             try:
                 block = os.read(fd, 65536)
@@ -324,6 +374,9 @@ class Transfer:
                 self.confirm()
         except (BindingChanged, OSError, ValueError):
             result = "lost"
+        if (result == "ok" and self.feed is not None and self.feed.pos != self.feed.end
+                and method == "read"):
+            result = "unknown"
         content = discrepancy = None
         if result == "ok" and required:
             from .model import Content
@@ -397,7 +450,8 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
         receiver = session.claim_supervised_io(ticket)
         proc = None
         try:
-            source = folder = -1
+            source = folder = pipe = -1
+            feed = None
             digest = 0
             arm = confirm = None
             locks = session.binding.inherited()
@@ -417,7 +471,15 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
             if writing:
                 fd, folder, arm, confirm = stack.enter_context(storage._writer(offset, length))
             else:
-                fd = stack.enter_context(storage.reader())
+                # A fresh read-only open would break our own write lease.
+                # Keep the data description in the owner and give the helper
+                # a non-I/O identity pin and only the read end of a pipe.
+                leased = storage._check_image is not None
+                fd = stack.enter_context(storage.reader(identity_only=leased))
+                if leased:
+                    feed = _PinnedRead(stack, storage, offset, length)
+                    pipe = feed.reader.fileno()
+                    locks += (pipe,)
                 folder = storage._directory_fd
             locks += (folder,)
             # Separate untrusted UI hints from the exact settlement stream.
@@ -444,15 +506,17 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
                     aliases[original] = alias
             if aliases:
                 locks = tuple(aliases.get(item, item) for item in locks)
-                fd, folder, source, sender, helper = (
-                    aliases.get(item, item) for item in (fd, folder, source, sender, helper))
+                fd, folder, source, sender, helper, pipe = (
+                    aliases.get(item, item) for item in (fd, folder, source, sender, helper, pipe))
             args = (fd, offset, length, int(hold), noise, folder, storage.capacity, target.logical,
-                    source, digest, sender)
+                    source, digest, sender, pipe)
             command = [sys.executable, "-I", "-B", "-S", "/proc/self/fd/%d" % helper, *map(str, args)]
             proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, bufsize=0, start_new_session=True,
                                     close_fds=True, pass_fds=(fd,) + locks + (helper,))
-            job = Transfer(session, ticket, receiver, proc, hold, confirm, meter)
+            if feed is not None:
+                feed.reader.close()
+            job = Transfer(session, ticket, receiver, proc, hold, confirm, meter, feed)
         except (BindingChanged, OSError, ValueError) as error:
             # Even an unusable stream set belongs to the parent. No gate
             # has been sent. Closing stdin makes the isolated helper exit.
@@ -479,6 +543,15 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
             if cancelled is not None and cancelled():
                 if confirm is not None:
                     confirm()
+                proc.stdin.close()
+                yield job
+                return
+            # The control callback may have outlived the last lease check.
+            try:
+                session.binding.check(target)
+                storage._check()
+            except (BindingChanged, OSError, ValueError):
+                job.refusal = "gate-lost"
                 proc.stdin.close()
                 yield job
                 return

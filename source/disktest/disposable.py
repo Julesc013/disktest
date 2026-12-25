@@ -197,13 +197,14 @@ class _DisposableFile:
         return self._capacity
 
     @contextmanager
-    def reader(self):
-        """Pass only a checked read-only open file description to the trial."""
+    def reader(self, *, identity_only=False):
+        """An O_PATH handle can establish identity without opening for I/O."""
         with self._lock:
             self._check()
             if self._uncertain is not None:
                 raise UncertainWrite(self._uncertain)
-            fd = os.open(_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=self._directory_fd)
+            access = os.O_PATH if identity_only else os.O_RDONLY | os.O_NONBLOCK
+            fd = os.open(_NAME, access | os.O_NOFOLLOW, dir_fd=self._directory_fd)
             try:
                 opened = os.fstat(fd)
                 if not stat.S_ISREG(opened.st_mode) or _identity(opened) != self._file_id:

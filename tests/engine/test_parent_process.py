@@ -27,7 +27,9 @@ def observe_parent(order, ui, image, visit):
     writes, barriers = [], []
 
     def intercept(function, *args, **kwargs):
-        if function not in (os.pwritev, os.fsync, direct_io._remove_child):
+        probe = (function is os.preadv and ui.session is not None and ui.session.active is not None
+                 and ui.session.active.action.method == "probe")
+        if not probe and function not in (os.pwritev, os.fsync, direct_io._remove_child):
             return send(function, *args, **kwargs)
         if function is os.fsync and len(writes) == 2:
             visit("settled", writes, len(barriers))
@@ -36,8 +38,12 @@ def observe_parent(order, ui, image, visit):
             assert image.is_file() and os.path.samestat(os.fstat(values[0]), image.stat())
             if function is os.pwritev and writes:
                 visit("before", writes, len(barriers))
+            if function is os.fsync and len(writes) == 2:
+                visit("barrier", writes, len(barriers))
             result = function(*values)
-            if function is os.pwritev:
+            if probe:
+                visit("probe", writes, len(barriers))
+            elif function is os.pwritev:
                 writes.append(result)
                 if len(writes) == 2:
                     visit("returned", writes, len(barriers))
@@ -75,6 +81,44 @@ def interrupt(base, pipe, unit, cut):
 
 
 class ParentProcess(TestCase):
+    def test_unknown_barrier_needs_a_new_flush_without_repeating_the_write(self):
+        from .test_closing_inventory import change
+        for mode, unit, missing in (("write", 512, "barrier"), ("verify", 4096, "flushed")):
+            for replace in (False, True):
+                with self.subTest(mode=mode, replace=replace), incoming(received(unit)) as (order, image, removed):
+                    ui = prepare(order, mode)
+                    actions, counts = [], []
+
+                    def observe(point, writes, barriers):
+                        if point == missing and "fault" not in actions:
+                            actions.append("fault")
+                            raise OSError("no acknowledgement of parent flush")
+                        if point == "probe":
+                            self.assertEqual(ui.session.surface.coverage.count("persisted"), 0)
+                            self.assertFalse(removed)
+                            if replace:
+                                change(order.owner._sysfs, "child")
+                        if point in ("probe", "flushed", "removed"):
+                            actions.append(point)
+                            counts.append((writes[:], barriers))
+
+                    observe_parent(order, ui, image, observe)
+                    s = ui.session
+                    expected = ["fault", "probe"] + ([] if replace else ["flushed", "removed"])
+                    self.assertEqual(actions, expected)
+                    initial = 1 + int(missing == "flushed")
+                    self.assertEqual(counts, [([unit, 128*unit], initial + int(i > 0))
+                                              for i in range(len(expected)-1)])
+                    self.assertEqual(len(removed), int(not replace))
+                    self.assertEqual(s.surface.coverage.count("persisted"), 0 if replace else 128)
+                    self.assertEqual(s.lost, replace)
+                    self.assertEqual(s.decision().grade, None if replace else "PASS")
+                    saved = replay(order.recorder.directory, s.journal_witness)
+                    self.assertTrue(saved.verified)
+                    self.assertEqual(saved.history.principal_bytes, 128*unit)
+                    self.assertEqual(saved.history.review.method, "custody" if replace else "post")
+                    self.assertEqual(saved.history.review.decision, s.decision())
+
     def test_bytes_alone_cannot_settle_a_parent_write_or_a_child_removal(self):
         for unit in (512, 4096):
             for cut in ("before", "returned", "settled", "flushed", "removed"):

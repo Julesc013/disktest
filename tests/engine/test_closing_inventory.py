@@ -3,9 +3,9 @@ import os
 from unittest import TestCase
 from unittest.mock import patch
 
-from disktest import direct_io
+from disktest import direct_io, linux_owner, linux_view
 from disktest.evidence import replay
-from disktest.simulation.host_fixture import ROOT, station
+from disktest.simulation.host_fixture import ROOT, station, task
 from .test_direct_order import prepare, run
 from .test_received_partitions import incoming, mbr
 
@@ -52,6 +52,35 @@ class ClosingInventory(TestCase):
                 if fault != "clean":
                     with self.assertRaises(PermissionError):
                         lease.check()
+
+    def test_final_mount_read_cannot_hide_a_new_user(self):
+        for at in (1, 2):
+            for fault in ("clean", "descriptor", "namespace", "new-mount"):
+                with self.subTest(at=at, fault=fault), station() as (acquire, root, _, peer, *_), acquire() as lease:
+                    read, calls = linux_view._uses, []
+                    def use(*args):
+                        calls.append(1)
+                        if len(calls) == at:
+                            if fault == "descriptor":
+                                (peer/"fd/14").touch()
+                            elif fault == "new-mount":
+                                late = task(root/"proc", 301, root/"ns")
+                                (late/"mountinfo").write_text(ROOT+"67 31 8:1 / /late rw - ext4 /dev/sda1 rw\n")
+                            elif fault == "namespace":
+                                current = root/"proc/self/ns/mnt"
+                                current.unlink()
+                                os.link(root/"ns2", current)
+                        return read(*args)
+                    with patch.object(linux_view, "_uses", use), \
+                            patch.object(linux_owner, "_raw_device", return_value=("block", (8, 1))):
+                        if fault == "clean":
+                            lease.check()
+                            self.assertEqual(len(calls), 2)
+                        else:
+                            with self.assertRaises(PermissionError):
+                                lease.check()
+                            self.assertFalse(lease._active)
+                    self.assertGreaterEqual(len(calls), at)
 
     def test_closing_inventory_precedes_first_write_and_child_removal(self):
         for when in ("sample", "cleanup"):

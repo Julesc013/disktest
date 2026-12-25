@@ -19,6 +19,46 @@ from .test_scratch_file import step
 
 
 class Visibility(TestCase):
+    def test_an_older_poll_cannot_consume_a_later_child_transition(self):
+        for name in ("label", "clear"):
+            with self.subTest(stage=name), trial() as row, patch.object(ext4, "_invoke", side_effect=tool):
+                s, layout, worker, image, _, _, _ = row
+                for before in ("baseline label activity health read" if name == "clear" else "baseline").split():
+                    step(s, layout, worker, before)
+                change = layout.notify
+                layout.notify = lambda present: None
+                t = s.launch(s.choose(0), s.plan.target, 0)
+                poll = layout.submit(t, 1)
+                poll(60)
+                change(name == "label")
+                with patch.object(image, "write", wraps=image.write) as writes:
+                    with self.assertRaises(ValueError):
+                        poll(1)
+                    writes.assert_not_called()
+                    self.assertIs(s.active, t)
+                    self.assertNotIn(name, s.proofs)
+                    poll(60)
+                    self.assertEqual(writes.call_count, int(name == "label"))
+                self.assertEqual(s.clock, 60)
+                self.assertEqual(s.proofs[name], t.sequence)
+
+    def test_a_live_reader_cannot_settle_at_a_time_before_a_held_descendant(self):
+        from disktest.supervision import supervised_read
+        from .test_scratch_file import ready
+        with ready() as (s, layout, worker, image, _, _, _):
+            for name in "baseline label activity health".split():
+                step(s, layout, worker, name)
+            t = s.launch(s.choose(0), s.plan.target, 0)
+            with supervised_read(s, t, image, hold=True) as job:
+                job.poll(60, timeout=0.01)
+                with self.assertRaises(ValueError):
+                    job.poll(59)
+                self.assertIs(s.active, t)
+                job.release()
+            self.assertEqual(s.clock, 60)
+            self.assertTrue(job.settled)
+            self.assertEqual(s.proofs["read"], t.sequence)
+
     def test_public_rehearsal_observes_the_mapping_after_notification(self):
         change, guard = HpeSSD.change, rehearse.guard
         for delayed in (None, True, False):

@@ -27,7 +27,7 @@ class DeliveryLinks(TestCase):
         # Check the path even inside a package which already omits the CI fixtures.
         for relative in ("tools/guest/verify.py","tools/guest/terminal.py","tools/guest/Dockerfile",
                          "tools/guest/controller.py","tools/guest/target.h","tools/guest/boot.sh",
-                         "tools/guest/init.sh",".github/workflows/guest.yml"):
+                         "tools/guest/init.sh","tools/guest/partition.py",".github/workflows/guest.yml"):
             with self.subTest(path=relative):
                 self.assertFalse(public_path(relative))
         self.assertTrue(public_path("tools/inventory_custody.py"))

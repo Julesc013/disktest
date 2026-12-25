@@ -69,6 +69,11 @@ for mode in scratchfs scratch namespaces peer delayed late drain missed protecti
     if [[ $(grep -cx 'DISKTEST GUEST PASS' console) != 1 ]]; then
         failures=$((failures+1))
     fi
+    if [[ $mode == alias || $mode == terminal || $mode == verify ]]; then
+        for route in scan held; do
+            test "$(grep -Ecx "Observation-us $route peak( [0-9]{1,20}){12}" console)" = 1
+        done
+    fi
     if [[ $mode == scratch || $mode == scratchfs ]]; then
         child=0
         if [[ $mode == scratchfs ]]; then child=25165824; fi

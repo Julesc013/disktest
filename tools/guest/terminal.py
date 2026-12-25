@@ -76,6 +76,7 @@ def competing_open():
 
 
 def interact(account):
+    from observation_cost import timing_lines
     pid, master = pty.fork()
     if pid == 0:
         args = account+["sudo","-n","--"]+ORDER
@@ -124,6 +125,11 @@ def interact(account):
             pass
         assert os.waitpid(pid,0)==(pid,0)
         assert b"PASS" in transcript
+        rows = list(timing_lines(transcript))
+        for route in ("scan", "held"):
+            assert sum(line.startswith("Observation-us "+route+" peak ") for line in rows) == 1
+        for line in rows:
+            print(line, flush=True)
     except BaseException:
         print(repr(transcript[-2200:]),flush=True)
         raise

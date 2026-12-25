@@ -426,6 +426,18 @@ def run(host, leases, mode):
 
 def exercise(mode):
     require_guest(mode)
+    from observation_cost import measure
+    with measure() as report:
+        try:
+            return _exercise(mode)
+        finally:
+            if mode == "terminal":
+                print()  # A terminal prompt can leave the cursor mid-line.
+            for line in report.lines():
+                print(line, flush=True)
+
+
+def _exercise(mode):
     from disktest.workshop import HOST_RECORDS, LEASES, Workshop
     HOST_RECORDS.mkdir(mode=0o700)
     LEASES.mkdir(mode=0o700)
@@ -444,4 +456,5 @@ if __name__=="__main__":
     if os.getppid()!=1 or len(sys.argv)!=2 or sys.argv[1] not in ORDERS:
         raise SystemExit("Requires the isolated Verify guest")
     sys.path.insert(0,"/bench/source")
+    sys.path.insert(0,"/bench/tools/guest")
     exercise(sys.argv[1])

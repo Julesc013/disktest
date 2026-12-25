@@ -6,6 +6,8 @@
 
 ## Next action
 
+**26 December · W14-03/04/05 · P0.** Read the [recovery evidence](docs/WORK_0.9.0.md#26-december-2026-aedt--recovery-copies-and-current-advice) and [repeat the checks](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) on the integrated revision. The live owner can account for its retained receipt. A different process can inspect a witnessed prefix but cannot use it to resume. Next, reconcile a missing or contradictory parent receipt against independent evidence for the exact original request and child, including partial and failed writes. Preserve all charges, require new approval after loss of ownership and keep unresolved effects out of cleanup. Prove continuous writer exclusion or narrow the offered routes. Leave the public CLI offline with passive inventory.
+
 **26 December · W14-03/04/05/06 · P0.** Read the [latest cases](docs/WORK_0.9.0.md#26-december-2026-aedt--late-partition-changes-and-journal-custody) and [reproduction commands](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration). Check the integrated application, guest and preflight on the same revision. Compare the first slow scan with held observations and keep a refusal distinct from a deadline. The original intermittent terminal failure still lacks a confirmed cause. Carry the late journal and child substitutions through interruption after a parent request and before its persistence proof. Preserve every earlier charge. A repeated userspace check cannot establish physical writer exclusion.
 
 **25 December · W14-03/04/05 · P0.** Carry the [delayed partition checks](docs/WORK_0.9.0.md#25-december-2026-aedt--delayed-partition-visibility-and-worker-time) and competing-open cases through station discovery, dispatch, observation and cleanup. Require the original parent, child and evidence backing before credit. Distinguish delayed observation from missing receipts. The read-only guest view and private file checks cannot qualify physical writer exclusion.
@@ -97,6 +99,12 @@ Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.
 - [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
 
 ## Completed work
+
+- [x] W14-03/04/05 · A04/A11/A14/A16/A20/A28 · [Follow an unknown parent flush](tests/engine/test_parent_process.py) through the next probe. Repeat only the barrier on unchanged evidence. Withhold both the barrier and removal if the child changed. See [97d2f658](https://github.com/Julesc013/disktest/commit/97d2f65831fd13f3f8a243cb11c4c48c1c81f311).
+
+- [x] W14-03/05 · A04/A11/A16/A20/A23/A28 · Prevent a [replacement journal](tests/engine/test_direct_recovery.py) from inheriting an approval or provisional PASS. Settle a live receipt once and date the new review at restoration without resetting the retry deadline. See [e17cc5ad](https://github.com/Julesc013/disktest/commit/e17cc5ad834fc7a2ce3e451368ea41141fba2b3e) and [independent checks](docs/WORK_0.9.0.md#26-december-2026-aedt--recovery-copies-and-current-advice).
+
+- [x] W14-03/04/05 · A04/A11/A14/A16/A20/A28 · Check [ten abrupt exits](tests/engine/test_parent_process.py) and [six live copies](tests/engine/test_direct_recovery.py) around a parent write on a fictional station. Confirm the independent image, partition and byte counts through [c966138b](https://github.com/Julesc013/disktest/commit/c966138bd2581946572577c277dd09209e74d44f). Process restart and physical power loss remain separate.
 
 - [x] W14-03/04/05/06 · A04/A11/A13/A20/A28 · Reproduce and correct the [false PASS after a changed child](tests/engine/test_closing_inventory.py), late callback and [journal substitution](tests/engine/test_last_poll.py) at the tested dispatch boundaries. See [frozen source](https://github.com/Julesc013/disktest/tree/ec5340c529891ba66a6288e9c1fc0cca70ea071a) and [independent results](docs/WORK_0.9.0.md#26-december-2026-aedt--late-partition-changes-and-journal-custody). Keep the operator and evidence checks on both sides of the final host walk.
 

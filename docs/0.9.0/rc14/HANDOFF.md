@@ -6,6 +6,17 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**26 December · Recovery copies and interrupted parent writes.** Read the [engineering record](../../WORK_0.9.0.md#26-december-2026-aedt--recovery-copies-and-current-advice). Application changes end at [e17cc5ad](https://github.com/Julesc013/disktest/commit/e17cc5ad834fc7a2ce3e451368ea41141fba2b3e). The paired checks through [97d2f658](https://github.com/Julesc013/disktest/commit/97d2f65831fd13f3f8a243cb11c4c48c1c81f311) use disposable files and simulated child removal. Reproduce them with Python from the repository root.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_parent_process tests.engine.test_direct_recovery tests.engine.test_received_partitions
+python3 -B -m unittest -v tests.engine.test_linux_station.LocalStation.test_one_station_observation_and_one_dispatch_gate_per_data_request tests.engine.test_direct_diagnostic.StreamCost
+python3 -B -m tests.engine.measure_workshop
+python3 -IB -m unittest discover -s tests/engine -t . -v
+```
+
+Keep the corrected station counter and count actual dispatches. Compare the independent bytes, remaining child, receipt, charged span, persisted span and next action. A later process lacking the retained receipt must leave the disputed span outstanding until reconciled. Repeat at the boundary of a failed request, a partial response and a contradictory observation. Retain the original deadline. Check guest timing by phase before drawing conclusions about the intermittent terminal delay.
+
 **26 December · Late changes before submission.** Read the [engineering results](../../WORK_0.9.0.md#26-december-2026-aedt--late-partition-changes-and-journal-custody) for [ec5340c5](https://github.com/Julesc013/disktest/commit/ec5340c529891ba66a6288e9c1fc0cca70ea071a). Start with the controls below. Check the number of actual requests and the bytes left on the private image independently of the decision and the replay. A disappearing child can hide removal of the wrong object.
 
 ```sh

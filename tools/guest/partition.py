@@ -3,12 +3,102 @@
 Only the existing file worker can change bytes. The guest supplies a separate
 read-only kernel view. Identity, health and the evidence device are fictional.
 """
+from contextlib import contextmanager
 from dataclasses import replace
+import fcntl
 from io import BytesIO, StringIO
 import os
 from pathlib import Path
+import stat
+import struct
 import sys
 from tempfile import TemporaryDirectory
+
+
+# linux/loop.h and linux/fs.h, guest x86_64 UAPI.
+CONFIGURE = 0x4C0A
+STATUS = 0x4C05
+RESCAN = 0x125F
+FLAGS = 1 | 4 | 8  # READ_ONLY, AUTOCLEAR, PARTSCAN
+PARENT = Path("/sys/class/block/loop0")
+
+
+def require_guest():
+    if (not __debug__ or os.getppid() != 1 or os.geteuid() != 0
+            or "disktest_guest=scratch" not in Path("/proc/cmdline").read_text().split()
+            or Path("/sys/class/dmi/id/product_uuid").read_text().strip() != "00000000-0000-4000-8000-000000000014"
+            or Path("/init").read_bytes() != Path("/bench/tools/guest/init.sh").read_bytes()):
+        raise SystemExit("Requires the isolated scratch guest")
+
+
+class Reader:
+    def __init__(self, fd, image, unit):
+        self.fd, self.image, self.unit = fd, image, unit
+        self.first = None
+
+    def check(self):
+        raw = fcntl.ioctl(self.fd, STATUS, bytes(232))
+        backing = os.fstat(self.image._file_fd)
+        dev, inode, _, offset, limit, number, _, _, flags = struct.unpack_from("=5Q4I", raw)
+        assert (dev, inode) == (backing.st_dev, backing.st_ino)
+        assert (offset, limit, number, flags) == (0, 0, 0, FLAGS)
+
+    def child(self):
+        self.check()
+        rows = list(PARENT.glob("*/partition"))
+        if not rows:
+            assert not Path("/dev/loop0p1").exists()
+            return None
+        row, = rows
+        slot = row.parent
+        assert slot.name == "loop0p1" and int(row.read_text()) == 1
+        assert (slot/"dev").read_text().strip() == "7:1"
+        opened = Path("/dev/loop0p1").stat()
+        assert stat.S_ISBLK(opened.st_mode) and opened.st_rdev == os.makedev(7, 1)
+        key = slot.stat().st_ino, opened.st_ino, opened.st_rdev
+        if self.first is None:
+            self.first = key
+        assert key == self.first
+        start, size = (int((slot/field).read_text())*512 for field in ("start", "size"))
+        assert not (start % self.unit or size % self.unit)
+        return start//self.unit, (start+size)//self.unit
+
+    def refresh(self):
+        self.check()
+        fcntl.ioctl(self.fd, RESCAN)
+        assert self.contents() == self.image.read(0, self.image.capacity)
+
+    def contents(self):
+        self.check()
+        return os.pread(self.fd, self.image.capacity, 0)
+
+
+@contextmanager
+def expose(image, unit):
+    require_guest()
+    from disktest.disposable import _DisposableFile
+    assert type(image) is _DisposableFile and unit in (512, 4096) and image.capacity == 128*unit
+    assert stat.S_ISREG(os.fstat(image._file_fd).st_mode)
+    assert int((PARENT/"size").read_text()) == 0 and not (PARENT/"loop").exists()
+    fd = os.open("/dev/loop0", os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+    try:
+        opened = os.fstat(fd)
+        assert stat.S_ISBLK(opened.st_mode) and opened.st_rdev == os.makedev(7, 0)
+        # Pass the original file description, never a pathname. Closing
+        # the sole loop reader automatically removes this association.
+        config = bytearray(304)
+        struct.pack_into("=II", config, 0, image._file_fd, unit)
+        struct.pack_into("=I", config, 60, FLAGS)
+        fcntl.ioctl(fd, CONFIGURE, config)
+        assert int((PARENT/"ro").read_text()) == 1
+        assert int((PARENT/"queue/logical_block_size").read_text()) == unit
+        reader = Reader(fd, image, unit)
+        assert reader.child() is None and reader.contents() == bytes(image.capacity)
+        yield reader
+        assert reader.first is not None and reader.child() is None
+    finally:
+        os.close(fd)
+    assert int((PARENT/"size").read_text()) == 0 and not (PARENT/"loop").exists()
 
 
 def trial(unit, stop, expose):
@@ -108,3 +198,11 @@ def trial(unit, stop, expose):
             assert reader.child() is None
             assert reader.contents() == b"\xa5"*sample + bytes(image.capacity-sample)
             print("Partition verified", unit, stop or "complete", cost, sample, flush=True)
+
+
+if __name__ == "__main__":
+    require_guest()
+    sys.path.insert(0, "/bench/source")
+    for logical in (512, 4096):
+        for command in (None, "label", "clear"):
+            trial(logical, command, expose)

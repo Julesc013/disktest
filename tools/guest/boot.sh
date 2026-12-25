@@ -4,13 +4,16 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
+for mode in scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
     extra=()
     if [[ $mode == virtio ]]; then controller=virtio-scsi-pci; fi
-    if [[ $mode == namespaces ]]; then
+    if [[ $mode == scratch ]]; then
+        marker=scratch
+        extra=(-uuid 00000000-0000-4000-8000-000000000014)
+    elif [[ $mode == namespaces ]]; then
         marker=namespaces
         # Two nonconsecutive namespace identifiers share the stock controller.
         # A disk suffix is not evidence of an NSID.
@@ -35,7 +38,9 @@ for mode in namespaces peer delayed late drain missed protection transient persi
     truncate -s 32M sample
     cp --sparse=always /image/records neighbour
     sha256sum sample > before
-    if [[ $mode == namespaces ]]; then
+    if [[ $mode == scratch ]]; then
+        sha256sum neighbour >> before
+    elif [[ $mode == namespaces ]]; then
         sha256sum neighbour ns7 ns19 >> before
     fi
     DISKTEST_GUEST_PROFILE="$mode" timeout 300 "${emulator[@]}" -no-user-config -nodefaults -no-reboot \
@@ -63,6 +68,16 @@ for mode in namespaces peer delayed late drain missed protection transient persi
     fi
     if [[ $(grep -cx 'DISKTEST GUEST PASS' console) != 1 ]]; then
         failures=$((failures+1))
+    fi
+    if [[ $mode == scratch ]]; then
+        test "$(grep -c '^Partition verified ' console)" = 6
+        for row in '512 68608' '4096 90112'; do
+            read -r unit cost <<< "$row"
+            grep -qx "Partition verified $unit complete $cost $unit" console
+            for stop in label clear; do
+                grep -qx "Partition verified $unit $stop $cost 0" console
+            done
+        done
     fi
 done
 test "$failures" = 0

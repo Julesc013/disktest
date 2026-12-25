@@ -21,6 +21,8 @@ kernel=$(basename /lib/modules/*)
 for driver in virtio_pci virtio_scsi sd_mod sg mptsas ext4 nvme; do
     modprobe -S "$kernel" --show-depends "$driver" | awk '/^insmod / { print $2 }'
 done | xargs -r -n1 readlink -f | awk '!seen[$0]++' >/drivers
+modprobe -S "$kernel" --show-depends loop | awk '/^insmod / { print $2 }' |
+    xargs -r -n1 readlink -f | awk 'NR==FNR {seen[$0]=1; next} !seen[$0]++' /drivers - >/loop-drivers
 {
     find . -xdev \( -path ./image -o -path ./boot -o -path ./usr/lib/modules \
         -o -path ./var/cache -o -path ./var/lib/apt -o -path ./etc/hosts \
@@ -28,6 +30,6 @@ done | xargs -r -n1 readlink -f | awk '!seen[$0]++' >/drivers
         -o -path ./sys -o -path ./dev -o -path ./proc \) -prune -o -print
     # The kernel unpacks newc in order and requires parents before the .ko files.
     find ./usr/lib/modules -type d -print
-    sed 's/^/./' /drivers
+    sed 's/^/./' /drivers /loop-drivers
 } | cpio --quiet -o -H newc | gzip -1 > /image/root.gz
 chmod 0644 /image/root.gz

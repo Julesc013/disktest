@@ -5,6 +5,7 @@ a topology change. Both independent metadata inspection and the reserved child
 mapping must agree. Only exact metadata owned by this trial can be removed.
 """
 from dataclasses import dataclass
+import errno
 import hashlib
 import struct
 import zlib
@@ -164,6 +165,31 @@ class ScratchFile:
                 if storage.read(offset, len(image)) != expected:
                     raise PermissionError("scratch bytes changed between windows")
 
+    def _front_input(self, ticket, original, failure):
+        """Only this live worker knows the primary call has not started."""
+        lease = self.binding
+        offset, primary = self.windows[1]
+        size = len(primary)
+        prior = bytes(size) if ticket.action.method == "label" else primary
+        prefix = None
+        with lease.observe_layout(ticket):
+            if lease.windows != self.windows[:1]:
+                raise PermissionError("another backup was observed")
+            if original is None and failure in (errno.EINTR, errno.EAGAIN):
+                prefix = 0
+            elif type(original) is not bytes or not original or original != prior[:len(original)]:
+                raise PermissionError("unconfirmed primary input")
+            elif len(original) < size:
+                prefix = len(original)
+            if prefix is not None:
+                original = self.storage.reread_input(offset, size, lambda: lease.check_file_claim(ticket))
+                if original != prior:
+                    raise PermissionError("primary input changed during recovery")
+            # Even a complete snapshot may have outlived the last proof of
+            # the backup or the empty child. Validate the entire pair again.
+            self._before_metadata(ticket, backup_written=True)
+        return original, prefix
+
     def _transfer(self, ticket):
         lease, storage, target = self.binding, self.storage, self.session.plan.target
         s = self.session
@@ -194,8 +220,10 @@ class ScratchFile:
                 span = offset, offset+len(data)
                 lease.begin_layout_write(ticket, span)
                 prior = bytes(len(image)) if create else image
-                receipt = lease.submit_file(ticket, offset, data, first=index == 1 and (create or not lease.reserve.ext4),
-                                            expected=lambda raw: raw == prior)
+                receipt = lease.submit_file(
+                    ticket, offset, data, first=index == 1 and (create or not lease.reserve.ext4),
+                    expected=lambda raw: raw == prior,
+                    observe_front=(lambda raw, failure: self._front_input(ticket, raw, failure)) if index == 2 else None)
                 if receipt is UNISSUED:
                     return Report(target, "busy", captured_for=ticket)
                 if not synced_write(receipt, span):

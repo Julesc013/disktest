@@ -153,6 +153,9 @@ def lines(row, sequence, *, header=True):
                 yield "Temporary ext4  fresh read-only check confirmed"
         elif row.pending_metadata is not None:
             yield "Unconfirmed scratch write  bytes [%d, %d)" % row.pending_metadata
+        if type(row) is not Resolution and row.front_read_prefix is not None:
+            yield "Primary pre-write read recovered  %s  Full range rechecked" % (
+                "Interrupted" if row.front_read_prefix == 0 else "First read %d bytes" % row.front_read_prefix)
         if type(row) is not Resolution and row.child is not None:
             child = row.child
             state = "checked" if child.checked else "synced" if child.synced else "unconfirmed"

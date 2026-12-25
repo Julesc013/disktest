@@ -437,6 +437,12 @@ class _History:
                     or pending[1]-pending[0] != (front if metadata else backup)
                     or self.metadata_bytes + pair > scope.limit):
                 raise ValueError("invalid pending scratch write")
+        if type(record) is Settlement and record.front_read_prefix is not None:
+            prefix = record.front_read_prefix
+            if (type(prefix) is not int or not 0 <= prefix < front or not self.preview
+                    or not self.preview.scratch or record.intent.method not in ("label", "clear")
+                    or not (metadata == pair or (metadata == backup and pending == (0, front)))):
+                raise ValueError("invalid primary pre-write observation")
         if type(record) is Resolution and self.pending_metadata is not None:
             raise ValueError("missing synced metadata receipt")
         if type(record) is Resolution and self.last_metadata_bytes and (
@@ -540,6 +546,8 @@ def _body(record):
             del value["value"]["child"]
         elif record.child.deferred is False:
             del value["value"]["child"]["deferred"]
+        if record.front_read_prefix is None:
+            del value["value"]["front_read_prefix"]
         if record.pending_metadata is None:
             del value["value"]["pending_metadata"]
         if not record.metadata_bytes:

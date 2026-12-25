@@ -250,6 +250,25 @@ class _DisposableFile:
                 raise OSError(errno.EIO, "Short read on the disposable file")
             return data
 
+    def reread_input(self, offset, length, check_claim):
+        """Observe the whole pending input through a different read interface."""
+        span = self._span(offset, length)
+        with self._lock:
+            if self._first_call is None or self._uncertain != span:
+                raise PermissionError("no pending file input")
+            buffer = bytearray(length)
+            done = 0
+            while done < length:
+                check_claim()
+                self._check()
+                n = os.preadv(self._file_fd, [memoryview(buffer)[done:]], offset+done)
+                self._check()
+                if type(n) is not int or not 0 < n <= length-done:
+                    raise OSError(errno.EIO, "no valid progress while observing file input")
+                done += n
+            check_claim()
+            return bytes(buffer)
+
     def submit(self, offset, data, first_call):
         """Scope the initial permission check to this transfer and worker."""
         with self._lock:
@@ -275,19 +294,21 @@ class _DisposableFile:
                 # Only the requested interval is relevant. Retain its
                 # original contents so a short return cannot hide a change
                 # to an earlier fragment or overwrite a changed suffix.
+                failure = None
                 try:
                     original = os.pread(self._file_fd, len(data), offset)
-                except OSError:
+                except OSError as exc:
                     if self._first_call is None:
                         raise
-                    original = None
-                complete = type(original) is bytes and len(original) == len(data)
+                    original, failure = None, exc.errno
                 self._check()
-                if self._first_call is not None and not self._first_call(original if complete else None):
-                    self._check()
-                    self._uncertain = None
-                    return UNISSUED
-                if not complete:
+                if self._first_call is not None:
+                    original = self._first_call(original, failure)
+                    if original is UNISSUED:
+                        self._check()
+                        self._uncertain = None
+                        return UNISSUED
+                if type(original) is not bytes or len(original) != len(data):
                     raise OSError(errno.EIO, "Incomplete initial file observation")
                 remaining = memoryview(data)
                 while remaining:

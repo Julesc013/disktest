@@ -1103,15 +1103,17 @@ class Session:
             native = None
             if self.binding and intent.method in FIRMWARE and effect is Effect.UNKNOWN:
                 native = self.binding.native_digest()
-            pending = child = None
+            pending = child = front_prefix = None
             conflict = False
             if self.binding is not None and intent.method in ("label", "clear"):
                 conflict = self.binding.layout_conflict(ticket)
                 child = self.binding.child_receipt(ticket)
+                front_prefix = self.binding.front_read_prefix(ticket)
                 pending = self.binding.pending_metadata(ticket)
             self.journal_witness = self.journal.settlement(
                 Settlement(intent, effect.value, span, cut, metadata, failed_from, native,
-                           pending_metadata=pending, child=child, layout_conflict=conflict))
+                           pending_metadata=pending, child=child, layout_conflict=conflict,
+                           front_read_prefix=front_prefix))
             if conflict:
                 self.effect_conflict = ticket.action.span or self.surface.whole
         except (OSError, ValueError):

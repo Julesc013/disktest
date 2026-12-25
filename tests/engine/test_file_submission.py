@@ -97,7 +97,10 @@ class Snapshot(TestCase):
             data = pread(fd, length, offset)
             if fd == image._file_fd and len(starts) == index+1:
                 reads.append((offset, length))
-                if len(reads) == 1 + suffix:
+                # The primary now reobserves the backup and any child
+                # before its first write. Anchor the continuation to the
+                # actual three submitted bytes, independent of read count.
+                if len(calls) == index+suffix:
                     live[0] = replace(live[0], namespace="different")
             return data
         def issue(fd, data, offset):
@@ -116,6 +119,7 @@ class Snapshot(TestCase):
                 step(s, layout, worker, op)
                 if op == stage:
                     break
+        self.assertEqual(live[0].namespace, "different")
         self.assertGreaterEqual(len(reads), 1 + suffix)
         self.assertEqual(calls, starts[:index+suffix])
         self.assertIsNone(s.decision().grade)

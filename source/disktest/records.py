@@ -147,6 +147,9 @@ class Settlement:
     pending_metadata: Optional[_Interval] = None
     child: Optional[ChildWrite] = None
     layout_conflict: bool = False
+    # None for an ordinary pre-write read, zero for an interrupted read,
+    # otherwise the exact number of matching bytes in a short first read.
+    front_read_prefix: Optional[int] = None
 
 
 @dataclass(frozen=True)

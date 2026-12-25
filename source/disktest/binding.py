@@ -131,6 +131,7 @@ class _Guard:
         self.changed = self.adopted = None
         self.windows = ()
         self._pending_window = self._layout_conflict = None
+        self._front_observation = None
         self._child_ticket = self._child = None
         self._claimed = self._observed = None
         self.closed = False
@@ -221,20 +222,31 @@ class _Guard:
     def claim(self, ticket):
         self._claimed, self._observed = ticket, None
 
-    def submit_file(self, ticket, offset, data, *, first=False, expected=None):
+    def submit_file(self, ticket, offset, data, *, first=False, expected=None, observe_front=None):
         """An incomplete first snapshot permits withdrawal only before any effect."""
         admitted = None
 
-        def admit(original):
+        def admit(original, failure):
             nonlocal admitted
             if admitted is not None:
                 raise PermissionError("duplicate start of one file request")
-            if original is not None and expected is not None and not expected(original):
+            prefix = None
+            if observe_front is not None:
+                if (first or offset != 0 or self.changed is not ticket or len(self.windows) != 1
+                        or self.pending_metadata(ticket) != (0, len(data))):
+                    raise PermissionError("primary observation needs the same confirmed backup")
+                original, prefix = observe_front(original, failure)
+            complete = type(original) is bytes and len(original) == len(data)
+            if complete and expected is not None and not expected(original):
                 raise PermissionError("file content changed before submission")
-            self._check_file_claim(ticket)
-            admitted = not first or (original is not None and (ticket.action.method == "clear"
-                                                              or self._session.file_submission_ready(ticket)))
-            return admitted
+            self.check_file_claim(ticket)
+            admitted = not first or (complete and (ticket.action.method == "clear"
+                                                    or self._session.file_submission_ready(ticket)))
+            if not admitted:
+                return UNISSUED
+            if prefix is not None:
+                self._front_observation = ticket, prefix
+            return original if complete else None
 
         receipt = self.opened.handle.submit(offset, data, admit)
         # A return value alone cannot prove the first call was refused.
@@ -248,7 +260,11 @@ class _Guard:
             raise PermissionError("file receipt without an admitted request")
         return receipt
 
-    def _check_file_claim(self, ticket):
+    def front_read_prefix(self, ticket):
+        observation = self._front_observation
+        return observation[1] if observation and observation[0] is ticket else None
+
+    def check_file_claim(self, ticket):
         session = self._session
         if (session is None or ticket is None or self._claimed is not ticket or session.binding is not self
                 or self._observed is not None or session.active is not ticket
@@ -644,7 +660,7 @@ def guard(directory, observe, *, reserve=None):
             held.pin(fd, fcntl.LOCK_EX, stack)
             if reserve is not None:
                 held.isolate_image(stack)
-            target._before_suffix = lambda: held._check_file_claim(held._claimed)
+            target._before_suffix = lambda: held.check_file_claim(held._claimed)
             stack.callback(setattr, target, "_before_suffix", None)
         held.check(opened.target)
         try:

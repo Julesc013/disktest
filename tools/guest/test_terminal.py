@@ -78,5 +78,62 @@ class TerminalTrace(TestCase):
         self.assertNotIn("timed_out", row)
 
 
+class ObservationTime(TestCase):
+    def test_first_expiry_is_distinct_from_a_busy_target_and_a_good_scan(self):
+        from observation_cost import measure
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"source"))
+        from disktest import discovery, linux_owner
+        from disktest.simulation.host_fixture import rig, station, ROOT
+
+        with rig() as (scan, picker, *_):
+            with measure() as report:
+                self.assertEqual(len(scan().rows), 1)
+                for end in (2.0, 5.0):
+                    with patch.object(discovery, "monotonic", side_effect=[0.0, end]):
+                        with self.assertRaisesRegex(PermissionError, "consistent task"):
+                            scan()
+                    self.assertIsNone(picker.current)
+                self.assertEqual(len(scan().rows), 1)
+            rows = self.check_rows(report, "scan", (4, 2, 2))
+            self.assertEqual(rows["expiry"][0], 2)
+            self.assertEqual(rows["expiry"][-1], 2)
+
+        with station() as (acquire, _, _, peer, *_), acquire() as held:
+            with measure() as report:
+                held.check()
+                (peer/"mountinfo").write_text(ROOT+"65 31 8:0 / /private rw - ext4 /dev/sda rw\n")
+                with self.assertRaises(PermissionError):
+                    held.check()
+            rows = self.check_rows(report, "held", (2, 1, 0))
+            self.assertNotIn("expiry", rows)
+            self.assertEqual(rows["refusal"][0], 2)
+
+        with station() as (acquire, *_), acquire() as held:
+            with measure() as report, patch.object(linux_owner, "monotonic", side_effect=[0.0, 2.0]):
+                with self.assertRaisesRegex(PermissionError, "consistent task"):
+                    held.check()
+            rows = self.check_rows(report, "held", (1, 1, 1))
+            self.assertEqual(rows["expiry"][-1], 2)
+
+    def check_rows(self, report, kind, totals):
+        from observation_cost import timing_lines
+        self.assertIsNone(sys.monitoring.get_tool(4))
+        lines = report.lines()
+        self.assertEqual(list(timing_lines(("\r\n".join(lines)+"\r\n").encode())), lines)
+        self.assertFalse(list(timing_lines(b"Observation-us scan peak /private/path\r\n")))
+        rows = {}
+        for line in lines:
+            label, route, event, *counts = line.split()
+            self.assertEqual((label, route), ("Observation-us", kind))
+            values = list(map(int, counts))
+            self.assertEqual(tuple(values[:3]), totals)
+            seq, elapsed, cpu, tasks, mounts, topology, link, other, sweeps = values[3:]
+            self.assertEqual(tasks+mounts+topology+link+other, elapsed)
+            self.assertGreater(elapsed, 0)
+            rows[event] = values[3:]
+        self.assertIn("peak", rows)
+        return rows
+
+
 if __name__ == "__main__":
     main()

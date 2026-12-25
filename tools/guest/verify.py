@@ -343,9 +343,12 @@ def close(order,s,late):
     submitted = order.owner.submitted_bytes
     token = observer.set(History())
     try:
-        assert control(s,Command.EXIT)
+        accepted = control(s,Command.EXIT)
     finally:
         observer.reset(token)
+    # Exit is provisional through the final diagnostic. Its return value
+    # and the closed state must agree with the report checked below.
+    assert accepted is (not late) and s.closed is accepted
     assert order.owner.submitted_bytes==submitted
     assert len(replies)==1 and len(replies[0])==404
     assert replies[0][8]==(0x27 if late else 0)

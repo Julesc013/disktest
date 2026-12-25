@@ -53,6 +53,28 @@ class Recheck(TestCase):
 
 class IdleHistory(TestCase):
     """One contrary reply must outlive a second clean read of the same endpoint."""
+    def test_exit_agrees_with_the_saved_review_after_a_late_diagnostic(self):
+        from disktest.controls import Command
+        from disktest.evidence import replay
+        from disktest.execution import control
+        from disktest.simulation.direct_fixture import entry, page
+        from .test_direct_order import run
+        for late in (False, True):
+            with self.subTest(late=late), connected(blocks=32) as (order, _, _, state, _):
+                session = run(order, prepare(order, "verify", tail=True))
+                self.assertEqual(session.decision().grade, "PASS")
+                if late:
+                    state["diagnostics"] = page(entry(7, code=1, address=2, sense=(3, 17, 0)))
+                self.assertIs(control(session, Command.EXIT), not late)
+                self.assertIs(session.closed, not late)
+                self.assertIs(session.lost, late)
+                saved = replay(order.recorder.directory, session.journal_witness)
+                self.assertTrue(saved.verified)
+                review = saved.history.review
+                self.assertEqual(review.method, "custody" if late else "exit")
+                self.assertEqual(review.decision, session.decision())
+                self.assertEqual(review.decision.grade, None if late else "PASS")
+
     def test_diagnostic_changes_withdraw_before_reporting_or_retry_at_start(self):
         from disktest.simulation.direct_fixture import entry, page
         from .test_sas_link import BUSY

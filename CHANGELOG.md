@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Withdraw the result if a competing opener interrupts a private scratch order, including during Exit. Keep the incomplete report available for verification.
+- Honour End and a changed evidence file at the last control check before writing. Recheck both cleared partition regions before the independent sample.
+- Recover a short or interrupted read before the primary partition write under the original approval. Keep confirmed writes in the byte count when readback fails. A missing write receipt remains unresolved.
 - Keep a change of target or ownership visible when recovering a failed journal. A later return to the original view cannot restore the old approval.
 - Check a private file again after the last read before writing. Preserve unexpected content and distinguish a request withdrawn before submission from a missing response afterwards.
 - Resume a short private file write only from the first unsubmitted byte after checking the whole request and current permission.

@@ -6,6 +6,15 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**25 December · Private image custody and primary recovery.** Start with the [tested source and results](../../WORK_0.9.0.md#25-december-2026-aedt--private-image-custody-and-primary-recovery). Check current GitHub refs and the status of each workflow on the integrated commit. Reproduce from the root of a complete clean checkout.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_lease_break tests.engine.test_scratch_exclusion tests.engine.test_leased_reader tests.engine.test_write_overlap tests.engine.test_last_poll tests.engine.test_final_input tests.engine.test_front_snapshot tests.engine.test_window_recovery tests.engine.test_last_observation
+python3 -IB -m unittest discover -s tests/engine -t . -v
+```
+
+Compare actual write counts, the first adverse observation, the stored charges and the independently verified report. Preserve the cases where another opener appears, End arrives in the final poll, the first primary read is short or interrupted, or the first readback contradicts an exact sync. Keep a lost return and a dead worker unresolved. A guest partition trial must establish kernel-visible ownership and cleanup independently of these private-file results. Use the [active queue](../../../TODO.md#next-action).
+
 **25 December · Journal replacement and file submission.** Start with the [paired results](../../WORK_0.9.0.md#25-december-2026-aedt--journal-replacement-and-custody). Run these checks from the root on one clean revision.
 
 ```sh

@@ -84,3 +84,38 @@ class LeasedReader(TestCase):
                     if when == "never":
                         self.assertEqual(s.choose(0).method, "clear")
                         self.assertEqual(job.reaped, 2)
+
+    def test_public_sample_requires_the_complete_blank_layout_after_the_last_poll(self):
+        from disktest.simulation.rehearse import FileOrder
+        for point in ("clean", "front", "backup"):
+            with self.subTest(point=point), TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+                keep, report = Path(tmp)/"records", StringIO()
+                transfer, seen = FileOrder.transfer, []
+                def watch(order, ticket, cancelled):
+                    if ticket.action.method != "write":
+                        return transfer(order, ticket, cancelled)
+                    def poll():
+                        answer = cancelled()
+                        if not seen:
+                            seen.append(order.worker.session)
+                            if point != "clean":
+                                pos = 0 if point == "front" else order.file.capacity-1
+                                self.assertEqual(os.pwrite(order.file._file_fd, b"!", pos), 1)
+                        return answer
+                    return transfer(order, ticket, poll)
+                complete = Session.complete_supervised_io
+                def settle(session, receiver, ticket, result, now, **kw):
+                    complete(session, receiver, ticket, result, now, **kw)
+                    if ticket.action.method == "write" and point != "clean":
+                        self.assertEqual(session.journal.history.sample_bytes, 0)
+                with patch.object(FileOrder, "transfer", watch), patch.object(Session, "complete_supervised_io", settle):
+                    code = exercise("read", report, fixture="hpe-ssd", keep=keep)
+                self.assertEqual(len(seen), 1)
+                session = seen[0]
+                state = replay(keep, session.journal_witness)
+                self.assertTrue(state.verified)
+                self.assertEqual(state.history.sample_bytes, 512 if point == "clean" else 0)
+                self.assertEqual(code, 0 if point == "clean" else 3)
+                self.assertEqual(session.decision().grade, "PASS" if point == "clean" else None)
+                self.assertFalse(state.history.unresolved)
+                verify_saved_report(keep, BytesIO(report.getvalue().encode()), incomplete=bool(code))

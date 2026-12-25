@@ -21,51 +21,57 @@ def received(unit):
     return bytes(table)
 
 
+def observe_parent(order, ui, image, visit):
+    """Report actual calls independently of the journal's interpretation."""
+    send = direct_io.call
+    writes, barriers = [], []
+
+    def intercept(function, *args, **kwargs):
+        if function not in (os.pwritev, os.fsync, direct_io._remove_child):
+            return send(function, *args, **kwargs)
+        if function is os.fsync and len(writes) == 2:
+            visit("settled", writes, len(barriers))
+
+        def issue(*values):
+            assert image.is_file() and os.path.samestat(os.fstat(values[0]), image.stat())
+            if function is os.pwritev and writes:
+                visit("before", writes, len(barriers))
+            result = function(*values)
+            if function is os.pwritev:
+                writes.append(result)
+                if len(writes) == 2:
+                    visit("returned", writes, len(barriers))
+            elif function is os.fsync:
+                barriers.append(result)
+                if len(writes) == 2:
+                    visit("flushed", writes, len(barriers))
+            else:
+                visit("removed", writes, len(barriers))
+            return result
+
+        return send(issue, *args, **kwargs)
+
+    with patch.object(direct_io, "call", intercept):
+        run(order, ui)
+
+
 def interrupt(base, pipe, unit, cut):
     # The parent chose a temporary filesystem supporting this alignment.
     # It owns cleanup even when the session cannot run a finally block.
     tempfile.tempdir = str(base)
     with incoming(received(unit)) as (order, image, removals):
         ui = prepare(order)
-        send = direct_io.call
-        writes, barriers = [], []
 
-        def stop(point):
+        def stop(point, writes, barriers):
             if point == cut:
                 evidence = dict(witness=vars(ui.session.journal_witness),
                                 directory=str(order.recorder.directory.relative_to(base)),
                                 image=str(image.relative_to(base)), writes=writes,
-                                barriers=len(barriers), removals=len(removals))
+                                barriers=barriers, removals=len(removals))
                 os.write(pipe, json.dumps(evidence).encode("ascii"))
                 os._exit(0)
 
-        def intercept(function, *args, **kwargs):
-            if function not in (os.pwritev, os.fsync, direct_io._remove_child):
-                return send(function, *args, **kwargs)
-
-            def issue(*values):
-                assert image.is_file() and os.path.samestat(os.fstat(values[0]), image.stat())
-                if function is os.pwritev and writes:
-                    stop("before")
-                if function is os.fsync and len(writes) == 2:
-                    stop("settled")
-                result = function(*values)
-                if function is os.pwritev:
-                    writes.append(result)
-                    if len(writes) == 2:
-                        stop("returned")
-                elif function is os.fsync:
-                    barriers.append(result)
-                    if len(writes) == 2:
-                        stop("flushed")
-                else:
-                    stop("removed")
-                return result
-
-            return send(issue, *args, **kwargs)
-
-        with patch.object(direct_io, "call", intercept):
-            run(order, ui)
+        observe_parent(order, ui, image, stop)
 
 
 class ParentProcess(TestCase):

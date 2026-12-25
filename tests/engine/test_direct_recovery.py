@@ -70,7 +70,39 @@ class DirectRecovery(TestCase):
                 self.assertTrue(replay(root, s.journal_witness).history.outstanding)
                 self.restore(order, s, root, True, 512 if returned else 0, 0, delay=delay)
 
-    def restore(self, order, session, root, reserved, sample, principal, *, delay):
+    def test_parent_credit_survives_only_a_confirmed_receipt_and_never_funds_removal(self):
+        from .test_closing_inventory import change
+        from .test_parent_process import observe_parent, received
+        for point in ("returned", "settled", "flushed"):
+            for replaced in (False, True):
+                with self.subTest(point=point, replaced=replaced), incoming(received(4096)) as (order, image, removed):
+                    ui = prepare(order)
+                    root = order.recorder.directory
+                    seen = []
+                    def damage(at, writes, barriers):
+                        if at == point:
+                            seen.append((writes, barriers))
+                            invalidate(root)
+                            if replaced:
+                                change(order.owner._sysfs, "child")
+                    with self.assertRaises(JournalUncertain):
+                        observe_parent(order, ui, image, damage)
+                    self.assertEqual(seen, [([4096, 128*4096], 1 + int(point == "flushed"))])
+                    self.assertFalse(removed)
+                    self.assertEqual(image.read_bytes(), bytes(128*4096))
+                    s = ui.session
+                    before = replay(root, s.journal_witness).history
+                    self.assertEqual(before.outstanding, point == "returned")
+                    self.assertEqual(before.principal_bytes, 0 if point == "returned" else 128*4096)
+                    unknown = replaced and point == "returned"
+                    self.restore(order, s, root, True, 4096, 0 if unknown else 128*4096,
+                                 delay=60, unknown=unknown)
+                    self.assertEqual(s.surface.coverage.count("persisted"), 0)
+                    self.assertEqual(s.possible, (0, 128) if unknown else None)
+                    self.assertEqual(image.read_bytes(), bytes(128*4096))
+                    self.assertFalse(removed)
+
+    def restore(self, order, session, root, reserved, sample, principal, *, delay, unknown=False):
         original = session.journal_witness
         previous = replay(root, original)
         self.assertTrue(previous.verified)
@@ -88,12 +120,18 @@ class DirectRecovery(TestCase):
             self.assertEqual(current.history.sample_bytes, sample)
             self.assertEqual(current.history.principal_bytes, principal)
             self.assertFalse(current.history.outstanding)
-            self.assertFalse(current.history.unresolved)
+            self.assertEqual(current.history.unresolved, unknown)
             self.assertIsNot(copy, order.owner.journal)
             self.assertFalse(session.journal_failed)
             self.assertFalse(session.approved)
             self.assertTrue(session.lost)
             self.assertIsNone(session.decision().grade)
+            if unknown:
+                self.assertIsNone(current.history.review)
+                self.assertEqual(current.history.last.method, "zero")
+                self.assertEqual(current.history.last.span, (0, 128*4096))
+                self.assertEqual(session.choose(now).method, "identify")
+                return
             self.assertEqual(current.history.review.method, "custody")
             self.assertEqual(current.history.review.decision, session.decision())
             self.assertEqual(current.history.review.clock, now)

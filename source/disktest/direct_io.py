@@ -217,6 +217,16 @@ class _Transfer(_ByteWorker):
         # helper is still parked. Never poll a callback after this walk.
         self._require_running()
         self.owner.check()
+        # The host walk can outlive the evidence reservation. Check the
+        # same journal's name, descriptor, file stamp and allocated space.
+        if self.session.journal is not self.owner.journal:
+            raise BindingChanged("submission journal changed")
+        try:
+            self.owner.journal.require_reservation(self.owner._records)
+        except (OSError, ValueError) as exc:
+            # A failed store check does not show that a drive disappeared.
+            # Preserve a possible earlier submission on a multi-call ticket.
+            raise _GateClosed(self.submitted) from exc
         self._require_running()
 
     def _layout(self, ticket):

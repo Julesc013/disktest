@@ -113,7 +113,7 @@ class ObservationTime(TestCase):
                 with self.assertRaisesRegex(PermissionError, "consistent task"):
                     held.check()
             rows = self.check_rows(report, "held", (1, 1, 1))
-            self.assertEqual(rows["expiry"][-1], 2)
+            self.assertEqual(rows["expiry"][-1], 3)
 
     def check_rows(self, report, kind, totals):
         from observation_cost import timing_lines

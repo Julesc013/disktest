@@ -174,7 +174,7 @@ class ReadCustody(TestCase):
             self.assertTrue((root/"done").is_dir())
 
     def test_empty_task_directory_requires_confirmed_group_retirement_and_new_sweeps(self):
-        for sweep in (1, 2):
+        for sweep in (1, 2, 3):
             for outcome in ("gone", "live", "threads-only", "reused", "new-mount", "deadline"):
                 with self.subTest(sweep=sweep, outcome=outcome), station() as (acquire, root, *_), acquire() as lease:
                     proc = root/"proc"
@@ -204,7 +204,7 @@ class ReadCustody(TestCase):
                             patch("disktest.linux_owner.monotonic", side_effect=times):
                         if outcome == "gone":
                             lease.check()
-                            self.assertEqual(len(populations), sweep+2)
+                            self.assertEqual(len(populations), sweep+3)
                         else:
                             with self.assertRaises(OSError):
                                 lease.check()

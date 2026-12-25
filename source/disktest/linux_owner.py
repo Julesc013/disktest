@@ -281,9 +281,12 @@ class _Custody:
     def revoke(self):
         self._active = False
 
+    def _tasks(self, endpoints):
+        return _visible(self._proc, endpoints, (self.disk_fd, self._pin)+self.command_pins)
+
     def _inventory(self):
         endpoints, address = _endpoints(self._sysfs, self._claimed_scope, self.row.drive.namespace)
-        identities, paths = _visible(self._proc, endpoints, (self.disk_fd, self._pin)+self.command_pins)
+        identities, paths = self._tasks(endpoints)
         return (address, endpoints, identities), paths
 
     def _view(self):
@@ -314,7 +317,14 @@ class _Custody:
                     snapshot = view(before_confirmation=close_inventory)
                     # A departed task during confirmation invalidates even
                     # matching inventories. Set this only on a complete view.
-                    matched = closing == (collection, inputs)
+                    if closing == (collection, inputs):
+                        # A peer can appear during the confirming mount
+                        # read. Recheck every task and descriptor without
+                        # repeating the device commands or renewing time.
+                        identities, paths = self._tasks(collection[1])
+                        if identities[0] != scope[2]:
+                            raise PermissionError("visible namespace changed during confirmation")
+                        matched = (identities, paths) == (collection[2], inputs)
                 except OSError as exc:
                     if not _retired(self._proc, exc):
                         raise

@@ -47,17 +47,17 @@ def interrupt(root, position, outcome):
 
 class RetiredGroup(TestCase):
     def test_lost_observation_needs_confirmed_group_departure_and_a_new_pair(self):
-        for position in (1, 2, 3, 4):
+        for position in (1, 2, 3, 4, 5, 6):
             for outcome in ("retired", "present", "task-only", "replacement", "new-mount", "deadline", "other", "io"):
                 with self.subTest(position=position, outcome=outcome), station() as (acquire, root, *_), acquire() as lease:
                     times = [0.0, 10.0 if outcome == "deadline" else 0.1, 0.2]
-                    sweeps = 1 if position <= 2 else 2
+                    sweeps = (position+1)//2
                     with interrupt(root, position, outcome) as populations, \
                             patch("disktest.linux_owner.monotonic", side_effect=times):
                         if outcome == "retired":
                             lease.check()
-                            self.assertEqual(len(populations), sweeps+2)
-                            self.assertTrue(all("312" not in group for group in populations[-2:]))
+                            self.assertEqual(len(populations), sweeps+3)
+                            self.assertTrue(all("312" not in group for group in populations[-3:]))
                         else:
                             with self.assertRaises(OSError):
                                 lease.check()
@@ -107,7 +107,7 @@ class RetiredGroup(TestCase):
 
 
 @contextmanager
-def closing_sweep(module, root, retirement, finish):
+def closing_sweep(module, root, retirement, finish, sweeps=2):
     """Advance time on the actual final inventory, independently of clock reads."""
     from contextlib import nullcontext
     visible = module._visible
@@ -120,14 +120,14 @@ def closing_sweep(module, root, retirement, finish):
         except OSError:
             time[0] = 1.99
             raise
-        if len(calls) == retirement+2:
+        if len(calls) == retirement+sweeps:
             time[0] = finish
         return result
     departure = interrupt(root, retirement*2, "retired") if retirement else nullcontext()
     with departure, patch.object(module, "monotonic", lambda: time[0]), patch.object(module, "_visible", sweep):
         yield
-    if len(calls) != retirement+2:
-        raise AssertionError("required a complete final pair")
+    if len(calls) != retirement+sweeps:
+        raise AssertionError("required all final task observations")
 
 
 class ObservationDeadline(TestCase):
@@ -152,10 +152,10 @@ class ObservationDeadline(TestCase):
 
     def test_held_check_withdraws_when_the_final_pair_takes_too_long(self):
         from disktest import linux_owner
-        for retirement in (0, 1, 2):
+        for retirement in (0, 1, 2, 3):
             for finish in (1.999, 2.0, 2.01):
                 with self.subTest(retirement=retirement, finish=finish), station() as (acquire, root, *_), acquire() as lease:
-                    with closing_sweep(linux_owner, root, retirement, finish):
+                    with closing_sweep(linux_owner, root, retirement, finish, sweeps=3):
                         if finish < 2.0:
                             lease.check()
                         else:

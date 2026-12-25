@@ -320,6 +320,17 @@ class _DisposableFile:
                         return UNISSUED
                 if type(original) is not bytes or len(original) != len(data):
                     raise OSError(errno.EIO, "Incomplete initial file observation")
+                def confirm_input(end):
+                    observed = os.pread(self._file_fd, len(data), span[0])
+                    if (type(observed) is not bytes or len(observed) != len(data)
+                            or memoryview(observed)[:end] != memoryview(data)[:end]
+                            or memoryview(observed)[end:] != memoryview(original)[end:]):
+                        raise OSError(errno.EIO, "file request changed before submission")
+
+                # The admission callback can itself observe a changed image.
+                # Pin the original through its return, even for the first call.
+                if self._first_call is not None:
+                    confirm_input(0)
                 remaining = memoryview(data)
                 while remaining:
                     if before_suffix is not self._before_suffix:
@@ -331,14 +342,10 @@ class _DisposableFile:
                     if written < len(remaining):
                         self._check()
                         end = offset + written - span[0]
-                        observed = os.pread(self._file_fd, len(data), span[0])
-                        if (type(observed) is not bytes or len(observed) != len(data)
-                                or memoryview(observed)[:end] != memoryview(data)[:end]
-                                or memoryview(observed)[end:] != memoryview(original)[end:]):
-                            raise OSError(errno.EIO, "File request changed during short write")
-                        del observed
+                        confirm_input(end)
                         if before_suffix is not None:
                             before_suffix()
+                            confirm_input(end)
                     offset += written
                     remaining = remaining[written:]
                 self._check()

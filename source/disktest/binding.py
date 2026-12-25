@@ -245,8 +245,14 @@ class _Guard:
                 raise PermissionError("file content changed before submission")
             admitted = not first or (complete and (ticket.action.method == "clear"
                                                     or self._session.file_submission_ready(ticket)))
+            if first and self.closed:
+                # A peer may have revoked custody inside the final poll.
+                # We still know this first call never reached the kernel.
+                admitted = False
             if first and admitted:
                 self.check(self._session.plan.target)
+                if ticket.action.method == "write":
+                    self.check_scratch_end(self._session)
                 try:
                     self._session.check_pending_intent(ticket)
                 except (OSError, ValueError):
@@ -286,6 +292,7 @@ class _Guard:
             raise PermissionError("no current file write claim")
         session.check_pending_intent(ticket)
         self.check(session.plan.target)
+        session.check_pending_intent(ticket)
         if session.active is not ticket or session.lost or not session.approved or session.journal_failed:
             raise PermissionError("file write authority changed")
 

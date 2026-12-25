@@ -539,6 +539,11 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
             try:
                 session.binding.check(target)
                 storage._check()
+                if writing and session.plan.order.scratch:
+                    # A sample cannot erase evidence of a returned partition.
+                    # Recheck the original child and both cleared windows
+                    # after the last callback and before helper permission.
+                    session.binding.check_scratch_end(session)
             except (BindingChanged, OSError, ValueError):
                 job.refusal = "gate-lost"
                 stop = True

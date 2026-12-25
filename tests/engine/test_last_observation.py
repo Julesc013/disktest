@@ -119,10 +119,10 @@ print("done")
                         self.workflow(stage, index, fault, Path(tmp)/"records")
 
     def workflow(self, stage, index, fault, root):
-        original, out, seen = ScratchFile.execute, StringIO(), []
-        def run(layout, ticket):
+        original, out, seen = ScratchFile.submit, StringIO(), []
+        def run(layout, ticket, now):
             if ticket.action.method != stage:
-                return original(layout, ticket)
+                return original(layout, ticket, now)
             storage = layout.storage
             write, read, synced = storage.write, storage.read, []
             target, expected = layout.windows[index]
@@ -140,8 +140,8 @@ print("done")
                         raise OSError("readback unavailable")
                 return data
             with patch.object(storage, "write", record), patch.object(storage, "read", check):
-                return original(layout, ticket)
-        with patch.object(ScratchFile, "execute", run):
+                return original(layout, ticket, now)
+        with patch.object(ScratchFile, "submit", run):
             code = exercise("read", out, fixture="hpe-ssd", keep=root)
         self.assertEqual(len(seen), 1)
         self.assertEqual(code, 0 if fault == "none" else 3)

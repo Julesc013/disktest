@@ -490,7 +490,11 @@ class _Guard:
         if ticket is not self.changed or len(self.windows) != 2 or self.reserve is None or ticket is self.adopted:
             raise PermissionError("unwitnessed layout change")
         with self.observe_layout(ticket):
-            self._adopt(target, ticket)
+            try:
+                self._adopt(target, ticket)
+            except _LayoutPending:
+                return False
+            return True
 
     def _adopt(self, target, ticket):
         creating = ticket.action.method == "label"

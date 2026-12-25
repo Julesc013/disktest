@@ -180,7 +180,7 @@ class HpeSSD(SasDisk):
         if method in FIRMWARE:
             return super().dispatch(worker, ticket, now)
         if method in ("label", "clear"):
-            answer = self.scratch.execute(ticket)
+            return self.scratch.submit(ticket, now)
         elif method == "activity":
             current = self.log_page(ticket, now, 0)
             if not current:

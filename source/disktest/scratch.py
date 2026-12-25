@@ -85,13 +85,47 @@ class ScratchFile:
         self.binding = session.binding
         self.windows = _windows(target, self.binding.reserve, session.session_id)
 
-    def execute(self, ticket):
+    def _claim(self, ticket):
         s, lease = self.session, self.binding
         if (ticket.action.method not in ("label", "clear") or s.binding is not lease
                 or not s.plan.order.scratch or s.plan.received_layout is not LayoutState.BLANK):
             raise PermissionError("unapproved layout operation")
         s.claim_worker(ticket)
-        return lease.witnessed(ticket, self._transfer(ticket))
+        return self._transfer(ticket)
+
+    @staticmethod
+    def _advance(work):
+        """One observation turn. Only the generator's return is a receipt."""
+        try:
+            next(work)
+        except StopIteration as finished:
+            return finished.value
+        return None
+
+    def execute(self, ticket):
+        """A one-shot caller cannot retain an unfinished live worker."""
+        work = self._claim(ticket)
+        result = self._advance(work)
+        if result is None:
+            work.close()
+            result = Report(self.session.plan.target, "unknown")
+        return self.binding.witnessed(ticket, result)
+
+    def submit(self, ticket, now):
+        """Allow the foreground loop to service controls while the mapping catches up."""
+        s = self.session
+        s._check_time(now)
+        work = self._claim(ticket)
+
+        def observe(at):
+            s._check_ticket(ticket)
+            s._check_time(at)
+            result = self._advance(work)
+            if result is not None:
+                s.settle(ticket, self.binding.witnessed(ticket, result), at)
+
+        observe(now)
+        return observe if s.active is ticket else None
 
     def _child_transfer(self, ticket, staged=None):
         s, lease, storage = self.session, self.binding, self.storage
@@ -245,7 +279,16 @@ class ScratchFile:
             with lease.observe_layout(ticket):
                 lease.check(target)
             self.notify(create)
-            lease.adopt_layout(target, ticket)
+            while not lease.adopt_layout(target, ticket):
+                # Only the exact old view may wait. Both GPT requests have
+                # already synced. Keep the staged child private and return
+                # to the original intent without re-entering submission.
+                yield
+                s.check_pending_intent(ticket)
+                with lease.observe_layout(ticket):
+                    if not matches(storage, target.logical, self.windows, create, lease.reserve.span):
+                        raise PermissionError("scratch windows changed while awaiting the child")
+                    lease.check_cleared_child()
             if staged is not None:
                 self._child_transfer(ticket, staged)
         except BindingChanged:

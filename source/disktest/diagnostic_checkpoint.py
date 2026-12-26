@@ -119,6 +119,12 @@ def _serve(folder, peer):
                 slot.retire()
             peer.sendall(b"ok")
             return
+        if packet == b"confirm" and slot is not None:
+            # Only check the private receipt. The live owner checks the
+            # journal, current device and native stream at the call gate.
+            slot.check()
+            peer.sendall(b"ok")
+            continue
         if len(packet) != _PACKET.size:
             raise ValueError("incomplete diagnostic checkpoint")
         _check(folder, packet)
@@ -160,7 +166,9 @@ class _Watch:
         if self.failed:
             return False
         try:
-            if method == "exit":
+            if method == "confirm":
+                packet = b"confirm"
+            elif method == "exit":
                 packet = b"closed"
             else:
                 entry = journal.acknowledged_file(witness)

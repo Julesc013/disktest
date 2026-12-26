@@ -216,6 +216,7 @@ class _Transfer(_ByteWorker):
         # Observe it again after the control and journal checks, while the
         # helper is still parked. Never poll a callback after this walk.
         self._require_running()
+        self.session.confirm_checkpoint(self.ticket)
         self.owner.check()
         # The host walk can outlive the evidence reservation. Check the
         # same journal's name, descriptor, file stamp and allocated space.

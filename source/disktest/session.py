@@ -1280,6 +1280,12 @@ class Session:
                                          or ticket.action.method in FIRMWARE):
             self.journal.check_intent(self.journal_intent, self.journal_witness)
 
+    def confirm_checkpoint(self, ticket):
+        """Recheck the retained receipt before a new effect, never while draining one."""
+        self._check_ticket(ticket)
+        if self.checkpoint_handoff is not None and not self.checkpoint_handoff("confirm"):
+            raise PermissionError("the independent checkpoint changed before submission")
+
     def _before_submission(self, ticket):
         try:
             self.check_pending_intent(ticket)

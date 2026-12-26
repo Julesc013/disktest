@@ -1,5 +1,6 @@
 """W14-03/04/05 · A04/A11/A14/A16/A20/A28. Late conflicting parent receipts."""
 from dataclasses import replace
+from io import BytesIO, StringIO
 import os
 from unittest import TestCase
 from unittest.mock import patch
@@ -8,6 +9,7 @@ from disktest import direct_io
 from disktest.controls import Command, Effect
 from disktest.evidence import replay
 from disktest.execution import control
+from disktest.report import export_prefix, verified_review, verify_saved_report
 from .test_direct_order import step
 from .test_direct_resolution import delayed
 from .test_parent_process import received
@@ -15,6 +17,43 @@ from .test_received_partitions import incoming
 
 
 class DirectConflict(TestCase):
+    def test_only_an_exact_dispute_can_be_verified_as_incomplete(self):
+        for effect in (Effect.ABSENT, Effect.PARTIAL):
+            with self.subTest(effect=effect), incoming(received(512)) as (order, image, removed):
+                s, receipt = delayed(order, "write")
+                self.assertTrue(s.resolve_effect(receipt))
+                root = order.recorder.directory
+                matched = replay(root, s.journal_witness).history
+                end = 31 if effect is Effect.PARTIAL else None
+                with self.assertRaises(PermissionError):
+                    s.resolve_effect(replace(receipt, effect=effect, prefix_end=end, witness="inconsistent"))
+                state = replay(root, s.journal_witness)
+                self.assertTrue(state.verified and state.history.conflict and state.history.unresolved)
+                dispute = state.synced[-1]
+                self.assertEqual(dispute.effect, "conflict")
+                self.assertEqual(dispute.span, (0, 31*512) if end else None)
+                reason, pending = verified_review(root, s)
+                self.assertEqual((reason, pending), ("Conflicting write receipts", matched.last))
+                self.assertEqual(dispute.claim, effect.value)
+                self.assertEqual(state.history.principal_bytes, 65536)
+                out = StringIO()
+                export_prefix(root, s.journal_witness, out, native=order.recorder)
+                body = out.getvalue().encode()
+                self.assertIn(b"Conflicting write claim  " + effect.value.encode(), body)
+                self.assertIn(b"Result  No grade", body)
+                verify_saved_report(root, BytesIO(body), incomplete=True)
+                with self.assertRaises(ValueError):
+                    verify_saved_report(root, BytesIO(body))
+                with self.assertRaises(ValueError):
+                    verify_saved_report(root, BytesIO(body.replace(b"Conflicting", b"Uncontested")), incomplete=True)
+                for claim, span in (("complete", (0, 65536)), ("partial", (0, 65536)), ("partial", (0, 513)),
+                                    ("partial", (512, 1024)), ("absent", (0, 512)), ("unknown", None)):
+                    with self.assertRaises(ValueError):
+                        matched.accept(replace(dispute, claim=claim, span=span))
+                with patch.object(s, "effect_conflict", (1, 128)), self.assertRaises(RuntimeError):
+                    verified_review(root, s)
+                self.assertFalse(removed)
+
     def test_repeat_cannot_revive_a_lost_review_or_change_a_closed_one(self):
         for closed in (False, True):
             with self.subTest(closed=closed), incoming(received(512)) as (order, image, removed):

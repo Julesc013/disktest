@@ -74,6 +74,40 @@ class DirectDiagnostic(TestCase):
             with self.assertRaises((ValueError,PermissionError)):
                 ui.edit(short_self_test=True)
 
+    def test_interrupted_snapshot_preserves_only_an_attributed_media_failure(self):
+        from unittest.mock import patch
+        from disktest.report import DiagnosticCheckpoint
+        from disktest.simulation import direct_fixture
+
+        # One completed short test. Vary the address and sense key independently.
+        for address, key, grade in ((127, 3, "FAIL"), (128, 3, None), (127, 4, None)):
+            station = Station()
+            with self.subTest(address=address, key=key), trial(
+                    unit=4096, blocks=128, firmware=station) as (order, image, root, *_):
+                s = start(order, station)
+                self.assertEqual(step(order, s), "baseline")
+                poll = order.submit(launch(s), s.clock)
+                poll(1)
+                terminal = bytes.fromhex("27000028") + address.to_bytes(8, "big") + bytes((key, 17, 0, 0))
+                with patch.object(direct_fixture, "entry", return_value=terminal) as reply:
+                    poll(2)
+                    reply.assert_called_once()
+                self.assertIsNone(s.active)
+                self.assertEqual(len(station.commands), 1)
+                self.assertFalse(any(image.read_bytes()))
+                self.assertEqual(s.decision().grade, grade)
+                self.assertIn("final health", s.decision().missing)
+                proof = DiagnosticCheckpoint(s.journal_witness, order.recorder.size,
+                                             order.recorder.digest.hexdigest())
+                out = StringIO()
+                export_prefix(root, proof, out)
+                body = out.getvalue().encode()
+                self.assertEqual([line for line in body.splitlines() if line.startswith(b"Result  ")],
+                                 [b"Result  FAIL" if grade else b"Result  No grade"])
+                verify_saved_report(root, BytesIO(body), incomplete=True, checkpoint=proof)
+                with self.assertRaises(ValueError):
+                    verify_saved_report(root, BytesIO(body))
+
     def test_two_commands_one_log_history_and_a_fresh_final_measurement(self):
         for issue in (None,"short"):
             station = Station(issue)

@@ -10,7 +10,7 @@ from disktest import direct_io
 from disktest.evidence import PrefixWitness, replay
 from disktest.report import export_prefix, verify_saved_report
 from disktest.simulation.host_fixture import _workspace
-from .test_direct_order import prepare, run
+from .test_direct_order import prepare, run, step
 from .test_received_partitions import incoming, mbr
 
 
@@ -80,7 +80,99 @@ def interrupt(base, pipe, unit, cut):
         observe_parent(order, ui, image, stop)
 
 
+def interrupt_checkpoint(base, pipe, unit, mode, acknowledged):
+    from disktest.simulation.direct_fixture import trial
+    from .test_write_progress import ready
+    tempfile.tempdir = str(base)
+    with trial(unit=unit, blocks=48, window=16*unit, request_bytes=2*unit) as (order, image, root, *_):
+        s = ready(order, mode)
+        step(order, s)
+        assert s.surface.coverage.count("written") == 16
+        write, settle = os.pwritev, s.journal.settlement
+        calls = []
+
+        def stop():
+            observed = dict(witness=vars(s.journal_witness), directory=str(root.relative_to(base)),
+                            image=str(image.relative_to(base)), calls=calls)
+            os.write(pipe, json.dumps(observed).encode("ascii"))
+            os._exit(0)
+
+        def short(fd, buffers, offset):
+            assert image.is_file() and os.path.samestat(os.fstat(fd), image.stat())
+            assert len(buffers[0]) == 2*unit and len(calls) < 3
+            if len(calls) == 2:
+                buffers = [memoryview(buffers[0])[:unit]]
+            n = write(fd, buffers, offset)
+            calls.append([offset, n])
+            return n
+
+        def acknowledge(row):
+            # A visible settlement is insufficient until the owner has its witness.
+            witness = settle(row)
+            if not acknowledged:
+                stop()
+            return witness
+
+        with patch.object(os, "pwritev", short), patch.object(s.journal, "settlement", acknowledge):
+            step(order, s)
+            assert acknowledged
+            stop()
+
+
 class ParentProcess(TestCase):
+    def observe_exit(self, base, interrupt_order, *args):
+        rd, wr = os.pipe()
+        pid = os.fork()
+        if not pid:
+            os.close(rd)
+            try:
+                interrupt_order(base, wr, *args)
+            except BaseException:
+                import traceback
+                traceback.print_exc()
+            finally:
+                os._exit(1)
+        os.close(wr)
+        with os.fdopen(rd, "rb") as stream:
+            data = stream.read()
+        self.assertEqual(os.waitpid(pid, 0)[1], 0)
+        return json.loads(data)
+
+    def test_same_short_write_before_and_after_owner_receives_the_witness(self):
+        for mode, unit in (("write", 512), ("verify", 4096)):
+            for acknowledged in (False, True):
+                with self.subTest(mode=mode, acknowledged=acknowledged), _workspace(unit) as base:
+                    observed = self.observe_exit(base, interrupt_checkpoint, unit, mode, acknowledged)
+                    self.assertEqual(observed["calls"], [[16*unit, 2*unit], [18*unit, 2*unit], [20*unit, unit]])
+                    raw = (base/observed["image"]).read_bytes()
+                    self.assertEqual(raw[21*unit:], bytes(27*unit))
+                    self.assertEqual(any(raw[16*unit:21*unit]), mode == "verify")
+                    root = base/observed["directory"]
+                    witness = PrefixWitness(**observed["witness"])
+                    state = replay(root, witness)
+                    self.assertTrue(state.verified)
+                    self.assertEqual(len(state.observed) - len(state.synced), int(not acknowledged))
+                    self.assertIsNone(replay(root).history)
+                    h = state.history
+                    self.assertEqual(h.last.span, (16*unit, 32*unit))
+                    self.assertEqual(h.principal_bytes, (20 if acknowledged else 16)*unit)
+                    self.assertEqual(h.outstanding, not acknowledged)
+                    self.assertEqual(h.unresolved, acknowledged)
+                    self.assertEqual(h.pending_write, (20*unit, 22*unit) if acknowledged else None)
+                    report = StringIO()
+                    export_prefix(root, witness, report)
+                    body = report.getvalue().encode()
+                    self.assertIn(b"Result  No grade", body)
+                    self.assertEqual(b"Unconfirmed request" in body, acknowledged)
+                    with self.assertRaises(ValueError):
+                        verify_saved_report(root, BytesIO(body))
+                    if acknowledged:
+                        verify_saved_report(root, BytesIO(body), incomplete=True)
+                        native = root/"sas.jsonl"
+                        native.write_bytes(native.read_bytes()[:-1])
+                    with self.assertRaises(ValueError):
+                        verify_saved_report(root, BytesIO(body), incomplete=True)
+
     def test_unknown_barrier_needs_a_new_flush_without_repeating_the_write(self):
         from .test_closing_inventory import change
         for mode, unit, missing in (("write", 512, "barrier"), ("verify", 4096, "flushed")):
@@ -123,19 +215,7 @@ class ParentProcess(TestCase):
         for unit in (512, 4096):
             for cut in ("before", "returned", "settled", "flushed", "removed"):
                 with self.subTest(unit=unit, cut=cut), _workspace(unit) as base:
-                    rd, wr = os.pipe()
-                    pid = os.fork()
-                    if not pid:
-                        os.close(rd)
-                        try:
-                            interrupt(base, wr, unit, cut)
-                        finally:
-                            os._exit(1)
-                    os.close(wr)
-                    with os.fdopen(rd, "rb") as stream:
-                        data = stream.read()
-                    self.assertEqual(os.waitpid(pid, 0)[1], 0)
-                    observed = json.loads(data)
+                    observed = self.observe_exit(base, interrupt, unit, cut)
                     pending = cut in ("before", "returned")
                     self.assertEqual(observed["writes"], [unit] if cut == "before" else [unit, 128*unit])
                     self.assertEqual(observed["barriers"], 1 + int(cut in ("flushed", "removed")))

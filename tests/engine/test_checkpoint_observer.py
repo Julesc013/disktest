@@ -1,6 +1,7 @@
 """W14-03/04/05/06 · A04/A12/A13/A16/A28. Survive the issuer without a final message."""
 from io import BytesIO, StringIO
 import os
+import signal
 import tempfile
 from unittest import TestCase
 from unittest.mock import patch
@@ -31,6 +32,80 @@ def lose(base, unit=512, cut="returned"):
 
 
 class CheckpointObserver(TestCase):
+    def test_joint_receipt_survives_loss_of_both_processes_after_delivery(self):
+        from disktest.diagnostic_checkpoint import NAME, observe, recover, verify
+        with _workspace(512) as base:
+            root = base/"kept"
+            root.mkdir(mode=0o700)
+            with observe(root) as watch:
+                self.assertEqual(test_parent_process.ParentProcess().observe_exit(
+                    base, interrupt, 512, "active", root), 1)
+                # No EOF yet. Cut off the observer before it can run any cleanup.
+                os.kill(watch.pid, signal.SIGKILL)
+            self.assertTrue((root/NAME).is_file())
+            body = StringIO()
+            recover(root, body)
+            self.assertIn("Diagnostic observation  active", body.getvalue())
+            self.assertIn("Settlement unconfirmed", body.getvalue())
+            verify(root, BytesIO(body.getvalue().encode()))
+
+    def test_do_not_overwrite_a_replacement_or_start_after_observer_storage_failure(self):
+        from disktest.diagnostic_checkpoint import NAME, observe
+        for cause in ("moved", "full", "changed", "other-store"):
+            with self.subTest(cause=cause), _workspace(512) as base:
+                root = base/"kept"
+                root.mkdir(mode=0o700)
+                station = Station()
+                real = os.pwrite
+                def write(fd, data, position):
+                    if (cause == "full" and (root/NAME).exists()
+                            and os.path.samestat((root/NAME).stat(), os.fstat(fd))):
+                        return real(fd, data[:-1], position)
+                    return real(fd, data, position)
+                with patch.object(os,"pwrite",write):
+                    with observe(root), trial(records=root, firmware=station) as (order,image,*_):
+                        s = start(order, station)
+                        self.assertEqual(step(order,s), "baseline")
+                        ticket = launch(s)
+                        path = root/NAME
+                        if cause == "moved":
+                            path.rename(root/"detached")
+                            path.write_bytes(b"foreign")
+                            path.chmod(0o600)
+                        elif cause == "changed":
+                            path.write_bytes(bytes(path.stat().st_size))
+                        elif cause == "other-store":
+                            root.rename(base/"detached")
+                            root.mkdir(mode=0o700)
+                            path.write_bytes(b"foreign")
+                        if cause == "other-store":
+                            # The journal itself was detached. Its denial
+                            # cannot be recorded on the substitute.
+                            from disktest.evidence import JournalUncertain
+                            with self.assertRaises(JournalUncertain):
+                                order.submit(ticket,s.clock)
+                            self.assertTrue(s.journal_failed)
+                            self.assertEqual(s.denied.ticket,ticket.sequence)
+                        else:
+                            self.assertIsNone(order.submit(ticket,s.clock))
+                        self.assertFalse(station.commands)
+                        self.assertIsNone(s.decision().grade)
+                        self.assertFalse(any(image.read_bytes()))
+                if cause in ("moved", "other-store"):
+                    self.assertEqual(path.read_bytes(),b"foreign")
+
+    def test_observer_storage_rounds_separately_before_acquisition(self):
+        from types import SimpleNamespace
+        from disktest.evidence import check_storage
+        with _workspace(512) as base:
+            budget = SimpleNamespace(f_frsize=4096, f_bavail=2)
+            with patch("os.fstatvfs", return_value=budget):
+                check_storage(base, 1, 1)
+                with self.assertRaises(PermissionError):
+                    check_storage(base, 1, 1, checkpoint=204)
+                budget.f_bavail += 1
+                check_storage(base, 1, 1, checkpoint=204)
+
     def test_no_farewell_from_the_issuer_at_nine_distinct_boundaries(self):
         from disktest.diagnostic_checkpoint import recover, verify
         phases = ("reviewed baseline", "none", "before", "before", "accepted", "active",

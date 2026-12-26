@@ -3,11 +3,12 @@ from dataclasses import replace
 import errno
 from io import BytesIO, StringIO
 import os
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
 from disktest.controls import Effect, EffectReceipt
-from disktest.evidence import replay
+from disktest.evidence import JournalUncertain, new_journal, replay
 from disktest.records import Resolution
 from disktest.report import export_prefix, verify_saved_report
 from disktest.simulation.direct_fixture import trial
@@ -23,6 +24,70 @@ def ready(order, mode):
 
 
 class WriteProgress(TestCase):
+    def test_abrupt_exit_or_lost_partial_receipt_in_the_second_checkpoint(self):
+        for cause in ("close", "interrupt", "cancel", "fence", "copy"):
+            with self.subTest(cause=cause), trial(
+                    blocks=48, window=8192, request_bytes=1024) as (order, image, root, external, *_):
+                s = ready(order, "write")
+                self.assertEqual(step(order, s), "zero")
+                ticket = launch(s)
+                self.assertEqual(ticket.action.span, (16, 32))
+                write, settle, save = os.pwritev, s.settle, s.journal.settlement
+                calls = []
+
+                def issue(fd, data, offset):
+                    calls.append(offset)
+                    if len(calls) == 3:
+                        if cause == "interrupt":
+                            raise KeyboardInterrupt
+                        raise OSError(errno.EIO, "failed request")
+                    return write(fd, data, offset)
+
+                def deliver(t, report, now):
+                    if cause in ("cancel", "fence"):
+                        external.live = False
+                    return settle(t, report, now)
+
+                def store(row):
+                    if cause == "copy":
+                        with patch.object(os, "fsync", side_effect=OSError("lost acknowledgement")):
+                            return save(row)
+                    return save(row)
+
+                def transfer():
+                    with order.transfer(ticket, lambda: cause == "cancel" and len(calls) == 2) as job:
+                        job.poll(s.clock)
+                        job.poll(s.clock)
+                        if cause != "close":
+                            job.poll(s.clock)
+
+                with patch.object(os, "pwritev", issue), patch.object(s, "settle", deliver), \
+                        patch.object(s.journal, "settlement", store):
+                    if cause in ("interrupt", "copy"):
+                        with self.assertRaises(KeyboardInterrupt if cause == "interrupt" else JournalUncertain):
+                            transfer()
+                    else:
+                        transfer()
+                pending = cause not in ("cancel", "close")
+                self.assertEqual(calls, [8192, 9216] + ([10240] if pending else []))
+                with TemporaryDirectory() as folder, new_journal(folder) as replacement:
+                    if cause == "copy":
+                        self.assertTrue(replay(root, s.journal_witness).history.outstanding)
+                        external.live = False
+                        with patch.object(os, "pwritev", side_effect=AssertionError("reissued")):
+                            s.recover_journal(replacement, None, s.plan.target, 120, source=root)
+                    state = replay(folder if cause == "copy" else root, s.journal_witness)
+                    self.assertTrue(state.verified)
+                    self.assertTrue(state.history.unresolved)
+                    self.assertEqual(state.history.principal_bytes, 10240)
+                    self.assertEqual(state.history.pending_write, (10240, 11264) if pending else None)
+                    self.assertEqual(s.principal_blocks, 20)
+                    self.assertEqual(s.possible, (16, 32))
+                    self.assertIsNone(s.decision().grade)
+                    lost = cause in ("copy", "cancel", "fence")
+                    self.assertEqual(s.lost, lost)
+                    self.assertEqual(s.surface.coverage.count("written"), 0 if lost else 16)
+
     def test_returned_requests_survive_a_later_uncertain_write_without_coverage(self):
         for mode, unit in (("write", 512), ("verify", 4096)):
             for fault in ("short", "timeout", "failed-fence", "settled-error"):

@@ -1,5 +1,6 @@
 """A04/A11/A14/A16/A20/A28. A lost writer cannot claim the kernel removed a child."""
 from io import BytesIO, StringIO
+import shutil
 import subprocess
 from unittest import TestCase
 
@@ -14,6 +15,69 @@ from .test_retained_report import CLI
 
 
 class ParentCheckpoint(TestCase):
+    def test_short_second_window_needs_an_acknowledged_prefix(self):
+        for mode,unit in (("write",512),("verify",4096)):
+            for acknowledged in (False,True):
+                with self.subTest(mode=mode,acknowledged=acknowledged), _workspace(unit) as base:
+                    root = base/"kept"
+                    root.mkdir(mode=0o700)
+                    with observe(root):
+                        events = process.ParentProcess().observe_exit(
+                            base,process.interrupt_checkpoint,unit,mode,acknowledged,root)
+                    self.assertEqual(events["calls"],[[16*unit,2*unit],[18*unit,2*unit],[20*unit,unit]])
+                    image = base/events["image"]
+                    raw = image.read_bytes()
+                    self.assertEqual(raw[21*unit:],bytes(27*unit))
+                    self.assertEqual(any(raw[16*unit:21*unit]),mode=="verify")
+                    out = StringIO()
+                    if not acknowledged:
+                        with self.assertRaises((OSError,ValueError)):
+                            recover(root,out)
+                        self.assertFalse(out.getvalue())
+                    else:
+                        recover(root,out)
+                        text = out.getvalue()
+                        self.assertIn("Written principal  %d bytes" % (20*unit),text)
+                        self.assertIn("Unconfirmed request  bytes [%d, %d)" % (20*unit,22*unit),text)
+                        self.assertIn("Write settlement unconfirmed",text)
+                        self.assertIn("Result  No grade",text)
+                        verify(root,BytesIO(text.encode()))
+                    self.assertEqual(image.read_bytes(),raw)
+
+    def test_replaced_child_never_reconciles_a_write_or_authorises_a_copied_store(self):
+        with _workspace(512) as base:
+            root = base/"kept"
+            root.mkdir(mode=0o700)
+            with observe(root):
+                events = process.ParentProcess().observe_exit(base,process.interrupt,512,"flushed",root)
+            self.assertEqual(events["removals"],0)
+            image = base/events["image"]
+            child = image.parent/"dev"/"block"/"8:1"
+            old = child.resolve(strict=True)
+            before = StringIO()
+            recover(root,before)
+            self.assertIn("Partition removal unconfirmed",before.getvalue())
+            replacement = base/"different-child"
+            replacement.mkdir()
+            (replacement/"size").write_text("19\n")
+            child.unlink()
+            child.symlink_to(replacement)
+            after = StringIO()
+            recover(root,after)
+            self.assertEqual(before.getvalue(),after.getvalue())
+            verify(root,BytesIO(after.getvalue().encode()))
+            original = root.rename(base/"original")
+            shutil.copytree(original,root)
+            sink = StringIO()
+            with self.assertRaises((OSError,ValueError)):
+                recover(root,sink)
+            self.assertFalse(sink.getvalue())
+            with self.assertRaises((OSError,ValueError)):
+                verify(root,BytesIO(before.getvalue().encode()))
+            self.assertTrue(old.exists())
+            self.assertEqual(child.resolve(strict=True),replacement)
+            self.assertEqual(image.read_bytes(),bytes(128*512))
+
     def test_before_and_after_a_write_barrier_and_partition_removal(self):
         for unit in (512,4096):
             for cut in ("before","returned","settled","flushed","removed"):

@@ -81,11 +81,12 @@ def interrupt(base, pipe, unit, cut, records=None):
         observe_parent(order, ui, image, stop)
 
 
-def interrupt_checkpoint(base, pipe, unit, mode, acknowledged):
+def interrupt_checkpoint(base, pipe, unit, mode, acknowledged, records=None):
     from disktest.simulation.direct_fixture import trial
     from .test_write_progress import ready
     tempfile.tempdir = str(base)
-    with trial(unit=unit, blocks=48, window=16*unit, request_bytes=2*unit) as (order, image, root, *_):
+    with trial(unit=unit, blocks=48, window=16*unit, request_bytes=2*unit,
+               records=records) as (order, image, root, *_):
         s = ready(order, mode)
         step(order, s)
         assert s.surface.coverage.count("written") == 16

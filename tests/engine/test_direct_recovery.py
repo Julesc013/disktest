@@ -191,6 +191,59 @@ class DirectRecovery(TestCase):
                     with self.assertRaises(ValueError):
                         verify_saved_report(directory, BytesIO(body), incomplete=True)
 
+    def test_withdrawn_diagnostic_keeps_the_whole_confirmed_history_on_a_copy(self):
+        from .test_direct_diagnostic import Station, start, step, launch
+        for method, unit in (("settlement", 512), ("review", 4096)):
+            station = Station()
+            with self.subTest(method=method), trial(unit=unit, firmware=station) as (order, image, root, *_):
+                s = start(order, station)
+                self.assertEqual(step(order, s), "baseline")
+                ticket = launch(s)
+                poll = order.submit(ticket, s.clock)
+                poll(1)
+                save = getattr(s.journal, method)
+
+                def fail(row):
+                    with patch.object(os, "fsync", side_effect=OSError("lost diagnostic acknowledgement")):
+                        return save(row)
+
+                with patch.object(s.journal, method, fail), self.assertRaises(JournalUncertain):
+                    poll(2)
+                prior = replay(root, s.journal_witness)
+                self.assertEqual(prior.history.outstanding, method == "settlement")
+                self.assertEqual(len(prior.observed), len(prior.synced) + 1)
+                self.assertIsNone(s.decision().grade)
+                original = (root/"sas.jsonl").read_bytes()
+                with TemporaryDirectory() as directory, new_journal(directory) as copy:
+                    s.recover_journal(copy, None, s.plan.target, 120, source=root)
+                    state = replay(directory, s.journal_witness)
+                    self.assertEqual(state.synced[:len(prior.synced)], prior.synced)
+                    self.assertEqual(state.synced[-2].effect, "complete")
+                    self.assertEqual(state.synced[-2].intent.ticket, ticket.sequence)
+                    self.assertEqual(state.history.review.ticket, ticket.sequence)
+                    self.assertFalse(s.diagnostics or s.approved or any(image.read_bytes()))
+                    self.assertEqual(len(station.commands), 1)
+                    path = Path(directory)/"sas.jsonl"
+                    path.touch(mode=0o600)
+                    rows = original.splitlines(keepends=True)
+                    for wrong in (b"".join(rows[:-1]), original + rows[-1],
+                                  original.replace(b'"active"', b'"pending"'),
+                                  original.replace(b'"short-self-test"', b'"extended-self-test"', 1)):
+                        self.assertNotEqual(wrong, original)
+                        path.write_bytes(wrong)
+                        staged = StringIO()
+                        with self.assertRaises(ValueError):
+                            export_prefix(directory, s.journal_witness, staged)
+                        self.assertEqual(staged.getvalue(), "")
+                    path.write_bytes(original)
+                    for change in (dict(ticket=ticket.sequence + 1), dict(native_digest=None),
+                                   dict(native_digest="0"*64), dict(result="ok")):
+                        with self.assertRaises(ValueError), verify_record(directory) as bodies:
+                            for row in state.synced[:-1]:
+                                bodies[0](row)
+                            bodies[0](replace(state.history.review, **change))
+                    self.check_withdrawn(directory, s)
+
     def restore(self, order, session, root, reserved, sample, principal, *, delay, unknown=False):
         original = session.journal_witness
         previous = replay(root, original)

@@ -121,7 +121,8 @@ class SasDisk(TestCase):
                 self.assertEqual(s.decision().grade, "PASS" if fault == "fresh" else None)
 
     def test_damage_to_one_page_never_erases_a_change_on_another(self):
-        for damage in ("saturated", "frozen", "frozen-change", "short", "missing", "null", "oversize", "shifted"):
+        for damage in ("saturated", "frozen", "frozen-change", "short", "missing", "null", "oversize",
+                       "shifted", "zero-page", "short-directory", "duplicate-directory", "subpage"):
             for count in (2, 8):
                 with self.subTest(damage=damage, count=count):
                     b = Bench()
@@ -137,7 +138,11 @@ class SasDisk(TestCase):
                         # frozen number. The old "frozen" input was 0xffffffff.
                         value = 4 if damage == "frozen" else 5
                         bad = page(5, parameter(6, 0x80, value.to_bytes(4, "big")))
-                    body = {"missing": raw[:-1], "null": raw[:-1]+(None,),
+                    body = {"zero-page":(b"\0"+raw[0][1:],)+raw[1:],
+                            "short-directory":(bytes.fromhex("000000070002"),)+raw,
+                            "duplicate-directory":(bytes.fromhex("000000080002030505061018"),)+raw,
+                            "subpage":(bytes.fromhex("0001000700020305061018"),)+raw,
+                            "missing": raw[:-1], "null": raw[:-1]+(None,),
                             "oversize": raw[:-1]+(bytes(65540),), "shifted": raw[1:]}.get(damage, raw[:-1]+(bad,))
                     first = take(b, ch, body)
                     self.assertNotEqual(first.result, "ok")
@@ -145,6 +150,29 @@ class SasDisk(TestCase):
                     take(b, ch, pages((2, 3, 4)))
                     changed = count == 8 or damage in ("saturated", "frozen-change")
                     self.assertEqual(s.decision().grade, None if changed else "PASS")
+
+    def test_changed_verify_scope_is_contrary_even_with_unchanged_counts(self):
+        full = bytes.fromhex("0000000700020305061018")
+        reduced = bytes.fromhex("00000006000203061018")
+        for initial,fresh in ((full,reduced),(reduced,full)):
+            with self.subTest(first=initial):
+                b = Bench()
+                b.admit()
+                s = b.session
+                channel = Channel(s,self.route)
+                def batch(directory):
+                    counts = pages((0,0,0))
+                    return (directory,)+(counts if directory==full else counts[:-1])
+                self.assertEqual(take(b,channel,batch(initial)).result,"ok")
+                b.expect("write flush compare zero flush verify")
+                original = s.scsi_counters
+                self.assertEqual(take(b,channel,batch(fresh)).result,"unknown")
+                self.assertIs(s.scsi_counters,original)
+                b.expect("wait")
+                take(b,channel,batch(initial))
+                self.assertIn("native-warning",s.decision().missing)
+                self.assertIsNone(s.decision().grade)
+                self.assertFalse(s.failures)
 
     def test_delayed_quiescence_gets_a_new_capture_on_every_poll(self):
         from disktest.sas_capture import HealthStream

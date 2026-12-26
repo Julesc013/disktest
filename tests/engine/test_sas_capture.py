@@ -285,6 +285,49 @@ class Acquisition(TestCase):
                         self.assertIn("custody", text)
                         self.assertEqual(len(batches), 3)
 
+    def test_damaged_first_page_and_read_growth_cannot_be_retried_into_a_pass(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from pathlib import Path
+        from subprocess import run
+        from tempfile import TemporaryDirectory
+        from disktest.simulation import rehearse, sas_trial
+        from .test_retained_report import CLI
+        factory = sas_trial._replies
+        for fixture_name,mode in (("hdd","verify"),("hpe-ssd","read")):
+            for at in (2,3):
+                for changed in (False,True):
+                    with self.subTest(fixture=fixture_name,at=at,changed=changed), TemporaryDirectory() as root:
+                        batches = []
+                        def transport(drive,count):
+                            batches.append(count)
+                            self.assertLess(len(batches),9)
+                            get = factory(drive,count)
+                            def read(name):
+                                r = get(name)
+                                if len(batches)==at:
+                                    if name=="non-medium":
+                                        return replace(r,payload=b"\0"+r.payload[1:])
+                                    if changed and name=="read-errors":
+                                        return replace(r,payload=r.payload[:-1]+b"\x01")
+                                return r
+                            return read
+                        report,folder = StringIO(),Path(root,"evidence")
+                        with patch.object(sas_trial,"_replies",side_effect=transport), redirect_stdout(StringIO()), \
+                                patch("disktest.execution.monotonic",side_effect=range(2000)):
+                            code = rehearse.exercise(mode,fixture=fixture_name,report_to=report,
+                                                     keep=folder,keep_native=True)
+                        body = report.getvalue().encode()
+                        self.assertEqual(code,3 if changed else 0)
+                        self.assertEqual(b"Result  PASS" in body,not changed)
+                        self.assertNotIn(b"Result  FAIL",body)
+                        self.assertEqual(b"native-warning" in body,changed)
+                        if changed and at==2:
+                            self.assertNotIn(b"Intent  #",body)
+                        option = "--verify-incomplete" if changed else "--verify-report"
+                        result = run(CLI+[option,str(folder)],input=body,capture_output=True,cwd=root,timeout=15)
+                        self.assertEqual(result.returncode,0,result.stderr)
+
     def test_intake_counter_changes_cannot_cancel_in_the_aggregate(self):
         from contextlib import redirect_stdout
         from io import StringIO

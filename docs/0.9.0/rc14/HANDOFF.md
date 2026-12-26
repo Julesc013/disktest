@@ -6,6 +6,43 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**26 December · Workshop replay and issuer loss.** Start with [the current dependency order](../../../TODO.md#critical-path-to-an-rc14-trial) and the [observed outcomes](../../WORK_0.9.0.md#26-december-2026-aedt--workshop-replay-and-issuer-loss). The [workshop tests](https://github.com/Julesc013/disktest/commit/ab10595a3ef995fd674edf00a407cd62ffd690d3) and [issuer experiment](https://github.com/Julesc013/disktest/commit/7f3913ffd9199c017b1eccc0fe1e35ca66901b5c) use the same runtime as [1e7508ed](https://github.com/Julesc013/disktest/tree/1e7508ed945ce3a94731853c6be98ca65e56b780). Inspect the current remote dev and work refs before editing. Run from the repository root on Linux with a temporary filesystem suitable for the disposable file tests.
+
+```sh
+python3 -IBS run.py --help
+python3 -B -m tests.engine.measure_issuer
+python3 -B -m unittest -v tests.engine.test_direct_recovery.DirectRecovery.test_withdrawn_diagnostic_keeps_the_whole_confirmed_history_on_a_copy
+python3 -B -m unittest -v tests.engine.test_workshop_drives tests.engine.test_sas_protection.Protection.test_partial_write_closes_with_a_verified_incomplete_report
+python3 -B -m tests.engine.measure_workshop
+python3 -B -m tests.engine.measure_orders
+```
+
+**First divergence.** Compare `intent` with `submitted` in [the experiment](../../../tests/engine/measure_issuer.py). Both retain a five-frame journal prefix. The original worker issued no diagnostic in the first case and one in the second. Only the second has an extra native observation at that boundary. With just the journal, neither case proves absence. Compare `active`, `terminal`, `settled` and `reviewed` before changing [native verification](../../../source/disktest/sas_record.py), [replay](../../../source/disktest/evidence.py) or [report verification](../../../source/disktest/report.py). The parent receives the last acknowledged witness via a test pipe. A production reader needs an independent trustworthy source for that boundary. Test absent, truncated, duplicated, foreign and altered records without modifying either original. A reader may identify unmatched evidence. It cannot promote it into settlement.
+
+The [live-owner test](../../../tests/engine/test_direct_recovery.py) is the opposite control. Only the original worker retains the exact terminal reply. Keep partial effects, confirmed findings and outstanding obligations separately visible. Never relax the ordinary closed-report verifier to accept an interrupted history. Compare the independent user-visible status and byte counts with the journal at each interruption. The experiment checks for a false grade or closed order and reports recovery availability separately. A zero process exit alone does not establish recovered reports.
+
+**Focused field and ownership checks.** The two groups can run together. Keep the existing [full verification](#verify-a-slice) and [candidate workflow](#cutover-and-delivery) separate.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_workshop_drives tests.engine.test_field_ata tests.engine.test_attribution tests.engine.test_decisions tests.engine.test_overnight_routes tests.engine.test_self_test_controls tests.engine.test_scripted_closure tests.engine.test_wear tests.engine.test_sas_logs tests.engine.test_sas_sense tests.engine.test_sat tests.engine.test_control_traces tests.engine.test_review_controls tests.engine.test_progress_layout
+python3 -B -m unittest -v tests.engine.test_sas_protection tests.engine.test_linux_station tests.engine.test_native_order tests.engine.test_direct_recovery tests.engine.test_writer_custody tests.engine.test_write_overlap tests.engine.test_last_poll tests.engine.test_store_custody tests.engine.test_parent_process tests.engine.test_scratch_custody tests.engine.test_diagnostic_order tests.engine.test_final_evidence tests.engine.test_retained_report
+```
+
+**Public verifier control.** Run these commands from the root with a fresh temporary directory. Repeat with `--fixture sas-direct-ssd --scripted read` and `--fixture sas-direct-ssd-extended --scripted smart --short-test` in place of the first fixture and its options. The original must verify. Changing the grade in a stream or presenting the same closed report as incomplete must fail. These examples keep the untouched originals in the new directory.
+
+```sh
+trial=$(mktemp -d) || exit 1
+python3 -IBS run.py --fixture sas-direct-pi2 --scripted verify --tail-sample --keep-evidence "$trial/evidence" --keep-native --report >"$trial/report"
+python3 -IBS run.py --verify-report "$trial/evidence" <"$trial/report"
+sed 's/Result  PASS/Result  FAIL/' "$trial/report" | python3 -IBS run.py --verify-report "$trial/evidence"
+python3 -IBS run.py --verify-incomplete "$trial/evidence" <"$trial/report"
+```
+
+**Device boundary.** Trace [the public entry](../../../source/disktest/engine.py), [the internal foreground](../../../source/disktest/workshop.py) and [the station](../../../source/disktest/linux_station.py) independently. Do not make the internal entry public to satisfy a test. The first combined demonstration needs an actual installed launcher in the disposable guest with a matching, exclusive route, an independent checker and the closest competing-writer control. Check all unsupported forms before approval. Use the [provider notes](#provider-boundaries) below.
+
+<details>
+<summary>Earlier integration commands and historical controls through 26 December</summary>
+
 **26 December · Interrupted diagnostic recovery.** The application change ends at [88491481](https://github.com/Julesc013/disktest/commit/884914813c042c6d97e3c89c3f11feabb3109643). Repeat the [recovery checks](../../WORK_0.9.0.md#26-december-2026-aedt--interrupted-diagnostic-recovery) on the integrated source.
 
 ```sh
@@ -179,6 +216,8 @@ python3 -B -m tests.engine.measure_requests
 ```
 
 Do not infer physical capability from an inventory row or a fictional pass. The next integration must connect a held live attachment to complete observed protocol and health capabilities before review. Keep unhandled protections and unknown ownership explicit. Never substitute the simulated exclusion, idle or spare responses in a real route. Physical workshop acceptance follows a separately authorised RC and precedes stable release.
+
+</details>
 
 ### Provider boundaries
 

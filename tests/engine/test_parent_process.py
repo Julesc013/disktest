@@ -223,6 +223,82 @@ class ParentProcess(TestCase):
             journal.write_bytes(frames)
             verify()
 
+    def test_extended_test_can_outlive_the_last_independent_checkpoint(self):
+        from disktest.report import DiagnosticCheckpoint
+        from disktest.simulation.direct_fixture import Station, trial
+        from .test_direct_order import launch
+
+        def issue(base, pipe, unit, cut):
+            tempfile.tempdir = str(base)
+            station = Station()
+            with trial(unit=unit, firmware=station) as (order, image, root, *_):
+                ui = prepare(order, "smart")
+                ui.edit(short_self_test=False)
+                s = station.s = order.start(ui, ui.preview)
+                for method in ("baseline", "write", "flush", "compare"):
+                    self.assertEqual(step(order, s), method)
+                ticket = launch(s)
+                self.assertEqual(ticket.action.method, "extended-self-test")
+
+                def retain():
+                    packet = dict(directory=str(root.relative_to(base)), witness=vars(s.journal_witness),
+                                  size=order.recorder.size, digest=order.recorder.digest.hexdigest())
+                    data = json.dumps(packet).encode("ascii")
+                    self.assertEqual(os.write(pipe, data), len(data))
+
+                send = station.submit
+
+                def submit(raw, header):
+                    if raw[:1] != b"\x1d" or cut == "journal":
+                        return send(raw, header)
+                    retain()
+                    result = send(raw, header)
+                    self.assertTrue(station.running)
+                    if cut == "unchanged":
+                        os._exit(0)
+                    return result
+
+                station.submit = submit
+                poll = order.submit(ticket, s.clock)
+                if cut == "journal":
+                    poll(1)
+                    review = s.journal.review
+
+                    def append(row):
+                        retain()
+                        return review(row)
+
+                    with patch.object(s.journal, "review", append):
+                        poll(2)
+                    self.assertIsNone(s.active)
+                self.assertEqual(len(station.commands), 1)
+                os._exit(0)
+
+        for cut, unit in (("unchanged", 4096), ("native", 512), ("journal", 4096)):
+            with self.subTest(cut=cut), _workspace(unit) as base:
+                saved = self.observe_exit(base, issue, unit, cut)
+                root = base/saved["directory"]
+                witness = PrefixWitness(**saved["witness"])
+                proof = DiagnosticCheckpoint(witness, saved["size"], saved["digest"])
+                state = replay(root, witness)
+                self.assertTrue(state.verified)
+                self.assertIsNone(state.problem)
+                self.assertEqual(len(state.observed)-len(state.synced), int(cut == "journal"))
+                self.assertEqual((root/"sas.jsonl").stat().st_size > saved["size"], cut == "native")
+                self.assertEqual(state.history.sample_bytes, unit)
+                out = StringIO()
+                if cut != "unchanged":
+                    with self.assertRaises(ValueError):
+                        export_prefix(root, proof, out)
+                    self.assertFalse(out.getvalue())
+                    continue
+                export_prefix(root, proof, out)
+                body = out.getvalue().encode()
+                self.assertIn(b"Submission unknown", body)
+                self.assertIn(b"Charged samples  4096 bytes", body)
+                self.assertIn(b"Result  No grade", body)
+                verify_saved_report(root, BytesIO(body), incomplete=True, checkpoint=proof)
+
     def test_same_short_write_before_and_after_owner_receives_the_witness(self):
         for mode, unit in (("write", 512), ("verify", 4096)):
             for acknowledged in (False, True):

@@ -22,13 +22,17 @@ from .test_parent_process import ParentProcess
 CUTS = ("baseline", "intent", "before", "returned", "submitted", "active", "terminal", "settled", "reviewed")
 
 
-def interrupt(base, pipe, unit, cut):
+def interrupt(base, pipe, unit, cut, records=None):
     tempfile.tempdir = str(base)
     station = Station()
-    with trial(unit=unit, firmware=station) as (order, image, root, *_):
+    with trial(unit=unit, firmware=station, records=records) as (order, image, root, *_):
         session = start(order, station)
 
         def stop():
+            if records is not None:
+                # No last-minute witness, hash, path or session from the issuer.
+                os.write(pipe, json.dumps(len(station.commands)).encode("ascii"))
+                os._exit(0)
             record = dict(witness=vars(session.journal_witness), directory=str(root.relative_to(base)),
                           image=str(image.relative_to(base)), commands=len(station.commands), cut=cut,
                           native_bytes=order.recorder.size, native_digest=order.recorder.digest.hexdigest())

@@ -126,8 +126,25 @@ class ExtendedSelfTest(unittest.TestCase):
         s.settle(ticket, self.witness(b, ticket, "MEDIA_FAILURE"), 0)
         b.expect("verify post")
         self.assertIn(METHOD, s.decision().failures)
+        self.assertNotIn(METHOD, s.decision().missing)
         self.assertEqual(s.decision().grade, "FAIL")
         self.assertFalse(b.discarded)
+        self.assertIn("discard", s.decision().missing)
+        b.expect("review")
+
+    def test_established_failure_cannot_hide_an_unresolved_final_observation(self):
+        b = self.admit()
+        s = b.session
+        ticket = self.start(b)
+        s.settle(ticket, self.witness(b, ticket, "MEDIA_FAILURE"), 0)
+        b.inject("post", "unknown")
+        b.expect("verify post wait")
+        self.assertIn("final health",s.decision().missing)
+        self.assertEqual(s.decision().grade,"FAIL")
+        b.expect("post review")
+        self.assertEqual(s.attempts["post"],2)
+        self.assertEqual(s.attempts[METHOD],1)
+        self.assertFalse(s.decision().missing)
 
     def test_verify_leaves_the_compared_pattern_and_still_checks_layout(self):
         from .bench import pattern

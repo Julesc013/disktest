@@ -109,7 +109,9 @@ class Qualification(unittest.TestCase):
                 if grade == "PASS":
                     b.expect("discard verify post review")
                 else:
-                    b.expect("verify post wait")
+                    # A settled policy rejection with fresh post needs no
+                    # more identical polls. Missing telemetry still does.
+                    b.expect("verify post review" if grade == "FAIL" else "verify post wait")
                     self.assertFalse(b.discarded)
                 self.assertEqual(b.session.decision().grade, grade)
 

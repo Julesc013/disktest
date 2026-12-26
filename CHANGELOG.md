@@ -4,6 +4,7 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Preserve the complete self-test history in an incomplete report after evidence storage fails. The new copy can confirm the earlier result without approving further work or granting a grade.
 - Read mount and swap tables in small chunks. A complete first fragment can no longer hide a later mount or a broken final line. The existing size limits and two-second observation deadline still apply.
 - Keep a captured health reading with an incomplete report if the order loses the drive or the review acknowledgement. The exact saved record must match. The reading cannot supply a PASS after withdrawal.
 - Keep earlier complete write calls in the byte totals when a later request is short, interrupted or uncertain. Show the uncertain request and the untouched suffix separately. An unresolved request earns no persistence or comparison credit.

@@ -6,6 +6,14 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**26 December · Interrupted diagnostic recovery.** The application change ends at [88491481](https://github.com/Julesc013/disktest/commit/884914813c042c6d97e3c89c3f11feabb3109643). Repeat the [recovery checks](../../WORK_0.9.0.md#26-december-2026-aedt--interrupted-diagnostic-recovery) on the integrated source.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_direct_recovery tests.engine.test_native_record tests.engine.test_direct_diagnostic tests.engine.test_custody_evidence tests.engine.test_native_attribution tests.engine.test_retained_report tests.engine.test_final_evidence tests.engine.test_diagnostic_order tests.engine.test_sat_order
+```
+
+Compare the original native phases with the copied journal before and after withdrawing approval. The active session may settle its retained receipt. A different process can verify an incomplete report but cannot recreate that receipt. In a new interruption exercise, stop the issuing process before the terminal response is acknowledged and compare the original and replacement stores. Retain missing or partial captures as unresolved. Check the integrated application, guest and preflight jobs on the same source.
+
 **26 December · Bounded mount and swap reads.** The latest application change is [c962e1e3](https://github.com/Julesc013/disktest/commit/c962e1e3dda6ab42acfd3b3078b375b5c0607ed9). Read the [timing evidence](../../WORK_0.9.0.md#26-december-2026-aedt--bounded-mount-and-swap-reads) and [comparison](BENCH.md#bounded-mount-and-swap-reads). Run from the integrated checkout.
 
 ```sh

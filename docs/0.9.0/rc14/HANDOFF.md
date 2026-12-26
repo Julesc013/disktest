@@ -6,7 +6,17 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-**26 December · Health evidence after withdrawal.** Read the [engineering results](../../WORK_0.9.0.md#26-december-2026-aedt--health-evidence-after-withdrawal) and repeat the checks on the integrated revision. The latest application change is [24fe4731](https://github.com/Julesc013/disktest/commit/24fe4731cd4d38652f321967eff0fb316be788d3). The [process tests](https://github.com/Julesc013/disktest/commit/4113e3d12ed24c9e6d0626f5318ce51ea460b278) also stop the worker before and after acknowledgement in the second checkpoint.
+**26 December · Bounded mount and swap reads.** The latest application change is [c962e1e3](https://github.com/Julesc013/disktest/commit/c962e1e3dda6ab42acfd3b3078b375b5c0607ed9). Read the [timing evidence](../../WORK_0.9.0.md#26-december-2026-aedt--bounded-mount-and-swap-reads) and [comparison](BENCH.md#bounded-mount-and-swap-reads). Run from the integrated checkout.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_linux_view tests.engine.test_linux_owner tests.engine.test_retired_group tests.engine.test_closing_inventory tests.engine.test_last_poll tests.engine.test_station_picker tests.engine.test_last_observation
+python3 -IB tests/engine/measure_mounts.py
+python3 -IBS tools/guest/test_terminal.py -v
+```
+
+For every guest attempt retain the profile name, scan and held timing rows, first refusal or expiry and the image result. The delayed profile needs three observations while the sample is pending. Refusing a stale view is required behavior, but does not demonstrate that control journey. Use the application, guest and preflight results for the exact integrated revision.
+
+**26 December · Health evidence after withdrawal.** Read the [engineering results](../../WORK_0.9.0.md#26-december-2026-aedt--health-evidence-after-withdrawal) and repeat the checks on the integrated revision. The application change for that check is [24fe4731](https://github.com/Julesc013/disktest/commit/24fe4731cd4d38652f321967eff0fb316be788d3). The [process tests](https://github.com/Julesc013/disktest/commit/4113e3d12ed24c9e6d0626f5318ce51ea460b278) also stop the worker before and after acknowledgement in the second checkpoint.
 
 ```sh
 python3 -B -m unittest -v tests.engine.test_direct_recovery tests.engine.test_custody_evidence tests.engine.test_native_record tests.engine.test_final_evidence tests.engine.test_native_attribution tests.engine.test_retained_report

@@ -163,6 +163,20 @@ Run `python3 -IB tests/engine/measure_mounts.py` from [de3fecb8](https://github.
 
 The three-run development probe used [4b2c4340](https://github.com/Julesc013/disktest/tree/4b2c4340d205399504c79557a30256facb0217b8) and [1ce38b69](https://github.com/Julesc013/disktest/tree/1ce38b698235f132d5e577ac8df31f6c7d6427aa). In the last row median CPU time was 2.995 and 0.322 seconds. Peak process memory reached 55,268 and 54,724 KiB respectively. Times include checks and an ordinary file transfer under changing concurrent load. They cannot predict drive throughput. The [paired controls](../../../tests/engine/test_linux_view.py) require every fresh read. The only reused result is the contribution of the immediately preceding identical table in the current sweep. A single different first, interior or last entry still exposes a mounted child or rejects an incomplete table. No result survives to the next sweep. The [regression](https://github.com/Julesc013/disktest/tree/f850ca8d9358d502fea790a153d4084c32a82546) first counted 130 parses where two were needed. All 38 focused host, discovery, owner and operator methods passed after correction. The cost of walking every descriptor remains to be measured on the delivered bench.
 
+#### Bounded mount and swap reads
+
+On 26 December 2026 AEDT, the same [private-file exercise](../../../tests/engine/measure_mounts.py) ran before, after, after and before the [reader change](https://github.com/Julesc013/disktest/commit/c962e1e3dda6ab42acfd3b3078b375b5c0607ed9). The input was [f105a7af](https://github.com/Julesc013/disktest/tree/f105a7af2e08e4dd559092a437b19890a6841147). Each invocation ran each size three times. These are medians of six observations per revision on the same Python 3.12.16 host. Counts are per transfer, checked for equality across all runs.
+
+| Tasks | Rows | Requests | Sweeps | Mount table reads | Earlier elapsed / CPU ms | Revised elapsed / CPU ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 2 | 1 | 18 | 54 | 64.11 / 64.03 | 52.30 / 52.29 |
+| 64 | 128 | 1 | 18 | 1,170 | 163.12 / 162.79 | 125.34 / 125.30 |
+| 64 | 128 | 8 | 60 | 3,900 | 545.05 / 543.48 | 432.02 / 431.96 |
+
+For the last row each sweep reads 64 task tables plus the observer. The later checks at dispatch and settlement require more sweeps than the historical table above. Each sweep parsed the identical text once. All eight actual file reads still ran. No timing threshold was calibrated from these medians. The [guest expiry](../../WORK_0.9.0.md#26-december-2026-aedt--bounded-mount-and-swap-reads) remains a separate observation.
+
+The smaller read size limits each request. Peak memory still includes the complete raw and decoded table. In three independent Python 3.12.16 trials at the 8 MiB limit, an ASCII table used 17,807,951 traced bytes with the new reader and 16,778,042 with the old one. A wide-character table reached 51,362,443 and 50,332,534 bytes respectively. The growing buffer adds about 1 MiB at this extreme. These values describe traced Python allocations, not resident memory on the guest.
+
 ## First simulated checks
 
 The [virtual shift](../../../tests/engine/test_fairness.py) interleaves eight sessions. Requests are selected from the actual session objects. An external harness withholds selected completions or the opportunity to launch. The long read alone let seven other sessions finish. Combining it with a delayed activity check and an unavailable intent writer let five finish before the clock advanced. Reversing slot order preserved the per-target operations. The simulation establishes independent state and dispatch only. Controller groups, competing leases, kernel events, elapsed time and throughput still need the trials below.

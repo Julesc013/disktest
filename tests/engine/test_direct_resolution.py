@@ -8,6 +8,7 @@ from disktest.controls import Effect, EffectReceipt
 from disktest.evidence import replay
 from disktest.model import Report
 from disktest.session import Session
+from disktest.simulation.direct_fixture import trial
 from .test_closing_inventory import change
 from .test_direct_order import prepare, run, step
 from .test_parent_process import received
@@ -32,6 +33,74 @@ def delayed(order, mode):
 
 
 class DirectResolution(TestCase):
+    def test_ordinary_settlement_and_review_can_also_outlive_custody(self):
+        for point, method, fault in (("settlement", "zero", "child"), ("review", "pattern", "backing"),
+                                     ("review", "flush", "mount"), ("review", "zero", "clean")):
+            unit = 4096 if method == "pattern" else 512
+            with self.subTest(point=point, method=method), incoming(received(unit)) as (order, image, removed):
+                ui = prepare(order, "verify" if method == "pattern" else "write")
+                s = order.start(ui, ui.preview)
+                for _ in range(10):
+                    if s.choose(s.clock).method in ("zero", "pattern"):
+                        break
+                    step(order, s)
+                if method == "flush":
+                    self.assertEqual(step(order, s), "zero")
+                saved, reviews, commit = s.journal.settlement, [], s.journal.review
+
+                def record(row):
+                    result = saved(row)
+                    if point == "settlement":
+                        change(order.owner._sysfs, fault)
+                    return result
+
+                def review(row):
+                    reviews.append(row.method)
+                    result = commit(row)
+                    if point == "review" and row.method == method:
+                        change(order.owner._sysfs, fault)
+                    return result
+
+                with patch.object(s.journal, "settlement", record), patch.object(s.journal, "review", review):
+                    self.assertEqual(step(order, s), method)
+                state = replay(order.recorder.directory, s.journal_witness)
+                self.assertTrue(state.verified)
+                self.assertFalse(state.history.unresolved)
+                self.assertEqual(state.history.principal_bytes, 128*unit)
+                self.assertFalse(removed)
+                self.assertIsNone(s.decision().grade)
+                if fault == "clean":
+                    self.assertTrue(s.approved)
+                    self.assertEqual(s.choose(s.clock).method, "flush")
+                    self.assertEqual(reviews, [method])
+                else:
+                    self.assertFalse(s.approved)
+                    self.assertTrue(s.lost)
+                    self.assertEqual(reviews, (["custody"] if point == "settlement" else [method, "custody"]))
+                    self.assertEqual(state.history.review.method, "custody")
+                    self.assertEqual(state.history.review.next_action, s.choose(s.clock))
+                    for proof in ("written", "persisted"):
+                        self.assertEqual(s.surface.coverage.count(proof), 0)
+
+    def test_station_loss_during_the_read_review_withdraws_coverage(self):
+        with trial() as (order, image, root, external, *_):
+            ui = prepare(order, "read")
+            s = order.start(ui, ui.preview)
+            self.assertEqual(step(order, s), "baseline")
+            review = s.journal.review
+
+            def save(row):
+                witness = review(row)
+                if row.method == "read":
+                    external.live = False
+                return witness
+
+            with patch.object(s.journal, "review", save):
+                self.assertEqual(step(order, s), "read")
+            self.assertTrue(s.lost)
+            self.assertEqual(s.surface.coverage.count("read"), 0)
+            self.assertEqual(replay(root, s.journal_witness).history.review.method, "custody")
+
     def test_same_owner_accepts_once_and_still_needs_persistence(self):
         for mode, unit in (("write", 512), ("verify", 4096)):
             with self.subTest(mode=mode), incoming(received(unit)) as (order, image, removed):

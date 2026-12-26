@@ -205,6 +205,7 @@ class Session:
         # The resulting custody row is still available on the new store.
         if self._withdraw_detached_journal(self.clock):
             return
+        previous = self.journal_witness
         try:
             witness = self.journal.review(row)
             if row.decision.grade == "PASS":
@@ -220,6 +221,12 @@ class Session:
         # Full replay can take time. Supersede the provisional row before
         # exposing a verdict for a different object.
         if row.decision.grade == "PASS" and not self.review_binding(self.clock):
+            return
+        # Foreground delivery remains live while final confirmation waits.
+        # A newer receipt owns its own witness. A failed sync must recover
+        # from the prefix before the provisional verdict.
+        if (self.journal_witness != previous or self.journal_failed or self.effect_conflict
+                or (row.decision.grade == "PASS" and row.decision != self.decision())):
             return
         # Keep the prior prefix authoritative until custody also passes.
         # If the superseding loss row fails, recovery starts before PASS.

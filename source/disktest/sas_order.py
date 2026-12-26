@@ -462,13 +462,17 @@ class _Owned(_Custody, DirectOwner):
             self.revoke()
             raise BindingChanged("direct descriptor lost") from exc
 
+    def check_after_reservation(self):
+        """An allocation check can outlive the preceding host observation."""
+        self.check_descriptor()
+        self._block_activity()
+
     def check_dispatch(self):
         """Recheck full custody after any potentially slow observation or intent read."""
         try:
             self.check()
             self.journal.require_reservation(self._records)
-            self.check_descriptor()
-            self._block_activity()
+            self.check_after_reservation()
         except (OSError, ValueError) as exc:
             self.revoke()
             raise BindingChanged("direct submission lost its approved scope") from exc

@@ -229,6 +229,7 @@ class _Transfer(_ByteWorker):
             # A failed store check does not show that a drive disappeared.
             # Preserve a possible earlier submission on a multi-call ticket.
             raise _GateClosed(self.admitted_end is not None) from exc
+        self.owner.check_after_reservation()
         self._require_running()
 
     def _layout(self, ticket):

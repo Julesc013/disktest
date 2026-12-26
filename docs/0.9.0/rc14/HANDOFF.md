@@ -6,7 +6,16 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-**26 December · Delayed and contradictory write receipts.** Read the [engineering record](../../WORK_0.9.0.md#26-december-2026-aedt--delayed-and-contradictory-write-receipts). Repeat the following checks on the integrated source. The latest application change is [895cbfb9](https://github.com/Julesc013/disktest/commit/895cbfb9eb84e9a54f483043858015b75730784b).
+**26 December · Health evidence after withdrawal.** Read the [engineering results](../../WORK_0.9.0.md#26-december-2026-aedt--health-evidence-after-withdrawal) and repeat the checks on the integrated revision. The latest application change is [24fe4731](https://github.com/Julesc013/disktest/commit/24fe4731cd4d38652f321967eff0fb316be788d3). The [process tests](https://github.com/Julesc013/disktest/commit/4113e3d12ed24c9e6d0626f5318ce51ea460b278) also stop the worker before and after acknowledgement in the second checkpoint.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_direct_recovery tests.engine.test_custody_evidence tests.engine.test_native_record tests.engine.test_final_evidence tests.engine.test_native_attribution tests.engine.test_retained_report
+python3 -B -m unittest -v tests.engine.test_parent_process tests.engine.test_write_progress
+```
+
+Compare the original journal prefix with the replacement and with the independently retained native stream. Confirm that a current reading is credited only while its order holds the drive. A rejected reading stays outside the grade. A lost acknowledgement must never be reconstructed from file length. Repeat the application, guest and preflight workflows on the same input before drawing a conclusion about the integration.
+
+**26 December · Delayed and contradictory write receipts.** Read the [engineering record](../../WORK_0.9.0.md#26-december-2026-aedt--delayed-and-contradictory-write-receipts). Repeat the following checks on the integrated source. The application change for that check is [895cbfb9](https://github.com/Julesc013/disktest/commit/895cbfb9eb84e9a54f483043858015b75730784b).
 
 ```sh
 python3 -B -m unittest -v tests.engine.test_direct_resolution tests.engine.test_write_progress tests.engine.test_direct_conflict

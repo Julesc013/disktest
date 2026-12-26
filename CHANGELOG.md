@@ -4,6 +4,7 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Keep a captured health reading with an incomplete report if the order loses the drive or the review acknowledgement. The exact saved record must match. The reading cannot supply a PASS after withdrawal.
 - Keep earlier complete write calls in the byte totals when a later request is short, interrupted or uncertain. Show the uncertain request and the untouched suffix separately. An unresolved request earns no persistence or comparison credit.
 - Recheck the selected drive, partition and evidence store after saving a receipt or data review. Withdraw stale results if the attachment changes. Suppress a provisional PASS when a conflicting receipt arrives during final confirmation.
 - Stop a pending partition removal when two valid receipts disagree. Preserve both claims in an incomplete report. Ignore malformed repeats and keep a closed report unchanged after Exit.

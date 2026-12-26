@@ -87,6 +87,7 @@ class Session:
         self.diagnostics = {}
         self.last_resolution = None
         self.unsynced_resolution = None
+        self._unsynced_conflict = False
         self.effect_conflict = None
         self.return_preview = None
         self.active = None
@@ -880,8 +881,10 @@ class Session:
         except (ValueError, OSError):
             self.journal_failed = True
             self.unsynced_resolution = receipt
+            self._unsynced_conflict = conflict
             raise
         self.unsynced_resolution = None
+        self._unsynced_conflict = False
 
     def _check_data_scope(self, method):
         # A synced record describes the original attachment. Its credit
@@ -1065,6 +1068,12 @@ class Session:
         self._journal_restored_at = now
         self.journal_failed = False
         self.control_revision += 1
+        if self._unsynced_conflict:
+            # The receipt was already adjudicated. Replaying it as a new
+            # claim would reject it again before custody recovery finishes.
+            receipt = self.unsynced_resolution
+            self._resolve_record(receipt, replacement.history.last, conflict=True)
+            self._dispute_resolution(receipt.ticket)
         if self._recovery_changed:
             receipt = self.unsynced_resolution
             if receipt is not None:

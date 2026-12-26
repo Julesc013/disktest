@@ -213,7 +213,8 @@ class Session:
             self.pending_review = row
             raise
         self.pending_review = None
-        if row.method == "resolve" and not self._check_write_scope(self.last_resolution[0].ticket):
+        method = self.last_resolution[0].ticket.action.method if row.method == "resolve" else row.method
+        if not self._check_data_scope(method):
             return
         # Full replay can take time. Supersede the provisional row before
         # exposing a verdict for a different object.
@@ -881,10 +882,12 @@ class Session:
             raise
         self.unsynced_resolution = None
 
-    def _check_write_scope(self, ticket):
-        # A delayed worker receipt accounts for the original submission.
-        # Only the continuously held attachment may inherit its coverage.
-        if self.binding is not None and not self.lost and METHODS[ticket.action.method].effect == "write":
+    def _check_data_scope(self, method):
+        # A synced record describes the original attachment. Its credit
+        # and next action require custody through the end of the wait.
+        spec = METHODS.get(method)
+        if (self.binding is not None and not self.lost and spec is not None
+                and (spec.unit == "blocks" or method == "verify")):
             try:
                 self.binding.check(self.plan.target)
             except (OSError, ValueError):
@@ -933,7 +936,7 @@ class Session:
             self._check_return(receipt.target)
         if self.binding is not None:
             self.binding.check_effect(ticket, receipt.effect.value)
-        if not self._check_write_scope(ticket):
+        if not self._check_data_scope(ticket.action.method):
             raise PermissionError("opened scope changed before write resolution")
         if self.binding is not None and ticket.action.method in ("label", "clear"):
             if receipt.effect is Effect.ABSENT and self.binding.metadata_bytes(ticket):
@@ -951,7 +954,7 @@ class Session:
         self._account_principal(ticket, receipt.effect, receipt.prefix_end)
         # Resolution is durable. A change during sync preserves the charge
         # but converts the following review to custody loss.
-        self._check_write_scope(ticket)
+        self._check_data_scope(ticket.action.method)
         self.last_resolution = receipt, self.journal_intent
         self.journal_intent = None
         if receipt.effect is Effect.ABSENT:
@@ -1651,6 +1654,10 @@ class Session:
         if self.active is None:
             self._native_receipt = None
             self._diagnostic = self._diagnostic_result = None
+            # The settlement write may itself have outlived the binding.
+            # Publish only the loss review in that case.
+            if METHODS[method].effect == "write" and not self._check_data_scope(method):
+                return
             result = report.result
             if type(result) is not str or len(result) > 64 or not result.isascii() or not result.replace("-", "").isalnum():
                 result = "unrecognised"

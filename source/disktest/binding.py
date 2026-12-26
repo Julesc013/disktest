@@ -309,7 +309,8 @@ class _Guard:
         if self._claimed is not ticket or self._observed is not None or type(report) is not Report:
             raise PermissionError("a file receipt requires one outstanding claim")
         if write_progress is not None:
-            if (not isinstance(self.opened.handle, DirectOwner) or report.result not in ("lost", "unknown")
+            if (not isinstance(self.opened.handle, DirectOwner)
+                    or report.result not in ("lost", "unknown", "fault", "interrupted-write")
                     or ticket.action.method not in ("zero", "pattern")):
                 raise PermissionError("unexpected write progress")
             self._write_progress = ticket, write_progress

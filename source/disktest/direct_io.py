@@ -416,13 +416,20 @@ class _Transfer(_ByteWorker):
             s.progress(ticket, count)
             return
         self.settled = True
+        if (METHODS[ticket.action.method].effect == "write" and self.admitted_end is None
+                and report.result in ("lost", "unknown")):
+            s._deny_dispatch(ticket, now)
+            return
+        self._deliver(report, now)
+
+    def _deliver(self, report, now):
+        # Settlement can still lose custody or the journal acknowledgement.
+        # Capture progress before either can turn a cut into an unknown.
+        ticket, s = self.ticket, self.session
         progress = None
-        if METHODS[ticket.action.method].effect == "write" and report.result in ("lost", "unknown"):
-            if self.admitted_end is None:
-                s._deny_dispatch(ticket, now)
-                return
-            if ticket.action.method in ("zero", "pattern"):
-                progress = ticket.action.span[0]*self.unit + self.completed, self.admitted_end
+        if (self.admitted_end is not None and ticket.action.method in ("zero", "pattern")
+                and report.result in ("lost", "unknown", "fault", "interrupted-write")):
+            progress = ticket.action.span[0]*self.unit + self.completed, self.admitted_end
         s.settle(ticket, s.binding.witnessed(ticket, report, write_progress=progress), now)
 
 
@@ -464,4 +471,4 @@ def transfer(owner, s, ticket, cancelled):
             job.stream.close()
             # There is no child to reap. Interrupted work cannot earn
             # coverage, absence or a second right to issue the operation.
-            s.settle(ticket,Report(s.plan.target,"unknown"),s.clock)
+            job._deliver(Report(s.plan.target, "unknown"), s.clock)

@@ -317,9 +317,21 @@ class _Guard:
         self._observed = report
         return report
 
-    def write_progress(self, ticket):
+    def write_progress(self, ticket, *, lost=False):
         saved = self._write_progress
-        return saved[1] if saved and saved[0] is ticket else None
+        if saved and saved[0] is ticket:
+            return saved[1]
+        # A full worker return can precede loss in the settlement check.
+        # Preserve its byte boundary only for that loss. A delayed receipt
+        # with unchanged custody still follows ordinary reconciliation.
+        report = self._observed
+        if (lost and ticket.action.method in ("zero", "pattern")
+                and report is not None and self.direct_outcome(ticket, report)
+                and report.result == "ok" and report.captured_for is ticket
+                and self.opened.target.matches(report.target)):
+            end = ticket.action.span[1] * self.opened.target.logical
+            return end, end
+        return None
 
     def check_report(self, ticket, report):
         direct = isinstance(self.opened.handle, DirectOwner)

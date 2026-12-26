@@ -1194,7 +1194,7 @@ class Session:
                 native = self.binding.native_digest()
             pending = child = front_prefix = progress = None
             if self.binding is not None and effect is Effect.UNKNOWN and intent.method in ("zero", "pattern"):
-                progress = self.binding.write_progress(ticket)
+                progress = self.binding.write_progress(ticket, lost=report.result == "lost")
             conflict = False
             if self.binding is not None and intent.method in ("label", "clear"):
                 conflict = self.binding.layout_conflict(ticket)

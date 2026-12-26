@@ -162,6 +162,7 @@ class _Transfer(_ByteWorker):
         self.settled = self.uncertain = False
         self.stream = self._stream(ticket)
         self.next = ticket.action.span[0]*self.unit if ticket.action.span else None
+        self.returned_end = self.next
 
     def _recheck(self, ticket):
         self.session._check_ticket(ticket)
@@ -339,6 +340,11 @@ class _Transfer(_ByteWorker):
                 # inside the request. No second write on the same ticket.
                 self._fence()
                 raise _InterruptedWrite(offset, length) from exc
+            # Keep a syscall receipt even if the following station observation,
+            # digest or corrective read fails. None of these bytes earns
+            # coverage until ordinary settlement. Never extend a short return.
+            if written == length:
+                self.returned_end = offset + length
             self.owner.observe_write(written)
             if written != length:
                 raise OSError("unsettled direct write")
@@ -430,7 +436,7 @@ class _Transfer(_ByteWorker):
         progress = None
         if (self.admitted_end is not None and ticket.action.method in ("zero", "pattern")
                 and report.result in ("lost", "unknown", "fault", "interrupted-write")):
-            progress = ticket.action.span[0]*self.unit + self.completed, self.admitted_end
+            progress = self.returned_end, self.admitted_end
         s.settle(ticket, s.binding.witnessed(ticket, report, write_progress=progress), now)
 
 

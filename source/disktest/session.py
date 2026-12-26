@@ -10,7 +10,7 @@ from .assessment import ComparisonTrial, CounterTrend, assess_remap, condition, 
 from .controls import (Actor, Command, ControlRequest, ControlStatus, DispatchWithdrawn,
                        Effect, EffectReceipt, ReopenPreview)
 from .model import Action, Content, Health, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
-from .procedure import FIRMWARE, HEALTH, MUTATIONS
+from .procedure import FIRMWARE, HEALTH, METHODS, MUTATIONS
 from .surface import Surface
 from .geometry import IO_BUFFER_BYTES
 from .records import (CounterLink, Intent, Resolution, Review, RevisedWork, Settlement, charge,
@@ -213,6 +213,8 @@ class Session:
             self.pending_review = row
             raise
         self.pending_review = None
+        if row.method == "resolve" and not self._check_write_scope(self.last_resolution[0].ticket):
+            return
         # Full replay can take time. Supersede the provisional row before
         # exposing a verdict for a different object.
         if row.decision.grade == "PASS" and not self.review_binding(self.clock):
@@ -876,6 +878,17 @@ class Session:
             raise
         self.unsynced_resolution = None
 
+    def _check_write_scope(self, ticket):
+        # A delayed worker receipt accounts for the original submission.
+        # Only the continuously held attachment may inherit its coverage.
+        if self.binding is not None and not self.lost and METHODS[ticket.action.method].effect == "write":
+            try:
+                self.binding.check(self.plan.target)
+            except (OSError, ValueError):
+                self._lose(self.clock)
+                return False
+        return True
+
     def resolve_effect(self, receipt):
         if self.journal_failed or self.effect_conflict:
             raise PermissionError("unsettled evidence store or contradictory effect")
@@ -917,6 +930,8 @@ class Session:
             self._check_return(receipt.target)
         if self.binding is not None:
             self.binding.check_effect(ticket, receipt.effect.value)
+        if not self._check_write_scope(ticket):
+            raise PermissionError("opened scope changed before write resolution")
         if self.binding is not None and ticket.action.method in ("label", "clear"):
             if receipt.effect is Effect.ABSENT and self.binding.metadata_bytes(ticket):
                 raise PermissionError("confirmed metadata contradicts absence")
@@ -931,6 +946,9 @@ class Session:
                     raise
         self._resolve_record(receipt, self.journal_intent)
         self._account_principal(ticket, receipt.effect, receipt.prefix_end)
+        # Resolution is durable. A change during sync preserves the charge
+        # but converts the following review to custody loss.
+        self._check_write_scope(ticket)
         self.last_resolution = receipt, self.journal_intent
         self.journal_intent = None
         if receipt.effect is Effect.ABSENT:

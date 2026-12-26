@@ -133,6 +133,9 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                     file=report_to or sys.stdout, role="error")
                 return 4
             records = evidence_directory()
+            if keep is not None and drive_case["diagnostics"]:
+                from ..diagnostic_checkpoint import observe
+                stack.enter_context(observe(records))
             say("  SAS %s trial   Aligned temporary file" % ("SSD" if ssd else "HDD"), role="field")
             trial = stack.enter_context(scripted_order(records, select_drive, drive_case))
             ui = trial.intake(long_step=scripted or defaults.long_step, tail_sample=tail_sample,
@@ -213,6 +216,10 @@ def main(argv=None):
     parser.add_argument("--keep-native", action="store_true",
                         help="Save private SAS command replies beside retained evidence")
     verification = parser.add_mutually_exclusive_group()
+    verification.add_argument("--recover-diagnostic", metavar="DIRECTORY",
+                              help="Print the witnessed report of an interrupted direct SAS diagnostic")
+    verification.add_argument("--verify-diagnostic", metavar="DIRECTORY",
+                              help="Check that diagnostic report on stdin without restarting any work")
     verification.add_argument("--verify-incomplete", metavar="DIRECTORY",
                               help="Check an incomplete report on stdin without resuming work")
     verification.add_argument("--verify-report", metavar="DIRECTORY",
@@ -229,10 +236,32 @@ def main(argv=None):
         if options.log_directory == "":
             parser.error("empty log directory")
         incomplete = options.verify_incomplete is not None
-        if incomplete or options.verify_report is not None:
+        diagnostic = options.recover_diagnostic is not None or options.verify_diagnostic is not None
+        if diagnostic or incomplete or options.verify_report is not None:
             if (choice or options.save_report or options.keep_state or options.keep_evidence is not None or options.short_test or options.tail_sample
                     or options.report or options.fixture is not None or any(v is not None for v in views.values())):
                 parser.error("verification accepts no execution options")
+            if diagnostic:
+                from ..diagnostic_checkpoint import recover, verify
+                try:
+                    if options.recover_diagnostic is not None:
+                        destination = ScriptedOutput(sys.stdout)
+                        try:
+                            destination.encoding = "utf-8"
+                            recover(options.recover_diagnostic, destination)
+                            if destination.lost:
+                                raise OSError("report destination unavailable")
+                        finally:
+                            destination.close()
+                    else:
+                        if not getattr(sys.stdin, "buffer", None):
+                            raise ValueError("missing diagnostic report on stdin")
+                        verify(options.verify_diagnostic, sys.stdin.buffer)
+                        print("Saved report matches the interrupted diagnostic. No authority to resume.")
+                except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
+                    say("Diagnostic recovery failed  %s" % (exc or type(exc).__name__), file=sys.stderr, role="error")
+                    sys.exit(3)
+                sys.exit(0)
             from ..operator_io import verify_saved_report
             directory = options.verify_incomplete if incomplete else options.verify_report
             try:

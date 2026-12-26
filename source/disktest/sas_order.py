@@ -4,7 +4,7 @@ A site exclusion owner must cover the host, controller and other initiators
 throughout the order. A selected row, an inspection or a settings file cannot
 supply that authority. All tests substitute a private file at the open boundary.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass, replace
 import re
 import fcntl
@@ -924,7 +924,9 @@ def acquire_native(row, leases, records, *, station):
         return linux_owner._open_node(drive, os.O_RDWR | os.O_DIRECT)
 
     linux_owner.require_host(PROC)
-    with hold(row.drive) as lease:
+    from .diagnostic_checkpoint import observe
+    watch = observe(records) if station.profile.diagnostics else nullcontext()
+    with watch, hold(row.drive) as lease:
         if lease is not station.exclusion:
             raise PermissionError("exclusion observer differs from held lease")
         with _order(row, leases, records, PROC, SYSFS, station, open_direct, None) as order:

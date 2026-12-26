@@ -13,6 +13,7 @@ import os
 import signal
 import socket
 import struct
+from time import monotonic, sleep
 
 from .evidence import EVIDENCE_NAME, PrefixWitness, _check_file, _identity, _open_directory
 from .report import DiagnosticCheckpoint, export_prefix, verify_saved_report
@@ -20,6 +21,7 @@ from .sas_record import _NAME as NATIVE
 
 
 NAME = "diagnostic.checkpoint"
+TIMEOUT = 5.0
 # Version, folder identity, two (device, inode, length, change time) stamps,
 # journal sequence and the two acknowledged SHA-256 values.
 _PACKET = struct.Struct(">4s2Q4Q4QQ32s32s")
@@ -91,13 +93,32 @@ def _serve(folder, peer):
 
 
 class _Watch:
-    def __init__(self, channel, folder):
+    def __init__(self, channel, folder, pid):
         self.channel = channel
+        self.pid = pid
         self.folder = _identity(os.fstat(folder))
         self.failed = False
 
     def disconnect(self):
         self.channel.close()
+
+    def finish(self):
+        self.disconnect()
+        deadline = monotonic()+TIMEOUT
+        terminated = False
+        while True:
+            child, status = os.waitpid(self.pid, os.WNOHANG)
+            if child:
+                return status == 0
+            if monotonic() >= deadline:
+                # Only this unreaped observer belongs to us. Never signal
+                # a device worker or wait indefinitely for a stopped peer.
+                if terminated:
+                    return False
+                os.kill(self.pid, signal.SIGKILL)
+                terminated = True
+                deadline = monotonic()+TIMEOUT
+            sleep(0.01)
 
     def submit(self, journal, witness, recorder, closed):
         if self.failed:
@@ -160,7 +181,7 @@ def observe(directory):
         channel, peer = socket.socketpair(type=socket.SOCK_SEQPACKET)
         stack.enter_context(channel)
         stack.enter_context(peer)
-        channel.settimeout(5)
+        channel.settimeout(TIMEOUT)
         pid = os.fork()
         if not pid:
             try:
@@ -169,14 +190,13 @@ def observe(directory):
                 os._exit(1)
             os._exit(0)
         peer.close()
-        watch = _Watch(channel, folder)
+        watch = _Watch(channel, folder, pid)
         token = _current.set(watch)
         try:
             yield watch
         finally:
             _current.reset(token)
-            watch.disconnect()
-            if os.waitpid(pid, 0)[1] and not watch.failed:
+            if not watch.finish() and not watch.failed:
                 from .diagnostics import _warning
                 _warning("Diagnostic observer stopped without confirming its checkpoint.")
 

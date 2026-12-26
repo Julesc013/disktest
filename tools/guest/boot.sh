@@ -4,7 +4,7 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in media writer issuer restored verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
+for mode in media writer issuer restored returned verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
@@ -59,7 +59,7 @@ for mode in media writer issuer restored verify scratchfs scratch namespaces pee
         truncate -s 32M wanted
         test "$(sha256sum wanted | cut -d' ' -f1)" = "$(sha256sum sample | cut -d' ' -f1)"
         echo "Interrupted image matched exactly one initial sample after power down"
-    elif [[ $mode == late || $mode == terminal || $mode == verify || $mode == transient || $mode == media || $mode == writer ]]; then
+    elif [[ $mode == late || $mode == terminal || $mode == verify || $mode == transient || $mode == media || $mode == writer || $mode == returned ]]; then
         digest=$(sed -n 's/^EXPECTED \([0-9a-f]\{64\}\)$/\1/p' console)
         test "$digest" = "$(sha256sum sample | cut -d' ' -f1)"
         echo "Whole Verify image independently matched after power down"
@@ -87,7 +87,11 @@ for mode in media writer issuer restored verify scratchfs scratch namespaces pee
     if [[ $mode == restored ]]; then
         test "$(grep -cx 'Restored evidence directory after intent, confirmed absent write' console)" = 1
         test "$(grep -cx 'Installed verifier accepted only the original incomplete custody report' console)" = 1
+        test "$(grep -cx 'Refused stale intent checkpoint after confirmed absence' console)" = 1
         echo "Independent image comparison confirmed unchanged partition and data"
+    elif [[ $mode == returned ]]; then
+        test "$(grep -cx 'Installed verifier accepted only the original incomplete custody report' console)" = 1
+        test "$(grep -cx 'Confirmed full principal return without persistence or removal credit' console)" = 1
     fi
     if [[ $mode == verify ]]; then
         for name in disk partition sg bsg; do

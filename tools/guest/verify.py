@@ -24,8 +24,9 @@ AFTER_APPROVAL = {
     "generation":"SAS port map or generation changed",
 }
 FIRMWARE = ("drain","missed","issuer","media")
-INSTALLED = ("verify","media","issuer","writer","restored")
-ORDERS = ("delayed","peer","late","verify","writer","restored","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
+MOVED = ("restored","returned")
+INSTALLED = ("verify","media","issuer","writer",*MOVED)
+ORDERS = ("delayed","peer","late","verify","writer",*MOVED,"transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
 
 
 def require_guest(mode):
@@ -247,6 +248,17 @@ def settle(order,ui,mode):
     print("Verified firmware report",mode,phases,"no writes",flush=True)
 
 
+def relocate(folder):
+    """Restore exactly the original name and inode before the next check."""
+    away = folder.with_name("away")
+    before = folder.lstat()
+    assert not away.exists()
+    folder.rename(away)
+    assert not folder.exists()
+    away.rename(folder)
+    assert os.path.samestat(before,folder.lstat())
+
+
 def restored(order,ui):
     """Move the actual ext4 evidence directory between intent and the first data request."""
     from disktest.evidence import replay, Settlement
@@ -255,15 +267,9 @@ def restored(order,ui):
     order.submit(launch(s,"baseline"),s.clock)
     ticket = launch(s,"write")
     folder = order.recorder.directory
-    away = folder.with_name("away")
-    before = folder.lstat()
-    assert not away.exists()
     with order.transfer(ticket,lambda:False) as job:
         s.check_pending_intent(ticket)
-        folder.rename(away)
-        assert not folder.exists()
-        away.rename(folder)
-        assert os.path.samestat(before,folder.lstat())
+        relocate(folder)
         job.poll(s.clock)
         assert job.settled
     assert s.lost and not s.possible and not order.owner._active
@@ -274,6 +280,42 @@ def restored(order,ui):
     assert [r.effect for r in saved.synced if isinstance(r,Settlement)]==["absent"]
     print("Restored evidence directory after intent, confirmed absent write",flush=True)
     return report(order,s)
+
+
+def returned(order,ui):
+    """Lose custody between the final kernel return and the worker's settlement."""
+    from disktest.evidence import replay
+    from disktest.execution import run_session
+    require_guest("returned")
+    folder = order.recorder.directory
+    seen = []
+
+    def pulse(s,now):
+        if not s.active or s.active.action.method!="pattern" or s.last_progress!=SIZE or seen:
+            return
+        assert s.active.action.span==(0,SIZE//SECTOR)
+        s.check_pending_intent(s.active)
+        seen.append(s.active)
+        relocate(folder)
+
+    run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=order.transfer,
+                show=None,prompt=None,repaint=None,interactive=False,pulse=pulse,
+                suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>16)
+    s = ui.session
+    assert len(seen)==1 and s.effect_ticket is seen[0] and s.lost and not s.approved
+    assert s.possible==(0,SIZE//SECTOR) and s.decision().grade is None
+    assert s.attempts["pattern"]==1 and s.attempts["write"]==2
+    assert not any(s.surface.coverage.count(k) for k in ("written","persisted","compared"))
+    assert Path(order.drive.path+"1").exists()
+    saved = replay(folder,s.journal_witness)
+    h = saved.history
+    assert saved.verified and h.unresolved and not h.outstanding and h.review is None
+    assert h.write_progress==(SIZE,SIZE) and h.principal_bytes==SIZE and h.pending_write is None
+    body = report(order,s)
+    assert b"Full write returns  bytes [0, 33554432)  Persistence unconfirmed" in body
+    assert b"Successful readback  0 bytes" in body and b"Outstanding effect  #" in body
+    print("EXPECTED",expected(s.session_id),flush=True)
+    return body
 
 
 def protection(order,ui):
@@ -573,6 +615,8 @@ def run(host, leases, mode):
             return interrupt_write(order,ui)
         if mode=="restored":
             return restored(order,ui)
+        if mode=="returned":
+            return returned(order,ui)
         if mode=="protection":
             return protection(order,ui)
         if mode in AFTER_APPROVAL or mode=="history":
@@ -624,7 +668,10 @@ def check_installed_report(records, body, grade, *, origin=b"Linux SAS"):
             assert result.stdout.strip()==b"Saved report matches the "+state+b" "+origin+b" journal."
 
     original = snapshot()
-    assert set(original)=={"rc14-evidence.dtf","sas.jsonl"}
+    files = {"rc14-evidence.dtf","sas.jsonl"}
+    if grade is None:
+        files.add("diagnostic.checkpoint")
+    assert set(original)==files
     base, marker, digest = body.rpartition(b"Report SHA-256  ")
     assert marker and digest==hashlib.sha256(base).hexdigest().encode()+b"\n"
     if grade is None:
@@ -659,8 +706,25 @@ def installed_case(mode):
     manage("install","committed","--source","/bench","--apply")
     installed_source()
     from disktest.workshop import HOST_RECORDS
-    if mode=="restored":
+    if mode in MOVED:
         check_installed_report(HOST_RECORDS,exercise(mode),None)
+        snapshot = {p.name:p.read_bytes() for p in HOST_RECORDS.iterdir()}
+        saved = subprocess.run([ENTRY,"--recover-diagnostic",str(HOST_RECORDS)],
+                               capture_output=True,timeout=45)
+        if mode=="restored":
+            assert saved.returncode==3 and not saved.stdout
+            assert b"diagnostic evidence changed since the last handoff" in saved.stderr
+            print("Refused stale intent checkpoint after confirmed absence",flush=True)
+        else:
+            assert saved.returncode==0 and b"Interrupted write." in saved.stdout
+            assert b"Persistence unconfirmed for this write." in saved.stdout
+            assert b"Written principal  33554432 bytes" in saved.stdout
+            assert b"Result  No grade" in saved.stdout and b"Result  PASS" not in saved.stdout
+            checked = subprocess.run([ENTRY,"--verify-diagnostic",str(HOST_RECORDS)],
+                                     input=saved.stdout,capture_output=True,timeout=45)
+            assert checked.returncode==0
+            print("Confirmed full principal return without persistence or removal credit",flush=True)
+        assert snapshot=={p.name:p.read_bytes() for p in HOST_RECORDS.iterdir()}
         return
     if mode in ("media","verify"):
         session,body = exercise(mode)

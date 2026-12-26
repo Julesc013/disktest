@@ -10,7 +10,7 @@ import re
 from .geometry import ALLOCATION_BYTES, MAX_OFFSET
 from .evidence import observer, _allocate, _open_directory, _check_file, _identity
 from .procedure import FIRMWARE, HEALTH
-from .records import Preview, Review, Settlement
+from .records import Intent, Preview, Review, Settlement
 from .sas_capture import encode_reply
 from .sas_wire import MAX_INQUIRY, SHORT_INQUIRY
 
@@ -158,7 +158,7 @@ def new_record(directory, session, *, reserve=False, polls=0):
 
 
 @contextmanager
-def verify_record(directory, expected=None):
+def verify_record(directory, expected=None, *, checkpoint=None):
     """Pair each retained acquisition with its review while the journal streams."""
     with ExitStack() as cleanup:
         root = _open_directory(directory)
@@ -166,13 +166,16 @@ def verify_record(directory, expected=None):
         try:
             named = os.stat(_NAME, dir_fd=root, follow_symlinks=False)
         except FileNotFoundError:
-            if expected is not None:
+            if expected is not None or checkpoint is not None:
                 raise ValueError("missing requested SAS evidence")
             yield None
             return
         _check_file(named)
         if not 0 < named.st_size <= MAX_OFFSET:
             raise ValueError("invalid SAS evidence extent")
+        if checkpoint is not None and (type(checkpoint.native_bytes) is not int
+                                       or checkpoint.native_bytes != named.st_size):
+            raise ValueError("native extent differs from the independent checkpoint")
         fd = os.open(_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=root)
         stream = cleanup.enter_context(os.fdopen(fd, "rb"))
         identity = _identity(named)
@@ -223,24 +226,34 @@ def verify_record(directory, expected=None):
                     raise ValueError("SAS acquisition and journal disagree")
             return record.get("phase")
 
-        def diagnostic(row, *, lost=False, withdrawal=None):
+        def diagnostic(row, *, lost=False, withdrawal=None, partial=False):
             def read():
                 return take(row, row.method, row.ticket, None)
+            # Only a separately witnessed open intent can end between phases.
+            # An absent acceptance row cannot establish absence of submission.
+            if partial and not stream.peek(1):
+                return "none"
             phase = read()
             if phase == "lost" and lost:
                 return
             if phase != "before":
                 raise ValueError("missing earlier diagnostic history")
+            if partial and not stream.peek(1):
+                return phase
             phase = read()
             if schema == 3:
                 if phase == "lost" and lost:
                     return
                 if phase != "accepted":
                     raise ValueError("missing confirmed diagnostic submission")
+                if partial and not stream.peek(1):
+                    return phase
                 phase = read()
             active = False
             while phase in ("active", "pending"):
                 active |= phase == "active"
+                if partial and not stream.peek(1):
+                    return phase
                 phase = read()
             if lost and schema == 3 and active and phase == "terminal":
                 # The terminal log is a device observation. Only a matching
@@ -252,11 +265,21 @@ def verify_record(directory, expected=None):
             expected = "lost" if lost else "terminal"
             if phase != expected or (not lost and not active):
                 raise ValueError("diagnostic history disagrees with settlement")
+            return phase
 
         intake = settlement = None
 
-        def consume(row):
+        def consume(row, *, unreviewed=False):
             nonlocal intake, settlement
+            if unreviewed:
+                if checkpoint is None or schema != 3:
+                    raise ValueError("missing independent direct diagnostic checkpoint")
+                if type(row) is Intent and row.method in FIRMWARE:
+                    return diagnostic(row, partial=True)
+                if type(row) is Settlement and row.effect == "complete" and row.intent.method in FIRMWARE:
+                    diagnostic(row.intent)
+                    return "settled without review"
+                raise ValueError("expected an open diagnostic or a completed settlement")
             previous = settlement
             settlement = row if type(row) is Settlement and row.intent.method in FIRMWARE else None
             if type(row) is Preview:
@@ -305,6 +328,9 @@ def verify_record(directory, expected=None):
         yield consume, digest
         final = os.stat(_NAME, dir_fd=root, follow_symlinks=False)
         _check_file(final)
+        if checkpoint is not None and (schema != 3 or type(checkpoint.native_digest) is not str
+                                       or digest.hexdigest() != checkpoint.native_digest):
+            raise ValueError("native observations differ from the independent checkpoint")
         if (stream.read(1) or _identity(final) != identity or final.st_size != named.st_size
                 or final.st_ctime_ns != named.st_ctime_ns or (expected is not None and (
                     _identity(os.fstat(expected.fd)) != identity or expected.size != final.st_size

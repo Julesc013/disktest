@@ -102,8 +102,12 @@ def measure(base, unit, cut):
     body = saved.getvalue().encode("utf-8")
     if b"Result  No grade" not in body or b"No authority to resume" not in body:
         raise AssertionError("unexpected grade or missing warning")
-    if state.history.outstanding and b"Settlement unconfirmed" not in body:
-        raise AssertionError("pending diagnostic must remain uncertain")
+    if state.history.outstanding:
+        prefix = b"Submission unknown" if cut in ("intent", "before", "returned") else b"Acceptance recorded"
+        if prefix+b". Settlement unconfirmed." not in body or b"Effect  #" in body:
+            raise AssertionError("pending diagnostic must remain uncertain")
+    if (b"Review outstanding" in body) != (cut == "settled"):
+        raise AssertionError("review differs from the acknowledged settlement")
     for options in ({}, {"incomplete": True}, {"checkpoint": checkpoint}):
         try:
             verify_saved_report(directory, BytesIO(body), **options)

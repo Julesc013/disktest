@@ -1,8 +1,40 @@
 """Independent projection of the private evidence used to verify an explicit report."""
+from dataclasses import dataclass
 from hashlib import sha256
 
 from .console import safe_text
+from .evidence import PrefixWitness
+from .procedure import FIRMWARE
 from .records import LINUX_BUILD, LINUX_SAT_BUILD, Intent, Preview, Resolution, Review
+
+
+@dataclass(frozen=True)
+class DiagnosticCheckpoint:
+    """Joint witness retained separately before the issuer was lost.
+
+    Never derive this from the recovered files or the report. The surviving
+    observer can verify a bounded snapshot, not the fate of a device command.
+    """
+    journal: PrefixWitness
+    native_bytes: int
+    native_digest: str
+
+
+def _check_diagnostic(state):
+    history = state.history
+    if (not state.verified or state.problem or not history.preview or history.preview.ata_revision
+            or not history.preview.native_digest or history.conflict or history.unresolved):
+        raise ValueError("expected an intact direct SAS diagnostic checkpoint")
+    review = history.review
+    if review is None:
+        if not history.last or history.last.method not in FIRMWARE:
+            raise ValueError("no diagnostic intent at this boundary")
+        return
+    before = review.method == "baseline" and review.next_action.method in FIRMWARE
+    after = (review.method in FIRMWARE and history.last and review.method == history.last.method
+             and review.ticket == history.last.ticket)
+    if review.decision.grade == "PASS" or not review.native_digest or not (before or after):
+        raise ValueError("expected an open diagnostic order")
 
 
 def verified_review(records, s):
@@ -203,9 +235,17 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
     from .sas_record import verify_record
     from .evidence import _scan, replay
 
+    checkpoint = witness if type(witness) is DiagnosticCheckpoint else None
+    observation = None
+    if checkpoint is not None:
+        if native is not None or legacy or type(checkpoint.journal) is not PrefixWitness:
+            raise ValueError("expected a separate diagnostic checkpoint")
+        witness = checkpoint.journal
     checked = replay(directory, witness, collect=False)
     if not checked.verified or not checked.history.preview:
         raise ValueError("need a witnessed session with intake evidence")
+    if checkpoint is not None:
+        _check_diagnostic(checked)
     checksum = sha256()
     # Cumulative completed requests, not unique coverage. A short or
     # uncertain read cannot charge its entire requested range.
@@ -218,9 +258,12 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
         staged.write(text)
 
     def render(row):
-        nonlocal seq
+        nonlocal seq, observation
         if bodies:
-            bodies[0](row)
+            if checkpoint is not None and seq+1 == witness.sequence and not checked.history.review:
+                observation = bodies[0](row, unreviewed=True)
+            else:
+                bodies[0](row)
         native_digest = getattr(row,"native_digest",None)
         if native_digest is not None and (not bodies or bodies[1].hexdigest() != native_digest):
             raise ValueError("native evidence differs from its journal checkpoint")
@@ -252,7 +295,9 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
         emit("Fictional target and injected provider evidence. No hardware qualification.")
     emit("Acknowledged frames  %d  Journal bytes  %d" % (witness.sequence, witness.end))
     emit("Journal SHA-256  " + witness.digest)
-    with verify_record(directory, native) as bodies:
+    if checkpoint is not None:
+        emit("Interrupted diagnostic. Historical plan only. No authority to resume or repeat commands.")
+    with verify_record(directory, native, checkpoint=checkpoint) as bodies:
         if physical and not bodies:
             raise ValueError("physical order requires its native evidence")
         snapshot = _scan(directory, witness, False, render)
@@ -261,6 +306,19 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
     if not snapshot.verified or seq != witness.sequence or snapshot.history != checked.history:
         raise ValueError("evidence changed during projection")
     history = snapshot.history
+    if checkpoint is not None:
+        # The rendering scan stops at the last acknowledged frame. A longer
+        # or torn source is not the exact snapshot witnessed by the observer.
+        _check_diagnostic(_scan(directory, witness, False, exact=True))
+        if history.review:
+            observation = "reviewed " + history.review.method
+        emit("Native bytes  %d" % checkpoint.native_bytes)
+        emit("Diagnostic observation  " + observation)
+        if history.outstanding:
+            issued = "Submission unknown" if observation in ("none", "before") else "Acceptance recorded"
+            emit(issued + ". Settlement unconfirmed. Do not repeat the command.")
+        elif not history.review:
+            emit("Diagnostic settled. No assessment was acknowledged for this response.")
     emit("")
     emit("Current assessment at frame %d" % seq)
     label = "Initial sweep" if legacy else "Initial writes"
@@ -294,10 +352,14 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
             emit("Still required  " + ", ".join(decision.missing))
         if decision.failures:
             emit("Confirmed failures  " + ", ".join(decision.failures))
+    elif checkpoint is not None:
+        emit("Review outstanding  #%d  %s" % (history.last.ticket, history.last.method))
+        if history.confirmed_failures:
+            emit("Previously confirmed failures  " + ", ".join(history.confirmed_failures))
     else:
         emit("No settled review in this prefix")
     result = decision.grade if decision else None
-    if history.confirmed_failures and (history.outstanding or history.unresolved):
+    if history.confirmed_failures and (history.outstanding or history.unresolved or checkpoint is not None):
         result = "FAIL"
     emit("Result  " + (result or "No grade"))
     staged.write("Report SHA-256  " + checksum.hexdigest() + "\n")
@@ -316,7 +378,7 @@ def _deliver(operation, *args):
 
 
 def export_prefix(directory, witness, stream, *, native=None):
-    """Stage a read-only text projection. Never print an unverified partial scan."""
+    """Project a PrefixWitness or an independently retained DiagnosticCheckpoint."""
     from tempfile import TemporaryFile
     # Keep staging off the target and out of memory for segmented sessions.
     with TemporaryFile(mode="w+", dir=directory, encoding="utf-8", newline="\n") as staged:
@@ -334,14 +396,15 @@ def export_prefix(directory, witness, stream, *, native=None):
         _deliver(stream.flush)
 
 
-def verify_saved_report(directory, source, *, incomplete=False):
+def verify_saved_report(directory, source, *, incomplete=False, checkpoint=None):
     """Compare a separately retained binary input stream with the requested journal state.
 
     This checks consistency. It cannot establish the authenticity of two
     jointly replaced copies, resume work or recreate an execution privilege.
+    An interrupted diagnostic also requires its separate, original checkpoint.
     """
     import re
-    from .evidence import PrefixWitness, _scan
+    from .evidence import _scan
     header = [source.readline(256) for _ in range(4)]
     extent = re.fullmatch(rb"Acknowledged frames  ([1-9][0-9]{0,15})  Journal bytes  ([1-9][0-9]{0,15})\n", header[2])
     digest = re.fullmatch(rb"Journal SHA-256  ([a-f0-9]{64})\n", header[3])
@@ -351,7 +414,12 @@ def verify_saved_report(directory, source, *, incomplete=False):
 
     def check_state():
         state = _scan(directory, witness, False, exact=True)
-        from .procedure import FIRMWARE, HEALTH, MUTATIONS
+        from .procedure import HEALTH, MUTATIONS
+        if checkpoint is not None:
+            if not incomplete or type(checkpoint) is not DiagnosticCheckpoint or checkpoint.journal != witness:
+                raise ValueError("expected the independent witness for this interrupted diagnostic")
+            _check_diagnostic(state)
+            return
         if (not state.verified or state.problem or state.history.outstanding
                 or (state.history.conflict and not (incomplete and (
                     state.history.layout_conflict or state.history.write_conflict is not None)))):
@@ -390,7 +458,8 @@ def verify_saved_report(directory, source, *, incomplete=False):
     # Compare incrementally. The only consumer is private and publishes
     # nothing until both checks finish. Verification needs no writable file.
     comparison = Compare()
-    origin = _project(directory, witness, comparison, legacy=header[0] == (_REPORT+"\n").encode())
+    proof = checkpoint if checkpoint is not None else witness
+    origin = _project(directory, proof, comparison, legacy=header[0] == (_REPORT+"\n").encode())
     comparison.flush()
     check_state()
     return origin

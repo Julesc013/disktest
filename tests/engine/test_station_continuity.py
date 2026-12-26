@@ -37,9 +37,10 @@ def intervene(order, lease, state, change):
 
 class Continuity(TestCase):
     def test_change_during_final_reservation_blocks_both_write_and_child_removal(self):
+        from .test_closing_inventory import change as replace_view
         from .test_received_partitions import incoming, mbr
         for method in ("write","verify"):
-            for change in ("metadata","bsg","move"):
+            for change in ("metadata","bsg","move","mount","backing","extent","child","parent"):
                 with self.subTest(method=method,change=change), incoming(mbr(4096)) as (
                         order,image,removed):
                     ui = prepare(order,"write")
@@ -60,10 +61,14 @@ class Continuity(TestCase):
                         armed.append(ticket.action.method)
 
                     def allocate(folder):
-                        reserve(folder)
+                        result = reserve(folder)
                         if armed and not seen:
                             seen.append(armed[-1])
-                            intervene(order,lease,state,change)
+                            if change in ("metadata","bsg","move"):
+                                intervene(order,lease,state,change)
+                            else:
+                                replace_view(order.owner._sysfs,change)
+                        return result
 
                     with patch.object(s,"confirm_checkpoint",final), \
                             patch.object(s.journal,"require_reservation",allocate), \
@@ -76,6 +81,34 @@ class Continuity(TestCase):
                     self.assertEqual(image.read_bytes()!=original,clean and method=="write")
                     self.assertEqual(s.lost,not clean)
                     self.assertIsNone(s.decision().grade)
+
+    def test_station_survey_cannot_outlive_the_direct_journal(self):
+        from disktest.disposable import BindingChanged
+        from disktest.evidence import EVIDENCE_NAME
+        for change in ("clean","stamp","segment"):
+            with self.subTest(change=change), connected() as (order,image,_,_,_):
+                owner = order.owner
+                path = order.recorder.directory/EVIDENCE_NAME
+                inspect = owner.check
+                observed = []
+
+                def survey():
+                    inspect()
+                    observed.append(change)
+                    if change=="stamp":
+                        os.utime(path,ns=(1,1))
+                    if change=="segment":
+                        path.with_name(path.name+".extra").touch()
+
+                with patch.object(owner,"check",survey):
+                    if change=="clean":
+                        owner.check_dispatch()
+                    else:
+                        with self.assertRaises(BindingChanged):
+                            owner.check_dispatch()
+                self.assertEqual(observed,[change])
+                self.assertEqual(owner._active,change=="clean")
+                self.assertFalse(any(image.read_bytes()))
 
     def test_returned_store_and_closed_command_reader_before_approval(self):
         for change in ("metadata","sibling","sg","bsg","alias","move"):

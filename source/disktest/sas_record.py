@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 
 from .geometry import ALLOCATION_BYTES, MAX_OFFSET
 from .evidence import observer, _allocate, _open_directory, _check_file, _identity
@@ -196,10 +197,22 @@ def verify_record(directory, expected=None):
             if (type(record) is not dict or type(schema) is not int or schema not in (1, 2, 3)
                     or (schema != 3 and named.st_size > _LIMIT)
                     or record.get("schema") != schema or record.get("session") != row.session
-                    or record.get("ticket") != sequence or record.get("acquisition") != acquisition
+                    or record.get("ticket") != sequence
                     or (method != "custody" and record.get("method") != method)):
                 raise ValueError("SAS record and journal disagree")
             digest.update(data)
+            observed = record.get("acquisition")
+            if observed != acquisition:
+                # A direct health batch can reach disk just before loss of
+                # custody or of the review acknowledgement. The withdrawal
+                # must attest this exact stream without crediting the reading.
+                source = record.get("method")
+                if (method != "custody" or schema != 3 or row.result != "lost"
+                        or row.health is not None or "custody" not in row.decision.missing
+                        or row.decision.grade == "PASS" or row.native_digest != digest.hexdigest()
+                        or type(source) is not str or source not in HEALTH or record.get("phase") is not None
+                        or type(observed) is not str or not re.fullmatch("[0-9a-f]{64}", observed)):
+                    raise ValueError("SAS acquisition and journal disagree")
             return record.get("phase")
 
         def diagnostic(row, *, lost=False, withdrawal=None):

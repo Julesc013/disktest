@@ -728,10 +728,11 @@ def _open_directory(directory):
         raise
 
 
-def check_storage(directory, journal_bytes, auxiliary):
+def check_storage(directory, journal_bytes, auxiliary, *, checkpoint=0):
     """Reject a known deficit before opening the target. Never grant a reservation."""
     if (type(journal_bytes) is not int or not 1 <= journal_bytes <= MAX_OFFSET
-            or type(auxiliary) is not int or auxiliary < 0):
+            or type(auxiliary) is not int or auxiliary < 0
+            or type(checkpoint) is not int or checkpoint < 0):
         raise ValueError("invalid private evidence budget")
     folder = _open_directory(directory)
     try:
@@ -742,7 +743,7 @@ def check_storage(directory, journal_bytes, auxiliary):
     if type(unit) is not int or unit <= 0 or type(space.f_bavail) is not int or space.f_bavail < 0:
         raise PermissionError("unknown private evidence capacity")
     # Round each file separately. Privileged or reserved blocks are excluded.
-    count = (journal_bytes+unit-1)//unit + (auxiliary+unit-1)//unit
+    count = sum((size+unit-1)//unit for size in (journal_bytes, auxiliary, checkpoint))
     if space.f_bavail < count:
         raise PermissionError("insufficient private evidence storage, need %d bytes and have %d bytes" %
                               (count*unit, space.f_bavail*unit))

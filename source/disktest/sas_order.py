@@ -935,9 +935,10 @@ def acquire_native(row, leases, records, *, station):
 
 @contextmanager
 def _order(row, leases, records, proc, sysfs, station, opener, transport):
+    from .diagnostic_checkpoint import reservation
     ports = _match(row,sysfs,station)
     polls = station.diagnostic_polls*len(station.profile.diagnostics)
-    check_storage(records, station.evidence_bytes, native_reservation(polls))
+    check_storage(records, station.evidence_bytes, native_reservation(polls), checkpoint=reservation())
     def factory(*args):
         return _Owned(station,ports,transport,*args)
     with _hold(row,leases,records,proc,sysfs,opener,factory) as owner:

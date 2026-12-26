@@ -1,9 +1,9 @@
 """One-way evidence handoff for direct SAS diagnostics.
 
 Fork before acquisition. Only the live owner knows which journal calls returned
-and which native replies were retained. The observer keeps one such joint
-receipt in memory. On issuer loss it saves that receipt, never a digest made
-from a recovered source. Loss of both processes is outside this guarantee.
+and which native replies were retained. The observer syncs and reads back
+one fixed-size receipt before acknowledging a handoff. Never construct a
+receipt by hashing recovered sources.
 """
 from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
@@ -15,7 +15,7 @@ import socket
 import struct
 from time import monotonic, sleep
 
-from .evidence import EVIDENCE_NAME, PrefixWitness, _check_file, _identity, _open_directory
+from .evidence import EVIDENCE_NAME, PrefixWitness, _allocate, _check_file, _identity, _open_directory
 from .report import DiagnosticCheckpoint, export_prefix, verify_saved_report
 from .sas_record import _NAME as NATIVE
 
@@ -47,18 +47,45 @@ def _check(folder, data):
                                 fields[6], native.hex())
 
 
-def _save(folder, data):
-    fd = os.open(NAME, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=folder)
-    try:
-        info = os.fstat(fd)
-        _check_file(info)
-        body = _FILE.pack(*_identity(info), data, sha256(data).digest())
-        if os.write(fd, body) != len(body):
-            raise OSError("short diagnostic checkpoint write")
-        os.fsync(fd)
+def reservation():
+    return _FILE.size if _current.get() is not None else 0
+
+
+class _Slot:
+    """Only the observer owns this file. A torn advance invalidates recovery."""
+    def __init__(self, folder):
+        self.folder = folder
+        self.fd = os.open(NAME, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                          0o600, dir_fd=folder)
+        _check_file(os.fstat(self.fd))
+        _allocate(self.fd, _FILE.size)
         os.fsync(folder)
-    finally:
-        os.close(fd)
+        self.stamp = _stamp(os.fstat(self.fd))
+        self.body = b""
+
+    def check(self):
+        named = os.stat(NAME, dir_fd=self.folder, follow_symlinks=False)
+        if (_stamp(named) != self.stamp or _stamp(os.fstat(self.fd)) != self.stamp
+                or os.pread(self.fd, _FILE.size+1, 0) != self.body):
+            raise PermissionError("diagnostic checkpoint detached or changed")
+
+    def store(self, data):
+        self.check()
+        body = _FILE.pack(*self.stamp[:2], data, sha256(data).digest())
+        if os.pwrite(self.fd, body, 0) != len(body):
+            raise OSError("short diagnostic checkpoint write")
+        os.fsync(self.fd)
+        self.stamp = _stamp(os.fstat(self.fd))
+        self.body = body
+        self.check()
+        _check(self.folder, data)
+
+    def retire(self):
+        # Only an acknowledged Exit retires the observation. EOF and an
+        # interrupted report delivery must leave the last receipt untouched.
+        self.check()
+        os.unlink(NAME, dir_fd=self.folder)
+        os.fsync(self.folder)
 
 
 def _serve(folder, peer):
@@ -71,25 +98,23 @@ def _serve(folder, peer):
                 os.close(fd)
             except OSError:
                 pass
-    last = None
-    try:
-        while True:
-            packet = peer.recv(_PACKET.size+1)
-            if not packet:
-                return
-            if packet == b"closed":
-                last = None
-            else:
-                if len(packet) != _PACKET.size:
-                    raise ValueError("incomplete diagnostic checkpoint")
-                _check(folder, packet)
-                last = packet
+    slot = None
+    while True:
+        packet = peer.recv(_PACKET.size+1)
+        if not packet:
+            return
+        if packet == b"closed":
+            if slot is not None:
+                slot.retire()
             peer.sendall(b"ok")
-    except (BrokenPipeError, ConnectionResetError):
-        pass
-    finally:
-        if last is not None:
-            _save(folder, last)
+            return
+        if len(packet) != _PACKET.size:
+            raise ValueError("incomplete diagnostic checkpoint")
+        _check(folder, packet)
+        if slot is None:
+            slot = _Slot(folder)
+        slot.store(packet)
+        peer.sendall(b"ok")
 
 
 class _Watch:

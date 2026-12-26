@@ -10,7 +10,7 @@ from .assessment import ComparisonTrial, CounterTrend, assess_remap, condition, 
 from .controls import (Actor, Command, ControlRequest, ControlStatus, DispatchWithdrawn,
                        Effect, EffectReceipt, ReopenPreview)
 from .model import Action, Content, Health, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
-from .procedure import FIRMWARE, HEALTH, METHODS, MUTATIONS
+from .procedure import DATA_WRITES, FIRMWARE, HEALTH, METHODS, MUTATIONS
 from .surface import Surface
 from .geometry import IO_BUFFER_BYTES
 from .records import (CounterLink, Intent, Resolution, Review, RevisedWork, Settlement, charge,
@@ -67,7 +67,7 @@ class Session:
         self.session_id = session_id
         self.journal_intent = None
         self.journal_witness = None
-        self.diagnostic_handoff = None
+        self.checkpoint_handoff = None
         self.journal_failed = False
         self._recovery_changed = False
         self._journal_restored_at = 0
@@ -232,9 +232,10 @@ class Session:
         # Keep the prior prefix authoritative until custody also passes.
         # If the superseding loss row fails, recovery starts before PASS.
         self.journal_witness = witness
-        if (self.diagnostic_handoff is not None and (row.method in FIRMWARE or row.method == "exit"
+        if (self.checkpoint_handoff is not None and (
+                row.method in DATA_WRITES or row.method in FIRMWARE or row.method in ("flush","exit")
                 or (row.method == "baseline" and row.next_action.method in FIRMWARE))):
-            self.diagnostic_handoff(row.method == "exit")
+            self.checkpoint_handoff(row.method)
         if self.output is not None:
             self.output.emit(row, self.journal_witness.sequence)
 
@@ -1135,8 +1136,8 @@ class Session:
             raise
         self.journal_intent = intent
         self.last_resolution = None
-        if intent.method in FIRMWARE and self.diagnostic_handoff is not None:
-            self.diagnostic_handoff(False)
+        if intent.method in FIRMWARE and self.checkpoint_handoff is not None:
+            self.checkpoint_handoff(intent.method)
 
     def _classify(self, ticket, report):
         """One interpretation for recording, reconciliation and live credit."""
@@ -1211,8 +1212,8 @@ class Session:
             raise
         if effect is not Effect.UNKNOWN:
             self.journal_intent = None
-        if intent.method in FIRMWARE and self.diagnostic_handoff is not None:
-            self.diagnostic_handoff(False)
+        if self.checkpoint_handoff is not None and (intent.method in FIRMWARE or intent.method in DATA_WRITES):
+            self.checkpoint_handoff(intent.method)
 
     def _record_denial(self):
         try:
@@ -1297,6 +1298,10 @@ class Session:
     def _check_dispatch(self, ticket, now):
         if self.binding is None or ticket.action.method == "identify":
             return
+        if (ticket.action.method in DATA_WRITES and self.checkpoint_handoff is not None
+                and not self.checkpoint_handoff(ticket.action.method)):
+            self._lose_before_issue(now)
+            raise DispatchWithdrawn("write intent could not be retained independently")
         self._before_submission(ticket)
         # Called after any intent sync and reservation, before handing out
         # a worker ticket. Even a failed second check consumes its number.

@@ -639,7 +639,7 @@ class _Order:
         finally:
             owner.approved_input = None
         s = self.session = ui.session
-        if owner.station.profile.diagnostics:
+        if self.drive.transport == "SAS":
             from .diagnostic_checkpoint import bind
             bind(s, self.recorder)
         self.health = HealthStream(s,owner.initial,owner.address,"diskseq-%d"%self.drive.target.instance)
@@ -741,7 +741,7 @@ class _Order:
                         else:
                             s.settle(ticket,Report(None,"lost"),observed_at)
                 raise OSError("native diagnostic evidence lost, claim withdrawn") from exc
-            return s.diagnostic_handoff is None or s.diagnostic_handoff(False)
+            return s.checkpoint_handoff is None or s.checkpoint_handoff(ticket.action.method)
 
         def collect(clock):
             nonlocal ordinal
@@ -924,8 +924,8 @@ def acquire_native(row, leases, records, *, station):
         return linux_owner._open_node(drive, os.O_RDWR | os.O_DIRECT)
 
     linux_owner.require_host(PROC)
-    from .diagnostic_checkpoint import observe
-    watch = observe(records) if station.profile.diagnostics else nullcontext()
+    from .diagnostic_checkpoint import for_order
+    watch = for_order(records) if row.drive.transport == "SAS" else nullcontext()
     with watch, hold(row.drive) as lease:
         if lease is not station.exclusion:
             raise PermissionError("exclusion observer differs from held lease")

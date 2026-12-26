@@ -5,7 +5,7 @@ and which native replies were retained. The observer syncs and reads back
 one fixed-size receipt before acknowledging a handoff. Never construct a
 receipt by hashing recovered sources.
 """
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from contextvars import ContextVar
 import fcntl
 from hashlib import sha256
@@ -16,7 +16,8 @@ import struct
 from time import monotonic, sleep
 
 from .evidence import EVIDENCE_NAME, PrefixWitness, _allocate, _check_file, _identity, _open_directory
-from .report import DiagnosticCheckpoint, export_prefix, verify_saved_report
+from .procedure import DATA_WRITES
+from .report import DiagnosticCheckpoint, WriteCheckpoint, export_prefix, verify_saved_report
 from .sas_record import _NAME as NATIVE
 
 
@@ -36,19 +37,29 @@ def _stamp(info):
 
 def _check(folder, data):
     magic, dev, ino, *fields = _PACKET.unpack(data)
-    if magic != b"DTW1" or (dev, ino) != _identity(os.fstat(folder)):
+    if magic not in (b"DTW1", b"DTB1") or (dev, ino) != _identity(os.fstat(folder)):
         raise ValueError("diagnostic checkpoint refers to a different store")
     for offset, name in ((0, EVIDENCE_NAME), (4, NATIVE)):
         stamp = _stamp(os.stat(name, dir_fd=folder, follow_symlinks=False))
         if tuple(fields[offset:offset+4]) != stamp:
             raise ValueError("diagnostic evidence changed since the last handoff: "+name)
     sequence, journal, native = fields[8:]
-    return DiagnosticCheckpoint(PrefixWitness(sequence, fields[2], journal.hex()),
-                                fields[6], native.hex())
+    kind = WriteCheckpoint if magic == b"DTB1" else DiagnosticCheckpoint
+    return kind(PrefixWitness(sequence, fields[2], journal.hex()), fields[6], native.hex())
 
 
 def reservation():
     return _FILE.size if _current.get() is not None else 0
+
+
+def for_order(directory):
+    """A supervising parent may already hold this exact evidence directory."""
+    watch = _current.get()
+    if watch is None:
+        return observe(directory)
+    if watch.folder != _identity(os.lstat(directory)):
+        raise PermissionError("diagnostic observer covers another order")
+    return nullcontext(watch)
 
 
 class _Slot:
@@ -145,16 +156,17 @@ class _Watch:
                 deadline = monotonic()+TIMEOUT
             sleep(0.01)
 
-    def submit(self, journal, witness, recorder, closed):
+    def submit(self, journal, witness, recorder, method):
         if self.failed:
             return False
         try:
-            if closed:
+            if method == "exit":
                 packet = b"closed"
             else:
                 entry = journal.acknowledged_file(witness)
                 recorder.check()
-                packet = _PACKET.pack(b"DTW1", *self.folder, *_stamp(entry), *_stamp(os.fstat(recorder.fd)),
+                magic = b"DTB1" if method in DATA_WRITES or method == "flush" else b"DTW1"
+                packet = _PACKET.pack(magic, *self.folder, *_stamp(entry), *_stamp(os.fstat(recorder.fd)),
                                       witness.sequence, bytes.fromhex(witness.digest), recorder.digest.digest())
             if self.channel.send(packet) != len(packet) or self.channel.recv(3) != b"ok":
                 raise OSError("diagnostic handoff incomplete")
@@ -165,7 +177,7 @@ class _Watch:
             from .diagnostics import _warning
             self.failed = True
             self.disconnect()
-            _warning("Diagnostic checkpoint unavailable. No new self-test can start.")
+            _warning("Diagnostic checkpoint unavailable. No new write or self-test can start.")
             return False
 
 
@@ -174,8 +186,8 @@ def bind(session, recorder):
     if watch is not None:
         if watch.folder != _identity(os.fstat(recorder.root)):
             raise PermissionError("diagnostic observer covers another order")
-        session.diagnostic_handoff = lambda closed: watch.submit(
-            session.journal, session.journal_witness, recorder, closed)
+        session.checkpoint_handoff = lambda method: watch.submit(
+            session.journal, session.journal_witness, recorder, method)
 
 
 @contextmanager

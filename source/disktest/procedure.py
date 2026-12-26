@@ -47,6 +47,7 @@ METHODS = MappingProxyType({
     EXTENDED_SELF_TEST: Method("native-completion", effect="firmware"),
 })
 MUTATIONS = frozenset(k for k, v in METHODS.items() if v.effect in ("write", "layout", "discard"))
+DATA_WRITES = frozenset(k for k, v in METHODS.items() if v.effect == "write")
 HEALTH = frozenset(k for k, v in METHODS.items() if v.proof.endswith("-health") or v.proof == "endurance")
 
 

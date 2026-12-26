@@ -133,7 +133,7 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
                     file=report_to or sys.stdout, role="error")
                 return 4
             records = evidence_directory()
-            if keep is not None and drive_case["diagnostics"]:
+            if keep is not None:
                 from ..diagnostic_checkpoint import observe
                 stack.enter_context(observe(records))
             say("  SAS %s trial   Aligned temporary file" % ("SSD" if ssd else "HDD"), role="field")
@@ -217,7 +217,7 @@ def main(argv=None):
                         help="Save private SAS command replies beside retained evidence")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--recover-diagnostic", metavar="DIRECTORY",
-                              help="Print the witnessed report of an interrupted direct SAS diagnostic")
+                              help="Print the witnessed report of an interrupted direct SAS write or self-test")
     verification.add_argument("--verify-diagnostic", metavar="DIRECTORY",
                               help="Check that diagnostic report on stdin without restarting any work")
     verification.add_argument("--verify-incomplete", metavar="DIRECTORY",

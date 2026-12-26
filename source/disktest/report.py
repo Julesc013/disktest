@@ -4,12 +4,12 @@ from hashlib import sha256
 
 from .console import safe_text
 from .evidence import PrefixWitness
-from .procedure import FIRMWARE
+from .procedure import DATA_WRITES, FIRMWARE
 from .records import LINUX_BUILD, LINUX_SAT_BUILD, Intent, Preview, Resolution, Review
 
 
 @dataclass(frozen=True)
-class DiagnosticCheckpoint:
+class _JointCheckpoint:
     """Joint witness retained separately before the issuer was lost.
 
     Never derive this from the recovered files or the report. The surviving
@@ -20,12 +20,32 @@ class DiagnosticCheckpoint:
     native_digest: str
 
 
-def _check_diagnostic(state):
+class DiagnosticCheckpoint(_JointCheckpoint):
+    """The separately acknowledged firmware command and its native phases."""
+
+
+class WriteCheckpoint(_JointCheckpoint):
+    """The last acknowledged data intent, settlement or persistence review."""
+
+
+def _check_checkpoint(state, proof):
     history = state.history
     if (not state.verified or state.problem or not history.preview or history.preview.ata_revision
-            or not history.preview.native_digest or history.conflict or history.unresolved):
-        raise ValueError("expected an intact direct SAS diagnostic checkpoint")
+            or not history.preview.native_digest or history.conflict):
+        raise ValueError("expected an intact direct SAS checkpoint")
     review = history.review
+    if type(proof) is WriteCheckpoint:
+        last = history.last
+        if not last or last.method not in DATA_WRITES or history.preview.scratch:
+            raise ValueError("no direct data write at this boundary")
+        if review is not None:
+            write = review.method == last.method and review.ticket == last.ticket
+            barrier = review.method == "flush" and review.ticket > last.ticket
+            if review.decision.grade == "PASS" or not (write or barrier):
+                raise ValueError("expected an open data review")
+        return
+    if history.unresolved:
+        raise ValueError("expected an intact direct SAS diagnostic checkpoint")
     if review is None:
         if not history.last or history.last.method not in FIRMWARE:
             raise ValueError("no diagnostic intent at this boundary")
@@ -235,7 +255,8 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
     from .sas_record import verify_record
     from .evidence import _scan, replay
 
-    checkpoint = witness if type(witness) is DiagnosticCheckpoint else None
+    checkpoint = witness if type(witness) in (DiagnosticCheckpoint, WriteCheckpoint) else None
+    firmware = type(checkpoint) is DiagnosticCheckpoint
     observation = None
     if checkpoint is not None:
         if native is not None or legacy or type(checkpoint.journal) is not PrefixWitness:
@@ -245,7 +266,7 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
     if not checked.verified or not checked.history.preview:
         raise ValueError("need a witnessed session with intake evidence")
     if checkpoint is not None:
-        _check_diagnostic(checked)
+        _check_checkpoint(checked, checkpoint)
     checksum = sha256()
     # Cumulative completed requests, not unique coverage. A short or
     # uncertain read cannot charge its entire requested range.
@@ -260,7 +281,7 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
     def render(row):
         nonlocal seq, observation
         if bodies:
-            if checkpoint is not None and seq+1 == witness.sequence and not checked.history.review:
+            if firmware and seq+1 == witness.sequence and not checked.history.review:
                 observation = bodies[0](row, unreviewed=True)
             else:
                 bodies[0](row)
@@ -295,8 +316,10 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
         emit("Fictional target and injected provider evidence. No hardware qualification.")
     emit("Acknowledged frames  %d  Journal bytes  %d" % (witness.sequence, witness.end))
     emit("Journal SHA-256  " + witness.digest)
-    if checkpoint is not None:
+    if firmware:
         emit("Interrupted diagnostic. Historical plan only. No authority to resume or repeat commands.")
+    elif checkpoint is not None:
+        emit("Interrupted write. Historical plan only. No authority to resume or repeat commands.")
     with verify_record(directory, native, checkpoint=checkpoint) as bodies:
         if physical and not bodies:
             raise ValueError("physical order requires its native evidence")
@@ -309,16 +332,28 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
     if checkpoint is not None:
         # The rendering scan stops at the last acknowledged frame. A longer
         # or torn source is not the exact snapshot witnessed by the observer.
-        _check_diagnostic(_scan(directory, witness, False, exact=True))
+        _check_checkpoint(_scan(directory, witness, False, exact=True), checkpoint)
+        emit("Native bytes  %d" % checkpoint.native_bytes)
+    if firmware:
         if history.review:
             observation = "reviewed " + history.review.method
-        emit("Native bytes  %d" % checkpoint.native_bytes)
         emit("Diagnostic observation  " + observation)
         if history.outstanding:
             issued = "Submission unknown" if observation in ("none", "before") else "Acceptance recorded"
             emit(issued + ". Settlement unconfirmed. Do not repeat the command.")
         elif not history.review:
             emit("Diagnostic settled. No assessment was acknowledged for this response.")
+    elif checkpoint is not None:
+        if history.outstanding or history.unresolved:
+            emit("Write settlement unconfirmed. Do not repeat the command.")
+        elif not history.review:
+            emit("Write settlement recorded. No review was acknowledged.")
+        if history.review and history.review.method == "flush" and history.review.result == "ok":
+            emit("Persistence review recorded for this flush only.")
+        else:
+            emit("Persistence unconfirmed for this write.")
+        if history.preview.layout == "labelled":
+            emit("Partition removal unconfirmed. The current kernel map is unknown.")
     emit("")
     emit("Current assessment at frame %d" % seq)
     label = "Initial sweep" if legacy else "Initial writes"
@@ -378,7 +413,7 @@ def _deliver(operation, *args):
 
 
 def export_prefix(directory, witness, stream, *, native=None):
-    """Project a PrefixWitness or an independently retained DiagnosticCheckpoint."""
+    """Project a PrefixWitness or an independently retained joint checkpoint."""
     from tempfile import TemporaryFile
     # Keep staging off the target and out of memory for segmented sessions.
     with TemporaryFile(mode="w+", dir=directory, encoding="utf-8", newline="\n") as staged:
@@ -416,9 +451,9 @@ def verify_saved_report(directory, source, *, incomplete=False, checkpoint=None)
         state = _scan(directory, witness, False, exact=True)
         from .procedure import HEALTH, MUTATIONS
         if checkpoint is not None:
-            if not incomplete or type(checkpoint) is not DiagnosticCheckpoint or checkpoint.journal != witness:
+            if not incomplete or type(checkpoint) not in (DiagnosticCheckpoint, WriteCheckpoint) or checkpoint.journal != witness:
                 raise ValueError("expected the independent witness for this interrupted diagnostic")
-            _check_diagnostic(state)
+            _check_checkpoint(state, checkpoint)
             return
         if (not state.verified or state.problem or state.history.outstanding
                 or (state.history.conflict and not (incomplete and (

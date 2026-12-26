@@ -11,6 +11,41 @@ from .test_retained_report import CLI, replay
 
 
 class NativeBodies(TestCase):
+    def test_each_native_line_requires_integer_schema_and_ticket(self):
+        from disktest.evidence import replay as history
+        from disktest.sas_record import verify_record
+        from disktest.simulation.direct_fixture import trial
+        from .test_direct_order import prepare, step
+
+        with trial() as (order, _, root, *_), TemporaryDirectory() as folder:
+            ui = prepare(order)
+            s = order.start(ui, ui.preview)
+            self.assertEqual(step(order, s), "baseline")
+            records = history(root, s.journal_witness).synced
+            first, second = (root/"sas.jsonl").read_bytes().splitlines(keepends=True)
+            path = Path(folder)/"sas.jsonl"
+            path.touch(mode=0o600)
+
+            def pair():
+                # Check the typed fields separately from whole-stream identity.
+                with verify_record(folder) as bodies:
+                    for row in records:
+                        bodies[0](row)
+
+            path.write_bytes(first + second)
+            pair()
+            for index, field, value in ((0, "ticket", False), (1, "ticket", True),
+                                        (1, "ticket", 1.0), (1, "schema", 3.0)):
+                with self.subTest(index=index, field=field, value=value):
+                    lines = [first, second]
+                    item = json.loads(lines[index])
+                    self.assertEqual(item[field], value)
+                    item[field] = value
+                    lines[index] = json.dumps(item, separators=(",", ":"), sort_keys=True).encode() + b"\n"
+                    path.write_bytes(b"".join(lines))
+                    with self.assertRaises(ValueError):
+                        pair()
+
     def test_raw_pages_match_the_order_and_do_not_enter_the_terminal(self):
         with TemporaryDirectory() as tmp:
             for fixture, workload, count in (("hdd", "verify", 14), ("hpe-ssd", "read", 15)):

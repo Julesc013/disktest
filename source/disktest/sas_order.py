@@ -639,6 +639,9 @@ class _Order:
         finally:
             owner.approved_input = None
         s = self.session = ui.session
+        if owner.station.profile.diagnostics:
+            from .diagnostic_checkpoint import bind
+            bind(s, self.recorder)
         self.health = HealthStream(s,owner.initial,owner.address,"diskseq-%d"%self.drive.target.instance)
         return s
 
@@ -738,6 +741,7 @@ class _Order:
                         else:
                             s.settle(ticket,Report(None,"lost"),observed_at)
                 raise OSError("native diagnostic evidence lost, claim withdrawn") from exc
+            return s.diagnostic_handoff is None or s.diagnostic_handoff(False)
 
         def collect(clock):
             nonlocal ordinal
@@ -771,7 +775,7 @@ class _Order:
 
         def retain(data,phase):
             snap,batch,event = data
-            record(batch.observations,batch,phase=phase,quiet=snap.quiescent,event=event)
+            return record(batch.observations,batch,phase=phase,quiet=snap.quiescent,event=event)
 
         def cancel(observed):
             try:
@@ -795,7 +799,9 @@ class _Order:
         # An explicit short test can be the first operation that supplies
         # history. Bind its quiet page before recording or claiming intent.
         self.owner.quiet_log = before[0].log
-        retain(before,"before")
+        if not retain(before,"before"):
+            s.refuse_diagnostic_start(ticket,now)
+            return
         if s.actor is Actor.DRAINING or s.submission_cancelled(ticket):
             return cancel(True)
         try:

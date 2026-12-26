@@ -907,6 +907,14 @@ class _Journal:
                 raise PermissionError("private journal changed or unavailable")
             self._check(self._tail.end)
 
+    def acknowledged_file(self, witness):
+        """Identify the single live direct journal behind a joint receipt."""
+        with self._lock:
+            if self._poisoned or not self._grow or self._index or witness != self._tail:
+                raise JournalUncertain("expected the current direct journal receipt")
+            self._check(witness.end)
+            return os.fstat(self._file_fd)
+
     def _check_intent_tail(self, intent):
         # An intent is always the final complete frame of the current
         # segment until settlement. Check exactly that frame in bounded

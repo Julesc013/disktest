@@ -1,6 +1,7 @@
 """W14-03/04/05/06 · A04/A12/A13/A16/A28. Survive the issuer without a final message."""
 from io import BytesIO, StringIO
 import os
+import tempfile
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -108,6 +109,7 @@ class CheckpointObserver(TestCase):
                 root.mkdir(mode=0o700)
 
                 def between(parent, pipe):
+                    tempfile.tempdir = str(parent)
                     station = Station()
                     with trial(records=root, firmware=station) as (order, *_):
                         s = start(order, station)

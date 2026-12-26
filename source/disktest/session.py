@@ -67,6 +67,7 @@ class Session:
         self.session_id = session_id
         self.journal_intent = None
         self.journal_witness = None
+        self.diagnostic_handoff = None
         self.journal_failed = False
         self._recovery_changed = False
         self._journal_restored_at = 0
@@ -231,6 +232,9 @@ class Session:
         # Keep the prior prefix authoritative until custody also passes.
         # If the superseding loss row fails, recovery starts before PASS.
         self.journal_witness = witness
+        if (self.diagnostic_handoff is not None and (row.method in FIRMWARE or row.method == "exit"
+                or (row.method == "baseline" and row.next_action.method in FIRMWARE))):
+            self.diagnostic_handoff(row.method == "exit")
         if self.output is not None:
             self.output.emit(row, self.journal_witness.sequence)
 
@@ -1131,6 +1135,8 @@ class Session:
             raise
         self.journal_intent = intent
         self.last_resolution = None
+        if intent.method in FIRMWARE and self.diagnostic_handoff is not None:
+            self.diagnostic_handoff(False)
 
     def _classify(self, ticket, report):
         """One interpretation for recording, reconciliation and live credit."""
@@ -1205,6 +1211,8 @@ class Session:
             raise
         if effect is not Effect.UNKNOWN:
             self.journal_intent = None
+        if intent.method in FIRMWARE and self.diagnostic_handoff is not None:
+            self.diagnostic_handoff(False)
 
     def _record_denial(self):
         try:

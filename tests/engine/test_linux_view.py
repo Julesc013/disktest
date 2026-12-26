@@ -29,6 +29,14 @@ class Host(TestCase):
                         self.assertEqual(_read(path, limit), body)
                     self.assertTrue(requests)
                     self.assertTrue(all(0 < n <= 65536 for n in requests), requests)
+            # A multibyte path can cross a buffer boundary. Count bytes,
+            # then decode only after the entire observation has arrived.
+            body = "a" * 16383 + "π\n"
+            raw = body.encode()
+            path.write_bytes(raw)
+            self.assertEqual(_read(path, len(raw)), body)
+            with self.assertRaises(ValueError):
+                _read(path, len(raw) - 1)
 
     def test_an_early_line_break_cannot_hide_a_later_mount_or_invalid_tail(self):
         from disktest.linux_view import _read, _uses
@@ -39,7 +47,7 @@ class Host(TestCase):
                 return super().read(min(size, len(ROOT.encode())))
 
         class Table:
-            def open(self, mode):
+            def open(self, mode, buffering=-1):
                 return Fragmented(raw)
 
         with TemporaryDirectory() as folder:
@@ -56,6 +64,9 @@ class Host(TestCase):
                 raw = ROOT.encode() + suffix
                 with self.subTest(suffix=suffix), self.assertRaises(ValueError):
                     _read(Table(), 8 << 20)
+            with patch.object(Fragmented, "read", side_effect=[ROOT.encode(), None]), \
+                    self.assertRaises(BlockingIOError):
+                _read(Table(), 8 << 20)
 
     def test_unrelated_initramfs_root_does_not_hide_a_mounted_partition_or_back_evidence(self):
         # The guest supplies an anonymous initramfs and a separate state volume.

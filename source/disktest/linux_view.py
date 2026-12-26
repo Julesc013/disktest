@@ -73,8 +73,17 @@ def swap_device(name, kind):
 
 
 def _read(path, limit=4096):
-    with path.open("rb") as source:
-        raw = source.read(limit + 1)
+    # The mount table limit is a rejection threshold, not the size of
+    # every task's buffer. A short fragment can end at a valid newline.
+    raw = bytearray()
+    with path.open("rb", buffering=0) as source:
+        while len(raw) <= limit:
+            part = source.read(min(16 << 10, limit + 1 - len(raw)))
+            if part is None:
+                raise BlockingIOError("host observation unavailable")
+            if part == b"":
+                break
+            raw.extend(part)
     if len(raw) > limit or not raw.endswith(b"\n") or b"\x00" in raw:
         raise ValueError("incomplete or oversized host observation")
     return raw.decode("utf-8", "strict")

@@ -232,9 +232,9 @@ The `sas.jsonl` file contains command bytes, returned bodies, sense, transport s
 
 If a write or firmware command has an uncertain outcome, exclusive use is unconfirmed, an attachment disappears or the fixed fixture cannot compare newly changed counters, the command exits with status 3. A verified incomplete review honours both `--report` and `--save-report`. The elected log shows the actual assessment and any unresolved operation. The saved report and operator log share the session identifier. Use `--verify-incomplete` in place of `--verify-report` only for that case. Each verifier rejects the opposite state. Neither can resume work. A storage failure can prevent a complete report. Preserve the earlier evidence for investigation.
 
-### Recover an interrupted direct SAS self-test
+### Recover an interrupted direct SAS write or self-test
 
-A retained direct rehearsal with native evidence starts a separate diagnostic observer. If the issuer disappears during a self-test, leave its private directory intact. Use the original directory containing `rc14-evidence.dtf`, `sas.jsonl` and `diagnostic.checkpoint`. The example assumes `records` names that directory and writes a new private copy outside it.
+A retained direct SAS rehearsal with native evidence starts a separate observer. If the issuing process disappears during a write, flush or self-test, leave its private directory intact. Use the original directory containing `rc14-evidence.dtf`, `sas.jsonl` and `diagnostic.checkpoint`. The example assumes `records` names that directory and writes a new private copy outside it.
 
 ```sh
 copy=$(mktemp -d) || exit 1
@@ -242,7 +242,9 @@ python3 -IBS run.py --recover-diagnostic "$records" > "$copy/interrupted.txt" &&
 python3 -IBS run.py --verify-diagnostic "$records" < "$copy/interrupted.txt"
 ```
 
-A successful comparison confirms only the recorded observations. An accepted self-test can still be running. Even a command with unknown submission may have reached the disk. Do not repeat it from the report. A missing observer receipt, another active reader, a longer source or changed files prevent confirmation. Preserve the originals if the command exits with status 3. A closed report still needs `--verify-report`. The observer keeps its receipt in memory until the issuer disconnects, so simultaneous loss of both processes can leave no recovery record.
+A successful comparison confirms only the recorded observations. An accepted self-test can still be running. Even a command with unknown submission may have reached the disk. A returned write does not establish persistence or removal of an old partition. Do not repeat or resume work from this report.
+
+The observer synchronises one receipt and reads it back before acknowledging each update. If both processes stop after that acknowledgement, the report can still be checked against the intact original files. A missing or damaged receipt, another active reader, a longer source or changed files prevent confirmation. Preserve the originals if the command exits with status 3. A closed report still needs `--verify-report`.
 
 ### Guided controls
 

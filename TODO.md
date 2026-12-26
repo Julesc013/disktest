@@ -99,7 +99,7 @@ Resume this independent product after RC14 when work returns to `main`. During R
 
 ## Completed work
 
-- [x] W14-02/04/06 · A02/A04/A12/A13/A18/A22/A28 · Prevent [an earlier failing block](tests/engine/test_sas_activity.py) from vanishing or moving under a later SAS result. Compare [older code 7 entries](tests/engine/test_sas_history.py) without using them for a diagnosis. The [evidence](docs/WORK_0.9.0.md#26-december-2026-aedt--sas-history-and-attribution) separates archived text, a synthetic contradiction and installed validation.
+- [x] W14-02/04/06 · A02/A04/A12/A13/A18/A22/A28 · Prevent [an earlier failing block](tests/engine/test_sas_activity.py) from vanishing or moving under a later SAS result. Compare [older code 7 entries](tests/engine/test_sas_history.py) without using them for a diagnosis. Exercise each possible older slot in a full page, including displacement at rollover. The [evidence](docs/WORK_0.9.0.md#26-december-2026-aedt--sas-history-and-attribution) separates archived text, a synthetic contradiction and installed validation.
 
 - [x] W14-02/04/05/06 · A12/A13/A18/A19/A20/A21/A22/A28/A29 · [Finish useful work after a confirmed failure](https://github.com/Julesc013/disktest/commit/7113c051ec46bd58e7c17a9914d34f161eeaf3fe) and require automatic review across [28 recurrent fault examples](tests/engine/test_workshop_drives.py). [Six long diagnostic runs](tests/engine/measure_diagnostic.py) verified both outcomes over 12, 24 and 64 simulated hours. Missing data still blocks a clean verdict.
 

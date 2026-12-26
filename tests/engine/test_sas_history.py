@@ -23,6 +23,44 @@ def history(position):
 
 
 class OlderEntry(TestCase):
+    def test_full_history_rollover_with_an_unknown_entry_at_each_older_position(self):
+        old = history(5)[4]
+        prior = entry(0,code=1,hours=33)
+        for slot in range(2,21):
+            with self.subTest(slot=slot):
+                rows = (prior,)*(slot-1)+(old,)+(DONE,)*(20-slot)
+                original = page(*rows)
+                decoded = results(original)
+                self.assertEqual(len(decoded),20)
+                b = Bench(replace(HDD,extended_self_test_supported=True))
+                b.admit(replace(ORDER,extended_self_test=True))
+                b.expect("baseline write flush compare zero flush")
+                s = b.session
+                t = s.launch(s.choose(1),b.target,1)
+                before = observation(s,1,original,at=0)
+                owner = DiagnosticRun(s,t,before,lun=3,accepted=True)
+                for now,head in enumerate((ACTIVE,DONE),start=2):
+                    raw = page(head,*rows[:19])
+                    self.assertEqual(results(raw)[1:],decoded[:19])
+                    for length in range(len(raw)):
+                        self.assertIsNone(results(raw[:length]))
+                    # Only slot twenty can be displaced by the new entry.
+                    # Every retained bit must either decode differently or
+                    # invalidate the page, including the shifted index.
+                    if slot < 20:
+                        for bit in range(160):
+                            changed = bytearray(raw)
+                            changed[4+20*slot+bit//8] ^= 1 << (bit%8)
+                            check = results(bytes(changed))
+                            if check is not None:
+                                self.assertNotEqual(check[1:],decoded[:19],(now,bit))
+                    sample = observation(s,now,raw,quiet=head==DONE)
+                    s.settle(t,owner.poll(sample,now=now),now)
+                b.now = now
+                b.expect("verify post review")
+                self.assertEqual(s.attempts["extended-self-test"],1)
+                self.assertEqual(s.decision().grade,"PASS")
+
     def test_only_a_prior_nonadverse_row_can_be_kept_as_history(self):
         for position in (5,6,7,8):
             with self.subTest(position=position):

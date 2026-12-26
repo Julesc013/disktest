@@ -36,6 +36,47 @@ def intervene(order, lease, state, change):
 
 
 class Continuity(TestCase):
+    def test_change_during_final_reservation_blocks_both_write_and_child_removal(self):
+        from .test_received_partitions import incoming, mbr
+        for method in ("write","verify"):
+            for change in ("metadata","bsg","move"):
+                with self.subTest(method=method,change=change), incoming(mbr(4096)) as (
+                        order,image,removed):
+                    ui = prepare(order,"write")
+                    s = order.start(ui,ui.preview)
+                    for _ in range(16):
+                        if s.choose(s.clock).method==method:
+                            break
+                        step(order,s)
+                    self.assertEqual(s.choose(s.clock).method,method)
+                    original = image.read_bytes()
+                    lease = order.owner.station.exclusion
+                    state = {"generic":order.owner._sysfs/"bsg-node"}
+                    confirm, reserve = s.confirm_checkpoint, s.journal.require_reservation
+                    armed,seen = [],[]
+
+                    def final(ticket):
+                        confirm(ticket)
+                        armed.append(ticket.action.method)
+
+                    def allocate(folder):
+                        reserve(folder)
+                        if armed and not seen:
+                            seen.append(armed[-1])
+                            intervene(order,lease,state,change)
+
+                    with patch.object(s,"confirm_checkpoint",final), \
+                            patch.object(s.journal,"require_reservation",allocate), \
+                            patch.object(os,"pwritev",wraps=os.pwritev) as writes:
+                        self.assertEqual(step(order,s),method)
+                    clean = change=="metadata"
+                    self.assertEqual(seen,[method])
+                    self.assertEqual(writes.call_count,int(clean and method=="write"))
+                    self.assertEqual(len(removed),int(clean and method=="verify"))
+                    self.assertEqual(image.read_bytes()!=original,clean and method=="write")
+                    self.assertEqual(s.lost,not clean)
+                    self.assertIsNone(s.decision().grade)
+
     def test_returned_store_and_closed_command_reader_before_approval(self):
         for change in ("metadata","sibling","sg","bsg","alias","move"):
             with self.subTest(change=change), connected() as (order,image,lease,state,_):

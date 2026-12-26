@@ -183,6 +183,11 @@ def verify_record(directory, expected=None):
 
         schema = None
 
+        def withdrawn(row):
+            return (schema == 3 and row.result == "lost" and row.health is None
+                    and "custody" in row.decision.missing and row.decision.grade != "PASS"
+                    and row.native_digest == digest.hexdigest())
+
         def take(row, method, sequence, acquisition):
             nonlocal schema
             data = stream.readline(_LINE+1)
@@ -212,9 +217,7 @@ def verify_record(directory, expected=None):
                 # custody or of the review acknowledgement. The withdrawal
                 # must attest this exact stream without crediting the reading.
                 source = record.get("method")
-                if (method != "custody" or schema != 3 or row.result != "lost"
-                        or row.health is not None or "custody" not in row.decision.missing
-                        or row.decision.grade == "PASS" or row.native_digest != digest.hexdigest()
+                if (method != "custody" or not withdrawn(row)
                         or type(source) is not str or source not in HEALTH or record.get("phase") is not None
                         or type(observed) is not str or not re.fullmatch("[0-9a-f]{64}", observed)):
                     raise ValueError("SAS acquisition and journal disagree")
@@ -250,13 +253,12 @@ def verify_record(directory, expected=None):
             if phase != expected or (not lost and not active):
                 raise ValueError("diagnostic history disagrees with settlement")
 
-        intake = absent = None
+        intake = settlement = None
 
         def consume(row):
-            nonlocal intake, absent
-            previous = absent
-            absent = (row.intent if type(row) is Settlement and row.effect == "absent"
-                      and row.intent.method in FIRMWARE else None)
+            nonlocal intake, settlement
+            previous = settlement
+            settlement = row if type(row) is Settlement and row.intent.method in FIRMWARE else None
             if type(row) is Preview:
                 identity = row.session, row.identity, row.health, row.logical, row.blocks
                 if intake is None:
@@ -264,6 +266,16 @@ def verify_record(directory, expected=None):
                     intake = identity
                 elif identity != intake:
                     raise ValueError("revised preview differs from the received drive")
+            elif (type(row) is Review and row.method == "custody" and schema == 3
+                  and previous and previous.effect == "complete"):
+                # A replacement store can retain the terminal receipt but
+                # cannot inherit the original owner's diagnostic credit.
+                intent = previous.intent
+                if row.session != intent.session or row.ticket != intent.ticket:
+                    raise ValueError("diagnostic withdrawal differs from its settlement")
+                diagnostic(intent)
+                if not withdrawn(row):
+                    raise ValueError("unconfirmed diagnostic history on withdrawal")
             elif type(row) is Review and row.method == "custody" and not stream.peek(1):
                 # Losing a byte worker or the final lease is not another
                 # acquisition. The independent report still binds the file.
@@ -279,7 +291,8 @@ def verify_record(directory, expected=None):
                         raise ValueError("missing activity observation")
                 elif row.method in FIRMWARE:
                     if row.result in ("cancelled", "busy"):
-                        if (not previous or previous.method != row.method or previous.ticket != row.ticket
+                        if (not previous or previous.effect != "absent"
+                                or previous.intent.method != row.method or previous.intent.ticket != row.ticket
                                 or (row.result == "cancelled" and take(row,row.method,row.ticket,None) != "before")
                                 or row.native_digest != digest.hexdigest()):
                             raise ValueError("unproven diagnostic cancellation")

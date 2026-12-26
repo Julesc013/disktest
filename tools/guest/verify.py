@@ -276,6 +276,47 @@ def competing(path):
             guarded(name,access)
 
 
+def previous_openers(host,leases):
+    """Install a reader after selection and require denial before intake."""
+    import errno
+    import select
+    import subprocess
+    from disktest import sas_order
+    require_guest("verify")
+    reader = """import os,sys
+fd=os.open(sys.argv[1],os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW)
+print('held',flush=True)
+assert sys.stdin.buffer.read(1)==b'x'
+assert os.path.samestat(os.fstat(fd),os.lstat(sys.argv[1]))
+os.close(fd)
+"""
+    for name in ("disk","partition","sg","bsg"):
+        view = host.refresh()
+        assert len(view.rows)==1,view.excluded
+        row,station = host.select(view,1)
+        disk = row.drive.path
+        assert row.drive.target.identity==UNIT and disk in ("/dev/sda","/dev/sdb")
+        unit = Path("/sys/class/block",Path(disk).name,"device")
+        sg, = (unit/"scsi_generic").iterdir()
+        bsg, = (unit/"bsg").iterdir()
+        path = {"disk":disk,"partition":disk+"1","sg":Path("/dev",sg.name),
+                "bsg":Path("/dev/bsg",bsg.name)}[name]
+        with subprocess.Popen([sys.executable,"-IBS","-c",reader,path],
+                              stdin=subprocess.PIPE,stdout=subprocess.PIPE) as peer:
+            assert select.select([peer.stdout],[],[],20)[0] and peer.stdout.readline()==b"held\n"
+            try:
+                with sas_order.acquire_native(row,leases,host.records,station=station):
+                    raise AssertionError("admitted a disk with an earlier reader")
+            except OSError as exc:
+                busy = exc.errno in (errno.EBUSY,errno.EAGAIN) and exc.filename in (disk,str(path))
+                if not busy and str(exc)!="selected disk or command endpoint is already open":
+                    raise
+            assert not list(host.records.iterdir()) and peer.poll() is None
+            peer.communicate(b"x",timeout=10)
+            assert peer.returncode==0
+        print("Refused competing reader before intake",name,flush=True)
+
+
 def delayed(order,ui,peer):
     """Deliver Ctrl+C and End through the foreground during a kernel write."""
     import signal
@@ -393,7 +434,7 @@ def close(order,s,late):
         print("An unsolicited failed diagnostic at Exit withdrew the earlier PASS",flush=True)
     else:
         assert not s.lost and s.decision().grade=="PASS" and s.decision().complete
-    report(order,s)
+    return report(order,s)
 
 
 def run(host, leases, mode):
@@ -453,32 +494,37 @@ def run(host, leases, mode):
         assert s.surface.coverage.count("compared")==SIZE//SECTOR
         assert not s.binding.scope[0].dependants and not Path(d.path+"1").exists()
         guarded(d.path)
-        close(order,s,mode=="late")
+        body = close(order,s,mode=="late")
         print("Kernel removed original child. Verified report and denied competing review open",flush=True)
+    if mode=="verify":
+        return s.session_id,body
     print("EXPECTED",expected(s.session_id),flush=True)
 
 
 def installed_case(mode):
-    """Run firmware cases from the managed installation in a private guest."""
+    """Run custody and firmware cases from the managed installation in a private guest."""
     import ctypes
     import json
     import signal
     import subprocess
     from installed import ENTRY, manage
     from terminal import installed_source
-    assert mode in ("issuer","media")
+    assert mode in ("issuer","media","verify")
     require_guest(mode)
     assert os.getppid()==1 and not Path(ENTRY).exists()
     manage("install","committed","--source","/bench","--apply")
     installed_source()
     from disktest.workshop import HOST_RECORDS
-    if mode=="media":
+    if mode in ("media","verify"):
         session,body = exercise(mode)
         assert {p.name for p in HOST_RECORDS.iterdir()}=={"rc14-evidence.dtf","sas.jsonl"}
         checked = subprocess.run([ENTRY,"--verify-report",str(HOST_RECORDS)],input=body,
                                  capture_output=True,timeout=45)
         assert checked.returncode==0,checked.stderr[-450:]
-        print("Installed FAIL verified after complete comparison and one final health check",flush=True)
+        if mode=="media":
+            print("Installed FAIL verified after complete comparison and one final health check",flush=True)
+        else:
+            print("Installed PASS verified after independent readers released the disk",flush=True)
         print("EXPECTED",expected(session),flush=True)
         return
     assert ctypes.CDLL(None).prctl(36,1,0,0,0)==0
@@ -538,6 +584,8 @@ def _exercise(mode):
     # owner. No preflight requests are allowed to consume those events.
     if mode in ("terminal","verify"):
         inspect(host,LEASES)
+    if mode=="verify":
+        previous_openers(host,LEASES)
     if mode=="terminal":
         from disktest.workshop import supervised
         return supervised()
@@ -548,7 +596,7 @@ if __name__=="__main__":
     if os.getppid()!=1 or len(sys.argv)!=2 or sys.argv[1] not in ORDERS:
         raise SystemExit("Requires the isolated Verify guest")
     sys.path.insert(0,"/bench/tools/guest")
-    if sys.argv[1] in ("issuer","media"):
+    if sys.argv[1] in ("issuer","media","verify"):
         installed_case(sys.argv[1])
     else:
         sys.path.insert(0,"/bench/source")

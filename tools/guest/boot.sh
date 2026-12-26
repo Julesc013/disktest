@@ -76,6 +76,12 @@ for mode in media issuer scratchfs scratch namespaces peer delayed late drain mi
     if [[ $mode == media ]]; then
         test "$(grep -cx 'Installed FAIL verified after complete comparison and one final health check' console)" = 1
     fi
+    if [[ $mode == verify ]]; then
+        for name in disk partition sg bsg; do
+            test "$(grep -cx "Refused competing reader before intake $name" console)" = 1
+        done
+        test "$(grep -cx 'Installed PASS verified after independent readers released the disk' console)" = 1
+    fi
     if [[ $mode == alias || $mode == terminal || $mode == verify ]]; then
         for route in scan held; do
             test "$(grep -Ecx "Observation-us $route peak( [0-9]{1,20}){12}" console)" = 1

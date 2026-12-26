@@ -233,6 +233,16 @@ def settle(order,ui,mode):
     assert [r["phase"] for r in tests]==phases,tests
     assert [r["replies"][0][0] for r in tests if r["phase"]=="accepted"]==["1d2000000000"]
     if mode=="media":
+        from disktest.sas_wire import COMMANDS
+        pages = [bytes.fromhex(reply[1]) for row in tests for reply in row["replies"]
+                 if reply[0]==COMMANDS["diagnostics"][0].hex()]
+        assert len(pages)==4 and all(len(raw)==404 for raw in pages)
+        assert pages[0][88:90]==bytes((0xe0,64))
+        assert [raw[8] for raw in pages[1:]]==[0x2f,0x2f,0x27]
+        for raw in pages[1:]:
+            for i in range(6):
+                offset = 4+20*i
+                assert raw[offset+22:offset+40]==pages[0][offset+2:offset+20]
         return s.session_id,data
     print("Verified firmware report",mode,phases,"no writes",flush=True)
 

@@ -148,6 +148,24 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
             p[16] = 3;
             p[17] = 0x11;
         }
+        if (guest_profile("media")) {
+            /* Six earlier entries, including an unrecognised code in
+             * slot five. Only the slot numbers change during this test.
+             */
+            static const uint8_t earlier[] = { 0x40, 0x41, 0x20, 0x20, 0xe0, 0x20 };
+            for (unsigned i = 0; i < sizeof(earlier); ++i) {
+                unsigned slot = i + (guest_test_sent ? 1 : 0);
+                uint8_t *row = p + 20 * slot;
+
+                row[1] = slot + 1;
+                row[2] = 3;
+                row[3] = 16;
+                row[4] = earlier[i];
+                row[5] = i == 4 ? 64 : 0;
+                row[7] = 32 - 5 * i;
+                memset(row + 8, 0xff, 8);
+            }
+        }
         break;
     case 24:                        /* Protocol-specific port log */
         p[1] = 1;                   /* Relative port */

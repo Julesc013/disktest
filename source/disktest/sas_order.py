@@ -462,17 +462,26 @@ class _Owned(_Custody, DirectOwner):
             self.revoke()
             raise BindingChanged("direct descriptor lost") from exc
 
-    def check_after_reservation(self):
-        """An allocation check can outlive the preceding host observation."""
+    def check_reserved_scope(self):
+        """Scan storage first, then close the same file and directory around one host walk."""
+        journal = self.journal
+        stamp = journal.require_reservation(self._records)
+        try:
+            # Includes the cumulative activity sample after the closing inventory.
+            self.check()
+        except (OSError, ValueError) as exc:
+            raise BindingChanged("direct submission lost its approved scope") from exc
+        if journal is not self.journal:
+            self.revoke()
+            raise BindingChanged("submission journal changed")
+        journal.confirm_direct_reservation(stamp)
         self.check_descriptor()
-        self._block_activity()
 
     def check_dispatch(self):
         """Recheck full custody after any potentially slow observation or intent read."""
         try:
-            self.check()
-            self.journal.require_reservation(self._records)
-            self.check_after_reservation()
+            self.check_reserved_scope()
+            self._block_activity()
         except (OSError, ValueError) as exc:
             self.revoke()
             raise BindingChanged("direct submission lost its approved scope") from exc

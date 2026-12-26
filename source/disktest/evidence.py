@@ -869,7 +869,21 @@ class _Journal:
             if self._poisoned or Path(directory).absolute() != self._directory:
                 raise PermissionError("need the selected private evidence store")
             self._check(self._tail.end)
+            if self._grow:
+                directory_stamp = self._snapshot(os.fstat(self._dir_fd))
             self._check_allocations()
+            if self._grow:
+                return self._tail, self._stamp, directory_stamp
+
+    def confirm_direct_reservation(self, stamp):
+        """Close a single-file reservation after the host walk without another directory scan."""
+        with self._lock:
+            if self._poisoned or not self._grow or not self._reserved:
+                raise PermissionError("need a current direct journal reservation")
+            opened = self._check(self._tail.end)
+            if (self._snapshot(opened) != self._stamp
+                    or stamp != (self._tail, self._stamp, self._snapshot(os.fstat(self._dir_fd)))):
+                raise PermissionError("direct journal changed during station observation")
 
     def _check(self, length):
         folder = self._directory.lstat()
@@ -881,6 +895,7 @@ class _Journal:
                 or (self._reserved and opened.st_blocks*ALLOCATION_BYTES < self._limit)
                 or opened.st_size != length - self._start):
             raise PermissionError("Test journal path, binding or length changed")
+        return opened
 
     @property
     def history(self):

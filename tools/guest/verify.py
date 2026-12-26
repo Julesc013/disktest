@@ -24,7 +24,8 @@ AFTER_APPROVAL = {
     "generation":"SAS port map or generation changed",
 }
 FIRMWARE = ("drain","missed","issuer","media")
-ORDERS = ("delayed","peer","late","verify","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
+INSTALLED = ("verify","media","issuer","writer")
+ORDERS = ("delayed","peer","late","verify","writer","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
 
 
 def require_guest(mode):
@@ -437,6 +438,29 @@ def close(order,s,late):
     return report(order,s)
 
 
+def interrupt_write(order,ui):
+    """Stop this guest issuer after the principal receipt and before its barrier."""
+    import signal
+    from disktest.execution import run_session
+    require_guest("writer")
+
+    def cut(s,ticket,now):
+        assert ticket.action.method=="pattern" and ticket.action.span==(0,SIZE//SECTOR)
+        assert not s.active and not s.lost and not s.possible
+        assert s.attempts["pattern"]==1 and s.attempts["write"]==2
+        assert s.surface.coverage.count("written")==SIZE//SECTOR
+        assert s.choose(now).method=="flush" and s.decision().grade is None
+        assert Path(order.drive.path+"1").exists()
+        print("EXPECTED",expected(s.session_id),flush=True)
+        os.kill(os.getpid(),signal.SIGKILL)
+        raise AssertionError("writer survived")
+
+    run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=order.transfer,
+                show=None,prompt=None,repaint=None,interactive=False,settled=cut,
+                suspend=lambda s:s.lost or s.possible or s.sequence>16)
+    raise AssertionError("principal write did not settle")
+
+
 def run(host, leases, mode):
     from disktest import sas_order
     from disktest.execution import run_session
@@ -481,6 +505,8 @@ def run(host, leases, mode):
             return settle(order,ui,mode)
         assert ui.preview.received_fingerprint
         print("Virtual MBR confirmed before Verify approval",flush=True)
+        if mode=="writer":
+            return interrupt_write(order,ui)
         if mode=="protection":
             return protection(order,ui)
         if mode in AFTER_APPROVAL or mode=="history":
@@ -509,7 +535,7 @@ def installed_case(mode):
     import subprocess
     from installed import ENTRY, manage
     from terminal import installed_source
-    assert mode in ("issuer","media","verify")
+    assert mode in INSTALLED
     require_guest(mode)
     assert os.getppid()==1 and not Path(ENTRY).exists()
     manage("install","committed","--source","/bench","--apply")
@@ -530,7 +556,7 @@ def installed_case(mode):
     assert ctypes.CDLL(None).prctl(36,1,0,0,0)==0
     issuer = os.fork()
     if not issuer:
-        exercise("issuer")
+        exercise(mode)
         raise AssertionError("missing interruption")
     assert os.waitpid(issuer,0)==(issuer,signal.SIGKILL)
     assert os.waitpid(-1,0)[1]==0, "observer failed to retain the receipt"
@@ -548,18 +574,29 @@ def installed_case(mode):
     original = snapshot()
     rows = [json.loads(line) for line in original["sas.jsonl"].splitlines()]
     events = [r for r in rows if r["method"]=="short-self-test"]
-    assert [r["phase"] for r in events]==["before","accepted","active"]
-    assert events[1]["replies"][0][0]=="1d2000000000"
     body = call("--recover-diagnostic")
-    assert b"Direct Linux SAS order." in body and b"Diagnostic observation  active" in body
-    assert b"Acceptance recorded. Settlement unconfirmed." in body and b"No authority to resume" in body
+    assert b"Direct Linux SAS order." in body and b"No authority to resume" in body
+    if mode=="writer":
+        assert not events and b"Interrupted write." in body
+        assert b"Written principal  33554432 bytes" in body
+        assert b"Persistence unconfirmed for this write." in body
+        assert b"Partition removal unconfirmed." in body
+        assert b"Successful readback  0 bytes" in body
+    else:
+        assert [r["phase"] for r in events]==["before","accepted","active"]
+        assert events[1]["replies"][0][0]=="1d2000000000"
+        assert b"Diagnostic observation  active" in body
+        assert b"Acceptance recorded. Settlement unconfirmed." in body
     assert b"Result  No grade" in body and b"Result  PASS" not in body
     call("--verify-diagnostic",body)
     for option in ("--verify-report","--verify-incomplete"):
         assert not call(option,body,3)
     assert not call("--verify-diagnostic",body[:-1],3)
     assert snapshot()==original
-    print("Installed recovery verified one active self-test after issuer loss, no grade",flush=True)
+    if mode=="writer":
+        print("Installed recovery verified written bytes without persistence or removal credit",flush=True)
+    else:
+        print("Installed recovery verified one active self-test after issuer loss, no grade",flush=True)
 
 
 def exercise(mode):
@@ -596,7 +633,7 @@ if __name__=="__main__":
     if os.getppid()!=1 or len(sys.argv)!=2 or sys.argv[1] not in ORDERS:
         raise SystemExit("Requires the isolated Verify guest")
     sys.path.insert(0,"/bench/tools/guest")
-    if sys.argv[1] in ("issuer","media","verify"):
+    if sys.argv[1] in INSTALLED:
         installed_case(sys.argv[1])
     else:
         sys.path.insert(0,"/bench/source")

@@ -24,7 +24,7 @@ FIELD_MODELS = json.loads(Path(__file__).with_name("field_models.json").read_tex
 SIMULATED = CASES + [row for row in FIELD_MODELS if row["physical"] is not None]
 
 
-def example(row, *, checkpoint=None, allow_pi=True):
+def example(row, *, checkpoint=None, allow_pi=True, order=ORDER):
     unit = row["logical"]
     blocks, remainder = divmod(row["size"], unit)
     assert not remainder
@@ -36,7 +36,7 @@ def example(row, *, checkpoint=None, allow_pi=True):
                      model=row["model"], media=row["media"], pi=pi, io_pi=pi if allow_pi else 0)
     b = Bench(target)
     b.layout = False
-    b.admit(transfer_blocks=checkpoint//unit if checkpoint else None)
+    b.admit(order, transfer_blocks=checkpoint//unit if checkpoint else None)
     return b
 
 
@@ -57,6 +57,75 @@ class DriveReplays(TestCase):
                          ["SKIPPED","SHORTENED","SKIPPED","SKIPPED","SKIPPED","SKIPPED",None,None])
         self.assertEqual([row["stage_history"]["prepare"] for row in CASES],
                          ["COMPLETE"]*6+["STOPPED"]*2)
+
+    def test_hdd_partial_windows_keep_the_exact_gap_after_final_health(self):
+        # A20/A24. Reproduce the six zero prefixes, excluding the overlapping
+        # front sample. Equivalent anonymous rows within a model are unordered.
+        # This starts at the principal workload, not the old HDD scratch path.
+        window = 16 << 30
+        for row, count in zip(CASES[:6], (4, 5, 4, 4, 3, 4)):
+            with self.subTest(case=row["case"], windows=count):
+                b = example(row, checkpoint=window)
+                s = b.session
+                blocks = window // row["logical"]
+                end = count * blocks
+                b.expect("baseline write flush compare")
+                if row["stage_history"]["zero"] == "SHORTENED":
+                    b.expect("zero " * (count - 1))
+                    ticket = s.launch(s.choose(b.now), b.target, b.now)
+                    self.assertTrue(control(s, Command.INTERRUPT))
+                    self.assertTrue(control(s, Command.FINISH))
+                    self.assertIs(s.active, ticket)
+                    s.settle(ticket, b.perform(ticket.action), b.now)
+                else:
+                    b.expect("zero " * count)
+                    self.assertTrue(control(s, Command.INTERRUPT))
+                    self.assertTrue(control(s, Command.SKIP, "zero"))
+                self.assertEqual(s.surface.coverage.count("persisted"), 0)
+                b.expect("flush verify post review")
+                self.assertEqual(b.spans("zero"), [(n * blocks, (n + 1) * blocks) for n in range(count)])
+                self.assertEqual(b.spans("flush"), [(0, 1), (0, end)])
+                self.assertEqual(s.surface.coverage.count("persisted"), end)
+                self.assertEqual(s.gaps(), ((end, b.target.blocks),))
+                self.assertEqual(s.decision().missing, ("surface", "persistence"))
+                self.assertIsNone(s.decision().grade)
+
+    def test_ssd_counter_after_label_needs_path_evidence_even_when_idle(self):
+        # A12/A13/A18. Synthetic page bytes encode the two observed intervals.
+        # A successful path observation and spare reading are simulated here.
+        from disktest.sas_logs import non_medium_count
+        from .test_sas_logs import page, parameter
+
+        def reading(value):
+            raw = page(6, parameter(0, 0, value.to_bytes(4, "big")))
+            return replace(GOOD, non_medium=non_medium_count(raw).value)
+
+        for row, before in zip(CASES[6:], (126, 142)):
+            for delayed in (False, True):
+                with self.subTest(case=row["case"], delayed=delayed):
+                    b = example(row, order=replace(ORDER, scratch=True))
+                    s = b.session
+                    b.health = reading(before)
+                    b.expect("baseline label")
+                    b.health = reading(before + 1)
+                    b.expect("activity health")
+                    self.assertEqual(s.counter_change, (before, before + 1))
+                    self.assertTrue(s.unresolved_path)
+                    self.assertIsNone(s.decision().grade)
+                    if delayed:
+                        b.inject("path", "busy")
+                    b.expect("path read clear write flush compare wear verify post")
+                    if delayed:
+                        self.assertEqual(s.decision().missing, ("path",))
+                        self.assertIsNone(s.decision().grade)
+                        b.expect("wait path")
+                        self.assertIsNone(s.decision().grade)
+                        b.expect("post")
+                    b.expect("review")
+                    self.assertTrue(s.decision().complete)
+                    self.assertEqual(b.spans("read"), [(0, b.target.blocks)])
+                    for method in ("label", "clear", "write"):
+                        self.assertEqual(len(b.spans(method)), 1)
 
     def test_clean_delayed_and_rejected_all_pursue_independent_work(self):
         for row in SIMULATED:

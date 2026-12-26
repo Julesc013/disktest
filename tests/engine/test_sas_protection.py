@@ -6,12 +6,13 @@ from unittest.mock import patch
 import os
 
 from disktest.controls import Command
+from disktest.evidence import replay
 from disktest.execution import control
 from disktest.sas_wire import identify
 from disktest.simulation.direct_fixture import trial
 from disktest.simulation.host_fixture import PAGES, SELECTED, rig
 from disktest.operator_io import export_prefix, verify_saved_report
-from .test_direct_order import prepare, run
+from .test_direct_order import launch, prepare, run, step
 from .test_workshop_drives import CASES
 
 
@@ -52,6 +53,58 @@ class Protection(TestCase):
             report = StringIO()
             export_prefix(root,session.journal_witness,report,native=order.recorder)
             verify_saved_report(root,BytesIO(report.getvalue().encode()))
+
+    def test_partial_write_closes_with_a_verified_incomplete_report(self):
+        # A20/A24/A28. Scale each 16 GiB interval to 16 logical blocks.
+        # Only the principal workload and closeout are reproduced here.
+        for row, command, end in ((CASES[0], Command.SKIP, 64), (CASES[1], Command.FINISH, 80)):
+            unit = row["logical"]
+            with self.subTest(command=command), trial(
+                    unit=unit, physical=row["physical"], blocks=128, window=16*unit,
+                    request_bytes=8*unit, pi=row["pi_type"], io_pi=2, model=row["model"],
+                    revision=row["firmware"]) as (order, image, root, *_):
+                ui = prepare(order, "write")
+                s = order.start(ui, ui.preview)
+                for name in ("baseline", "write", "flush", "compare") + ("zero",)*4:
+                    self.assertEqual(step(order, s), name)
+                if command is Command.FINISH:
+                    ticket = launch(s)
+                    self.assertEqual(ticket.action.span, (64, 80))
+                    with order.transfer(ticket, lambda: False) as job:
+                        job.poll(s.clock)
+                        self.assertFalse(job.settled)
+                        self.assertTrue(control(s, Command.INTERRUPT))
+                        self.assertTrue(control(s, command))
+                        job.poll(s.clock)
+                        # Both requests have reported progress. Settlement
+                        # still needs the terminal reply on the same ticket.
+                        self.assertIs(s.active, ticket)
+                        self.assertEqual(s.gaps(), ((64, 128),))
+                        job.poll(s.clock)
+                        self.assertTrue(job.settled)
+                else:
+                    self.assertTrue(control(s, Command.INTERRUPT))
+                    self.assertTrue(control(s, command, "zero"))
+                for name in ("flush", "verify", "post"):
+                    self.assertEqual(step(order, s), name)
+                self.assertEqual(s.gaps(), ((end, 128),))
+                self.assertIsNone(s.decision().grade)
+                self.assertTrue(control(s, Command.EXIT))
+                check = replay(root, s.journal_witness)
+                self.assertTrue(check.verified)
+                self.assertEqual(check.history.review.decision, s.decision())
+                self.assertEqual(check.history.principal_bytes, end*unit)
+                output = StringIO()
+                export_prefix(root, s.journal_witness, output, native=order.recorder)
+                report = output.getvalue()
+                self.assertIn("Written principal  %d bytes" % (end*unit), report)
+                self.assertIn("Procedure  incomplete", report)
+                self.assertIn("Result  No grade", report)
+                self.assertEqual(verify_saved_report(root, BytesIO(report.encode())), "offline")
+                inflated = report.replace("Written principal  %d bytes" % (end*unit),
+                                          "Written principal  %d bytes" % image.stat().st_size)
+                with self.assertRaises(ValueError):
+                    verify_saved_report(root, BytesIO(inflated.encode()))
 
     def test_queue_protection_drift_or_disappearance_removes_existing_choice(self):
         with rig() as (scan, picker, profile, root, disk, *_):

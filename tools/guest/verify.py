@@ -23,7 +23,7 @@ AFTER_APPROVAL = {
     "alternate":"Multiple active SAS ports",
     "generation":"SAS port map or generation changed",
 }
-FIRMWARE = ("drain","missed")
+FIRMWARE = ("drain","missed","issuer")
 ORDERS = ("delayed","peer","late","verify","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
 
 
@@ -172,6 +172,13 @@ def settle(order,ui,mode):
     poll = order.submit(ticket,s.clock)
     assert poll and s._diagnostic.accepted and s.active is ticket
     poll(s.clock+1)
+    if mode=="issuer":
+        import signal
+        assert s.active is ticket and s._diagnostic.started
+        assert not order.owner.submitted_bytes and s.decision().grade is None
+        guarded(order.drive.path)
+        os.kill(os.getpid(),signal.SIGKILL)
+        raise AssertionError("issuer survived")
     if mode=="drain":
         assert s.active is ticket and s._diagnostic.started
         assert control(s,Command.INTERRUPT)
@@ -424,6 +431,54 @@ def run(host, leases, mode):
     print("EXPECTED",expected(s.session_id),flush=True)
 
 
+def interrupted():
+    """The installed observer outlives its issuing process in a private guest."""
+    import ctypes
+    import json
+    import signal
+    import subprocess
+    from installed import ENTRY, manage
+    from terminal import installed_source
+    require_guest("issuer")
+    assert os.getppid()==1 and not Path(ENTRY).exists()
+    manage("install","committed","--source","/bench","--apply")
+    installed_source()
+    from disktest.workshop import HOST_RECORDS
+    assert ctypes.CDLL(None).prctl(36,1,0,0,0)==0
+    issuer = os.fork()
+    if not issuer:
+        exercise("issuer")
+        raise AssertionError("missing interruption")
+    assert os.waitpid(issuer,0)==(issuer,signal.SIGKILL)
+    assert os.waitpid(-1,0)[1]==0, "observer failed to retain the receipt"
+    assert {p.name for p in HOST_RECORDS.iterdir()}=={"rc14-evidence.dtf","sas.jsonl","diagnostic.checkpoint"}
+
+    def snapshot():
+        return {p.name:p.read_bytes() for p in HOST_RECORDS.iterdir()}
+
+    def call(option,body=b"",code=0):
+        result = subprocess.run([ENTRY,option,str(HOST_RECORDS)],input=body,capture_output=True,timeout=45)
+        assert result.returncode==code,(option,result.returncode,result.stderr[-450:])
+        assert b"Traceback" not in result.stderr
+        return result.stdout
+
+    original = snapshot()
+    rows = [json.loads(line) for line in original["sas.jsonl"].splitlines()]
+    events = [r for r in rows if r["method"]=="short-self-test"]
+    assert [r["phase"] for r in events]==["before","accepted","active"]
+    assert events[1]["replies"][0][0]=="1d2000000000"
+    body = call("--recover-diagnostic")
+    assert b"Direct Linux SAS order." in body and b"Diagnostic observation  active" in body
+    assert b"Acceptance recorded. Settlement unconfirmed." in body and b"No authority to resume" in body
+    assert b"Result  No grade" in body and b"Result  PASS" not in body
+    call("--verify-diagnostic",body)
+    for option in ("--verify-report","--verify-incomplete"):
+        assert not call(option,body,3)
+    assert not call("--verify-diagnostic",body[:-1],3)
+    assert snapshot()==original
+    print("Installed recovery verified one active self-test after issuer loss, no grade",flush=True)
+
+
 def exercise(mode):
     require_guest(mode)
     from observation_cost import measure
@@ -455,6 +510,9 @@ def _exercise(mode):
 if __name__=="__main__":
     if os.getppid()!=1 or len(sys.argv)!=2 or sys.argv[1] not in ORDERS:
         raise SystemExit("Requires the isolated Verify guest")
-    sys.path.insert(0,"/bench/source")
     sys.path.insert(0,"/bench/tools/guest")
-    exercise(sys.argv[1])
+    if sys.argv[1]=="issuer":
+        interrupted()
+    else:
+        sys.path.insert(0,"/bench/source")
+        exercise(sys.argv[1])

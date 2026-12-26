@@ -4,7 +4,7 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
+for mode in issuer scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
@@ -30,7 +30,7 @@ for mode in scratchfs scratch namespaces peer delayed late drain missed protecti
         extra=(-uuid 00000000-0000-4000-8000-000000000014)
     fi
     echo "Emulating $controller ($mode)"
-    if [[ $mode == delayed || $mode == peer || $mode == drain || $mode == missed ]]; then
+    if [[ $mode == delayed || $mode == peer || $mode == drain || $mode == missed || $mode == issuer ]]; then
         : > sample
     else
         cp /image/table sample
@@ -68,6 +68,10 @@ for mode in scratchfs scratch namespaces peer delayed late drain missed protecti
     fi
     if [[ $(grep -cx 'DISKTEST GUEST PASS' console) != 1 ]]; then
         failures=$((failures+1))
+    fi
+    if [[ $mode == issuer ]]; then
+        test "$(grep -cx 'Installed recovery verified one active self-test after issuer loss, no grade' console)" = 1
+        echo "Independent image comparison confirmed no diagnostic writes"
     fi
     if [[ $mode == alias || $mode == terminal || $mode == verify ]]; then
         for route in scan held; do

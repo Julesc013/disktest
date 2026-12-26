@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 from disktest.simulation.direct_fixture import Station, entry, page
 from .test_direct_diagnostic import start
-from .test_direct_order import launch, prepare, step
-from .test_linux_station import connected
+from .test_direct_order import launch, prepare, run, step
+from .test_linux_station import SECOND, connected
 
 
 def intervene(order, lease, state, change):
@@ -90,3 +90,62 @@ class Continuity(TestCase):
                     self.assertEqual(seen,[ticket])
                     self.assertEqual(s.lost,not clean)
                     self.assertIsNone(s.decision().grade)
+
+    def test_exit_withdraws_the_provisional_pass_and_replays_the_same_decision(self):
+        from io import BytesIO, StringIO
+        from disktest.controls import Command
+        from disktest.evidence import replay
+        from disktest.execution import control
+        from disktest.report import export_prefix, verify_saved_report
+        for change in ("metadata","sg","move"):
+            with self.subTest(change=change), connected(blocks=32) as (order,_,lease,state,_):
+                s = run(order,prepare(order,"verify",tail=True))
+                self.assertEqual(s.decision().grade,"PASS")
+                intervene(order,lease,state,change)
+                clean = change=="metadata"
+                self.assertIs(control(s,Command.EXIT),clean)
+                self.assertIs(s.closed,clean)
+                self.assertIs(s.lost,not clean)
+                self.assertEqual(s.decision().grade,"PASS" if clean else None)
+                records = order.recorder.directory
+                saved = replay(records,s.journal_witness)
+                self.assertTrue(saved.verified)
+                self.assertEqual(saved.history.review.method,"exit" if clean else "custody")
+                self.assertEqual(saved.history.review.decision,s.decision())
+                out = StringIO()
+                export_prefix(records,s.journal_witness,out,native=order.recorder)
+                data = out.getvalue().encode()
+                verify_saved_report(records,BytesIO(data),incomplete=not clean)
+                with self.assertRaises(ValueError):
+                    verify_saved_report(records,BytesIO(data),incomplete=clean)
+
+    def test_seen_then_restored_route_cannot_recover_the_same_approval(self):
+        for change in ("clean","phy","control"):
+            with self.subTest(change=change), connected() as (order,image,lease,state,_):
+                ui = prepare(order)
+                station = order.owner.station
+                station.check(order.drive)
+                if change=="clean":
+                    self.assertTrue(order.start(ui,ui.preview).approved)
+                    continue
+                phy = state["phy"]
+                path = phy/"sas_phy"/phy.name/"sas_address"
+                old = path.read_bytes()
+                control = lease.access
+                if change=="phy":
+                    path.write_text("0x"+SECOND+"\n")
+                else:
+                    lease.access = object()
+                with self.assertRaises(PermissionError):
+                    station.check(order.drive)
+                if change=="phy":
+                    path.write_bytes(old)
+                else:
+                    lease.access = control
+                with self.assertRaises(PermissionError):
+                    order.start(ui,ui.preview)
+                self.assertFalse(order.owner._active)
+                with self.assertRaises(PermissionError):
+                    station.check(order.drive)
+                self.assertIsNone(order.session)
+                self.assertFalse(any(image.read_bytes()))

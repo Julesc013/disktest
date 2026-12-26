@@ -61,19 +61,20 @@ def observe_parent(order, ui, image, visit):
         run(order, ui)
 
 
-def interrupt(base, pipe, unit, cut):
+def interrupt(base, pipe, unit, cut, records=None):
     # The parent chose a temporary filesystem supporting this alignment.
     # It owns cleanup even when the session cannot run a finally block.
     tempfile.tempdir = str(base)
-    with incoming(received(unit)) as (order, image, removals):
+    with incoming(received(unit), records=records) as (order, image, removals):
         ui = prepare(order)
 
         def stop(point, writes, barriers):
             if point == cut:
-                evidence = dict(witness=vars(ui.session.journal_witness),
-                                directory=str(order.recorder.directory.relative_to(base)),
-                                image=str(image.relative_to(base)), writes=writes,
+                evidence = dict(image=str(image.relative_to(base)), writes=writes,
                                 barriers=barriers, removals=len(removals))
+                if records is None:
+                    evidence.update(witness=vars(ui.session.journal_witness),
+                                    directory=str(order.recorder.directory.relative_to(base)))
                 os.write(pipe, json.dumps(evidence).encode("ascii"))
                 os._exit(0)
 

@@ -27,9 +27,11 @@ def mbr(unit, kind=0x83, length=51):
 
 
 @contextmanager
-def incoming(contents, *, children=True, number=1, size=51, response="ok", slots=None):
+def incoming(contents, *, children=True, number=1, size=51, response="ok", slots=None, records=None):
     unit = len(contents)//128
     with private_station(128, unit) as (host, root, image, opened):
+        if records is not None:
+            host.records = records
         disk = (root/"dev"/"block"/"8:0").resolve()
         image.write_bytes(contents)
         if children:

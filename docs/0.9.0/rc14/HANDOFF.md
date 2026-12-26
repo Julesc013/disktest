@@ -6,6 +6,16 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**26 December · Delayed and contradictory write receipts.** Read the [engineering record](../../WORK_0.9.0.md#26-december-2026-aedt--delayed-and-contradictory-write-receipts). Repeat the following checks on the integrated source. The latest application change is [895cbfb9](https://github.com/Julesc013/disktest/commit/895cbfb9eb84e9a54f483043858015b75730784b).
+
+```sh
+python3 -B -m unittest -v tests.engine.test_direct_resolution tests.engine.test_write_progress tests.engine.test_direct_conflict
+python3 -B -m unittest -v tests.engine.test_direct_recovery tests.engine.test_parent_process tests.engine.test_resolution_history tests.engine.test_store_custody tests.engine.test_segments
+python3 -IB -m unittest discover -s tests/engine -t . -v
+```
+
+Count actual file calls, confirmed bytes, the uncertain request and unsubmitted bytes independently. Repeat conflicts during cleanup and across a failed evidence sync. Compare both the active decision and independently verified incomplete report. Keep the original witness. Recovery on a copy requires the matching native evidence for a full report. A different process can inspect that evidence but cannot inherit approval. Continue with the remaining [root queue](../../../TODO.md#next-action).
+
 **26 December · Recovery copies and interrupted parent writes.** Read the [engineering record](../../WORK_0.9.0.md#26-december-2026-aedt--recovery-copies-and-current-advice). Application changes end at [e17cc5ad](https://github.com/Julesc013/disktest/commit/e17cc5ad834fc7a2ce3e451368ea41141fba2b3e). The paired checks through [97d2f658](https://github.com/Julesc013/disktest/commit/97d2f65831fd13f3f8a243cb11c4c48c1c81f311) use disposable files and simulated child removal. Reproduce them with Python from the repository root.
 
 ```sh

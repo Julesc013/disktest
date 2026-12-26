@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Keep earlier complete write calls in the byte totals when a later request is short, interrupted or uncertain. Show the uncertain request and the untouched suffix separately. An unresolved request earns no persistence or comparison credit.
+- Recheck the selected drive, partition and evidence store after saving a receipt or data review. Withdraw stale results if the attachment changes. Suppress a provisional PASS when a conflicting receipt arrives during final confirmation.
+- Stop a pending partition removal when two valid receipts disagree. Preserve both claims in an incomplete report. Ignore malformed repeats and keep a closed report unchanged after Exit.
 - Prevent a copied journal from inheriting a direct order’s approval or provisional PASS. Keep the confirmed byte counts and record when the copy was recovered. If an identity check is already due, show it immediately.
 - Distinguish an acknowledged parent write from an unconfirmed one after a journal or partition change. An incomplete order cannot use copied evidence to remove a partition.
 - Stop a simulated order if a newly mounted or replaced partition, a competing opener or a change to the evidence drive appears during the last checks. This fixes an incorrect PASS after a replacement partition disappeared during cleanup.

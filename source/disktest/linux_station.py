@@ -361,6 +361,7 @@ class LinuxLease:
                 self.integrity[fd] = info
             self.stack, self.watch = stack, None
             self.access = self._original_access = _NOT_ARMED
+            self._lost = False
             self.held = True
             try:
                 self.check(drive)
@@ -371,7 +372,21 @@ class LinuxLease:
                 self.access = self._original_access = _NOT_ARMED
 
     def check(self, drive):
-        if (not self.held or self.pid != os.getpid() or drive is not self.drive
+        if not self.held or self._lost:
+            raise PermissionError("independent SCSI command custody lost")
+        try:
+            self._verify(drive)
+        except BaseException:
+            # A station check can run outside the owner's inventory. Once
+            # it sees a contradiction a later clean sample cannot repair it.
+            self._lost = True
+            if self.owner is not None:
+                self.owner.revoke()
+            raise
+        return True
+
+    def _verify(self, drive):
+        if (self.pid != os.getpid() or drive is not self.drive
                 or not _same_description(self.fd, self.pin)
                 or os.get_inheritable(self.fd) or os.get_inheritable(self.pin)
                 or not _named_generic(self.fd, self.route.endpoint, self.route.number)
@@ -389,7 +404,6 @@ class LinuxLease:
             if self.access is not _NOT_ARMED and self.access is not None:
                 self.access.check()
             _check_peers(self.peers, self.owner.row.scope)
-        return True
 
     def observe_changes(self, written=0):
         """Reject contradictions, with no credit carried over to another call."""

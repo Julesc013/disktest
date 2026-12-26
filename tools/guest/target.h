@@ -70,7 +70,7 @@ static bool guest_sas_start(const uint8_t *cdb)
     static const uint8_t request[] = { 0x1d, 0x20, 0, 0, 0, 0 };
 
     if (guest_test_sent || (!guest_profile("drain") && !guest_profile("missed") &&
-                            !guest_profile("issuer")) ||
+                            !guest_profile("issuer") && !guest_profile("media")) ||
         memcmp(cdb, request, sizeof(request))) {
         return false;
     }
@@ -114,15 +114,24 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
             /* Foreground interruption cannot affect this progression.
              * The missed control exposes only the terminal result.
              */
-            bool active = (guest_profile("drain") || guest_profile("issuer")) &&
-                          guest_test_polls++ < 2;
+            bool active = !guest_profile("missed") && guest_test_polls++ < 2;
 
             p[1] = 1;
             p[2] = 3;
             p[3] = 16;
             p[4] = active ? 0x2f : 0x20;
             p[7] = active ? 0 : 40;
-            memset(p + 8, 0xff, 8);
+            if (!active && guest_profile("media")) {
+                /* The accepted short test found an unrecovered read at
+                 * LBA 2. All later history must retain that same entry.
+                 */
+                p[4] = 0x27;
+                p[15] = 2;
+                p[16] = 3;
+                p[17] = 0x11;
+            } else {
+                memset(p + 8, 0xff, 8);
+            }
         } else if ((guest_profile("history") && ++history_reads == 2) ||
                    /* On the third health survey the first history belongs
                     * to post, the second to the settled review. Supply the

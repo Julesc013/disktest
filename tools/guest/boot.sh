@@ -4,7 +4,7 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in issuer scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
+for mode in media issuer scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal verify virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
@@ -30,7 +30,7 @@ for mode in issuer scratchfs scratch namespaces peer delayed late drain missed p
         extra=(-uuid 00000000-0000-4000-8000-000000000014)
     fi
     echo "Emulating $controller ($mode)"
-    if [[ $mode == delayed || $mode == peer || $mode == drain || $mode == missed || $mode == issuer ]]; then
+    if [[ $mode == delayed || $mode == peer || $mode == drain || $mode == missed || $mode == issuer || $mode == media ]]; then
         : > sample
     else
         cp /image/table sample
@@ -59,7 +59,7 @@ for mode in issuer scratchfs scratch namespaces peer delayed late drain missed p
         truncate -s 32M wanted
         test "$(sha256sum wanted | cut -d' ' -f1)" = "$(sha256sum sample | cut -d' ' -f1)"
         echo "Interrupted image matched exactly one initial sample after power down"
-    elif [[ $mode == late || $mode == terminal || $mode == verify || $mode == transient ]]; then
+    elif [[ $mode == late || $mode == terminal || $mode == verify || $mode == transient || $mode == media ]]; then
         digest=$(sed -n 's/^EXPECTED \([0-9a-f]\{64\}\)$/\1/p' console)
         test "$digest" = "$(sha256sum sample | cut -d' ' -f1)"
         echo "Whole Verify image independently matched after power down"
@@ -72,6 +72,9 @@ for mode in issuer scratchfs scratch namespaces peer delayed late drain missed p
     if [[ $mode == issuer ]]; then
         test "$(grep -cx 'Installed recovery verified one active self-test after issuer loss, no grade' console)" = 1
         echo "Independent image comparison confirmed no diagnostic writes"
+    fi
+    if [[ $mode == media ]]; then
+        test "$(grep -cx 'Installed FAIL verified after complete comparison and one final health check' console)" = 1
     fi
     if [[ $mode == alias || $mode == terminal || $mode == verify ]]; then
         for route in scan held; do

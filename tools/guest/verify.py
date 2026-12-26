@@ -23,7 +23,7 @@ AFTER_APPROVAL = {
     "alternate":"Multiple active SAS ports",
     "generation":"SAS port map or generation changed",
 }
-FIRMWARE = ("drain","missed","issuer")
+FIRMWARE = ("drain","missed","issuer","media")
 ORDERS = ("delayed","peer","late","verify","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
 
 
@@ -151,6 +151,7 @@ def report(order,s):
         except ValueError:
             return
         raise AssertionError("incomplete report also verified as complete")
+    return data
 
 
 def launch(s,method):
@@ -179,7 +180,30 @@ def settle(order,ui,mode):
         guarded(order.drive.path)
         os.kill(os.getpid(),signal.SIGKILL)
         raise AssertionError("issuer survived")
-    if mode=="drain":
+    if mode=="media":
+        from disktest.execution import run_session
+        for turn in range(2):
+            assert s.active is ticket and s._diagnostic.started
+            assert not order.owner.submitted_bytes and s.decision().grade is None
+            guarded(order.drive.path)
+            poll(s.clock+1)
+        assert not s.active and not s.lost and not s.possible
+        assert s.diagnostics[SHORT_SELF_TEST].outcome is SelfTestOutcome.MEDIA_FAILURE
+        assert s.decision().grade=="FAIL" and "final health" in s.decision().missing
+        run_session(lambda:s,submit=order.submit,transfer=order.transfer,
+                    show=None,prompt=None,repaint=None,interactive=False,
+                    suspend=lambda r:r.lost or r.possible or r.sequence>64 or r.attempts["post"]>1)
+        assert s.choose(s.clock).method=="review" and s.stop is None,s.decision()
+        assert s.surface.coverage.count("compared")==SIZE//SECTOR
+        assert s.attempts["write"]==2 and s.attempts["post"]==1
+        assert s.proofs["verify"]<s.proofs["post"] and SHORT_SELF_TEST not in s.proofs
+        assert not s.decision().missing and not s.decision().complete
+        assert control(s,Command.EXIT) and s.closed and s.decision().grade=="FAIL"
+        data = report(order,s)
+        assert [line for line in data.splitlines() if line.startswith(b"Result  ")]==[b"Result  FAIL"]
+        assert b"Confirmed failures  short-self-test" in data and data.count(b"post  ok\n")==1
+        phases = ["before","accepted","active","active","terminal"]
+    elif mode=="drain":
         assert s.active is ticket and s._diagnostic.started
         assert control(s,Command.INTERRUPT)
         assert control(s,Command.END)
@@ -200,12 +224,15 @@ def settle(order,ui,mode):
         assert SHORT_SELF_TEST not in s.diagnostics
         assert s.choose(s.clock+3600).method not in ("write","pattern",SHORT_SELF_TEST)
         phases = ["before","accepted","lost"]
-    assert s.decision().grade is None and not s.decision().complete and not order.owner.submitted_bytes
-    report(order,s)
+    if mode!="media":
+        assert s.decision().grade is None and not s.decision().complete and not order.owner.submitted_bytes
+        report(order,s)
     rows = [json.loads(line) for line in (order.recorder.directory/"sas.jsonl").read_text().splitlines()]
     tests = [r for r in rows if r["method"]==SHORT_SELF_TEST]
     assert [r["phase"] for r in tests]==phases,tests
     assert [r["replies"][0][0] for r in tests if r["phase"]=="accepted"]==["1d2000000000"]
+    if mode=="media":
+        return s.session_id,data
     print("Verified firmware report",mode,phases,"no writes",flush=True)
 
 
@@ -431,19 +458,29 @@ def run(host, leases, mode):
     print("EXPECTED",expected(s.session_id),flush=True)
 
 
-def interrupted():
-    """The installed observer outlives its issuing process in a private guest."""
+def installed_case(mode):
+    """Run firmware cases from the managed installation in a private guest."""
     import ctypes
     import json
     import signal
     import subprocess
     from installed import ENTRY, manage
     from terminal import installed_source
-    require_guest("issuer")
+    assert mode in ("issuer","media")
+    require_guest(mode)
     assert os.getppid()==1 and not Path(ENTRY).exists()
     manage("install","committed","--source","/bench","--apply")
     installed_source()
     from disktest.workshop import HOST_RECORDS
+    if mode=="media":
+        session,body = exercise(mode)
+        assert {p.name for p in HOST_RECORDS.iterdir()}=={"rc14-evidence.dtf","sas.jsonl"}
+        checked = subprocess.run([ENTRY,"--verify-report",str(HOST_RECORDS)],input=body,
+                                 capture_output=True,timeout=45)
+        assert checked.returncode==0,checked.stderr[-450:]
+        print("Installed FAIL verified after complete comparison and one final health check",flush=True)
+        print("EXPECTED",expected(session),flush=True)
+        return
     assert ctypes.CDLL(None).prctl(36,1,0,0,0)==0
     issuer = os.fork()
     if not issuer:
@@ -504,15 +541,15 @@ def _exercise(mode):
     if mode=="terminal":
         from disktest.workshop import supervised
         return supervised()
-    run(host,LEASES,mode)
+    return run(host,LEASES,mode)
 
 
 if __name__=="__main__":
     if os.getppid()!=1 or len(sys.argv)!=2 or sys.argv[1] not in ORDERS:
         raise SystemExit("Requires the isolated Verify guest")
     sys.path.insert(0,"/bench/tools/guest")
-    if sys.argv[1]=="issuer":
-        interrupted()
+    if sys.argv[1] in ("issuer","media"):
+        installed_case(sys.argv[1])
     else:
         sys.path.insert(0,"/bench/source")
         exercise(sys.argv[1])

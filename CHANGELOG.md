@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- A SAS self-test that contradicts its earlier first failure can no longer produce a clean verdict or an unsupported diagnosis. DiskTest retains an older code 7 entry for comparison if it reports no error. It cannot count that entry as a current test.
+
 - A confirmed firmware medium failure or SSD wear or spare rejection can now reach review after the remaining checks and fresh final health. The drive keeps its FAIL. Missing telemetry and uncertain diagnostic results still require investigation.
 - Recover an interrupted direct SAS write, flush or self-test report with `--recover-diagnostic` and check it with `--verify-diagnostic`. The observer synchronises the receipt before acknowledging it. A damaged or replaced receipt prevents further writes and self-test starts. Recovery cannot resume the test or turn an uncertain command into a PASS.
 - Preserve the complete self-test history in an incomplete report after evidence storage fails. The new copy can confirm the earlier result without approving further work or granting a grade.

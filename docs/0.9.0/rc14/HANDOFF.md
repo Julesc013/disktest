@@ -13,6 +13,7 @@ python3 -IBS run.py --help
 python3 -B -m tests.engine.measure_issuer
 python3 -B -m unittest -v tests.engine.test_checkpoint_observer tests.engine.test_checkpoint_command tests.engine.test_checkpoint_dispatch
 python3 -B -m unittest -v tests.engine.test_parent_checkpoint tests.engine.test_failure_closeout tests.engine.test_self_test tests.engine.test_decisions
+python3 -B -m unittest -v tests.engine.test_sas_activity tests.engine.test_sas_history tests.engine.test_direct_diagnostic
 python3 -B -m tests.engine.measure_diagnostic --overnight
 python3 -B -m tests.engine.measure_held_orders
 python3 -B -m tests.engine.measure_held_terminals
@@ -38,6 +39,8 @@ python3 -B -m unittest -v tests.engine.test_station_picker tests.engine.test_sta
 **Parent and child.** In the [interruption checks](../../../tests/engine/test_parent_checkpoint.py) compare the command counts, image bytes and kernel child against the saved report. An issued write may be uncertain, a settled one may lack persistence and an acknowledged flush cannot certify partition removal. The 512-byte Write and 4096-byte Verify short requests expose one block inside a two-block call. Only earlier complete calls earn credit. Replacing the child must not improve the report. Copying the evidence to another store must prevent confirmation.
 
 **Completed failures.** In [the controlled direct order](../../../tests/engine/test_failure_closeout.py) vary only the last valid address, the first invalid address, the sense key or success. Check one terminal result, both samples, full comparison, layout, a single current post and review without End when the failure is conclusive. Unattributed responses must not receive a verdict. The [overnight run](../../../tests/engine/measure_diagnostic.py) pairs an extended PASS and an addressed failure at 12, 24 and 64 virtual hours.
+
+**SAS continuity.** Repeat the [address and history checks](../../WORK_0.9.0.md#26-december-2026-aedt--sas-history-and-attribution). Preserve zero as an address. A consistent new fault can fail the drive only after confirmed completion. A contradictory address or an erased medium signal must give no credit. The installed `media` profile also compares the unchanged older rows while their slot numbers advance.
 
 **Installed comparison.** Require four separate outcomes from the same source in the [disposable guest](https://github.com/Julesc013/disktest/blob/dev/tools/guest/verify.py). The `verify` profile must refuse disk, partition, sg and bsg readers before intake and produce a verified PASS after release. The `media` profile must retain a FAIL through full comparison and final health. The `issuer` profile must reproduce a verified interrupted report without a grade. The `writer` profile stops before the Verify flush. Require the full principal byte count, no readback and unconfirmed persistence and child removal. Compare the complete images again after shutdown. These fixtures use independent file-backed devices and explicit diagnostic capabilities. They do not establish continuous exclusion on a physical station.
 

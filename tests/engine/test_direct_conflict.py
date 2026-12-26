@@ -2,14 +2,16 @@
 from dataclasses import replace
 from io import BytesIO, StringIO
 import os
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
 from disktest import direct_io
 from disktest.controls import Command, Effect
-from disktest.evidence import replay
+from disktest.evidence import JournalUncertain, new_journal, replay
 from disktest.execution import control
 from disktest.report import export_prefix, verified_review, verify_saved_report
+from .test_closing_inventory import change
 from .test_direct_order import step
 from .test_direct_resolution import delayed
 from .test_parent_process import received
@@ -17,6 +19,42 @@ from .test_received_partitions import incoming
 
 
 class DirectConflict(TestCase):
+    def test_recovering_a_disputed_receipt_finishes_withdrawing_the_old_approval(self):
+        for replaced in (False, True):
+            with self.subTest(replaced=replaced), incoming(received(512)) as (order, image, removed):
+                s, receipt = delayed(order, "write")
+                self.assertTrue(s.resolve_effect(receipt))
+                root, save = order.recorder.directory, s.journal.resolution
+                claim = replace(receipt, effect=Effect.PARTIAL, prefix_end=32, witness="opposite")
+
+                def fail(row):
+                    with patch.object(os, "fsync", side_effect=OSError("lost acknowledgement")):
+                        return save(row)
+
+                with patch.object(s.journal, "resolution", fail), self.assertRaises(JournalUncertain):
+                    s.resolve_effect(claim)
+                old = replay(root, s.journal_witness)
+                self.assertTrue(old.verified)
+                self.assertEqual(len(old.observed), len(old.synced) + 1)
+                self.assertIs(s.unsynced_resolution, claim)
+                if replaced:
+                    change(order.owner._sysfs, "child")
+                with TemporaryDirectory() as copy, new_journal(copy) as journal, \
+                        patch.object(os, "pwritev", side_effect=AssertionError("reissued")):
+                    s.recover_journal(journal, None, s.plan.target, 120, source=root)
+                    state = replay(copy, s.journal_witness)
+                    self.assertTrue(state.verified)
+                    self.assertEqual(state.synced, old.observed)
+                    self.assertEqual(state.history.principal_bytes, 65536)
+                    self.assertEqual(state.history.write_conflict.span, (0, 16384))
+                    self.assertEqual(s.clock, 120)
+                    self.assertIsNone(s.unsynced_resolution)
+                    self.assertFalse(s.approved or s.journal_failed)
+                    self.assertTrue(s.lost)
+                    self.assertFalse(removed)
+                    self.assertEqual(s.choose(120).method, "reconcile")
+                    self.assertIsNone(s.decision().grade)
+
     def test_only_an_exact_dispute_can_be_verified_as_incomplete(self):
         for effect in (Effect.ABSENT, Effect.PARTIAL):
             with self.subTest(effect=effect), incoming(received(512)) as (order, image, removed):
@@ -74,7 +112,6 @@ class DirectConflict(TestCase):
                     self.assertEqual(s.decision().grade, "PASS")
                     self.assertEqual(replay(order.recorder.directory, saved).history.review.method, "exit")
                 else:
-                    from .test_closing_inventory import change
                     change(order.owner._sysfs, "parent")
                     with self.assertRaises(PermissionError):
                         s.resolve_effect(receipt)

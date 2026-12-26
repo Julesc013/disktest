@@ -24,6 +24,71 @@ def ready(order, mode):
 
 
 class WriteProgress(TestCase):
+    def test_full_returns_survive_station_loss_before_observation_or_settlement(self):
+        from .test_station_continuity import connected, intervene
+        for mode,unit in (("write",512),("verify",4096)):
+            for cut in ("return","delivery","short","clean"):
+                with self.subTest(mode=mode,cut=cut), connected(
+                        blocks=32,unit=unit,window=16*unit,request_bytes=4*unit) as (
+                            order,image,lease,state,_):
+                    s = ready(order,mode)
+                    direct,settle,counts = os.pwritev,s.settle,[]
+
+                    def issue(fd,parts,offset):
+                        self.assertTrue(os.path.samestat(os.fstat(fd),image.stat()))
+                        second = len(counts)==1
+                        if second and cut=="short":
+                            with memoryview(parts[0])[:unit] as part:
+                                count = direct(fd,[part],offset)
+                        else:
+                            count = direct(fd,parts,offset)
+                        counts.append(count)
+                        if second and cut in ("return","short"):
+                            intervene(order,lease,state,"move")
+                        return count
+
+                    def deliver(ticket,report,now):
+                        if cut=="delivery":
+                            self.assertEqual(report.result,"ok")
+                            intervene(order,lease,state,"bsg")
+                        return settle(ticket,report,now)
+
+                    with patch.object(os,"pwritev",issue), patch.object(s,"settle",deliver):
+                        self.assertEqual(step(order,s),"zero" if mode=="write" else "pattern")
+                    expected = {"return":[4,4],"short":[4,1],"delivery":[4]*4,"clean":[4]*4}[cut]
+                    self.assertEqual(counts,[n*unit for n in expected])
+                    folder = order.recorder.directory
+                    saved = replay(folder,s.journal_witness)
+                    self.assertTrue(saved.verified)
+                    h = saved.history
+                    failed = cut!="clean"
+                    self.assertEqual(s.lost,failed)
+                    self.assertEqual(h.unresolved,failed)
+                    self.assertIsNone(s.decision().grade)
+                    self.assertEqual(s.surface.coverage.count("written"),0 if failed else 16)
+                    self.assertEqual(s.surface.coverage.count("persisted"),0)
+                    returned = {"return":8,"delivery":16,"short":4,"clean":16}[cut]
+                    self.assertEqual(h.principal_bytes,returned*unit)
+                    self.assertEqual(s.principal_blocks,returned)
+                    if not failed:
+                        self.assertIsNone(h.write_progress)
+                        next_step = s.choose(s.clock)
+                        self.assertEqual((next_step.method,next_step.span),(s.plan.surface,(16,32)))
+                        continue
+                    admitted = len(counts)*4*unit
+                    self.assertEqual(h.write_progress,(returned*unit,admitted))
+                    self.assertEqual(h.pending_write,(4*unit,8*unit) if cut=="short" else None)
+                    self.assertEqual(s.possible,(0,16))
+                    out = StringIO()
+                    export_prefix(folder,s.journal_witness,out,native=order.recorder)
+                    body = out.getvalue()
+                    self.assertIn("Full write returns  bytes [0, %d)  Persistence unconfirmed" % (returned*unit),body)
+                    self.assertEqual("Unconfirmed request  bytes" in body,cut=="short")
+                    self.assertEqual("Not submitted  bytes" in body,cut!="delivery")
+                    verify_saved_report(folder,BytesIO(body.encode()),incomplete=True)
+                    with self.assertRaises(ValueError):
+                        verify_saved_report(folder,BytesIO(body.encode()))
+
     def test_abrupt_exit_or_lost_partial_receipt_in_the_second_checkpoint(self):
         for cause in ("close", "interrupt", "cancel", "fence", "copy"):
             with self.subTest(cause=cause), trial(

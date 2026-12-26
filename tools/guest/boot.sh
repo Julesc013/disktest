@@ -69,6 +69,11 @@ for mode in media writer issuer verify scratchfs scratch namespaces peer delayed
     if [[ $(grep -cx 'DISKTEST GUEST PASS' console) != 1 ]]; then
         failures=$((failures+1))
     fi
+    if [[ $mode == media || $mode == verify || $mode == terminal ]]; then
+        grade=PASS
+        if [[ $mode == media ]]; then grade=FAIL; fi
+        test "$(grep -cx "Installed verifier rejected the opposite grade and accepted the original $grade" console)" = 1
+    fi
     if [[ $mode == issuer ]]; then
         test "$(grep -cx 'Installed recovery verified one active self-test after issuer loss, no grade' console)" = 1
         echo "Independent image comparison confirmed no diagnostic writes"

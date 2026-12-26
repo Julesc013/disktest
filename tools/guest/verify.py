@@ -537,6 +537,37 @@ def run(host, leases, mode):
     print("EXPECTED",expected(s.session_id),flush=True)
 
 
+def check_installed_report(records, body, grade, *, origin=b"Linux SAS"):
+    """The installed verifier must decide from the saved evidence, even for a valid report checksum."""
+    from installed import ENTRY
+    import subprocess
+
+    def snapshot():
+        return {p.name: p.read_bytes() for p in records.iterdir()}
+
+    def check(candidate, code):
+        result = subprocess.run([ENTRY,"--verify-report",str(records)],input=candidate,
+                                capture_output=True,timeout=45)
+        assert result.returncode==code,(result.returncode,result.stderr[-450:])
+        assert b"Traceback" not in result.stderr
+        if code:
+            assert not result.stdout and b"Report verification failed" in result.stderr
+        else:
+            assert result.stdout.strip()==b"Saved report matches the closed "+origin+b" journal."
+
+    original = snapshot()
+    assert set(original)=={"rc14-evidence.dtf","sas.jsonl"}
+    base, marker, digest = body.rpartition(b"Report SHA-256  ")
+    assert marker and digest==hashlib.sha256(base).hexdigest().encode()+b"\n"
+    assert grade in (b"PASS",b"FAIL") and base.endswith(b"Result  "+grade+b"\n")
+    opposite = b"FAIL" if grade==b"PASS" else b"PASS"
+    changed = base[:-len(grade)-1]+opposite+b"\n"
+    check(changed+marker+hashlib.sha256(changed).hexdigest().encode()+b"\n",3)
+    check(body,0)
+    assert snapshot()==original
+    print("Installed verifier rejected the opposite grade and accepted the original",grade.decode(),flush=True)
+
+
 def installed_case(mode):
     """Run custody and firmware cases from the managed installation in a private guest."""
     import ctypes
@@ -553,10 +584,7 @@ def installed_case(mode):
     from disktest.workshop import HOST_RECORDS
     if mode in ("media","verify"):
         session,body = exercise(mode)
-        assert {p.name for p in HOST_RECORDS.iterdir()}=={"rc14-evidence.dtf","sas.jsonl"}
-        checked = subprocess.run([ENTRY,"--verify-report",str(HOST_RECORDS)],input=body,
-                                 capture_output=True,timeout=45)
-        assert checked.returncode==0,checked.stderr[-450:]
+        check_installed_report(HOST_RECORDS,body,b"FAIL" if mode=="media" else b"PASS")
         if mode=="media":
             print("Installed FAIL verified after complete comparison and one final health check",flush=True)
         else:

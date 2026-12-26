@@ -10,7 +10,7 @@ import termios
 
 sys.path.insert(0,"/bench/tools/guest")
 from installed import ENTRY, HOME, invoke, manage, saved
-from verify import expected, exercise, require_guest
+from verify import check_installed_report, expected, exercise, require_guest
 
 ORDER = ["/usr/bin/python3","-IBS","/bench/tools/guest/terminal.py","order"]
 
@@ -164,6 +164,7 @@ def check_terminal():
     assert b"Result  PASS" in saved(report)
     with report.open("rb") as stream:
         verify_saved_report(job,stream)
+    check_installed_report(job,saved(report),b"PASS")
     print("Two competing readers denied. Operator files match the administrator-owned job",flush=True)
     print("EXPECTED",expected(job.name),flush=True)
 

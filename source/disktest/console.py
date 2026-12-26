@@ -124,13 +124,18 @@ def status_rows(session, now):
     rows = ["Result  " + (result.grade or "No grade"), "Why  " + result.explanation(),
             result.procedure_status(), "Elapsed  " + duration(now),
             "Next  " + method_name(step.method) + "  " + step.reason]
+    if session.counter_change is not None:
+        rows.append("Non-medium counter  %d to %d" % session.counter_change)
+        rows.append("Path evidence  " + ("missing for this change" if session.unresolved_path else "matched"))
     if status.panel_open:
         resumed = session.on_resume(now)
+        # The path investigation is tracked separately from retained concerns.
+        issues = len(session.concerns) + int(session.unresolved_path)
         rows.extend(("If ended now  " + (result.grade or "No grade"),
                      "On resume  " + method_name(resumed.method),
                      "Samples verified  %d/%d" % (len(work.confirmed_samples.intersection(
                          session.plan.procedure.samples)), len(session.plan.procedure.samples)),
-                     "Errors  %d  Open issues  %d" % (len(result.failures), len(session.concerns))))
+                     "Errors  %d  Open issues  %d" % (len(result.failures), issues)))
         warnings = []
         latest = session.previous.get("media_errors")
         if latest and latest.advisory == "temperature":

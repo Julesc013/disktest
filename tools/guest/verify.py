@@ -24,8 +24,8 @@ AFTER_APPROVAL = {
     "generation":"SAS port map or generation changed",
 }
 FIRMWARE = ("drain","missed","issuer","media")
-INSTALLED = ("verify","media","issuer","writer")
-ORDERS = ("delayed","peer","late","verify","writer","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
+INSTALLED = ("verify","media","issuer","writer","restored")
+ORDERS = ("delayed","peer","late","verify","writer","restored","transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
 
 
 def require_guest(mode):
@@ -150,7 +150,7 @@ def report(order,s):
         try:
             verify_saved_report(folder,BytesIO(data))
         except ValueError:
-            return
+            return data
         raise AssertionError("incomplete report also verified as complete")
     return data
 
@@ -245,6 +245,35 @@ def settle(order,ui,mode):
                 assert raw[offset+22:offset+40]==pages[0][offset+2:offset+20]
         return s.session_id,data
     print("Verified firmware report",mode,phases,"no writes",flush=True)
+
+
+def restored(order,ui):
+    """Move the actual ext4 evidence directory between intent and the first data request."""
+    from disktest.evidence import replay, Settlement
+    require_guest("restored")
+    s = order.start(ui,ui.preview)
+    order.submit(launch(s,"baseline"),s.clock)
+    ticket = launch(s,"write")
+    folder = order.recorder.directory
+    away = folder.with_name("away")
+    before = folder.lstat()
+    assert not away.exists()
+    with order.transfer(ticket,lambda:False) as job:
+        s.check_pending_intent(ticket)
+        folder.rename(away)
+        assert not folder.exists()
+        away.rename(folder)
+        assert os.path.samestat(before,folder.lstat())
+        job.poll(s.clock)
+        assert job.settled
+    assert s.lost and not s.possible and not order.owner._active
+    assert not order.owner.submitted_bytes and s.decision().grade is None
+    saved = replay(folder,s.journal_witness)
+    assert saved.verified and not saved.history.outstanding and not saved.history.unresolved
+    assert saved.history.review.method=="custody" and saved.history.review.decision==s.decision()
+    assert [r.effect for r in saved.synced if isinstance(r,Settlement)]==["absent"]
+    print("Restored evidence directory after intent, confirmed absent write",flush=True)
+    return report(order,s)
 
 
 def protection(order,ui):
@@ -542,6 +571,8 @@ def run(host, leases, mode):
         print("Virtual MBR confirmed before Verify approval",flush=True)
         if mode=="writer":
             return interrupt_write(order,ui)
+        if mode=="restored":
+            return restored(order,ui)
         if mode=="protection":
             return protection(order,ui)
         if mode in AFTER_APPROVAL or mode=="history":
@@ -580,20 +611,31 @@ def check_installed_report(records, body, grade, *, origin=b"Linux SAS"):
     def snapshot():
         return {p.name: p.read_bytes() for p in records.iterdir()}
 
-    def check(candidate, code):
-        result = subprocess.run([ENTRY,"--verify-report",str(records)],input=candidate,
+    def check(candidate, code, *, incomplete=False):
+        option = "--verify-incomplete" if incomplete else "--verify-report"
+        result = subprocess.run([ENTRY,option,str(records)],input=candidate,
                                 capture_output=True,timeout=45)
         assert result.returncode==code,(result.returncode,result.stderr[-450:])
         assert b"Traceback" not in result.stderr
         if code:
             assert not result.stdout and b"Report verification failed" in result.stderr
         else:
-            assert result.stdout.strip()==b"Saved report matches the closed "+origin+b" journal."
+            state = b"incomplete" if incomplete else b"closed"
+            assert result.stdout.strip()==b"Saved report matches the "+state+b" "+origin+b" journal."
 
     original = snapshot()
     assert set(original)=={"rc14-evidence.dtf","sas.jsonl"}
     base, marker, digest = body.rpartition(b"Report SHA-256  ")
     assert marker and digest==hashlib.sha256(base).hexdigest().encode()+b"\n"
+    if grade is None:
+        assert base.endswith(b"Result  No grade\n")
+        changed = base[:-len(b"No grade\n")]+b"PASS\n"
+        check(changed+marker+hashlib.sha256(changed).hexdigest().encode()+b"\n",3,incomplete=True)
+        check(body,3)
+        check(body,0,incomplete=True)
+        assert snapshot()==original
+        print("Installed verifier accepted only the original incomplete custody report",flush=True)
+        return
     assert grade in (b"PASS",b"FAIL") and base.endswith(b"Result  "+grade+b"\n")
     opposite = b"FAIL" if grade==b"PASS" else b"PASS"
     changed = base[:-len(grade)-1]+opposite+b"\n"
@@ -617,6 +659,9 @@ def installed_case(mode):
     manage("install","committed","--source","/bench","--apply")
     installed_source()
     from disktest.workshop import HOST_RECORDS
+    if mode=="restored":
+        check_installed_report(HOST_RECORDS,exercise(mode),None)
+        return
     if mode in ("media","verify"):
         session,body = exercise(mode)
         check_installed_report(HOST_RECORDS,body,b"FAIL" if mode=="media" else b"PASS")

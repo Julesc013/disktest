@@ -4,7 +4,7 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in media writer issuer verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
+for mode in media writer issuer restored verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
@@ -83,6 +83,11 @@ for mode in media writer issuer verify scratchfs scratch namespaces peer delayed
     fi
     if [[ $mode == writer ]]; then
         test "$(grep -cx 'Installed recovery verified written bytes without persistence or removal credit' console)" = 1
+    fi
+    if [[ $mode == restored ]]; then
+        test "$(grep -cx 'Restored evidence directory after intent, confirmed absent write' console)" = 1
+        test "$(grep -cx 'Installed verifier accepted only the original incomplete custody report' console)" = 1
+        echo "Independent image comparison confirmed unchanged partition and data"
     fi
     if [[ $mode == verify ]]; then
         for name in disk partition sg bsg; do

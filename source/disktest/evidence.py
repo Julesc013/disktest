@@ -158,6 +158,7 @@ class _History:
     last_child: Optional[ChildWrite] = None
     last_metadata_bytes: int = 0
     pending_metadata: Optional[Tuple[int, int]] = None
+    write_progress: Optional[Tuple[int, int]] = None
     sample_bytes: int = 0
     retry_bytes: int = 0
     review: Optional[Review] = None
@@ -166,6 +167,11 @@ class _History:
     # Do not carry a previous PASS or treat outstanding work as complete.
     confirmed_failures: Tuple[str, ...] = ()
     sample_alternative: Optional[str] = None
+
+    @property
+    def pending_write(self):
+        limits = self.write_progress
+        return limits if limits and limits[0] < limits[1] else None
 
     def permits_conflict(self):
         return self.resolved or bool(self.unresolved and self.preview and self.preview.scratch
@@ -448,6 +454,8 @@ class _History:
                 raise ValueError("invalid primary pre-write observation")
         if type(record) is Resolution and self.pending_metadata is not None:
             raise ValueError("missing synced metadata receipt")
+        if type(record) is Resolution and self.write_progress is not None:
+            raise ValueError("missing settled principal request")
         if type(record) is Resolution and self.last_metadata_bytes and (
                 record.effect == "absent" or self.last_metadata_bytes != pair):
             raise ValueError("resolution contradicts the witnessed scratch writes")
@@ -490,10 +498,23 @@ class _History:
         samples = retries = 0
         if record.effect == "absent" and (type(record) is Resolution or not record.attempted_cut):
             samples, retries = record.intent.charge()
+        progress = record.write_progress if type(record) is Settlement else None
+        returned = record.span
+        if progress is not None:
+            intent = record.intent
+            lo, hi = intent.span
+            if (record.effect != "unknown" or intent.method not in ("zero", "pattern")
+                    or intent.logical == 1 or type(progress) is not tuple or len(progress) != 2
+                    or any(type(n) is not int or n % intent.logical for n in progress)
+                    or not lo <= progress[0] <= progress[1] <= hi or progress[1] == lo):
+                raise ValueError("invalid principal write progress")
+            # The unresolved intent still covers the entire checkpoint.
+            # Count only complete calls, even if a short call returned bytes.
+            returned = lo, progress[0]
         amount = 0
-        if record.span and record.intent.method in ("zero", "pattern"):
-            amount = record.span[1] - record.span[0]
-        initial = principal_change(record.intent.method, record.span, record.intent.retry)
+        if returned and record.intent.method in ("zero", "pattern"):
+            amount = returned[1] - returned[0]
+        initial = principal_change(record.intent.method, returned, record.intent.retry)
         # Retry intent is debited separately. Never subtract its failed
         # bytes from the initial pass or add them to principal authority.
         lost_initial = 0 if record.intent.retry else interrupted
@@ -505,7 +526,7 @@ class _History:
                        metadata_bytes=self.metadata_bytes + metadata,
                        last_metadata_bytes=metadata or self.last_metadata_bytes,
                        child_bytes=child_bytes, last_child=child, created_child=created,
-                       pending_metadata=pending,
+                       pending_metadata=pending, write_progress=progress,
                        resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount - interrupted,
                        sample_bytes=self.sample_bytes-samples, retry_bytes=self.retry_bytes-retries)
 
@@ -554,6 +575,8 @@ def _body(record):
             del value["value"]["front_read_prefix"]
         if record.pending_metadata is None:
             del value["value"]["pending_metadata"]
+        if record.write_progress is None:
+            del value["value"]["write_progress"]
         if not record.metadata_bytes:
             del value["value"]["metadata_bytes"]
     if value["value"].get("native_digest") is None:
@@ -634,10 +657,11 @@ def _record(payload):
             if type(child) is not dict or type(child.get("span")) is not list:
                 raise ValueError("invalid filesystem submission")
             value["child"] = ChildWrite(**dict(child, span=tuple(child["span"])))
-        if "pending_metadata" in value:
-            if type(value["pending_metadata"]) is not list:
-                raise ValueError("invalid pending metadata range")
-            value["pending_metadata"] = tuple(value["pending_metadata"])
+        for name in ("pending_metadata", "write_progress"):
+            if name in value:
+                if type(value[name]) is not list:
+                    raise ValueError("invalid write boundaries")
+                value[name] = tuple(value[name])
         cls = Resolution if obj["kind"] == "resolution" else Settlement
         span = None if value["span"] is None else tuple(value["span"])
         return cls(**dict(value, intent=_read_intent(value["intent"]), span=span))

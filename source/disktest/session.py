@@ -755,7 +755,10 @@ class Session:
     def _account_principal(self, ticket, effect, end=None):
         # An unknown result prevents all replanning until resolved. Only a
         # witnessed exact prefix releases the unsubmitted part for another use.
-        if effect not in (Effect.COMPLETE, Effect.PARTIAL, Effect.INTERRUPTED):
+        if effect is Effect.UNKNOWN and self.journal is not None:
+            if self.journal.history.write_progress is None:
+                return
+        elif effect not in (Effect.COMPLETE, Effect.PARTIAL, Effect.INTERRUPTED):
             return
         if ticket.action.method == "discard" and effect is Effect.COMPLETE:
             self.discard_completed = True
@@ -1141,7 +1144,9 @@ class Session:
             native = None
             if self.binding and intent.method in FIRMWARE and effect is Effect.UNKNOWN:
                 native = self.binding.native_digest()
-            pending = child = front_prefix = None
+            pending = child = front_prefix = progress = None
+            if self.binding is not None and effect is Effect.UNKNOWN and intent.method in ("zero", "pattern"):
+                progress = self.binding.write_progress(ticket)
             conflict = False
             if self.binding is not None and intent.method in ("label", "clear"):
                 conflict = self.binding.layout_conflict(ticket)
@@ -1151,7 +1156,7 @@ class Session:
             self.journal_witness = self.journal.settlement(
                 Settlement(intent, effect.value, span, cut, metadata, failed_from, native,
                            pending_metadata=pending, child=child, layout_conflict=conflict,
-                           front_read_prefix=front_prefix))
+                           front_read_prefix=front_prefix, write_progress=progress))
             if conflict:
                 self.effect_conflict = ticket.action.span or self.surface.whole
         except (OSError, ValueError):

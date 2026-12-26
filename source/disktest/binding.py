@@ -136,6 +136,7 @@ class _Guard:
         self._front_observation = self._withdrawn = None
         self._child_ticket = self._child = None
         self._claimed = self._observed = None
+        self._write_progress = None
         self.closed = False
         self.folder_id = _identity(os.fstat(folder))
         self.owner = os.getpid()
@@ -304,11 +305,20 @@ class _Guard:
         if session.active is not ticket or session.lost or not session.approved or session.journal_failed:
             raise PermissionError("file write authority changed")
 
-    def witnessed(self, ticket, report):
+    def witnessed(self, ticket, report, *, write_progress=None):
         if self._claimed is not ticket or self._observed is not None or type(report) is not Report:
             raise PermissionError("a file receipt requires one outstanding claim")
+        if write_progress is not None:
+            if (not isinstance(self.opened.handle, DirectOwner) or report.result not in ("lost", "unknown")
+                    or ticket.action.method not in ("zero", "pattern")):
+                raise PermissionError("unexpected write progress")
+            self._write_progress = ticket, write_progress
         self._observed = report
         return report
+
+    def write_progress(self, ticket):
+        saved = self._write_progress
+        return saved[1] if saved and saved[0] is ticket else None
 
     def check_report(self, ticket, report):
         direct = isinstance(self.opened.handle, DirectOwner)
@@ -341,6 +351,8 @@ class _Guard:
             raise PermissionError("unconfirmed or contradictory filesystem effect")
         if self.pending_metadata(ticket) is not None:
             raise PermissionError("a metadata write lacks its synced receipt")
+        if self.write_progress(ticket) is not None:
+            raise PermissionError("a principal write lacks its settled receipt")
         if ((type(self.opened.handle) is not _DisposableFile and not isinstance(self.opened.handle, DirectOwner))
                 or METHODS[ticket.action.method].effect != "write"):
             return

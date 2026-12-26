@@ -150,6 +150,9 @@ class Settlement:
     # None for an ordinary pre-write read, zero for an interrupted read,
     # otherwise the exact number of matching bytes in a short first read.
     front_read_prefix: Optional[int] = None
+    # Absolute ends of fully returned requests and of the last admission.
+    # Equal ends mean the worker stopped between two requests.
+    write_progress: Optional[_Interval] = None
 
 
 @dataclass(frozen=True)

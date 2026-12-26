@@ -149,7 +149,7 @@ class _Transfer(_ByteWorker):
     def __init__(self, owner, session, ticket, cancelled):
         self.cancelled = cancelled
         self.completed = self.ordinal = 0
-        self.submitted = False
+        self.admitted_end = None
         self.owner, self.session, self.ticket = owner, session, ticket
         self.nonce = bytes.fromhex(session.session_id)
         self.storage = self
@@ -226,7 +226,7 @@ class _Transfer(_ByteWorker):
         except (OSError, ValueError) as exc:
             # A failed store check does not show that a drive disappeared.
             # Preserve a possible earlier submission on a multi-call ticket.
-            raise _GateClosed(self.submitted) from exc
+            raise _GateClosed(self.admitted_end is not None) from exc
         self._require_running()
 
     def _layout(self, ticket):
@@ -283,7 +283,7 @@ class _Transfer(_ByteWorker):
         try:
             s.check_pending_intent(t)
         except (ValueError, OSError) as exc:
-            raise _GateClosed(self.submitted) from exc
+            raise _GateClosed(self.admitted_end is not None) from exc
         if cancelled:
             raise _GateClosed(False)
         try:
@@ -291,7 +291,9 @@ class _Transfer(_ByteWorker):
             self.owner.confirm_write_window()
         except (BindingChanged, OSError, ValueError) as exc:
             raise _GateClosed(True) from exc
-        self.submitted = True
+        # _window advances next before admission. A denied request must
+        # never move the recorded boundary of possible writes.
+        self.admitted_end = self.next
 
     def _write_request(self, ticket, first, count, actual):
         offset, length = first*self.unit, count*self.unit
@@ -414,11 +416,14 @@ class _Transfer(_ByteWorker):
             s.progress(ticket, count)
             return
         self.settled = True
-        if (METHODS[ticket.action.method].effect == "write" and not self.submitted
-                and report.result in ("lost","unknown")):
-            s._deny_dispatch(ticket,now)
-            return
-        s.settle(ticket, s.binding.witnessed(ticket, report), now)
+        progress = None
+        if METHODS[ticket.action.method].effect == "write" and report.result in ("lost", "unknown"):
+            if self.admitted_end is None:
+                s._deny_dispatch(ticket, now)
+                return
+            if ticket.action.method in ("zero", "pattern"):
+                progress = ticket.action.span[0]*self.unit + self.completed, self.admitted_end
+        s.settle(ticket, s.binding.witnessed(ticket, report, write_progress=progress), now)
 
 
 class _Progress:

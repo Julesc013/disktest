@@ -160,8 +160,22 @@ class DriveReplays(TestCase):
                         self.assertIsNone(s.decision().grade)
                         b.expect("wait post review")
                         self.assertTrue(s.decision().complete)
+                    elif scenario == "recurrent":
+                        # A22. The independent observations survive a healthy
+                        # closing sample. There is no reason to repeat it.
+                        self.assertEqual(s.decision().grade,"FAIL")
+                        self.assertEqual(s.decision().failures,("recurrent-medium-fault",))
+                        self.assertFalse(s.decision().complete)
+                        self.assertIsNone(s.stop)
+                        self.assertEqual(s.attempts["post"],1)
+                        self.assertLess(s.proofs["verify"],s.proofs["post"])
+                        self.assertEqual(s.choose(b.now).method,"review")
+                        self.assertTrue(control(s,Command.EXIT))
+                        self.assertEqual(s.decision().grade,"FAIL")
                     else:
-                        self.assertEqual(s.decision().grade, "FAIL" if scenario == "recurrent" else None)
+                        self.assertEqual(scenario,"growth")
+                        self.assertIsNone(s.decision().grade)
+                        self.assertIn("media-growth",s.decision().missing)
                         self.assertNotEqual(s.choose(b.now).method,"review")
                         self.assertTrue(control(s,Command.END))
                         self.assertNotEqual(s.decision().grade,"PASS")

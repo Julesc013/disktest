@@ -1,11 +1,17 @@
 """W14-03/05 · A04/A11/A16/A20/A28. Recovery of a separate evidence copy."""
+from dataclasses import replace
+from io import BytesIO, StringIO
 import os
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
 from disktest import direct_io
 from disktest.evidence import EVIDENCE_NAME, JournalUncertain, new_journal, replay
+from disktest.report import export_prefix, verify_saved_report
+from disktest.sas_record import verify_record
+from disktest.simulation.direct_fixture import trial
 from .test_direct_order import prepare, run
 from .test_received_partitions import incoming, mbr
 
@@ -101,6 +107,89 @@ class DirectRecovery(TestCase):
                     self.assertEqual(s.possible, (0, 128) if unknown else None)
                     self.assertEqual(image.read_bytes(), bytes(128*4096))
                     self.assertFalse(removed)
+
+    def check_withdrawn(self, directory, s):
+        state = replay(directory, s.journal_witness)
+        self.assertTrue(state.verified)
+        row = state.history.review
+        self.assertEqual((row.method, row.result), ("custody", "lost"))
+        self.assertIsNone(row.health)
+        self.assertIn("custody", row.decision.missing)
+        self.assertIsNone(row.decision.grade)
+        self.assertFalse(s.approved)
+        output = StringIO()
+        export_prefix(directory, s.journal_witness, output)
+        body = output.getvalue().encode()
+        self.assertIn(b"Result  No grade", body)
+        self.assertNotIn(b"Result  PASS", body)
+        verify_saved_report(directory, BytesIO(body), incomplete=True)
+        with self.assertRaises(ValueError):
+            verify_saved_report(directory, BytesIO(body))
+        return body
+
+    def test_completed_health_capture_after_withdrawal_is_evidence_only(self):
+        for method in ("baseline", "post"):
+            with self.subTest(method=method), trial() as (order, _, root, external, *_):
+                ui = prepare(order)
+                record = order.recorder.record
+                seen = []
+
+                def withdraw(ticket, *args, **kwargs):
+                    record(ticket, *args, **kwargs)
+                    if ticket.action.method == method:
+                        seen.append(ticket.sequence)
+                        external.live = False
+
+                with patch.object(order.recorder, "record", withdraw):
+                    s = run(order, ui)
+                state = replay(root, s.journal_witness)
+                self.assertEqual(seen, [state.history.review.ticket])
+                self.check_withdrawn(root, s)
+                # The otherwise identical review cannot claim the extra
+                # response without the matching independent native digest.
+                for digest in (None, "0"*64):
+                    with self.assertRaises(ValueError), verify_record(root) as bodies:
+                        for row in state.synced[:-1]:
+                            bodies[0](row)
+                        bodies[0](replace(state.history.review, native_digest=digest))
+
+    def test_recovered_post_needs_the_exact_native_stream_without_inheriting_pass(self):
+        with incoming(mbr(4096)) as (order, image, removals):
+            root = order.recorder.directory
+            ui = prepare(order, "verify")
+            save = order.owner.journal.review
+
+            def fail(row):
+                if row.method == "post":
+                    with patch.object(os, "fsync", side_effect=OSError("lost review acknowledgement")):
+                        return save(row)
+                return save(row)
+
+            with patch.object(order.owner.journal, "review", fail), self.assertRaises(JournalUncertain):
+                run(order, ui)
+            s = ui.session
+            self.assertEqual(s.pending_review.decision.grade, "PASS")
+            prior = replay(root, s.journal_witness)
+            self.assertEqual(len(prior.observed), len(prior.synced) + 1)
+            data = (root/"sas.jsonl").read_bytes()
+            with TemporaryDirectory() as directory, new_journal(directory) as copy, \
+                    patch.object(os, "pwritev", side_effect=AssertionError("reissued write")):
+                s.recover_journal(copy, None, s.plan.target, 120, source=root)
+                self.assertEqual(len(removals), 1)
+                path = Path(directory)/"sas.jsonl"
+                path.touch(mode=0o600)
+                path.write_bytes(data)
+                body = self.check_withdrawn(directory, s)
+                changed = data.replace(b"12000000ff00", b"12000000ff01", 1)
+                self.assertNotEqual(changed, data)
+                for wrong in (changed, data[:-1], data + data.splitlines(keepends=True)[-1]):
+                    path.write_bytes(wrong)
+                    output = StringIO()
+                    with self.assertRaises(ValueError):
+                        export_prefix(directory, s.journal_witness, output)
+                    self.assertEqual(output.getvalue(), "")
+                    with self.assertRaises(ValueError):
+                        verify_saved_report(directory, BytesIO(body), incomplete=True)
 
     def restore(self, order, session, root, reserved, sample, principal, *, delay, unknown=False):
         original = session.journal_witness

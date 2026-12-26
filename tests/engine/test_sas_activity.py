@@ -165,3 +165,40 @@ class SasActivity(TestCase):
                 self.assertEqual(s.decision().grade, grade)
                 if not grade:
                     self.assertIn("extended-self-test", s.decision().missing)
+
+    def test_first_failure_in_an_active_entry_cannot_move_or_disappear(self):
+        # One matched command. A later first failure can fill an unknown
+        # address but cannot move it, even if the original value returns.
+        def error(address,active=False):
+            return entry(15 if active else 7,hours=0 if active else 40,
+                         address=address,sense=(3,17,0))
+        zero = error(0,True)
+        other = error(7,True)
+        unknown = error(None,True)
+        for active,terminal,grade in (
+                ((ACTIVE,),DONE,"PASS"),
+                ((ACTIVE,other),error(7),"FAIL"),
+                ((unknown,),error(0),"FAIL"),
+                ((zero,zero),error(0),"FAIL"),
+                ((zero,),DONE,None),
+                ((unknown,),DONE,None),
+                ((zero,),error(7),None),
+                ((zero,other),error(0),None),
+                ((zero,ACTIVE),error(0),None),
+                ((entry(15,hours=0,address=7),),DONE,None)):
+            with self.subTest(active=active,terminal=terminal):
+                b,t,run = self.begin()
+                s = b.session
+                for i,record in enumerate(active,2):
+                    s.settle(t,run.poll(observation(s,i,page(record,OLD),quiet=False),now=i),i)
+                    self.assertIs(s.active,t)
+                    self.assertIsNone(s.decision().grade)
+                b.now = i+1
+                final = run.poll(observation(s,b.now,page(terminal,OLD)),now=b.now)
+                s.settle(t,final,b.now)
+                self.assertIsNone(s.active)
+                self.assertEqual(final.self_test.outcome is SelfTestOutcome.UNATTRIBUTED,grade is None)
+                b.expect("verify post")
+                self.assertEqual(s.decision().grade,grade)
+                self.assertEqual(s.attempts["extended-self-test"],1)
+                self.assertEqual("extended-self-test" in s.decision().missing,grade is None)

@@ -14,9 +14,11 @@ from .test_direct_order import prepare, launch
 class FailureCloseout(TestCase):
     def test_confirmed_failure_finishes_the_approved_work_then_reviews_once(self):
         # For the same healthy summary vary only sense key or failing LBA.
-        for address,key,grade in ((127,3,"FAIL"),(128,3,None),(127,4,None),(None,0,"PASS")):
+        for prior,address,key,grade in (
+                (None,127,3,"FAIL"),(None,128,3,None),(None,127,4,None),(None,None,0,"PASS"),
+                (127,127,3,"FAIL"),(127,None,0,None),(127,126,3,None)):
             station = direct_fixture.Station()
-            with self.subTest(address=address,key=key), direct_fixture.trial(
+            with self.subTest(prior=prior,address=address,key=key), direct_fixture.trial(
                     unit=512,blocks=128,firmware=station) as (order,image,root,*_):
                 ui = prepare(order,"verify",tail=True)
                 ui.edit(short_self_test=True)
@@ -24,6 +26,8 @@ class FailureCloseout(TestCase):
                 normal = direct_fixture.entry
 
                 def response(result,**kwargs):
+                    if result==15 and prior is not None:
+                        return normal(result,address=prior,sense=(3,17,0),**kwargs)
                     if result==0 and address is not None:
                         return normal(7,address=address,sense=(key,17,0),**kwargs)
                     return normal(result,**kwargs)

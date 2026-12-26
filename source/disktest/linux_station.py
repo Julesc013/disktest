@@ -208,6 +208,8 @@ def _changes(path):
 # hard links. A writable close can disappear between two /proc observations.
 # Never consume an event. Overflow, invalidation or loss also stays readable.
 _CLOSE_WRITE = 0x00000008
+_CLOSE_NOWRITE = 0x00000010
+_OPEN = 0x00000020
 _DELETE_SELF = 0x00000400
 _MOVE_SELF = 0x00000800
 
@@ -215,7 +217,7 @@ _MOVE_SELF = 0x00000800
 class _WriterWatch:
     """An extra contradiction check. Separate device nodes and ports need their own checks."""
 
-    def __init__(self, stack, *endpoints):
+    def __init__(self, stack, disk, generic, peers, records):
         libc = ctypes.CDLL(None, use_errno=True)
         self.fd = libc.inotify_init1(os.O_CLOEXEC | os.O_NONBLOCK)
         if self.fd < 0:
@@ -225,16 +227,28 @@ class _WriterWatch:
         stack.callback(os.close, self.pin)
         self.poll = select.poll()
         self.poll.register(self.fd, select.POLLIN)
-        for fd in endpoints:
+        def monitor(fd, events):
             path = os.fsencode("/proc/self/fd/%d" % fd)
-            if libc.inotify_add_watch(self.fd, path, _CLOSE_WRITE | _DELETE_SELF | _MOVE_SELF) < 0:
-                raise OSError(ctypes.get_errno(), "cannot monitor the held device node")
+            if libc.inotify_add_watch(self.fd, path, events | _DELETE_SELF | _MOVE_SELF) < 0:
+                raise OSError(ctypes.get_errno(), "cannot monitor the held station scope")
+
+        # The owner already has its descriptors. Another open of a command
+        # endpoint contradicts exclusive use even if it closes before the
+        # next inventory. Keep read-only image inspection independent.
+        command = _OPEN | _CLOSE_NOWRITE | _CLOSE_WRITE
+        monitor(disk, _CLOSE_WRITE)
+        monitor(generic, command)
+        for fd, (_, _, child) in peers.items():
+            monitor(fd, command if child is None else _CLOSE_WRITE)
+        # Only watch the folder itself. Creating journal files, writing
+        # receipts and unrelated changes inside it are expected.
+        monitor(records, 0)
         self.check()
 
     def check(self):
         if (not _same_description(self.fd, self.pin) or self.poll.poll(0)
                 or os.get_inheritable(self.fd) or os.get_inheritable(self.pin)):
-            raise PermissionError("another writable open closed or station watch interrupted")
+            raise PermissionError("station use, evidence location or watch changed")
 
 
 def _peer_node(root, name, number, block):
@@ -404,7 +418,7 @@ class LinuxLease:
         sas_link.require_ports(self.route.transport, self.route.peer, owner.ports,
                                physical_key(owner.row.drive.target.identity))
         self.peers = _pin_peers(self.stack, owner)
-        self.watch = _WriterWatch(self.stack, owner.disk_fd, self.fd, *self.peers)
+        self.watch = _WriterWatch(self.stack, owner.disk_fd, self.fd, self.peers, owner._folder)
         _check_peers(self.peers, owner.row.scope)
         self.owner = owner
         return (self.fd, self.pin, *self.peers, *self.integrity)

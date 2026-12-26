@@ -28,6 +28,12 @@ class Result:
     vendor: int
 
 
+@dataclass(frozen=True)
+class _OlderParameter:
+    """An uninterpreted older entry can only take part in history comparison."""
+    raw: bytes
+
+
 def results(data):
     """Return the newest first or None for an incomplete or unrecognised page."""
     if (type(data) is not bytes or len(data) != 404 or data[0] & 0x7f != 0x10
@@ -56,6 +62,13 @@ def results(data):
         address = int.from_bytes(row[8:16], "big")
         if address == (1 << 64) - 1:
             address = None
+        # Some workshop histories contain an older code 7. Never use
+        # this as the current entry or interpret its result as credit.
+        # Retain everything but the index, which shifts on a new test.
+        if (number > 1 and code == 7 and result == 0
+                and address is None and not any(row[16:19])):
+            records.append(_OlderParameter(row[2:]))
+            continue
         if (code not in (0, 1, 2, 5, 6) or 8 <= result < 15
                 or (result == 15 and (number != 1 or hours))
                 or (result == 0 and (address is not None or any(row[16:19])))):

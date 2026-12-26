@@ -192,9 +192,14 @@ def verify_record(directory, expected=None):
                 record = json.loads(data)
             except (RecursionError, UnicodeError) as exc:
                 raise ValueError("invalid SAS record") from exc
-            if schema is None and type(record) is dict:
+            # JSON booleans and floats can compare equal to integer IDs.
+            # Require the wire type on every line, including the intake.
+            if (type(record) is not dict or type(record.get("schema")) is not int
+                    or type(record.get("ticket")) is not int):
+                raise ValueError("invalid SAS schema or ticket")
+            if schema is None:
                 schema = record.get("schema")
-            if (type(record) is not dict or type(schema) is not int or schema not in (1, 2, 3)
+            if (schema not in (1, 2, 3)
                     or (schema != 3 and named.st_size > _LIMIT)
                     or record.get("schema") != schema or record.get("session") != row.session
                     or record.get("ticket") != sequence

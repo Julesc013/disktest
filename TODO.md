@@ -24,6 +24,8 @@ Use the [eight work units](#implementation-and-verification) as the completion c
 
 **Proposed first-day allocation.** In hours 0–4 isolate the first unmatched observation and decide which topology can be supported. In hours 4–12 concentrate on the first complete order, with independent work on parsers and delivery wherever the route is blocked. In hours 12–20 challenge the installed path with the failures below and rerun the corrected cases. In hours 20–24 review the exact revision, remaining blockers, qualification evidence and package readiness. If a dependency is still open, report the last proven step and the next failed check. Never use elapsed time or a green development run as release approval.
 
+**Delivery scheduling · W14-07 · A30/A31/F40.** The [two attempts on 095d73be](docs/WORK_0.9.0.md#26-december-2026-aedt--workshop-replay-and-issuer-loss) reached their job deadline during package checks. The [workflow change](https://github.com/Julesc013/disktest/commit/74cb302db618e80036ae09d63edce19ed15e6474) gives delivery its own required job. Check the application results, delivery controls, upgrade and rollback, and independent rebuild together on each integrated revision.
+
 ### Workshop regressions
 
 Compare actual received bytes, issued requests, settled ranges, the current grade, remaining work and exported report independently. The [audit](docs/WORK_0.9.0.md#26-december-2026-aedt--workshop-replay-and-issuer-loss) separates archived observations from new simulations.

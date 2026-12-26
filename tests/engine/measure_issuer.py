@@ -19,7 +19,7 @@ from .test_direct_order import launch, step
 from .test_parent_process import ParentProcess
 
 
-CUTS = ("baseline", "intent", "submitted", "active", "terminal", "settled", "reviewed")
+CUTS = ("baseline", "intent", "before", "returned", "submitted", "active", "terminal", "settled", "reviewed")
 
 
 def interrupt(base, pipe, unit, cut):
@@ -30,7 +30,8 @@ def interrupt(base, pipe, unit, cut):
 
         def stop():
             record = dict(witness=vars(session.journal_witness), directory=str(root.relative_to(base)),
-                          image=str(image.relative_to(base)), commands=len(station.commands), cut=cut)
+                          image=str(image.relative_to(base)), commands=len(station.commands), cut=cut,
+                          native_bytes=order.recorder.size, native_digest=order.recorder.digest.hexdigest())
             os.write(pipe, json.dumps(record).encode("ascii"))
             os._exit(0)
 
@@ -43,7 +44,25 @@ def interrupt(base, pipe, unit, cut):
             raise AssertionError("unexpected diagnostic")
         if cut == "intent":
             stop()
+        if cut in ("before", "returned"):
+            send = station.submit
+
+            def unrecorded(raw, header):
+                if raw[:1] != b"\x1d":
+                    return send(raw, header)
+                # The device can start running before an acceptance row exists.
+                before = session.journal_witness, (root/"sas.jsonl").read_bytes()
+                if cut == "returned":
+                    if send(raw, header) != 0 or not station.running:
+                        raise AssertionError("expected the simulated command to be active")
+                if before != (session.journal_witness, (root/"sas.jsonl").read_bytes()):
+                    raise AssertionError("submission changed the retained sources")
+                stop()
+
+            station.submit = unrecorded
         poll = order.submit(ticket, session.clock)
+        if cut in ("before", "returned"):
+            raise AssertionError("missed diagnostic submission")
         if cut == "submitted":
             stop()
         poll(1)
@@ -68,13 +87,34 @@ def measure(base, unit, cut):
     state = replay(directory, witness)
     if not state.verified or replay(directory).history is not None:
         raise AssertionError("recovery must require the witnessed prefix")
-    if (retained["commands"] != int(cut not in ("baseline", "intent"))
+    if (retained["commands"] != int(cut not in ("baseline", "intent", "before"))
             or any((base / retained["image"]).read_bytes())):
         raise AssertionError("unexpected command count or changed image")
     if state.history.review and state.history.review.decision.grade is not None:
         raise AssertionError("a diagnostic alone cannot grade this order")
     result = dict(unit=unit, cut=cut, commands=retained["commands"], frames=witness.sequence,
                   pending=state.history.outstanding, text=False, verified_incomplete=False)
+    from disktest.report import DiagnosticCheckpoint
+    checkpoint = DiagnosticCheckpoint(witness, retained["native_bytes"], retained["native_digest"])
+    before = {p.name: p.read_bytes() for p in directory.iterdir()}
+    saved = StringIO()
+    export_prefix(directory, checkpoint, saved)
+    body = saved.getvalue().encode("utf-8")
+    if b"Result  No grade" not in body or b"No authority to resume" not in body:
+        raise AssertionError("unexpected grade or missing warning")
+    if state.history.outstanding and b"Settlement unconfirmed" not in body:
+        raise AssertionError("pending diagnostic must remain uncertain")
+    for options in ({}, {"incomplete": True}, {"checkpoint": checkpoint}):
+        try:
+            verify_saved_report(directory, BytesIO(body), **options)
+        except ValueError:
+            continue
+        raise AssertionError("misclassified interruption")
+    verify_saved_report(directory, BytesIO(body), incomplete=True, checkpoint=checkpoint)
+    if before != {p.name: p.read_bytes() for p in directory.iterdir()}:
+        raise AssertionError("a report changed the original sources")
+    entry, = [line for line in saved.getvalue().splitlines() if line.startswith("Diagnostic observation  ")]
+    result.update(verified_checkpoint=True, diagnostic=entry.split("  ", 1)[1])
     output = StringIO()
     try:
         export_prefix(directory, witness, output)

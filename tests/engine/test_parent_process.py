@@ -138,6 +138,91 @@ class ParentProcess(TestCase):
         self.assertEqual(os.waitpid(pid, 0)[1], 0)
         return json.loads(data)
 
+    def test_loss_of_issuer_keeps_unmatched_observations_without_a_new_receipt(self):
+        from .measure_issuer import CUTS, measure
+        phases = ("reviewed baseline", "none", "before", "before", "accepted", "active",
+                  "terminal", "settled without review", "reviewed short-self-test")
+        self.assertEqual(len(phases), len(CUTS))
+        for unit in (512, 4096):
+            for cut, phase in zip(CUTS, phases):
+                with self.subTest(unit=unit, cut=cut), _workspace(unit) as base:
+                    result = measure(base, unit, cut)
+                    self.assertEqual(result["diagnostic"], phase)
+                    self.assertEqual(result["pending"], cut not in ("baseline", "settled", "reviewed"))
+                    self.assertTrue(result["verified_checkpoint"])
+                    self.assertFalse(result["verified_incomplete"])
+
+    def test_interruption_needs_independent_native_and_journal_witnesses(self):
+        from dataclasses import replace
+        from hashlib import sha256
+        from disktest.evidence import EVIDENCE_NAME
+        from disktest.report import DiagnosticCheckpoint
+        from .measure_issuer import interrupt
+
+        with _workspace(512) as base:
+            retained = self.observe_exit(base, interrupt, 512, "terminal")
+            directory = base/retained["directory"]
+            witness = PrefixWitness(**retained["witness"])
+            checkpoint = DiagnosticCheckpoint(witness, retained["native_bytes"], retained["native_digest"])
+            journal, native = directory/EVIDENCE_NAME, directory/"sas.jsonl"
+            frames, data = journal.read_bytes(), native.read_bytes()
+            lines = data.splitlines(keepends=True)
+            output = StringIO()
+            export_prefix(directory, checkpoint, output)
+            original = output.getvalue().encode()
+            self.assertIn(b"Diagnostic observation  terminal", original)
+            self.assertIn(b"Settlement unconfirmed", original)
+            self.assertNotIn(b"Effect  #2", original)
+
+            def verify(proof=checkpoint, body=original):
+                verify_saved_report(directory, BytesIO(body), incomplete=True, checkpoint=proof)
+
+            def refuse(proof):
+                sink = StringIO()
+                with self.assertRaises(ValueError):
+                    export_prefix(directory, proof, sink)
+                self.assertFalse(sink.getvalue())
+                with self.assertRaises(ValueError):
+                    verify(proof)
+
+            with patch("tempfile.TemporaryFile", side_effect=OSError("read-only")):
+                verify()
+            for body in (original[:-1], original+b"x", original.replace(b"terminal", b"accepted"),
+                         original.replace(b"No grade", b"PASS")):
+                self.assertNotEqual(body, original)
+                with self.assertRaises(ValueError):
+                    verify(body=body)
+            for changed in (replace(checkpoint, native_bytes=len(data)-1),
+                            replace(checkpoint, native_bytes=float(len(data))),
+                            replace(checkpoint, native_digest="0"*64),
+                            replace(checkpoint, journal=replace(witness, end=witness.end+1))):
+                refuse(changed)
+            for altered in (data[:-1], b"".join(lines[:-1]), data+lines[-1], data.replace(b"accepted", b"rejected")):
+                self.assertNotEqual(data, altered)
+                native.write_bytes(altered)
+                refuse(checkpoint)
+            # Even a new checksum cannot make invalid phase order or a foreign
+            # ticket agree with this intent. A shorter valid prefix alone would
+            # need the original independent witness to detect the loss.
+            for index, key, value in ((2, "phase", "active"), (3, "ticket", 3), (4, "session", "other"),
+                                      (4, "phase", "pending"), (5, "method", "extended-self-test")):
+                edit = lines.copy()
+                item = json.loads(edit[index])
+                item[key] = value
+                edit[index] = json.dumps(item, separators=(",", ":"), sort_keys=True).encode()+b"\n"
+                altered = b"".join(edit)
+                native.write_bytes(altered)
+                refuse(DiagnosticCheckpoint(witness, len(altered), sha256(altered).hexdigest()))
+            native.unlink()
+            refuse(checkpoint)
+            native.touch(mode=0o600)
+            native.write_bytes(data)
+            for modified in (frames[:-1], frames+frames, frames+b"x"):
+                journal.write_bytes(modified)
+                refuse(checkpoint)
+            journal.write_bytes(frames)
+            verify()
+
     def test_same_short_write_before_and_after_owner_receives_the_witness(self):
         for mode, unit in (("write", 512), ("verify", 4096)):
             for acknowledged in (False, True):

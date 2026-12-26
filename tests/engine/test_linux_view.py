@@ -1,5 +1,6 @@
 """A04–A06/A11/A28. Synthetic sysfs and proc trees, no device opens."""
 from dataclasses import replace
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -11,6 +12,51 @@ from disktest.simulation.host_fixture import SWAPS, ROOT, TARGET, DRIVE, node, d
 
 
 class Host(TestCase):
+    def test_small_mount_and_swap_tables_do_not_request_the_full_safety_limit(self):
+        from disktest.linux_view import _read
+
+        class Observed(BytesIO):
+            def read(self, size=-1):
+                requests.append(size)
+                return super().read(size)
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder, "observation")
+            for body, limit in ((ROOT, 8 << 20), (SWAPS, 1 << 20)):
+                with self.subTest(limit=limit):
+                    requests = []
+                    with patch.object(Path, "open", return_value=Observed(body.encode())):
+                        self.assertEqual(_read(path, limit), body)
+                    self.assertTrue(requests)
+                    self.assertTrue(all(0 < n <= 65536 for n in requests), requests)
+
+    def test_an_early_line_break_cannot_hide_a_later_mount_or_invalid_tail(self):
+        from disktest.linux_view import _read, _uses
+
+        class Fragmented(BytesIO):
+            def read(self, size=-1):
+                # The first short fragment is a complete, plausible table.
+                return super().read(min(size, len(ROOT.encode())))
+
+        class Table:
+            def open(self, mode):
+                return Fragmented(raw)
+
+        with TemporaryDirectory() as folder:
+            swaps = Path(folder, "swaps")
+            swaps.write_text(SWAPS)
+            mounted = "65 31 8:1 / /foreign rw - ext4 /dev/sda1 rw\n"
+            raw = (ROOT + mounted).encode()
+            self.assertEqual(_read(Table(), len(raw)), raw.decode())
+            seen = _uses((Table(),), swaps, (253, 0), {(253, 0), (8, 1)})
+            self.assertIn(((8, 1), "mount"), {(u.device, u.kind) for u in seen})
+            with self.assertRaises(ValueError):
+                _read(Table(), len(raw) - 1)
+            for suffix in (b"broken", b"extra\0\n", b"extra\xff\n"):
+                raw = ROOT.encode() + suffix
+                with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                    _read(Table(), 8 << 20)
+
     def test_unrelated_initramfs_root_does_not_hide_a_mounted_partition_or_back_evidence(self):
         # The guest supplies an anonymous initramfs and a separate state volume.
         from disktest.linux_view import _uses

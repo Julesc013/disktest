@@ -44,6 +44,8 @@ This checks the reported post-label sequence in one session. The example reserve
 
 Use `--fixture hpe-ssd` on its own for the terminal. Auto and Read are eligible on this test profile. SMART, Verify and Write conflict with the fixture's permitted scope. A blocked optional screen can degrade independently of the session. If a requested report cannot be delivered, the scripted interface reports incomplete output and exits with status 3.
 
+Open Details with Ctrl+C or at review. After a non-medium change, read the previous and latest counter values alongside the path evidence. An unresolved interval counts as one open issue. The drive can continue other permitted work. A matching event explains only its own interval and still needs a fresh final health check. Neither an idle reading nor zero reported link errors explains the change.
+
 ### Direct SAS examples
 
 These profiles send real aligned transfers to newly created regular files. The host inventory, command responses, controller observations and drive are fictional. None of the commands takes a device path.

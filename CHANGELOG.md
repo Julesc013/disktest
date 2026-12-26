@@ -4,6 +4,7 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Withdraw a held Linux order if a command endpoint briefly opens, the private evidence directory moves or a station check observes a lost route. A later clean check cannot reinstate that approval. The public launcher still offers offline testing only.
 - Show the original and latest non-medium count in Details. Count an unexplained change as an open issue during pause. Keep a matched interval visible through the next health check and review.
 - A SAS self-test that contradicts its earlier first failure can no longer produce a clean verdict or an unsupported diagnosis. DiskTest retains an older code 7 entry for comparison if it reports no error. It cannot count that entry as a current test.
 

@@ -2,9 +2,11 @@
 
 Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on current `dev`. The queue owns the order and status of every job. This page explains how to resume, reproduce the evidence and check a completed change. The [findings](REVIEW.md), [decisions](DECISIONS.md), [engine contracts](ENGINE.md#integration-decisions-after-the-restart-review) and [acceptance cases](ACCEPTANCE.md) are in the same checkout.
 
-**Development input, 26 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
+**Development input, 27 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
 ## Current checkpoint and next integration
+
+**27 December · Command access and evidence continuity.** Reproduce [the two failures](../../WORK_0.9.0.md#27-december-2026-aedt--station-continuity) with `python3 -IB -m unittest discover -s tests/engine -t . -p test_station_continuity.py`. Compare the clean and contrary cases at Start, the final control poll, and Exit. In the [isolated guest](https://github.com/Julesc013/disktest/blob/dev/tools/guest/boot.sh), require the installed `restored` case to record a single absent write, reject a changed grade and verify all 32 MiB unchanged after power down. Compare with `verify` on a fresh boot. These checks cover local observations. Continue the [remaining ownership work](../../../TODO.md#critical-path-to-an-rc14-trial) before exposing a device path.
 
 **26 December · Workshop replay and issuer loss.** Start with [the current dependency order](../../../TODO.md#critical-path-to-an-rc14-trial) and the [observed outcomes](../../WORK_0.9.0.md#26-december-2026-aedt--workshop-replay-and-issuer-loss). Compare the [original experiment](https://github.com/Julesc013/disktest/commit/7f3913ffd9199c017b1eccc0fe1e35ca66901b5c) with the [paired submission cuts](https://github.com/Julesc013/disktest/commit/2db9c037d75e5b8d0dd72653cd3eff43073d3527), [checkpoint reader](https://github.com/Julesc013/disktest/commit/0b0d544c9d51ba3e31e5f69f24097ceccafabafe) and [extended test](https://github.com/Julesc013/disktest/commit/cf23bb9a3324fb49ae17b9795e7fc07909aad2fa). Inspect the current remote dev and work refs before editing. Run from the repository root on Linux with a temporary filesystem suitable for the disposable file tests.
 

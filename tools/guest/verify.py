@@ -277,14 +277,42 @@ def protection(order,ui):
     print("Verified changed protection before first write and incomplete report",flush=True)
 
 
-def competing(path):
-    """Separate opens inside the isolated guest. Never issue a command."""
+def endpoints(path):
     unit = Path("/sys/class/block",Path(path).name,"device")
     sg, = (unit/"scsi_generic").iterdir()
     bsg, = (unit/"bsg").iterdir()
-    for name in (path,Path("/dev",sg.name),Path("/dev/bsg",bsg.name)):
+    return Path(path),Path("/dev",sg.name),Path("/dev/bsg",bsg.name)
+
+
+def competing(path, *, partition=False):
+    """Separate opens inside the isolated guest. Never issue a command."""
+    names = endpoints(path)
+    if partition:
+        names += (Path(str(path)+"1"),)
+    for name in names:
         for access in (os.O_RDONLY,os.O_WRONLY,os.O_RDWR):
             guarded(name,access)
+
+
+def same_endpoints(path, original):
+    assert endpoints(path)==tuple(original)
+    for node, before in original.items():
+        after = node.lstat()
+        assert os.path.samestat(before,after) and before.st_rdev==after.st_rdev
+
+
+def released(path, original):
+    """Only after the guest's owner exits may the original endpoints reopen."""
+    require_guest("verify")
+    same_endpoints(path,original)
+    assert not Path(str(path)+"1").exists()
+    for node in original:
+        fd = os.open(node,os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW)
+        try:
+            assert os.path.samestat(os.fstat(fd),original[node])
+        finally:
+            os.close(fd)
+    print("Original endpoints reopened read-only after release",flush=True)
 
 
 def previous_openers(host,leases):
@@ -307,11 +335,8 @@ os.close(fd)
         row,station = host.select(view,1)
         disk = row.drive.path
         assert row.drive.target.identity==UNIT and disk in ("/dev/sda","/dev/sdb")
-        unit = Path("/sys/class/block",Path(disk).name,"device")
-        sg, = (unit/"scsi_generic").iterdir()
-        bsg, = (unit/"bsg").iterdir()
-        path = {"disk":disk,"partition":disk+"1","sg":Path("/dev",sg.name),
-                "bsg":Path("/dev/bsg",bsg.name)}[name]
+        _,sg,bsg = endpoints(disk)
+        path = {"disk":disk,"partition":disk+"1","sg":sg,"bsg":bsg}[name]
         with subprocess.Popen([sys.executable,"-IBS","-c",reader,path],
                               stdin=subprocess.PIPE,stdout=subprocess.PIPE) as peer:
             assert select.select([peer.stdout],[],[],20)[0] and peer.stdout.readline()==b"held\n"
@@ -521,6 +546,10 @@ def run(host, leases, mode):
             return protection(order,ui)
         if mode in AFTER_APPROVAL or mode=="history":
             return negative(order,ui,mode)
+        if mode=="verify":
+            original = {node:node.lstat() for node in endpoints(d.path)}
+            competing(d.path,partition=True)
+            print("Denied twelve competing opens before approval",flush=True)
         run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=order.transfer,
                     show=None,prompt=None,repaint=None,interactive=False,
                     suspend=lambda s:s.lost or s.possible or s.concerns)
@@ -529,10 +558,16 @@ def run(host, leases, mode):
         assert s.decision().grade=="PASS" and s.decision().complete
         assert s.surface.coverage.count("compared")==SIZE//SECTOR
         assert not s.binding.scope[0].dependants and not Path(d.path+"1").exists()
-        guarded(d.path)
+        if mode=="verify":
+            same_endpoints(d.path,original)
+            competing(d.path)
+            print("Denied nine competing opens at final review",flush=True)
+        else:
+            guarded(d.path)
         body = close(order,s,mode=="late")
         print("Kernel removed original child. Verified report and denied competing review open",flush=True)
     if mode=="verify":
+        released(d.path,original)
         return s.session_id,body
     print("EXPECTED",expected(s.session_id),flush=True)
 

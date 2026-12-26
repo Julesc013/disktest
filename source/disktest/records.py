@@ -164,6 +164,9 @@ class Resolution:
     span: Optional[_Interval]
     witness: str
     checked_child: bool = False
+    # A contradictory write claim is evidence only. Its span carries the
+    # claimed bytes and never contributes a second debit or any coverage.
+    claim: Optional[str] = None
 
 @dataclass(frozen=True)
 class CounterLink:

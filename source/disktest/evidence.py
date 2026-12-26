@@ -142,7 +142,8 @@ class _History:
     last: Optional[Intent] = None
     outstanding: bool = False
     unresolved: bool = False
-    resolved: bool = False
+    resolution: Optional[Resolution] = None
+    write_conflict: Optional[Resolution] = None
     conflict: bool = False
     # A typed scratch conflict can be reported as incomplete. It cannot
     # be resolved and is distinct from contradictory settlement records.
@@ -174,8 +175,23 @@ class _History:
         return limits if limits and limits[0] < limits[1] else None
 
     def permits_conflict(self):
-        return self.resolved or bool(self.unresolved and self.preview and self.preview.scratch
+        return self.resolution is not None or bool(self.unresolved and self.preview and self.preview.scratch
                                      and self.last and self.last.method in ("label", "clear"))
+
+    def _write_conflict(self, record):
+        prior = self.resolution
+        span, claim, intent = record.span, record.claim, record.intent
+        if (prior is None or prior.intent != intent or intent.method not in ("zero", "pattern", "write")
+                or type(claim) is not str or record.effect != "conflict"
+                or (self.review and self.review.method == "exit")):
+            raise ValueError("no open write resolution to dispute")
+        valid = claim == "absent" and span is None
+        if _interval(span) and span[0] == intent.span[0] and not span[1] % intent.logical:
+            valid = ((claim == "complete" and span == intent.span)
+                     or (claim == "partial" and partial_prefix(intent.method, intent.span, span[1])))
+        if not valid or (claim, span) == (prior.effect, prior.span):
+            raise ValueError("invalid or matching write claim")
+        return replace(self, unresolved=True, conflict=True, review=None, write_conflict=record)
 
     def _check_scratch_intent(self, intent):
         # Bare effect-store tests have no order, review or approval transcript.
@@ -311,7 +327,7 @@ class _History:
             resolving = (row.method == "resolve" and self.last and self.last.method in ("label", "clear"))
             if resolving or row.method in ("label", "clear"):
                 if (not scope or self.review or not self.last or self.last.ticket != row.ticket
-                        or bool(resolving) != self.resolved or (not resolving and self.last.method != row.method)):
+                        or bool(resolving) != (self.resolution is not None) or (not resolving and self.last.method != row.method)):
                     raise ValueError("layout review lacks its settled ticket")
                 if resolving:
                     expected = ("complete",) if self.last_metadata_bytes else ("absent",)
@@ -397,7 +413,7 @@ class _History:
                     raise ValueError("Changed generation needs a different approval")
             self._check_scratch_intent(record)
             samples, retries = record.charge()
-            return replace(self, last=record, outstanding=True, resolved=False, review=None, last_metadata_bytes=0, last_child=None,
+            return replace(self, last=record, outstanding=True, resolution=None, review=None, last_metadata_bytes=0, last_child=None,
                            sample_bytes=self.sample_bytes+samples, retry_bytes=self.retry_bytes+retries)
         if type(record) not in (Settlement, Resolution):
             raise ValueError("Unknown record type")
@@ -408,6 +424,8 @@ class _History:
             if (type(record.checked_child) is not bool or (record.checked_child and record.effect != "complete")
                     or not _token(record.witness, 64)):
                 raise ValueError("missing resolution evidence")
+            if record.claim is not None:
+                return self._write_conflict(record)
             if record.effect == "conflict" and self.permits_conflict() and record.span is None:
                 return replace(self, unresolved=True, conflict=True, review=None)
             if not self.unresolved or record.effect == "unknown":
@@ -527,7 +545,8 @@ class _History:
                        last_metadata_bytes=metadata or self.last_metadata_bytes,
                        child_bytes=child_bytes, last_child=child, created_child=created,
                        pending_metadata=pending, write_progress=progress,
-                       resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount - interrupted,
+                       resolution=record if type(record) is Resolution else None,
+                       principal_bytes=self.principal_bytes + amount - interrupted,
                        sample_bytes=self.sample_bytes-samples, retry_bytes=self.retry_bytes-retries)
 
 
@@ -559,6 +578,8 @@ def _body(record):
             del value["value"]["work"]
     elif type(record) is Resolution:
         value = {"kind": "resolution", "value": asdict(record)}
+        if record.claim is None:
+            del value["value"]["claim"]
         if record.checked_child is False:
             del value["value"]["checked_child"]
     else:

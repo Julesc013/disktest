@@ -14,8 +14,11 @@ def verified_review(records, s):
     history, ticket = state.history, s.effect_ticket
     if ticket is not None:
         expected = tuple(n*s.plan.target.logical for n in (ticket.action.span or s.surface.whole))
+        disputed = (history.write_conflict is not None and s.last_resolution is not None
+                    and s.last_resolution[0].ticket is ticket and s.last_resolution[1] == history.last
+                    and s.effect_conflict == s.possible == ticket.action.span)
         if (not history.unresolved or history.outstanding
-                or (history.conflict and not (history.layout_conflict and s.effect_conflict))
+                or (history.conflict and not (disputed or history.layout_conflict and s.effect_conflict))
                 or history.last is None or history.last.ticket != ticket.sequence
                 or history.last.method != ticket.action.method or history.last.span != expected
                 or history.last.session != s.session_id or s.decision().grade == "PASS"
@@ -25,6 +28,8 @@ def verified_review(records, s):
         raise RuntimeError("inconsistent private review")
     if s.lost:
         reason = "Drive identity or exclusive use unconfirmed"
+    elif history.write_conflict is not None:
+        reason = "Conflicting write receipts"
     elif ticket is not None:
         reason = "Operation outcome unconfirmed"
     elif "native-warning" in s.concerns:
@@ -150,6 +155,9 @@ def lines(row, sequence, *, header=True):
             yield "Uncredited write  bytes [%d, %d)" % (row.failed_from, row.span[1])
         if type(row) is Resolution:
             yield "Resolution witness  " + row.witness
+            if row.claim is not None:
+                extent = "  bytes [%d, %d)" % row.span if row.span else ""
+                yield "Conflicting write claim  " + row.claim + extent
             if row.checked_child:
                 yield "Temporary ext4  fresh read-only check confirmed"
         elif row.pending_metadata is not None:
@@ -345,7 +353,8 @@ def verify_saved_report(directory, source, *, incomplete=False):
         state = _scan(directory, witness, False, exact=True)
         from .procedure import FIRMWARE, HEALTH, MUTATIONS
         if (not state.verified or state.problem or state.history.outstanding
-                or (state.history.conflict and not (incomplete and state.history.layout_conflict))):
+                or (state.history.conflict and not (incomplete and (
+                    state.history.layout_conflict or state.history.write_conflict is not None)))):
             raise ValueError("invalid or unacknowledged journal")
         if (incomplete and state.history.unresolved and state.history.last is not None
                 and state.history.last.method in FIRMWARE | MUTATIONS and state.history.review is None):

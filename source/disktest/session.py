@@ -859,7 +859,8 @@ class Session:
         if self.journal is None:
             return
         span = None
-        if not conflict:
+        claim = receipt.effect.value if conflict and METHODS[intent.method].effect == "write" else None
+        if not conflict or claim:
             if receipt.effect is Effect.COMPLETE:
                 span = intent.span
             elif receipt.effect is Effect.PARTIAL:
@@ -873,7 +874,7 @@ class Session:
                 checked = True
         resolution = Resolution(intent, "conflict" if conflict else receipt.effect.value, span,
                                 hashlib.sha256(receipt.witness.encode("utf-8", "surrogatepass")).hexdigest(),
-                                checked_child=checked)
+                                checked_child=checked, claim=claim)
         try:
             self.journal_witness = self.journal.resolution(resolution)
         except (ValueError, OSError):
@@ -1072,7 +1073,7 @@ class Session:
                 history = replacement.history
                 if history.permits_conflict():
                     self._resolve_record(receipt, history.last, conflict=True)
-                    self.effect_conflict = self.possible or receipt.ticket.action.span or self.surface.whole
+                    self._dispute_resolution(receipt.ticket)
                 self.unsynced_resolution = None
             self.pending_review = None
             self._recovery_changed = False

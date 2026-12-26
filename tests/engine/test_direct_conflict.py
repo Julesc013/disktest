@@ -3,6 +3,7 @@ from dataclasses import replace
 from io import BytesIO, StringIO
 import os
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -19,6 +20,55 @@ from .test_received_partitions import incoming
 
 
 class DirectConflict(TestCase):
+    def test_final_confirmation_cannot_publish_over_a_newer_receipt(self):
+        for event in ("same", "opposite", "failed-sync"):
+            with self.subTest(event=event), incoming(received(512)) as (order, image, removed):
+                s, receipt = delayed(order, "write")
+                self.assertTrue(s.resolve_effect(receipt))
+                for _ in range(10):
+                    if s.choose(s.clock).method == "post":
+                        break
+                    step(order, s)
+                before, issued, delivered = s.journal_witness, [], []
+                check = order.owner.check_review
+
+                def confirm():
+                    check()
+                    other = replace(receipt, effect=Effect.ABSENT, witness="during-review")
+                    if event == "same":
+                        self.assertTrue(s.resolve_effect(receipt))
+                    elif event == "opposite":
+                        with self.assertRaises(PermissionError):
+                            s.resolve_effect(other)
+                    else:
+                        with patch.object(os, "fsync", side_effect=OSError("no acknowledgement")), \
+                                self.assertRaises(JournalUncertain):
+                            s.resolve_effect(other)
+                    delivered.append(s.journal_witness)
+
+                def emit(row, sequence):
+                    issued.append((row.method, row.decision.grade, sequence))
+
+                with patch.object(order.owner, "check_review", confirm), \
+                        patch.object(s, "output", SimpleNamespace(emit=emit)):
+                    self.assertEqual(step(order, s), "post")
+                self.assertEqual(len(delivered), 1)
+                if event == "same":
+                    self.assertEqual(issued, [("post", "PASS", before.sequence + 1)])
+                    self.assertEqual(s.decision().grade, "PASS")
+                    continue
+                self.assertEqual(issued, [])
+                self.assertEqual(s.journal_witness, delivered[0])
+                self.assertIsNone(s.decision().grade)
+                if event == "failed-sync":
+                    self.assertTrue(s.journal_failed)
+                    self.assertEqual(s.journal_witness, before)
+                    self.assertEqual(s.choose(s.clock).method, "wait")
+                else:
+                    self.assertEqual(s.journal_witness.sequence, before.sequence + 2)
+                    self.assertEqual(verified_review(order.recorder.directory, s)[0], "Conflicting write receipts")
+                    self.assertEqual(s.choose(s.clock).method, "reconcile")
+
     def test_recovering_a_disputed_receipt_finishes_withdrawing_the_old_approval(self):
         for replaced in (False, True):
             with self.subTest(replaced=replaced), incoming(received(512)) as (order, image, removed):

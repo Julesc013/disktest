@@ -3,8 +3,10 @@
 These checks review the actual workflow conditions. They do not claim a hosted
 job ran, permit publication with failed checks, or touch a device.
 """
+import json
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -36,11 +38,43 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         self.assertIn("--pattern 'application-cli-3.*'",workflow)
         self.assertNotIn("--simulate",job)
 
-    def test_offline_matrix_requires_all_three_producers_and_a_clean_rebuild(self):
+    def test_delivery_does_not_share_the_application_deadline(self):
+        workflow = (Path(__file__).resolve().parent/"workflows/workshop.yml").read_text()
+        offline = workflow.split("  offline:\n", 1)[1].split("\n  linux-userspace:", 1)[0]
+        self.assertIn("  delivery:\n", workflow)
+        delivery = workflow.split("  delivery:\n", 1)[1].split("\n  matrix-check:", 1)[0]
+        self.assertIn("    needs: lanes\n", delivery)
+        self.assertIn("python-version: ${{ needs.lanes.outputs.delivery_python }}", delivery)
+        self.assertIn("delivery_python: ${{ steps.catalog.outputs.delivery_python }}", workflow)
+        self.assertIn("fetch-depth: 0", delivery)
+        self.assertIn("bash .github/ubuntu_packages.sh delivery", delivery)
+        for required in ("python -IB tests/engine/measure_published.py", "name: delivery-controls",
+                         "python -B -m tests.engine.measure_install"):
+            self.assertIn(required, delivery)
+            self.assertNotIn(required, offline)
+            self.assertEqual(workflow.count(required), 1)
+        self.assertIn("if-no-files-found: error", delivery)
+        self.assertNotIn("continue-on-error", delivery)
+        self.assertNotIn("matrix.python", delivery)
+        self.assertNotIn("steps.application_suite", delivery)
+
+    def test_delivery_interpreter_comes_from_the_reviewed_matrix(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "catalog"
+            subprocess.run([sys.executable, "-B", "tools/validation_lanes.py",
+                            "--github-output", str(output)], cwd=root, check=True)
+            catalog = dict(line.split("=", 1) for line in output.read_text().splitlines())
+        profiles = json.loads(catalog["python"])["include"]
+        selected, = (p for p in profiles if p["python"] == "3.12")
+        self.assertFalse(selected["preview"])
+        self.assertEqual(catalog.get("delivery_python"), selected["version"])
+
+    def test_offline_matrix_requires_all_four_producers_and_a_clean_rebuild(self):
         workflow = (Path(__file__).resolve().parent/"workflows/workshop.yml").read_text()
         self.assertIn("  matrix-check:",workflow)
         job = workflow.split("  matrix-check:",1)[1].split("\n  history:",1)[0]
-        self.assertIn("needs: [offline, linux-userspace, transfer-controls]",job)
+        self.assertIn("needs: [offline, linux-userspace, transfer-controls, delivery]",job)
         self.assertIn("--pattern 'transfer-controls'",job)
         self.assertIn("--pattern 'delivery-controls'",job)
         self.assertIn("name: delivery-controls",workflow)

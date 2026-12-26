@@ -174,7 +174,8 @@ def run(ui, interactive, provider, *, practice=None):
         if session.lost or session.effect_ticket is not None or "native-warning" in session.concerns:
             return True
         if (not interactive and session.stop is None and session._current_post()
-                and (session.concerns or session.failures)):
+                and (session.concerns or session.failures)
+                and session.choose(session.clock).method != "review"):
             control(session, Command.END)
         return False
 

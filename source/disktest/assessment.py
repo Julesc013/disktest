@@ -5,7 +5,7 @@ from typing import Optional, Tuple
 
 from .coverage import Coverage
 from .procedure import FIRMWARE
-from .model import Span, Target
+from .model import SelfTestOutcome, Span, Target
 
 
 @dataclass(frozen=True)
@@ -304,8 +304,12 @@ def _missing(session):
         yield "functional sample"
     yield from session.surface.missing()
     for method in session.plan.procedure.required:
+        # The session records a matching terminal medium failure in
+        # failures, never as a passing proof. It is no longer missing.
         if method in FIRMWARE and method not in session.proofs:
-            yield method
+            diagnostic = session.diagnostics.get(method)
+            if diagnostic is None or diagnostic.outcome is not SelfTestOutcome.MEDIA_FAILURE:
+                yield method
     if "wear" in session.plan.procedure.required and "wear" not in session.proofs:
         yield "wear"
     if "discard" in session.plan.procedure.required and "discard" not in session.proofs:

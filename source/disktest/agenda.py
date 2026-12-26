@@ -179,6 +179,17 @@ def closing(session, *, manual=False, pending=False, alongside=None):
     if "verify" not in done and not (stopping and ("verify", None) in session.backoff):
         checks.append(Action("verify", "verify blank layout and geometry"))
     closing_gap = stopping and session.end_without_post and "post" in session.blocked_routes()
+    # A fresh health summary cannot disprove an attributed rejection.
+    # Discard is deliberately withheld on failure. Preserve earlier SSD
+    # warnings in the report even after a conclusive wear or spare rejection.
+    if (not manual and not pending and not checks and session.failures
+            and session._current_post() and not session.blocked_routes()):
+        remaining = set(session.decision().missing) - {"discard"}
+        if "life" in session.failures or "spare" in session.failures:
+            remaining.discard("early-wear")
+        if not remaining:
+            yield Action("review", "review confirmed failure and completed checks")
+            return
     if not closing_gap and (not session._current_post()
                             or (not (manual or pending) and (session.failures or session.concerns))):
         checks.append(Action("post", "fresh final health"))

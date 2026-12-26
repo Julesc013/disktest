@@ -895,43 +895,64 @@ class Session:
                 return False
         return True
 
+    @staticmethod
+    def _check_receipt_shape(receipt, ticket):
+        if (receipt.worker_settled is not True or type(receipt.effect) is not Effect
+                or receipt.effect is Effect.INTERRUPTED
+                or type(receipt.witness) is not str or not receipt.witness.strip()):
+            raise PermissionError("invalid effect receipt")
+        if receipt.effect is Effect.PARTIAL:
+            action = ticket.action
+            if not action.span or not partial_prefix(action.method, action.span, receipt.prefix_end):
+                raise PermissionError("partial receipt requires an exact principal write prefix")
+        elif receipt.prefix_end is not None:
+            raise PermissionError("unexpected partial range")
+
+    def _dispute_resolution(self, ticket):
+        self._mark_possible(ticket)
+        self.effect_conflict = self.possible
+        method = ticket.action.method
+        if METHODS[method].effect == "write":
+            # A late contradiction cannot erase a charge or leave the
+            # disputed bytes eligible for kernel partition removal.
+            self.surface.coverage.record("uncertain-write", *self.possible)
+            if method == "write":
+                self.surface.confirmed_samples.discard(self.possible)
+                self.surface.samples[self.possible] = "write"
+            for proof in (method, "flush", "readback", "verify"):
+                self.proofs.pop(proof, None)
+        self._invalidate_post()
+
     def resolve_effect(self, receipt):
-        if self.journal_failed or self.effect_conflict:
-            raise PermissionError("unsettled evidence store or contradictory effect")
-        if self.last_resolution and type(receipt) is EffectReceipt:
+        if self.closed or self.journal_failed or self.effect_conflict or type(receipt) is not EffectReceipt:
+            raise PermissionError("cannot resolve an effect in this state")
+        if self.last_resolution:
             prior, intent = self.last_resolution
             if receipt.ticket is prior.ticket and prior.target.matches(receipt.target):
-                if (receipt.worker_settled is not True or type(receipt.effect) is not Effect
-                        or type(receipt.witness) is not str or not receipt.witness.strip()
-                        or type(receipt.prefix_end) not in (int, type(None))):
-                    raise PermissionError("invalid repeat")
+                self._check_receipt_shape(receipt, prior.ticket)
                 if receipt == prior:
+                    if self.lost or not self._check_data_scope(prior.ticket.action.method):
+                        raise PermissionError("original attachment no longer held")
                     return True
                 if receipt.effect is not Effect.UNKNOWN and (
                         receipt.effect, receipt.prefix_end) != (prior.effect, prior.prefix_end):
                     self._resolve_record(receipt, intent, conflict=True)
-                    self.effect_conflict = prior.ticket.action.span or self.surface.whole
-                    self._invalidate_post()
+                    self._dispute_resolution(prior.ticket)
                 raise PermissionError("receipt differs from the settled witness")
         bound = self.returned if self.lost and self.actor_settled else self.plan.target
-        if (type(receipt) is not EffectReceipt or self.active or not self.possible
+        if (self.active or not self.possible
                 or (self.lost and not self.actor_settled)
                 or not bound or not bound.matches(receipt.target)
-                or receipt.ticket is not self.effect_ticket or receipt.worker_settled is not True
-                or type(receipt.effect) is not Effect or receipt.effect is Effect.INTERRUPTED
-                or type(receipt.witness) is not str
-                or not receipt.witness.strip()):
+                or receipt.ticket is not self.effect_ticket):
             raise PermissionError("effect receipt does not match the unresolved operation")
+        ticket = self.effect_ticket
+        self._check_receipt_shape(receipt, ticket)
         if receipt.effect is Effect.PARTIAL:
-            lo, hi = self.possible
-            if (receipt.ticket.action.method != self.plan.surface or self.surface.proof != "written"
-                    or not partial_prefix(receipt.ticket.action.method, self.possible, receipt.prefix_end)):
+            lo = self.possible[0]
+            if ticket.action.method != self.plan.surface or self.surface.proof != "written":
                 raise PermissionError("partial receipt requires an exact principal write prefix")
-        elif receipt.prefix_end is not None:
-            raise PermissionError("unexpected partial range")
         if receipt.effect is Effect.UNKNOWN:
             return False
-        ticket = self.effect_ticket
         if self.lost:
             self._check_return(receipt.target)
         if self.binding is not None:

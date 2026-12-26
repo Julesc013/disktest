@@ -208,7 +208,7 @@ class _Transfer(_ByteWorker):
     def _require_running(self):
         s = self.session
         if (s.actor is not Actor.RUNNING or s.active is not self.ticket
-                or not s.approved or s.lost or s.journal_failed):
+                or not s.approved or s.lost or s.journal_failed or s.effect_conflict or s.possible):
             raise _GateClosed(False)
 
     def _confirm_change(self):

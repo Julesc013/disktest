@@ -143,6 +143,8 @@ class DiagnosticRun:
         if session._diagnostic is not None or not session._accept_capture(before.capture):
             raise PermissionError("stale prior diagnostic history or duplicate ownership")
         self.terminal = None
+        self.failure_address = None
+        self.medium_signal = False
         self.disputed = False
         self.started = False
         self.observed_activity = False
@@ -208,11 +210,22 @@ class DiagnosticRun:
                 return Report(None, "lost", captured_for=t)
             return unknown
         latest = log[0]
+        # Page 10h reports the *first* failing address. It may become
+        # known later, but once known it cannot move or disappear. A
+        # disagreement invalidates attribution, not the duty to drain.
+        medium = (latest.key, latest.asc, latest.ascq) == (3, 0x11, 0)
+        if self.failure_address is not None and latest.address != self.failure_address:
+            self.disputed = True
         if latest.result == 15:
             if self.terminal is not None:
                 self.conflict = True
+            if self.failure_address is None:
+                self.failure_address = latest.address
+            self.medium_signal |= medium
             self.started = True
             return Report(target, "active", captured_for=t)
+        if latest.result == 0 and self.medium_signal:
+            self.disputed = True
         if self.terminal is None:
             self.terminal = latest
         elif latest != self.terminal:
@@ -232,8 +245,7 @@ class DiagnosticRun:
             outcome = SelfTestOutcome.PASSED
         elif latest.result in (1, 2):
             outcome = SelfTestOutcome.ABORTED
-        elif (4 <= latest.result <= 7 and latest.address is not None and latest.address < target.blocks
-              and (latest.key, latest.asc, latest.ascq) == (3, 0x11, 0)):
+        elif 4 <= latest.result <= 7 and latest.address is not None and latest.address < target.blocks and medium:
             outcome = SelfTestOutcome.MEDIA_FAILURE
         else:
             outcome = SelfTestOutcome.UNATTRIBUTED

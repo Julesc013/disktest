@@ -20,6 +20,7 @@ jobs:
     outputs:
       python: ${{ steps.catalog.outputs.python }}
       linux: ${{ steps.catalog.outputs.linux }}
+      delivery_python: ${{ steps.catalog.outputs.delivery_python }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -66,7 +67,8 @@ jobs:
     needs: lanes
     name: Python ${{ matrix.version }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # A full suite can take over 41 minutes before the CLI and setup costs.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.lanes.outputs.python) }}
@@ -124,19 +126,6 @@ jobs:
       - name: Interleave the eight archived drive specifications at full symbolic capacity
         if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
         run: python -B -m tests.engine.measure_workshop
-      - name: Rehearse current public entries, actual predecessor upgrades and edited asset refusals
-        if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
-        run: python -IB tests/engine/measure_published.py > "$RUNNER_TEMP/delivery.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: matrix.python == '3.12'
-        with:
-          name: delivery-controls
-          path: ${{ runner.temp }}/delivery.json
-          if-no-files-found: error
-          retention-days: 7
-      - name: Exercise actual RC13 upgrade, rollback, re-upgrade and uninstall
-        if: ${{ !cancelled() && matrix.python == '3.12' && steps.interpreter.outcome == 'success' }}
-        run: python -B -m tests.engine.measure_install
   linux-userspace:
     needs: lanes
     name: Linux userspace · ${{ matrix.lane }}
@@ -168,9 +157,40 @@ jobs:
           path: ${{ runner.temp }}/${{ matrix.lane }}.json
           if-no-files-found: error
           retention-days: 7
+  delivery:
+    name: Verify packages, upgrades and rollback
+    needs: lanes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHON_COLORS: '0'
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ needs.lanes.outputs.delivery_python }}
+      - name: Install delivery utilities
+        id: delivery_tools
+        run: bash .github/ubuntu_packages.sh delivery
+      - name: Rehearse current public entries, actual predecessor upgrades and edited asset refusals
+        run: python -IB tests/engine/measure_published.py > "$RUNNER_TEMP/delivery.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: delivery-controls
+          path: ${{ runner.temp }}/delivery.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Exercise actual RC13 upgrade, rollback, re-upgrade and uninstall
+        if: ${{ !cancelled() && steps.delivery_tools.outcome == 'success' }}
+        run: python -B -m tests.engine.measure_install
   matrix-check:
     name: Rebuild and reconcile offline application results
-    needs: [offline, linux-userspace, transfer-controls]
+    needs: [offline, linux-userspace, transfer-controls, delivery]
     runs-on: ubuntu-24.04
     permissions:
       contents: read

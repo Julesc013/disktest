@@ -189,6 +189,7 @@ def main(argv=None):
         with args.github_output.open("a", encoding="utf-8") as output:
             output.write("python=" + json.dumps(python_matrix(version), separators=(",", ":")) + "\n")
             output.write("linux=" + json.dumps(list(linux_images(version)), separators=(",", ":")) + "\n")
+            output.write("delivery_python=" + required_python(version)["3.12"] + "\n")
     elif args.list_interpreters:
         print("\n".join(row["python"] for row in python_matrix(version)["include"]))
     elif args.list_linux:

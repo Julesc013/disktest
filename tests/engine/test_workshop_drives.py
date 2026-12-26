@@ -127,6 +127,47 @@ class DriveReplays(TestCase):
                     for method in ("label", "clear", "write"):
                         self.assertEqual(len(b.spans(method)), 1)
 
+    def test_pause_explains_a_counter_change_until_matching_path_evidence_arrives(self):
+        from disktest.console import panel, status_rows
+        for row, before in zip(CASES[6:], (126,142)):
+            for changed in (False,True):
+                with self.subTest(case=row["case"], changed=changed):
+                    b = example(row,order=replace(ORDER,scratch=True))
+                    s = b.session
+                    b.health = replace(GOOD,non_medium=before)
+                    b.expect("baseline label")
+                    b.health = replace(GOOD,non_medium=before+int(changed))
+                    b.expect("activity health")
+                    if changed:
+                        b.inject("path","busy")
+                        b.expect("path")
+                    b.expect("read clear write flush compare wear verify post")
+                    change = "Non-medium counter  %d to %d" % (before,before+1)
+                    if changed:
+                        self.assertEqual(s.decision().missing,("path",))
+                        self.assertTrue(control(s,Command.INTERRUPT))
+                        saved = s.decision(), s.counter_change, dict(s.attempts)
+                        rows = status_rows(s,b.now)
+                        self.assertIn("Errors  0  Open issues  1",rows)
+                        self.assertIn(change,rows)
+                        self.assertIn("Path evidence  missing for this change",rows)
+                        self.assertNotIn("Path evidence  matched",rows)
+                        narrow = panel(s,b.now,width=24,unicode=False)
+                        self.assertLessEqual(max(map(len,narrow.splitlines())),24)
+                        self.assertIn("%d to %d" % (before,before+1)," ".join(narrow.split()))
+                        self.assertEqual(saved,(s.decision(),s.counter_change,dict(s.attempts)))
+                        self.assertTrue(control(s,Command.RESUME))
+                        b.expect("wait path")
+                        self.assertIsNone(s.decision().grade)
+                        self.assertIn("Path evidence  matched",status_rows(s,b.now))
+                        b.expect("post")
+                    b.expect("review")
+                    rows = status_rows(s,b.now)
+                    self.assertEqual(s.decision().grade,"PASS")
+                    self.assertNotIn("Path evidence  missing for this change",rows)
+                    self.assertEqual(change in rows,changed)
+                    self.assertEqual("Path evidence  matched" in rows,changed)
+
     def test_clean_delayed_and_rejected_all_pursue_independent_work(self):
         for row in SIMULATED:
             for scenario in ("clean", "delayed", "recurrent", "growth", "missing-post"):

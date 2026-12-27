@@ -70,11 +70,35 @@ def review_input():
         yield channel
 
 
+def _inherited_write(fd, remaining):
+    """Send a bounded part to a pipe without changing its shared file flags."""
+    # Only the returned count advances the caller's buffer. Discarding the
+    # private pipe on a short transfer or EAGAIN leaves the rest pending.
+    reader, writer = os.pipe2(os.O_CLOEXEC | os.O_NONBLOCK)
+    try:
+        size = os.write(writer, remaining[:select.PIPE_BUF])
+        if hasattr(os, "splice"):
+            return os.splice(reader, fd, size, flags=os.SPLICE_F_NONBLOCK)
+        # Python 3.8 and 3.9 lack os.splice. Linux <fcntl.h> declares both
+        # offsets NULL for pipes, size_t count and SPLICE_F_NONBLOCK = 2.
+        import ctypes
+        call = ctypes.CDLL(None, use_errno=True).splice
+        call.restype = ctypes.c_ssize_t
+        moved = call(reader, None, fd, None, ctypes.c_size_t(size), 2)
+        if moved < 0:
+            error = ctypes.get_errno()
+            raise OSError(error, os.strerror(error))
+        return moved
+    finally:
+        os.close(reader)
+        os.close(writer)
+
+
 class ScriptedOutput:
     """No buffered bytes left for interpreter shutdown after a pipe closes."""
     def __init__(self, stream):
         self.encoding = getattr(stream, "encoding", None) or "utf-8"
-        self.lost = self.stalled = self.owned = False
+        self.lost = self.stalled = self.owned = self.inherited = False
         # Python uses None for a descriptor closed before startup. Never
         # guess its number, which may now belong to an evidence file.
         try:
@@ -88,7 +112,14 @@ class ScriptedOutput:
             # dup shares O_NONBLOCK with the calling shell. Use a separate
             # open description for precisely this pipe and verify its identity.
             try:
-                fd = os.open("/proc/self/fd/%d" % self.fd, os.O_WRONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+                try:
+                    fd = os.open("/proc/self/fd/%d" % self.fd, os.O_WRONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+                except PermissionError:
+                    # A launcher can supply a writable pipe owned by another
+                    # account. Pin just the inherited writer and leave its
+                    # blocking mode alone, even during a stalled delivery.
+                    fd = os.dup(self.fd)
+                    self.inherited = True
             except OSError as error:
                 import errno
                 self.lost = True
@@ -122,7 +153,8 @@ class ScriptedOutput:
         until = monotonic()+0.1
         while remaining:
             try:
-                sent = os.write(self.fd, remaining)
+                sent = (_inherited_write(self.fd, remaining) if self.inherited
+                        else os.write(self.fd, remaining))
             except BlockingIOError:
                 left = until - monotonic()
                 waiter = select.poll()

@@ -25,8 +25,9 @@ AFTER_APPROVAL = {
 }
 FIRMWARE = ("drain","missed","issuer","media")
 MOVED = ("restored","returned")
-INSTALLED = ("verify","media","issuer","writer",*MOVED)
-ORDERS = ("delayed","peer","late","verify","writer",*MOVED,"transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
+METERED = ("metered","traffic")
+INSTALLED = ("verify","media","issuer","writer",*MOVED,*METERED)
+ORDERS = ("delayed","peer","late","verify","writer",*MOVED,*METERED,"transient","history","protection",*FIRMWARE,*BEFORE_LAYOUT,*AFTER_APPROVAL)
 
 
 def require_guest(mode):
@@ -316,6 +317,46 @@ def returned(order,ui):
     assert b"Successful readback  0 bytes" in body and b"Outstanding effect  #" in body
     print("EXPECTED",expected(s.session_id),flush=True)
     return body
+
+
+def traffic(order,ui):
+    """The controller reports one more block than the single issued sample."""
+    from disktest.diagnostics import Trace
+    from disktest.evidence import Settlement, observer, replay
+    from disktest.execution import run_session
+    from disktest.sas_wire import COMMANDS
+
+    observed = []
+    class Witness(Trace):
+        def event(self,event,**values):
+            if event == "sas" and values["batch"].get("phase") == "recheck":
+                for reply in values["batch"]["replies"]:
+                    if reply[0] == COMMANDS["statistics"][0].hex():
+                        payload = bytes.fromhex(reply[1])
+                        assert len(payload) == 72 and payload[:8] == bytes.fromhex("1900004400010240")
+                        observed.append(int.from_bytes(payload[24:32],"big"))
+
+    require_guest("traffic")
+    assert order.owner.initial.received == 700
+    token = observer.set(Witness())
+    try:
+        run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=order.transfer,
+                    show=None,prompt=None,repaint=None,interactive=False,
+                    suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>12)
+    finally:
+        observer.reset(token)
+    s = ui.session
+    assert observed == [700,702],observed
+    assert s.lost and not s.possible and not s.approved and not order.owner._active
+    assert s.attempts["write"] == 2 and order.owner.submitted_bytes == SECTOR
+    assert Path(order.drive.path+"1").exists() and s.decision().grade is None
+    saved = replay(order.recorder.directory,s.journal_witness)
+    h = saved.history
+    assert saved.verified and not h.outstanding and not h.unresolved
+    assert h.sample_bytes == SECTOR and h.principal_bytes == 0 and h.review.method == "custody"
+    assert [r.effect for r in saved.synced if isinstance(r,Settlement)][-1] == "absent"
+    print("Excess received block prevented the second sample",flush=True)
+    return report(order,s)
 
 
 def protection(order,ui):
@@ -617,6 +658,8 @@ def run(host, leases, mode):
             return restored(order,ui)
         if mode=="returned":
             return returned(order,ui)
+        if mode=="traffic":
+            return traffic(order,ui)
         if mode=="protection":
             return protection(order,ui)
         if mode in AFTER_APPROVAL or mode=="history":
@@ -633,6 +676,10 @@ def run(host, leases, mode):
         assert s.decision().grade=="PASS" and s.decision().complete
         assert s.surface.coverage.count("compared")==SIZE//SECTOR
         assert not s.binding.scope[0].dependants and not Path(d.path+"1").exists()
+        if mode=="metered":
+            assert order.owner.initial.received == 700
+            assert order.owner.received == 700+2+SIZE//SECTOR and not order.owner.submitted_bytes
+            print("All 65538 written blocks accounted for at review",flush=True)
         if mode=="verify":
             same_endpoints(d.path,original)
             competing(d.path)
@@ -641,8 +688,9 @@ def run(host, leases, mode):
             guarded(d.path)
         body = close(order,s,mode=="late")
         print("Kernel removed original child. Verified report and denied competing review open",flush=True)
-    if mode=="verify":
-        released(d.path,original)
+    if mode in ("verify","metered"):
+        if mode=="verify":
+            released(d.path,original)
         return s.session_id,body
     print("EXPECTED",expected(s.session_id),flush=True)
 
@@ -706,6 +754,9 @@ def installed_case(mode):
     manage("install","committed","--source","/bench","--apply")
     installed_source()
     from disktest.workshop import HOST_RECORDS
+    if mode=="traffic":
+        check_installed_report(HOST_RECORDS,exercise(mode),None)
+        return
     if mode in MOVED:
         check_installed_report(HOST_RECORDS,exercise(mode),None)
         snapshot = {p.name:p.read_bytes() for p in HOST_RECORDS.iterdir()}
@@ -726,12 +777,12 @@ def installed_case(mode):
             print("Confirmed full principal return without persistence or removal credit",flush=True)
         assert snapshot=={p.name:p.read_bytes() for p in HOST_RECORDS.iterdir()}
         return
-    if mode in ("media","verify"):
+    if mode in ("media","verify","metered"):
         session,body = exercise(mode)
         check_installed_report(HOST_RECORDS,body,b"FAIL" if mode=="media" else b"PASS")
         if mode=="media":
             print("Installed FAIL verified after complete comparison and one final health check",flush=True)
-        else:
+        elif mode=="verify":
             print("Installed PASS verified after independent readers released the disk",flush=True)
         print("EXPECTED",expected(session),flush=True)
         return

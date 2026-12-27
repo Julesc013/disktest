@@ -64,6 +64,24 @@ static int guest_sas_phy(const uint8_t *cdb, uint8_t *data)
 static bool guest_test_sent, guest_protection_changed;
 static bool guest_delayed, guest_peer_seen;
 static unsigned guest_test_polls;
+static uint64_t guest_blocks = 700;
+
+static bool guest_metered(void)
+{
+    return guest_profile("metered") || guest_profile("traffic");
+}
+
+/* This guest has a single 512-byte fixture LUN. The adverse profile
+ * changes only the observation after the first actual write.
+ */
+static void guest_account_write(uint64_t bytes)
+{
+    assert(bytes && !(bytes % 512));
+    if (guest_blocks == 700 && guest_profile("traffic")) {
+        ++guest_blocks;
+    }
+    guest_blocks += bytes / 512;
+}
 
 static bool guest_sas_start(const uint8_t *cdb)
 {
@@ -94,6 +112,21 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
     case 0:                         /* Supported log pages */
         count = sizeof(pages);
         memcpy(p, pages, count);
+        if (guest_metered()) {
+            p[count++] = 25;
+        }
+        break;
+    case 25:                        /* General statistics, parameter 0001h */
+        if (!guest_metered()) {
+            return -1;
+        }
+        p[1] = 1;
+        p[2] = 2;
+        p[3] = 64;
+        for (unsigned i = 0; i < 8; ++i) {
+            p[20 + i] = guest_blocks >> (56 - 8 * i);
+        }
+        count = 68;
         break;
     case 2:                         /* Write, read and verify errors */
     case 3:

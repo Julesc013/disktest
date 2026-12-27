@@ -4,7 +4,7 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in media writer issuer restored returned verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
+for mode in traffic metered media writer issuer restored returned verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
@@ -52,14 +52,14 @@ for mode in media writer issuer restored returned verify scratchfs scratch names
         -drive file=neighbour,if=none,id=b,format=raw \
         -device scsi-hd,drive=b,bus=scsi.0,scsi-id=1,lun=0,serial=DTGUEST02,rotation_rate=7200,wwn=0x5000000000000032,port_wwn=0x5000000000000042 \
         </dev/null | tr -d '\r' | tee console
-    if [[ $mode == delayed || $mode == peer ]]; then
+    if [[ $mode == delayed || $mode == peer || $mode == traffic ]]; then
         # Only the first sample was submitted. Check the entire image
         # independently of the command counter and the in-guest report.
         head -c 512 /dev/zero | tr '\000' '\245' > wanted
         truncate -s 32M wanted
         test "$(sha256sum wanted | cut -d' ' -f1)" = "$(sha256sum sample | cut -d' ' -f1)"
         echo "Interrupted image matched exactly one initial sample after power down"
-    elif [[ $mode == late || $mode == terminal || $mode == verify || $mode == transient || $mode == media || $mode == writer || $mode == returned ]]; then
+    elif [[ $mode == late || $mode == terminal || $mode == verify || $mode == transient || $mode == media || $mode == writer || $mode == returned || $mode == metered ]]; then
         digest=$(sed -n 's/^EXPECTED \([0-9a-f]\{64\}\)$/\1/p' console)
         test "$digest" = "$(sha256sum sample | cut -d' ' -f1)"
         echo "Whole Verify image independently matched after power down"
@@ -69,7 +69,13 @@ for mode in media writer issuer restored returned verify scratchfs scratch names
     if [[ $(grep -cx 'DISKTEST GUEST PASS' console) != 1 ]]; then
         failures=$((failures+1))
     fi
-    if [[ $mode == media || $mode == verify || $mode == terminal ]]; then
+    if [[ $mode == traffic ]]; then
+        test "$(grep -cx 'Excess received block prevented the second sample' console)" = 1
+        test "$(grep -cx 'Installed verifier accepted only the original incomplete custody report' console)" = 1
+    elif [[ $mode == metered ]]; then
+        test "$(grep -cx 'All 65538 written blocks accounted for at review' console)" = 1
+    fi
+    if [[ $mode == media || $mode == verify || $mode == terminal || $mode == metered ]]; then
         grade=PASS
         if [[ $mode == media ]]; then grade=FAIL; fi
         test "$(grep -cx "Installed verifier rejected the opposite grade and accepted the original $grade" console)" = 1

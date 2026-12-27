@@ -6,7 +6,7 @@
 
 ## Next action
 
-**27 December 2026 AEDT · W14-01/03/04/06 · P0.** [Local regressions](docs/WORK_0.9.0.md#27-december-2026-aedt--station-continuity) cover short command opens, an evidence directory that returns, and a station failure followed by a clean check. Check the installed guest after write intent, then challenge the same owner during unsettled work and across a second initiator, alias, child or output change. Require the report to distinguish a refused request from an already submitted one. Establish which local single-path SAS attachment can enforce exclusivity before connecting it to the public launcher. Follow the [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) and retain the [earlier installed outcomes](https://github.com/Julesc013/disktest/actions/runs/51945564236).
+**27 December 2026 AEDT · W14-01/03/04/06 · P0.** Compare [the interrupted orders](docs/WORK_0.9.0.md#27-december-2026-aedt--direct-returns-and-partial-health) with an uninterrupted order in the installed guest. Check a second initiator that departs before the next survey and independently named aliases. Establish whether the first single-path SAS station can exclude other writers from approval through review. Keep routes without that guarantee at inventory only. Follow the [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) and retain the [earlier installed outcomes](https://github.com/Julesc013/disktest/actions/runs/51945564236).
 
 **Review point for 27 December, 15:40 AEDT.** The internal installed orders met the first guest demonstration target. The release decision is still no. The [evidence](docs/WORK_0.9.0.md#26-december-2026-aedt--delayed-path-evidence) does not yet establish a supported physical route through the public launcher. Keep public testing offline until all software obligations pass. No advance hardware run or drive catalogue is needed from the operator.
 
@@ -98,6 +98,10 @@ Resume this independent product after RC14 when work returns to `main`. During R
 - [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
 
 ## Completed work
+
+- [x] W14-02/04/05/06 · A02/A12/A17/A19/A20/A24/A28 · [Retain independent SAS changes](https://github.com/Julesc013/disktest/commit/a32da41835e8dd1739a50d287193c8e16eea4fd6) and [SSD observations](tests/engine/test_health_provider.py) through a clean retry. Exercise saved HDD and SSD reports, eight symbolic orders, 73 file orders and 73 terminal pairs. [Results and limits](docs/WORK_0.9.0.md#27-december-2026-aedt--direct-returns-and-partial-health).
+
+- [x] W14-03/04/05 · A04/A09/A11/A14/A16/A20/A23/A28 · [Recheck after the final storage reservation](tests/engine/test_station_continuity.py) and preserve [full returns on the active ticket](tests/engine/test_write_progress.py). Keep absent, outstanding, returned, persisted and verified bytes distinct on file stations. No hardware permission follows.
 
 - [x] W14-03/04/06 · A04/A09/A11/A12/A23/A28 · [Detect transient command and directory changes](https://github.com/Julesc013/disktest/commit/594fc3f30b356cef63b8de7c74d4dfbd3e2d6d5b) and [retain a failed station check](https://github.com/Julesc013/disktest/commit/e6b9baa4d4ebc2ebf5bcd6e2f192eb80e35f42c9) through Start and Exit. The [paired cases](tests/engine/test_station_continuity.py) establish refusal before a new effect and withdrawal of a provisional pass on private file stations. The broader ownership requirement remains open.
 

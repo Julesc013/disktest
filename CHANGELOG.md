@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Preserve measured SAS error changes and SSD health warnings when a separate reading is missing or damaged. A clean retry can still complete an otherwise consistent order. Display unavailable counts as unknown and keep measured zeros visible.
+- Distinguish an unissued write from a full return before persistence in interrupted reports. Recheck the original evidence file, drive and partition after reserving journal space and before issuing a write or removing a partition.
 - Withdraw a held Linux order if a command endpoint briefly opens, the private evidence directory moves or a station check observes a lost route. A later clean check cannot reinstate that approval. The public launcher still offers offline testing only.
 - Show the original and latest non-medium count in Details. Count an unexplained change as an open issue during pause. Keep a matched interval visible through the next health check and review.
 - A SAS self-test that contradicts its earlier first failure can no longer produce a clean verdict or an unsupported diagnosis. DiskTest retains an older code 7 entry for comparison if it reports no error. It cannot count that entry as a current test.

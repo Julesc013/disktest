@@ -115,6 +115,28 @@ class Rehearsal(TestCase):
             os.close(write)
         self.assertEqual((result.returncode, result.stderr), (0, b""))
 
+    def test_inherited_pipe_keeps_the_full_utf8_report_and_original_flags(self):
+        program = """
+import os, sys
+sys.path.insert(0,sys.argv[1])
+from disktest.terminal import ScriptedOutput
+os.fchmod(1,0o400)
+output = ScriptedOutput(sys.stdout)
+output.encoding = "utf-8"
+try:
+    assert os.get_blocking(1)
+    output.write("A"*4095 + chr(937)*16385 + " end")
+    assert not output.lost
+finally:
+    output.close()
+assert os.get_blocking(1)
+os.write(1, b" retained")
+"""
+        result = subprocess.run([sys.executable, "-IBS", "-c", program, SCRIPT.parent/"source"],
+                                capture_output=True, timeout=6)
+        self.assertEqual((result.returncode, result.stderr), (0,b""))
+        self.assertEqual(result.stdout, ("A"*4095 + "\u03a9"*16385 + " end retained").encode())
+
     def test_a_live_reader_that_stops_draining_never_holds_the_session(self):
         for report in (False, True):
             with self.subTest(report=report), TemporaryDirectory() as folder:

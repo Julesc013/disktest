@@ -131,6 +131,40 @@ sys.exit(engine.main(sys.argv[5:]))
                 self.assertEqual([r["model"] for r in json.loads(result.stdout)["devices"]],
                                  ["Test-\u03a9-240","Sibling-512"])
 
+    def test_launcher_can_pass_a_writer_without_permission_to_reopen_its_pipe(self):
+        # Only the test pipe changes. Its existing writer can still deliver
+        # output even when an independent open would require another owner.
+        for state in ("draining", "warning", "full", "closed"):
+            with self.subTest(state=state), TemporaryDirectory() as d:
+                read, write = os.pipe()
+                try:
+                    os.fchmod(write, 0o400)
+                    os.set_blocking(read, False)
+                    if state == "full":
+                        self.fill(write)
+                    if state == "closed":
+                        os.close(read)
+                    if state == "warning":
+                        result = self.invoke(Path(d), True, stderr=write, occupied=True)
+                        self.assertIn(b"Diagnostic warning", os.read(read,4096))
+                        data = result.stdout
+                    else:
+                        result = self.invoke(Path(d), True, stdout=write)
+                    self.assertTrue(os.get_blocking(write))
+                    if state in ("full","closed"):
+                        self.assertEqual(result.returncode, 3, result.stderr)
+                        self.assertIn(b"Inventory incomplete", result.stderr)
+                        continue
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    if state == "draining":
+                        data = os.read(read,4096)
+                    self.assertEqual([r["model"] for r in json.loads(data)["devices"]],
+                                     ["Test-\u03a9-240","Sibling-512"])
+                finally:
+                    if state != "closed":
+                        os.close(read)
+                    os.close(write)
+
     def test_missing_closed_and_stalled_output_preserve_the_record_and_report_loss(self):
         for channel in ("missing", "closed", "stalled"):
             for as_json in (False, True):

@@ -58,6 +58,63 @@ def acquire(b, channel, raw, **changes):
 
 
 class HealthProvider(TestCase):
+    def test_missing_supplement_cannot_hide_an_independent_ssd_change_at_final_health(self):
+        from disktest.sas_activity import activity
+
+        for protocol in ("sas", "scsi", "fc", "nvme", "ata", "sat"):
+            scsi_route = protocol in ("sas", "scsi", "fc")
+            failures = ("wear", "media", "path") if scsi_route else ("wear", "media", "spare", "warning")
+            for issue in ("clean", "foreign") + failures:
+                with self.subTest(protocol=protocol, issue=issue):
+                    b, ch = begin(protocol)
+                    s = b.session
+                    wear = issue in ("wear", "foreign")
+                    media = int(issue == "media")
+                    spare = 2 if issue == "spare" else 91
+                    options = dict(path_count=None)
+                    if scsi_route:
+                        good = scsi(10)
+                        raw = scsi(11 if issue == "path" else 10, 100 if wear else 50)
+                        options = dict(spare=None, media_count=media)
+                    elif protocol == "nvme":
+                        good = log()
+                        raw = log(100 if wear else 50, media, 8 if issue == "warning" else 0, spare)
+                    else:
+                        good = ata()
+                        table = [{"id": key, "raw": {"value": value}} for key, value in
+                                 ((201, media), (202, 0 if wear else 20), (203, spare))]
+                        raw = ata(ata_smart_attributes={"table": table}, smart_status={"passed": issue != "warning"})
+                    if issue == "foreign":
+                        options["route"] = replace(ch.route, unit=4)
+                    self.assertEqual(acquire(b, ch, good).result, "ok")
+                    if scsi_route:
+                        b.expect("label")
+                        t = s.launch(s.choose(0), SSD, 0)
+                        s.settle(t, activity(s, t, observation(s, 2, tests(), at=0), lun=3, now=0), 0)
+                        acquire(b, ch, good)
+                        b.expect("read clear")
+                    else:
+                        b.expect("read")
+                    b.expect("write flush compare")
+                    acquire(b, ch, good)
+                    b.expect("verify")
+                    partial = acquire(b, ch, raw, **options)
+                    self.assertEqual(partial.result, "unknown")
+                    self.assertNotIn("post", s.proofs)
+                    b.expect("wait")
+                    self.assertEqual(acquire(b, ch, good).result, "ok")
+                    self.assertFalse(s.failures)
+                    self.assertEqual(s.decision().grade, None if issue in failures else "PASS")
+                    if issue in failures:
+                        reason = "native-warning" if issue == "warning" else "uncertain-health"
+                        self.assertIn(reason, s.decision().missing)
+                    if issue == "foreign":
+                        self.assertIsNone(partial.health)
+                    else:
+                        self.assertIsNotNone(partial.health)
+                        self.assertIsNotNone(partial.health.observation)
+                        self.assertIsNone(partial.health.spare if scsi_route else partial.health.non_medium)
+
     def test_hpe_counter_increase_does_not_grant_or_cancel_coverage(self):
         from disktest.sas_activity import activity
         for protocol in ("sas", "scsi", "fc"):

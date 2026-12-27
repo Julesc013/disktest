@@ -18,8 +18,8 @@ from .preferences import private
 from .evidence import observer
 from .version import VERSION
 
-SCHEMA = 4
-_READABLE_SCHEMAS = (1, 2, 3, SCHEMA)
+SCHEMA = 5
+_READABLE_SCHEMAS = (1, 2, 3, 4, SCHEMA)
 SYNC_BYTES = 1024 * 1024
 SYNC_SECONDS = 30
 RECOVERY_BATCH = 2
@@ -76,6 +76,8 @@ def _blocks(raw, identity):
                 schema = _version(data)
             elif data["event"] == "activity-repeat" and "durations_ms" in data and schema == 1:
                 raise ValueError("dense timings require diagnostic schema 2")
+            elif data["event"] == "sas-confirm" and schema < 5:
+                raise ValueError("closing observations require diagnostic schema 5")
             closed = data["event"] == "close"
             if closed and data["prefix_sha256"] != digest.hexdigest():
                 raise ValueError("diagnostic sequence changed")
@@ -148,8 +150,22 @@ def _recover(root, folder, own):
 
 def expand_activity(events):
     """Yield original activity triples from decoded, integrity-checked data rows."""
-    from .sas_capture import retime, timing_width
+    for kind, data in _observations(events):
+        if kind == "activity":
+            yield data
+
+
+def expand_sas(events):
+    """Yield all SAS batches, including each closing response in command order."""
+    for kind, data in _observations(events):
+        if kind == "sas":
+            yield data
+
+
+def _observations(events):
+    from .sas_capture import expand_recheck, retime, timing_width
     source = None
+    pending = False
     schema = SCHEMA
     for row in events:
         if row["event"] == "open":
@@ -157,7 +173,17 @@ def expand_activity(events):
         if row["event"] == "activity":
             source = row
             last = row["witness"]["ordinal"]
-            yield [row["witness"],row["reply"],row.get("station")]
+            pending = True
+            yield "activity", [row["witness"],row["reply"],row.get("station")]
+            continue
+        if row["event"] == "sas-confirm":
+            if (schema < 5 or not source or not pending
+                    or type(row.get("source")) is not int or row["source"] != source["seq"]
+                    or type(row.get("ordinal")) is not int or row["ordinal"] != last):
+                raise ValueError("invalid closing SAS observation")
+            pending = False
+            yield "sas", expand_recheck(source["witness"], source["reply"], source.get("station"),
+                                         row.get("batch"), row.get("durations_ms"))
             continue
         if row["event"] == "activity-repeat":
             if (not source or source["witness"]["idle"] is not True
@@ -165,6 +191,7 @@ def expand_activity(events):
                     or source["seq"] != row["source"] or row["additional"] < 1
                     or last+row["additional"] != row["last_ordinal"]):
                 raise ValueError("invalid idle reference")
+            pending = True
             changes = row.get("timings_ms",[])
             width = timing_width(source["reply"],source.get("station"))
             if (changes or "durations_ms" in row) and (
@@ -178,7 +205,7 @@ def expand_activity(events):
                     raise ValueError("invalid dense timing group")
                 for index in range(0,len(values),width):
                     witness = dict(source["witness"],ordinal=last+1+index//width)
-                    yield retime(witness,source["reply"],source.get("station"),values[index:index+width])
+                    yield "activity", retime(witness,source["reply"],source.get("station"),values[index:index+width])
                 last = row["last_ordinal"]
                 continue
             if type(changes) is not list or any(type(c) is not list or len(c)!=columns
@@ -191,12 +218,14 @@ def expand_activity(events):
                 if change is not None and change[0] == ordinal:
                     batch = retime(*batch,change[1:])
                     change = next(updates,None)
-                yield batch
+                yield "activity", batch
             if change is not None:
                 raise ValueError("unmatched station timing")
             last = row["last_ordinal"]
         else:
             source = None
+            if row["event"] == "sas":
+                yield "sas", row["batch"]
 
 
 class Trace:
@@ -208,6 +237,7 @@ class Trace:
         self.raw = self.directory_fd = None
         self.commands = CommandStats()
         self.activity_key = self.base_times = self.source = None
+        self.closing = None
         self.timings = []
         self.repeated = self.ordinal = 0
         self.number = self.lost = self.size = self.unsynced = 0
@@ -228,7 +258,9 @@ class Trace:
         from .sas_capture import idle_signature
         ordinal = witness["ordinal"]
         key, times = idle_signature(witness,reply,station)
+        closing = (witness,reply,station) if times and len(times) in (8,10) else None
         if witness["idle"] is True and self.activity_key == key and ordinal == self.ordinal+1:
+            self.closing = closing
             self.ordinal = ordinal
             self.repeated += 1
             if times != self.base_times:
@@ -238,6 +270,7 @@ class Trace:
             return
         fields = {} if station is None else {"station":station}
         self.event("activity", witness=witness, reply=reply, **fields)
+        self.closing = closing
         self.activity_key, self.ordinal, self.base_times = key, ordinal, times
         self.source = self.number
 
@@ -262,6 +295,15 @@ class Trace:
 
     def event(self, event, **values):
         self._flush_activity()
+        closing, self.closing = self.closing, None
+        if closing and event == "sas" and set(values) == {"batch"}:
+            from .sas_capture import compact_recheck
+            compact = compact_recheck(*closing, values["batch"])
+            if compact is not None:
+                batch, times = compact
+                self._append("sas-confirm", source=self.source, ordinal=self.ordinal,
+                             batch=batch, durations_ms=times)
+                return
         self.activity_key = self.base_times = self.source = None
         self._append(event, **values)
 

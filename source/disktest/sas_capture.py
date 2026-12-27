@@ -94,6 +94,49 @@ def retime(witness, reply, station, times):
     return [dict(witness,evidence=station_digest(rows)),history,rows]
 
 
+def _closing_prefix(witness, reply, station, batch):
+    """Only a complete idle SAS dispatch has the matching pre-identity group."""
+    scope = witness.get("scope")
+    if (witness.get("idle") is not True or type(witness.get("ticket")) is not int
+            or witness["ticket"] <= 0 or type(batch) is not dict
+            or batch.get("phase") != "recheck" or type(batch.get("ticket")) is not int
+            or type(scope) is not str or not re.fullmatch("[0-9a-f]{32}:[0-9]+:[0-9a-f]{64}", scope)
+            or batch["ticket"] != witness["ticket"] or batch.get("session") != scope.partition(":")[0]
+            or timing_width(reply, station) not in (8, 10)
+            or witness.get("evidence") != station_digest(station)):
+        return None
+    return (reply, *station[:-len(_IDENTITY)])
+
+
+def compact_recheck(witness, reply, station, batch):
+    """Compare actual bytes and status, including both corroborating reads."""
+    prefix = _closing_prefix(witness, reply, station, batch)
+    rows = batch.get("replies") if prefix else None
+    if type(rows) is not list or len(rows) < len(prefix):
+        return None
+    times = []
+    for actual, original in zip(rows, prefix):
+        if (type(actual) is not tuple or len(actual) != len(_FIELDS)
+                or type(actual[_DURATION]) is not int or actual[_DURATION] < 0
+                or actual[:_DURATION] != original[:_DURATION]
+                or actual[_DURATION+1:] != original[_DURATION+1:]):
+            return None
+        times.append(actual[_DURATION])
+    # Keep separate measurements (including a changing block count) verbatim.
+    return dict(batch, replies=rows[len(prefix):]), times
+
+
+def expand_recheck(witness, reply, station, batch, times):
+    prefix = _closing_prefix(witness, reply, station, batch)
+    if (not prefix or type(batch.get("replies")) is not list or type(times) is not list
+            or len(times) != len(prefix) or any(type(t) is not int or t < 0 for t in times)):
+        raise ValueError("invalid closing SAS command reference")
+    rows = [list(r) for r in prefix]
+    for row, duration in zip(rows, times):
+        row[_DURATION] = duration
+    return dict(batch, replies=rows+batch["replies"])
+
+
 def encode_reply(reply):
     return tuple(value.hex() if type(value) is bytes else value
                  for value in (getattr(reply, name) for name in _FIELDS))

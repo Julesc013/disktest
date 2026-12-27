@@ -35,9 +35,13 @@ def record(inputs):
 class ClosingReplies(TestCase):
     """Every closing query still has its own response and its own timing."""
 
-    def capture(self, corroborated=False, metered=False, change=None, count=64, revise=False):
+    def capture(self, corroborated=False, metered=False, change=None, count=64, revise=False,
+                operator=False):
+        from contextlib import ExitStack
+        from pathlib import Path
         from disktest.sas_capture import station_digest
         from disktest.simulation.host_fixture import PAGES
+        from .test_operator_files import access
         from .test_sas_phy import current, log
         from .test_sas_writes import statistics
         link = [("diagnostics",history()),("request-sense",QUIET),("ports",log())]
@@ -52,7 +56,11 @@ class ClosingReplies(TestCase):
         activity, closing = [], []
         session = "1"*32
         with TemporaryDirectory() as home:
-            with recording(Preferences(debug_directory=home),"dispatch") as trace:
+            with ExitStack() as stack:
+                if operator:
+                    _,trace,_ = stack.enter_context(access(Path(home)))
+                else:
+                    trace = stack.enter_context(recording(Preferences(debug_directory=home),"dispatch"))
                 for n in range(1, count+1):
                     head, *wire = group(link+identity, n)
                     revision = 2 if revise and n >= 2 else 1
@@ -70,7 +78,11 @@ class ClosingReplies(TestCase):
                         change(trace,packet)
                     trace.event("sas",batch=packet)
                     closing.append(packet)
-            rows = entries(trace.path)
+            if operator:
+                path, = Path(home,"debug").iterdir()
+            else:
+                path = trace.path
+            rows = entries(path)
         return rows, json.loads(json.dumps(activity)), json.loads(json.dumps(closing))
 
     def test_interleaved_write_checks_retain_each_reply_without_recopied_pages(self):
@@ -86,6 +98,17 @@ class ClosingReplies(TestCase):
                     self.assertEqual(list(diagnostics.expand_activity(rows)), activity)
                     self.assertEqual(list(diagnostics.expand_sas(rows)), closing)
                     self.assertEqual(sum(r["event"]=="sas-confirm" for r in rows),64)
+
+    def test_separate_operator_writer_reconstructs_multiple_batches_and_real_durations(self):
+        from disktest import diagnostics
+        count = diagnostics.ACTIVITY_BATCH+2
+        rows, before, after = self.capture(True, True, operator=True, count=count)
+        self.assertEqual([r["seq"] for r in rows], list(range(1,len(rows)+1)))
+        self.assertEqual(sum(r["event"]=="sas-confirm" for r in rows), count)
+        self.assertEqual(rows[-1]["event"], "close")
+        self.assertEqual(rows[-1]["dropped"], 0)
+        self.assertEqual(list(diagnostics.expand_activity(rows)), before)
+        self.assertEqual(list(diagnostics.expand_sas(rows)), after)
 
     def test_unrelated_missing_or_changed_reply_is_kept_in_full(self):
         from disktest import diagnostics

@@ -137,6 +137,11 @@ def _recover(root, folder, own):
                         header = json.loads(raw.readline())["data"]
                         if header.get("id") != match.group(1) or header.get("event") != "open":
                             continue
+                        # An automatic scan can share a directory with a newer
+                        # installation. Leave even its encoder stage untouched.
+                        schema = header.get("schema")
+                        if type(schema) is int and schema > SCHEMA:
+                            continue
                     except (KeyError, TypeError, ValueError, AttributeError):
                         continue
                     if _publish(root, folder, entry.name, raw):

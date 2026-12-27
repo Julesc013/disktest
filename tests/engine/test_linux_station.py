@@ -389,7 +389,7 @@ class LocalStation(TestCase):
                     with self.assertRaises(ValueError):
                         export_prefix(folder,s.journal_witness,StringIO())
 
-    def test_one_station_observation_and_one_dispatch_gate_per_data_request(self):
+    def test_one_dispatch_gate_and_a_closing_link_check_per_write_request(self):
         from disktest import linux_owner
         from .test_direct_order import launch, step
         for peer in ("remote","local",None):
@@ -418,10 +418,11 @@ class LocalStation(TestCase):
                             patch.object(sas_wire,"_submit",change):
                         job.poll(session.clock)
                     self.assertEqual(any(image.read_bytes()),not peer)
-                    self.assertEqual(requests,["diagnostics","request-sense","ports"])
+                    observation = ["diagnostics","request-sense","ports"]
+                    self.assertEqual(requests,observation if peer else observation*2)
                     if not peer:
-                        # One device observation and gate. Recheck the host
-                        # after polling controls without repeating commands.
+                        # The short link and activity check after the last
+                        # control poll must not add another host walk.
                         self.assertEqual(gates.call_count,1)
                         self.assertEqual(views.call_count,2)
                         self.assertEqual(scans.call_count,3*views.call_count)

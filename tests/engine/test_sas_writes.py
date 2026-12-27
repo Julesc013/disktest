@@ -23,16 +23,27 @@ def statistics(received, control=2):
 
 class PortWrites(TestCase):
     def test_target_traffic_after_the_last_poll_prevents_write_and_firmware_start(self):
+        self._handoff(("steady", "increment", "reset", "frozen", "truncated"), counter=True)
+
+    def test_last_handoff_checks_activity_and_every_peer_without_a_traffic_counter(self):
+        self._handoff(("steady", "peer", "departed", "partial", "busy", "changed"), counter=False)
+
+    def _handoff(self, events, *, counter):
         from disktest.simulation.direct_fixture import Station, entry, page
         from .test_direct_diagnostic import start
         from .test_direct_order import launch, step
+        from .test_sas_link import BUSY, SECOND, page as link, port
 
         for diagnostic in (False, True):
-            for event in ("steady", "increment", "reset", "frozen", "truncated"):
+            for event in events:
                 firmware = Station() if diagnostic else None
-                issue = {"supported": DIRECTORY, "statistics": lambda: statistics(800)}
+                if counter:
+                    issue = {"supported": DIRECTORY, "statistics": lambda: statistics(800)}
+                else:
+                    vacant = port(2, SECOND, None, attached=0, rate=1)
+                    issue = {"ports": link(port(), vacant)}
                 with self.subTest(diagnostic=diagnostic, event=event), connected(
-                        blocks=32, firmware=firmware, issue=issue) as (order, image, _, state, _):
+                        blocks=32, firmware=firmware, issue=issue) as (order, image, _, state, requests):
                     if diagnostic:
                         s = start(order, firmware)
                     else:
@@ -46,6 +57,25 @@ class PortWrites(TestCase):
                     def confirm(t):
                         original(t)
                         seen.append(t)
+                        # The selected port stays unchanged. The inactive
+                        # port can have a later generation even if empty.
+                        if not counter:
+                            self.assertIsNone(order.owner.received)
+                            if event == "peer":
+                                state["ports"] = link(port(), port(2, SECOND))
+                            elif event == "departed":
+                                changed = bytearray(vacant)
+                                changed[6] += 1
+                                state["ports"] = link(port(), bytes(changed))
+                            elif event == "partial":
+                                state["ports"] = state["ports"][:-1]
+                            elif event == "busy":
+                                state["request-sense"] = BUSY
+                            elif event == "changed":
+                                state["diagnostics"] = page(entry(0, code=1))
+                            else:
+                                state["ports"] = link(vacant, port())
+                            return
                         # No peer remains on the link and no host counter
                         # changes. Only the drive saw the intervening traffic.
                         state["statistics"] = lambda: {
@@ -70,6 +100,8 @@ class PortWrites(TestCase):
                                     job.poll(s.clock)
                             self.assertEqual(writes.call_count, int(clean))
                     self.assertEqual(seen, [ticket])
+                    if not counter:
+                        self.assertNotIn("statistics", requests)
                     self.assertEqual(any(image.read_bytes()), clean and not diagnostic)
                     self.assertEqual(s.lost, not clean)
                     self.assertIsNone(s.decision().grade)

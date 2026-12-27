@@ -6,6 +6,17 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**27 December · Received blocks and recovery.** Follow [the measured comparisons](../../WORK_0.9.0.md#27-december-2026-aedt--received-blocks-and-recovery). In the [guest runner](https://github.com/Julesc013/disktest/blob/dev/tools/guest/boot.sh) compare `traffic` and `metered` on separate image copies. Both start at 700 blocks. The first reports 702 after one 512-byte sample. Require refusal of the second sample and compare the entire image with a single changed sector. The second must finish with 65,538 additional blocks, full comparison and a verified PASS. For `verify`, confirm all four alternate names and retain the original child’s device number through final review. Keep the original interrupted prefix separate from a recovered copy with a live return. Use these commands alongside full discovery.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_sas_writes tests.engine.test_sas_phy tests.engine.test_direct_diagnostic tests.engine.test_station_continuity tests.engine.test_received_partitions tests.engine.test_block_counters tests.engine.test_last_poll tests.engine.test_linux_station tests.engine.test_write_progress tests.engine.test_checkpoint_dispatch
+python3 -B -m unittest -v tests.engine.test_direct_recovery tests.engine.test_parent_process tests.engine.test_parent_checkpoint tests.engine.test_failure_closeout
+python3 -B -m unittest -v tests.engine.test_linux_owner tests.engine.test_device_access tests.engine.test_delivery_links
+python3 -B -m tests.engine.measure_path
+python3 -B -m tests.engine.measure_diagnostic --overnight
+python3 -B -m tests.engine.measure_requests --large
+```
+
 **27 December · Direct returns and partial health.** Start at [the current evidence](../../WORK_0.9.0.md#27-december-2026-aedt--direct-returns-and-partial-health) and [the remaining queue](../../../TODO.md#critical-path-to-an-rc14-trial). Compare the installed `restored` and `returned` orders in [the guest](https://github.com/Julesc013/disktest/blob/dev/tools/guest/verify.py). Each moves the same evidence directory away and back. Require respectively zero issued bytes with a superseded intent checkpoint and 33,554,432 returned bytes with unconfirmed persistence. Independently compare the image after power down. Recheck each report in a fresh process and refuse a changed grade. Reproduce the file and provider comparisons from the repository root.
 
 ```sh
@@ -71,7 +82,7 @@ python3 -B -m unittest -v tests.engine.test_workshop_drives tests.engine.test_fi
 python3 -B -m unittest -v tests.engine.test_sas_protection tests.engine.test_linux_station tests.engine.test_native_order tests.engine.test_direct_recovery tests.engine.test_writer_custody tests.engine.test_write_overlap tests.engine.test_last_poll tests.engine.test_store_custody tests.engine.test_parent_process tests.engine.test_scratch_custody tests.engine.test_diagnostic_order tests.engine.test_final_evidence tests.engine.test_retained_report
 ```
 
-**Public verifier control.** Run these commands from the root with a fresh temporary directory. Repeat with `--fixture sas-direct-ssd --scripted read` and `--fixture sas-direct-ssd-extended --scripted smart --short-test` in place of the first fixture and its options. The original must verify. Changing the grade in a stream or presenting the same closed report as incomplete must fail. These examples keep the untouched originals in the new directory.
+**Public verifier control.** Run these commands from the root with a fresh temporary directory. Repeat with `--fixture sas-direct-ssd --scripted read` and `--fixture sas-direct-ssd-extended --scripted smart --short-test` in place of the first fixture and its options. Verify each original before and after the adverse cases. Require exit 3 for a changed grade both with and without updating the report checksum, a truncated final line, each of the two other valid reports, and a closed report presented as incomplete. Check that every saved byte remains unchanged. These examples keep the untouched originals in the new directory.
 
 ```sh
 trial=$(mktemp -d) || exit 1

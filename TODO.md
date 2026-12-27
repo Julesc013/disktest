@@ -6,7 +6,7 @@
 
 ## Next action
 
-**27 December 2026 AEDT · W14-01/03/04/06 · P0.** Compare [the interrupted orders](docs/WORK_0.9.0.md#27-december-2026-aedt--direct-returns-and-partial-health) with an uninterrupted order in the installed guest. Check a second initiator that departs before the next survey and independently named aliases. Establish whether the first single-path SAS station can exclude other writers from approval through review. Keep routes without that guarantee at inventory only. Follow the [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) and retain the [earlier installed outcomes](https://github.com/Julesc013/disktest/actions/runs/51945564236).
+**27 December 2026 AEDT · W14-01/03/04/06 · P0.** Reproduce [the received block counts](docs/WORK_0.9.0.md#27-december-2026-aedt--received-blocks-and-recovery) in the installed guest. Compare one extra block with a clean Verify order and compare alternate names with the original device nodes. A new disposable-file comparison saw one write after a second peer arrived during the final checkpoint with no traffic counter. Recheck the peer and generation at that boundary. Retain the [23 guest confirmations before timeout](https://github.com/Julesc013/disktest/actions/runs/51971048752/attempts/2), and repeat the entire suite. Decide which single-path SAS station, if any, can enforce exclusion throughout the order. Keep unqualified routes at inventory only. Use the [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) and retain the [earlier guest outcomes](https://github.com/Julesc013/disktest/actions/runs/51945564236).
 
 **Review point for 27 December, 15:40 AEDT.** The internal installed orders met the first guest demonstration target. The release decision is still no. The [evidence](docs/WORK_0.9.0.md#26-december-2026-aedt--delayed-path-evidence) does not yet establish a supported physical route through the public launcher. Keep public testing offline until all software obligations pass. No advance hardware run or drive catalogue is needed from the operator.
 
@@ -98,6 +98,8 @@ Resume this independent product after RC14 when work returns to `main`. During R
 - [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
 
 ## Completed work
+
+- [x] W14-03/04/05/06 · A04/A09/A12/A13/A16/A28 · [Recheck received blocks](https://github.com/Julesc013/disktest/commit/ecacd6ac60dc53411636aa133b84504877340256) before dispatch when measured at intake. Verify the withheld next request and [distinguish a recovered return](tests/engine/test_direct_recovery.py) from a settled write. [File tests and guest comparisons](docs/WORK_0.9.0.md#27-december-2026-aedt--received-blocks-and-recovery).
 
 - [x] W14-02/04/05/06 · A02/A12/A17/A19/A20/A24/A28 · [Retain independent SAS changes](https://github.com/Julesc013/disktest/commit/a32da41835e8dd1739a50d287193c8e16eea4fd6) and [SSD observations](tests/engine/test_health_provider.py) through a clean retry. Exercise saved HDD and SSD reports, eight symbolic orders, 73 file orders and 73 terminal pairs. [Results and limits](docs/WORK_0.9.0.md#27-december-2026-aedt--direct-returns-and-partial-health).
 

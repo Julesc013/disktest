@@ -4,6 +4,7 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Check the drive’s received-block count again before each write, firmware start and partition removal when the SAS drive reported that capability. Unexpected traffic or a lost counter prevents the next request.
 - Preserve measured SAS error changes and SSD health warnings when a separate reading is missing or damaged. A clean retry can still complete an otherwise consistent order. Display unavailable counts as unknown and keep measured zeros visible.
 - Distinguish an unissued write from a full return before persistence in interrupted reports. Recheck the original evidence file, drive and partition after reserving journal space and before issuing a write or removing a partition.
 - Withdraw a held Linux order if a command endpoint briefly opens, the private evidence directory moves or a station check observes a lost route. A later clean check cannot reinstate that approval. The public launcher still offers offline testing only.

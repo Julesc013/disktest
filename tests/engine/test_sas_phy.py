@@ -60,8 +60,19 @@ class SecondPort(TestCase):
                     self.assertGreater(calls.count("phy-control"),4)
                     self.assertEqual(calls.count("ports"),2*calls.count("phy-control"))
                     self.assertEqual(trace.commands.names["MODE SENSE"],calls.count("phy-control"))
-                polls = list(expand_activity(entries(trace.path)))
-                self.assertEqual(len(polls),calls.count("phy-control"))
+                # A closing check confirms a specific queued change. Its
+                # raw responses belong to that ticket, not another poll.
+                from disktest.sas_wire import COMMANDS
+                rows = entries(trace.path)
+                polls = list(expand_activity(rows))
+                closing = [r["batch"] for r in rows if r["event"]=="sas"
+                           and r["batch"]["phase"]=="recheck" and r["batch"]["ticket"]]
+                self.assertEqual([b["method"] for b in closing], ["write","pattern","pattern"])
+                self.assertEqual(len(polls)+len(closing),calls.count("phy-control"))
+                names = ("diagnostics","request-sense","ports","phy-control","ports")
+                for batch in closing:
+                    self.assertEqual([r[0] for r in batch["replies"]],[COMMANDS[n][0].hex() for n in names])
+                    self.assertEqual([r[1] for r in batch["replies"][2:]],[settled.hex(),mode.hex(),settled.hex()])
                 self.assertEqual([r[1] for r in polls[0][2][1:]],[first.hex(),mode.hex(),settled.hex()])
 
     def test_no_corroboration_from_missing_stale_changed_or_other_peers(self):

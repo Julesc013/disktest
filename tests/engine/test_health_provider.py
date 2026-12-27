@@ -58,16 +58,38 @@ def acquire(b, channel, raw, **changes):
 
 
 class HealthProvider(TestCase):
-    def test_missing_supplement_cannot_hide_an_independent_ssd_change_at_final_health(self):
+    def check_final_retry(self, protocol, good, raw, **options):
         from disktest.sas_activity import activity
+        b, ch = begin(protocol)
+        s = b.session
+        if options.pop("foreign", False):
+            options["route"] = replace(ch.route, unit=4)
+        self.assertEqual(acquire(b, ch, good).result, "ok")
+        if protocol in ("sas", "scsi", "fc"):
+            b.expect("label")
+            t = s.launch(s.choose(0), SSD, 0)
+            s.settle(t, activity(s, t, observation(s, 2, tests(), at=0), lun=3, now=0), 0)
+            acquire(b, ch, good)
+            b.expect("read clear")
+        else:
+            b.expect("read")
+        b.expect("write flush compare")
+        acquire(b, ch, good)
+        b.expect("verify")
+        partial = acquire(b, ch, raw, **options)
+        self.assertEqual(partial.result, "unknown")
+        self.assertNotIn("post", s.proofs)
+        b.expect("wait")
+        self.assertEqual(acquire(b, ch, good).result, "ok")
+        self.assertFalse(s.failures)
+        return s.decision(), partial.health
 
+    def test_missing_supplement_cannot_hide_an_independent_ssd_change_at_final_health(self):
         for protocol in ("sas", "scsi", "fc", "nvme", "ata", "sat"):
             scsi_route = protocol in ("sas", "scsi", "fc")
             failures = ("wear", "media", "path") if scsi_route else ("wear", "media", "spare", "warning")
             for issue in ("clean", "foreign") + failures:
                 with self.subTest(protocol=protocol, issue=issue):
-                    b, ch = begin(protocol)
-                    s = b.session
                     wear = issue in ("wear", "foreign")
                     media = int(issue == "media")
                     spare = 2 if issue == "spare" else 91
@@ -84,36 +106,54 @@ class HealthProvider(TestCase):
                         table = [{"id": key, "raw": {"value": value}} for key, value in
                                  ((201, media), (202, 0 if wear else 20), (203, spare))]
                         raw = ata(ata_smart_attributes={"table": table}, smart_status={"passed": issue != "warning"})
-                    if issue == "foreign":
-                        options["route"] = replace(ch.route, unit=4)
-                    self.assertEqual(acquire(b, ch, good).result, "ok")
-                    if scsi_route:
-                        b.expect("label")
-                        t = s.launch(s.choose(0), SSD, 0)
-                        s.settle(t, activity(s, t, observation(s, 2, tests(), at=0), lun=3, now=0), 0)
-                        acquire(b, ch, good)
-                        b.expect("read clear")
-                    else:
-                        b.expect("read")
-                    b.expect("write flush compare")
-                    acquire(b, ch, good)
-                    b.expect("verify")
-                    partial = acquire(b, ch, raw, **options)
-                    self.assertEqual(partial.result, "unknown")
-                    self.assertNotIn("post", s.proofs)
-                    b.expect("wait")
-                    self.assertEqual(acquire(b, ch, good).result, "ok")
-                    self.assertFalse(s.failures)
-                    self.assertEqual(s.decision().grade, None if issue in failures else "PASS")
+                    decision, health = self.check_final_retry(protocol, good, raw, foreign=issue == "foreign", **options)
+                    self.assertEqual(decision.grade, None if issue in failures else "PASS")
                     if issue in failures:
                         reason = "native-warning" if issue == "warning" else "uncertain-health"
-                        self.assertIn(reason, s.decision().missing)
+                        self.assertIn(reason, decision.missing)
                     if issue == "foreign":
-                        self.assertIsNone(partial.health)
+                        self.assertIsNone(health)
                     else:
-                        self.assertIsNotNone(partial.health)
-                        self.assertIsNotNone(partial.health.observation)
-                        self.assertIsNone(partial.health.spare if scsi_route else partial.health.non_medium)
+                        self.assertIsNotNone(health)
+                        self.assertIsNotNone(health.observation)
+                        self.assertIsNone(health.spare if scsi_route else health.non_medium)
+
+    def test_one_missing_or_invalid_ssd_field_does_not_discard_its_neighbours(self):
+        for changed in (False, True):
+            grade = None if changed else "PASS"
+            used = 100 if changed else 50
+            for absent in ("media", "wear", "spare", "status"):
+                with self.subTest(protocol="sat", absent=absent, changed=changed):
+                    data = json.loads(ata())
+                    table = data["ata_smart_attributes"]["table"]
+                    table[1]["raw"]["value"] = 0 if changed else 20
+                    if absent == "status":
+                        del data["smart_status"]
+                    elif absent == "wear":
+                        table[0]["raw"]["value"] = int(changed)
+                        table[1]["raw"]["value"] = True
+                    else:
+                        del table[0 if absent == "media" else 2]
+                    decision, health = self.check_final_retry("sat", ata(), json.dumps(data).encode())
+                    self.assertEqual(decision.grade, grade)
+                    self.assertIsNotNone(health)
+                    self.assertIsNone(getattr(health, {"media":"media_errors", "wear":"life_left",
+                                                       "spare":"spare", "status":"advisory"}[absent]))
+            for offset in (3, 4):
+                with self.subTest(protocol="nvme", offset=offset, changed=changed):
+                    raw = bytearray(log(used))
+                    raw[offset] = 101
+                    decision, health = self.check_final_retry("nvme", log(), bytes(raw))
+                    self.assertEqual(decision.grade, grade)
+                    self.assertIsNotNone(health)
+                    self.assertEqual(health.used_percent(), used)
+                    self.assertEqual(health.spare, None if offset == 3 else 91)
+            with self.subTest(protocol="sas", changed=changed):
+                decision, health = self.check_final_retry("sas", scsi(10), scsi(10, used), media_count=None)
+                self.assertEqual(decision.grade, grade)
+                self.assertIsNotNone(health)
+                self.assertIsNone(health.media_errors)
+                self.assertEqual(health.used_percent(), used)
 
     def test_hpe_counter_increase_does_not_grant_or_cancel_coverage(self):
         from disktest.sas_activity import activity

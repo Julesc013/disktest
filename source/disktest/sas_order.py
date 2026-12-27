@@ -491,6 +491,9 @@ class _Owned(_Custody, DirectOwner):
     def check_reserved_scope(self, *, effect=False):
         """Scan storage first, then close the same file and directory around one host walk."""
         journal = self.journal
+        session = self.binding._session if effect else None
+        ticket = session.active if session else None
+        handoff = session.checkpoint_handoff if session else None
         stamp = journal.require_reservation(self._records)
         try:
             # Check the current peer and any traffic from a departed
@@ -499,6 +502,15 @@ class _Owned(_Custody, DirectOwner):
                 self._check_target(before_io=True)
             # Includes the cumulative activity sample after the closing inventory.
             self.check()
+            # The target can stall after the first confirmation. Ask the
+            # same independent process to read the slot again, without
+            # advancing its prefix or invoking another operator poll.
+            if effect:
+                if (session is None or session is not self.binding._session
+                        or session.checkpoint_handoff is not handoff):
+                    raise PermissionError("independent checkpoint owner changed")
+                if handoff is not None:
+                    session.confirm_checkpoint(ticket)
         except (OSError, ValueError) as exc:
             self.revoke()
             raise BindingChanged("direct submission lost its approved scope") from exc

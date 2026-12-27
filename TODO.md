@@ -99,6 +99,8 @@ Resume this independent product after RC14 when work returns to `main`. During R
 
 ## Completed work
 
+- [x] W14-03/04/06 · A04/A12/A13/A16/A28 · [Require the same independent receipt](source/disktest/sas_order.py) after the closing device and host checks. Reproduce an in-place edit and a lost observer before a new effect. Keep original settlement separate. [Controls and results](docs/WORK_0.9.0.md#27-december-2026-aedt--receipt-confirmation-and-diagnostic-replay)
+- [x] W14-05/06 · A21/A23/A28/A29 · [Recover interleaved SAS responses](source/disktest/diagnostics.py) with the independent durations and counter bytes from the saved archive. [Compare all six Verify orders](docs/0.9.0/rc14/BENCH.md) and reject broken references.
 - [x] W14-03/04/05/06 · A04/A09/A12/A13/A16/A22/A28 · [Confirm every SAS peer](source/disktest/linux_station.py) after the final checkpoint, distinguish clean cancellation from a real conflict and [keep the active write](tests/engine/test_inflight.py) on Resume and Finish. [File results](docs/WORK_0.9.0.md#27-december-2026-aedt--last-sas-observation).
 
 - [x] W14-03/04/05/06 · A04/A09/A12/A13/A16/A28 · [Recheck received blocks](https://github.com/Julesc013/disktest/commit/ecacd6ac60dc53411636aa133b84504877340256) before dispatch when measured at intake. Verify the withheld next request and [distinguish a recovered return](tests/engine/test_direct_recovery.py) from a settled write. [File tests and guest comparisons](docs/WORK_0.9.0.md#27-december-2026-aedt--received-blocks-and-recovery).

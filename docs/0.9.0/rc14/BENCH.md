@@ -78,6 +78,19 @@ A separate 20 TB experiment used an ordinary operator file process and 596,048 g
 
 Use `python3 -B -m tests.engine.measure_recording` for the [repeatable measurement](../../../tests/engine/measure_recording.py). It runs the small control and the large case twice, once accelerated and once advancing the owner clock at the simulated device rate. The file child and compression use actual elapsed time in both runs. The second large run sent 8,542 idle summaries instead of 3,922. All 596,048 observations again matched. The modelled cadence cost 10,261,178 raw and 561,419 compressed bytes. The clock controls owner batching only. It does not reproduce two days of actual disk latency or power interruptions.
 
+**27 December · Interleaved dispatch.** Use `python3 -B -m tests.engine.measure_recording --dispatch` for the [six finished orders](../../WORK_0.9.0.md#27-december-2026-aedt--receipt-confirmation-and-diagnostic-replay). A scripted SAS station writes a private file in 8 KiB requests and compares the pattern. The operator file process records real command batches supplied by the fixture. Compare both ordered digests captured before recording with the expanded archive after Exit. Check the separate journal and the received block total as well. These runs include intake, sample, write, readback and review. The sequential 20 TB model above measures a different workload.
+
+| Write requests | Reported counter | Activity polls | SAS batches | Compact confirmations | Raw bytes | Archived bytes |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | Absent | 13 | 8 | 2 | 49,268 | 4,067 |
+| 1 | Present | 13 | 10 | 2 | 51,610 | 4,166 |
+| 32 | Absent | 80 | 39 | 33 | 65,380 | 5,606 |
+| 32 | Present | 80 | 41 | 33 | 75,397 | 5,756 |
+| 128 | Absent | 272 | 135 | 129 | 114,518 | 10,044 |
+| 128 | Present | 272 | 137 | 129 | 148,391 | 11,032 |
+
+Sizes include the surrounding order and can vary with timing and identifiers. The comparison requires exact reconstructed content and counts. It sets no speed or compression threshold for a physical device.
+
 **Earlier 1 GiB control.**
 
 Run `python3 -B -m tests.engine.measure_capacity --recorded-verify` with a private temporary folder. On [24 December](https://github.com/Julesc013/disktest/tree/cb85077e8f82ccf2d3f8bb7951f2a148f44f9c20), a 32 GB control and a 20 TB model used the same 4 KiB logical blocks and 1 GiB coverage intervals. The engine wrote real temporary journals and automatic diagnostics and decoded the archives to check their digests. The verbose renderer wrote to memory. The target, clock, activity and health were simulated. The measurement excludes a real terminal, progress snapshots, native command responses, retries and device transfers.

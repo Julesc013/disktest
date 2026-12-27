@@ -6,6 +6,20 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**27 December · Receipt confirmation and diagnostic replay.** Start with [the observed failures and controls](../../WORK_0.9.0.md#27-december-2026-aedt--receipt-confirmation-and-diagnostic-replay). In the [last handoff](../../../tests/engine/test_checkpoint_dispatch.py), edit a receipt while the closing port response is pending. Compare a matching receipt and a disconnected observer. Count writes, partition removals and firmware starts separately. Reopen the saved journal. Then compare raw activity and complete SAS batches before recording and after Exit, including changed timings, a new approval, a changed target count and a separate operator process. The [six dispatch cases](BENCH.md) and the sequential models use different loads.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_checkpoint_dispatch tests.engine.test_last_poll tests.engine.test_direct_diagnostic tests.engine.test_station_continuity tests.engine.test_parent_checkpoint tests.engine.test_inflight.FinishDuringLink tests.engine.test_sas_writes
+python3 -B -m unittest -v tests.engine.test_activity_scale tests.engine.test_diagnostics tests.engine.test_operator_files tests.engine.test_sas_phy tests.engine.test_output_contract tests.engine.test_output_storage tests.engine.test_delivery_links
+python3 -B -m tests.engine.measure_recording --dispatch
+python3 -B -m tests.engine.measure_recording
+python3 -B -m tests.engine.measure_held_orders
+python3 -B -m tests.engine.measure_held_terminals
+python3 -B -m tests.engine.measure_repair --large
+python3 -B -m tests.engine.measure_sparse --large
+python3 -IB -m unittest discover -s tests/engine -t .
+```
+
 **27 December · Last SAS observation.** Check [the late port and control cases](../../WORK_0.9.0.md#27-december-2026-aedt--last-sas-observation) with the two broad commands below. On both closing link reads interrupt a pending write before the first call and again after a returned request. Recheck the same sequence on Finish and Resume. End drains only the submitted prefix. For an unissued self-test compare a clean cancellation and a simultaneous second initiator. Inspect the [saved trace](../../../tests/engine/test_sas_phy.py) for both ordinary observations and checks against a pending change.
 
 ```sh

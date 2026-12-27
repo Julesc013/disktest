@@ -22,6 +22,64 @@ def statistics(received, control=2):
 
 
 class PortWrites(TestCase):
+    def test_target_traffic_after_the_last_poll_prevents_write_and_firmware_start(self):
+        from disktest.simulation.direct_fixture import Station, entry, page
+        from .test_direct_diagnostic import start
+        from .test_direct_order import launch, step
+
+        for diagnostic in (False, True):
+            for event in ("steady", "increment", "reset", "frozen", "truncated"):
+                firmware = Station() if diagnostic else None
+                issue = {"supported": DIRECTORY, "statistics": lambda: statistics(800)}
+                with self.subTest(diagnostic=diagnostic, event=event), connected(
+                        blocks=32, firmware=firmware, issue=issue) as (order, image, _, state, calls):
+                    if diagnostic:
+                        s = start(order, firmware)
+                    else:
+                        ui = prepare(order)
+                        s = order.start(ui, ui.preview)
+                    self.assertEqual(step(order, s), "baseline")
+                    ticket = launch(s)
+                    original = s.confirm_checkpoint
+                    seen = []
+
+                    def confirm(t):
+                        original(t)
+                        seen.append(t)
+                        # No peer remains on the link and no host counter
+                        # changes. Only the drive saw the intervening traffic.
+                        state["statistics"] = lambda: {
+                            "steady": statistics(800), "increment": statistics(801),
+                            "reset": statistics(799), "frozen": statistics(800, 130),
+                            "truncated": statistics(800)[:-1]}[event]
+
+                    clean = event == "steady"
+                    with patch.object(s, "confirm_checkpoint", confirm):
+                        if diagnostic:
+                            callback = order.submit(ticket, s.clock)
+                            self.assertEqual(len(firmware.commands), int(clean))
+                            if callback:
+                                state["diagnostics"] = page(entry(15, code=1, hours=0))
+                                callback(1)
+                                state["diagnostics"] = page(entry(0, code=1))
+                                callback(2)
+                                self.assertIn("short-self-test", s.proofs)
+                        else:
+                            with patch.object(os, "pwritev", wraps=os.pwritev) as writes:
+                                with order.transfer(ticket, lambda: False) as job:
+                                    job.poll(s.clock)
+                            self.assertEqual(writes.call_count, int(clean))
+                    self.assertEqual(seen, [ticket])
+                    self.assertEqual(any(image.read_bytes()), clean and not diagnostic)
+                    self.assertEqual(s.lost, not clean)
+                    self.assertIsNone(s.decision().grade)
+                    if not clean:
+                        self.assertFalse(s.possible)
+                        text = StringIO()
+                        root = order.recorder.directory
+                        export_prefix(root, s.journal_witness, text, native=order.recorder)
+                        verify_saved_report(root, BytesIO(text.getvalue().encode()), incomplete=True)
+
     def test_block_count_requires_the_current_full_general_parameter(self):
         from disktest.sas_logs import received_blocks
         data = statistics((1 << 52)+93)

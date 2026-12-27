@@ -32,7 +32,7 @@ class PortWrites(TestCase):
                 firmware = Station() if diagnostic else None
                 issue = {"supported": DIRECTORY, "statistics": lambda: statistics(800)}
                 with self.subTest(diagnostic=diagnostic, event=event), connected(
-                        blocks=32, firmware=firmware, issue=issue) as (order, image, _, state, calls):
+                        blocks=32, firmware=firmware, issue=issue) as (order, image, _, state, _):
                     if diagnostic:
                         s = start(order, firmware)
                     else:
@@ -80,6 +80,50 @@ class PortWrites(TestCase):
                         export_prefix(root, s.journal_witness, text, native=order.recorder)
                         verify_saved_report(root, BytesIO(text.getvalue().encode()), incomplete=True)
 
+    def test_target_only_increment_between_calls_preserves_exact_first_return(self):
+        from disktest.evidence import replay
+        from .test_direct_order import step
+        from .test_write_progress import ready
+
+        for mode, unit in (("write", 512), ("verify", 4096)):
+            for foreign in (False, True):
+                received = 700
+                issue = {"supported": DIRECTORY, "statistics": lambda: statistics(received)}
+                with self.subTest(mode=mode, foreign=foreign), connected(
+                        blocks=32, unit=unit, window=16*unit, request_bytes=4*unit, issue=issue) as row:
+                    order, image, _, _, _ = row
+                    s = ready(order, mode)
+                    initial = image.read_bytes()
+                    calls = []
+                    write = os.pwritev
+
+                    def submit(fd, parts, offset):
+                        nonlocal received
+                        count = write(fd, parts, offset)
+                        calls.append((offset, count))
+                        received += count//unit + int(foreign and len(calls) == 1)
+                        return count
+
+                    with patch.object(os, "pwritev", submit):
+                        self.assertEqual(step(order, s), "zero" if mode == "write" else "pattern")
+                    returned = (4 if foreign else 16)*unit
+                    self.assertEqual(calls, [(i, 4*unit) for i in range(0, returned, 4*unit)])
+                    self.assertEqual(image.read_bytes()[returned:], initial[returned:])
+                    root = order.recorder.directory
+                    saved = replay(root, s.journal_witness)
+                    self.assertTrue(saved.verified)
+                    self.assertEqual(saved.history.principal_bytes, returned)
+                    self.assertEqual(s.lost, foreign)
+                    self.assertEqual(s.surface.coverage.count("written"), 0 if foreign else 16)
+                    self.assertEqual(s.surface.coverage.count("persisted"), 0)
+                    if foreign:
+                        self.assertEqual(saved.history.write_progress, (returned, returned))
+                        self.assertIsNone(saved.history.pending_write)
+                        text = StringIO()
+                        export_prefix(root, s.journal_witness, text, native=order.recorder)
+                        self.assertIn("Not submitted  bytes", text.getvalue())
+                        verify_saved_report(root, BytesIO(text.getvalue().encode()), incomplete=True)
+
     def test_block_count_requires_the_current_full_general_parameter(self):
         from disktest.sas_logs import received_blocks
         data = statistics((1 << 52)+93)
@@ -101,6 +145,7 @@ class PortWrites(TestCase):
         unit = 4096
         received = 1 << 36
         touched = False
+        at_change = []
         def device():
             return statistics(received,130 if event=="frozen" and touched else 2)
         with connected(unit=unit,issue={"supported":DIRECTORY,"statistics":device}) as values:
@@ -119,6 +164,7 @@ class PortWrites(TestCase):
                 last = "readback" if mode=="verify" else "zero"
                 if method==last and offset+count==image.stat().st_size and not touched:
                     touched = True
+                    at_change.extend(requests)
                     if event=="other-port" and kind=="write":
                         inject_media_change(original["write"], fd, 32*unit, unit)
                     elif event=="other-port":
@@ -142,9 +188,9 @@ class PortWrites(TestCase):
             if mode=="verify" and event=="other-port":
                 # The local image already changed at readback. No further
                 # command may run. The counter-only case must still poll.
-                self.assertEqual(requests.count("statistics"),2)
+                self.assertEqual(requests, at_change)
             else:
-                self.assertGreaterEqual(requests.count("statistics"),3)
+                self.assertGreater(requests.count("statistics"), at_change.count("statistics"))
             if event=="clean":
                 self.assertTrue(control(s,Command.EXIT))
             text = StringIO()

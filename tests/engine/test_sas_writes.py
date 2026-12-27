@@ -57,6 +57,8 @@ class PortWrites(TestCase):
                     def confirm(t):
                         original(t)
                         seen.append(t)
+                        if len(seen) > 1:
+                            return
                         # The selected port stays unchanged. The inactive
                         # port can have a later generation even if empty.
                         if not counter:
@@ -99,7 +101,9 @@ class PortWrites(TestCase):
                                 with order.transfer(ticket, lambda: False) as job:
                                     job.poll(s.clock)
                             self.assertEqual(writes.call_count, int(clean))
-                    self.assertEqual(seen, [ticket])
+                    # Only a clean link can reach the second receipt
+                    # confirmation. Both must refer to this exact request.
+                    self.assertEqual(seen, [ticket, ticket] if clean else [ticket])
                     if not counter:
                         self.assertNotIn("statistics", requests)
                     self.assertEqual(any(image.read_bytes()), clean and not diagnostic)

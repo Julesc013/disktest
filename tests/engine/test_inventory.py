@@ -1,6 +1,9 @@
 """W14 A04/A05. An unexecutable route must still yield useful information."""
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
@@ -38,6 +41,94 @@ def disk_class(root,unit):
     link.parent.mkdir(parents=True,exist_ok=True)
     link.symlink_to(info)
     return link
+
+
+class InventoryOutput(TestCase):
+    """The metadata result is the requested output. Its delivery can fail independently."""
+    def invoke(self, root, json_mode, *, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+               missing=False, encoding="ascii", absent=False):
+        from .test_diagnostics import entries
+        # Use the real entry, trace and OS pipes with the fixture's sysfs tree only.
+        simulate(root, dict(CASES[0], model="Test-\u03a9-240"), transport="sas")
+        simulate(root, dict(CASES[1], model="Sibling-512"), transport="sas")
+        command = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from disktest import engine, inventory, preferences
+read = inventory.inventory
+inventory.inventory = lambda **kwargs: read(sys.argv[2], **kwargs)
+preferences.current = lambda: preferences.Preferences(debug_directory=sys.argv[3])
+if sys.stdout is not None:
+    sys.stdout.reconfigure(encoding=sys.argv[4], errors="strict")
+sys.exit(engine.main(sys.argv[5:]))
+"""
+        args = [sys.executable, "-IBS", "-c", command,
+                str(Path(__file__).resolve().parents[2]/"source"), str(root/"absent" if absent else root),
+                str(root/"debug"), encoding, "--inventory"]
+        if json_mode:
+            args.append("--json")
+        if missing:
+            args = ["/bin/sh","-c",'exec "$@" 1>&-', "inventory"]+args
+        result = subprocess.run(args, stdout=stdout, stderr=stderr, timeout=6)
+        path, = (root/"debug").glob("*.debug.jsonl.*")
+        rows = entries(path)
+        self.assertEqual([r["model"] for r in rows if r["event"]=="metadata"],
+                         [] if absent else ["Test-\u03a9-240","Sibling-512"])
+        self.assertEqual(rows[-1]["event"], "close")
+        self.assertEqual(rows[-1]["dropped"], 0)
+        self.assertEqual(rows[-1]["code"], result.returncode, result.stderr)
+        return result
+
+    def test_unicode_display_and_unavailable_scan_have_distinct_results(self):
+        with TemporaryDirectory() as d:
+            result = self.invoke(Path(d), False, encoding="utf-8")
+            self.assertEqual((result.returncode, result.stderr), (0, b""))
+            self.assertIn("Test-\u03a9-240", result.stdout.decode())
+        with TemporaryDirectory() as d:
+            result = self.invoke(Path(d), True, absent=True)
+            self.assertEqual((result.returncode, result.stdout), (2, b""))
+            self.assertIn(b"Metadata unavailable", result.stderr)
+
+    def test_ascii_console_and_json_preserve_independent_devices(self):
+        for as_json in (False, True):
+            with self.subTest(json=as_json), TemporaryDirectory() as d:
+                result = self.invoke(Path(d), as_json)
+                self.assertEqual((result.returncode, result.stderr), (0, b""))
+                if as_json:
+                    self.assertEqual([r["model"] for r in json.loads(result.stdout)["devices"]],
+                                     ["Test-\u03a9-240","Sibling-512"])
+                else:
+                    self.assertIn(rb"Test-\u03a9-240", result.stdout)
+                    self.assertIn(b"Sibling-512", result.stdout)
+
+    def test_missing_closed_and_stalled_output_preserve_the_record_and_report_loss(self):
+        for channel in ("missing", "closed", "stalled"):
+            for as_json in (False, True):
+                with self.subTest(channel=channel, json=as_json), TemporaryDirectory() as d:
+                    read, write = os.pipe()
+                    try:
+                        if channel == "closed":
+                            os.close(read)
+                        if channel == "stalled":
+                            os.set_blocking(write, False)
+                            with self.assertRaises(BlockingIOError):
+                                while True:
+                                    os.write(write, bytes(4096))
+                            os.set_blocking(write, True)
+                            # A blocked warning must not obscure the original status either.
+                            with TemporaryDirectory() as e:
+                                failed = self.invoke(Path(e), as_json, stdout=write, stderr=write,
+                                                     absent=as_json)
+                                self.assertEqual(failed.returncode, 2 if as_json else 3)
+                        result = self.invoke(Path(d), as_json, stdout=write, missing=channel=="missing")
+                        self.assertTrue(os.get_blocking(write))
+                        self.assertEqual(result.returncode, 3, result.stderr)
+                        self.assertIn(b"Inventory incomplete", result.stderr)
+                        self.assertNotIn(b"Traceback", result.stderr)
+                    finally:
+                        if channel != "closed":
+                            os.close(read)
+                        os.close(write)
 
 
 class Inventory(TestCase):

@@ -29,10 +29,9 @@ _RAW = re.compile(r"session-([0-9a-f]{32})\.debug\.jsonl")
 
 
 def _warning(message):
-    try:
-        print("Diagnostic warning  " + safe_text(message, True), file=sys.stderr, flush=True)
-    except (OSError, ValueError, AttributeError):
-        pass
+    # print(file=None) would send private paths into the requested stdout.
+    from .terminal import write_message
+    write_message(sys.stderr, "Diagnostic warning  " + safe_text(message, True) + "\n")
 
 
 def _line(values):

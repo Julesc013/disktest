@@ -46,11 +46,13 @@ def disk_class(root,unit):
 class InventoryOutput(TestCase):
     """The metadata result is the requested output. Its delivery can fail independently."""
     def invoke(self, root, json_mode, *, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-               missing=False, encoding="ascii", absent=False):
+               missing=False, encoding="ascii", absent=False, occupied=False):
         from .test_diagnostics import entries
         # Use the real entry, trace and OS pipes with the fixture's sysfs tree only.
         simulate(root, dict(CASES[0], model="Test-\u03a9-240"), transport="sas")
         simulate(root, dict(CASES[1], model="Sibling-512"), transport="sas")
+        if occupied:
+            (root/"debug").write_bytes(b"unrelated")
         command = """
 import sys
 sys.path.insert(0, sys.argv[1])
@@ -69,7 +71,12 @@ sys.exit(engine.main(sys.argv[5:]))
             args.append("--json")
         if missing:
             args = ["/bin/sh","-c",'exec "$@" 1>&-', "inventory"]+args
+        if stderr is None:
+            args = ["/bin/sh","-c",'exec "$@" 2>&-', "inventory"]+args
         result = subprocess.run(args, stdout=stdout, stderr=stderr, timeout=6)
+        if occupied:
+            self.assertEqual((root/"debug").read_bytes(), b"unrelated")
+            return result
         path, = (root/"debug").glob("*.debug.jsonl.*")
         rows = entries(path)
         self.assertEqual([r["model"] for r in rows if r["event"]=="metadata"],
@@ -101,6 +108,29 @@ sys.exit(engine.main(sys.argv[5:]))
                     self.assertIn(rb"Test-\u03a9-240", result.stdout)
                     self.assertIn(b"Sibling-512", result.stdout)
 
+    def fill(self, write):
+        os.set_blocking(write, False)
+        with self.assertRaises(BlockingIOError):
+            while True:
+                os.write(write, bytes(4096))
+        os.set_blocking(write, True)
+
+    def test_unavailable_debug_folder_cannot_contaminate_or_block_json(self):
+        read, write = os.pipe()
+        self.addCleanup(os.close, read)
+        self.addCleanup(os.close, write)
+        self.fill(write)
+        for error in (subprocess.PIPE, None, write):
+            with self.subTest(stderr=error), TemporaryDirectory() as d:
+                result = self.invoke(Path(d), True, stderr=error, occupied=True)
+                self.assertTrue(os.get_blocking(write))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                if error == subprocess.PIPE:
+                    self.assertIn(b"Diagnostic warning", result.stderr)
+                self.assertNotIn(b"Diagnostic warning", result.stdout)
+                self.assertEqual([r["model"] for r in json.loads(result.stdout)["devices"]],
+                                 ["Test-\u03a9-240","Sibling-512"])
+
     def test_missing_closed_and_stalled_output_preserve_the_record_and_report_loss(self):
         for channel in ("missing", "closed", "stalled"):
             for as_json in (False, True):
@@ -110,11 +140,7 @@ sys.exit(engine.main(sys.argv[5:]))
                         if channel == "closed":
                             os.close(read)
                         if channel == "stalled":
-                            os.set_blocking(write, False)
-                            with self.assertRaises(BlockingIOError):
-                                while True:
-                                    os.write(write, bytes(4096))
-                            os.set_blocking(write, True)
+                            self.fill(write)
                             # A blocked warning must not obscure the original status either.
                             with TemporaryDirectory() as e:
                                 failed = self.invoke(Path(e), as_json, stdout=write, stderr=write,

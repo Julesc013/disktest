@@ -6,6 +6,22 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**27 December · Inventory delivery and workshop controls.** Recheck [the public result and separate log](../../WORK_0.9.0.md#27-december-2026-aedt--inventory-delivery-and-workshop-controls) on a fictional two-device tree. Distinguish a partial class scan, lost listing, unavailable directory and blocked warning channel. The [fresh subprocesses](../../../tests/engine/test_inventory.py) run the actual metadata branch with a fixture as its sole source. Then exercise interruptions and the independent operator and report checks. Use the full discovery and held order commands below as well.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_inventory.InventoryOutput
+python3 -B -m unittest -v tests.engine.test_inventory tests.engine.test_rehearsal tests.engine.test_operator_io tests.engine.test_output_contract tests.engine.test_diagnostics tests.engine.test_operator_files tests.engine.test_progress_layout tests.engine.test_station_picker tests.engine.test_held_terminals tests.engine.test_terminal_width tests.engine.test_output_storage tests.engine.test_activity_scale
+python3 -B -m tests.engine.measure_issuer
+python3 -B -m tests.engine.measure_diagnostic --overnight
+python3 -B -m tests.engine.measure_path
+python3 -B -m tests.engine.measure_workshop
+python3 -B -m tests.engine.measure_orders
+python3 -B -m tests.engine.measure_terminals
+python3 -B -m tests.engine.measure_sessions --supervised
+python3 -B -m tests.engine.measure_mounts
+python3 -B -m tests.engine.measure_archives
+```
+
 **27 December · Receipt confirmation and diagnostic replay.** Start with [the observed failures and controls](../../WORK_0.9.0.md#27-december-2026-aedt--receipt-confirmation-and-diagnostic-replay). In the [last handoff](../../../tests/engine/test_checkpoint_dispatch.py), edit a receipt while the closing port response is pending. Compare a matching receipt and a disconnected observer. Count writes, partition removals and firmware starts separately. Reopen the saved journal. Then compare raw activity and complete SAS batches before recording and after Exit, including changed timings, a new approval, a changed target count and a separate operator process. The [six dispatch cases](BENCH.md) and the sequential models use different loads.
 
 ```sh

@@ -2,6 +2,27 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 27 December 2026 AEDT · Inventory delivery and workshop controls
+
+**W14-01/03–06 · A04/A05/A12/A13/A21–A29.** On [5639b206](https://github.com/Julesc013/disktest/commit/5639b206247b43ee24ba8b7df7cc3e99814be6d5), an inventory scan closed the trace with success before delivering any listing. Run [the two-device fixtures and workshop checks](0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) with Python 3.12.16. The CLI tests substitute only the metadata source and preferences. They use fresh interpreters, actual pipes and a temporary output directory.
+
+**Delivery.** [8779937e](https://github.com/Julesc013/disktest/commit/8779937ec3ecd32d0e761fb191b12547c178ba84) reproduced five failures and two timeouts in 13.410 s. A strict ASCII stream raised on the first model, a missing output descriptor returned 0 and a broken pipe failed at shutdown with status 120. Two full pipes exceeded six seconds. The UTF-8 and JSON controls kept both names. [86e2f836](https://github.com/Julesc013/disktest/commit/86e2f836dfa2fe2a0571ff10b1b4d68e59bd5b44) delivers the listing before closing the trace. Incomplete delivery returns 3. An unavailable scan returns 2. The 12 cases passed in 2.298 s and the 76-method comparison in 47.452 s.
+
+**Separate warning channel.** [49695b58](https://github.com/Julesc013/disktest/commit/49695b5848c256a907d05a7fe397433ec5501a4d) placed an unrelated file at the debug path. When stderr was absent, a diagnostic warning with the private path preceded the JSON. A blocked warning channel exceeded six seconds. With stderr available the warning appeared separately. [d45277fe](https://github.com/Julesc013/disktest/commit/d45277fef856894117705ab4ef8f1eaead4888a1) uses the same bounded pipe handling for warnings. The existing file survived and both model names decoded in every case. The 15 subprocesses passed in 3.125 s. The wider 105-method comparison passed in 79.580 s, 79.994 s elapsed, 69.328 s CPU and 45,820 KiB peak RSS. This covers the named stream faults. A blocked regular filesystem or unresponsive device remains a different condition.
+
+**Long orders on the preceding application.** With the application and test sources at [5639b206](https://github.com/Julesc013/disktest/commit/5639b206247b43ee24ba8b7df7cc3e99814be6d5), three clean and three adverse virtual SAS diagnostics returned the expected PASS and FAIL over 12, 24 and 64 simulated hours. Matching evidence for a delayed SSD path passed in three runs. Three unrelated responses left the affected order ungraded. The two groups took 77.079 and 200.397 s elapsed, 76.278 and 200.055 s CPU and 34,112 and 37,792 KiB maximum RSS. The 18 issuer cuts on 512-byte and 4 KiB files passed their interruption checks in 15.466 s. Eight symbolic workshop orders covered 69,371,338,006,528 principal bytes in 64,612 checkpoints. Actual transfers used disposable files. Three repair cases compared 1,140,854,784 bytes each in 30.762 s elapsed, 30.652 s CPU and 109,068 KiB maximum RSS. The 48 GB sparse file used 716 requests and a 17,162,240-byte tail. Both sparse sizes passed in 53.553 s elapsed, 53.412 s CPU and 117,588 KiB peak RSS.
+
+**Concurrent output on [d45277fe](https://github.com/Julesc013/disktest/commit/d45277fef856894117705ab4ef8f1eaead4888a1).** All 148 CLI trials matched the independent reader. The 140 admitted orders passed. Eight Verify requests for an SSD exceeded the approved principal write scope and stopped at admission. The 72 terminal journeys produced 54 passes and 18 deliberate ungraded End results, including 18 successful resumes among the passes. The operator pair test saved 70 of 73 reports as expected after three destination changes. The separate archive writer test retained the 18 interrupted tails at widths 8, 12 and 16, alongside the single writer control.
+
+| Check | Elapsed seconds | CPU seconds | Peak RSS in KiB |
+| --- | ---: | ---: | ---: |
+| `measure_orders` | 23.777 | 70.346 | 24,440 |
+| `measure_terminals` | 29.328 | 34.691 | 26,416 |
+| `measure_held_terminals` | 72.519 | 241.931 | 34,424 |
+| `measure_archives` | 3.254 | 10.341 | 24,616 |
+
+The largest measured combined PSS of the held terminal pairs was 550,929 KiB. Maximum RSS in the table is the largest single process reported by the timing wrapper. None of the timers measures disk throughput.
+
 ## 27 December 2026 AEDT · Receipt confirmation and diagnostic replay
 
 **W14-03–06 · A04/A12/A13/A16/A21/A23/A28/A29.** The [last SAS observation](#27-december-2026-aedt--last-sas-observation) on [08bfb7d1](https://github.com/Julesc013/disktest/commit/08bfb7d143dcac3c1d3b6f8b982ffe95ec2d3ec6) could take place after the only independent receipt check. Use the [handoff commands](0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) with Python 3.12.16. All local writes were to private files. No real controller or drive was used.

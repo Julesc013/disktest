@@ -7,6 +7,7 @@ import socket
 import stat
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 PROC = Path("/proc")
@@ -75,6 +76,21 @@ def earlier_opener(names, endpoints, disk, generic):
     print("Opener exited. All five transferred descriptors independently blocked admission until close",flush=True)
 
 
+def monitor(held, block, generic, scope, child, bsg, records):
+    """Include the original child, second command node and private guest folder."""
+    from disktest import linux_station
+    number, = scope.dependants
+    peers = {}
+    for path, partition in ((child,number), (bsg,None)):
+        info = path.lstat()
+        peers[linux_station._pin_path(held,path)] = path, info, partition
+    folder = linux_station._pin_path(held,records)
+    watch = linux_station._WriterWatch(held,block,generic,peers,folder)
+    linux_station._check_peers(peers,scope)
+    # Only our two original opens and two identity pins belong to this reader.
+    return watch, (block,generic,*peers)
+
+
 def check_access(sample, neighbour):
     from disktest import device_access, linux_owner, linux_station
     linux_owner.require_host(PROC)
@@ -109,7 +125,8 @@ def check_access(sample, neighbour):
         block,sg = opened(disk),opened(generic)
         held.callback(os.close,block)
         held.callback(os.close,sg)
-        watch = linux_station._WriterWatch(held,block,sg)
+        records = held.enter_context(TemporaryDirectory(dir="/run"))
+        watch, owned = monitor(held,block,sg,scope,child,paths["bsg"],records)
         link = linux_station._protect_devices(held,block,sg,endpoints)
         link.check()
         assert os.pread(block,512,0)[510:]==bytes((85,170))
@@ -128,10 +145,10 @@ def check_access(sample, neighbour):
         denied(disk)
         watch.check()
         print("Independent second link came and went without disturbing the first",flush=True)
-        require_busy(linux_owner,endpoints,(block,sg))
+        require_busy(linux_owner,endpoints,owned)
         reader.communicate("read\n",timeout=10)
         assert reader.returncode == 0
-        linux_owner._visible(PROC,endpoints,(block,sg))
+        linux_owner._visible(PROC,endpoints,owned)
         link.check()
         watch.check()
         denied(disk)

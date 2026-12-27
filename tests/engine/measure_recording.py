@@ -1,4 +1,5 @@
 """W14-06 A21/A28. Full diagnostic replay with artificial media and real files."""
+import argparse
 from collections import Counter
 from hashlib import sha256
 import json
@@ -103,6 +104,74 @@ def measure(size, *, clocked):
         return result
 
 
+def dispatch(requests, metered):
+    """Compare inputs before folding with both streams read from the operator archive."""
+    from disktest.controls import Command
+    from disktest.evidence import replay
+    from disktest.execution import control
+    from .test_direct_order import prepare, run
+    from .test_linux_station import connected
+    from .test_sas_writes import DIRECTORY, statistics
+
+    start = monotonic()
+    expected = {"activity": sha256(), "sas": sha256()}
+    received = 700
+    write = os.pwritev
+
+    def submit(fd, parts, offset):
+        nonlocal received
+        count = write(fd, parts, offset)
+        received += count//512
+        return count
+
+    with TemporaryDirectory() as home:
+        with access(Path(home)) as (_,trace,_):
+            observe, emit = trace.activity, trace.event
+
+            def activity(witness, reply, *, station=None):
+                expected["activity"].update(encode((witness,reply,station)))
+                observe(witness,reply,station=station)
+
+            def event(name, **values):
+                if name == "sas":
+                    expected["sas"].update(encode(values["batch"]))
+                emit(name,**values)
+
+            issue = {"supported": DIRECTORY,"statistics": lambda: statistics(received)} if metered else {}
+            with patch.object(trace,"activity",activity), patch.object(trace,"event",event), \
+                    connected(blocks=requests*16, request_bytes=8192, window=requests*8192,
+                              issue=issue) as (order,_,_,_,_):
+                with patch.object(os,"pwritev",submit):
+                    s = run(order,prepare(order,"verify"))
+                assert s.decision().complete and s.decision().grade == "PASS"
+                assert received == 700+1+requests*16 and control(s,Command.EXIT)
+                saved = replay(order.recorder.directory,s.journal_witness)
+                assert saved.verified and saved.history.principal_bytes == requests*8192
+                trace.code = 0
+        assert not trace.failed and not trace.lost
+        counts, sizes = Counter(), Counter()
+        rows = list(records(trace.path,trace,counts,sizes))
+        totals = {}
+        for name, expand in (("activity",diagnostics.expand_activity),("sas",diagnostics.expand_sas)):
+            digest = sha256()
+            totals[name] = 0
+            for item in expand(rows):
+                digest.update(encode(item))
+                totals[name] += 1
+            assert totals[name] and digest.digest() == expected[name].digest()
+        assert counts["sas-confirm"] == requests+1
+        return dict(requests=requests, metered=metered, expanded=totals,
+                    bytes=sum(sizes.values()), archived_bytes=trace.path.stat().st_size,
+                    confirmations=counts["sas-confirm"], elapsed_s=monotonic()-start)
+
+
 if __name__ == "__main__":
-    for capacity,clocked in ((32*10**9,False),(20*10**12,False),(20*10**12,True)):
-        print(json.dumps(measure(capacity,clocked=clocked),sort_keys=True),flush=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dispatch",action="store_true",help="Exercise interleaved port checks on private files")
+    if parser.parse_args().dispatch:
+        for n in (1,32,128):
+            for meter in (False,True):
+                print(json.dumps(dispatch(n,meter),sort_keys=True),flush=True)
+    else:
+        for capacity,clocked in ((32*10**9,False),(20*10**12,False),(20*10**12,True)):
+            print(json.dumps(measure(capacity,clocked=clocked),sort_keys=True),flush=True)

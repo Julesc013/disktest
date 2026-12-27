@@ -106,8 +106,8 @@ class Order:
 
 @dataclass(frozen=True)
 class Health:
-    non_medium: int
-    media_errors: int
+    non_medium: Optional[int]
+    media_errors: Optional[int]
     life_left: Optional[int] = None
     spare: Optional[int] = None
     life_used: Optional[int] = None

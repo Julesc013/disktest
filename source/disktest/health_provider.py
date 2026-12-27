@@ -239,22 +239,33 @@ def disk_health(previous, pages, media, spare=None):
     # Decode useful pages by page code even when a missing neighbour
     # shifted the tuple. Only an exact complete response can grant credit.
     expected = (6, 2, 3, VERIFY_PAGE)
+    prior = tuple(item.page for item in previous) if previous else ()
+    comparable = True
+    changed = False
     if pages and type(pages[0]) is bytes and pages[0] and pages[0][0] & 0x7f == 0:
-        directory = supported_pages(pages[0])
-        if VERIFY_PAGE not in directory:
-            expected = expected[:-1]
-        if media == "ssd" and ENDURANCE_PAGE not in directory:
-            raise ValueError("SAS SSD did not advertise the endurance page")
+        try:
+            directory = supported_pages(pages[0])
+        except ValueError:
+            # A damaged header can even make an error page resemble a
+            # directory. Inspect its neighbours under the last known scope.
+            comparable = False
+        else:
+            if VERIFY_PAGE not in directory:
+                expected = expected[:-1]
+            if media == "ssd" and ENDURANCE_PAGE not in directory:
+                comparable = False
+            if prior and prior != expected:
+                changed = True
         pages = pages[1:]
+    if prior and prior != expected:
+        comparable = False
+        expected = prior
     wear = None
     if (media == "ssd" and pages and type(pages[-1]) is bytes and pages[-1]
             and pages[-1][0] & 0x7f == ENDURANCE_PAGE):
         wear = percentage_used(pages[-1])
         pages = pages[:-1]
-    if previous and tuple(item.page for item in previous) != expected:
-        raise ValueError("SAS error counter scope changed")
     observed = []
-    changed = False
     for raw in pages:
         if type(raw) is not bytes or not 4 <= len(raw) <= 65539 or raw[0] & 0x7f not in expected:
             continue
@@ -278,7 +289,7 @@ def disk_health(previous, pages, media, spare=None):
         if (previous and value != previous[index]) or (not previous and index and value.value):
             changed = True
         observed.append(value)
-    if (len(pages) != len(expected) or tuple(n.page for n in observed) != expected
+    if (not comparable or len(pages) != len(expected) or tuple(n.page for n in observed) != expected
             or (media == "ssd" and (not wear or wear.status != "value" or not _uint(spare, 100)))
             or (media == "hdd" and spare is not None)):
         # An unrelated damaged counter must not erase a readable gauge.

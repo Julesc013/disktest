@@ -104,7 +104,10 @@ def name_of(method):
 
 
 def health_text(health):
-    fields = ["Media errors %d" % health.media_errors, "Non-medium %d" % health.non_medium]
+    def count(value):
+        return str(value) if type(value) is int and value >= 0 else "unknown"
+
+    fields = ["Media errors " + count(health.media_errors), "Non-medium " + count(health.non_medium)]
     used = health.used_percent()
     if used is not None:
         fields.append("Wear %d%%" % used)

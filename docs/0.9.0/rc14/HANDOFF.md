@@ -6,6 +6,17 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**27 December · Mixed versions and guest admission.** Follow [the recovery and guest comparison](../../WORK_0.9.0.md#27-december-2026-aedt--mixed-versions-and-guest-admission). Use separate temporary `HOME`, `XDG_STATE_HOME` and `XDG_CONFIG_HOME` directories per checkout for simultaneous full runs. Share only the private fixture directory inside the rollback test. For a separate reproduction, interrupt a schema 5 writer with a partial final line. Compare automatic scans from a reader limited to schema 4 and a reader supporting schema 5. Check both the raw session and the pending encoder file after each close, and the explicit error on unsupported replay.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_diagnostics tests.engine.test_activity_scale tests.engine.test_ssd_rehearsal tests.engine.test_rehearsal tests.engine.test_inventory tests.engine.test_operator_files tests.engine.test_output_contract tests.engine.test_output_storage tests.engine.test_held_terminals
+python3 -IBS tools/guest/test_check.py -v
+python3 -IBS tools/guest/test_terminal.py -v
+python3 -B -m unittest -v tests.engine.test_delivery_links tests.engine.test_block_counters tests.engine.test_station_continuity tests.engine.test_station_picker
+```
+
+The two guest scripts run only in the repository. They use private files and simulated terminal data. Check the [hosted guest](https://github.com/Julesc013/disktest/actions/workflows/guest.yml) separately. Require one success marker and the independently checked image for each of 28 boots. In both `virtio` and `sas`, the other process must keep the sample busy through the last read. Only the two original opens and the two additional identity descriptors belong to the probe. Check the unaffected neighbour, release, installed metadata, ordinary operator output and uninstall before crediting either boot.
+
 **27 December · Inventory delivery and workshop controls.** Recheck [the public result and separate log](../../WORK_0.9.0.md#27-december-2026-aedt--inventory-delivery-and-workshop-controls) on a fictional two-device tree. Distinguish a partial class scan, lost listing, unavailable directory and blocked warning channel. The [fresh subprocesses](../../../tests/engine/test_inventory.py) run the actual metadata branch with a fixture as its sole source. Then exercise interruptions and the independent operator and report checks. Use the full discovery and held order commands below as well.
 
 ```sh

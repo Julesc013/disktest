@@ -6,7 +6,7 @@
 
 ## Next action
 
-**27 December 2026 AEDT · W14-01/03/04/06 · P0.** Verify [the last SAS observation](docs/WORK_0.9.0.md#27-december-2026-aedt--last-sas-observation) and the [received blocks](docs/WORK_0.9.0.md#27-december-2026-aedt--received-blocks-and-recovery) across all 28 guest profiles. Require exact images and reports after interruption, an extra block and an uninterrupted Verify. Compare original and alternate names before and after partition removal. Then decide which single-path station, if any, can enforce writer exclusion throughout the order, including another controller or a writer that leaves no counter change. Keep unqualified routes at inventory only. Use the [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) and retain [the previous 23 confirmations before cancellation](https://github.com/Julesc013/disktest/actions/runs/51971048752/attempts/2).
+**27 December 2026 AEDT · W14-01/03/04/06 · P0.** Check all 28 [guest profiles](https://github.com/Julesc013/disktest/actions/workflows/guest.yml) on the integrated input after [repairing the access monitor](docs/WORK_0.9.0.md#27-december-2026-aedt--mixed-versions-and-guest-admission). The first 26 passed on [08bfb7d1](https://github.com/Julesc013/disktest/commit/08bfb7d143dcac3c1d3b6f8b982ffe95ec2d3ec6). Check the two access profiles through installed inventory, order, report and uninstall. Then establish whether one directly attached SAS HDD station can actually exclude another writer throughout the order, including across controllers and through final review. Current host checks and matching target counters cannot establish that property. Exclude unsupported connections before Start. Keep the public entry offline while this remains open. Resume from the [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration).
 
 **Review point for 27 December, 15:40 AEDT.** The internal installed orders met the first guest demonstration target. The release decision is still no. The [evidence](docs/WORK_0.9.0.md#26-december-2026-aedt--delayed-path-evidence) does not yet establish a supported physical route through the public launcher. Keep public testing offline until all software obligations pass. No advance hardware run or drive catalogue is needed from the operator.
 
@@ -98,6 +98,8 @@ Resume this independent product after RC14 when work returns to `main`. During R
 - [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
 
 ## Completed work
+
+- [x] W14-05/06/07 · A25/A26/A28/A30 · [Leave recordings with newer schemas intact](source/disktest/diagnostics.py) during automatic recovery. Retain the incomplete encoder, recover the eligible sibling and require explicit refusal by the older reader. [Reproduction and controls](docs/WORK_0.9.0.md#27-december-2026-aedt--mixed-versions-and-guest-admission)
 
 - [x] W14-01/05/06 · A04/A05/A25/A26/A28 · [Separate inventory discovery, delivery and diagnostic warnings](source/disktest/engine.py). Keep the original models on ASCII and UTF-8, return the recorded delivery status on a blocked pipe and verify JSON when the debug folder and stderr both fail. [Reproduction](docs/WORK_0.9.0.md#27-december-2026-aedt--inventory-delivery-and-workshop-controls)
 

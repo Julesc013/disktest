@@ -4,6 +4,7 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Leave interrupted recordings from newer versions in place, including any temporary archive, until a compatible reader can recover them.
 - Keep inventory responsive when a pipe is full or closed. Preserve model names on ASCII consoles and report incomplete output with exit status 3. A missing warning channel no longer mixes private diagnostic paths into JSON.
 - Check the independent receipt again after the last device and host responses. A lost observer or changed receipt now stops the pending sample, partition removal or firmware start.
 - Keep repeated SAS checks smaller in diagnostic archives. Schema 5 preserves each command duration and any additional block counts. Replay tools can recover both the activity samples and full SAS replies.

@@ -3,7 +3,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from disktest.diagnostics import expand_activity, recording
+from disktest.diagnostics import expand_activity, expand_sas, recording
 from disktest.evidence import observer
 from disktest.preferences import Preferences
 from .test_diagnostics import entries
@@ -65,8 +65,8 @@ class SecondPort(TestCase):
                 from disktest.sas_wire import COMMANDS
                 rows = entries(trace.path)
                 polls = list(expand_activity(rows))
-                closing = [r["batch"] for r in rows if r["event"]=="sas"
-                           and r["batch"]["phase"]=="recheck" and r["batch"]["ticket"]]
+                closing = [b for b in expand_sas(rows) if b["phase"]=="recheck" and b["ticket"]]
+                self.assertEqual(sum(r["event"]=="sas-confirm" for r in rows), 3)
                 self.assertEqual([b["method"] for b in closing], ["write","pattern","pattern"])
                 self.assertEqual(len(polls)+len(closing),calls.count("phy-control"))
                 names = ("diagnostics","request-sense","ports","phy-control","ports")

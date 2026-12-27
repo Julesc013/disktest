@@ -35,7 +35,7 @@ def record(inputs):
 class ClosingReplies(TestCase):
     """Every closing query still has its own response and its own timing."""
 
-    def capture(self, corroborated=False, metered=False, change=None, count=64):
+    def capture(self, corroborated=False, metered=False, change=None, count=64, revise=False):
         from disktest.sas_capture import station_digest
         from disktest.simulation.host_fixture import PAGES
         from .test_sas_phy import current, log
@@ -50,18 +50,21 @@ class ClosingReplies(TestCase):
                          for i,(name,data) in enumerate(pages))
 
         activity, closing = [], []
+        session = "1"*32
         with TemporaryDirectory() as home:
             with recording(Preferences(debug_directory=home),"dispatch") as trace:
                 for n in range(1, count+1):
                     head, *wire = group(link+identity, n)
-                    witness = dict(ordinal=n, ticket=5, scope="private", idle=True,
+                    revision = 2 if revise and n >= 2 else 1
+                    scope = "%s:%d:%s" % (session,revision,str(revision)*64)
+                    witness = dict(ordinal=n, ticket=5, scope=scope, idle=True,
                                    evidence=station_digest(wire))
                     trace.activity(witness, head, station=tuple(wire))
                     activity.append((witness,head,wire))
                     replies = list(group(link, n+7))
                     if metered:
                         replies.append(encode_reply(reply("statistics",statistics(700+n))))
-                    packet = dict(schema=3,phase="recheck",session="private",ticket=5,
+                    packet = dict(schema=3,phase="recheck",session=session,ticket=5,
                                   method="pattern",replies=replies)
                     if n == 2 and change:
                         change(trace,packet)
@@ -96,10 +99,21 @@ class ClosingReplies(TestCase):
                 self.assertEqual(list(diagnostics.expand_activity(rows)),activity)
                 self.assertEqual(list(diagnostics.expand_sas(rows)),closing)
 
+    def test_new_approval_starts_a_new_reference_even_on_the_same_ticket_number(self):
+        from disktest import diagnostics
+        rows, activity, closing = self.capture(count=3, revise=True)
+        sources = [r["seq"] for r in rows if r["event"]=="activity"]
+        self.assertEqual(len(sources), 2)
+        self.assertEqual([r["source"] for r in rows if r["event"]=="sas-confirm"],
+                         [sources[0], sources[1], sources[1]])
+        self.assertEqual(list(diagnostics.expand_activity(rows)),activity)
+        self.assertEqual(list(diagnostics.expand_sas(rows)),closing)
+
     def test_references_cannot_borrow_an_ordinal_source_or_another_schema(self):
         from disktest import diagnostics
         rows, _, _ = self.capture(count=2)
-        i = next(i for i,r in enumerate(rows) if r["event"]=="sas-confirm")
+        self.assertEqual(rows[2]["event"], "sas-confirm")
+        i = 2
         ref = rows[i]
         for altered in (dict(ref,source=True),dict(ref,source=ref["source"]+1),
                         dict(ref,ordinal=2),dict(ref,ordinal=True),

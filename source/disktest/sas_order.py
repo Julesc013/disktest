@@ -395,20 +395,37 @@ class _Owned(_Custody, DirectOwner):
         # Cached kernel VPD and a quiet link can outlive a change on the
         # same target. Check the held unit again at each review decision.
         self.recheck_device()
-        self._check_target_writes(before_io=False)
+        self._check_target(before_io=False)
 
-    def _check_target_writes(self, *, before_io):
-        """Compare all-port traffic only on a route that advertised page 19h."""
-        if self.row.drive.transport == "SAS" and self.received is not None:
-            reply = sas_wire._observe(self, "statistics", sas_wire.COMMAND_TIMEOUT_MS, before_io)
-            try:
+    def _check_target(self, *, before_io):
+        """A live peer and a cumulative block counter give independent evidence."""
+        if self.row.drive.transport != "SAS":
+            return
+        replies = []
+
+        def read(name):
+            reply = sas_wire._observe(self, name, sas_wire.COMMAND_TIMEOUT_MS, before_io)
+            replies.append(reply)
+            return reply
+
+        try:
+            # Review already has an independent idle observation. During
+            # dispatch the final control poll could have outlived that view.
+            if before_io and self.command_pins:
+                self.station.exclusion.confirm_idle_link(read)
+            if self.received is not None:
+                reply = read("statistics")
                 if not reply.clean:
                     raise PermissionError("lost SAS write observation")
                 self.check_received(received_blocks(reply.payload))
-            finally:
+        except (OSError, ValueError):
+            self.revoke()
+            raise
+        finally:
+            if replies:
                 session = self.binding._session
                 batch(3, self.recorder.session, session.active if session else None,
-                      (reply,), None, phase="recheck")
+                      tuple(replies), None, phase="recheck")
 
     def recheck_device(self, *, before_io=False):
         """Verify the live unit on the held descriptor, independent of cached VPD."""
@@ -476,10 +493,10 @@ class _Owned(_Custody, DirectOwner):
         journal = self.journal
         stamp = journal.require_reservation(self._records)
         try:
-            # An initiator can depart before the port survey. Read the
-            # separate counter after reservation, before the closing walk.
+            # Check the current peer and any traffic from a departed
+            # initiator after reservation, before the closing host walk.
             if effect:
-                self._check_target_writes(before_io=True)
+                self._check_target(before_io=True)
             # Includes the cumulative activity sample after the closing inventory.
             self.check()
         except (OSError, ValueError) as exc:

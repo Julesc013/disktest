@@ -453,6 +453,26 @@ class LinuxLease:
     def observe_activity(self, scope, sequence, drive, ordinal):
         return self.sample(scope,sequence,drive,ordinal,history=False)[1]
 
+    def _link(self, read):
+        sense = read("request-sense")
+        ports = read("ports")
+        if not ports.clean:
+            raise ValueError("SAS port query did not complete cleanly")
+        current = sas_link.confirm(ports.payload, self.route.peer, self.port_map, read,
+                                   unit=self.owner.initial.identity.unit_id)
+        return sense, current
+
+    def confirm_idle_link(self, read):
+        """A closing observation can only confirm an already inspected connection."""
+        if self.port_map is None or self.owner.quiet_log is None:
+            raise PermissionError("no inspected SAS link or diagnostic history")
+        history = read("diagnostics")
+        if not history.clean or history.payload != self.owner.quiet_log:
+            raise PermissionError("diagnostic history changed before submission")
+        sense, current = self._link(read)
+        if current != self.port_map or not sense.clean or not sas_link.quiet(sense.payload):
+            raise PermissionError("SAS connection or activity changed before submission")
+
     def sample(self, scope, sequence, drive, ordinal, *, history, before_io=False):
         from .sas_order import ActivityEvent
         self.check(drive)
@@ -515,12 +535,7 @@ class LinuxLease:
                 if not before_io:
                     self.owner.check()
                 log = sas_wire._observe(self.owner,"diagnostics",sas_wire.COMMAND_TIMEOUT_MS,True)
-            sense = read_link("request-sense")
-            ports = read_link("ports")
-            if not ports.clean:
-                raise ValueError("SAS port query did not complete cleanly")
-            current = sas_link.confirm(ports.payload,self.route.peer,self.port_map,read_link,
-                                       unit=self.owner.initial.identity.unit_id)
+            sense, current = self._link(read_link)
             if before_io:
                 # Cached VPD and port addresses can stay unchanged when
                 # the live unit or its block protection changes. Check the

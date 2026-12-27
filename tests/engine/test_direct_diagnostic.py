@@ -21,6 +21,46 @@ def start(order, station):
 
 
 class DirectDiagnostic(TestCase):
+    def test_end_or_skip_during_the_closing_port_read_cancels_only_an_unissued_test(self):
+        from unittest.mock import patch
+        from .test_linux_station import connected
+        from .test_sas_link import SECOND, page as link, port
+        for command in (Command.END, Command.SKIP):
+            for conflict in (False, True):
+                station = Station()
+                with self.subTest(command=command, conflict=conflict), connected(
+                        firmware=station) as (order, image, _, state, _):
+                    s = start(order, station)
+                    self.assertEqual(step(order, s), "baseline")
+                    ticket = launch(s)
+                    original = s.confirm_checkpoint
+                    seen = []
+
+                    def stop():
+                        seen.append(s.active)
+                        self.assertFalse(s._diagnostic.submitted)
+                        self.assertTrue(control(s, Command.INTERRUPT))
+                        method = ticket.action.method if command is Command.SKIP else None
+                        self.assertTrue(control(s, command, method))
+                        return link(port(), port(2, SECOND)) if conflict else link(port())
+
+                    def confirm(t):
+                        original(t)
+                        state["ports"] = stop
+
+                    with patch.object(s, "confirm_checkpoint", confirm):
+                        self.assertIsNone(order.submit(ticket, s.clock))
+                    self.assertEqual(seen, [ticket])
+                    self.assertEqual(station.commands, [])
+                    self.assertIsNone(s.active)
+                    self.assertIsNone(s._diagnostic)
+                    self.assertFalse(any(image.read_bytes()))
+                    self.assertEqual(s.lost, conflict)
+                    self.assertIsNone(s.decision().grade)
+                    saved = replay(order.recorder.directory, s.journal_witness)
+                    self.assertTrue(saved.verified)
+                    self.assertFalse(saved.history.outstanding or saved.history.unresolved)
+
     def test_recheck_zone_after_the_final_diagnostic_intent(self):
         from unittest.mock import patch
         for change in (False, True):

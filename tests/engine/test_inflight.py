@@ -405,6 +405,14 @@ class PanelInput(TestCase):
 
 class FinishDuringLink(TestCase):
     def test_finish_during_the_link_check_observes_resume_before_the_next_write(self):
+        # Each request sees a link before polling and again at handoff.
+        # Keep the original interruption after one return, and cover the
+        # closing observation on either side of that first write.
+        for observation, returned in ((3, 8192), (2, 0), (4, 8192)):
+            with self.subTest(observation=observation):
+                self._interrupt(observation, returned)
+
+    def _interrupt(self, observation, returned):
         import ctypes
         from disktest import sas_wire
         from .test_linux_station import connected
@@ -422,7 +430,7 @@ class FinishDuringLink(TestCase):
                     if (s and s.active and s.active.action.method == "zero"
                             and command == sas_wire.COMMANDS["ports"][0]):
                         seen.append(s.active.sequence)
-                        if len(seen) == 2:
+                        if len(seen) == observation:
                             os.kill(os.getpid(),signal.SIGINT)
                             self.assertTrue(released.wait(2))
                     return send(fd,header)
@@ -444,7 +452,7 @@ class FinishDuringLink(TestCase):
                         repaint=lambda *a:None,interactive=True,
                         suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>32)
                 self.assertTrue(released.is_set())
-                length = 8192 if reply=="end" else 65536
+                length = returned if reply=="end" else 65536
                 self.assertEqual(writes,[(seen[0],n) for n in range(0,length,8192)])
                 self.assertIsNone(ui.session.active)
 

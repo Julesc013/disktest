@@ -219,7 +219,7 @@ class _Transfer(_ByteWorker):
         self._require_running()
         self.session.confirm_checkpoint(self.ticket)
         try:
-            self.owner.check_reserved_scope()
+            self.owner.check_reserved_scope(effect=True)
         except (OSError, ValueError) as exc:
             # A failed store check does not show that a drive disappeared.
             # Preserve a possible earlier submission on a multi-call ticket.

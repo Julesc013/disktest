@@ -395,11 +395,20 @@ class _Owned(_Custody, DirectOwner):
         # Cached kernel VPD and a quiet link can outlive a change on the
         # same target. Check the held unit again at each review decision.
         self.recheck_device()
+        self._check_target_writes(before_io=False)
+
+    def _check_target_writes(self, *, before_io):
+        """Compare all-port traffic only on a route that advertised page 19h."""
         if self.row.drive.transport == "SAS" and self.received is not None:
-            reply = sas_wire.observe(self,"statistics",timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
-            if not reply.clean:
-                raise PermissionError("lost SAS write observation during review")
-            self.check_received(received_blocks(reply.payload))
+            reply = sas_wire._observe(self, "statistics", sas_wire.COMMAND_TIMEOUT_MS, before_io)
+            try:
+                if not reply.clean:
+                    raise PermissionError("lost SAS write observation")
+                self.check_received(received_blocks(reply.payload))
+            finally:
+                session = self.binding._session
+                batch(3, self.recorder.session, session.active if session else None,
+                      (reply,), None, phase="recheck")
 
     def recheck_device(self, *, before_io=False):
         """Verify the live unit on the held descriptor, independent of cached VPD."""
@@ -462,14 +471,19 @@ class _Owned(_Custody, DirectOwner):
             self.revoke()
             raise BindingChanged("direct descriptor lost") from exc
 
-    def check_reserved_scope(self):
+    def check_reserved_scope(self, *, effect=False):
         """Scan storage first, then close the same file and directory around one host walk."""
         journal = self.journal
         stamp = journal.require_reservation(self._records)
         try:
+            # An initiator can depart before the port survey. Read the
+            # separate counter after reservation, before the closing walk.
+            if effect:
+                self._check_target_writes(before_io=True)
             # Includes the cumulative activity sample after the closing inventory.
             self.check()
         except (OSError, ValueError) as exc:
+            self.revoke()
             raise BindingChanged("direct submission lost its approved scope") from exc
         if journal is not self.journal:
             self.revoke()
@@ -477,10 +491,10 @@ class _Owned(_Custody, DirectOwner):
         journal.confirm_direct_reservation(stamp)
         self.check_descriptor()
 
-    def check_dispatch(self):
+    def check_dispatch(self, *, effect=False):
         """Recheck full custody after any potentially slow observation or intent read."""
         try:
-            self.check_reserved_scope()
+            self.check_reserved_scope(effect=effect)
             self._block_activity()
         except (OSError, ValueError) as exc:
             self.revoke()

@@ -329,7 +329,7 @@ def start_diagnostic(owner, run, *, ordinal=None):
             raise Withdrawn("diagnostic start withdrawn")
         s.confirm_checkpoint(t)
         s.check_pending_intent(t)
-        owner.check_dispatch()
+        owner.check_dispatch(effect=True)
         if s.actor is not Actor.RUNNING or not s.approved or s.lost or s.journal_failed:
             raise PermissionError("diagnostic owner unavailable")
         run.submitted = True

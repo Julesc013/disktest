@@ -28,6 +28,7 @@ def main(argv=None):
         from .inventory import inventory, describe
         from .diagnostics import recording
         from .preferences import current, Preferences
+        from .terminal import write_message
         try:
             defaults = current()
         except (ValueError, OSError):
@@ -39,25 +40,27 @@ def main(argv=None):
                 rows = inventory(notify=warnings.append)
             except OSError as exc:
                 trace.event("metadata-unavailable", reason=str(exc))
-                print("Metadata unavailable. " + str(exc), file=sys.stderr)
+                write_message(sys.stderr, "Metadata unavailable. " + str(exc) + "\n")
                 trace.code = 2
                 return 2
             trace.event("inventory", observed_at=observed_at, warnings=warnings)
             for row in rows:
                 trace.event("metadata", **asdict(row))
-            trace.code = 0
-        if options.json:
-            print(json.dumps(dict(mode="metadata-only", observed_at=observed_at, warnings=warnings,
-                                  devices=[asdict(row) for row in rows]),
-                             ensure_ascii=True, sort_keys=True))
-        else:
-            print("Metadata only. No device opened or approved for testing.")
-            print("Observed", observed_at)
-            for warning in warnings:
-                print("Warning  "+warning)
-            for row in rows:
-                print(describe(row))
-        return 0
+            if options.json:
+                text = json.dumps(dict(mode="metadata-only", observed_at=observed_at, warnings=warnings,
+                                       devices=[asdict(row) for row in rows]),
+                                  ensure_ascii=True, sort_keys=True)
+            else:
+                text = "\n".join(("Metadata only. No device opened or approved for testing.",
+                                  "Observed "+observed_at, *("Warning  "+w for w in warnings),
+                                  *(describe(row) for row in rows)))
+            if not write_message(sys.stdout, text+"\n"):
+                trace.event("output-lost", sink="inventory")
+                write_message(sys.stderr, "Inventory incomplete. Output was unavailable.\n")
+                trace.code = 3
+            else:
+                trace.code = 0
+            return trace.code
     if "--help" in args or "-h" in args:
         print("DiskTest " + VERSION + " development build. OFFLINE orders only.")
         print("Use --inventory [--json] for Linux metadata. No physical drive testing.")

@@ -1,7 +1,7 @@
 """Foreground terminal input and independent, bounded scripted pipe output."""
 import codecs
 from contextlib import ExitStack, contextmanager, redirect_stdout, redirect_stderr
-from io import TextIOWrapper
+from io import TextIOWrapper, UnsupportedOperation
 import os
 import select
 import signal
@@ -115,10 +115,10 @@ class ScriptedOutput:
     def isatty(self):
         return not self.lost and os.isatty(self.fd)
 
-    def write(self, text):
+    def write(self, text, *, errors="replace"):
         if self.lost:
             return len(text)
-        remaining = memoryview(text.encode(self.encoding, "replace"))
+        remaining = memoryview(text.encode(self.encoding, errors))
         until = monotonic()+0.1
         while remaining:
             try:
@@ -145,6 +145,26 @@ class ScriptedOutput:
 
     def flush(self):
         pass
+
+
+def write_message(stream, text):
+    """Deliver a complete CLI response now, including to a bounded pipe."""
+    if stream is None:
+        return False
+    try:
+        try:
+            stream.fileno()
+        except UnsupportedOperation:
+            # In-memory text destinations have no OS pipe or shutdown buffer.
+            return stream.write(text) == len(text)
+        output = ScriptedOutput(stream)
+        try:
+            output.write(text, errors="backslashreplace")
+            return not output.lost
+        finally:
+            output.close()
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 def say(*rows, file=None, role="value"):

@@ -7,6 +7,13 @@ import sys
 
 
 class ParallelOrders(TestCase):
+    def test_hdd_and_ssd_keep_separate_reports_on_inherited_pipes(self):
+        from .measure_orders import batch
+        group = batch(2, True, inherited=True)
+        self.assertEqual(group["overlap"], 2)
+        self.assertEqual([(o["fixture"], o["result"]) for o in group["orders"]],
+                         [("hpe-ssd","PASS"),("hdd","PASS")])
+
     def test_reports_have_independent_complete_scopes_in_a_mixed_batch(self):
         from .measure_orders import batch
         result = batch(4, False)

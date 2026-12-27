@@ -1,4 +1,5 @@
 """A20/A23/A28. Independent CLI report checks across simultaneous orders."""
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
@@ -15,6 +16,16 @@ from time import monotonic
 SCRIPT = str((Path(__file__).resolve().parents[2]/"run.py"))
 ORDERS = (("hdd", "verify"), ("hpe-ssd", "read"), ("hdd", "write"), ("hdd", "smart"),
           ("hdd", "read"), ("hpe-ssd", "auto"), ("hdd", "auto"), ("hpe-ssd", "verify"))
+
+
+# Only the two fresh subprocess.PIPE streams in execute(). The already
+# open writer can still send a report when the launcher owns the pipe.
+_INHERITED = """
+import os, stat
+for fd in (1, 2):
+    assert stat.S_ISFIFO(os.fstat(fd).st_mode)
+    os.fchmod(fd, 0o400)
+"""
 
 
 # Interpose only at the admission boundary. The same script handles parsing,
@@ -145,7 +156,7 @@ def check(fixture, mode, code, raw):
     return {"result":"PASS", "session":ids[0], "bytes":len(raw), "transfer":transfer}
 
 
-def batch(width, reverse, *, admit_all=False):
+def batch(width, reverse, *, admit_all=False, inherited=False):
     if type(width) is not int or not 1 <= width <= 16 or type(reverse) is not bool:
         raise ValueError("invalid trial")
     choices = ORDERS[:-1] if admit_all else ORDERS
@@ -154,13 +165,15 @@ def batch(width, reverse, *, admit_all=False):
         orders.reverse()
     ready = Barrier(width)
     approved = Barrier(width)
-    with TemporaryDirectory() as folder:
-        env = dict(os.environ, TMPDIR=folder)
+    gate = _INHERITED + _GATE if inherited else _GATE
+    with TemporaryDirectory() as folder, TemporaryDirectory() as home:
+        env = dict(os.environ, TMPDIR=folder, HOME=home,
+                   XDG_CONFIG_HOME=home+"/config", XDG_STATE_HOME=home+"/state")
         def execute(pair):
             fixture, mode = pair
             parent, child = socket.socketpair()
             with parent, child:
-                args = [sys.executable, "-IB", "-c", _GATE, str(child.fileno()), SCRIPT,
+                args = [sys.executable, "-IB", "-c", gate, str(child.fileno()), SCRIPT,
                         "--fixture", fixture, "--scripted", mode, "--report"]
                 parent.settimeout(30)
                 ready.wait(timeout=20)
@@ -206,5 +219,9 @@ def batch(width, reverse, *, admit_all=False):
 
 
 if __name__ == "__main__":
-    print(json.dumps([batch(n, reverse, admit_all=full) for full in (False, True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inherited-output",action="store_true",
+                        help="Pass writable pipes whose names do not grant a new write open")
+    options = parser.parse_args()
+    print(json.dumps([batch(n, reverse, admit_all=full, inherited=options.inherited_output) for full in (False, True)
                       for n in (1, 8, 12, 16) for reverse in (False, True)], indent=2))

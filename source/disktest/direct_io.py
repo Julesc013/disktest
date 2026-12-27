@@ -226,6 +226,11 @@ class _Transfer(_ByteWorker):
             raise _GateClosed(self.admitted_end is not None) from exc
         if self.session.journal is not self.owner.journal:
             raise BindingChanged("submission journal changed")
+        # Link observations can service the panel while the helper waits.
+        # Accept Resume or Finish only on this same, still active ticket.
+        s = self.session
+        if s.active is self.ticket and s.actor is Actor.RESUME_REQUESTED:
+            s.observe_resumed(self.ticket, s.actor_revision)
         self._require_running()
 
     def _layout(self, ticket):

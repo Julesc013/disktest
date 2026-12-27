@@ -330,7 +330,13 @@ def start_diagnostic(owner, run, *, ordinal=None):
         s.confirm_checkpoint(t)
         s.check_pending_intent(t)
         owner.check_dispatch(effect=True)
-        if s.actor is not Actor.RUNNING or not s.approved or s.lost or s.journal_failed:
+        if not s.approved or s.lost or s.journal_failed:
+            raise PermissionError("diagnostic owner unavailable")
+        # The final link observation can deliver End or Skip. The command
+        # is still unissued, and any contrary station evidence came first.
+        if s.actor is Actor.DRAINING:
+            raise Withdrawn("diagnostic start withdrawn")
+        if s.actor is not Actor.RUNNING:
             raise PermissionError("diagnostic owner unavailable")
         run.submitted = True
     try:

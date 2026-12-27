@@ -133,17 +133,25 @@ def _ata_data(frame, data):
 
 def _ata(frame, fields):
     data, status, values = _ata_data(frame, _ata_envelope(frame, fields))
-    media, life, spare = (values[n]["raw"]["value"] for n in (fields.media, fields.life, fields.spare))
-    if not (_uint(media, 2**64-1) and _uint(life, 100 if fields.remaining else 255) and _uint(spare, 100)):
-        raise ValueError("unrecognised units")
+
+    def gauge(key, limit):
+        row = values.get(key)
+        raw = row.get("raw") if type(row) is dict else None
+        value = raw.get("value") if type(raw) is dict else None
+        return value if _uint(value, limit) else None
+
+    media = gauge(fields.media, 2**64-1)
+    life = gauge(fields.life, 100 if fields.remaining else 255)
+    spare = gauge(fields.spare, 100)
     health = Health(frame.path_count, media, life if fields.remaining else None,
                     spare, None if fields.remaining else life)
     # Command failure, pending log investigation and device status are distinct.
     # Leave adverse captured fields visible without assigning a verdict here.
-    healthy = data["smart_status"]["passed"] is True
-    if status & 0xf8 or not healthy:
+    smart = data.get("smart_status")
+    passed = smart.get("passed") if type(smart) is dict else None
+    if status & 0xf8 or passed is False:
         health = replace(health, advisory="SMART status 0x%02x" % status)
-    return health, status == 0 and healthy
+    return health, status == 0 and passed is True and None not in (media, life, spare)
 
 
 def _partial_ata(data, fields, session, status):
@@ -219,17 +227,19 @@ def _disk_attributes(frame, data, fields, domain):
 
 def _nvme(frame):
     raw = frame.payload
-    if type(raw) is not bytes or len(raw) != NVME_HEALTH_LOG_BYTES or max(raw[3], raw[4]) > 100:
+    if type(raw) is not bytes or len(raw) != NVME_HEALTH_LOG_BYTES:
         raise ValueError("invalid health page")
     flags = raw[0]
+    spare = raw[3] if raw[3] <= 100 else None
+    comparable = spare is not None and raw[4] <= 100
     # Bytes 176–191 are error-information entries, not transport errors.
     health = Health(frame.path_count, int.from_bytes(raw[160:176], "little"),
-                    spare=raw[3], life_used=raw[5],
+                    spare=spare, life_used=raw[5],
                     advisory="temperature" if flags & 2 else None)
-    if flags & ~2 or raw[3] < raw[4]:
+    if flags & ~2 or (comparable and spare < raw[4]):
         return replace(health, advisory="NVMe warning 0x%02x, spare %d, threshold %d" %
                        (flags, raw[3], raw[4])), False
-    return health, True
+    return health, comparable
 
 
 def disk_health(previous, pages, media, spare=None):
@@ -328,10 +338,11 @@ def _scsi(frame):
             or any(type(data) is not bytes or len(data) > 65539 for data in frame.payload)):
         raise ValueError("expected two scoped SCSI pages")
     non_medium, used = non_medium_count(frame.payload[0]), percentage_used(frame.payload[1])
-    if not _uint(frame.media_count, 2**128-1) or (frame.spare is not None and not _uint(frame.spare, 100)):
+    if ((frame.media_count is not None and not _uint(frame.media_count, 2**128-1))
+            or (frame.spare is not None and not _uint(frame.spare, 100))):
         raise ValueError("invalid supplemental field")
     return (Health(non_medium.value, frame.media_count, spare=frame.spare, life_used=used.value),
-            frame.spare is not None and non_medium.status == used.status == "value")
+            frame.media_count is not None and frame.spare is not None and non_medium.status == used.status == "value")
 
 
 @dataclass(frozen=True, init=False, eq=False)
@@ -408,7 +419,7 @@ class Channel:
             if kind in ("sas", "scsi", "fc"):
                 # The separate two-page SSD adapter supplies an external media
                 # counter. Directory, VERIFY support and wear vary independently.
-                supplemental = target.media == "ssd" and frame.media_count is not None
+                supplemental = target.media == "ssd" and (frame.media_count is not None or frame.path_count is not None)
                 health, valid = _scsi(frame) if supplemental else _disk_errors(s, frame)
                 raw = tuple(data if type(data) is bytes and len(data) <= 65539 else b""
                             for data in frame.payload[:8]) if type(frame.payload) is tuple else ()

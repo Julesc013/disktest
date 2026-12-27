@@ -4,6 +4,7 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Recheck all held SAS ports and firmware activity after the final checkpoint. Keep the same transfer on Resume or Finish and distinguish a cancelled self-test from a lost drive.
 - Check the drive’s received-block count again before each write, firmware start and partition removal when the SAS drive reported that capability. Unexpected traffic or a lost counter prevents the next request.
 - Preserve measured SAS error changes and SSD health warnings when a separate reading is missing or damaged. A clean retry can still complete an otherwise consistent order. Display unavailable counts as unknown and keep measured zeros visible.
 - Distinguish an unissued write from a full return before persistence in interrupted reports. Recheck the original evidence file, drive and partition after reserving journal space and before issuing a write or removing a partition.

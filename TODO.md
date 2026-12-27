@@ -6,7 +6,7 @@
 
 ## Next action
 
-**27 December 2026 AEDT · W14-01/03/04/06 · P0.** Reproduce [the received block counts](docs/WORK_0.9.0.md#27-december-2026-aedt--received-blocks-and-recovery) in the installed guest. Compare one extra block with a clean Verify order and compare alternate names with the original device nodes. A new disposable-file comparison saw one write after a second peer arrived during the final checkpoint with no traffic counter. Recheck the peer and generation at that boundary. Retain the [23 guest confirmations before timeout](https://github.com/Julesc013/disktest/actions/runs/51971048752/attempts/2), and repeat the entire suite. Decide which single-path SAS station, if any, can enforce exclusion throughout the order. Keep unqualified routes at inventory only. Use the [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) and retain the [earlier guest outcomes](https://github.com/Julesc013/disktest/actions/runs/51945564236).
+**27 December 2026 AEDT · W14-01/03/04/06 · P0.** Verify [the last SAS observation](docs/WORK_0.9.0.md#27-december-2026-aedt--last-sas-observation) and the [received blocks](docs/WORK_0.9.0.md#27-december-2026-aedt--received-blocks-and-recovery) across all 28 guest profiles. Require exact images and reports after interruption, an extra block and an uninterrupted Verify. Compare original and alternate names before and after partition removal. Then decide which single-path station, if any, can enforce writer exclusion throughout the order, including another controller or a writer that leaves no counter change. Keep unqualified routes at inventory only. Use the [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) and retain [the previous 23 confirmations before cancellation](https://github.com/Julesc013/disktest/actions/runs/51971048752/attempts/2).
 
 **Review point for 27 December, 15:40 AEDT.** The internal installed orders met the first guest demonstration target. The release decision is still no. The [evidence](docs/WORK_0.9.0.md#26-december-2026-aedt--delayed-path-evidence) does not yet establish a supported physical route through the public launcher. Keep public testing offline until all software obligations pass. No advance hardware run or drive catalogue is needed from the operator.
 
@@ -98,6 +98,8 @@ Resume this independent product after RC14 when work returns to `main`. During R
 - [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
 
 ## Completed work
+
+- [x] W14-03/04/05/06 · A04/A09/A12/A13/A16/A22/A28 · [Confirm every SAS peer](source/disktest/linux_station.py) after the final checkpoint, distinguish clean cancellation from a real conflict and [keep the active write](tests/engine/test_inflight.py) on Resume and Finish. [File results](docs/WORK_0.9.0.md#27-december-2026-aedt--last-sas-observation).
 
 - [x] W14-03/04/05/06 · A04/A09/A12/A13/A16/A28 · [Recheck received blocks](https://github.com/Julesc013/disktest/commit/ecacd6ac60dc53411636aa133b84504877340256) before dispatch when measured at intake. Verify the withheld next request and [distinguish a recovered return](tests/engine/test_direct_recovery.py) from a settled write. [File tests and guest comparisons](docs/WORK_0.9.0.md#27-december-2026-aedt--received-blocks-and-recovery).
 

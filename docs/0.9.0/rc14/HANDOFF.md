@@ -6,6 +6,13 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**27 December · Last SAS observation.** Check [the late port and control cases](../../WORK_0.9.0.md#27-december-2026-aedt--last-sas-observation) with the two broad commands below. On both closing link reads interrupt a pending write before the first call and again after a returned request. Recheck the same sequence on Finish and Resume. End drains only the submitted prefix. For an unissued self-test compare a clean cancellation and a simultaneous second initiator. Inspect the [saved trace](../../../tests/engine/test_sas_phy.py) for both ordinary observations and checks against a pending change.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_inflight tests.engine.test_native_order tests.engine.test_sat_order tests.engine.test_diagnostic_order tests.engine.test_direct_recovery tests.engine.test_lease_break tests.engine.test_native_record tests.engine.test_retained_report
+python3 -B -m unittest -v tests.engine.test_output_contract tests.engine.test_sas_phy tests.engine.test_linux_station.LocalStation.test_real_lease_lifetime_and_current_activity_around_a_complete_order
+```
+
 **27 December · Received blocks and recovery.** Follow [the measured comparisons](../../WORK_0.9.0.md#27-december-2026-aedt--received-blocks-and-recovery). In the [guest runner](https://github.com/Julesc013/disktest/blob/dev/tools/guest/boot.sh) compare `traffic` and `metered` on separate image copies. Both start at 700 blocks. The first reports 702 after one 512-byte sample. Require refusal of the second sample and compare the entire image with a single changed sector. The second must finish with 65,538 additional blocks, full comparison and a verified PASS. For `verify`, confirm all four alternate names and retain the original child’s device number through final review. Keep the original interrupted prefix separate from a recovered copy with a live return. Use these commands alongside full discovery.
 
 ```sh
@@ -138,7 +145,7 @@ Count actual file calls, confirmed bytes, the uncertain request and unsubmitted 
 
 ```sh
 python3 -B -m unittest -v tests.engine.test_parent_process tests.engine.test_direct_recovery tests.engine.test_received_partitions
-python3 -B -m unittest -v tests.engine.test_linux_station.LocalStation.test_one_station_observation_and_one_dispatch_gate_per_data_request tests.engine.test_direct_diagnostic.StreamCost
+python3 -B -m unittest -v tests.engine.test_linux_station.LocalStation.test_one_dispatch_gate_and_a_closing_link_check_per_write_request tests.engine.test_direct_diagnostic.StreamCost
 python3 -B -m tests.engine.measure_workshop
 python3 -IB -m unittest discover -s tests/engine -t . -v
 ```

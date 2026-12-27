@@ -428,9 +428,10 @@ def released(path, original):
 
 
 def previous_openers(host,leases):
-    """Install a reader after selection and require denial before intake."""
+    """Test both guest names and distinct inodes for the same four device numbers."""
     import errno
     import select
+    import stat
     import subprocess
     from disktest import sas_order
     require_guest("verify")
@@ -441,14 +442,28 @@ assert sys.stdin.buffer.read(1)==b'x'
 assert os.path.samestat(os.fstat(fd),os.lstat(sys.argv[1]))
 os.close(fd)
 """
-    for name in ("disk","partition","sg","bsg"):
+    names = ("disk","partition","sg","bsg")
+    aliases = {}
+    for name in names * 2:
         view = host.refresh()
         assert len(view.rows)==1,view.excluded
         row,station = host.select(view,1)
         disk = row.drive.path
         assert row.drive.target.identity==UNIT and disk in ("/dev/sda","/dev/sdb")
         _,sg,bsg = endpoints(disk)
-        path = {"disk":disk,"partition":disk+"1","sg":sg,"bsg":bsg}[name]
+        original = Path({"disk":disk,"partition":disk+"1","sg":sg,"bsg":bsg}[name])
+        alternate = name in aliases
+        if alternate:
+            path = aliases[name]
+            source = original.lstat()
+            kind = stat.S_IFBLK if name in ("disk","partition") else stat.S_IFCHR
+            assert stat.S_IFMT(source.st_mode) == kind
+            os.mknod(path,kind|0o600,source.st_rdev)
+            other = path.lstat()
+            assert not os.path.samestat(source,other) and other.st_rdev == source.st_rdev
+        else:
+            path = original
+            aliases[name] = Path("/dev/guest-verify-"+name)
         with subprocess.Popen([sys.executable,"-IBS","-c",reader,path],
                               stdin=subprocess.PIPE,stdout=subprocess.PIPE) as peer:
             assert select.select([peer.stdout],[],[],20)[0] and peer.stdout.readline()==b"held\n"
@@ -456,13 +471,24 @@ os.close(fd)
                 with sas_order.acquire_native(row,leases,host.records,station=station):
                     raise AssertionError("admitted a disk with an earlier reader")
             except OSError as exc:
-                busy = exc.errno in (errno.EBUSY,errno.EAGAIN) and exc.filename in (disk,str(path))
+                busy = exc.errno in (errno.EBUSY,errno.EAGAIN) and exc.filename in (disk,str(original))
                 if not busy and str(exc)!="selected disk or command endpoint is already open":
                     raise
             assert not list(host.records.iterdir()) and peer.poll() is None
             peer.communicate(b"x",timeout=10)
             assert peer.returncode==0
-        print("Refused competing reader before intake",name,flush=True)
+        print("Refused competing reader before intake",("alias-" if alternate else "")+name,flush=True)
+    return {node:node.lstat() for node in aliases.values()}
+
+
+def check_aliases(aliases):
+    """The original child number stays in scope after its normal name disappears."""
+    require_guest("verify")
+    assert len(aliases)==4
+    for path, original in aliases.items():
+        assert os.path.samestat(path.lstat(),original)
+        for access in (os.O_RDONLY,os.O_WRONLY,os.O_RDWR):
+            guarded(path,access)
 
 
 def delayed(order,ui,peer):
@@ -608,7 +634,7 @@ def interrupt_write(order,ui):
     raise AssertionError("principal write did not settle")
 
 
-def run(host, leases, mode):
+def run(host, leases, mode, *, aliases=None):
     from disktest import sas_order
     from disktest.execution import run_session
     view = host.refresh()
@@ -668,6 +694,8 @@ def run(host, leases, mode):
             original = {node:node.lstat() for node in endpoints(d.path)}
             competing(d.path,partition=True)
             print("Denied twelve competing opens before approval",flush=True)
+            check_aliases(aliases)
+            print("Denied twelve alias opens before approval",flush=True)
         run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=order.transfer,
                     show=None,prompt=None,repaint=None,interactive=False,
                     suspend=lambda s:s.lost or s.possible or s.concerns)
@@ -684,6 +712,8 @@ def run(host, leases, mode):
             same_endpoints(d.path,original)
             competing(d.path)
             print("Denied nine competing opens at final review",flush=True)
+            check_aliases(aliases)
+            print("Denied twelve alias opens after original partition removal",flush=True)
         else:
             guarded(d.path)
         body = close(order,s,mode=="late")
@@ -854,12 +884,11 @@ def _exercise(mode):
     # owner. No preflight requests are allowed to consume those events.
     if mode in ("terminal","verify"):
         inspect(host,LEASES)
-    if mode=="verify":
-        previous_openers(host,LEASES)
+    aliases = previous_openers(host,LEASES) if mode=="verify" else None
     if mode=="terminal":
         from disktest.workshop import supervised
         return supervised()
-    return run(host,LEASES,mode)
+    return run(host,LEASES,mode,aliases=aliases)
 
 
 if __name__=="__main__":

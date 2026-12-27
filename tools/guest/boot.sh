@@ -102,9 +102,12 @@ for mode in traffic metered media writer issuer restored returned verify scratch
     if [[ $mode == verify ]]; then
         for name in disk partition sg bsg; do
             test "$(grep -cx "Refused competing reader before intake $name" console)" = 1
+            test "$(grep -cx "Refused competing reader before intake alias-$name" console)" = 1
         done
         test "$(grep -cx 'Denied twelve competing opens before approval' console)" = 1
+        test "$(grep -cx 'Denied twelve alias opens before approval' console)" = 1
         test "$(grep -cx 'Denied nine competing opens at final review' console)" = 1
+        test "$(grep -cx 'Denied twelve alias opens after original partition removal' console)" = 1
         test "$(grep -cx 'Original endpoints reopened read-only after release' console)" = 1
         test "$(grep -cx 'Installed PASS verified after independent readers released the disk' console)" = 1
     fi

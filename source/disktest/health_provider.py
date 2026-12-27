@@ -328,10 +328,10 @@ def _scsi(frame):
             or any(type(data) is not bytes or len(data) > 65539 for data in frame.payload)):
         raise ValueError("expected two scoped SCSI pages")
     non_medium, used = non_medium_count(frame.payload[0]), percentage_used(frame.payload[1])
-    if not _uint(frame.media_count, 2**128-1) or not _uint(frame.spare, 100):
-        raise ValueError("missing supplemental field")
+    if not _uint(frame.media_count, 2**128-1) or (frame.spare is not None and not _uint(frame.spare, 100)):
+        raise ValueError("invalid supplemental field")
     return (Health(non_medium.value, frame.media_count, spare=frame.spare, life_used=used.value),
-            non_medium.status == used.status == "value")
+            frame.spare is not None and non_medium.status == used.status == "value")
 
 
 @dataclass(frozen=True, init=False, eq=False)
@@ -441,9 +441,12 @@ class Channel:
                 health, valid, counters = _ata_disk(frame, self.attributes, self.domain, s)
                 raw = (frame.payload,)
             else:
-                if not _uint(frame.path_count, 2**128-1) or (kind == "nvme" and not self.namespaced):
+                if kind == "nvme" and not self.namespaced:
                     return unknown
+                # A missing independent transport count prevents credit.
+                # The scoped device response can still contradict a retry.
                 health, valid = _nvme(frame) if kind == "nvme" else _ata(frame, self.attributes)
+                valid = valid and frame.path_count is not None
                 raw = (frame.payload,)
         except (ValueError, TypeError, KeyError, AttributeError, RecursionError, OverflowError):
             return unknown

@@ -44,6 +44,51 @@ class Diagnostics(TestCase):
             trace.code = 0
         return trace.path
 
+    def interrupted(self, identity, schema):
+        path = self.root/("session-%s.debug.jsonl" % identity)
+        header = diagnostics._line(dict(event="open", seq=1, id=identity, schema=schema))
+        path.write_bytes(header+b'{"seq":')
+        path.chmod(0o600)
+        return path
+
+    def test_older_recovery_leaves_a_newer_session_and_its_encoder_alone(self):
+        current = diagnostics.SCHEMA
+        newer = self.interrupted("d"*32, current)
+        stage = self.root/(".%s.%x.part" % (newer.name, newer.stat().st_ino))
+        stage.write_bytes(b"newer encoder")
+        stage.chmod(0o600)
+        saved = newer.read_bytes()
+        older = self.interrupted("c"*32, current-1)
+        with patch.object(diagnostics,"SCHEMA",current-1), \
+                patch.object(diagnostics,"_READABLE_SCHEMAS",tuple(range(1,current))):
+            for attempt in range(2):
+                fresh = self.run_once()
+                self.assertEqual(entries(fresh)[-1]["code"], 0)
+                self.assertEqual(newer.read_bytes(), saved)
+                with self.subTest(attempt=attempt):
+                    self.assertEqual(self.errors.getvalue(), "")
+            self.assertFalse(older.exists())
+            recovered, = self.root.glob(older.name+".*")
+            self.assertEqual(entries(recovered)[-1]["event"], "interrupted")
+            with newer.open("rb") as raw, self.assertRaisesRegex(ValueError,"unknown diagnostic schema"):
+                list(diagnostics._blocks(raw,"d"*32))
+            self.assertTrue(stage.exists())
+            self.assertEqual(stage.read_bytes(), b"newer encoder")
+        self.run_once()
+        self.assertFalse(newer.exists())
+        self.assertFalse(stage.exists())
+        sealed, = self.root.glob(newer.name+".*")
+        opening, torn = entries(sealed)
+        self.assertEqual(opening["schema"], current)
+        self.assertEqual((torn["event"],bytes.fromhex(torn["partial_hex"])), ("interrupted",b'{"seq":'))
+
+    def test_invalid_schema_still_reports_damaged_input(self):
+        raw = self.interrupted("b"*32, False)
+        before = raw.read_bytes()
+        self.run_once()
+        self.assertIn("unknown diagnostic schema", self.errors.getvalue())
+        self.assertEqual(raw.read_bytes(), before)
+
     def test_multiple_frames_and_absent_codec(self):
         for absent in (True, False):
             codec = archive.preferred()

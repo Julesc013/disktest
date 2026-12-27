@@ -32,16 +32,97 @@ def record(inputs):
         return entries(trace.path)
 
 
+class ClosingReplies(TestCase):
+    """Every closing query still has its own response and its own timing."""
+
+    def capture(self, corroborated=False, metered=False, change=None, count=64):
+        from disktest.sas_capture import station_digest
+        from disktest.simulation.host_fixture import PAGES
+        from .test_sas_phy import current, log
+        from .test_sas_writes import statistics
+        link = [("diagnostics",history()),("request-sense",QUIET),("ports",log())]
+        if corroborated:
+            link.extend((("phy-control",current()),("ports",log())))
+        identity = list(zip(("inquiry","serial","identity","characteristics","capacity"),PAGES))
+
+        def group(pages, start):
+            return tuple(encode_reply(replace(reply(name,data),duration_ms=(start+i)%13))
+                         for i,(name,data) in enumerate(pages))
+
+        activity, closing = [], []
+        with TemporaryDirectory() as home:
+            with recording(Preferences(debug_directory=home),"dispatch") as trace:
+                for n in range(1, count+1):
+                    head, *wire = group(link+identity, n)
+                    witness = dict(ordinal=n, ticket=5, scope="private", idle=True,
+                                   evidence=station_digest(wire))
+                    trace.activity(witness, head, station=tuple(wire))
+                    activity.append((witness,head,wire))
+                    replies = list(group(link, n+7))
+                    if metered:
+                        replies.append(encode_reply(reply("statistics",statistics(700+n))))
+                    packet = dict(schema=3,phase="recheck",session="private",ticket=5,
+                                  method="pattern",replies=replies)
+                    if n == 2 and change:
+                        change(trace,packet)
+                    trace.event("sas",batch=packet)
+                    closing.append(packet)
+            rows = entries(trace.path)
+        return rows, json.loads(json.dumps(activity)), json.loads(json.dumps(closing))
+
+    def test_interleaved_write_checks_retain_each_reply_without_recopied_pages(self):
+        from disktest import diagnostics
+        for physical in (False, True):
+            for metered in (False, True):
+                with self.subTest(physical=physical, metered=metered):
+                    rows, activity, closing = self.capture(physical, metered)
+                    size = lambda values: len(json.dumps(values,separators=(",",":")))
+                    # Include event metadata and the header in the compact
+                    # cost, but charge only the payloads to the reference.
+                    self.assertLess(size(rows)*4, size([activity,closing]))
+                    self.assertEqual(list(diagnostics.expand_activity(rows)), activity)
+                    self.assertEqual(list(diagnostics.expand_sas(rows)), closing)
+                    self.assertEqual(sum(r["event"]=="sas-confirm" for r in rows),64)
+
+    def test_unrelated_missing_or_changed_reply_is_kept_in_full(self):
+        from disktest import diagnostics
+        for change in (lambda t,b: b.update(ticket=3), lambda t,b: b.update(session="other"),
+                       lambda t,b: b.update(phase="lost"), lambda t,b: t.event("control",action="end"),
+                       lambda t,b: b["replies"].pop(),
+                       lambda t,b: b["replies"].__setitem__(1,encode_reply(reply("request-sense",b"busy")))):
+            with self.subTest(change=change):
+                rows, activity, closing = self.capture(change=change,count=3)
+                self.assertEqual([r["batch"] for r in rows if r["event"]=="sas"],[closing[1]])
+                self.assertEqual(list(diagnostics.expand_activity(rows)),activity)
+                self.assertEqual(list(diagnostics.expand_sas(rows)),closing)
+
+    def test_references_cannot_borrow_an_ordinal_source_or_another_schema(self):
+        from disktest import diagnostics
+        rows, _, _ = self.capture(count=2)
+        i = next(i for i,r in enumerate(rows) if r["event"]=="sas-confirm")
+        ref = rows[i]
+        for altered in (dict(ref,source=True),dict(ref,source=ref["source"]+1),
+                        dict(ref,ordinal=2),dict(ref,ordinal=True),
+                        dict(ref,durations_ms=[1,2]),dict(ref,durations_ms=[1,-1,2]),
+                        dict(ref,batch=dict(ref["batch"],ticket=6))):
+            with self.subTest(altered=altered), self.assertRaises(ValueError):
+                list(diagnostics.expand_sas(rows[:i]+[altered]))
+        for modified in ([dict(rows[0],schema=4)]+rows[1:], rows[:i]+[ref,ref],
+                         rows[:i]+[{"event":"problem"},ref], rows[:1]+[ref]):
+            with self.assertRaises(ValueError):
+                list(diagnostics.expand_activity(modified))
+
+
 class IdleDurations(TestCase):
     def test_dense_timing_archives_have_a_distinct_schema_and_old_interruptions_still_seal(self):
         from disktest import diagnostics
         from io import BytesIO
         rows = record([batch(i) for i in range(1,12)])
-        self.assertEqual(rows[0]["schema"],4)
+        self.assertEqual(rows[0]["schema"],5)
         old_rows = [dict(rows[0],schema=2)]+rows[1:]
         self.assertEqual(list(diagnostics.expand_activity(old_rows)),list(diagnostics.expand_activity(rows)))
         self.assertTrue(any("durations_ms" in row for row in rows))
-        for invalid in (1,5,True,2.0):
+        for invalid in (1,6,True,2.0):
             with self.assertRaises(ValueError):
                 list(diagnostics.expand_activity([dict(rows[0],schema=invalid)]+rows[1:]))
         identity = rows[0]["id"]
@@ -49,7 +130,7 @@ class IdleDurations(TestCase):
         old = b"".join(diagnostics._blocks(BytesIO(header),identity))
         self.assertTrue(old.startswith(header))
         self.assertEqual(json.loads(old.splitlines()[1])["data"]["event"],"interrupted")
-        for bad in (True,5,1.0):
+        for bad in (True,6,1.0):
             with self.assertRaises(ValueError):
                 list(diagnostics._blocks(BytesIO(diagnostics._line(dict(rows[0],schema=bad))),identity))
 

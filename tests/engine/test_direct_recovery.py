@@ -101,7 +101,10 @@ class DirectRecovery(TestCase):
                     self.assertEqual(before.outstanding, point == "returned")
                     self.assertEqual(before.principal_bytes, 0 if point == "returned" else 128*4096)
                     unknown = replaced and point == "returned"
-                    self.restore(order, s, root, True, 4096, 0 if unknown else 128*4096,
+                    # The old journal has no return record yet. The live
+                    # worker did observe the entire second call, even if the
+                    # changed child prevents settlement on the recovery copy.
+                    self.restore(order, s, root, True, 4096, 128*4096,
                                  delay=60, unknown=unknown)
                     self.assertEqual(s.surface.coverage.count("persisted"), 0)
                     self.assertEqual(s.possible, (0, 128) if unknown else None)
@@ -272,6 +275,21 @@ class DirectRecovery(TestCase):
                 self.assertIsNone(current.history.review)
                 self.assertEqual(current.history.last.method, "zero")
                 self.assertEqual(current.history.last.span, (0, 128*4096))
+                self.assertEqual(current.history.write_progress, (principal, principal))
+                self.assertIsNone(current.history.pending_write)
+                self.assertEqual(session.surface.coverage.count("written"), 0)
+                self.assertEqual(session.surface.coverage.count("compared"), 0)
+                native = Path(directory)/"sas.jsonl"
+                native.touch(mode=0o600)
+                native.write_bytes((root/"sas.jsonl").read_bytes())
+                report = StringIO()
+                export_prefix(directory, session.journal_witness, report)
+                body = report.getvalue().encode()
+                self.assertIn(b"Full write returns  bytes [0, 524288)  Persistence unconfirmed", body)
+                self.assertIn(b"Result  No grade", body)
+                verify_saved_report(directory, BytesIO(body), incomplete=True)
+                with self.assertRaises(ValueError):
+                    verify_saved_report(directory, BytesIO(body))
                 self.assertEqual(session.choose(now).method, "identify")
                 return
             self.assertEqual(current.history.review.method, "custody")

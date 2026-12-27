@@ -13,6 +13,18 @@ from .test_file_workloads import exercise
 
 
 class Contract(TestCase):
+    def test_partial_health_text_preserves_measured_zero_and_independent_gauges(self):
+        from disktest.echo import health_text
+        from disktest.model import Health
+        for row, expected in (
+                (Health(None, None), "Media errors unknown   Non-medium unknown"),
+                (Health(None, 0, life_used=50, spare=98),
+                 "Media errors 0   Non-medium unknown   Wear 50%   Spare 98"),
+                (Health(0, None), "Media errors unknown   Non-medium 0"),
+                (Health(11, 0), "Media errors 0   Non-medium 11")):
+            with self.subTest(row=row):
+                self.assertEqual(health_text(row), expected)
+
     def test_preserve_a_complete_large_event_and_the_following_error(self):
         with TemporaryDirectory() as d:
             with recording(Preferences(debug_directory=d), "fixture") as trace:

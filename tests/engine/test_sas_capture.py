@@ -298,17 +298,22 @@ class Acquisition(TestCase):
             for at in (2,3):
                 for changed in (False,True):
                     with self.subTest(fixture=fixture_name,at=at,changed=changed), TemporaryDirectory() as root:
-                        batches = []
+                        measurements, injected = [], []
                         def transport(drive,count):
-                            batches.append(count)
-                            self.assertLess(len(batches),9)
                             get = factory(drive,count)
                             def read(name):
                                 r = get(name)
-                                if len(batches)==at:
+                                # Firmware activity may use the same transport
+                                # between observations without reading counters.
+                                if name == "non-medium":
+                                    measurements.append(count)
+                                    self.assertLess(len(measurements), 9)
+                                if len(measurements)==at:
                                     if name=="non-medium":
+                                        injected.append(name)
                                         return replace(r,payload=b"\0"+r.payload[1:])
                                     if changed and name=="read-errors":
+                                        injected.append(name)
                                         return replace(r,payload=r.payload[:-1]+b"\x01")
                                 return r
                             return read
@@ -318,6 +323,7 @@ class Acquisition(TestCase):
                             code = rehearse.exercise(mode,fixture=fixture_name,report_to=report,
                                                      keep=folder,keep_native=True)
                         body = report.getvalue().encode()
+                        self.assertEqual(injected, ["non-medium"] + (["read-errors"] if changed else []))
                         self.assertEqual(code,3 if changed else 0)
                         self.assertEqual(b"Result  PASS" in body,not changed)
                         self.assertNotIn(b"Result  FAIL",body)

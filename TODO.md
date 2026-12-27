@@ -99,6 +99,8 @@ Resume this independent product after RC14 when work returns to `main`. During R
 
 ## Completed work
 
+- [x] W14-01/05/06 · A04/A05/A23/A25/A26/A28 · [Use the supplied writer](source/disktest/terminal.py) when a launcher hands the operator a pipe that cannot be reopened. Keep the flags and timeout, compare both channels and [check the concurrent reports](docs/WORK_0.9.0.md#27-december-2026-aedt--installed-output-and-order-replay).
+
 - [x] W14-05/06/07 · A25/A26/A28/A30 · [Leave recordings with newer schemas intact](source/disktest/diagnostics.py) during automatic recovery. Retain the incomplete encoder, recover the eligible sibling and require explicit refusal by the older reader. [Reproduction and controls](docs/WORK_0.9.0.md#27-december-2026-aedt--mixed-versions-and-guest-admission)
 
 - [x] W14-01/05/06 · A04/A05/A25/A26/A28 · [Separate inventory discovery, delivery and diagnostic warnings](source/disktest/engine.py). Keep the original models on ASCII and UTF-8, return the recorded delivery status on a blocked pipe and verify JSON when the debug folder and stderr both fail. [Reproduction](docs/WORK_0.9.0.md#27-december-2026-aedt--inventory-delivery-and-workshop-controls)

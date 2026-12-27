@@ -164,6 +164,15 @@ Run `python3 -IB tests/engine/measure_sessions.py --supervised`. All 74 sessions
 
 Run `python3 -IB tests/engine/measure_orders.py` and `python3 -IB tests/engine/measure_terminals.py`. The orders reached 16 simultaneous admissions, 140 passes and eight expected stops with 843,210 bytes of output in 24.344 s wall and 76.539 s aggregate CPU. Across 72 foreground terminals, 36 uninterrupted and 18 resumed orders passed. The other 18 explicitly ended without a grade. They took 31.181 s wall and 36.787 s aggregate CPU. No real bus, controller or disk was involved.
 
+**27 December · Launcher output.** Repeat the first command with `--inherited-output` to exercise the [launcher handoff](../../WORK_0.9.0.md#27-december-2026-aedt--installed-output-and-order-replay). Each child gets its own two fresh pipes. It retains the existing output descriptors after the test removes permission for a new write open on those pipes. Private preferences and diagnostics are isolated by batch. The parent records each approved identity before allowing any order to proceed. The same independent checker verifies the session, report digest, approved effects, final assessment and charges.
+
+| Trial on [0121bbc5](https://github.com/Julesc013/disktest/commit/0121bbc5a9d6458b81a815c85b45d0cb39633c58) | Elapsed seconds | CPU seconds | Maximum RSS in KiB | Total report and refusal bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Ordinary | 22.526 | 69.400 | 24,404 | 851,146 |
+| Inherited output | 21.766 | 66.212 | 24,340 | 851,146 |
+
+Each trial passed 140 admitted orders and refused eight out-of-scope SSD requests. Peak simultaneous admission was 16. The two runs had the same aggregate length. Session identifiers and individual report hashes differ. These measurements use Python 3.12.16, fictional drives and real pipes.
+
 ### Task inventory during a direct read
 
 Run `python3 -IB tests/engine/measure_mounts.py` from [de3fecb8](https://github.com/Julesc013/disktest/tree/de3fecb81c802423a9f7f1f2594917df76262b72) as an ordinary user. The simulated Linux provider adds 62 tasks to two existing tasks and gives each task and the observer an identical 128-row mount table. Compare the first 8 MiB read after baseline with one 8 MiB request or eight 1 MiB requests. Both cover the same range. The eight-request shape makes eight firmware observations and 38 use checks.

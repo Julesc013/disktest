@@ -6,6 +6,18 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**27 December · Installed output and order replay.** Reproduce [the installed failure and controls](../../WORK_0.9.0.md#27-december-2026-aedt--installed-output-and-order-replay) with a supplied pipe, a full reader, a closed reader and a multibyte report. Match each [parallel order](BENCH.md) to its own approval and returned bytes. For the two installed access profiles require both metadata sizes, the operator’s files, the independent role check, uninstall and the subsequent survey on the same boot. Keep the per-boot image and summary checks unchanged.
+
+```sh
+python3 -B -m unittest -v tests.engine.test_inventory.InventoryOutput.test_launcher_can_pass_a_writer_without_permission_to_reopen_its_pipe tests.engine.test_rehearsal.Rehearsal.test_inherited_pipe_keeps_the_full_utf8_report_and_original_flags
+python3 -B -m unittest -v tests.engine.test_inventory tests.engine.test_rehearsal tests.engine.test_operator_io tests.engine.test_output_contract tests.engine.test_diagnostics tests.engine.test_operator_files tests.engine.test_progress_layout tests.engine.test_station_picker tests.engine.test_held_terminals tests.engine.test_terminal_width tests.engine.test_output_storage tests.engine.test_activity_scale tests.engine.test_ssd_rehearsal
+python3 -B -m unittest -v tests.engine.test_parallel_orders tests.engine.test_ssd_rehearsal tests.engine.test_inventory tests.engine.test_rehearsal tests.engine.test_portable_trial
+python3 -IB tests/engine/measure_orders.py
+python3 -IB tests/engine/measure_orders.py --inherited-output
+python3 -B -m tests.engine.measure_requests --large
+python3 -IB tests/engine/measure_direct.py
+```
+
 **27 December · Mixed versions and guest admission.** Follow [the recovery and guest comparison](../../WORK_0.9.0.md#27-december-2026-aedt--mixed-versions-and-guest-admission). Use separate temporary `HOME`, `XDG_STATE_HOME` and `XDG_CONFIG_HOME` directories per checkout for simultaneous full runs. Share only the private fixture directory inside the rollback test. For a separate reproduction, interrupt a schema 5 writer with a partial final line. Compare automatic scans from a reader limited to schema 4 and a reader supporting schema 5. Check both the raw session and the pending encoder file after each close, and the explicit error on unsupported replay.
 
 ```sh

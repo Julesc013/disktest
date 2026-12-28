@@ -10,6 +10,7 @@ class Surface:
         self.recheck_writes = False
         self.coverage = Coverage(plan.target.blocks)
         self.compare_cursor = 0
+        self.challenge = None  # One funded pattern correction, until independently checked.
         self.started = {}  # First issued second of each whole-surface action.
         self.read_stall = None
         self.proof = "written" if plan.surface in ("zero", "pattern") else "read"
@@ -195,6 +196,10 @@ class Surface:
             return Action("flush", "persist completed principal write", self.whole)
         if self.needs_comparison and not self.readback:
             span = self.coverage.first_gap("compared", self.compare_cursor) or self.coverage.first_gap("compared")
+            if self.challenge and span[0] <= self.challenge[0] < span[1]:
+                if span[0] == self.challenge[0]:
+                    return Action("readback", "check corrected block", self.challenge)
+                span = span[0], self.challenge[0]
             return Action("readback", "ordered whole comparison", span)
         return None
 

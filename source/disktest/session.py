@@ -600,9 +600,12 @@ class Session:
             method: receipt for method, receipt in self.diagnostics.items()
             if receipt.outcome in (SelfTestOutcome.PASSED, SelfTestOutcome.MEDIA_FAILURE)
         }
+        # Same-scope End and Reopen retain the submitted challenge digest.
+        # Loss or a changed approval can never carry a correction across.
+        if self.surface.challenge is None or preview.plan.scope_digest != self.plan.scope_digest:
+            self.comparison = ComparisonTrial()
         self.plan = preview.plan
         self.approval_revision += 1
-        self.comparison = ComparisonTrial()
         self.surface.plan = preview.plan
         self._invalidate_post()
         self.skipped.discard(preview.method)
@@ -1159,6 +1162,10 @@ class Session:
                 and (not ticket.retry or report.hole == action.span)
                 and report.unsubmitted is None and report.health is None and report.counters is None
                 and self.binding is not None and self.binding.direct_outcome(ticket, report)):
+            if ticket.retry and action.span == self.surface.challenge:
+                # The device may have changed. Keep the debit and uncertainty,
+                # never feed a spent local challenge back to principal recovery.
+                return Effect.UNKNOWN
             return Effect.INTERRUPTED
         if report.hole is None and report.unsubmitted is None:
             if report.result == "ok":
@@ -1836,6 +1843,7 @@ class Session:
                         # Reuse the exact funded corrective-write path. Its normal
                         # barrier and another comparison still have to settle.
                         self.surface.invalidate_sample(gap)
+                        self.surface.challenge = gap
                         self.surface.compare_cursor = gap[0]
                         self.proofs.pop("readback", None)
                         self._invalidate_post()
@@ -1867,9 +1875,14 @@ class Session:
         if report.content is not None and method in ("compare", "readback", "stability"):
             disputed = self.concerns.get("comparison")
             cause = self.comparison.compare(ticket, report.content, disputed)
-            if (method == "readback" and self.plan.retry_verify_mismatch and report.result == "ok"
-                    and self.comparison.rechecked(ticket, report.content, disputed)
-                    and self.surface.coverage.covers("persisted", *disputed.first.hole)):
+            if method == "readback" and action.span == self.surface.challenge and report.result == "ok":
+                if (not self.comparison.rechecked(ticket, report.content, disputed)
+                        or not self.surface.coverage.covers("persisted", *action.span)):
+                    self._retain("comparison", report)
+                    self.surface.defer_comparison(action.span, action.span)
+                    self._defer(action, now)
+                    return
+                self.surface.challenge = None
                 cause = "rechecked"
             if cause in ("checker-disproved","rechecked") and report.result == "ok":
                 self.resolutions["comparison"] = disputed, self.comparison, ticket, report

@@ -1,10 +1,14 @@
 # DiskTest
 
-**DiskTest 0.9 RC14 for Linux** · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported drives](docs/SUPPORT_MATRIX.md) · [Operator guides](docs/README.md) · [Downloads](https://github.com/Julesc013/disktest/releases)
+**DiskTest 0.9 RC15 for Linux** · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported drives](docs/SUPPORT_MATRIX.md) · [Operator guides](docs/README.md) · [Downloads](https://github.com/Julesc013/disktest/releases)
 
 DiskTest checks the condition of a drive and records exactly what the order proved. An ordinary HDD defaults to a full zero pass. An eligible SSD defaults to a full read. You can choose Read, Write, Verify or a supported firmware self-test in the preview.
 
-**Approving a physical order can erase data, including during Read or Extended SMART.** Every qualification needs a verified write sample. For metadata only, use inventory. The default launch is a fictional rehearsal.
+**Approving a physical order can erase data, including during Read or Extended SMART.** Every qualification needs a verified write sample. For metadata only, use inventory. Use `--demo` for a fictional rehearsal.
+
+## Select a physical drive
+
+Run `sudo /usr/local/bin/disktest` from a technician terminal. Look for **PHYSICAL DRIVES**, then check the model, serial and capacity against the label. If prompted on a dedicated station, type `setup` to review the local adapters for this boot. Confirm only the approved connections. Setup rescans without starting an order. Check [exclusions](docs/SUPPORT_MATRIX.md) if the drive is absent. [Upgrade an existing system installation](docs/INSTALLATION.md#upgrade-a-workshop-station).
 
 Only a managed system installation on a [designated station](docs/INSTALLATION.md#workshop-station-checklist) can offer a physical order. The software checks use synthetic observations, private files and virtual controllers. Actual drive, firmware and controller combinations still require qualification.
 
@@ -17,7 +21,7 @@ As an ordinary user in the checkout or the extracted installer ZIP, use a Python
 ```sh
 python3 -IBS run.py --version
 python3 -IBS run.py --help
-python3 -IBS run.py
+python3 -IBS run.py --demo
 ```
 
 The guided run uses a disposable file and fictional hardware responses. Select the listed drive. Edit the white `QO` prefill with Backspace and the cursor keys, or press Enter for an optional blank reference and again to accept an unambiguous observed maker. At `Yes │ [No] │ Change │ Exit`, Enter on No leaves the screen unchanged. Left then Enter approves the displayed rehearsal. Right then Enter opens Change. On Verify, Write and Compare each progress from 0 to 100% against their own confirmed bytes. To run a fictional order without prompts, choose a workload and print its report.

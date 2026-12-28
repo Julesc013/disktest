@@ -6,6 +6,12 @@ DiskTest checks the condition of an eligible drive and records which work it com
 
 **Every qualification order can overwrite data, including Read and Extended SMART.** Both can include a separate functional write. For a disk whose data must survive, use metadata inventory only and leave the order screen. Do not approve an alternative workload to get past a refusal.
 
+## Choose a real drive
+
+On a [configured system](INSTALLATION.md#workshop-station-checklist), run `sudo /usr/local/bin/disktest` from your normal account. Look for **PHYSICAL DRIVES**. If offered, the `setup` choice lists the local adapters detected for this boot. Confirm only dedicated, authorised connections by number. Press Enter to cancel. Setup never approves a test. Check the drive label and the [workshop steps](#before-the-workshop) before selecting a disk.
+
+An empty picker explains what it excluded. Use `hidden` for exclusions alongside eligible drives, `refresh` to rescan and `exit` to leave. If you see **OFFLINE** or a fictional drive, exit and check the installed version and command.
+
 ## Try a fictional drive
 
 Use an ordinary Linux account in the directory containing `run.py` from the verified, extracted installer ZIP. These examples use no target device. The first two commands identify the application and its available options.
@@ -15,7 +21,7 @@ python3 -IBS run.py --version
 python3 -IBS run.py --help
 ```
 
-Run `python3 -IBS run.py` for the guided rehearsal. Choose the fictional drive, enter the job reference and check the brand. You can edit the prefilled `QO`. Read the list of effects and output locations. The starting choice is No. Choose Change to revise the order, Exit to leave or deliberately select Yes and press Enter to approve the rehearsal.
+Run `python3 -IBS run.py --demo` for the guided rehearsal. Choose the fictional drive, enter the job reference and check the brand. You can edit the prefilled `QO`. Read the list of effects and output locations. The starting choice is No. Choose Change to revise the order, Exit to leave or deliberately select Yes and press Enter to approve the rehearsal.
 
 For a repeatable fictional Read with a report that can be checked later, copy this whole block into a shell in the same directory. It creates a fresh private directory and prints its name. Keep both the journal directory and the original text file.
 
@@ -48,7 +54,7 @@ Expect a message confirming that the report matches the closed offline journal. 
 1. Ask the station administrator to confirm a managed **system** installation from the reviewed installer ZIP, the active launcher, private off-target storage and the station designation for this boot. Use the installer's `doctor` action with the matching scope and `--smoke` for an installation check. A successful installation check says nothing about an attached drive.
 2. Use the [station checklist](INSTALLATION.md#workshop-station-checklist). Check for the required host device controls, including the full cgroup v2 hierarchy and `libbpf.so.1`, and a current private `/run/disktest/initiators` designation. The installer cannot establish exclusive physical access. Another initiator or management writer must not be able to change the disk during the order.
 3. The managed route targets single-path SAS hard disks, specific SATA hard disks presented through a direct SAS adapter and SAS SSDs with the required wear and spare information. Inventory can show other devices. Never infer write support from a model name, Linux node or sector size.
-4. Only an ordinary technician in a foreground terminal can use the installed system launcher through sudo with `--workshop` alone. Use the approved launcher path. The source, portable program, wheel and ordinary custom installation are for other tasks. There is no raw target argument.
+4. Only an ordinary technician in a foreground terminal can use the installed system launcher through sudo without arguments or with the equivalent `--workshop` option alone. Use the approved launcher path. The source, portable program, wheel and ordinary custom installation are for other tasks. There is no raw target argument.
 5. Use Hidden to inspect exclusions. Check designation, attachment, identity, mounted filesystems, other users and evidence storage with the administrator. Refresh after a change. If the station cannot establish safety, leave the order unapproved.
 
 ## At the bench

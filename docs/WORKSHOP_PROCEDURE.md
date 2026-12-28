@@ -6,7 +6,7 @@
 
 1. Confirm the [installed version, station designation and operator account](INSTALLATION.md#workshop-station-checklist). Match the physical label, bay and serial. Check that the controller, connection and target are [eligible](SUPPORT_MATRIX.md).
 2. Keep evidence storage private and separate from every test disk. Allow space for the job, native responses, diagnostics and any requested text files. Check the [output preferences](SETTINGS_AND_POLICY.md).
-3. From the foreground technician terminal, open the [workshop command](LAUNCHER.md#start-a-physical-order). Check the warning and select the drive by the displayed number. Use Hidden or Refresh if the expected drive is absent. Do not substitute a similar model.
+3. From the foreground technician terminal, open the [workshop command](LAUNCHER.md#start-a-physical-order). Check the warning and select the drive by the displayed number. If prompted, use `setup` to review the station adapters. Read exclusions and use `refresh` after correcting a connection. Do not substitute a similar model.
 
 ## Check the preview
 

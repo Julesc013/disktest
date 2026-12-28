@@ -2,6 +2,12 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
+## DiskTest 0.9 RC15 · physical drive selection
+
+- Open the physical picker with the managed system command under sudo. Make fictional runs explicit. A missing prerequisite can no longer lead to a fictional order through the default command.
+- Explain exclusions when the picker is empty. Allow a rescan after a transient error. Offer the first local adapter designation for the current boot without overwriting existing station policy or selecting a drive.
+- Print launch guidance for the installed scope. Exercise the previous installed setup shortcut and the bare physical command in a disposable Linux station, including the first boot without a designation.
+
 ## DiskTest 0.9 RC14 · software candidate
 
 - Keep independent ordered firmware checks available through an omitted or deferred media operation. Recover a transient diagnostic history read without repeating the firmware start.

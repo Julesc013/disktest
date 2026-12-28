@@ -22,7 +22,7 @@ Before handoff check the root links, run the recovery commands and compare open 
 
 Work on dev with focused commits. Publish an RC from its exact release/disktest-VERSION branch after candidate validation. Main is the stable publication route. Preserve published tags and asset bytes.
 
-[The RC14 application](source/disktest/README.md) lives in `source/disktest/`. Run `run.py` from the root. The [archived RC13 source](https://github.com/Julesc013/disktest/tree/96324e1034fe9fab13fee9b3ad503ff78c84dd06) and [failed verification](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md) supply historical comparisons. Preserve those records and the separate Adaptive LSBLK product. Follow the [engine contract](docs/0.9.0/rc14/ENGINE.md) when changing behaviour.
+[The current application](source/disktest/README.md) lives in `source/disktest/`. Run `run.py` from the root. The [archived RC13 source](https://github.com/Julesc013/disktest/tree/96324e1034fe9fab13fee9b3ad503ff78c84dd06) and [failed verification](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md) supply historical comparisons. Preserve those records and the separate Adaptive LSBLK product. Follow the [engine contract](docs/0.9.0/rc14/ENGINE.md) when changing behaviour.
 
 Name the W14 task and [acceptance IDs](docs/0.9.0/rc14/ACCEPTANCE.md) in each change. Write the expected action and forbidden effect independently. Map inherited witnesses to preserved facts or a deliberate correction. Test new behaviour in isolation on a work branch and remove old paths at cutover. Keep the [decision register](docs/0.9.0/rc14/DECISIONS.md) current. Report simulated, disposable-file, elapsed and physical results separately.
 
@@ -147,7 +147,7 @@ Build all four reproducible distribution formats and their delivery/checksum man
 python3 -B tools/build_formats.py --output-dir dist
 ```
 
-**Review RC14 on dev.** The [application workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/workshop.yml) reads the [versioned matrix](tools/validation_lanes.py). It runs the current engine, fictional CLI orders, disposable transfer checks, Linux userspaces, four distribution formats, managed PTYs and isolated Debian boots. Read the [reproduction steps](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration), [operator gallery](docs/TERMINAL_GALLERY.md) and [engineering record](docs/WORK_0.9.0.md). The separate historical controller run is a regression witness. It cannot qualify the current application.
+**Review RC15 on dev.** The [application workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/workshop.yml) reads the [versioned matrix](tools/validation_lanes.py). It runs the current engine, fictional CLI orders, disposable transfer checks, Linux userspaces, four distribution formats, managed PTYs and isolated Debian boots. Read the [reproduction steps](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration), [operator gallery](docs/TERMINAL_GALLERY.md) and [engineering record](docs/WORK_0.9.0.md). The separate historical controller run is a regression witness. It cannot qualify the current application.
 
 The [nonpublishing assembly](tools/qualify_candidate.py) checks the commit, run, source, delivery manifest, predecessor and expected jobs. It replays the guest consoles and terminal evidence, builds the four distributions and checks the supplied files locally. Keep the two JSON summaries and the checksum file with their workflow run. The seven release assets are the installer ZIP, portable pyz, wheel, source tar.zst, `DELIVERY_MANIFEST.json`, `VALIDATION.json` and `SHA256SUMS`. Files from another checkout or workflow cannot be substituted. The [access check](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/publication-preflight.yml) on dev is separate from release verification.
 
@@ -163,7 +163,7 @@ DiskTest and Adaptive LSBLK share a repository and installer. Each product has i
 
 | Product | Source and release identity | Publication boundary |
 | --- | --- | --- |
-| DiskTest 0.9 RC14 | `source/disktest/` after cutover, `v0.9.0-rc.14` | Exact authorised candidate branch only. Prerelease, never latest. No companion release. |
+| DiskTest 0.9 RC15 | `source/disktest/`, `v0.9.0-rc.15` | Exact authorised candidate branch only. Prerelease, never latest. No companion release. |
 | DiskTest 0.9 stable | `source/disktest/version.py`, `v0.9.0` | [Stable workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/release.yml) on reviewed `main` after G11. A version-path push can publish. Only DiskTest stable may advance latest. |
 | Adaptive LSBLK 2.0 | Runtime 2.0, package 2.0.0, `adaptive-lsblk-v2.0.0` | Preserve the [frozen original](https://github.com/Julesc013/disktest/tree/dev/releases/alsblk/2.0.0), member catalogue, hashes, old installer route and historical tag. No republication. |
 | Adaptive LSBLK 2.1 planned | `source/alsblk/`, runtime 2.1, package 2.1.0, `adaptive-lsblk-v2.1.0` | Separate explicit companion dispatch for the same verified post-merge `main` SHA as DiskTest 0.9.0. Independent stable release with `make_latest=false`. This route is not implemented. |

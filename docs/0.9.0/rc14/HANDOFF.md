@@ -1,4 +1,4 @@
-# DiskTest 0.9 RC14 implementation handoff
+# DiskTest 0.9 application handoff
 
 Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on current `dev`. The queue owns the order and status of every job. This page explains how to resume, reproduce the evidence and check a completed change. The [findings](REVIEW.md), [decisions](DECISIONS.md), [engine contracts](ENGINE.md#integration-decisions-after-the-restart-review) and [acceptance cases](ACCEPTANCE.md) are in the same checkout.
 
@@ -6,7 +6,9 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-**29 December · Public release verified.** [v0.9.0-rc.14](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.14) is bound to [e7d6543e](https://github.com/Julesc013/disktest/commit/e7d6543e1805d2fcb1d8da092d28b7f2e39a2127). Read [G1–G9](receipts/6eec4298/README.md) and [G10](receipts/publication-e7d6543e/README.md). Run `python3 -B tools/release_readiness.py --check` on the clean tagged checkout to reproduce the sealed decision. The additional receipts change the tracked inputs on `dev`, where the register is open. Continue with the [field evidence queue](../../../TODO.md#field-evidence-and-stable-09). Keep real identifiers and logs private. Preserve the tag, release branch and downloads. The [earlier investigation](../../WORK_0.9.0.md#29-december-2026-aedt--ordered-tests-and-report-delivery) records the original divergence and fixes.
+**29 December · RC15 review.** Follow the [current queue](../../../TODO.md#next-action). Reproduce the first divergent event with `python3 -B -m unittest tests.engine.test_installed_orders tests.engine.test_installer_closure`. In the disposable guest, start the managed launcher with no arguments under sudo and with no initiator file in the Read boot. Verify the explicit adapter designation, drive selection, independent approval and actual transfer record. Keep the previous entry and busy-drive controls. The portable practice command now requires `--demo` for the interactive picker.
+
+**29 December · RC14 public release verified.** [v0.9.0-rc.14](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.14) is bound to [e7d6543e](https://github.com/Julesc013/disktest/commit/e7d6543e1805d2fcb1d8da092d28b7f2e39a2127). Read [G1–G9](receipts/6eec4298/README.md) and [G10](receipts/publication-e7d6543e/README.md). Run `python3 -B tools/release_readiness.py --check` on the clean tagged checkout to reproduce the sealed decision. The additional receipts change the tracked inputs on `dev`, where the register is open. Continue with the [field evidence queue](../../../TODO.md#field-evidence-and-stable-09). Keep real identifiers and logs private. Preserve the tag, release branch and downloads. The [earlier investigation](../../WORK_0.9.0.md#29-december-2026-aedt--ordered-tests-and-report-delivery) records the original divergence and fixes.
 
 Keep the [managed command](../../../source/disktest/README.md#dedicated-workshop-entry) inside the disposable station. It can change media. Start with the commands below from the repository root in a private test account. Use distinct temporary homes for parallel processes. The tests supply all input devices and responses. The alternate module invocation uses the repository root on the import path.
 

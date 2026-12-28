@@ -12,7 +12,7 @@ On SCSI, `device_pi` and `class_pi` are separate numeric observations. An invali
 
 ## Try the disposable rehearsal
 
-From a Linux checkout run `python3 -IBS run.py` for the guided terminal or `python3 -IBS run.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. By default the disposable medium and journal expire at exit. A separate private diagnostic is retained. Only an explicit request retains the journal. Health, firmware and inventory are injected. Intake and closure inspect bytes in the temporary file. A simulated PASS has no hardware meaning.
+From a Linux checkout run `python3 -IBS run.py --demo` for the guided terminal or `python3 -IBS run.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. By default the disposable medium and journal expire at exit. A separate private diagnostic is retained. Only an explicit request retains the journal. Health, firmware and inventory are injected. Intake and closure inspect bytes in the temporary file. A simulated PASS has no hardware meaning.
 
 For the guided example press Enter to select the sole fictional drive. At Quality Order, Enter keeps the reference empty if allowed. At Brand, Enter accepts the displayed observation when available. A supplied order brand and the observed maker remain separate. Review the effects, requested checks and output destinations. The [keyboard guide](#scrolling-console-and-automatic-diagnostics) describes changes and approval.
 
@@ -171,7 +171,7 @@ The first command with `run.py` checks the planned space before approval. An ine
 
 ### Scrolling console and automatic diagnostics
 
-Normal is the default screen. Run `python3 -IBS run.py --display normal --record verbose` for normal scrollback and a separate verbose activity log. Choose None, Concise, Normal or Verbose independently for each output. The guided preview needs a visible screen. Old human Debug preferences load as Verbose. Automatic diagnostics remain machine-readable.
+Normal is the default screen. Run `python3 -IBS run.py --demo --display normal --record verbose` for normal scrollback and a separate verbose activity log. Choose None, Concise, Normal or Verbose independently for each output. The guided preview needs a visible screen. Old human Debug preferences load as Verbose. Automatic diagnostics remain machine-readable.
 
 | At the preview | Action |
 | --- | --- |
@@ -244,7 +244,7 @@ The observer synchronises one receipt and reads it back before acknowledging eac
 
 ### Guided controls
 
-For the guided interface, run `python3 -IBS run.py` at a terminal. Ctrl+C opens the controls. Confirm a revised order after seeing its new preview. Pasted answers from an earlier prompt cannot approve the revision. Select `--display` and `--record` independently from `none`, `concise`, `normal` and `verbose`. An explicit `--log-directory` must be a private existing directory. A silent screen requires scripted operation.
+For the guided interface, run `python3 -IBS run.py --demo` at a terminal. Ctrl+C opens the controls. Confirm a revised order after seeing its new preview. Pasted answers from an earlier prompt cannot approve the revision. Select `--display` and `--record` independently from `none`, `concise`, `normal` and `verbose`. An explicit `--log-directory` must be a private existing directory. A silent screen requires scripted operation.
 
 ## Check the four delivery formats
 
@@ -260,7 +260,7 @@ The [foreground workflow](workflow.py) owns interaction from inspection to the s
 
 ## Dedicated workshop entry
 
-**The managed command can erase the selected drive.** Use the [station checklist](../../docs/INSTALLATION.md#workshop-station-checklist) before selection. Only the isolated system launcher recognises `--workshop` on its own. The [installed guest checks](https://github.com/Julesc013/disktest/blob/dev/tools/guest/terminal.py) use an ordinary technician invoking that launcher through sudo in a foreground terminal. A device path, scripted consent, an administrator login without an invoking technician or mixed options cannot start an order. The source, portable installation, wheel, inventory and fictional examples do not start a device order.
+**The managed command can erase the selected drive.** Use the [station checklist](../../docs/INSTALLATION.md#workshop-station-checklist) before selection. The isolated system launcher opens physical selection with `sudo /usr/local/bin/disktest` or the equivalent `--workshop` option alone. Look for **PHYSICAL DRIVES**. When offered, `setup` reviews the approved local adapters for this boot and rescans. The [installed guest checks](https://github.com/Julesc013/disktest/blob/dev/tools/guest/terminal.py) use an ordinary technician invoking that launcher through sudo in a foreground terminal. A device path, scripted consent, an administrator login without an invoking technician or mixed options cannot start an order. The source, portable installation, wheel, inventory and fictional examples do not start a device order.
 
 1. **Select a drive.** Read the warning, inspect the model, capacity, serial and connection, then choose a listed number. Use Hidden for exclusions, Refresh after a change or Exit to leave. A disk appearing in inventory does not make it eligible. A missing station designation, another writer or an unsupported connection can prevent selection or approval.
 2. **Check the proposed work.** Enter the order and brand. Check the exact target, applicable limits, samples, long operation, existing partition map, proposed end state and output locations. Confirm Start deliberately. A saved setting never grants approval. A recognised partition map requires an authorised complete replacement. Back out if data must survive.

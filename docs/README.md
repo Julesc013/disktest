@@ -1,6 +1,6 @@
 # DiskTest operator guides
 
-**Read and Extended SMART can include a destructive write sample.** Use [metadata inventory](../README.md#inspect-linux-metadata) if the disk must remain unchanged. Start with the [fictional walkthrough](QUICKSTART.md) before approving an order.
+**Read and Extended SMART can include a destructive write sample.** Use [metadata inventory](../README.md#inspect-linux-metadata) if the disk must remain unchanged. [Select a physical drive](QUICKSTART.md#choose-a-real-drive) or explicitly [practise with a fictional drive](QUICKSTART.md#try-a-fictional-drive).
 
 | Task | Guide |
 | --- | --- |

@@ -1,12 +1,14 @@
 # DiskTest 0.9 work plan
 
-**[DiskTest 0.9 RC14](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.14) is available for workshop trials.** The [software review](docs/0.9.0/rc14/receipts/6eec4298/README.md) and [all seven public downloads](docs/0.9.0/rc14/receipts/publication-e7d6543e/README.md) passed verification. Check [supported connections](docs/SUPPORT_MATRIX.md) and the [station checklist](docs/INSTALLATION.md#workshop-station-checklist) before testing. **Read and Extended SMART can erase data.** Use disposable drives.
+**[DiskTest 0.9 RC14](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.14) is the previous release.** Its bare sudo command opened a rehearsal. **Use the explicit `--workshop` option on RC14.** The [software review](docs/0.9.0/rc14/receipts/6eec4298/README.md) and [all seven public downloads](docs/0.9.0/rc14/receipts/publication-e7d6543e/README.md) passed verification. Check [supported connections](docs/SUPPORT_MATRIX.md) and the [station checklist](docs/INSTALLATION.md#workshop-station-checklist) before testing. **Read and Extended SMART can erase data.** Use disposable drives.
 
 [Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
 
 ## Next action
 
-**29 December 2026 AEDT · Field feedback.** Test the [published installer ZIP](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.14/DiskTest-0.9.0-rc.14-python.zip) on an authorised workshop station. Record the connection, requested procedure, first unexpected observation and final report. Keep job directories and device identifiers private. Reproduce discrepancies with fictional orders and paired controls before changing a verdict or issuing a correction.
+**29 December 2026 AEDT · RC15 qualification.** W14-01/04/06/07/08, A04/A05/A09/A11/A24/A28/A30. The [failing entry tests](https://github.com/Julesc013/disktest/commit/cb2f9cbe2da92d2227c65f0374e8989c4a60cfe5) reproduce the fictional default and missing first-boot setup. Verify a managed upgrade from RC14, bare sudo, initial station setup, approval and a real transfer on emulated disks. Check cancellation, changed wiring, competing policy, an existing writer and a failed scan. Review the frozen source independently, seal and verify before candidate publication. After publication check the seven public files and prior releases. Physical compatibility remains open.
+
+**Field feedback.** Use the [station checklist](docs/INSTALLATION.md#workshop-station-checklist). Record the connection, requested procedure, first unexpected observation and final report. Keep job directories and device identifiers private. Reproduce discrepancies with fictional orders and paired controls before changing a verdict or issuing a correction.
 
 **Release boundary.** [W14-08 and G10](docs/0.9.0/rc14/receipts/publication-e7d6543e/README.md) are complete. Preserve [e7d6543e](https://github.com/Julesc013/disktest/commit/e7d6543e1805d2fcb1d8da092d28b7f2e39a2127), the release branch and every published file. A material fix belongs in another candidate. The development register is open for new inputs. [Physical evidence and stable acceptance](#field-evidence-and-stable-09) are still outstanding.
 

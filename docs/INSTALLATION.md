@@ -8,12 +8,22 @@ Download from the [release list](https://github.com/Julesc013/disktest/releases)
 
 | File | Entry point | Intended use |
 | --- | --- | --- |
-| `DiskTest-0.9.0-rc.14-python.zip` | Extract the entire folder and run `python3 -IBS run.py --version` as an ordinary account. | Source, guides, test tools and managed installation. The verified system setup below provides the workshop entry. |
-| `DiskTest-0.9.0-rc.14.pyz` | `python3 -IBS DiskTest-0.9.0-rc.14.pyz --help` | Portable rehearsal and inventory. |
-| `disktest-0.9.0rc14-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc14-py3-none-any.whl`. | Python environment with a `disktest` command. |
-| `disktest-0.9.0rc14.tar.zst` | Use the included dependency-free PEP 517 backend in an isolated packaging environment. | Source distribution for rebuilding the wheel. |
+| `DiskTest-0.9.0-rc.15-python.zip` | Extract the entire folder and run `python3 -IBS run.py --version` as an ordinary account. | Source, guides, test tools and managed installation. The verified system setup below provides the workshop entry. |
+| `DiskTest-0.9.0-rc.15.pyz` | `python3 -IBS DiskTest-0.9.0-rc.15.pyz --help` | Portable rehearsal and inventory. |
+| `disktest-0.9.0rc15-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc15-py3-none-any.whl`. | Python environment with a `disktest` command. |
+| `disktest-0.9.0rc15.tar.zst` | Use the included dependency-free PEP 517 backend in an isolated packaging environment. | Source distribution for rebuilding the wheel. |
 
 Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The application needs Python 3.8 or later. Check the [qualification matrix](PERFORMANCE.md#software-environments) for software coverage. Version and help perform no order. Ordinary runs and inventory can retain private diagnostics.
+
+## Upgrade a workshop station
+
+If you already have a system installation in `/usr/local`, the installed `disktest-manage` shortcut runs its saved copy of `install.py`. No checkout or separate manager package is needed. Finish any running orders first. Replace the placeholder with the reviewed SHA-256 for the exact Python ZIP in this release.
+
+```sh
+sudo /usr/local/bin/disktest-manage setup --scope system --download-tag v0.9.0-rc.15 --allow-prerelease --expected-sha256 REVIEWED_EXACT_ZIP_SHA256
+```
+
+Check the destination, system storage scope and selected version. Type `APPLY` to install. Press Enter to cancel. For a local ZIP replace `--download-tag v0.9.0-rc.15 --allow-prerelease` with `--source "$HOME/Downloads/DiskTest-0.9.0-rc.15-python.zip"`. Keep the same digest. Check `/usr/local/bin/disktest --version` before opening the selector.
 
 ## First workshop system installation
 
@@ -94,11 +104,13 @@ sudo /usr/local/bin/disktest-manage doctor --smoke --json
 ```
 
 - Use a dedicated Linux station with a verified managed system installation and isolated system interpreter. The device guard requires a supported little-endian 64-bit host, the initial PID, user and cgroup namespaces, host procfs, a complete cgroup v2 hierarchy and `libbpf.so.1`. The virtual station uses the `libbpf1` package. Missing prerequisites prevent approval.
-- The administrator must verify the local initiators and designate them for the current boot. The device owner holds a private directory `/run/disktest` with mode `0700` and a single-link regular file `/run/disktest/initiators` with mode `0600`. Each line contains one approved **local initiator** address, `naa.5` followed by exactly 15 lowercase hexadecimal digits and a newline. The file is at most 4,096 bytes. No duplicates, wildcards or target paths are accepted. The installer cannot determine these addresses for you.
+- The administrator must verify the local initiators and designate them for the current boot. On a dedicated station, the person authorised to run the physical launcher can create this initial list from the selector. Limit that permission to people authorised to designate adapters. The device owner holds a private directory `/run/disktest` with mode `0700` and a single-link regular file `/run/disktest/initiators` with mode `0600`. Each line contains one approved **local initiator** address, `naa.5` followed by exactly 15 lowercase hexadecimal digits and a newline. The file is at most 4,096 bytes. No duplicates, wildcards or target paths are accepted. The installer does not select adapters.
 - Keep unmanaged writers, additional initiators and other management access off the target for the entire order. Designation describes the permitted connection. It does not establish exclusive access. Confirm that mounts, peer identities and users can be observed. Keep the evidence and operator directories private, writable and away from the target.
 - Review [supported attachments and exclusions](SUPPORT_MATRIX.md). A missing drive can reflect the host, an unidentified peer or an unsupported path. Use Hidden and Refresh. Leave a conflicting order unapproved.
 
-**Every qualification can overwrite data.** On an authorised station an ordinary technician uses a foreground terminal and the installed system launcher alone with `sudo /usr/local/bin/disktest --workshop`. Confirm the physical label and every proposed effect before approving anything. There is no target path argument. The ordinary launcher without this option starts a fictional rehearsal.
+**Every qualification can overwrite data.** On an authorised station an ordinary technician uses a foreground terminal and the installed system launcher alone with `sudo /usr/local/bin/disktest`. Confirm the physical label and every proposed effect before approving anything. There is no target path argument. The earlier `--workshop` spelling remains available. A plain unprivileged command gives launch guidance. Use `--demo` to rehearse.
+
+When the list is absent and DiskTest can identify local connections, type `setup` at **Select drive**. Match the local addresses and attached paths to the dedicated adapters. Enter the approved numbers separated by spaces or press Enter to cancel. DiskTest checks the connections again, saves the list for this boot and scans again. It never replaces an existing policy. No order starts during setup. If no drive qualifies, read the exclusions. Use `refresh` after addressing the cause or `exit` to leave.
 
 ## Local installation
 

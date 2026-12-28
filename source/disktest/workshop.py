@@ -100,12 +100,14 @@ class Workshop:
     def refresh(self):
         self.routes.clear()
         self.benches = {}
+        self.adapters = {}
         root = sas_order.SYSFS
         revision = json.loads(_TEMPLATE, object_pairs_hook=_unique)["revision"]
 
         def profiles(node, number):
             link = attachment(root,number)
             if self.dedicated:
+                self.adapters[number] = (node.name, link)
                 self.benches[number] = Bench.admit(LEASES,link)
             profile = discovery.Profile.observed(root,node,policy=revision,io_pi=link.io_pi,
                                                   workloads=_WORKLOADS,
@@ -144,12 +146,82 @@ def _require_host():
     linux_owner.require_host(sas_order.PROC)
 
 
+def _setup(host, trace):
+    """Designate only explicitly confirmed local ports for this boot. Never replace site policy."""
+    import secrets
+    if not host.dedicated or not host.adapters or os.path.lexists(LEASES/"initiators"):
+        return
+    choices = sorted({link.peer[1] for _,link in host.adapters.values()})
+    say("", "  Station setup for this boot", role="heading")
+    say("  Confirm only dedicated local adapters with no other initiator or outside writer.",
+        "  This saves station settings only. No drive is selected or tested.", role="warning")
+    for index, address in enumerate(choices,1):
+        paths = sorted("/dev/"+name for name,link in host.adapters.values() if link.peer[1]==address)
+        say(field("Adapter %d" % index, address+"   "+", ".join(paths), "value"))
+    reply = workflow.confirmation("Confirm adapters", hint="numbers separated by spaces | Enter cancels")
+    selected = reply.split()
+    indexes = {str(i): address for i,address in enumerate(choices,1)}
+    if not selected:
+        return
+    if len(selected)!=len(set(selected)) or any(key not in indexes for key in selected):
+        say("  Invalid adapter selection. Nothing saved.", role="warning")
+        return
+    approved = {indexes[key] for key in selected}
+    data = "".join(address+"\n" for address in sorted(approved)).encode("ascii")
+    if len(data)>4096:
+        raise ValueError("Too many adapters for one station")
+    for number,(_,link) in host.adapters.items():
+        if link.peer[1] in approved and attachment(sas_order.SYSFS, number)!=link:
+            raise PermissionError("Adapter changed during setup. Refresh and check again.")
+    folder = _open_directory(private(LEASES))
+    temporary = ".station-"+secrets.token_hex(16)
+    try:
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=folder)
+        try:
+            with os.fdopen(fd,"wb") as out:
+                os.fchmod(out.fileno(),0o600)
+                out.write(data)
+                out.flush()
+                os.fsync(out.fileno())
+            os.link(temporary, "initiators", src_dir_fd=folder, dst_dir_fd=folder, follow_symlinks=False)
+        finally:
+            os.unlink(temporary, dir_fd=folder)
+    finally:
+        os.close(folder)
+    trace.event("station-setup", adapters=sorted(approved))
+    say("  Station settings saved for this boot. Checking drives again.")
+
+
 def _pick(host, trace):
     while True:
-        snapshot = host.refresh()
+        try:
+            snapshot = host.refresh()
+        except (OSError, ValueError) as exc:
+            say(field("Scan failed", str(exc) or "Station unavailable", "warning"))
+            trace.event("scan-failed", reason=str(exc))
+            if ask("Drive scan",hint="refresh | exit").strip().lower() in ("refresh","r"):
+                continue
+            return None
         workflow.present_drives(snapshot,trace)
+        setup = host.dedicated and bool(host.adapters) and not os.path.lexists(LEASES/"initiators")
+        if not snapshot.rows:
+            if not snapshot.excluded:
+                say("  No supported SCSI disks found. Check connections and use --inventory for other devices.")
+            for name, reason in snapshot.excluded:
+                say(field(name, reason, "note"))
+            if setup:
+                say("  Type setup to review the local initiators for this boot.",role="strong")
+        elif snapshot.excluded:
+            say("  %d excluded. Type hidden for details." % len(snapshot.excluded),role="note")
         while True:
-            reply = ask("Select drive", hint="number | hidden | refresh | exit").strip().lower()
+            hint = "setup | refresh | exit" if setup else "number | hidden | refresh | exit"
+            reply = ask("Select drive", hint=hint).strip().lower()
+            if setup and reply == "setup":
+                try:
+                    _setup(host, trace)
+                except (OSError,ValueError) as exc:
+                    say(field("Setup failed",str(exc),"warning"))
+                break
             if reply in ("exit","e"):
                 return None
             if reply in ("refresh","r"):
@@ -184,8 +256,10 @@ def foreground(defaults, trace, *, files=None, dedicated=False):
         raise PermissionError("device owner requires the ordinary operator file process")
     directory = private(HOST_RECORDS if files else defaults.directory("state"))
     if dedicated:
+        from .version import VERSION
+        say("  DiskTest "+VERSION+"   PHYSICAL DRIVES", "",role="heading")
         say("  Dedicated station only. One direct drive path per order.",
-            "  Read can include destructive samples. Review all changes before Start.", role="warning")
+            "  Even Read and Extended SMART can erase data. Review all changes before Start.", role="warning")
         trace.event("station", scope="dedicated-direct")
     selection = _pick(Workshop(directory,dedicated=dedicated), trace)
     if selection is None:

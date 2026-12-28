@@ -33,6 +33,8 @@ class Terminal:
                     signal.signal(signal.SIGINT, signal.SIG_IGN)
                 os.chdir(folder)
                 os.environ["TMPDIR"] = folder
+                if SCRIPT.name == "run.py" and "--settings" not in args:
+                    args = ("--demo", *args)
                 os.execv(sys.executable, [sys.executable, "-IB", str(SCRIPT), *args])
             finally:
                 os._exit(125)

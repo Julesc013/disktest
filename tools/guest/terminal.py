@@ -131,6 +131,10 @@ def interact(account, mode, command):
             assert os.waitpid(pid,0)==(pid,0) and b"Quality Order" not in transcript
             print("Earlier writer excluded at drive selection",flush=True)
             return
+        if mode == "orderread":
+            answer(b"Select drive",b"setup\n")
+            answer(b"Confirm adapters",b"1\n")
+            answer(b"Station settings saved",None)
         answer(b"Select drive",b"1\n")
         if mode in ("orderpeer","ordersatbad"):
             while read():
@@ -188,10 +192,13 @@ def check_terminal(mode):
     from disktest.workshop import HOST_RECORDS, LEASES
     if mode in PUBLIC:
         LEASES.mkdir(mode=0o700,exist_ok=True)
-        designate(LEASES)
+        if mode != "orderread":
+            designate(LEASES)
     from disktest.report import verify_saved_report
     account = ["runuser","-u","technician","--"]
     command = [ENTRY,"--workshop"] if mode in PUBLIC else ORDER
+    if mode in ("orderread", "orderwrite", "ordersmart", "ordersat"):
+        command = [ENTRY]
     invoke(*account,ENTRY,"--settings","--json","--prefix","Guest / ","--record","verbose",
            "--long-step",PUBLIC.get(mode,"verify"))
     rule = Path("/etc/sudoers.d/guest")

@@ -98,7 +98,7 @@ def _routes(sysfs, *, only=None):
             continue
         other = host._wwid(device)
         if not other:
-            raise PermissionError("unidentified SAS peer")
+            raise PermissionError("unidentified SAS peer " + entry.name)
         key = physical_key(other)
         if only is not None and key != only:
             continue

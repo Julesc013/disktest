@@ -57,7 +57,7 @@ class ReviewControls(TestCase):
     def test_real_pause_skip_decline_and_resume_from_the_existing_review(self):
         pid, master = pty.fork()
         if not pid:
-            os.execv(sys.executable, [sys.executable, "-IB", str(SCRIPT)])
+            os.execv(sys.executable, [sys.executable, "-IB", str(SCRIPT), "--demo"])
         buffer = bytearray()
         transcript = bytearray()
         def answer(prompt, data):

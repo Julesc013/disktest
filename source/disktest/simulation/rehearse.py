@@ -208,6 +208,7 @@ def _report_input():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--demo", action="store_true", help="Guide a fictional order on a disposable file")
     parser.add_argument("--display", choices=LEVELS, help="Operator screen level")
     parser.add_argument("--record", choices=LEVELS, help="Separate operator file level")
     parser.add_argument("--log-directory", help="Existing private directory or your home for new operator logs")
@@ -245,7 +246,7 @@ def main(argv=None):
         incomplete = options.verify_incomplete is not None
         diagnostic = options.recover_diagnostic is not None or options.verify_diagnostic is not None
         if diagnostic or incomplete or options.verify_report is not None:
-            if (choice or options.save_report or options.keep_state or options.keep_evidence is not None or options.short_test or options.tail_sample
+            if (options.demo or choice or options.save_report or options.keep_state or options.keep_evidence is not None or options.short_test or options.tail_sample
                     or options.report or options.fixture is not None or any(v is not None for v in views.values())):
                 parser.error("verification accepts no execution options")
             if diagnostic:
@@ -283,6 +284,10 @@ def main(argv=None):
         except (ValueError, OSError) as exc:
             warn("Using built-in defaults. Saved settings left unchanged. " + str(exc))
             defaults = Preferences()
+        if options.demo and choice:
+            parser.error("choose either --demo or --scripted")
+        if not (choice or options.demo or options.fixture):
+            parser.error("Use sudo disktest for physical selection. A fictional order requires --demo, --fixture or --scripted")
         if options.display is None:
             # A saved quiet mode must never conceal a guided order or its approval.
             options.display = defaults.display if choice or defaults.display != "none" else "normal"

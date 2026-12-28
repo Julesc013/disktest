@@ -62,12 +62,12 @@ def main(argv=None):
                 trace.code = 0
             return trace.code
     if "--help" in args or "-h" in args:
-        print("DiskTest " + VERSION + " for Linux. Default orders are OFFLINE.")
+        print("DiskTest " + VERSION + " for Linux. Run sudo disktest to choose a physical drive.")
         print("Use --inventory [--json] for Linux metadata.")
-        print("--workshop requires a managed, dedicated test station. Use the installed system launcher alone with this option.")
+        print("Physical orders require a managed system installation on a dedicated station. --workshop is an alias.")
         print("A physical Read or Extended SMART order can overwrite data during the functional sample.")
         print("Use --settings or --settings --help for persistent choices and folders.")
         print("Use --collect SESSION to copy private diagnostics, log and report for one run into a local ZIP.")
-        print("Use --version to check the installed version. The options below run fictional orders.")
+        print("Use --version to check the installed version. --demo and --scripted run OFFLINE fictional orders.")
     from .simulation import rehearse
     return rehearse.main(args)

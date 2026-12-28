@@ -33,7 +33,7 @@ class Rehearsal(TestCase):
     def test_foreground_edit_and_interrupt(self):
         pid, master = pty.fork()
         if not pid:
-            os.execv(sys.executable, [sys.executable, "-IB", str(SCRIPT)])
+            os.execv(sys.executable, [sys.executable, "-IB", str(SCRIPT), "--demo"])
         data = bytearray()
         def wait_for(text):
             until = time.monotonic()+8

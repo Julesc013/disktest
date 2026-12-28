@@ -66,6 +66,16 @@ def _workshop(arguments):
 
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
+    # Dispatch before dropping privileges. Never substitute a fictional drive
+    # when a station is unavailable or the technician lacks a system install.
+    if not args:
+        if os.geteuid() == 0:
+            return _workshop(["--workshop"])
+        from .terminal import write_message
+        write_message(sys.stderr, "Physical drive selection requires a managed system installation. "
+                      "From an ordinary terminal run sudo disktest. Use --inventory for metadata "
+                      "or --demo for a fictional order.\n")
+        return 2
     if any(arg.split("=",1)[0] == "--workshop" for arg in args):
         return _workshop(args)
     try:

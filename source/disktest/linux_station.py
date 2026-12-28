@@ -134,7 +134,10 @@ def attachment(root, device):
         protocol = _read(protocols)[:-1]
         if not protocol:
             raise PermissionError("empty target port protocol")
-    generic = tuple((source/"scsi_generic").iterdir())
+    try:
+        generic = tuple((source/"scsi_generic").iterdir())
+    except FileNotFoundError as exc:
+        raise PermissionError("SCSI generic endpoint unavailable. Check Linux sg support.") from exc
     if len(generic) != 1 or not re.fullmatch("sg[0-9]+",generic[0].name):
         raise PermissionError("need one SCSI generic endpoint")
     sg = generic[0]

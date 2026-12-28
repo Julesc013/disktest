@@ -6,6 +6,7 @@ supply that authority. All tests substitute a private file at the open boundary.
 """
 from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass, replace
+import errno
 import re
 import fcntl
 import os
@@ -211,7 +212,14 @@ class _Owned(_Custody, DirectOwner):
                 or self.selected.transport != "SAS" or self.selected.target.media != "hdd"):
             return
         self.check()
-        offer = self._probe_diagnostics()
+        try:
+            offer = self._probe_diagnostics()
+        except OSError as exc:
+            # Only positive non-support at discovery removes the option.
+            # A failed recheck of an offered operation always stops dispatch.
+            if exc.errno not in (errno.EOPNOTSUPP, errno.ENOTTY):
+                raise
+            offer = None
         self.check()
         if offer is None:
             return

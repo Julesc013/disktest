@@ -157,7 +157,7 @@ class DiagnosticRun:
             raise PermissionError("stale prior diagnostic history or duplicate ownership")
         self.terminal = None
         self.failure_address = None
-        self.medium_signal = False
+        self.failure_signal = False
         self.disputed = False
         self.started = False
         self.observed_activity = False
@@ -234,10 +234,12 @@ class DiagnosticRun:
                 self.conflict = True
             if self.failure_address is None:
                 self.failure_address = latest.address
-            self.medium_signal |= medium
+            # A failure segment or sense can precede an address. A later
+            # clean entry cannot silently retract the earlier indication.
+            self.failure_signal |= bool(latest.segment or latest.key or latest.asc or latest.ascq)
             self.started = True
             return Report(target, "active", captured_for=t)
-        if latest.result == 0 and self.medium_signal:
+        if latest.result == 0 and (self.failure_signal or latest.segment):
             self.disputed = True
         if self.terminal is None:
             self.terminal = latest

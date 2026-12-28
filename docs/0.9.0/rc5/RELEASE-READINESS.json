@@ -3,98 +3,53 @@
   "version": "0.9.0-rc.14",
   "source": {
     "algorithm": "sha256-tracked-inputs-v1",
-    "sha256": "b33c87c2873e05b3f93f65e9781178e9684abe89f258b2ca37dd35155e2e31f7"
+    "sha256": ""
   },
   "gates": [
     {
       "id": "R5-G1",
-      "status": "passed",
-      "evidence": [
-        {
-          "path": "docs/0.9.0/rc14/receipts/e14f5096/G1.json",
-          "sha256": "283a34de62141a5e6639a568c7099ebc7ccba04f849a9de815d42b0e556e0e23"
-        }
-      ]
+      "status": "open",
+      "evidence": []
     },
     {
       "id": "R5-G2",
-      "status": "passed",
-      "evidence": [
-        {
-          "path": "docs/0.9.0/rc14/receipts/e14f5096/G2.json",
-          "sha256": "79a9a14efd4bc282a184eb50be22f03969351ae1ae4d2a5a2d26fa90f159c9ab"
-        }
-      ]
+      "status": "open",
+      "evidence": []
     },
     {
       "id": "R5-G3",
-      "status": "passed",
-      "evidence": [
-        {
-          "path": "docs/0.9.0/rc14/receipts/e14f5096/G3.json",
-          "sha256": "61c14bd8fa3d35944b6cb9a2302419d4500ca98341b79911ed07fcb7d04aca3b"
-        }
-      ]
+      "status": "open",
+      "evidence": []
     },
     {
       "id": "R5-G4",
-      "status": "passed",
-      "evidence": [
-        {
-          "path": "docs/0.9.0/rc14/receipts/e14f5096/G4.json",
-          "sha256": "dd56770f764e12b6066acf440d56ab38b1a655f7ade57a3df1e7a49023c78a8e"
-        }
-      ]
+      "status": "open",
+      "evidence": []
     },
     {
       "id": "R5-G5",
-      "status": "passed",
-      "evidence": [
-        {
-          "path": "docs/0.9.0/rc14/receipts/e14f5096/G5.json",
-          "sha256": "6bb53c81c9fa1f8cb07ec8c8fddb6f6724f13d9ba9722b5c2b0e4964ac8f9155"
-        }
-      ]
+      "status": "open",
+      "evidence": []
     },
     {
       "id": "R5-G6",
-      "status": "passed",
-      "evidence": [
-        {
-          "path": "docs/0.9.0/rc14/receipts/e14f5096/G6.json",
-          "sha256": "eaa3c4d68fc6bea1f46363c3756d008a0bd8604428020c7265b7fff82e85777f"
-        }
-      ]
+      "status": "open",
+      "evidence": []
     },
     {
       "id": "R5-G7",
-      "status": "passed",
-      "evidence": [
-        {
-          "path": "docs/0.9.0/rc14/receipts/e14f5096/G7.json",
-          "sha256": "a320f06c5129cd4446db8272e8e60154b2edbfc10d48aaf26be8d7499488552c"
-        }
-      ]
+      "status": "open",
+      "evidence": []
     },
     {
       "id": "R5-G8",
-      "status": "passed",
-      "evidence": [
-        {
-          "path": "docs/0.9.0/rc14/receipts/e14f5096/G8.json",
-          "sha256": "4835e86e0d1277cad1370f0f7ec43ef88afb1d7d9be57d79de7e24e3c81f159a"
-        }
-      ]
+      "status": "open",
+      "evidence": []
     },
     {
       "id": "R5-G9",
-      "status": "passed",
-      "evidence": [
-        {
-          "path": "docs/0.9.0/rc14/receipts/e14f5096/G9.json",
-          "sha256": "067a7e23fb128accb144b1a739f36bd75a879865fececaf136b7f17b9024031d"
-        }
-      ]
+      "status": "open",
+      "evidence": []
     }
   ]
 }

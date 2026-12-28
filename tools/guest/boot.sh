@@ -78,6 +78,12 @@ for mode in "${modes[@]}"; do
     else
         cp /image/table sample
     fi
+    if [[ $mode == orderwrite ]]; then
+        # Keep the valid received MBR but ensure no sector behind it can
+        # pass the full-image comparison by simply leaving it alone.
+        test "$(stat -c %s sample)" = 512
+        head -c $((32*1024*1024-512)) /dev/zero | tr '\000' '\132' >> sample
+    fi
     truncate -s 32M sample
     cp --sparse=always /image/records neighbour
     sha256sum sample > before
@@ -95,7 +101,11 @@ for mode in "${modes[@]}"; do
         -device scsi-hd,drive=a,bus=scsi.0,scsi-id=0,lun=0,serial=DTGUEST01,"$media",wwn=0x5000000000000031,port_wwn=0x5000000000000041 \
         -drive file=neighbour,if=none,id=b,format=raw \
         -device scsi-hd,drive=b,bus=scsi.0,scsi-id=1,lun=0,serial=DTGUEST02,rotation_rate=7200,wwn=0x5000000000000032,port_wwn=0x5000000000000042 \
-        </dev/null | stdbuf -oL tr -d '\r' | check_owner | tee console
+        </dev/null 2>controller.log | stdbuf -oL tr -d '\r' | check_owner | tee console || {
+            cat controller.log >&2
+            exit 1
+        }
+    cat controller.log >&2
     if [[ $mode == orderbusy ]]; then
         test "$(grep -cx 'Earlier writer excluded at drive selection' console)" = 1
         sha256sum -c before
@@ -120,6 +130,13 @@ for mode in "${modes[@]}"; do
             method=read
         fi
         if [[ $mode == orderfault ]]; then grade=FAIL; method=smart; fi
+        # This counter belongs to the emulator, outside the guest journal.
+        count=$(grep -cx "Controller observed reads of 65536 distinct target sectors" controller.log || true)
+        if [[ $method == read ]]; then
+            test "$count" = 1
+        else
+            test "$count" = 0
+        fi
         test "$(grep -cx "Verified managed order $method" console)" = 1
         test "$(grep -cx 'Managed order denied competing writer at Approved' console)" = 1
         test "$(grep -cx 'Managed order denied competing writer at Review action' console)" = 1

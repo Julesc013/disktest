@@ -197,12 +197,6 @@ def _surface_and_close(session):
     fixed_gap = any(reason in session.concerns for reason in (
         "pre-baseline-change", "counter-regression", "wear-regression", "wear-source-changed",
         "incomparable-path-evidence", "native-warning", "uncertain-health"))
-    # Confirm a new aggregate warning with a later, complete observation.
-    # Only a separate attributed investigation could clear it from here.
-    # A deferred or unavailable observation cannot advance this boundary.
-    media_alert = _media_alert(session)
-    if media_alert is not None and done.get("post", 0) > media_alert:
-        fixed_gap = True
     # Only new approval can repeat an inconclusive, positively idle test.
     # The procedure still owes cleanup and a fresh final observation.
     inconclusive = any(name not in done and name not in session.failures for name in session.diagnostics)
@@ -216,6 +210,14 @@ def _media_alert(session):
 
 def closing(session, *, manual=False, pending=False, alongside=None):
     done = session.proofs
+    stopping = session.stop is not None
+    # A separate Skip or another reason for review cannot suppress a
+    # confirming observation. Explicit End still controls closeout. Only
+    # attribution can clear the concern after that observation.
+    alert = _media_alert(session)
+    confirm = alert is not None and not stopping and done.get("post", 0) <= alert
+    if alert is not None and not confirm and not pending:
+        manual = True
     if manual:
         for span in session.surface.pending_persistence():
             if ("flush",span) in session.ended_gaps:
@@ -236,7 +238,6 @@ def closing(session, *, manual=False, pending=False, alongside=None):
     # must not let a layout retry starve fresh health or an explicit End.
     # Session still checks the route, deadline and authorisation at dispatch.
     checks = [alongside] if alongside else []
-    stopping = session.stop is not None
     if "verify" not in done and not (stopping and ("verify", None) in session.backoff):
         checks.append(Action("verify", "verify blank layout and geometry"))
     closing_gap = stopping and (("post",None) in session.ended_gaps or
@@ -252,12 +253,12 @@ def closing(session, *, manual=False, pending=False, alongside=None):
         if not remaining:
             yield Action("review", "review confirmed failure and completed checks")
             return
-    if not closing_gap and (not session._current_post()
+    if not closing_gap and (confirm or not session._current_post()
                             or (not (manual or pending) and (session.failures or session.concerns))):
         checks.append(Action("post", "fresh final health"))
     elif (manual and (stopping or not session.blocked_routes())) or (not pending and session.decision().complete):
         reason = ("review media alert, need attributed defect and stability evidence"
-                  if _media_alert(session) is not None else "review settled evidence and outstanding work")
+                  if alert is not None else "review settled evidence and outstanding work")
         checks.append(Action("review", reason))
 
     def priority(action):

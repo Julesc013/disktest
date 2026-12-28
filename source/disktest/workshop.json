@@ -15,6 +15,7 @@
       "zero_request_bytes": "base",
       "readback": false,
       "allow_sample_pass": true,
+      "allow_firmware_long_step": true,
       "sample_bytes": "two-blocks",
       "principal_write_bytes": "one-pass",
       "retry_bytes": 1073741824,

@@ -36,6 +36,8 @@ VPD_HEADER = 4
 def _commands():
     # MODE SENSE(10), DBD, current values of SAS phy control and discover.
     catalog = {"phy-control":(bytes.fromhex("5a 08 19 01 00 00 00 10 00 00"), LOG_PAGE_BYTES),
+               "self-test-control":(bytes.fromhex("5a 08 0a 00 00 00 00 00 14 00"), 20),
+               "diagnostic-support":(bytes.fromhex("a3 0c 01 1d 00 00 00 00 00 0a 00 00"), 10),
                "request-sense":(bytes.fromhex("03 00 00 00 fc 00"), 252),
                "inquiry":(bytes.fromhex("12 00 00 00 ff 00"), 255),
                "capacity":(bytes.fromhex("9e 10")+bytes(8)+(32).to_bytes(4,"big")+bytes(2), 32)}
@@ -321,6 +323,7 @@ def start_diagnostic(owner, run, *, ordinal=None):
         s.check_pending_intent(t)
         if type(ordinal) is not int or ordinal < 2:
             raise PermissionError("missing final activity sequence")
+        owner.confirm_diagnostics()
         owner.require_idle(s,t,ordinal,before_io=True)
         owner.check_dispatch()
         if not s.approved or s.lost or s.journal_failed:

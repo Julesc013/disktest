@@ -30,7 +30,7 @@ from .linux_station import LinuxLease
 from .model import LayoutObservation, LayoutState, Report
 from .policy import _read, allowances
 from .geometry import MAX_OFFSET, MAX_REQUEST_BYTES
-from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST
+from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST, SHORT_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, confirm_identity, encode_reply
 from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, received_blocks, supported_pages
@@ -177,6 +177,8 @@ class _Owned(_Custody, DirectOwner):
         super().__init__(*args)
         self.station, self.ports = station, ports
         self.selected = self.row.drive
+        self.discovered = station
+        self.diagnostic_offer = None
         self.host_access = transport
         self.quiet_log = None
         self.received = None
@@ -186,6 +188,52 @@ class _Owned(_Custody, DirectOwner):
         if type(station.exclusion) is LinuxLease:
             self.command_pins = station.exclusion.bind(self)
         self._image_version = self._file_version()
+
+    def _probe_diagnostics(self):
+        from .sas_capture import diagnostic_support
+        replies = []
+        def read(name):
+            answer = sas_wire._observe(self,name,sas_wire.COMMAND_TIMEOUT_MS,True)
+            replies.append(answer)
+            return answer
+        try:
+            return diagnostic_support(self.selected,read)
+        finally:
+            trace = observer.get()
+            if trace is not None:
+                trace.commands.observe(replies)
+                trace.event("diagnostic-support", replies=tuple(map(encode_reply,replies)))
+
+    def discover_diagnostics(self):
+        """Bind optional capabilities on the held path before creating an order."""
+        lease = self.station.exclusion
+        if (type(lease) is not LinuxLease or not lease.dedicated
+                or self.selected.transport != "SAS" or self.selected.target.media != "hdd"):
+            return
+        self.check()
+        offer = self._probe_diagnostics()
+        self.check()
+        if offer is None:
+            return
+        profile = self.station.profile
+        rules, _ = _read(self.station.rules)
+        modes = profile.workloads
+        if rules["profiles"]["hdd"].get("allow_firmware_long_step",False):
+            modes += ("smart",)
+        profile = replace(profile,workloads=modes,diagnostics=(SHORT_SELF_TEST,EXTENDED_SELF_TEST))
+        # Reserve initial native space. The writer grows its reservation
+        # as needed and preserves room for withdrawal on storage loss.
+        self.station = replace(self.station,profile=profile,diagnostic_polls=8)
+        target = replace(self.selected.target,short_self_test_supported=True,extended_self_test_supported=True)
+        self.row = replace(self.row,drive=replace(self.selected,target=target))
+        self.binding.opened = replace(self.binding.opened,target=target)
+        self.diagnostic_offer = offer
+        self.check()
+
+    def confirm_diagnostics(self):
+        if self.diagnostic_offer is not None and self._probe_diagnostics() != self.diagnostic_offer:
+            self.revoke()
+            raise PermissionError("live diagnostic support changed before submission")
 
     def _file_version(self):
         # A regular image supplies a second witness independent of the
@@ -232,7 +280,7 @@ class _Owned(_Custody, DirectOwner):
             if adverse:
                 self.revoke()
         if not (sampled and self.command_pins):
-            event = observe(scope, sequence, self.row.drive, ordinal)
+            event = observe(scope, sequence, self.selected, ordinal)
         try:
             if adverse:
                 raise PermissionError("active, missing or changed diagnostic history")
@@ -306,7 +354,8 @@ class _Owned(_Custody, DirectOwner):
                 raise
 
     def _inventory(self):
-        ports = _match(replace(self.row,drive=self.selected),self._sysfs,self.station)
+        # Repeat discovery against its original hardware-only projection.
+        ports = _match(replace(self.row,drive=self.selected),self._sysfs,self.discovered)
         if ports != self.ports:
             raise PermissionError("reviewed route changed")
         return super()._inventory()
@@ -807,7 +856,7 @@ class _Order:
                 nonlocal event
                 if observe:
                     try:
-                        proposed = observe(s.evidence_scope,ticket.sequence,self.drive,ordinal)
+                        proposed = observe(s.evidence_scope,ticket.sequence,self.owner.selected,ordinal)
                         if type(proposed) is ActivityEvent and proposed.matches(s,ticket,self.drive,ordinal):
                             event = proposed
                     except (OSError, ValueError):
@@ -1000,6 +1049,11 @@ def _order(row, leases, records, proc, sysfs, station, opener, transport):
     with _hold(row,leases,records,proc,sysfs,opener,factory) as owner:
         if type(station.exclusion) is LinuxLease:
             station.exclusion.isolate(owner)
+            owner.discover_diagnostics()
+            if owner.station is not station:
+                station = owner.station
+                polls = station.diagnostic_polls * len(station.profile.diagnostics)
+                check_storage(records, station.evidence_bytes, native_reservation(polls), checkpoint=reservation())
         elif stat.S_ISBLK(os.fstat(owner.disk_fd).st_mode):
             raise PermissionError("physical access needs device-number exclusion")
         trace = observer.get()

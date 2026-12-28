@@ -1,11 +1,14 @@
 """W14-01/03/04 A09/A12/A13/A19. Real intake with disposable device responses."""
 from contextlib import contextmanager
-from dataclasses import replace
+from io import StringIO, BytesIO
 from unittest import TestCase
 from unittest.mock import patch
 import ctypes
 
 from disktest import linux_station, sas_order, sas_wire, workshop
+from disktest.report import export_prefix, verify_saved_report
+from disktest.controls import Command
+from disktest.execution import control
 from disktest.procedure import EXTENDED_SELF_TEST, SHORT_SELF_TEST
 from disktest.simulation.direct_fixture import page, entry
 from .test_station_picker import private_station
@@ -77,12 +80,35 @@ class StationDiagnostics(TestCase):
             self.assertGreaterEqual(calls.count("a30c011d00000000000a0000"),2)
             self.assertEqual(image.read_bytes(),b"\xa5"*512+bytes(31*512))
 
+    def test_failure_survives_final_health_and_independent_report(self):
+        with order(medium=True) as (provider,image,opened,_):
+            s = run(provider,prepare(provider,"smart"))
+            self.assertEqual((s.decision().grade,opened),("FAIL",[2]))
+            self.assertIn("post",s.proofs)
+            self.assertTrue(control(s,Command.EXIT))
+            output = StringIO()
+            export_prefix(provider.recorder.directory,s.journal_witness,output,native=provider.recorder)
+            self.assertIn("Result  FAIL",output.getvalue())
+            verify_saved_report(provider.recorder.directory,BytesIO(output.getvalue().encode()))
+
+    def test_explicit_short_test_preserves_the_selected_read(self):
+        with order() as (provider,image,opened,_):
+            ui = prepare(provider,"read")
+            ui.edit(short_self_test=True)
+            s = run(provider,ui)
+            self.assertEqual((s.decision().grade,opened),("PASS",[1]))
+            self.assertIn(SHORT_SELF_TEST,s.proofs)
+            self.assertNotIn(EXTENDED_SELF_TEST,s.proofs)
+            self.assertIn("read",s.proofs)
+            self.assertIn("post",s.proofs)
+
     def test_changed_capability_cannot_start_the_selected_test(self):
-        with order(changed=True) as (provider,_,opened,_):
+        with order(changed=True) as (provider,_,opened,calls):
             self.assertIn("smart",provider.workloads)
             s=run(provider,prepare(provider,"smart"))
             self.assertNotEqual(s.decision().grade,"PASS")
             self.assertTrue(s.lost)
+            self.assertEqual(calls.count("5a080a00000000001400"),2)
             self.assertEqual(opened,[])
 
     def test_invalid_control_or_nonstandard_support_leaves_host_work_available(self):

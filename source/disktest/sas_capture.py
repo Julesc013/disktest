@@ -39,6 +39,34 @@ def confirm_identity(drive, expected, read):
         raise PermissionError("live drive identity changed")
 
 
+def diagnostic_support(drive, read):
+    """SPC REPORT SUPPORTED OPERATION CODES and current Control mode page.
+
+    Seagate 100293068J tables 155–156, 187–188 and Control page 0Ah.
+    A standard SEND DIAGNOSTIC must evaluate the entire self-test code
+    field. The extended-test time is advisory, never a completion limit.
+    Neither observation can substitute for live history and acceptance.
+    """
+    if drive.transport != "SAS":
+        return None
+    def payload(name):
+        reply = read(name)
+        _validate(name,reply,drive)
+        return reply.payload if reply.clean else b""
+    usage = payload("diagnostic-support")
+    if (len(usage) != 10 or usage[:5] != bytes.fromhex("000300061d")
+            or usage[5] & 0xe0 != 0xe0):
+        return None
+    control = payload("self-test-control")
+    if (len(control) != 20 or control[:3] != b"\x00\x12\x00" or control[3] & ~0x10
+            or any(control[4:8]) or control[8] & 0x7f != 10 or control[9] != 10
+            or control[18:20] == bytes(2)):
+        return None
+    # Keep the full supported-command response and the invariant time.
+    # Other Control page settings are outside the approved operation.
+    return usage, int.from_bytes(control[18:20],"big")
+
+
 def timing_width(reply, station):
     """Match actual command order, including a variable VPD allocation."""
     if not station:

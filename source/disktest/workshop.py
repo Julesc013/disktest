@@ -174,7 +174,9 @@ def foreground(defaults, trace, *, files=None, dedicated=False):
         return 0
     row, station = selection
 
-    mode = workflow.offered_workload(defaults.long_step, station.profile.workloads, trace)
+    mode = defaults.long_step
+    if not (dedicated and row.drive.transport == "SAS" and mode == "smart"):
+        mode = workflow.offered_workload(mode,station.profile.workloads,trace)
     if mode == "exit":
         return 0
     leases = private(LEASES)

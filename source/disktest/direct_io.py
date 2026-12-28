@@ -403,7 +403,7 @@ class _Transfer(_ByteWorker):
         try:
             count = next(self.stream)
         except _ReadStopped as stop:
-            report = Report(s.plan.target, "interrupted-read", captured_for=ticket,
+            report = Report(s.plan.target, "cancelled-read", captured_for=ticket,
                             hole=(stop.args[0]//self.unit, ticket.action.span[1]))
         except _InterruptedWrite as cut:
             offset, length = cut.args

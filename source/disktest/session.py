@@ -1690,14 +1690,17 @@ class Session:
         scoped_mismatch = (bounded_read and self.binding is not None
                            and method == "readback" and report.result == "mismatch"
                            and type(report.content) is Content and report.content.actual != report.content.expected)
-        if report.result == "interrupted-read" and not (
-                bounded_read and self.transfer_blocks is not None and report.content is None):
+        if report.result in ("interrupted-read", "cancelled-read") and not (
+                bounded_read and self.transfer_blocks is not None and report.content is None
+                and (report.result != "cancelled-read" or (
+                    self.actor is Actor.DRAINING and report.hole[1] == ticket.action.span[1]
+                    and self.binding is not None and self.binding.direct_outcome(ticket, report)))):
             report = Report(report.target, "unknown")
         if method not in MUTATIONS and report.result != "lost" and (
                 report.unsubmitted is not None
                 or (report.self_test is not None and method not in FIRMWARE)
                 or (report.hole is not None and not (
-                    scoped_mismatch or report.result == "interrupted-read"
+                    scoped_mismatch or report.result in ("interrupted-read", "cancelled-read")
                     or (method == "read" and report.result in ("fault", "medium")
                         and self._valid_hole(ticket.action, report.hole))))):
             report = Report(report.target, "unknown", report.health, captured_for=report.captured_for,
@@ -1733,7 +1736,7 @@ class Session:
             self._review(ticket.action.method, result, span=extent, health=report.health,
                          counter=self.counter_link, content=report.content,
                          read_hole=report.hole if (method == "read" and result in ("fault", "medium")
-                             or result == "interrupted-read" or scoped_mismatch and result == "mismatch") else None)
+                             or result in ("interrupted-read", "cancelled-read") or scoped_mismatch and result == "mismatch") else None)
 
     def _can_recheck(self, span, data):
         return (span[1] == span[0]+1 and not data.target_fault
@@ -1829,6 +1832,16 @@ class Session:
             return
         if method in HEALTH and report.result != "ok":
             self._uncertain(report.health)
+        if report.result == "cancelled-read":
+            # The owner stopped *before* dispatch. A real access failure on
+            # this or a previous ticket must still block sample substitution.
+            lo, end = action.span[0], report.hole[0]
+            if lo < end:
+                self.surface.accept(replace(action, span=(lo, end)), Report(report.target, "ok"), now)
+                self.surface.read_stall = None
+                self._invalidate_post()
+                self.backoff.pop(self._key(action), None)
+            return
         if ((method == "read" == self.plan.surface and report.result in ("unknown", "interrupted-read")
              or method == "readback" and report.hole is not None
              and report.result in ("mismatch", "interrupted-read"))
@@ -1939,7 +1952,8 @@ class Session:
             # No submission. A proved cut is still a charged retry attempt.
             self._account(ticket, refund=True)
         if not fault and report.result != ("blank" if method == "verify" else "ok"):
-            self._defer(action, now)
+            # An explicitly skipped, unissued write needs no diagnostic read.
+            self._defer(action, now, absent=effect is Effect.ABSENT and method in self.skipped)
             return
         if method in HEALTH:
             if not self._health(method, report.health, report.counters):

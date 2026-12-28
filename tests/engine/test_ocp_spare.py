@@ -1,0 +1,120 @@
+"""W14-01/02/04 A02/A07/A12/A18/A19. No telemetry acquired from a physical device."""
+from contextlib import contextmanager
+import ctypes
+import json
+from io import BytesIO, StringIO
+from unittest import TestCase
+from unittest.mock import patch
+
+from disktest import linux_station, sas_order, sas_wire, workshop
+from disktest.controls import Command
+from disktest.execution import control
+from disktest.report import export_prefix, verify_saved_report
+from .test_direct_order import prepare, run
+from .test_sas_link import HBA
+from .test_station_picker import private_station
+
+SUPPORTED = bytes.fromhex("00000005008083b1df")
+VPD = bytes.fromhex("00df003c 1011")+bytes(42)+bytes.fromhex("b54a4062c5e835b34e4713942a83efc0")
+HEADER = bytes.fromhex("e3f9f6791cd116b62e423334c0f2daf5")
+
+
+def field(code, value):
+    return code.to_bytes(2,"little")+bytes.fromhex("010002000200")+value.to_bytes(8,"little")
+
+
+def status(stamp=24, available=91, *, extra=b""):
+    # SPC header, OCP header, then a Dword-indexed statistic area in Data Set A.
+    body = bytearray(65*512)
+    body[512:516] = bytes.fromhex("01000100")
+    body[520:526] = stamp.to_bytes(6,"little")
+    body[526:528] = b"\x18\x00"
+    body[528:544] = HEADER
+    body[546:554] = b"    E007"
+    area = field(0x2005,100-available)+field(0x2006,available)+extra
+    body[622:630] = (128).to_bytes(8,"little")
+    body[630:638] = (len(area)//4).to_bytes(8,"little")
+    body[1024:1024+len(area)] = area
+    return bytes(body)
+
+
+@contextmanager
+def station(*, vpd=VPD, advance=True, available=91):
+    with private_station() as (_,root,image,opened):
+        node = root/"devices/sda"
+        (node/"queue/rotational").write_text("0\n")
+        (node/"device/vpd_pg0").write_bytes(SUPPORTED)
+        workshop.LEASES.mkdir(mode=0o700,exist_ok=True)
+        policy = workshop.LEASES/"initiators"
+        policy.write_text("naa."+HBA+"\n")
+        policy.chmod(0o600)
+        host = workshop.Workshop(root/"records",dedicated=True)
+        calls = []
+        initial = sas_wire._submit
+        def submit(fd,h):
+            cmd = ctypes.string_at(h.cmdp,h.cmd_len)
+            calls.append(cmd.hex())
+            if cmd.hex()=="12010000ff00":
+                data = SUPPORTED
+            elif cmd.hex()=="1201df004000":
+                data = vpd
+            elif cmd.hex()=="3c1c1000000000820000":
+                data = status(100+len(calls) if advance else 30,available)
+            elif cmd.hex()=="1201b100ff00":
+                data = bytes.fromhex("00b1003c0001")+bytes(58)
+            elif cmd[:3].hex()=="4d0040":
+                data = bytes.fromhex("000000080002030506101118")
+            elif cmd[:3].hex()=="4d0051":
+                data = bytes.fromhex("110000080001030400000032")
+            else:
+                return initial(fd,h)
+            assert h.dxfer_direction==-3 and len(data)<=h.dxfer_len
+            ctypes.memmove(h.dxferp,data,len(data))
+            h.resid = h.dxfer_len-len(data)
+            return 0
+        with patch.object(linux_station,"_protect_devices"),patch.object(sas_wire,"_submit",submit):
+            yield host,root,image,calls
+
+
+class Spare(TestCase):
+    def test_real_picker_and_held_reader_keep_spare_distinct_from_endurance(self):
+        with station() as (host,root,image,calls):
+            view = host.refresh()
+            self.assertEqual(len(view.rows),1,view.excluded)
+            self.assertFalse(calls)
+            row,resolved = host.select(view,1)
+            with sas_order.acquire_native(row,root/"leases",host.records,station=resolved) as order:
+                self.assertEqual(set(order.workloads),{"auto","read"})
+                s = run(order,prepare(order,"auto"))
+                self.assertEqual((s.plan.surface,s.decision().grade),("read","PASS"))
+                self.assertEqual((s.baseline.life_used,s.baseline.spare),(50,91))
+                self.assertTrue(control(s,Command.EXIT))
+                text = StringIO()
+                export_prefix(order.recorder.directory,s.journal_witness,text,native=order.recorder)
+                verify_saved_report(order.recorder.directory,BytesIO(text.getvalue().encode()))
+                batches = [json.loads(line) for line in (order.recorder.directory/"sas.jsonl").read_text().splitlines()]
+                readings = [b["spare"] for b in batches if "spare" in b]
+                self.assertGreaterEqual(len(readings),3)
+                self.assertEqual(len(readings),len(set(item["evidence"] for item in readings)))
+                self.assertEqual(image.read_bytes(),b"\xa5"*512+bytes(31*512))
+
+    def test_foreign_df_page_does_not_issue_read_buffer_or_touch_the_image(self):
+        with station(vpd=VPD[:-1]+b"X") as (host,root,image,calls):
+            row,resolved = host.select(host.refresh(),1)
+            with self.assertRaises((ValueError,PermissionError)), \
+                    sas_order.acquire_native(row,root/"leases",host.records,station=resolved):
+                self.fail("unknown telemetry reached intake")
+            self.assertNotIn("3c1c1000000000820000",calls)
+            self.assertFalse(any(image.read_bytes()))
+
+    def test_truncated_range_duplicate_statistic_and_wrong_data_type_are_not_spare(self):
+        from disktest.sas_spare import decode
+        self.assertEqual(decode(status(),"E007").percentage,91)
+        for location in (514,526,533,553,622,628,630,1026,1027,1028,1030):
+            bad = bytearray(status())
+            bad[location] = 255
+            with self.subTest(location=location),self.assertRaises(ValueError):
+                decode(bytes(bad),"E007")
+        for bad in (status()[:-1],status(extra=field(0x2005,7)),status(extra=bytes(4))):
+            with self.assertRaises(ValueError):
+                decode(bad,"E007")

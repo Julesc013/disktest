@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 import os
+import termios
 
 from disktest import bootstrap, locations, workshop
 from disktest.disposable import BindingChanged
@@ -13,8 +14,9 @@ from .test_sas_link import page, port, HBA, PORT, SECOND, QUIET
 
 
 class InstalledOrders(TestCase):
-    def invoke(self, *args, scope="system", elevated=True, failure=None):
-        output = StringIO()
+    def invoke(self, *args, scope="system", elevated=True, failure=None, output=None):
+        if output is None:
+            output = StringIO()
         with patch.object(bootstrap,"_restore_operator") as drop, \
                 patch.object(locations,"_installation",return_value=(scope,"/usr/local")), \
                 patch.object(bootstrap.sys,"flags",SimpleNamespace(isolated=1,no_site=1)), \
@@ -61,6 +63,23 @@ class InstalledOrders(TestCase):
             self.assertTrue(message.strip())
             begin.assert_called_once()
             offline.assert_not_called()
+
+    def test_projection_failure_terminal_error_and_lost_warning_channel_are_stops(self):
+        class Failed(StringIO):
+            def write(self,text):
+                raise BrokenPipeError("unavailable")
+        for failure in (RuntimeError("private report projection unavailable"),
+                        termios.error(5,"terminal failed"), PermissionError("station\nchanged")):
+            for output in (StringIO(),Failed()):
+                with self.subTest(kind=type(failure).__name__,channel=type(output).__name__):
+                    code,begin,_,offline,message = self.invoke("--workshop",failure=failure,output=output)
+                    self.assertEqual(code,3)
+                    self.assertEqual(message.count("\n"),int(not isinstance(output,Failed)))
+                    self.assertNotIn("Traceback",message)
+                    if type(failure) is RuntimeError and message:
+                        self.assertIn("private report projection unavailable",message)
+                    begin.assert_called_once()
+                    offline.assert_not_called()
 
 
 class SinglePort(TestCase):

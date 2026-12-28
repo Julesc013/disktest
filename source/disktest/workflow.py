@@ -67,6 +67,9 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
         summary = "Display  %s   Recording  %s   Report  %s" % (
             settings["display"], settings["recording"], "on" if settings["report"] else "off")
         output = [field("Output", summary)]
+        if (ui.preview.retry_sample_mismatch and ui.preview.write_limit_blocks >
+                sum(end-start for start,end in ui.preview.procedure.samples)):
+            output.append(field("Sample retry", "One changed sample may be rewritten and checked again", "warning"))
         if ui.preview.retry_verify_mismatch and ui.preview.retry_write_blocks:
             output.append(field("Verify retry", "One changed block may be rewritten and checked again", "warning"))
         if settings["recording"] != "none":

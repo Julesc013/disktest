@@ -400,15 +400,28 @@ class ComparisonTrial:
         if self.write and self.write[0].action.span == ticket.action.span:
             self.barrier = ticket
 
+    def sampled(self, ticket, content):
+        """Match one sample to its writer and a later barrier on the same span."""
+        if not self.write or not self.barrier or content.target_fault:
+            return False
+        written, data = self.write
+        return (written.action.method == "write" and ticket.action.method == "compare"
+                and written.action.span == self.barrier.action.span == ticket.action.span
+                and written.sequence < self.barrier.sequence < ticket.sequence
+                and data.actual == content.expected)
+
     def rechecked(self, ticket, content, disputed):
         """Both the new write and the later read must match the original exact reference."""
         if not self.write or not disputed or disputed.count != 1:
             return False
         written, data = self.write
         first = disputed.first
-        return (written.retry and written.action.method == "pattern"
-                and disputed.first_ticket < written.sequence < ticket.sequence
-                and written.action.span == first.hole == ticket.action.span
+        if ticket.action.method == "compare":
+            eligible = self.sampled(ticket, content) and first.hole is None
+        else:
+            eligible = (written.retry and written.action.method in ("pattern", "zero")
+                        and written.action.span == first.hole == ticket.action.span)
+        return (eligible and disputed.first_ticket < written.sequence < ticket.sequence
                 and data.actual == first.content.expected == content.expected == content.actual
                 and not first.content.target_fault and not content.target_fault)
 

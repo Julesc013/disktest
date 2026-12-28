@@ -602,7 +602,8 @@ class Session:
         }
         # Same-scope End and Reopen retain the submitted challenge digest.
         # Loss or a changed approval can never carry a correction across.
-        if self.surface.challenge is None or preview.plan.scope_digest != self.plan.scope_digest:
+        if ((self.surface.challenge is None and self.surface.sample_challenge is None)
+                or preview.plan.scope_digest != self.plan.scope_digest):
             self.comparison = ComparisonTrial()
         self.plan = preview.plan
         self.approval_revision += 1
@@ -1734,6 +1735,12 @@ class Session:
                          read_hole=report.hole if (method == "read" and result in ("fault", "medium")
                              or result == "interrupted-read" or scoped_mismatch and result == "mismatch") else None)
 
+    def _can_recheck(self, span, data):
+        return (span[1] == span[0]+1 and not data.target_fault
+                and not self.failures and not self.unresolved_path and not self.skipped
+                and self.concerns["comparison"].count == 1 and len(self.concerns) == 1
+                and "comparison" not in self.resolutions and self.stop is None)
+
     def _settle(self, ticket, report, now):
         self._check_time(now)
         self._check_ticket(ticket)
@@ -1834,11 +1841,8 @@ class Session:
                 self.surface.defer_comparison(action.span, gap)
                 if report.result == "mismatch":
                     self._retain("comparison", report)
-                    if (self.plan.retry_verify_mismatch and gap[1] == gap[0]+1
-                            and not report.content.target_fault and self.surface.retry_budget > 0
-                            and not self.failures and not self.unresolved_path and not self.skipped
-                            and self.concerns["comparison"].count == 1 and len(self.concerns) == 1
-                            and "comparison" not in self.resolutions and self.stop is None
+                    if (self.plan.retry_verify_mismatch and self.surface.retry_budget > 0
+                            and self._can_recheck(gap, report.content)
                             and self.surface.coverage.covers("persisted", *gap)):
                         # Reuse the exact funded corrective-write path. Its normal
                         # barrier and another comparison still have to settle.
@@ -1881,6 +1885,12 @@ class Session:
         if report.content is not None and method in ("compare", "readback", "stability"):
             disputed = self.concerns.get("comparison")
             cause = self.comparison.compare(ticket, report.content, disputed)
+            if method == "compare" and action.span == self.surface.sample_challenge and report.result == "ok":
+                if not self.comparison.rechecked(ticket, report.content, disputed):
+                    self.surface.disputed_sample(action.span, False)
+                    return
+                self.surface.sample_challenge = None
+                cause = "rechecked"
             if method == "readback" and action.span == self.surface.challenge and report.result == "ok":
                 if (not self.comparison.rechecked(ticket, report.content, disputed)
                         or not self.surface.coverage.covers("persisted", *action.span)):
@@ -1902,6 +1912,14 @@ class Session:
                 # A full-ticket discrepancy still needs the independent
                 # adjudication above. It does not own the next turn.
                 self.surface.defer_comparison(action.span, action.span)
+            if (method == "compare" and report.content is not None
+                    and self.plan.retry_sample_mismatch and action.span in self.plan.procedure.samples
+                    and action.span not in self.surface.incidents):
+                self.surface.disputed_sample(action.span,
+                    self._can_recheck(action.span, report.content)
+                    and report.content.actual != report.content.expected
+                    and self.comparison.sampled(ticket, report.content))
+                return
             if method == "compare" and self.plan.surface == "zero" and report.content is None:
                 # The settled failed sample remains adverse. Allow the approved
                 # whole zero to run instead of re-reading the same bytes forever.

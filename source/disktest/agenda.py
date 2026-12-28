@@ -142,7 +142,7 @@ def work(session):
     if any(media.missing()):
         if media.budget_short():
             yield from closing(session, pending=True)
-        elif session.skipped:
+        elif session.skipped or media.disputed_samples:
             yield from closing(session, manual=True)
         return
     if (session.plan.requires_self_test and EXTENDED_SELF_TEST not in session.diagnostics

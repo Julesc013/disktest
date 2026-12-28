@@ -41,6 +41,7 @@ class Plan:
     zero_request_bytes: Optional[int] = None
     rule_ids: Tuple[str, ...] = ()
     retry_verify_mismatch: bool = False
+    retry_sample_mismatch: bool = False
 
     def request_for(self, method, *, retry=False):
         if method != "zero" or self.zero_request_bytes is None:
@@ -78,8 +79,9 @@ class Plan:
         """Includes effective options and the entire reviewed target and order."""
         values = asdict(self)
         del values["source"]
-        if self.retry_verify_mismatch is False:  # Preserve pre-option approvals.
-            del values["retry_verify_mismatch"]
+        for option in ("retry_verify_mismatch", "retry_sample_mismatch"):
+            if values[option] is False:  # Preserve pre-option approvals.
+                del values[option]
         data = json.dumps(values, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
@@ -151,6 +153,8 @@ def _read(text):
         elif type(hdd) is dict and "write_limit_blocks" in hdd:
             fields += " write_limit_blocks"
         options = ("allow_firmware_long_step", "allow_sample_pass")
+        if by_class:
+            options += ("retry_sample_mismatch",)
         if by_class and profile is hdd:
             options += ("retry_verify_mismatch",)
         for option in options:
@@ -321,4 +325,5 @@ def plan(target, order, text, *, layout=None):
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
                 sample, retry, principal,
                 restriction, procedure, received_layout, text, request, alternative, fingerprint, zero_request, rule_ids,
-                surface == "pattern" and profile.get("retry_verify_mismatch", False))
+                surface in ("pattern", "zero") and profile.get("retry_verify_mismatch", False),
+                profile.get("retry_sample_mismatch", False))

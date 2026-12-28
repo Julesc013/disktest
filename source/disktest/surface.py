@@ -20,6 +20,8 @@ class Surface:
         self.deferred = {}
         self.samples = dict.fromkeys(plan.procedure.samples, "write")
         self.confirmed_samples = set()
+        self.sample_challenge = None
+        self.disputed_samples = set()
         self.incidents = {}  # exact fault span -> retry count
         self.stability = {}
         self.write_budget = plan.write_limit_blocks
@@ -114,7 +116,7 @@ class Surface:
         # The caller records the newly localised fault with its own count.
 
     def missing(self):
-        if self.samples:
+        if self.samples or self.disputed_samples:
             yield "functional sample"
         if self.plan.surface is not None and not self.coverage.covers(self.proof, *self.whole):
             yield "surface"
@@ -124,6 +126,16 @@ class Surface:
             yield "readback"
         if self.incidents:
             yield "stability"
+
+    def disputed_sample(self, span, eligible):
+        """Reserve every other scheduled sample before spending a spare block."""
+        self.samples[span] = "write"
+        if eligible and not self.budget_short():
+            self.sample_challenge = span
+        else:
+            del self.samples[span]
+            self.disputed_samples.add(span)
+            self.sample_challenge = None
 
     def sample_deficit(self, reserved=None):
         owed = sum(end - start for (start, end), stage in self.samples.items()

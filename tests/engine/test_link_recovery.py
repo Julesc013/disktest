@@ -38,10 +38,11 @@ class LinkRecovery(TestCase):
                 self.exercise(workshop.Workshop(root/"records",dedicated=True),root,event,data)
 
     def test_keep_the_link_proof_through_an_incomplete_post_and_review(self):
-        for event in ("exit-reset","exit-target","exit-disk","cut-reset","cut-target","older-link","new-link"):
+        for event in ("exit-reset","exit-target","exit-disk","cut-reset","cut-target",
+                      "short-only","short-reset","short-target","short-closing","older-link","new-link"):
             with self.subTest(event=event), station() as (host,root,_,_):
                 self.exercise(host,root,event,None)
-        for event in ("exit-reset","cut-reset"):
+        for event in ("exit-reset","cut-reset","short-reset","short-only"):
             with self.subTest(event=event,protocol="sat"), disk() as (_,root,_,_,data,_), patch.object(
                     linux_station,"_protect_devices"):
                 workshop.LEASES.mkdir(mode=0o700,exist_ok=True)
@@ -92,6 +93,11 @@ class LinkRecovery(TestCase):
                 if resolved and event=="late-absent":
                     (phy/NAMES[0]).unlink(missing_ok=True)
                 result = submit(fd,h)
+                if cmd==suspect and resolved and method=="post" and event.startswith("short-") and not failed:
+                    failed.append(method)
+                    h.resid += 1
+                    if event=="short-closing":
+                        (phy/NAMES[-1]).write_text("1\n")
                 if data is not None:
                     return result
                 if cmd==sas_wire.COMMANDS["non-medium"][0]:
@@ -103,7 +109,7 @@ class LinkRecovery(TestCase):
                     target = 0 if resolved and event=="late-target" else 1
                     if event=="new-link" and not failed:
                         target = 0
-                    if (reviewing and event=="exit-target") or (resolved and not failed and event=="cut-target"):
+                    if (reviewing and event=="exit-target") or (resolved and not failed and event in ("cut-target","short-target")):
                         target = 2
                     ctypes.memset(h.dxferp+12+35,target,1)
                 return result
@@ -122,7 +128,7 @@ class LinkRecovery(TestCase):
                 self.assertEqual(s.unresolved_path,event!="baseline")
                 if event in ("late","moved"):
                     change(5 if event=="late" else 6)
-                if event.startswith(("cut-","exit-")):
+                if event.startswith(("cut-","exit-","short-")):
                     for _ in range(12):
                         action = s.choose(s.clock)
                         if action.method=="review":
@@ -130,9 +136,12 @@ class LinkRecovery(TestCase):
                         if action.method=="wait":
                             s.clock = action.wake
                         else:
-                            if event=="cut-reset" and action.method=="post" and not failed and "path-confirmed" in s.resolutions:
+                            if (event in ("cut-reset","short-reset") and action.method=="post"
+                                    and not failed and "path-confirmed" in s.resolutions):
                                 (phy/NAMES[-1]).write_text("1\n")
                             step(order,s)
+                            if failed and event in ("short-reset","short-closing"):
+                                (phy/NAMES[-1]).write_text("0\n")
                     self.assertEqual(action.method,"review")
                     if event.startswith("exit-"):
                         self.assertEqual(s.decision().grade,"PASS")
@@ -144,7 +153,10 @@ class LinkRecovery(TestCase):
                         return
                     self.assertEqual(failed,["post"])
                 actions,report = finish(self,order,s,limit=12)
-                if event.startswith("cut-"):
+                if event=="short-only":
+                    self.assertIn("Result  PASS",report)
+                    return
+                if event.startswith(("cut-","short-")):
                     self.assertIn("incomparable-path-evidence",s.concerns)
                     self.assertIn("Result  No grade",report)
                     return

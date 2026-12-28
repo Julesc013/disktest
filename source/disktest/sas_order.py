@@ -15,7 +15,7 @@ from pathlib import Path
 from secrets import token_hex
 from time import monotonic_ns
 
-from . import direct_io, linux_owner, linux_view, sas_wire, sat_capture
+from . import direct_io, linux_owner, linux_view, sas_link, sas_wire, sat_capture
 from .inventory import SYSFS
 from .site import HOST_SURFACES
 from .assessment import Capture
@@ -101,6 +101,7 @@ class PathEvent:
     after: int
     reason: str
     evidence: str
+    samples: tuple = ()
 
     def matches(self, session, ticket, drive):
         before, after = session.counter_change
@@ -122,6 +123,7 @@ class ActivityEvent:
     ordinal: int
     idle: bool
     evidence: str
+    samples: tuple = ()
 
     def matches(self, session, ticket, drive, ordinal):
         return self.bound_to(session.evidence_scope, ticket.sequence, drive, ordinal)
@@ -632,6 +634,7 @@ class _Order:
         self.owner = owner
         self.drive = owner.row.drive
         self.recorder = owner.recorder
+        self.link_window = ()
         if self.drive.transport == "SATA":
             first = sat_capture.capture(self.drive,owner.station.profile.revision,self._read)
             # Retain the original sysfs projection for every hardware check.
@@ -778,25 +781,47 @@ class _Order:
                 response = observe(s.evidence_scope,ticket.sequence,self.drive,*s.counter_change)
             except (OSError, ValueError):
                 pass
-        if type(response) is PathEvent and response.matches(s,ticket,self.drive):
+        lease = self.owner.station.exclusion
+        native = type(lease) is LinuxLease and bool(self.owner.command_pins)
+        if native or (type(response) is PathEvent and response.matches(s,ticket,self.drive)):
             try:
-                sample = capture(self.drive, read, observe_spare=self._spare(ticket.sequence),
-                                 discover=bool(self.owner.command_pins))
+                ata = self.drive.transport == "SATA"
+                if ata:
+                    prior = self.owner.latest
+                    sample = sat_capture.capture(self.drive,prior.identity.firmware,read,expected=prior.identity)
+                    reading = sample.inspection()
+                    valid = (sample.epoch == prior.epoch and sample.counts == prior.counts
+                             and sample.condition == prior.condition and reading.advisory is None)
+                else:
+                    sample = capture(self.drive, read, observe_spare=self._spare(ticket.sequence),
+                                     discover=bool(self.owner.command_pins))
+                    reading, valid, vector = disk_health(s.scsi_counters, sample.pages, self.drive.target.media,
+                                                         sample.spare_value())
+                    valid = valid and sample.complete and s.scsi_counters == vector
                 if sample.identity != self.owner.initial.identity:
                     raise PermissionError("different drive during path investigation")
                 self.owner.check_received(sample.received)
-                reading, valid, vector = disk_health(s.scsi_counters, sample.pages, self.drive.target.media,
-                                                     sample.spare_value())
+                if native:
+                    self.owner.require_idle(s,ticket,1)
+                    mark = lease.link_sample(s.evidence_scope,ticket,reading.non_medium)
+                    interval = self.link_window+(mark,)
+                    matched = sas_link.correlated(interval,s.counter_change,ata=ata)
+                    response = PathEvent(s.evidence_scope,ticket.sequence,self.drive.target.identity,
+                        self.drive.target.instance,self.drive.namespace,*s.counter_change,
+                        "host-link-recovered" if valid and matched else "unattributed",
+                        sample.fingerprint,interval)
                 # A controller event can explain a path count only. Use the
                 # same adverse-reading rule as other interim health batches.
                 reading = replace(reading, source=self.health.channel.domain, observation=sample.fingerprint)
-                if valid and sample.complete and s.scsi_counters == vector:
+                if valid:
                     s._observe_counters(reading)
                     s._early_wear(reading)
-                    result = "ok"
+                    result = "ok" if response.matches(s,ticket,self.drive) else "unattributed"
                 else:
                     s._uncertain(reading)
                     s._retain("incomparable-path-evidence", sample.fingerprint)
+                    if native:
+                        result = "unattributed"
             except OSError:
                 result = "lost"
             except ValueError:
@@ -991,8 +1016,18 @@ class _Order:
                 if need_idle:
                     event = self.owner.require_idle(s, ticket, 1, history=measurement.history_reply)
                 self.owner.check_received(measurement.received)
+                lease = self.owner.station.exclusion
+                mark = None
+                if type(lease) is LinuxLease and not s.unresolved_path and event is not None:
+                    mark = lease.link_sample(s.evidence_scope,ticket,None)
                 point = self._point(ticket,now)
                 report = self.health.receive(ticket,measurement,point,now=now)
+                if mark is not None:
+                    # Never match a later event against an earlier increase.
+                    if report.result == "ok" and report.health is not None:
+                        self.link_window = self.link_window[-1:]+(mark._replace(count=report.health.non_medium),)
+                    else:
+                        self.link_window = ()
                 if self.drive.transport == "SATA":
                     self.owner.latest = measurement
             except MissingTelemetry:

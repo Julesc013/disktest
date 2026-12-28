@@ -60,7 +60,7 @@ def work(session):
                 return
             if "health" not in done:
                 yield Action("health", "check after label")
-    if session.unresolved_path:
+    if session.unresolved_path and not session.path_exhausted:
         yield Action("path", "correlate non-medium change")
     if media.proof == "written" and media.samples:
         samples = media.sample_work(skip=session.skipped)
@@ -165,7 +165,7 @@ def work(session):
             and ("label" not in session.plan.procedure.required or "health" in done)):
         yield Action("discard", "approved final discard", media.whole)
         return
-    yield from closing(session)
+    yield from closing(session, manual=session.path_exhausted)
 
 
 def closing(session, *, manual=False, pending=False, alongside=None):

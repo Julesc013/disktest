@@ -392,7 +392,7 @@ class LinuxLease:
                 raise PermissionError("missing bench initiator scope")
             self.bench.check(route)
         self.stat = SYSFS/"dev"/"block"/("%d:%d" % drive.device)/"stat"
-        self.counters = self.port_map = self.spare_pool = None
+        self.counters = self.port_map = self.spare_pool = self.link_page = None
         self.watch = None
         self.observe_changes()
         with ExitStack() as stack:
@@ -518,6 +518,27 @@ class LinuxLease:
         self.spare_pool = current
         return event
 
+    def link_sample(self, scope, ticket, count):
+        """Do not rely on an optional HBA statistic for ordinary admission."""
+        self.check(self.drive)
+        phy = self.route.unit[2][0]
+        node = phy/"sas_phy"/phy.name
+        def read():
+            # The kernel can refresh each attribute separately. Reject
+            # conflicting snapshots, unavailable values and integer wrap.
+            return tuple(_scalar(node,name) for name in (
+                "invalid_dword_count", "running_disparity_error_count",
+                "loss_of_dword_sync_count", "phy_reset_problem_count"))
+        try:
+            host = read()
+            if max(host) >= 2**32 or host != read():
+                host = None
+        except (OSError,ValueError):
+            host = None
+        self.check(self.drive)
+        target = sas_link.link_errors(self.link_page) if self.link_page else None
+        return sas_link.LinkSample(scope,ticket.sequence,count,host,target)
+
     def observe_activity(self, scope, sequence, drive, ordinal):
         return self.sample(scope,sequence,drive,ordinal,history=False)[1]
 
@@ -532,6 +553,7 @@ class LinuxLease:
         # observations. Never infer isolation from zero received blocks.
         if self.dedicated and len(current.ports) != 1:
             raise PermissionError("dedicated station requires a single-port SAS target")
+        self.link_page = ports.payload if len(current.ports) == 1 else None
         return sense, current
 
     def confirm_idle_link(self, read):

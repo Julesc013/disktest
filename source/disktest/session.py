@@ -129,6 +129,7 @@ class Session:
             self._early_wear(inspection)
         self.counter_change = None
         self.unresolved_path = False
+        self.path_exhausted = False
         self.last_progress = None
         self.control_revision = 0
         self.actor = Actor.IDLE
@@ -1832,6 +1833,12 @@ class Session:
             return
         if method in HEALTH and report.result != "ok":
             self._uncertain(report.health)
+        if method == "path" and report.result == "unattributed" and report.captured_for is ticket:
+            # A new observation cannot reconstruct a missing earlier endpoint.
+            # Keep the original concern. Finish other work and recheck health.
+            self.path_exhausted = True
+            self._invalidate_post()
+            return
         if report.result == "cancelled-read":
             # The owner stopped *before* dispatch. A real access failure on
             # this or a previous ticket must still block sample substitution.

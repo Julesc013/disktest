@@ -128,6 +128,43 @@ def _decode(data):
     return active, tuple(sorted(ports))
 
 
+def link_errors(data):
+    """Four big-endian counters from a validated single target PHY (SPC page 18h)."""
+    _, ports = _decode(data)
+    if len(ports) == 1:
+        # Four page bytes, eight parameter bytes, then PHY bytes 32..47.
+        return tuple(int.from_bytes(data[i:i+4], "big") for i in range(44,60,4))
+
+
+class LinkSample(NamedTuple):
+    scope: str
+    ticket: int
+    count: int
+    host: tuple
+    target: tuple
+
+
+def correlated(samples, change, *, ata):
+    """Only one observed link error in the same interval, then quiet on both ends."""
+    if len(samples) != 3 or any(sample is None for sample in samples):
+        return False
+    first, changed, check = samples
+    if (not first.scope == changed.scope == check.scope or
+            not first.ticket < changed.ticket < check.ticket or
+            (first.count,changed.count) != change or changed.count != check.count or
+            changed.count != first.count+1):
+        return False
+
+    def single(before, after, final):
+        return (before is not None and after is not None and after == final
+                and tuple(b-a for a,b in zip(before,after)) in ((1,0,0,0),(0,1,0,0)))
+
+    # With SAT the device statistic itself is the interface CRC count.
+    # A SAS non-medium count is broader and also needs target-port evidence.
+    return single(first.host, changed.host, check.host) and (
+        ata or single(first.target, changed.target, check.target))
+
+
 def _conflict(port):
     return "SAS port %d reports no device but a %s Gbit/s link" % (port.number,NEGOTIATED[port.rate])
 

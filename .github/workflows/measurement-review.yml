@@ -1,0 +1,165 @@
+name: RC14 supplemental software measurements
+
+on:
+  push:
+    branches: [work/rc14/measurement-review]
+
+permissions:
+  contents: read
+
+jobs:
+  reviewed:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [controls, sessions, surface, storage]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      REVIEWED: 86029dc8ed4b17c12def6ea54c42f1040f82c14c
+      PYTHONDONTWRITEBYTECODE: '1'
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 86029dc8ed4b17c12def6ea54c42f1040f82c14c
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check source and ordinary test utilities
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED"
+          bash .github/ubuntu_packages.sh native
+          command -v zstd || bash .github/ubuntu_packages.sh encoder
+          git diff --exit-code
+          python -B tools/release_readiness.py --fingerprint
+      - name: Measure disposable orders and verify their controls
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          python -B - <<'PY'
+          from collections import Counter
+          from hashlib import sha256
+          import json, os, pathlib, resource, shlex, subprocess, sys, time
+          from pathlib import Path
+          sys.path.insert(0, str(Path('tools').resolve()))
+          from source_metadata import runtime_digest
+          root=Path.cwd()
+          commit=os.environ['REVIEWED']
+          digest=runtime_digest(root)
+          group=os.environ['GROUP']
+          folder=Path(os.environ['RUNNER_TEMP'])/('records-'+group)
+          folder.mkdir()
+          commands={}
+          def measure(label, tool, flags='', module=True):
+              cmd=('-B -m tests.engine.measure_'+tool if module else '-IB tests/engine/measure_'+tool+'.py')
+              commands[label]=(cmd+' '+flags).strip()
+          if group=='controls':
+              for name in ('check_ranges','check_controls','check_journeys','check_workers','compare_journals'):
+                  commands[name]='-IB docs/0.9.0/rc14/cases/'+name+'.py'
+              commands['ports']='-B -m unittest -v tests.engine.test_installed_orders.SinglePort tests.engine.test_delivery_links'
+              commands['qualification']='-IBS tools/test_qualification.py'
+              commands['recovery']='-B -m unittest -v tests.engine.test_link_recovery tests.engine.test_health_gaps tests.engine.test_linux_station tests.engine.test_sas_activity tests.engine.test_inflight.PanelInput'
+          if group=='sessions':
+              for name in ('held_terminals','terminals','orders'):
+                  measure(name,name,module=False)
+              measure('inherited','orders','--inherited-output',False)
+              measure('supervised','sessions','--supervised',False)
+              measure('single','sessions',module=False)
+              measure('workshop','workshop')
+          if group=='surface':
+              for name in ('path','issuer','held_orders','direct'):
+                  measure(name,name)
+              measure('requests','requests','--repeat 1')
+              measure('repair','repair','--large')
+              measure('sparse','sparse','--large')
+          if group=='storage':
+              measure('capacity','capacity','--all')
+              measure('ledger','capacity','--recorded-verify')
+              for name in ('archives','mounts','recording'):
+                  measure(name,name)
+              measure('dispatch','recording','--dispatch')
+              measure('diagnostic','diagnostic','--overnight')
+          def check(name,data):
+              if group=='controls': return {'completed':True}
+              try: r=json.loads(data)
+              except ValueError: r=[json.loads(l) for l in data.splitlines()]
+              result={'rows':len(r)}
+              if name=='diagnostic':
+                  assert Counter((row['virtual_s'],row['grade']) for row in r)==Counter((h*3600+3,g) for g in ('PASS','FAIL') for h in (12,24,64))
+                  assert all(len(row['commands'])==1 for row in r)
+                  result.update(virtual_hours=[12,24,64],passed=3,failed_as_expected=3)
+              if name=='path':
+                  assert len(r)==6 and all(row['grade']==('PASS' if row['matched'] else 'No grade') for row in r)
+                  result.update(link_outcomes=[row['grade'] for row in r])
+              if name=='workshop':
+                  assert len(r['simulated'])==8 and all(x['result']=='PASS' for x in r['simulated'])
+                  result.update(symbolic_bytes=sum(x['principal_bytes'] for x in r['simulated']))
+                  assert result['symbolic_bytes']==69371338006528
+              if name in ('orders','inherited'):
+                  result.update(outcomes=Counter(x['result'] for b in r for x in b['orders']))
+                  assert result['outcomes']==dict(PASS=140,STOP=8)
+              if name in ('supervised','single'):
+                  s=[x for b in r for x in b['sessions']]
+                  assert len(s)==74 and all(x['duplicate_excluded'] and x['grade']=='PASS' for x in s)
+                  assert sum(x['store_replaced'] for x in s)==6
+                  result.update(approved=74,replacements=6)
+              if name=='held_terminals':
+                  result.update(pairs=sum(x['pairs'] for x in r),verified=sum(x['reports'] for x in r),peak_pss_kib=max(x['pss_kib'] for x in r))
+                  assert result['pairs']==73 and result['verified']==70
+              if name=='terminals':
+                  assert Counter((x['action'],x['result']) for b in r for x in b['orders'])=={('none','PASS'):36,('resume','PASS'):18,('end','No grade'):18}
+                  result.update(passed=54,ended=18)
+              if name=='held_orders':
+                  assert sum(x['pass_count'] for x in r)==70 and sum(x['concurrent'] for x in r)==73
+                  result.update(passed=70,concurrent=73)
+              if name=='direct':
+                  assert Counter(x['denied'] for b in r for x in b['orders'])=={True:4,False:70}
+                  result.update(denied=4,others=70)
+              if name=='issuer':
+                  assert len(r)==18 and all(x['verified_checkpoint'] for x in r)
+                  assert sum(x['pending'] for x in r)==12 and not any(x['verified_incomplete'] for x in r)
+                  result.update(checked=18,pending=12)
+              if name=='repair':
+                  assert len(r)==3 and r[-1]['failure']==1<<30
+                  assert all(x['grade']=='PASS' and x['verified'] and x['independent_check_bytes']==x['length'] for x in r)
+              if name=='sparse':
+                  assert len(r)==2 and r[-1]['read']==48000000000 and all(x['verified'] and x['read']==x['capacity'] and x['grade']=='PASS' for x in r)
+              if name=='requests': assert len(r)==15
+              if name=='capacity': assert len(r)==18 and all(x['result']=='PASS' for x in r)
+              if name=='ledger': assert all(x['result']=='PASS' for x in r) and r[1]['capacity_bytes']==20000000000000
+              if name=='archives':
+                  assert [(x['writers'],x['partial']) for x in r['concurrency']]==[(1,0),(8,4),(12,6),(16,8)]
+                  assert r['large']['raw_bytes']>64<<20
+              return result
+          records=[]
+          assert commands
+          for label,command in commands.items():
+              print('Running',label,command,flush=True)
+              start=time.monotonic()
+              before=resource.getrusage(resource.RUSAGE_CHILDREN)
+              run=subprocess.run([sys.executable]+shlex.split(command),capture_output=True,stdin=subprocess.DEVNULL)
+              after=resource.getrusage(resource.RUSAGE_CHILDREN)
+              (folder/(label+'.out')).write_bytes(run.stdout)
+              if run.returncode or label in ('ports','recovery','qualification'):
+                  print(run.stderr.decode(errors='replace')[-8000:],flush=True)
+              run.check_returncode()
+              row=dict(commit=commit,runtime=digest,group=group,name=label,cmd=command,returncode=run.returncode,bytes=len(run.stdout),
+                       sha256=sha256(run.stdout).hexdigest(),stderr_sha256=sha256(run.stderr).hexdigest(),
+                       elapsed_s=round(time.monotonic()-start,3),cpu_s=round(after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,3),
+                       peak_child_kib=after.ru_maxrss,checks=check(label,run.stdout))
+              print('MEASURED '+json.dumps(row,sort_keys=True),flush=True)
+              records.append(row)
+          assert runtime_digest(root)==digest
+          (folder/'results.json').write_text(json.dumps(records,indent=2))
+          PY
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: measured-${{ matrix.group }}
+          path: ${{ runner.temp }}/records-${{ matrix.group }}
+          if-no-files-found: error
+          retention-days: 30

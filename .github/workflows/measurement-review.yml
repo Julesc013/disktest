@@ -1,4 +1,4 @@
-name: Reproduce RC14 upgrade and rollback inputs
+name: RC14 independently reproduce delivery metadata
 
 on:
   push:
@@ -6,54 +6,43 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  inputs:
+  manifest:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: e14f509689269b357596b4b5562ab0afccf4a279
-          path: current
           persist-credentials: false
-          fetch-depth: 1
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
-          ref: ab611498f3c0c3a3e660eca3ac373bc44a391170
-          path: rc4
-          persist-credentials: false
-          fetch-depth: 1
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          ref: f57a36cc15bc15c604267685e5ee5c15dfbd0603
-          path: rc13
-          persist-credentials: false
-          fetch-depth: 1
-      - name: Retain only missing public predecessor objects for the frozen source
+          python-version: '3.12'
+      - run: bash .github/ubuntu_packages.sh delivery
+      - name: Compare a fresh manifest against the original rehearsal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          export LC_ALL=C
-          cd "$RUNNER_TEMP"
-          test "$(git -C "$GITHUB_WORKSPACE/current" rev-parse HEAD)" = "e14f509689269b357596b4b5562ab0afccf4a279"
-          test "$(git -C "$GITHUB_WORKSPACE/current" rev-list --count HEAD)" = 1
-          git -C "$GITHUB_WORKSPACE/current" rev-list --objects --no-object-names HEAD | sort -u > current.ids
-          test "$(git -C "$GITHUB_WORKSPACE/rc4" rev-parse HEAD)" = "ab611498f3c0c3a3e660eca3ac373bc44a391170"
-          test "$(git -C "$GITHUB_WORKSPACE/rc4" rev-list --count HEAD)" = 1
-          git -C "$GITHUB_WORKSPACE/rc4" rev-list --objects --no-object-names HEAD | sort -u > rc4.ids
-          test "$(git -C "$GITHUB_WORKSPACE/rc13" rev-parse HEAD)" = "f57a36cc15bc15c604267685e5ee5c15dfbd0603"
-          test "$(git -C "$GITHUB_WORKSPACE/rc13" rev-list --count HEAD)" = 1
-          git -C "$GITHUB_WORKSPACE/rc13" rev-list --objects --no-object-names HEAD | sort -u > rc13.ids
-          comm -23 rc4.ids current.ids | git -C "$GITHUB_WORKSPACE/rc4" pack-objects --stdout > rc4.pack
-          sort -u current.ids rc4.ids > known.ids
-          comm -23 rc13.ids known.ids | git -C "$GITHUB_WORKSPACE/rc13" pack-objects --stdout > rc13.pack
-          sha256sum rc4.pack rc13.pack
+          test "$(git rev-parse HEAD)" = "e14f509689269b357596b4b5562ab0afccf4a279"
+          zstd --version
+          gh run download "52254185965" --dir "$RUNNER_TEMP/expected" --name private-qualification
+          python -B tools/build_formats.py --output-dir "$RUNNER_TEMP/formats"
+          cd "$RUNNER_TEMP/formats"
+          cp "$RUNNER_TEMP/expected/rehearsal/VALIDATION.json" .
+          sha256sum -c "$RUNNER_TEMP/expected/rehearsal/SHA256SUMS"
+          python -B - <<'PY'
+          from pathlib import Path
+          import json
+          print('MANIFEST '+json.dumps(json.loads(Path('DELIVERY_MANIFEST.json').read_bytes()),sort_keys=True))
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: reviewed-upgrade-inputs
-          path: |
-            ${{ runner.temp }}/rc4.pack
-            ${{ runner.temp }}/rc13.pack
+          name: reproduced-manifest
+          path: ${{ runner.temp }}/formats/DELIVERY_MANIFEST.json
           if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
+          retention-days: 30

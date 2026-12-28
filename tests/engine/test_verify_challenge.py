@@ -36,7 +36,8 @@ class LocalRecheck(TestCase):
                 def inject(fd,data,at):
                     if s.active.action.method == "readback" and attempts:
                         reads.append(s.active.action.span)
-                        if suffix_error and not missed and at > offset:
+                        if (suffix_error and not missed and at > offset
+                                and (not second or at == 22*unit)):
                             missed.append(at)
                             raise OSError(errno.EIO,"one unrelated suffix error")
                     n = read(fd,data,at)
@@ -101,6 +102,8 @@ class LocalRecheck(TestCase):
                     # reach a verifiable review without an operator forcing End.
                     self.assertEqual(s.choose(s.clock).method,"review")
                     self.assertEqual(len(flips),2 if second else 1)
+                    if suffix_error:
+                        self.assertEqual(missed,[22*unit])
                     self.assertIn("comparison",s.concerns)
                     self.assertIsNone(s.decision().grade)
                     self.assertIn("post",s.proofs)
@@ -171,6 +174,7 @@ class LocalRecheck(TestCase):
             for change in ("once","permanent"):
                 with self.subTest(change=change):
                     self.exercise(512,second=change)
+            self.exercise(512,second="permanent",suffix_error=True)
             self.exercise(512,suffix_error=True)
 
     def test_failed_immediate_corrective_read_is_unsettled(self):

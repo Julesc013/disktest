@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: c213991bf6fa642e3c2b28f658db2fbfb1f88037
+          ref: e14f509689269b357596b4b5562ab0afccf4a279
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         if: matrix.python != '3.8.20'
@@ -30,7 +30,7 @@ jobs:
       - name: Check actual SAT command order on private stations
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "c213991bf6fa642e3c2b28f658db2fbfb1f88037"
+          test "$(git rev-parse HEAD)" = "e14f509689269b357596b4b5562ab0afccf4a279"
           python -B -V
           python -B -m unittest -v tests.engine.test_sat_order.HeldOrder.test_statistics_are_bracketed_in_issue_order_before_any_offer
       - name: Check missing SAT pages and both link observers

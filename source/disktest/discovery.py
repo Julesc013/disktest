@@ -41,9 +41,11 @@ class Profile:
     io_pi: int = 0
     transport: str = "SAS"
     peer: tuple = ()
+    single_port: bool = False
 
     @classmethod
-    def observed(cls, sysfs, node, *, policy, workloads, io_pi, diagnostics=(), transport="SAS", peer=()):
+    def observed(cls, sysfs, node, *, policy, workloads, io_pi, diagnostics=(), transport="SAS", peer=(),
+                 single_port=False):
         """Freeze this attachment for rechecks. A hardware catalogue is unnecessary.
 
         The provider independently supplies the protection it can transfer.
@@ -53,13 +55,14 @@ class Profile:
         if observed.pop("pi") != io_pi:
             raise PermissionError("provider cannot confirm the observed protection")
         result = cls(policy=policy, workloads=workloads, diagnostics=diagnostics, io_pi=io_pi,
-                     transport=transport, peer=peer, **observed)
+                     transport=transport, peer=peer, single_port=single_port, **observed)
         result.validate()
         return result
 
     def validate(self):
         if (any(type(text) is not str or not text or not text.isprintable() or text != text.strip()
                 for text in (self.policy, self.vendor, self.model, self.revision, self.driver))
+                or type(self.single_port) is not bool
                 or type(self.peer) is not tuple or len(self.peer) not in (0,3)
                 or self.transport not in ("SAS","SATA") or array_reason(self.vendor,self.model)
                 or (self.vendor.upper() == "ATA") != (self.transport == "SATA")
@@ -148,6 +151,8 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
         raise PermissionError("need one matching SAS attachment and verified protection path")
     profile, = matches
     profile.validate()
+    if profile.single_port and profile.transport == "SAS" and len(ports) != 1:
+        raise PermissionError("dedicated station requires one SAS target port")
     if profile.peer:
         require_ports(profile.transport, profile.peer, ports, unit)
     target = Target(identifier, host._scalar(node,"diskseq"), profile.vendor, profile.media, profile.blocks,

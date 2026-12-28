@@ -109,7 +109,8 @@ class Workshop:
                 self.benches[number] = Bench.admit(LEASES,link)
             profile = discovery.Profile.observed(root,node,policy=revision,io_pi=link.io_pi,
                                                   workloads=_WORKLOADS,
-                                                  transport=link.transport,peer=link.peer)
+                                                  transport=link.transport,peer=link.peer,
+                                                  single_port=self.dedicated)
             if profile.media == "ssd":
                 from dataclasses import replace
                 from .sas_spare import supported

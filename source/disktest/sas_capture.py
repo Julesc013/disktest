@@ -205,6 +205,7 @@ class Reading:
     ended: int
     includes_history: bool = False
     spare: Optional[SpareEvent] = None
+    history_error: Optional[int] = None
 
     def spare_value(self, supplied=None):
         if self.spare is None:
@@ -254,13 +255,15 @@ class Reading:
 
     @property
     def complete(self):
-        return all(x.clean for x in self.observations)
+        return self.history_error is None and all(x.clean for x in self.observations)
 
     def encode(self):
         envelope = (self.drive.target.identity, self.drive.target.instance, self.drive.namespace,
                     self.started, self.ended, tuple(map(encode_reply, self.observations)))
         if self.spare is not None:
             envelope += (asdict(self.spare),)
+        if self.history_error is not None:
+            envelope += ((COMMANDS["diagnostics"][0].hex(), self.history_error),)
         return json.dumps(envelope, separators=(",",":"), ensure_ascii=True).encode("ascii")
 
     @property
@@ -323,18 +326,28 @@ def capture(drive, read, *, observe_spare=None, discover=False):
     return _collect(drive, read, _commands(drive,verify=True if discover else None), observe_spare=observe_spare)
 
 
-def _collect(drive, read, names, *, evidence=None, observe_spare=None):
+def _collect(drive, read, names, *, evidence=None, observe_spare=None, polling=False):
     if evidence is None:
         evidence = []
     start = monotonic_ns()
     spare = None
+    history_error = None
     verify, statistics = True, False
     for name in names:
         if name == "statistics" and not statistics:
             continue
         if name == "verify-errors" and not verify:
             continue
-        reply = read(name)
+        try:
+            reply = read(name)
+        except (CommandIOError, CommandTimeout) as exc:
+            # A returned observation error has no reply. Finish the identity
+            # bracket, without inventing a successful empty transfer. An
+            # owner check, removal or another command still aborts the batch.
+            if not polling or name != "diagnostics" or exc.errno is None:
+                raise
+            history_error = exc.errno
+            continue
         _validate(name, reply, drive)
         evidence.append(reply)
         if name == "supported":
@@ -349,7 +362,8 @@ def _collect(drive, read, names, *, evidence=None, observe_spare=None):
     closing = tuple(x.payload for x in evidence[-len(_IDENTITY):])
     if first != identify(drive, closing):
         raise PermissionError("SAS identity changed across the measurement")
-    return Reading(drive, first, tuple(evidence), start, monotonic_ns(), spare=spare)
+    return Reading(drive, first, tuple(evidence), start, monotonic_ns(), spare=spare,
+                   history_error=history_error)
 
 
 def read_inspection(lease, *, timeout_ms):
@@ -518,9 +532,11 @@ class HealthStream:
             raise PermissionError("need the current diagnostic observation owner")
         state.snapshot = None
         evidence = []
+        active = owner._diagnostic
+        polling = active is not None and active.ticket is ticket and active.accepted and not active.finished
         try:
             measurement = _collect(state.first.drive, read, _IDENTITY + ("diagnostics",) + _IDENTITY,
-                                   evidence=evidence)
+                                   evidence=evidence, polling=polling)
         except (OSError, ValueError) as error:
             raise DiagnosticLoss(evidence) from error
         owner._check_ticket(ticket)
@@ -531,12 +547,15 @@ class HealthStream:
         if observe_idle is not None:
             quiescent = observe_idle()
             owner._check_ticket(ticket)
-        reply, = measurement.counters
         point = replace(point, raw_id=measurement.fingerprint)
         # Keep the observer independent. A failed log is still unreadable,
         # but cannot erase separate evidence that the command went quiet.
-        sample = Snapshot(point, state.route.unit, reply.payload if reply.clean else b"",
-                          reply.sense or None, quiescent is True)
+        if measurement.history_error is None:
+            reply, = measurement.counters
+            log, sense = reply.payload if reply.clean else b"", reply.sense or None
+        else:
+            log, sense = b"", None
+        sample = Snapshot(point, state.route.unit, log, sense, quiescent is True)
         state.snapshot = ticket, sample
         return sample, measurement
 

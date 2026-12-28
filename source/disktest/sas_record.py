@@ -12,7 +12,7 @@ from .evidence import observer, _allocate, _open_directory, _check_file, _identi
 from .procedure import FIRMWARE, HEALTH
 from .records import Intent, Preview, Review, Settlement
 from .sas_capture import encode_reply
-from .sas_wire import MAX_INQUIRY, SHORT_INQUIRY
+from .sas_wire import COMMANDS, MAX_INQUIRY, SHORT_INQUIRY
 
 _NAME = "sas.jsonl"
 # Each capture brackets observations with two identity replies encoded as hex.
@@ -37,6 +37,8 @@ def batch(schema, session, ticket, replies, sample, result=None, *, phase=None, 
                interval=[sample.started, sample.ended] if sample else None,
                acquisition=health.observation if health else None,
                replies=[encode_reply(r) for r in replies])
+    if getattr(sample, "history_error", None) is not None:
+        row["history_error"] = dict(command=COMMANDS["diagnostics"][0].hex(), errno=sample.history_error)
     if sample is not None and sample.spare is not None:
         sample.spare.check(sample.drive, session, row["ticket"], sample.started, sample.ended)
         row["spare"] = asdict(sample.spare)

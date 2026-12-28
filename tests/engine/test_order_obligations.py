@@ -1,15 +1,16 @@
 """A13/A16–A24. What was actually attempted on the held, fictional station?"""
 import ctypes
 import errno
+import json
 import os
 from unittest import TestCase
 from unittest.mock import patch
 
-from disktest import sas_wire
+from disktest import execution, sas_wire
 from disktest.controls import Command
 from disktest.execution import control
 from disktest.procedure import EXTENDED_SELF_TEST as EXT
-from .test_direct_order import prepare, step
+from .test_direct_order import prepare, run, step
 from .test_health_gaps import finish
 from .test_sat_order import disk, open_order, pages
 from .test_station_diagnostics import order
@@ -87,33 +88,75 @@ class OrderedWork(TestCase):
                 with self.subTest(field=field, error=error, bad=bad), order(medium=bad) as row:
                     provider, _, starts, _ = row
                     ui = prepare(provider, "smart")
-                    s = provider.start(ui, ui.preview)
                     original = sas_wire._submit
                     times = []
+                    elapsed = 0
+
+                    def advance(delay):
+                        nonlocal elapsed
+                        elapsed += delay
+                        self.assertLess(elapsed, 500)
 
                     def submit(fd, header):
                         cmd = ctypes.string_at(header.cmdp, header.cmd_len)
-                        active = s._diagnostic
+                        active = provider.session and provider.session._diagnostic
                         if starts and active and active.started and cmd == sas_wire.COMMANDS[field][0]:
                             self.assertTrue(active.accepted)
-                            times.append(s.clock)
+                            times.append(elapsed)
                             if len(times) == 1:
                                 raise OSError(error, "interrupted observation")
                         return original(fd, header)
 
-                    with patch.object(sas_wire, "_submit", submit):
-                        _, report = finish(self, provider, s)
+                    with patch.object(sas_wire, "_submit", submit), \
+                            patch.object(execution, "monotonic", lambda: elapsed), \
+                            patch.object(execution, "sleep", advance):
+                        s = run(provider, ui)
                     self.assertTrue(times)
                     self.assertEqual(starts, [2])
                     self.assertEqual(s.lost, not recover)
                     if recover:
+                        _, report = finish(self, provider, s)
                         self.assertTrue(report)
                         self.assertGreater(times[1], times[0])
                         self.assertIn("post", s.proofs)
                         self.assertEqual(s.decision().grade, "FAIL" if bad else "PASS")
+                        native = provider.recorder.directory / "sas.jsonl"
+                        rows = [json.loads(line) for line in native.read_bytes().splitlines()]
+                        gap, = [row for row in rows if "history_error" in row]
+                        self.assertEqual(gap["phase"], "pending")
+                        self.assertEqual(gap["history_error"], dict(
+                            command=sas_wire.COMMANDS[field][0].hex(), errno=error))
+                        self.assertEqual(gap["ticket"], next(row["ticket"] for row in rows
+                                                            if row.get("phase") == "accepted"))
                     else:
                         self.assertIsNone(s.decision().grade)
                         self.assertNotIn(EXT, s.proofs)
+
+    def test_no_start_on_missing_baseline_and_no_repeat_on_persistent_quiet_gap(self):
+        for before in (True, False):
+            with self.subTest(before=before), order() as (provider, _, starts, _):
+                ui = prepare(provider, "smart")
+                original = sas_wire._submit
+                failures = []
+
+                def submit(fd, header):
+                    s = provider.session
+                    cmd = ctypes.string_at(header.cmdp, header.cmd_len)
+                    if (s and s.active and s.active.action.method == EXT
+                            and cmd == sas_wire.COMMANDS["diagnostics"][0]
+                            and (before or (s._diagnostic and s._diagnostic.started))):
+                        failures.append(s.active.sequence)
+                        raise OSError(errno.EIO, "unreadable history")
+                    return original(fd, header)
+
+                s = provider.start(ui, ui.preview)
+                with patch.object(sas_wire, "_submit", submit):
+                    finish(self, provider, s)
+                self.assertEqual(starts, [] if before else [2])
+                self.assertEqual(len(failures), 1 if before else 2)
+                self.assertTrue(s.lost)
+                self.assertIsNone(s.decision().grade)
+                self.assertNotIn(EXT, s.proofs)
 
     def test_same_aggregate_cannot_resolve_its_own_contradiction(self):
         for change in ("old", "growth", "pending-once", "pending", "uncorrectable"):

@@ -10,7 +10,7 @@ import termios
 
 sys.path.insert(0,"/bench/tools/guest")
 from installed import ENTRY, HOME, invoke, manage, saved
-from verify import check_installed_report, expected, exercise, require_guest
+from verify import check_installed_report, designate, expected, exercise, require_guest
 
 ORDER = ["/usr/bin/python3","-IBS","/bench/tools/guest/terminal.py","order"]
 
@@ -183,9 +183,7 @@ def check_terminal(mode):
     from disktest.workshop import HOST_RECORDS, LEASES
     if mode in PUBLIC:
         LEASES.mkdir(mode=0o700,exist_ok=True)
-        with (LEASES/"initiators").open("x") as bench:
-            os.fchmod(bench.fileno(),0o600)
-            bench.write("naa.5000000000000011\n")
+        designate(LEASES)
     from disktest.report import verify_saved_report
     account = ["runuser","-u","technician","--"]
     command = [ENTRY,"--workshop"] if mode in PUBLIC else ORDER

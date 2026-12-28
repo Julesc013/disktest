@@ -115,18 +115,11 @@ def negative(order, ui, mode):
     print("Withdrew before first write",mode,flush=True)
 
 
-def firmware_station(host,row,station):
-    """Only this fixture advertises the explicit short-test capability."""
-    from dataclasses import replace
-    from disktest import discovery, sas_order
-    from disktest.procedure import SHORT_SELF_TEST
-    profile = replace(station.profile,diagnostics=(SHORT_SELF_TEST,))
-    view = discovery.scan(host.picker,host.records,(profile,),proc=sas_order.PROC,sysfs=sas_order.SYSFS)
-    assert len(view.rows)==1,view.excluded
-    fresh = host.picker.select(view,1)
-    expected = replace(row.drive.target,short_self_test_supported=True)
-    assert fresh.drive==replace(row.drive,target=expected)
-    return fresh,replace(station,profile=profile,diagnostic_polls=8)
+def designate(leases):
+    """Only the isolated controller's local initiator is in the guest station."""
+    with (leases/"initiators").open("x") as bench:
+        os.fchmod(bench.fileno(),0o600)
+        bench.write("naa.5000000000000011\n")
 
 
 def guarded(path, access=os.O_RDONLY):
@@ -641,7 +634,8 @@ def run(host, leases, mode, *, aliases=None):
     assert len(view.rows)==1,view.excluded
     row, station = host.select(view,1)
     if mode in FIRMWARE:
-        row, station = firmware_station(host,row,station)
+        assert host.dedicated and not station.profile.diagnostics
+        assert not row.drive.target.short_self_test_supported
     d = row.drive
     assert (d.serial,d.target.identity,d.target.blocks,d.target.logical)==("DTGUEST01",UNIT,SIZE//SECTOR,SECTOR)
     assert d.model=="QEMU HARDDISK" and d.path in ("/dev/sda","/dev/sdb")
@@ -656,6 +650,9 @@ def run(host, leases, mode, *, aliases=None):
             print("Refused before layout",mode,str(exc),flush=True)
             return
     with acquire as order:
+        if mode in FIRMWARE:
+            assert order.owner.diagnostic_offer and order.drive.target.short_self_test_supported
+            print("Short diagnostic confirmed on the held guest attachment",flush=True)
         if mode=="transient":
             evidence = station.exclusion.port_map
             assert len(evidence.physical)==104 and len(evidence.ports)==2
@@ -879,7 +876,10 @@ def _exercise(mode):
     from disktest.workshop import HOST_RECORDS, LEASES, Workshop
     HOST_RECORDS.mkdir(mode=0o700)
     LEASES.mkdir(mode=0o700)
-    host = Workshop(HOST_RECORDS)
+    dedicated = mode in FIRMWARE or mode=="writer"
+    if dedicated:
+        designate(LEASES)
+    host = Workshop(HOST_RECORDS,dedicated=dedicated)
     # The adverse profiles start at the first observation by the real
     # owner. No preflight requests are allowed to consume those events.
     if mode in ("terminal","verify"):

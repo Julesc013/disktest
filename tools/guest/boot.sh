@@ -152,6 +152,9 @@ for mode in "${modes[@]}"; do
         if [[ $mode == media ]]; then grade=FAIL; fi
         test "$(grep -cx "Installed verifier rejected the opposite grade and accepted the original $grade" console)" = 1
     fi
+    if [[ $mode == issuer || $mode == drain || $mode == missed || $mode == media ]]; then
+        test "$(grep -cx 'Short diagnostic confirmed on the held guest attachment' console)" = 1
+    fi
     if [[ $mode == issuer ]]; then
         test "$(grep -cx 'Installed recovery verified one active self-test after issuer loss, no grade' console)" = 1
         echo "Independent image comparison confirmed no diagnostic writes"

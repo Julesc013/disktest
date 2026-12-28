@@ -155,7 +155,7 @@ static void guest_write_ready(void *opaque)
     anchor = "        buflen = scsi_disk_emulate_mode_sense(r, outbuf);"
     s = replace_once(s,anchor,"""        if (req->cmd.buf[0] == MODE_SENSE_10 && req->cmd.buf[2] == 10 &&
             s->qdev.wwn == UINT64_C(0x5000000000000031) &&
-            s->qdev.port_wwn == UINT64_C(0x5000000000000041) && guest_long()) {
+            s->qdev.port_wwn == UINT64_C(0x5000000000000041) && guest_diagnostics()) {
             buflen = guest_diagnostic_info(req->cmd.buf, outbuf);
             if (buflen < 0) {
                 goto illegal_request;

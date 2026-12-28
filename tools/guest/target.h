@@ -104,12 +104,18 @@ static int guest_sas_phy(const uint8_t *cdb, uint8_t *data)
     return guest_profile("interrupted") ? 64 : 112;
 }
 
-/* The managed extended test profiles provide their own capability pages.
- * Other boots keep their original short-only command contract.
+/* Diagnostic capability comes from this controller for every managed
+ * test. The chosen code and the single allowed submission remain fixed.
  */
 static bool guest_long(void)
 {
     return guest_profile("ordersmart") || guest_profile("orderfault");
+}
+
+static bool guest_diagnostics(void)
+{
+    return guest_long() || guest_profile("drain") || guest_profile("missed") ||
+           guest_profile("issuer") || guest_profile("media");
 }
 
 static int guest_diagnostic_info(const uint8_t *cdb, uint8_t *data)
@@ -120,7 +126,7 @@ static int guest_diagnostic_info(const uint8_t *cdb, uint8_t *data)
     static const uint8_t control[] = { 0x5a, 8, 10, 0, 0, 0, 0, 0, 20, 0 };
     static const uint8_t usage[] = { 0, 3, 0, 6, 0x1d, 0xf7, 0, 255, 255, 7 };
 
-    if (!guest_long()) {
+    if (!guest_diagnostics()) {
         return -1;
     }
     if (cdb[0] == 0xa3 && !memcmp(cdb, support, sizeof(support))) {
@@ -163,9 +169,7 @@ static bool guest_sas_start(const uint8_t *cdb)
 {
     const uint8_t request[] = { 0x1d, guest_long() ? 0x40 : 0x20, 0, 0, 0, 0 };
 
-    if (guest_test_sent || (!guest_long() && !guest_profile("drain") && !guest_profile("missed") &&
-                            !guest_profile("issuer") && !guest_profile("media")) ||
-        memcmp(cdb, request, sizeof(request))) {
+    if (guest_test_sent || !guest_diagnostics() || memcmp(cdb, request, sizeof(request))) {
         return false;
     }
     guest_test_sent = true;

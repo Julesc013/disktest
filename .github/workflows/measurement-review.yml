@@ -1,4 +1,4 @@
-name: RC14 frozen source for independent reproduction
+name: Reproduce RC14 upgrade and rollback inputs
 
 on:
   push:
@@ -15,21 +15,45 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: e14f509689269b357596b4b5562ab0afccf4a279
+          path: current
           persist-credentials: false
           fetch-depth: 1
-      - name: Retain only the exact tracked source and its public commit
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ab611498f3c0c3a3e660eca3ac373bc44a391170
+          path: rc4
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: f57a36cc15bc15c604267685e5ee5c15dfbd0603
+          path: rc13
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Retain only missing public predecessor objects for the frozen source
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "e14f509689269b357596b4b5562ab0afccf4a279"
-          test "$(git rev-list --count HEAD)" = 1
-          git rev-list --objects --no-object-names HEAD | git pack-objects --stdout > "$RUNNER_TEMP/reviewed.pack"
-          sha256sum "$RUNNER_TEMP/reviewed.pack"
-          python3 -B tools/release_readiness.py --fingerprint
-          git diff --exit-code
+          export LC_ALL=C
+          cd "$RUNNER_TEMP"
+          test "$(git -C "$GITHUB_WORKSPACE/current" rev-parse HEAD)" = "e14f509689269b357596b4b5562ab0afccf4a279"
+          test "$(git -C "$GITHUB_WORKSPACE/current" rev-list --count HEAD)" = 1
+          git -C "$GITHUB_WORKSPACE/current" rev-list --objects --no-object-names HEAD | sort -u > current.ids
+          test "$(git -C "$GITHUB_WORKSPACE/rc4" rev-parse HEAD)" = "ab611498f3c0c3a3e660eca3ac373bc44a391170"
+          test "$(git -C "$GITHUB_WORKSPACE/rc4" rev-list --count HEAD)" = 1
+          git -C "$GITHUB_WORKSPACE/rc4" rev-list --objects --no-object-names HEAD | sort -u > rc4.ids
+          test "$(git -C "$GITHUB_WORKSPACE/rc13" rev-parse HEAD)" = "f57a36cc15bc15c604267685e5ee5c15dfbd0603"
+          test "$(git -C "$GITHUB_WORKSPACE/rc13" rev-list --count HEAD)" = 1
+          git -C "$GITHUB_WORKSPACE/rc13" rev-list --objects --no-object-names HEAD | sort -u > rc13.ids
+          comm -23 rc4.ids current.ids | git -C "$GITHUB_WORKSPACE/rc4" pack-objects --stdout > rc4.pack
+          sort -u current.ids rc4.ids > known.ids
+          comm -23 rc13.ids known.ids | git -C "$GITHUB_WORKSPACE/rc13" pack-objects --stdout > rc13.pack
+          sha256sum rc4.pack rc13.pack
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: reviewed-source-e14f5096
-          path: ${{ runner.temp }}/reviewed.pack
+          name: reviewed-upgrade-inputs
+          path: |
+            ${{ runner.temp }}/rc4.pack
+            ${{ runner.temp }}/rc13.pack
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

@@ -17,8 +17,8 @@ from .test_station_picker import private_station
 
 class LocalRecheck(TestCase):
     def exercise(self, unit, again=False, *, refused=False, fail_read=False, corrective=False,
-                 block=13, write_error=False, suffix_error=False, reopen=None, contrary=False):
-        with private_station(blocks=64 if suffix_error else 32,unit=unit) as (host,root,image,_):
+                 block=13, write_error=False, suffix_error=False, reopen=None, contrary=False, second=None):
+        with private_station(blocks=64 if suffix_error or second else 32,unit=unit) as (host,root,image,_):
             row,station = host.select(host.refresh(),1)
             with sas_order.acquire_native(row,root/"leases",host.records,station=station) as order:
                 ui = prepare(order, "verify")
@@ -46,6 +46,10 @@ class LocalRecheck(TestCase):
                         if fail_read:
                             raise OSError("host read failed")
                         data[0][offset-at+17] ^= 255
+                    elif (second and attempts and s.active.action.method == "readback"
+                          and at <= 21*unit < at+n and (second=="permanent" or len(flips)==1)):
+                        flips.append(at)
+                        data[0][21*unit-at+17] ^= 255
                     return n
 
                 def observe(fd,data,at):
@@ -92,7 +96,23 @@ class LocalRecheck(TestCase):
                     self.assertTrue(s.possible or s.lost)
                     self.assertEqual(s.journal.history.retry_bytes,unit)
                     self.assertNotIn("comparison",s.resolutions)
-                if again or refused or corrective or write_error:
+                if second or refused:
+                    # No authority for a further write. Finish the suffix and
+                    # reach a verifiable review without an operator forcing End.
+                    self.assertEqual(s.choose(s.clock).method,"review")
+                    self.assertEqual(len(flips),2 if second else 1)
+                    self.assertIn("comparison",s.concerns)
+                    self.assertIsNone(s.decision().grade)
+                    self.assertIn("post",s.proofs)
+                    self.assertEqual(s.surface.coverage.gaps("compared"),
+                                     ((21,22),) if second else ((block,block+1),))
+                    self.assertTrue(control(s,Command.EXIT))
+                    stream = StringIO()
+                    export_prefix(order.recorder.directory,s.journal_witness,stream,native=order.recorder)
+                    self.assertIn("Result  No grade",stream.getvalue())
+                    verify_saved_report(order.recorder.directory,BytesIO(stream.getvalue().encode()))
+                    return
+                if again or corrective or write_error:
                     self.assertIn("comparison",s.concerns)
                     self.assertIsNone(s.decision().grade)
                     if again or corrective:
@@ -143,6 +163,15 @@ class LocalRecheck(TestCase):
     def test_edge_blocks_are_not_lost_or_credited_twice(self):
         self.exercise(512,block=0)
         self.exercise(512,block=31)
+
+    def test_one_correction_cannot_fund_a_second_changed_block(self):
+        template = json.loads(workshop._TEMPLATE)
+        template["profiles"]["hdd"]["request_bytes"] = 4096
+        with patch.object(workshop,"_TEMPLATE",json.dumps(template)):
+            for change in ("once","permanent"):
+                with self.subTest(change=change):
+                    self.exercise(512,second=change)
+            self.exercise(512,suffix_error=True)
 
     def test_failed_immediate_corrective_read_is_unsettled(self):
         self.exercise(512,corrective=True)

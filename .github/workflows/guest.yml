@@ -19,7 +19,7 @@ jobs:
   guest:
     name: Isolated kernel and installation
     runs-on: ubuntu-24.04
-    # All 33 boots run in sequence. Each emulator still has its own 300 s limit.
+    # All 35 boots run in sequence. Each emulator still has its own 300 s limit.
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803

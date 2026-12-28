@@ -22,7 +22,7 @@ check_owner() {
     done
 }
 failures=0
-for mode in ordersmart orderfault orderread orderwrite orderpeer traffic metered media writer issuer restored returned verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
+for mode in orderbusy orderpause ordersmart orderfault orderread orderwrite orderpeer traffic metered media writer issuer restored returned verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
@@ -48,7 +48,7 @@ for mode in ordersmart orderfault orderread orderwrite orderpeer traffic metered
         extra=(-uuid 00000000-0000-4000-8000-000000000014)
     fi
     echo "Emulating $controller ($mode)"
-    if [[ $mode == orderread || $mode == ordersmart || $mode == orderfault || $mode == delayed || $mode == peer || $mode == drain || $mode == missed || $mode == issuer || $mode == media ]]; then
+    if [[ $mode == orderpause || $mode == orderread || $mode == ordersmart || $mode == orderfault || $mode == delayed || $mode == peer || $mode == drain || $mode == missed || $mode == issuer || $mode == media ]]; then
         : > sample
     else
         cp /image/table sample
@@ -71,11 +71,18 @@ for mode in ordersmart orderfault orderread orderwrite orderpeer traffic metered
         -drive file=neighbour,if=none,id=b,format=raw \
         -device scsi-hd,drive=b,bus=scsi.0,scsi-id=1,lun=0,serial=DTGUEST02,rotation_rate=7200,wwn=0x5000000000000032,port_wwn=0x5000000000000042 \
         </dev/null | stdbuf -oL tr -d '\r' | check_owner | tee console
-    if [[ $mode == order* && $mode != orderpeer ]]; then
+    if [[ $mode == orderbusy ]]; then
+        test "$(grep -cx 'Earlier writer excluded at drive selection' console)" = 1
+        sha256sum -c before
+    elif [[ $mode == order* && $mode != orderpeer ]]; then
         test "$(grep -cx 'Second controller denied by image lock' console)" = 2
         qemu-io -f raw -c length sample
         grade=PASS
         method=${mode#order}
+        if [[ $mode == orderpause ]]; then
+            test "$(grep -cx 'Managed pause kept competing writer out through Resume' console)" = 1
+            method=read
+        fi
         if [[ $mode == orderfault ]]; then grade=FAIL; method=smart; fi
         test "$(grep -cx "Verified managed order $method" console)" = 1
         test "$(grep -cx 'Managed order denied competing writer at Approved' console)" = 1

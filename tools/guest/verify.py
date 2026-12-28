@@ -31,7 +31,7 @@ ORDERS = ("delayed","peer","late","verify","writer",*MOVED,*METERED,"transient",
 
 
 def require_guest(mode):
-    if (not __debug__ or os.geteuid()!=0 or mode not in (*ORDERS,"terminal","orderread","orderwrite","orderpeer","ordersmart","orderfault")
+    if (not __debug__ or os.geteuid()!=0 or mode not in (*ORDERS,"terminal","orderpause","orderbusy","orderread","orderwrite","orderpeer","ordersmart","orderfault")
             or "disktest_guest="+mode not in Path("/proc/cmdline").read_text().split()
             or Path("/sys/class/dmi/id/product_uuid").read_text().strip()!="00000000-0000-4000-8000-000000000014"
             or Path("/init").read_bytes()!=Path("/bench/tools/guest/init.sh").read_bytes()

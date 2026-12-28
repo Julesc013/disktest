@@ -64,10 +64,14 @@ def terminal_order():
               list(events), flush=True)
 
 
-def competing_open(*, write=False):
+def sample_disk():
     disk, = [n for n in Path("/sys/class/block").glob("sd?") if int((n/"size").read_text())==65536]
+    return "/dev/"+disk.name
+
+
+def competing_open(*, write=False):
     try:
-        fd = os.open("/dev/"+disk.name, (os.O_RDWR if write else os.O_RDONLY)|os.O_NONBLOCK)
+        fd = os.open(sample_disk(), (os.O_RDWR if write else os.O_RDONLY)|os.O_NONBLOCK)
     except PermissionError as exc:
         assert exc.errno==errno.EPERM
     else:
@@ -76,7 +80,7 @@ def competing_open(*, write=False):
 
 
 PUBLIC = {"orderread":"read","orderwrite":"write","orderpeer":"write",
-          "ordersmart":"smart","orderfault":"smart"}
+          "ordersmart":"smart","orderfault":"smart","orderpause":"read","orderbusy":"write"}
 
 
 def interact(account, mode, command):
@@ -117,6 +121,16 @@ def interact(account, mode, command):
             assert os.write(master,keys)==len(keys)
 
     try:
+        if mode=="orderbusy":
+            answer(b"No eligible drives",None)
+            answer(b"Select drive",b"hidden\n")
+            answer(b"open disk, partition or command endpoint",None)
+            answer(b"Select drive",b"exit\n")
+            while read():
+                pass
+            assert os.waitpid(pid,0)==(pid,0) and b"Quality Order" not in transcript
+            print("Earlier writer excluded at drive selection",flush=True)
+            return
         answer(b"Select drive",b"1\n")
         if mode=="orderpeer":
             while read():
@@ -133,7 +147,12 @@ def interact(account, mode, command):
         answer(b"Apply",b"\x1b[B"*fields+b"\x1b[C\x1b[B\n")
         answer(b"Start or change",None)
         answer(b"Exit",b"yes\n")
-        answer(b"Approved",None)
+        answer(b"Approved",b"\x03" if mode=="orderpause" else None)
+        if mode=="orderpause":
+            answer(b"Resume",None)
+            competing_open(write=True)
+            answer(b"End run",b"r\n")
+            print("Managed pause kept competing writer out through Resume",flush=True)
         answer(b"Review action",None)
         answer(b"Exit",b"exit\n")
         while read():
@@ -177,6 +196,14 @@ def check_terminal(mode):
         rule.chmod(0o440)
         print("technician ALL=(root) NOPASSWD: "+" ".join(command),file=output)
     try:
+        if mode=="orderbusy":
+            prior = os.open(sample_disk(),os.O_RDWR|os.O_NONBLOCK)
+            try:
+                interact(account,mode,command)
+            finally:
+                os.close(prior)
+            assert not list(HOST_RECORDS.iterdir()) and not list(HOME.glob("*.report.txt"))
+            return
         interact(account,mode,command)
     finally:
         rule.unlink()

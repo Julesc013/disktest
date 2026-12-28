@@ -1,4 +1,4 @@
-"""DiskTest development entry point. Physical testing is unavailable."""
+"""Ordinary development commands. The managed workshop entry is separate."""
 import argparse
 from dataclasses import asdict
 import json

@@ -4,6 +4,12 @@
 
 **Proposed design.** Keep one ordinary process per selected device. One invocation can close and reopen attempts on that drive for as long as it lives. There is no mandatory service, global UI, global SQLite write lock or global wait for unrelated activity.
 
+## Dedicated station behaviour
+
+The [operator guide](../../../source/disktest/README.md#dedicated-workshop-entry) lists the available long steps and destructive samples. The managed command has one foreground device owner and an ordinary file process started before acquisition. The operator receives the selected report and diagnostics. The job ID identifies the separate administrative evidence. A saved directory setting cannot redirect that evidence.
+
+Each exchange with the file process has one five-second deadline covering delivery and acknowledgement. An acknowledged file error affects that destination. A stalled or broken exchange retires the channel so a late acknowledgement cannot confirm another event. An unresponsive file child cannot hold the owner indefinitely at exit. A flow-stopped or disconnected display signals output loss. Settle owned work before closing. Never infer consent from a lost display.
+
 ## From startup to morning review
 
 | Moment | What the operator sees or chooses | What is retained |

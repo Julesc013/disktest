@@ -1,8 +1,8 @@
-"""SAS order integration. There are no enabled production station profiles.
+"""SAS and SAT order integration for disposable images and dedicated stations.
 
 A site exclusion owner must cover the host, controller and other initiators
 throughout the order. A selected row, an inspection or a settings file cannot
-supply that authority. All tests substitute a private file at the open boundary.
+supply that authority. Host tests substitute private files. Guest tests use virtual disks.
 """
 from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass, replace

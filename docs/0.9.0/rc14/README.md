@@ -1,6 +1,6 @@
 # DiskTest 0.9 RC14 design reference
 
-[TODO.md](../../../TODO.md) owns priorities and progress. The [handoff](HANDOFF.md) contains recovery commands. Read the [restart review](REVIEW.md) for observed faults and the [model record](../../../source/disktest/README.md) for the limits of the offline implementation. The development distributions run offline. No physical test release is available.
+[TODO.md](../../../TODO.md) owns priorities and progress. The [handoff](HANDOFF.md) contains recovery commands. Read the [restart review](REVIEW.md) for observed faults and the [model record](../../../source/disktest/README.md) for the limits of the offline implementation. The [managed system command](../../../source/disktest/README.md#dedicated-workshop-entry) is exercised on an isolated virtual station. No physical test release is available.
 
 [Procedure and policy](PROCEDURE.md) · [Execution and data](ENGINE.md) · [Workshop interface and resources](WORKSHOP.md) · [Acceptance](ACCEPTANCE.md) · [Decisions and sources](DECISIONS.md) · [Adjudication](ADJUDICATION.md) · [Fault families](FAULTS.md) · [Bench evidence](BENCH.md)
 

@@ -4,6 +4,11 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Add a dedicated interactive workshop entry to managed system installations. Require an administrator-designated direct connection, live device exclusion, private evidence and deliberate approval. The development checks use virtual disks only.
+- Offer supported SAS HDD diagnostics after a live capability check. Preserve contradictory or missing evidence, keep ordinary disk work available when the optional probe is explicitly unsupported and distinguish incomplete work from drive failure.
+- Check a limited SAS SSD spare-pool format independently of endurance. Match the saved counters to the displayed health values.
+- Recheck one changed Verify block within its approved allowance. Finish the unaffected work and report unresolved comparisons. Bound file and display stalls without changing the invoking terminal's blocking mode.
+
 - Deliver inventory and scripted reports through a working pipe supplied by the launcher even when the operator cannot reopen it. A stalled reader still produces an incomplete delivery result for requested output.
 - Leave interrupted recordings from newer versions in place, including any temporary archive, until a compatible reader can recover them.
 - Keep inventory responsive when a pipe is full or closed. Preserve model names on ASCII consoles and report incomplete output with exit status 3. A missing warning channel no longer mixes private diagnostic paths into JSON.

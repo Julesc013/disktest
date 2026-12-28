@@ -83,6 +83,25 @@ class InstalledOrders(TestCase):
 
 
 class SinglePort(TestCase):
+    def test_cached_second_target_port_is_hidden_before_selection_or_open(self):
+        from .test_station_picker import private_station
+        from disktest.simulation.host_fixture import descriptor,NAA,page as vpd
+        with private_station() as (_,root,image,opens):
+            folder = root/"leases"
+            folder.mkdir(mode=0o700,exist_ok=True)
+            path = folder/"initiators"
+            path.write_text("naa."+HBA+"\n")
+            path.chmod(0o600)
+            picker = workshop.Workshop(root/"records",dedicated=True)
+            ports = root/"devices/sda/device/vpd_pg83"
+            for addresses in ((PORT,), (PORT,SECOND), (SECOND,PORT), (PORT,)):
+                ports.write_bytes(vpd(0x83,descriptor(NAA)+b"".join(
+                    descriptor(address,port=True) for address in addresses)))
+                with self.subTest(ports=addresses):
+                    self.assertEqual(len(picker.refresh().rows),int(len(addresses)==1))
+            self.assertFalse(opens)
+            self.assertFalse(any(image.read_bytes()))
+
     def test_an_idle_second_port_cannot_certify_a_single_port_station(self):
         # Same local indicators, history and counters on both sides. Only
         # the number of independently addressable target ports differs.

@@ -6,6 +6,8 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from disktest import linux_station, sas_wire, sat, workshop
+from disktest.controls import Command
+from disktest.execution import control
 from .test_direct_order import prepare, step
 from .test_health_gaps import finish
 from .test_ocp_spare import station
@@ -35,6 +37,19 @@ class LinkRecovery(TestCase):
                 scope.chmod(0o600)
                 self.exercise(workshop.Workshop(root/"records",dedicated=True),root,event,data)
 
+    def test_keep_the_link_proof_through_an_incomplete_post_and_review(self):
+        for event in ("exit-reset","exit-target","exit-disk","cut-reset","cut-target","older-link","new-link"):
+            with self.subTest(event=event), station() as (host,root,_,_):
+                self.exercise(host,root,event,None)
+        for event in ("exit-reset","cut-reset"):
+            with self.subTest(event=event,protocol="sat"), disk() as (_,root,_,_,data,_), patch.object(
+                    linux_station,"_protect_devices"):
+                workshop.LEASES.mkdir(mode=0o700,exist_ok=True)
+                scope = workshop.LEASES/"initiators"
+                scope.write_text("naa."+HBA+"\n")
+                scope.chmod(0o600)
+                self.exercise(workshop.Workshop(root/"records",dedicated=True),root,event,data)
+
     def exercise(self, host, root, event, data):
         phy = root/"class/sas_phy/phy-0:3"
         def change(count):
@@ -48,7 +63,9 @@ class LinkRecovery(TestCase):
             if event!="baseline":
                 self.assertEqual(step(order,s),"baseline")
             failed = []
-            if event not in ("absent","late","target-only","during"):
+            reviewing = False
+            between = event in ("older-link","new-link")
+            if event not in ("absent","late","target-only","during","new-link"):
                 change(3 if event=="regression" else 5)
             amount = 2 if event=="more" else 1
             if data is not None:
@@ -59,8 +76,15 @@ class LinkRecovery(TestCase):
                 method = s.active.action.method if s.active else None
                 suspect = sat.COMMANDS["log-4"][0] if data is not None else sas_wire.COMMANDS["verify-errors"][0]
                 resolved = "path-confirmed" in s.resolutions
+                if cmd==suspect and between and method=="wear" and not failed:
+                    failed.append(method)
+                    if event=="new-link":
+                        change(5)
+                    raise OSError(errno.EIO,"lost page after seeing unchanged non-medium")
                 if cmd==suspect and not failed and ((method=="path" and event=="path-eio")
-                        or (method=="post" and resolved and event=="post-eio")):
+                        or (method=="post" and resolved and (event=="post-eio" or event.startswith("cut-")))):
+                    if event=="cut-reset":
+                        (phy/NAMES[-1]).write_text("0\n")
                     failed.append(method)
                     raise OSError(errno.EIO,"one unavailable measurement")
                 if resolved and event=="late-reset":
@@ -71,14 +95,26 @@ class LinkRecovery(TestCase):
                 if data is not None:
                     return result
                 if cmd==sas_wire.COMMANDS["non-medium"][0]:
-                    ctypes.memset(h.dxferp+h.dxfer_len-h.resid-1,10+amount,1)
+                    delta = 0 if between and not failed else amount
+                    ctypes.memset(h.dxferp+h.dxfer_len-h.resid-1,10+delta+int(reviewing and event=="exit-disk"),1)
                 if cmd==sas_wire.COMMANDS["write-errors"][0] and event=="during":
                     change(5)
                 if cmd==sas_wire.COMMANDS["ports"][0] and event!="host-only":
-                    ctypes.memset(h.dxferp+12+35,0 if resolved and event=="late-target" else 1,1)
+                    target = 0 if resolved and event=="late-target" else 1
+                    if event=="new-link" and not failed:
+                        target = 0
+                    if (reviewing and event=="exit-target") or (resolved and not failed and event=="cut-target"):
+                        target = 2
+                    ctypes.memset(h.dxferp+12+35,target,1)
                 return result
 
             with patch.object(sas_wire,"_submit",source):
+                if between:
+                    actions,report = finish(self,order,s,limit=18)
+                    self.assertEqual(failed,["wear"])
+                    self.assertIn("Result  "+("PASS" if event=="new-link" else "No grade"),report)
+                    self.assertEqual(actions["path"],1)
+                    return
                 for _ in range(0 if event=="baseline" else 12):
                     if s.choose(s.clock).method=="path":
                         break
@@ -86,7 +122,32 @@ class LinkRecovery(TestCase):
                 self.assertEqual(s.unresolved_path,event!="baseline")
                 if event in ("late","moved"):
                     change(5 if event=="late" else 6)
+                if event.startswith(("cut-","exit-")):
+                    for _ in range(12):
+                        action = s.choose(s.clock)
+                        if action.method=="review":
+                            break
+                        if action.method=="wait":
+                            s.clock = action.wake
+                        else:
+                            if event=="cut-reset" and action.method=="post" and not failed and "path-confirmed" in s.resolutions:
+                                (phy/NAMES[-1]).write_text("1\n")
+                            step(order,s)
+                    self.assertEqual(action.method,"review")
+                    if event.startswith("exit-"):
+                        self.assertEqual(s.decision().grade,"PASS")
+                        reviewing = True
+                        if event=="exit-reset":
+                            (phy/NAMES[-1]).write_text("1\n")
+                        control(s,Command.EXIT)
+                        self.assertIsNone(s.decision().grade)
+                        return
+                    self.assertEqual(failed,["post"])
                 actions,report = finish(self,order,s,limit=12)
+                if event.startswith("cut-"):
+                    self.assertIn("incomparable-path-evidence",s.concerns)
+                    self.assertIn("Result  No grade",report)
+                    return
             self.assertIsNotNone(report,(actions,s.decision()))
             self.assertEqual(len(failed),int(event.endswith("-eio")))
             if event=="baseline":

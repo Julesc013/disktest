@@ -275,13 +275,17 @@ class DiagnosticSpace(TestCase):
 
 class DiagnosticContinuity(TestCase):
     def test_quiet_partial_history_recovers_once_or_retires_without_a_reissue(self):
-        for fault in ("once","repeated","missing"):
+        for fault in ("once","repeated","zero","status","missing"):
             class Partial(Station):
                 cut = 0
                 def submit(self,raw,header):
                     result = super().submit(raw,header)
                     if self.commands and not self.running and raw[0]==0x4d and fault!="missing":
-                        if not self.cut or fault=="repeated":
+                        if fault=="zero":
+                            header.resid = header.dxfer_len
+                        elif fault=="status":
+                            header.status = 2
+                        elif not self.cut or fault=="repeated":
                             header.resid += 1
                             self.cut += 1
                     return result

@@ -120,7 +120,8 @@ class Spare(TestCase):
         self.assertFalse(read(21,*reason).follows(old))
         for offset,value in ((0,bytes(512)),(0,b"\xff"*512),(0,b"\x01"),(4,bytes(4)),(4,b"\x01"),
                              (8,b"\x00\x3f"),(10,b"\x00\x40"),(13,b"\x40"),(17,b"\x40"),
-                             (19,b"\x01"),(382,b"\x02"),(458,b"\x10"),(477,b"\x01"),
+                             (19,b"\x01"),(382,b"\x00"),(382,b"\x02"),(383,b"\x01"),(383,b"\xff"),
+                             (458,b"\x10"),(477,b"\x01"),
                              (526,b"\x18"),(526,b"\x1b"),(1028,b"\x02"),(1044,b"\x02")):
             with self.subTest(offset=offset,size=len(value)),self.assertRaises(ValueError):
                 read(21,(offset,value))

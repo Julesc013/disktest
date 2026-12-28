@@ -22,7 +22,7 @@ SUPPORT = bytes.fromhex("00030006 1df700ffff07")
 
 
 @contextmanager
-def order(*, control=CONTROL, support=SUPPORT, changed=False, medium=False, signals=()):
+def order(*, control=CONTROL, support=SUPPORT, changed=False, medium=False, signals=(), second=None):
     with private_station() as (_,root,image,_):
         opened = []
         signals = list(signals)
@@ -47,8 +47,11 @@ def order(*, control=CONTROL, support=SUPPORT, changed=False, medium=False, sign
                     data = data[:-2] + bytes(2)
             elif command[:3]==bytes.fromhex("4d0050") and opened:
                 code = opened[0]
-                if calls[calls.index(("1d%02x00000000" % (code<<5)))+1:].count(command.hex()) == 1:
+                ordinal = calls[calls.index(("1d%02x00000000" % (code<<5)))+1:].count(command.hex())
+                if ordinal == 1:
                     data = page(entry(15,code=code,hours=0))
+                elif ordinal == 2 and second is not None:
+                    data = second
                 elif medium:
                     data = page(entry(7,code=code,address=2,sense=(3,17,0)))
                 else:
@@ -88,6 +91,25 @@ class StationDiagnostics(TestCase):
             self.assertNotIn(SHORT_SELF_TEST,s.proofs)
             self.assertGreaterEqual(calls.count("a30c011d00000000000a0000"),2)
             self.assertEqual(image.read_bytes(),b"\xa5"*512+bytes(31*512))
+
+    def test_complete_first_parameter_of_an_incomplete_smart_history_is_not_erased(self):
+        failed = page(entry(7,code=2,address=2,sense=(3,17,0)))
+        progress = page(entry(15,code=2,hours=0,address=2,sense=(3,17,0)))
+        foreign = page(entry(15,code=1,hours=0))
+        clean = page(entry(0,code=2))
+        for second,medium,expected in (
+                (failed[:24],False,None),(failed[:-1],False,None),(failed[:-1]+b"X",False,None),
+                (progress[:-1],False,None),(foreign[:-1],False,None),
+                (clean[:-1],False,"PASS"),(clean[:4],False,"PASS"),
+                (failed[:24],True,"FAIL"),(progress[:-1],True,"FAIL")):
+            with self.subTest(head=second[:24],size=len(second),medium=medium), order(
+                    second=second,medium=medium) as (provider,_,opened,_):
+                s = run(provider,prepare(provider,"smart"))
+                self.assertEqual(opened,[2])
+                self.assertEqual(s.decision().grade,expected)
+                self.assertIsNone(s.active)
+                if expected:
+                    self.assertIn("post",s.proofs)
 
     def test_failure_survives_final_health_and_independent_report(self):
         with order(medium=True) as (provider,image,opened,_):

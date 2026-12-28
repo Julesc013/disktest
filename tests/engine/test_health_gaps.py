@@ -95,6 +95,34 @@ class HealthGaps(TestCase):
                         self.check_order(order,session,phase,page=="serial" or fault in ("gone","foreign","changed"))
                     self.assertEqual(cut,[page])
 
+    def test_malformed_tail_cannot_retract_a_complete_leading_parameter(self):
+        for page,value in (("read-errors",1),("non-medium",11),("endurance",100)):
+            for changed in (True,False):
+                with self.subTest(page=page,changed=changed), station() as (host,root,_,_):
+                    row,selected = host.select(host.refresh(),1)
+                    with sas_order.acquire_native(row,root/"leases",host.records,station=selected) as order:
+                        ui = prepare(order,"read")
+                        s = order.start(ui,ui.preview)
+                        read = sas_wire._submit
+                        broken = []
+                        def source(fd,h):
+                            result = read(fd,h)
+                            if (not broken and s.active and s.active.action.method=="post"
+                                    and ctypes.string_at(h.cmdp,h.cmd_len)==sas_wire.COMMANDS[page][0]):
+                                data = bytearray(ctypes.string_at(h.dxferp,h.dxfer_len-h.resid))
+                                if changed:
+                                    data[-1] = value
+                                data += bytes.fromhex("80010004 112233")
+                                data[2:4] = (len(data)-3).to_bytes(2,"big")
+                                self.assertLessEqual(len(data),h.dxfer_len)
+                                broken.append(bytes(data))
+                                ctypes.memmove(h.dxferp,broken[0],len(data))
+                                h.resid = h.dxfer_len-len(data)
+                            return result
+                        with patch.object(sas_wire,"_submit",source):
+                            self.check_order(order,s,"post",changed)
+                        self.assertEqual(len(broken),1)
+
     def test_sat_missing_telemetry_preserves_prior_contradictions(self):
         for phase, page, fault in (("baseline","log-4","error"),("post","log-4","short"),
                                    ("post","smart","error"),("post","log-4","threshold"),

@@ -101,6 +101,12 @@ def work(session):
         if diagnose and "read" not in done:
             yield Action("read", "diagnose unavailable zero", diagnose)
         if monitoring:
+            # An exhausted allowance cannot earn credit for the gap. Do
+            # persist each settled extent before entering quiet observation.
+            if media.frontier == media.whole[1]:
+                for span in media.pending_persistence():
+                    yield Action("flush", "persist settled write before monitoring", span)
+                    return
             yield Action("monitor", "recheck health while retry write scope is exhausted")
         if session.plan.surface == "read" and "read" in session.skipped:
             # The independent sample must follow scratch cleanup. Do not

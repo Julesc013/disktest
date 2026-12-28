@@ -158,6 +158,7 @@ class DiagnosticRun:
         self.session, self.ticket, self._lun = session, ticket, lun
         self.submitted = self.accepted = accepted is True
         self.previous = previous
+        self.previous_page = before.log
         if session._diagnostic is not None or not session._accept_capture(before.capture):
             raise PermissionError("stale prior diagnostic history or duplicate ownership")
         self.terminal = None
@@ -182,6 +183,16 @@ class DiagnosticRun:
     @property
     def lun(self):
         return self._lun
+
+    def _prior_prefix(self, data):
+        # Even identical results create a new row, shifting history down
+        # one slot. An isolated first record cannot distinguish the two.
+        # Require a byte-exact old prefix and a complete later payload that
+        # rules out that shift. Skip each four-byte parameter header.
+        if not self.previous_page.startswith(data):
+            return False
+        return any(data[pos+4:pos+20] != data[pos-16:pos]
+                   for pos in range(24, len(data)-19, 20))
 
     def _compare_result(self, latest):
         """Retain contradictions. Only a complete history advances the test."""
@@ -226,13 +237,13 @@ class DiagnosticRun:
             # A torn tail cannot erase an entire returned parameter. The
             # prefix alone never proves a start, an idle actor or an outcome.
             first = _history(sample.log,first_only=True)
-            if first and (self.started or first != self.previous[:1]):
+            quiet = (sample.quiescent is True and not decode_sense(sample.sense).self_test_active
+                     and not (first and first[0].result==15))
+            if first and ((self.started and quiet) or not self._prior_prefix(sample.log)):
                 if first[0].code != expected:
                     self.conflict = True
                 else:
                     self._compare_result(first[0])
-            quiet = (sample.quiescent is True and not decode_sense(sample.sense).self_test_active
-                     and not (first and first[0].result==15))
             if self.idle_without_match and quiet:
                 self.finished = True
                 return Report(None, "lost", captured_for=t)

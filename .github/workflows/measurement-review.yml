@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: e14f509689269b357596b4b5562ab0afccf4a279
+          ref: 6be54b384165228149b5a6d5fb65c3fd4e60b333
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -28,9 +28,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "e14f509689269b357596b4b5562ab0afccf4a279"
+          test "$(git rev-parse HEAD)" = "6be54b384165228149b5a6d5fb65c3fd4e60b333"
           zstd --version
-          gh run download "52254185965" --dir "$RUNNER_TEMP/expected" --name private-qualification
+          gh run download "52264177140" --dir "$RUNNER_TEMP/expected" --name private-qualification
           python -B tools/build_formats.py --output-dir "$RUNNER_TEMP/formats"
           cd "$RUNNER_TEMP/formats"
           cp "$RUNNER_TEMP/expected/rehearsal/VALIDATION.json" .

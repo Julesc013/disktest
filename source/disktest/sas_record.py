@@ -230,6 +230,9 @@ def verify_record(directory, expected=None, *, checkpoint=None):
                         or type(spare.get("ticket")) is not int or spare["ticket"] != sequence):
                     raise ValueError("unbound SAS SSD spare record")
                 current = replay(spare["ocp"],spare.get("evidence"),spare.get("percentage"),revisions.pop())
+                if (type(row) in (Preview,Review) and row.health is not None
+                        and row.health.spare != current.percentage):
+                    raise ValueError("SAS SSD spare share disagrees with journal")
                 if spare_pool is not None and not current.follows(spare_pool):
                     raise ValueError("stale SAS SSD spare observation")
                 spare_pool = current
@@ -309,6 +312,10 @@ def verify_record(directory, expected=None, *, checkpoint=None):
                     intake = identity
                 elif identity != intake:
                     raise ValueError("revised preview differs from the received drive")
+            elif type(row) is Review and row.method == "approve" and spare_pool is not None:
+                # Approval echoes intake. There is no new native line here.
+                if not intake or row.health is None or row.health.spare != intake[2].spare:
+                    raise ValueError("SAS SSD spare share differs from approval")
             elif (type(row) is Review and row.method == "custody" and schema == 3
                   and previous and previous.effect == "complete"):
                 # A replacement store can retain the terminal receipt but

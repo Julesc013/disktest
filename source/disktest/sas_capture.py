@@ -523,6 +523,8 @@ class HealthStream:
         else:
             frame = Frame(self.channel.route, point, ticket, sample.pages, spare=sample.spare_value(spare),
                           exit_status=int(not sample.complete))
+            if sample.spare is not None and frame.spare != sample.spare.percentage:
+                raise PermissionError("SAS SSD spare share changed during receipt")
         state.frame = frame
         try:
             return self.channel.receive(frame, now=now)

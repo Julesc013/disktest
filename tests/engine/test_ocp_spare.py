@@ -139,9 +139,10 @@ class Spare(TestCase):
                 self.assertTrue(control(s,Command.EXIT))
                 directory = order.recorder.directory
                 rows = replay(directory,s.journal_witness).synced
-                for kind in (Preview,Review):
-                    changed = next(r for r in rows if type(r) is kind and r.health)
-                    with self.subTest(kind=kind),self.assertRaisesRegex(ValueError,"spare"),verify_record(directory) as stream:
+                for changed in rows:
+                    if type(changed) not in (Preview,Review) or changed.health is None:
+                        continue
+                    with self.subTest(step=getattr(changed,"method","intake")),self.assertRaisesRegex(ValueError,"spare"),verify_record(directory) as stream:
                         for item in rows:
                             if item is changed:
                                 item = replace(item,health=replace(item.health,spare=9))

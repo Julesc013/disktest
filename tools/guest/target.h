@@ -28,12 +28,18 @@ static int guest_spares(const uint8_t *cdb, uint8_t *data, size_t size)
         return -1;
     }
     memset(data, 0, size);
+    /* SPC current internal status. Data Set A is 64 blocks. */
+    data[6] = 0x12;
+    data[7] = 0x34;
+    data[9] = 64;
+    data[11] = data[13] = 65;
+    data[382] = 1;
     header = data + 512;
     header[0] = header[2] = 1;
     ++stamp;
     header[8] = stamp;
     header[9] = stamp >> 8;
-    header[14] = 24;
+    header[14] = 25;
     memcpy(header + 16, guid, sizeof(guid));
     memcpy(header + 34, "    E007", 8);
     header[110] = 128;
@@ -44,7 +50,8 @@ static int guest_spares(const uint8_t *cdb, uint8_t *data, size_t size)
         entry[0] = 5 + i;
         entry[1] = 32;
         entry[2] = 1;
-        entry[4] = entry[6] = 2;
+        entry[4] = 0x12;
+        entry[6] = 2;
         entry[8] = i ? 91 : 9;
     }
     return size;

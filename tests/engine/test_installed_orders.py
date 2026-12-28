@@ -7,6 +7,7 @@ from unittest.mock import patch
 import os
 
 from disktest import bootstrap, locations, workshop
+from disktest.disposable import BindingChanged
 from disktest.linux_station import LinuxLease
 from .test_sas_link import page, port, HBA, PORT, SECOND, QUIET
 
@@ -53,7 +54,8 @@ class InstalledOrders(TestCase):
                 offline.assert_not_called()
 
     def test_lost_station_and_early_exit_do_not_fall_through_to_a_rehearsal(self):
-        for error,want in ((PermissionError("lost station"),3),(EOFError(),3),(KeyboardInterrupt(),130)):
+        for error,want in ((PermissionError("lost station"),3),(EOFError(),3),(KeyboardInterrupt(),130),
+                           (BindingChanged("station was replaced"),3)):
             code, begin, _, offline, message = self.invoke("--workshop",failure=error)
             self.assertEqual(code,want)
             self.assertTrue(message.strip())
@@ -79,3 +81,63 @@ class SinglePort(TestCase):
         for rate in (0,1):
             with self.assertRaisesRegex(PermissionError,"single.port"):
                 observe(port(),port(2,SECOND,None,attached=0,rate=rate))
+
+
+class StationScope(TestCase):
+    """Administrator-designated initiators. The system runtime folder is a private fixture."""
+    def test_absent_malformed_and_different_station_cannot_admit_a_drive(self):
+        from .test_station_picker import private_station
+        with private_station() as (_, root, image, opens):
+            folder = root/"leases"
+            folder.mkdir(mode=0o700,exist_ok=True)
+            path = folder/"initiators"
+            good = "naa."+HBA+"\n"
+            for value in (None, "", good+good, "naa."+PORT+"\n", good+"*", "no\n"):
+                if value is not None:
+                    path.write_text(value)
+                    path.chmod(0o600)
+                with self.subTest(value=value):
+                    view = workshop.Workshop(root/"records",dedicated=True).refresh()
+                    self.assertFalse(view.rows)
+                    self.assertIn("initiator",str(view.excluded).lower())
+            path.write_text(good)
+            path.chmod(0o644)
+            self.assertFalse(workshop.Workshop(root/"records",dedicated=True).refresh().rows)
+            path.chmod(0o600)
+            self.assertEqual(len(workshop.Workshop(root/"records",dedicated=True).refresh().rows),1)
+            copy = folder/"another"
+            path.rename(copy)
+            path.symlink_to(copy)
+            self.assertFalse(workshop.Workshop(root/"records",dedicated=True).refresh().rows)
+            self.assertFalse(opens)
+            self.assertFalse(any(image.read_bytes()))
+
+    def test_replacing_identical_station_scope_invalidates_selection_and_owner(self):
+        from .test_station_picker import private_station
+        from disktest import linux_station, sas_order
+        with private_station() as (_,root,image,opens):
+            folder = root/"leases"
+            folder.mkdir(mode=0o700,exist_ok=True)
+            path = folder/"initiators"
+            def install():
+                new = folder/"next"
+                new.write_text("naa."+HBA+"\n")
+                new.chmod(0o600)
+                new.replace(path)
+            install()
+            host = workshop.Workshop(root/"records",dedicated=True)
+            old = host.refresh()
+            self.assertEqual(len(old.rows),1)
+            install()
+            with self.assertRaisesRegex(PermissionError,"initiator"):
+                host.select(old,1)
+            self.assertEqual(len(opens),0)
+            row, station = host.select(host.refresh(),1)
+            with patch.object(linux_station,"_protect_devices"), \
+                    patch.object(sas_order._Owned,"discover_diagnostics"):
+                with sas_order.acquire_native(row,folder,host.records,station=station):
+                    install()
+                    with self.assertRaisesRegex(PermissionError,"initiator"):
+                        station.exclusion.check(row.drive)
+                    self.assertFalse(station.exclusion.owner._active)
+            self.assertFalse(any(image.read_bytes()))

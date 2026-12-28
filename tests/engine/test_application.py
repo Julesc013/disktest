@@ -28,7 +28,7 @@ class Application(TestCase):
     def test_help_separates_metadata_from_fictional_orders(self):
         result = self.launch("--help")
         self.assertEqual(result.returncode,0)
-        for label in ("--inventory", "--scripted", "OFFLINE", "physical"):
+        for label in ("--inventory", "--scripted", "OFFLINE", "physical", "--workshop"):
             self.assertIn(label, result.stdout)
 
     def test_actual_program_runs_a_complete_fictional_verify(self):

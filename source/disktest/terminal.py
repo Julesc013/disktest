@@ -232,6 +232,19 @@ def _live_reply(fd):
         os.close(reader)
 
 
+def _command_reply(fd):
+    # SIGINT can reach a helper thread while Python runs its handlers on
+    # the main thread. Wake that thread even with no canonical line ready.
+    # A concurrent interrupt can also flush a line after poll returned.
+    reader = select.poll()
+    reader.register(fd, select.POLLIN)
+    while True:
+        if reader.poll(100):
+            data = _live_reply(fd)
+            if data is not None:
+                return data
+
+
 def ask(prompt, *, transient=False, hint=""):
     live = transient and not prompt
     label = prompt.strip()
@@ -261,7 +274,7 @@ def ask(prompt, *, transient=False, hint=""):
         ink = style(sys.stdout, "input")
         try:
             print(colour(sys.stdout, "field", text)+ink, end="", flush=True)
-            raw = os.read(fd, 4096)
+            raw = _command_reply(fd) if transient else os.read(fd, 4096)
         finally:
             if ink:
                 print(RESET, end="", flush=True)

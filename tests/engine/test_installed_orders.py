@@ -34,6 +34,19 @@ class InstalledOrders(TestCase):
         drop.assert_not_called()
         offline.assert_not_called()
 
+    def test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback(self):
+        code, begin, drop, offline, errors = self.invoke()
+        self.assertEqual((code, errors), (3, ""))
+        begin.assert_called_once_with(dedicated=True)
+        drop.assert_not_called()
+        offline.assert_not_called()
+        for scope in ("user", "portable", "custom"):
+            code, begin, _, offline, errors = self.invoke(scope=scope)
+            self.assertEqual(code, 125)
+            self.assertIn("system", errors)
+            begin.assert_not_called()
+            offline.assert_not_called()
+
     def test_inventory_and_rehearsals_always_restore_the_operator(self):
         for option in ("--inventory","--settings","--scripted","--version","--verify-report"):
             code, begin, drop, offline, _ = self.invoke(option)
@@ -149,6 +162,30 @@ class StationScope(TestCase):
             path.rename(copy)
             path.symlink_to(copy)
             self.assertFalse(workshop.Workshop(root/"records",dedicated=True).refresh().rows)
+            self.assertFalse(opens)
+            self.assertFalse(any(image.read_bytes()))
+
+    def test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive(self):
+        from .test_station_picker import private_station
+        from unittest.mock import Mock
+        with private_station() as (_,root,image,opens):
+            host = workshop.Workshop(root/"records", dedicated=True)
+            path = root/"leases/initiators"
+            with patch.object(workshop, "ask", side_effect=["exit"]), patch.object(workshop, "say") as show:
+                self.assertIsNone(workshop._pick(host, Mock()))
+                self.assertIn("initiator", str(show.call_args_list).lower())
+            self.assertFalse(path.exists())
+            with patch.object(workshop, "ask", side_effect=["setup", "exit"]), \
+                    patch.object(workshop.workflow, "confirmation", return_value=""), patch.object(workshop, "say"):
+                self.assertIsNone(workshop._pick(host, Mock()))
+            self.assertFalse(path.exists())
+            with patch.object(workshop, "ask", side_effect=["setup", "1"]), \
+                    patch.object(workshop.workflow, "confirmation", return_value="1"), patch.object(workshop, "say"):
+                row, station = workshop._pick(host, Mock())
+            self.assertEqual(path.read_text(), "naa."+HBA+"\n")
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(row.drive.path, "/dev/sda")
+            self.assertIsNotNone(station.exclusion.bench)
             self.assertFalse(opens)
             self.assertFalse(any(image.read_bytes()))
 

@@ -145,4 +145,6 @@ class OrderedWork(TestCase):
                         self.assertIsNone(s.decision().grade)
                         reason = "pending-defects" if change.startswith("pending") else "media-growth"
                         self.assertIn(reason, s.decision().missing)
+                        self.assertGreater(s.proofs["post"], s.concerns[reason].first_ticket)
+                        self.assertEqual(attempts["post"], 2)
                         self.assertIn(reason, report)

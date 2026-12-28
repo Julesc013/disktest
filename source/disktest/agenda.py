@@ -8,7 +8,7 @@ from .procedure import EXTENDED_SELF_TEST, FIRMWARE, SHORT_SELF_TEST
 
 
 def work(session):
-    done, media = session.proofs, session.surface
+    done = session.proofs
     if session.effect_conflict:
         yield Action("reconcile", "contradictory effect evidence", session.effect_conflict)
         return
@@ -62,6 +62,34 @@ def work(session):
                 yield Action("health", "check after label")
     if session.unresolved_path and not session.path_exhausted:
         yield Action("path", "correlate non-medium change")
+    if not _extended_ready(session):
+        yield from _surface_and_close(session)
+        return
+
+    # Give ready surface work its normal priority. If the selector skips
+    # it or defers it to a later deadline, an independent ordered test
+    # precedes monitoring and final observations, even with coverage gaps.
+    for action in _surface_and_close(session):
+        if action.method in ("verify", "post", "review", "monitor", "discard"):
+            break
+        yield action
+    yield Action(EXTENDED_SELF_TEST, "ordered firmware diagnostic")
+
+
+def _extended_ready(session):
+    """Admission, baseline, stop and actor checks precede this decision."""
+    if (not session.plan.requires_self_test or EXTENDED_SELF_TEST in session.diagnostics
+            or EXTENDED_SELF_TEST in session.skipped):
+        return False
+    if "label" in session.proofs and "clear" not in session.proofs:
+        return False
+    media = session.surface
+    return ("flush" not in media.samples.values()
+            and not next(media.pending_persistence(), None))
+
+
+def _surface_and_close(session):
+    done, media = session.proofs, session.surface
     if media.proof == "written" and media.samples:
         samples = media.sample_work(skip=session.skipped)
         first = next(samples, None)
@@ -154,10 +182,6 @@ def work(session):
         elif session.skipped or media.disputed_samples:
             yield from closing(session, manual=True)
         return
-    if (session.plan.requires_self_test and EXTENDED_SELF_TEST not in session.diagnostics
-            and EXTENDED_SELF_TEST not in session.skipped):
-        yield Action(EXTENDED_SELF_TEST, "ordered firmware diagnostic")
-        return
     if session.discard_completed and "discard" not in done:
         yield from closing(session, manual=True)
         return
@@ -173,10 +197,21 @@ def work(session):
     fixed_gap = any(reason in session.concerns for reason in (
         "pre-baseline-change", "counter-regression", "wear-regression", "wear-source-changed",
         "incomparable-path-evidence", "native-warning", "uncertain-health"))
+    # Confirm a new aggregate warning with a later, complete observation.
+    # Only a separate attributed investigation could clear it from here.
+    # A deferred or unavailable observation cannot advance this boundary.
+    media_alert = _media_alert(session)
+    if media_alert is not None and done.get("post", 0) > media_alert:
+        fixed_gap = True
     # Only new approval can repeat an inconclusive, positively idle test.
     # The procedure still owes cleanup and a fresh final observation.
     inconclusive = any(name not in done and name not in session.failures for name in session.diagnostics)
     yield from closing(session, manual=bool(settled_dispute or session.path_exhausted or fixed_gap or inconclusive))
+
+
+def _media_alert(session):
+    return max((session.concerns[name].first_ticket for name in ("media-growth", "pending-defects")
+                if name in session.concerns), default=None)
 
 
 def closing(session, *, manual=False, pending=False, alongside=None):
@@ -221,7 +256,9 @@ def closing(session, *, manual=False, pending=False, alongside=None):
                             or (not (manual or pending) and (session.failures or session.concerns))):
         checks.append(Action("post", "fresh final health"))
     elif (manual and (stopping or not session.blocked_routes())) or (not pending and session.decision().complete):
-        checks.append(Action("review", "review settled evidence and outstanding work"))
+        reason = ("review media alert, need attributed defect and stability evidence"
+                  if _media_alert(session) is not None else "review settled evidence and outstanding work")
+        checks.append(Action("review", reason))
 
     def priority(action):
         retry = session.backoff.get(session._key(action))

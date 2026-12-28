@@ -8,6 +8,26 @@ from disktest.model import SelfTestOutcome, SelfTestReceipt
 
 
 class SelfTestControls(unittest.TestCase):
+    def test_delayed_persistence_and_explicit_end_are_not_dispatch_opportunities(self):
+        for principal in (False, True):
+            with self.subTest(principal=principal):
+                b = Bench(replace(HDD, extended_self_test_supported=True))
+                b.admit(replace(ORDER, extended_self_test=True))
+                b.expect("baseline write")
+                if principal:
+                    b.expect("flush compare zero")
+                b.inject("flush", "busy")
+                b.expect("flush")
+                self.assertNotEqual(b.session.choose(b.now).method, "extended-self-test")
+                self.assertTrue(self.control(b.session, Command.END))
+                for _ in range(12):
+                    method = b.step()
+                    self.assertNotEqual(method, "extended-self-test")
+                    if method == "review":
+                        break
+                self.assertEqual(method, "review")
+                self.assertIn("extended-self-test", b.session.decision().missing)
+
     def prepare(self):
         b = Bench(replace(HDD, extended_self_test_supported=True))
         b.admit(replace(ORDER, extended_self_test=True))

@@ -77,6 +77,7 @@ static int guest_ata(const uint8_t *cdb, uint8_t *data, size_t size, uint8_t *se
     if (!guest_profile("ordersat") && !guest_profile("ordersatbad")) {
         return -1;
     }
+    guest_probed = true;
     if (!size && !memcmp(cdb, status, sizeof(status))) {
         memcpy(sense, registers[guest_profile("ordersatbad") ? 1 : 0], 22);
         return 0;
@@ -197,6 +198,20 @@ static void guest_write_ready(void *opaque)
     }
 
     if (r->need_fua_emulation) {""")
+    # Count successful completions on both scatter/gather and buffered
+    # paths. A failed request, another LUN or a write earns no credit.
+    anchor = "    r->sector += r->sector_count;"
+    s = replace_once(s,anchor,"""    if (ret == 0 && r->req.cmd.mode == SCSI_XFER_FROM_DEV) {
+        guest_read_sectors(r->req.dev->wwn, r->sector, r->sector_count);
+    }
+"""+anchor)
+    anchor = """    r->sector += n;
+    r->sector_count -= n;
+    scsi_req_data(&r->req, r->qiov.size);"""
+    s = replace_once(s,anchor,"""    if (ret == 0) {
+        guest_read_sectors(r->req.dev->wwn, r->sector, n);
+    }
+"""+anchor)
     anchor = "            outbuf[buflen++] = 0xb2; /* thin provisioning */"
     s = replace_once(s,anchor,anchor+"""
             if (s->qdev.wwn == UINT64_C(0x5000000000000031) && guest_profile("orderssd")) {
@@ -261,6 +276,7 @@ static void guest_write_ready(void *opaque)
             scsi_check_condition(r, SENSE_CODE(INVALID_OPCODE));
             return 0;
         }
+        guest_probed = true;
         buflen = guest_sas_log(req->cmd.buf, outbuf);
         if (buflen < 0) {
             goto illegal_request;

@@ -11,6 +11,31 @@ static bool guest_profile(const char *name)
     return value && !strcmp(value, name);
 }
 
+/* The controller sees one 32 MiB target with 512-byte sectors.
+ * Start after its first protocol probe so pre-boot reads cannot help.
+ * Count each completed sector once, regardless of splitting or order.
+ */
+static bool guest_probed;
+
+static void guest_read_sectors(uint64_t wwn, uint64_t sector, uint32_t count)
+{
+    static uint8_t seen[65536];
+    static unsigned total;
+
+    if (!guest_probed || wwn != UINT64_C(0x5000000000000031) ||
+        sector >= sizeof(seen) || count > sizeof(seen) - sector) {
+        return;
+    }
+    for (uint64_t i = sector; i < sector + count; ++i) {
+        if (!seen[i]) {
+            seen[i] = 1;
+            if (++total == sizeof(seen)) {
+                fprintf(stderr, "Controller observed reads of 65536 distinct target sectors\n");
+            }
+        }
+    }
+}
+
 /* OCP Datacenter SAS/SATA 1.5. The spare pool is distinct from endurance.
  * Only the explicitly sized READ BUFFER request may return a large page.
  */

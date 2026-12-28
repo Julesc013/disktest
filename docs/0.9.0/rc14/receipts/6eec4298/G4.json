@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.14",
+  "gate": "R5-G4",
+  "runtime_tree_sha256": "04e78c973a37da3ba66155edd3823a00b4872df808a831b2489200c23710e593",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/custody_gate",
+    "source_commit": "6eec429867701b895c68e83aa5ffdd29d694f916",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/6eec4298/health.md",
+      "sha256": "bef1bc980b66cbb10baf2b335ff00ae6ab5744eafc4767b24f05919f6d7e9e70"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/6eec4298/verification.json",
+      "sha256": "17bc5d9245304b17802dad936c622d5bf01ffce006fc3186f73841b36fba3876"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/6eec4298/boundaries.json",
+      "sha256": "6846536c36793ea4aaf01de6861c19cb24769f6cb6e97ebab315e486ba8c8169"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/6eec4298/README.md",
+      "sha256": "3b4b763ed2f411299799427a5250db5940d4109e926c8ebbb4aafa74c99870e5"
+    }
+  ],
+  "summary": "Contradictory firmware replies, interruptions, media faults and recovery were checked against held identity and exact transfer coverage."
+}

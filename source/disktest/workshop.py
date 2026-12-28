@@ -10,7 +10,7 @@ from .evidence import _open_directory
 from .preferences import private
 from .terminal import say, ask, terminal_output
 from .evidence import reservation_bytes
-from .linux_station import LinuxLease, attachment
+from .linux_station import Bench, LinuxLease, attachment
 from .model import LayoutObservation, LayoutState, Order
 from .geometry import MAX_OFFSET, MAX_REQUEST_BYTES
 from .picker import Picker
@@ -69,7 +69,7 @@ def _rules(target):
     return json.dumps(rules,sort_keys=True,separators=(",",":")), checkpoint
 
 
-def _station(row, profile, link, *, dedicated=False):
+def _station(row, profile, link, *, dedicated=False, bench=None):
     target = row.drive.target
     rules, checkpoint = _rules(target)
     # Acquire only the smallest offered journal, including both samples.
@@ -85,7 +85,8 @@ def _station(row, profile, link, *, dedicated=False):
         # nor reject another mode that can satisfy the real order.
         counts.append(proposed.procedure.evidence_records(
             target.blocks,proposed.surface,checkpoint//target.logical))
-    return sas_order.Station(profile,rules,checkpoint,reservation_bytes(min(counts)),LinuxLease(link,dedicated=dedicated))
+    lease = LinuxLease(link, dedicated=dedicated, bench=bench)
+    return sas_order.Station(profile,rules,checkpoint,reservation_bytes(min(counts)),lease)
 
 
 class Workshop:
@@ -98,11 +99,14 @@ class Workshop:
 
     def refresh(self):
         self.routes.clear()
+        self.benches = {}
         root = sas_order.SYSFS
         revision = json.loads(_TEMPLATE, object_pairs_hook=_unique)["revision"]
 
         def profiles(node, number):
             link = attachment(root,number)
+            if self.dedicated:
+                self.benches[number] = Bench.admit(LEASES,link)
             profile = discovery.Profile.observed(root,node,policy=revision,io_pi=link.io_pi,
                                                   workloads=_WORKLOADS,
                                                   transport=link.transport,peer=link.peer)
@@ -118,7 +122,10 @@ class Workshop:
         profile, link = self.routes[row.drive.device]
         if attachment(sas_order.SYSFS,row.drive.device) != link:
             raise PermissionError("connection changed after discovery")
-        return row, _station(row,profile,link,dedicated=self.dedicated)
+        bench = self.benches.get(row.drive.device)
+        if self.dedicated:
+            bench.check(link)
+        return row, _station(row,profile,link,dedicated=self.dedicated,bench=bench)
 
 
 def _require_host():

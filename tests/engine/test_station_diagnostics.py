@@ -12,6 +12,7 @@ from disktest.execution import control
 from disktest.procedure import EXTENDED_SELF_TEST, SHORT_SELF_TEST
 from disktest.simulation.direct_fixture import page, entry
 from .test_station_picker import private_station
+from .test_sas_link import HBA
 from .test_direct_order import prepare, run
 
 
@@ -61,6 +62,10 @@ def order(*, control=CONTROL, support=SUPPORT, changed=False, medium=False):
 
         with patch.object(linux_station,"_protect_devices",return_value=FileGuard()), \
                 patch.object(sas_wire,"_submit",submit):
+            workshop.LEASES.mkdir(mode=0o700,exist_ok=True)
+            policy = workshop.LEASES/"initiators"
+            policy.write_text("naa."+HBA+"\n")
+            policy.chmod(0o600)
             host = workshop.Workshop(root/"records",dedicated=True)
             row,station = host.select(host.refresh(),1)
             with sas_order.acquire_native(row,root/"leases",host.records,station=station) as provider:

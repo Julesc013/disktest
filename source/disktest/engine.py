@@ -62,8 +62,10 @@ def main(argv=None):
                 trace.code = 0
             return trace.code
     if "--help" in args or "-h" in args:
-        print("DiskTest " + VERSION + " development build. OFFLINE orders only.")
-        print("Use --inventory [--json] for Linux metadata. No physical drive testing.")
+        print("DiskTest " + VERSION + " development build. Default orders are OFFLINE.")
+        print("Use --inventory [--json] for Linux metadata.")
+        print("--workshop requires a managed, dedicated test station. Physical trials are pending.")
+        print("Even a physical Read order can change data. Use fictional orders during development.")
         print("Use --settings or --settings --help for persistent choices and folders.")
         print("Use --collect SESSION to copy private diagnostics, log and report for one run into a local ZIP.")
         print("Use --version for the authored version. The options below run fictional orders.")

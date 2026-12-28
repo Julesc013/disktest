@@ -39,6 +39,7 @@ def _restore_operator():
 def _workshop(arguments):
     """An exact, foreground-only request on an isolated system installation."""
     from .locations import _installation
+    from .disposable import BindingChanged
     if arguments != ["--workshop"]:
         print("Use --workshop alone. Select and approve a drive in the terminal.", file=sys.stderr)
         return 2
@@ -55,7 +56,7 @@ def _workshop(arguments):
     except KeyboardInterrupt:
         print("Workshop interrupted. Check the session record before further work.", file=sys.stderr)
         return 130
-    except (OSError, EOFError, ValueError, OverflowError) as exc:
+    except (OSError, EOFError, ValueError, OverflowError, BindingChanged) as exc:
         reason = str(exc) or "operator input ended"
         reason = "".join(c if c.isprintable() else " " for c in reason)
         print("Workshop stopped. " + reason[:480], file=sys.stderr)

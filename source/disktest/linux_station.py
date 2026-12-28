@@ -7,6 +7,7 @@ https://github.com/torvalds/linux/blob/v6.12/drivers/scsi/scsi_transport_sas.c
 """
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 import ctypes
 import fcntl
 import os
@@ -15,7 +16,7 @@ import select
 import stat
 
 from . import sas_link, sas_wire, sat_capture
-from .evidence import observer
+from .evidence import _check_file, _open_directory, observer
 from .geometry import SECTOR_BYTES
 from .inventory import protection_type
 from .binding import _same_description
@@ -319,6 +320,50 @@ def _protect_devices(stack, disk, generic, scope):
     return protect(stack, scope)
 
 
+@dataclass(frozen=True)
+class Bench:
+    """Boot-local administrator scope, independent of the device access guard."""
+    path: Path
+    address: str
+    witness: tuple
+
+    @staticmethod
+    def _identity(info):
+        _check_file(info)
+        return info.st_dev, info.st_ino, info.st_ctime_ns, info.st_size
+
+    @classmethod
+    def admit(cls, folder, route):
+        try:
+            root = _open_directory(folder)
+            try:
+                fd = os.open("initiators", os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=root)
+            finally:
+                os.close(root)
+            with os.fdopen(fd, "rb") as source:
+                witness = cls._identity(os.fstat(fd))
+                data = source.read(4097)
+        except OSError as exc:
+            raise PermissionError("a private bench initiator list is required") from exc
+        address = route.peer[1]
+        if len(data) > 4096 or not re.fullmatch(rb"(?:naa\.5[0-9a-f]{15}\n)+", data):
+            raise PermissionError("invalid bench initiator list")
+        entries = data.splitlines()
+        if len(set(entries)) != len(entries) or address.encode("ascii") not in entries:
+            raise PermissionError("initiator absent or duplicated in bench scope")
+        claimed = cls(folder/"initiators", address, witness)
+        claimed.check(route)
+        return claimed
+
+    def check(self, route):
+        try:
+            same = self._identity(self.path.lstat()) == self.witness
+        except OSError:
+            same = False
+        if not same or self.address != route.peer[1]:
+            raise PermissionError("bench initiator scope changed")
+
+
 _NOT_ARMED = object()
 
 
@@ -327,8 +372,9 @@ class LinuxLease:
     held = False
     owner = None
 
-    def __init__(self, expected=None, *, dedicated=False):
+    def __init__(self, expected=None, *, dedicated=False, bench=None):
         self.dedicated = dedicated
+        self.bench = bench
         self.expected = expected
 
     @contextmanager
@@ -341,6 +387,10 @@ class LinuxLease:
         if ((self.expected is not None and self.expected != route)
                 or route.io_pi != drive.target.pi or route.io_pi != drive.target.io_pi):
             raise PermissionError("attachment changed before acquisition")
+        if self.dedicated:
+            if self.bench is None:
+                raise PermissionError("missing bench initiator scope")
+            self.bench.check(route)
         self.stat = SYSFS/"dev"/"block"/("%d:%d" % drive.device)/"stat"
         self.counters = self.port_map = None
         self.watch = None
@@ -387,6 +437,8 @@ class LinuxLease:
         return True
 
     def _verify(self, drive):
+        if self.dedicated:
+            self.bench.check(self.route)
         if (self.pid != os.getpid() or drive is not self.drive
                 or not _same_description(self.fd, self.pin)
                 or os.get_inheritable(self.fd) or os.get_inheritable(self.pin)

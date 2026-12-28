@@ -161,7 +161,12 @@ def check_terminal(mode):
     assert os.getppid()==1 and not Path(ENTRY).exists()
     manage("install","committed","--source","/bench","--apply")
     installed_source()
-    from disktest.workshop import HOST_RECORDS
+    from disktest.workshop import HOST_RECORDS, LEASES
+    if mode in PUBLIC:
+        LEASES.mkdir(mode=0o700,exist_ok=True)
+        with (LEASES/"initiators").open("x") as bench:
+            os.fchmod(bench.fileno(),0o600)
+            bench.write("naa.5000000000000011\n")
     from disktest.report import verify_saved_report
     account = ["runuser","-u","technician","--"]
     command = [ENTRY,"--workshop"] if mode in PUBLIC else ORDER

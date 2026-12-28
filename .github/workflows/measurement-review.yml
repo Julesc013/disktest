@@ -1,4 +1,4 @@
-name: RC14 fingerprint
+name: RC14 readiness
 on:
   push:
     branches: [work/rc14/measurement-review]
@@ -12,17 +12,18 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 52306b754b85b0073b32b20222d8629897bdd382
+          ref: e7d6543e1805d2fcb1d8da092d28b7f2e39a2127
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
+      - run: bash .github/ubuntu_packages.sh delivery
       - name: Verify the exact checkout and its evidence
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          INPUT_COMMIT: 52306b754b85b0073b32b20222d8629897bdd382
+          INPUT_COMMIT: e7d6543e1805d2fcb1d8da092d28b7f2e39a2127
           APP_DIGEST: 04e78c973a37da3ba66155edd3823a00b4872df808a831b2489200c23710e593
           PYTHONDONTWRITEBYTECODE: '1'
           LC_ALL: C.UTF-8
@@ -31,29 +32,24 @@ jobs:
           test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
           python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
           unset GH_TOKEN
+          test "$(git diff --name-only HEAD^ HEAD)" = 'docs/0.9.0/rc5/RELEASE-READINESS.json'
+          test "$(git rev-parse HEAD^^^)" = 6eec429867701b895c68e83aa5ffdd29d694f916
+          python -B .github/check_qualification.py
+          python -IBS tools/test_qualification.py
+          python -B tools/check_public_markdown.py --version 0.9.0-rc.14
+          python -B tools/release_readiness.py --check
+          python -B tools/verify_companion.py
+          python -B -m unittest -v tests.engine.test_lineage tests.engine.test_delivery_links
+          python -B tools/build_formats.py --output-dir "$RUNNER_TEMP/release-dist" --expect-version 0.9.0-rc.14
           python -B - <<'PY'
           from pathlib import Path
-          import json,subprocess,hashlib,sys,os
-          root=Path.cwd()
-          sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
-          git=lambda *args:subprocess.check_output(['git',*args],text=True).strip()
-          src='6eec429867701b895c68e83aa5ffdd29d694f916'
-          folder=Path('docs/0.9.0/rc14/receipts')/src[:8]
-          assert git('rev-parse','HEAD^^')==src
-          assert set(git('diff','--name-only','HEAD^','HEAD').splitlines())=={str(folder/('G%d.json'%n)) for n in range(1,10)}
-          fp=json.loads(subprocess.check_output(['python3','-B','tools/release_readiness.py','--fingerprint']))
-          r=Path('docs/0.9.0/rc5/RELEASE-READINESS.json')
-          record=json.loads(r.read_bytes())
-          assert fp['excluded']==[str(r)] and not record['source']['sha256']
-          record['source']=fp['source']
-          for row in record['gates']:
-              p=folder/(row['id'].split('-')[1]+'.json')
-              d=json.loads(p.read_bytes())
-              assert row['status']=='open' and not row['evidence'] and d['gate']==row['id'] and d['independent_review']['source_commit']==src and d['status']=='passed'
-              for ref in d['evidence_refs']:
-                  assert sha(Path(ref['reference']))==ref['sha256']
-              row.update(status='passed',evidence=[dict(path=str(p),sha256=sha(p))])
-          assert len(record['gates'])==9
+          import os,json,subprocess,hashlib,sys
+          f=Path(os.environ['RUNNER_TEMP'])/'release-dist'
+          record=json.loads(subprocess.check_output(['python','-B','tools/release_readiness.py','--check']))
+          assert record['status']=='passed' and len(record['gates'])==9
+          record['payloads']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in f.iterdir() if p.name!='SHA256SUMS'}
+          assert len(record['payloads'])==5
+          record['commit']=os.environ['INPUT_COMMIT']
           import base64
           encoded=base64.b64encode(json.dumps(record,ensure_ascii=True,separators=(',',':'),allow_nan=False).encode()).decode()
           for i in range(0,len(encoded),1800):

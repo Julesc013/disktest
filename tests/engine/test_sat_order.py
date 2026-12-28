@@ -116,6 +116,27 @@ class Attachment(TestCase):
 
 
 class HeldOrder(TestCase):
+    def test_statistics_are_bracketed_in_issue_order_before_any_offer(self):
+        sequence = ["identify","smart","status","log-1","log-3","log-4","log-6","identify"]
+        for changed in (False,True):
+            with self.subTest(changed=changed), disk() as (host,root,image,_,data,issued):
+                initial = data["identify"]
+                def closing(commands):
+                    if changed and commands[-2:-1] == ["log-6"]:
+                        return identify(32,serial="OTHER")
+                    return initial
+                data["identify"] = closing
+                if changed:
+                    with self.assertRaises((ValueError,PermissionError)):
+                        with open_order(host,root):
+                            self.fail("closing identity changed before intake")
+                else:
+                    with open_order(host,root):
+                        pass
+                begin = issued.index("status")-2
+                self.assertEqual(issued[begin:begin+len(sequence)],sequence)
+                self.assertFalse(any(image.read_bytes()))
+
     def test_ata_hdds_share_approval_native_verify_and_checked_export(self):
         for unit,model,revision in ((512,"MB014000GWRTN","HPG2"),(4096,"MB008000GYDPE","HPG4")):
             with self.subTest(unit=unit), disk(unit=unit,model=model,revision=revision) as state:

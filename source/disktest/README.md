@@ -295,7 +295,7 @@ The [foreground workflow](workflow.py) owns interaction from inspection to the s
 | Read | Reads the logical address space. A separate approved functional sample can overwrite data. Read does not remove a partition table. |
 | Write | Writes the approved zero pass, checks persistence and confirms the required end state. |
 | Extended SMART | Offered on a supported SAS HDD after live capability checks. A separate short self-test may be available. Check the preview for any additional writes. Both diagnostics require an observed start, a matching result and independent quiescence. |
-| Verify | Writes a pattern and reads it back. A first local discrepancy can use one approved block rewrite, flush and independent read. Only a matching comparison clears that discrepancy. A repeated conflict prevents PASS. A host read error alone never authorises that rewrite. |
+| Verify | Writes a pattern and reads it back. A first local discrepancy can use one approved block rewrite, flush and independent read. Only a matching comparison clears that discrepancy. If the corrected bytes still disagree, or another block changes, the remaining readable ranges finish before review. The report shows the gap and withholds PASS. A host read error alone never authorises that rewrite. |
 
 The [station requirements](../../docs/0.9.0/rc14/PROCEDURE.md#current-direct-sas-development-route) cover direct single-port SAS, specific SATA paths through a SAS adapter and a limited SAS SSD telemetry profile. No physical controller, firmware family or individual disk has been qualified by these checks.
 

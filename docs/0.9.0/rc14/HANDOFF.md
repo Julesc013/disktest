@@ -6,13 +6,15 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**28 December · Installed application checkpoint.** Start with the [controller and review evidence](../../WORK_0.9.0.md#28-december-2026-aedt--installed-orders-and-independent-checks). The final application change here is [439b0584](https://github.com/Julesc013/disktest/commit/439b0584a2ca8b9b4555300439df3e3177ca0c7c). Later test inputs check all eight recorded geometries at selection, the exact SAT origin and controller-side coverage. Compare `dev` and the hosted run head before relying on any result. The guest needs all three jobs on that head. No candidate has been sealed.
+
 **28 December · Managed orders and corrections.** [b2bfc697](https://github.com/Julesc013/disktest/commit/b2bfc6978bb722623bf85c1e1c4b412a214babc6) includes the additional SMART, Verify, SSD, account and terminal corrections. [3b645161](https://github.com/Julesc013/disktest/commit/3b6451615f4881da74f6315b5ebfeddcc7f3f615) updates the operator guide. Review [the measurements and prior red cases](../../WORK_0.9.0.md#28-december-2026-aedt--managed-orders-and-corrections) before continuing. Recheck the current remote tip and hosted jobs. These development checks do not approve release.
 
 Keep the [managed command](../../../source/disktest/README.md#dedicated-workshop-entry) inside the disposable station. It can change media. Start with the commands below from the repository root in a private test account. Use distinct temporary homes for parallel processes. The tests supply all input devices and responses. The alternate module invocation uses the repository root on the import path.
 
 ```sh
 python3 -IB -m unittest discover -s tests/engine -t . -v
-python3 -B -m unittest -v tests.engine.test_installed_orders tests.engine.test_operator_files tests.engine.test_held_terminals tests.engine.test_station_picker tests.engine.test_station_diagnostics tests.engine.test_direct_diagnostic tests.engine.test_sas_activity tests.engine.test_ocp_spare tests.engine.test_verify_challenge
+python3 -B -m unittest -v tests.engine.test_installed_orders tests.engine.test_operator_files tests.engine.test_held_terminals tests.engine.test_station_picker tests.engine.test_station_diagnostics tests.engine.test_direct_diagnostic tests.engine.test_sas_activity tests.engine.test_ocp_spare tests.engine.test_verify_challenge tests.engine.test_sas_protection tests.engine.test_sat_order
 python3 -IBS tools/guest/test_check.py
 python3 -IBS tools/guest/test_terminal.py
 bash tools/guest/boot.sh --list
@@ -24,10 +26,28 @@ python3 -IB tests/engine/measure_orders.py
 python3 -IB tests/engine/measure_orders.py --inherited-output
 python3 -B -m tests.engine.measure_workshop
 python3 -B -m tests.engine.measure_path
+python3 -B -m tests.engine.measure_issuer
+python3 -B -m tests.engine.measure_held_orders
+python3 -B -m tests.engine.measure_direct
+python3 -B -m tests.engine.measure_capacity --all
+python3 -B -m tests.engine.measure_capacity --recorded-verify
+python3 -B -m tests.engine.measure_requests --repeat 1
 python3 -B tools/check_public_markdown.py --version 0.9.0-rc.14
 ```
 
-Inspect each job in the [guest workflow](https://github.com/Julesc013/disktest/actions/workflows/guest.yml). Require all eight managed cases, eleven recovery cases and seventeen transport cases from one revision. Compare the complete image outside the guest and verify saved reports against the independent journal. A kernel refusal, a prior descriptor refusal, the image lock and the identity of the designated initiator prove different things. Check the missing and conflicting controls too. Leave unproven physical topologies unavailable. Check the ordinary package matrix and publication preflight independently. A development run is never the frozen candidate or a G1–G9 approval.
+Inspect each job in the [guest workflow](https://github.com/Julesc013/disktest/actions/workflows/guest.yml). Require all ten managed cases, eleven recovery cases and seventeen transport cases from one revision. Read orders must cover all 65,536 distinct sectors in the emulated controller after the first protocol observation. A zero pass must replace the complete nonzero payload behind the received MBR. SMART must use its own result. Check both Linux SAT and Linux SAS journal origins. Compare the complete image outside the guest and verify saved reports against the independent journal. A kernel refusal, a prior descriptor refusal, the image lock and the identity of the designated initiator prove different things. Check the missing and conflicting controls too. Leave unproven physical topologies unavailable. Check the ordinary package matrix and publication preflight independently. A development run is never the frozen candidate or a G1–G9 approval.
+
+For a local repeat of the hosted installation, use a clean checkout in a disposable build environment. The image build needs Debian packages. The three executions use different temporary image directories and no network, host devices, mounts or interactive input. The [driver](https://github.com/Julesc013/disktest/blob/dev/tools/guest/terminal.py) installs the tracked program, sets up a fictional technician, chooses the operation, reviews the proposed order and checks the report independently after exit. The same commands are in the [workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/guest.yml).
+
+```sh
+git -c tar.umask=0022 archive HEAD tools/guest source/disktest run.py install.py tools/disktest_launcher.py tools/inventory_custody.py |
+    docker build -t disktest-guest -f tools/guest/Dockerfile - || exit 1
+for batch in orders recovery transport
+do
+    docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
+        --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m disktest-guest "$batch" || exit 1
+done
+```
 
 **Earlier checkpoints**
 

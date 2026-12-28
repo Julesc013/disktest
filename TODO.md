@@ -6,9 +6,9 @@
 
 ## Next action
 
-**28 December 2026 AEDT · W14-01–08 · P0.** Exercise the complete installed journey and its adverse controls together on the intended release source. Check the [current handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration), first differing observation and [development evidence](docs/WORK_0.9.0.md#28-december-2026-aedt--managed-orders-and-corrections). Resolve any new failure before freezing. Keep unproven combinations at inventory or refusal. Do not require advance testing from the operator.
+**28 December 2026 AEDT · W14-01–08 · P0.** Exercise the complete installed journey and its adverse controls together on the intended release source. Check the [current handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration), first differing observation and [development evidence](docs/WORK_0.9.0.md#28-december-2026-aedt--installed-orders-and-independent-checks). Resolve any new failure before freezing. Keep unproven combinations at inventory or refusal. Do not require advance testing from the operator.
 
-**Current decision.** [33 Debian boots](https://github.com/Julesc013/disktest/actions/runs/52208170828) passed including the installed technician's Read, Write, SMART PASS and SMART FAIL. Both in-guest opens and an independent controller competing for the backing image were denied through review. These are separate mechanisms. A physical controller, another host and unmediated management access are outside that demonstration. The [later 36-boot exercise](https://github.com/Julesc013/disktest/actions/runs/52213994654) includes earlier writer, pause and SSD cases. Require the final revision to pass independently.
+**Current decision.** All [36 Debian boots](https://github.com/Julesc013/disktest/actions/runs/52213994654) passed in three jobs on 66eeca83. These covered Read, Write, SMART success and failure, SAS SSD, earlier writers, Pause and Resume, and denial of a competing guest opener and host image writer. [The first SATA extension](https://github.com/Julesc013/disktest/actions/runs/52217817572/job/161476460255) exposed a wrong expected journal name in the guest. Recheck its [correction](https://github.com/Julesc013/disktest/commit/5ac1ed9560f0ad6a7be829c8f5d3348564a486a2) and the stronger surface checks across all 38 boots on the same source. The virtual controller cannot establish physical ownership across another host.
 
 ### Critical path to an RC14 trial
 
@@ -98,6 +98,9 @@ Resume this independent product after RC14 when work returns to `main`. During R
 - [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
 
 ## Completed work
+
+- [x] W14-01/03/04/06 · A04/A06/A08/A17/A28 · Bring the managed station through the public entry to a verified report on [file-backed guest orders](https://github.com/Julesc013/disktest/actions/runs/52213994654/job/161464223656). Confirm prior-writer refusal and uninterrupted ownership on Resume. Match [eight full-size inventory cases](tests/engine/test_sas_protection.py) to their controlled transport and geometry. The synthetic SSD hint requires an independent live observation before testing.
+- [x] W14-02/03/04 · A16/A19/A20 · [Local Verify correction](tests/engine/test_verify_challenge.py) requires the paid write, barrier and fresh exact comparison. Preserve an unresolved second block and finish the independent suffix after a failed read. [Independent development checks](docs/WORK_0.9.0.md#28-december-2026-aedt--installed-orders-and-independent-checks) include a persistent adjacent read failure.
 
 - [x] W14-03/04/06/07 · A04/A08/A11/A12/A13/A16/A28/A30 · Repeat [all 28 file-backed guest profiles](https://github.com/Julesc013/disktest/actions/runs/52097807903) on [7b49963d](https://github.com/Julesc013/disktest/commit/7b49963d41882c994c662b375779f2992b8dd704). Confirm both stock controller exclusions, managed inventory and preservation of operator output through uninstall alongside the controlled virtual orders. [Results and limits](docs/WORK_0.9.0.md#27-december-2026-aedt--installed-output-and-order-replay)
 

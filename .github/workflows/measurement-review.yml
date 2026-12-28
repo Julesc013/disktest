@@ -16,13 +16,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      REVIEWED: 56dabee7ab25c957755055bb6b728b462ea5f278
+      REVIEWED: 69d6783933419a785f536e3cba035105654e6289
       PYTHONDONTWRITEBYTECODE: '1'
       LC_ALL: C.UTF-8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 56dabee7ab25c957755055bb6b728b462ea5f278
+          ref: 69d6783933419a785f536e3cba035105654e6289
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
@@ -172,13 +172,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      REVIEWED: 56dabee7ab25c957755055bb6b728b462ea5f278
-      RUNTIME: 84e5b990440d01c32eb505b6c23b813cbe32b61a6747808bdddd5a419cbb3585
+      REVIEWED: 69d6783933419a785f536e3cba035105654e6289
+      RUNTIME: 04e78c973a37da3ba66155edd3823a00b4872df808a831b2489200c23710e593
       PROFILE: ${{ matrix.profile }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 56dabee7ab25c957755055bb6b728b462ea5f278
+          ref: 69d6783933419a785f536e3cba035105654e6289
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:

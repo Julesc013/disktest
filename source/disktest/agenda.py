@@ -122,7 +122,13 @@ def work(session):
         # Give a new discrepancy its immediate independent reread. Once
         # deferred, readback competes with the other safe observations.
         concern = session.concerns.get("comparison")
-        if concern and concern.first_ticket == session.sequence:
+        if concern and concern.count > 1 and finish.span == media.challenge:
+            # One corrected block still disagrees after flush and reread.
+            # Continue the unaffected suffix first, then close with the
+            # original evidence and this gap intact. A host read error
+            # alone never increments the comparison count.
+            yield from closing(session, manual=True)
+        elif concern and concern.first_ticket == session.sequence:
             yield finish
             yield from closing(session, pending=True)
         else:

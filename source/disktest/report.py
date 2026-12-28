@@ -366,6 +366,8 @@ def _project(directory, witness, staged, native=None, *, legacy=False):
     if not legacy:
         emit("Successful reads  %d bytes  Successful readback  %d bytes" % (
             reads["read"], reads["readback"]))
+        if history.retry_bytes and reads["readback"]:
+            emit("Readback totals include repeat transfers. Only matching blocks count towards Verify.")
     emit("Charged samples  %d bytes  Charged retries  %d bytes" % (
         history.sample_bytes, history.retry_bytes))
     emit("Observed scratch metadata  %d bytes" % history.metadata_bytes)

@@ -53,13 +53,51 @@ def validate(root, commit, run, records):
 
 
 def collect(root, commit, run, batch, raw):
-    lines = [line.decode("ascii") for line in raw.splitlines() if line.startswith(PREFIX.encode())]
-    if lines.count(LIFECYCLE)!=int(batch=="transport"):
-        raise ValueError("Missing or repeated administrator transition")
-    result = dict(header(commit,run,batch),log_sha256=sha256(raw).hexdigest(),
-                  boots=[line[len(PREFIX):].split() for line in lines if line!=LIFECYCLE])
+    # The emulator emits one LF-terminated console per boot. The enclosing
+    # script also produces host-side controller and image checks, outside it.
+    boots = []
+    mode = data = pending = None
+    for line in raw.split(b"\n"):
+        if line.startswith(b"DISKTEST BEGIN "):
+            if data is not None or pending is not None:
+                raise ValueError("Nested or unverified guest console")
+            mode = line[len(b"DISKTEST BEGIN "):].decode("ascii")
+            data = []
+        elif line.startswith(b"DISKTEST END "):
+            if (data is None or line!=("DISKTEST END "+mode).encode()
+                    or data.count(b"DISKTEST GUEST PASS")!=1
+                    or data.count(LIFECYCLE.encode())!=int(mode=="sas")):
+                raise ValueError("Incomplete guest console or system lifecycle")
+            pending = [mode,sha256(b"\n".join(data)+b"\n").hexdigest()]
+            data = None
+        elif line.startswith(PREFIX.encode()) and line!=LIFECYCLE.encode():
+            if pending is None or line!=(PREFIX+" ".join(pending)).encode():
+                raise ValueError("Guest console digest or name disagrees")
+            boots.append(pending)
+            pending = None
+        elif data is not None:
+            data.append(line)
+        elif line in (LIFECYCLE.encode(),b"DISKTEST GUEST PASS"):
+            raise ValueError("Detached guest result")
+    if pending is not None or data is not None:
+        raise ValueError("Missing guest console terminator or verification")
+    result = dict(header(commit,run,batch),log_sha256=sha256(raw).hexdigest(),boots=boots)
     check(root,commit,run,batch,result)
     return result
+
+
+def replay(root, evidence, commit, run, batch):
+    """Rebuild a lane at assembly. Only hashes enter the public receipt."""
+    from assemble_validation import contained, read_json, require
+    lane = evidence/("guest-"+batch)
+    name = batch+".json"
+    require(lane.is_dir() and not lane.is_symlink()
+            and set(lane.iterdir())=={lane/name,lane/"console"}, "Ambiguous guest evidence")
+    saved = read_json(contained(lane,name))
+    check(root,commit,run,batch,saved)
+    fresh = collect(root,commit,run,batch,contained(lane,"console").read_bytes())
+    require(saved==fresh,"Guest transcript disagrees with the submitted receipt")
+    return fresh
 
 
 if __name__=="__main__":

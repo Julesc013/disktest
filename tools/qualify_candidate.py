@@ -71,11 +71,13 @@ def assemble(root, evidence, archive, commit, url, matrix):
     from check_application_matrix import unique_lane
     clean_snapshot(root,commit)
     package = validate_archive(archive,root,VERSION,commit)
+    match = URL.fullmatch(url)
+    require(match,"Expected a DiskTest qualification run")
     record = dict(schema=4,**runtime_binding(root),version=VERSION,commit=commit,
                   runtime_sha256=digest(root/"run.py"),workflow_url=url,scope=SCOPE,
                   physical_qualification_performed=False,package=package,
                   application_matrix=read_json(matrix),
-                  guests={name:unique_lane(evidence,"guest-"+name,name+".json")
+                  guests={name:guest_receipt.replay(root,evidence,commit,match.group(1),name)
                           for name in guest_receipt.BATCHES},
                   foreground=unique_lane(evidence,"operator-journeys","terminal.json"))
     validate(root,record,VERSION,commit,package,read_json(archive.parent/"DELIVERY_MANIFEST.json"))

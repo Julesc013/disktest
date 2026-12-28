@@ -67,9 +67,41 @@ def operator_files():
     print("Installed administrator worker retained host state and delegated three operator files")
 
 
+def interrupt_uninstall():
+    """In this test process only, exit between first removal and journal update."""
+    sys.path.insert(0,"/bench")
+    import install
+    original = install.Transaction.apply
+    def interrupted(self,actions,products,fault=None,verify=None):
+        assert self.prefix==Path("/usr/local")
+        def stop(index,action):
+            assert index==0 and action.data is None and action.path==Path(ENTRY)
+            os._exit(86)
+        return original(self,actions,products,fault=stop,verify=verify)
+    install.Transaction.apply = interrupted
+    raise SystemExit(install.main(["uninstall","--scope","system","--product","disktest","--apply","--json"]))
+
+
+def recover_entry():
+    path = Path(ENTRY)
+    before = path.read_bytes()
+    trial = subprocess.run([sys.executable,"-IBS",__file__,"interrupt"],stdin=subprocess.DEVNULL,timeout=90)
+    assert trial.returncode==86 and not path.exists()
+    preview = manage("recover","preview")
+    assert preview["journal_status"]=="applying" and preview["writes_performed"] is False
+    assert not path.exists()
+    result = manage("recover","rolled-back","--apply")
+    assert result["transaction"]==preview["transaction"] and path.read_bytes()==before
+    manage("recover","unchanged","--apply")
+    print("Interrupted removal recovered the exact system launcher",flush=True)
+
+
 def system_upgrade():
     """Run once in the stock virtual SAS boot, with the actual predecessor installer."""
     account = ["runuser","-u","technician","--"]
+    # PID 1 has a minimal maintenance PATH. Exercise a clean technician
+    # environment with the selected prefix explicitly on the search path.
+    shell_env = account+["/usr/bin/env","HOME="+str(HOME),"PATH=/usr/local/bin:/usr/bin:/bin"]
     def version(release):
         assert invoke(*account,ENTRY,"--version").strip()=="disktest 0.9.0-rc."+release
 
@@ -91,10 +123,12 @@ def system_upgrade():
     manage("upgrade","unchanged",*source,"--apply")
     manage("recover","unchanged","--apply")
     version("14")
+    recover_entry()
+    version("14")
     for shell,flags in (("bash",["--noprofile","--norc"]),("dash",[]),
                         ("zsh",["-f"]),("fish",["--no-config"])):
         find = "command -s" if shell=="fish" else "command -v"
-        output = invoke(*account,shell,*flags,"-c",find+" disktest; disktest --version")
+        output = invoke(*shell_env,shell,*flags,"-c",find+" disktest; disktest --version")
         assert output.splitlines()==[ENTRY,"disktest 0.9.0-rc.14"], (shell,output)
     manage("uninstall","preview")
     version("14")
@@ -166,6 +200,8 @@ if __name__ == "__main__":
         raise SystemExit("Requires the disposable DiskTest guest")
     if len(sys.argv)==1:
         check_install()
+    elif sys.argv[1:]==["interrupt"] and "disktest_lifecycle=sas" in Path("/proc/cmdline").read_text().split():
+        interrupt_uninstall()
     elif sys.argv[1:]==["files"]:
         operator_files()
     else:

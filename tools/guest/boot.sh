@@ -93,6 +93,7 @@ for mode in "${modes[@]}"; do
         sha256sum neighbour ns7 ns19 >> before
     fi
     if [[ $mode == order* ]]; then qemu-io -f raw -c length sample; fi
+    printf 'DISKTEST BEGIN %s\n' "$mode"
     DISKTEST_GUEST_PROFILE="$mode" timeout 300 "${emulator[@]}" -no-user-config -nodefaults -no-reboot \
         -accel tcg -cpu max -machine pc -smp 2 -m 1536 -display none -monitor none -serial stdio -nic none \
         -kernel /image/kernel -initrd /image/root.gz -append "console=ttyS0 quiet panic=1 disktest_guest=$marker disktest_lifecycle=$mode" "${extra[@]}" \
@@ -105,6 +106,7 @@ for mode in "${modes[@]}"; do
             cat controller.log >&2
             exit 1
         }
+    printf 'DISKTEST END %s\n' "$mode"
     cat controller.log >&2
     if [[ $mode == orderbusy ]]; then
         test "$(grep -cx 'Earlier writer excluded at drive selection' console)" = 1
@@ -231,6 +233,7 @@ for mode in "${modes[@]}"; do
         done
     fi
     if [[ $mode == sas ]]; then
+        test "$(grep -cx 'Interrupted removal recovered the exact system launcher' console)" = 1
         test "$(grep -cx 'DISKTEST VERIFIED SYSTEM RC13 upgrade rollback reupgrade Bash dash Zsh fish' console)" = 1
     fi
     printf 'DISKTEST VERIFIED %s %s\n' "$mode" "$(sha256sum console | cut -d' ' -f1)"

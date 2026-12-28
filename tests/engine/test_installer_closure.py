@@ -32,3 +32,14 @@ class InstallerClosure(TestCase):
             self.assertEqual(complete.returncode,0,complete.stderr)
             self.assertTrue((dest/"bin/disktest").is_file())
             self.assertIn(b"inventory custody module is missing",missing.stderr)
+
+    def test_setup_distinguishes_personal_copies_from_workshop_launchers(self):
+        with TemporaryDirectory() as d:
+            dest = Path(d)/"personal"
+            result = subprocess.run([sys.executable,"-IBS",ROOT/"install.py","setup",
+                                     "--prefix",dest,"--source",ROOT,"--scope","user","--apply"],
+                                    cwd=d,env={"HOME":d,"PATH":os.defpath},capture_output=True,timeout=60)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn(b"--demo",result.stdout)
+            self.assertIn(b"system installation",result.stdout)
+            self.assertNotIn(b"sudo ",result.stdout)

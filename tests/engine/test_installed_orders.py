@@ -48,7 +48,7 @@ class InstalledOrders(TestCase):
             offline.assert_not_called()
 
     def test_inventory_and_rehearsals_always_restore_the_operator(self):
-        for option in ("--inventory","--settings","--scripted","--version","--verify-report"):
+        for option in ("--demo","--inventory","--settings","--scripted","--version","--verify-report"):
             code, begin, drop, offline, _ = self.invoke(option)
             self.assertEqual(code,81)
             drop.assert_called_once()
@@ -218,3 +218,44 @@ class StationScope(TestCase):
                         station.exclusion.check(row.drive)
                     self.assertFalse(station.exclusion.owner._active)
             self.assertFalse(any(image.read_bytes()))
+
+    def test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy(self):
+        from unittest.mock import Mock
+        from .test_station_picker import private_station
+        with private_station() as (_,root,image,opens):
+            host = workshop.Workshop(root/"records", dedicated=True)
+            host.refresh()
+            path = root/"leases/initiators"
+            with patch.object(workshop, "say"), patch.object(workshop.workflow,"confirmation") as confirm:
+                for reply in ("1 1","1 2","0","-1","01","a",""):
+                    confirm.return_value = reply
+                    workshop._setup(host,Mock())
+                    self.assertFalse(path.exists())
+                confirm.return_value = "1"
+                with patch.object(workshop,"attachment",return_value=None):
+                    with self.assertRaisesRegex(PermissionError,"changed"):
+                        workshop._setup(host,Mock())
+                self.assertFalse(path.exists())
+                def install_policy(*args, **kwargs):
+                    path.parent.mkdir(mode=0o700,exist_ok=True)
+                    path.write_text("naa."+SECOND+"\n")
+                    path.chmod(0o600)
+                    return "1"
+                confirm.side_effect = install_policy
+                with self.assertRaises(FileExistsError):
+                    workshop._setup(host,Mock())
+                self.assertEqual(path.read_text(), "naa."+SECOND+"\n")
+                self.assertFalse(list(path.parent.glob(".station-*")))
+            self.assertFalse(opens)
+            self.assertFalse(any(image.read_bytes()))
+
+    def test_transient_scan_failure_allows_a_new_scan_without_selecting(self):
+        from unittest.mock import Mock
+        host = Mock(dedicated=True,adapters={})
+        host.refresh.side_effect = [OSError("scan interrupted"), SimpleNamespace(rows=(),excluded=())]
+        with patch.object(workshop, "ask", side_effect=["refresh","exit"]), \
+                patch.object(workshop, "say") as show, patch.object(workshop.workflow,"present_drives"):
+            self.assertIsNone(workshop._pick(host, Mock()))
+            self.assertIn("scan interrupted", str(show.call_args_list))
+        self.assertEqual(host.refresh.call_count,2)
+        host.select.assert_not_called()

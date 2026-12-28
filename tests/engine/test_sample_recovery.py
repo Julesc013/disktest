@@ -156,3 +156,34 @@ class SampleRecovery(TestCase):
                 self.assertIn("comparison",s.concerns)
                 self.assertIn("post",s.proofs)
                 self.assertIn("Result  "+("FAIL" if medium else "No grade"),report)
+
+    def test_failed_flush_and_changed_contents_need_a_barrier_before_any_rewrite(self):
+        with private_station() as (host,root,image,_):
+            row,selected = host.select(host.refresh(),1)
+            with sas_order.acquire_native(row,root/"leases",host.records,station=selected) as provider:
+                ui = prepare(provider,"read")
+                s = provider.start(ui,ui.preview)
+                write,sync = os.pwritev,os.fsync
+                events = []
+                def changed(fd,data,offset):
+                    events.append("write")
+                    if len(events)==1:
+                        data[0][30] ^= 127
+                        try:
+                            return write(fd,data,offset)
+                        finally:
+                            data[0][30] ^= 127
+                    return write(fd,data,offset)
+                def barrier(fd):
+                    if os.path.samestat(os.fstat(fd),image.stat()):
+                        events.append("flush")
+                        if events.count("flush")==1:
+                            raise OSError(errno.EIO,"uncertain barrier")
+                    return sync(fd)
+                with patch.object(os,"fsync",barrier),patch.object(os,"pwritev",changed):
+                    actions,report = finish(self,provider,s)
+                self.assertIsNotNone(report,(actions,s.decision()))
+                self.assertEqual(events,["write","flush","flush","write","flush"])
+                self.assertEqual((actions["probe"],actions["compare"]),(1,2))
+                self.assertEqual(image.read_bytes(),b"\xa5"*512+bytes(31*512))
+                self.assertEqual(s.decision().grade,"PASS")

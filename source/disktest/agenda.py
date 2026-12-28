@@ -172,8 +172,11 @@ def work(session):
     # summary. Collect the real final observations before returning review.
     fixed_gap = any(reason in session.concerns for reason in (
         "pre-baseline-change", "counter-regression", "wear-regression", "wear-source-changed",
-        "incomparable-path-evidence"))
-    yield from closing(session, manual=bool(settled_dispute or session.path_exhausted or fixed_gap))
+        "incomparable-path-evidence", "native-warning", "uncertain-health"))
+    # Only new approval can repeat an inconclusive, positively idle test.
+    # The procedure still owes cleanup and a fresh final observation.
+    inconclusive = any(name not in done and name not in session.failures for name in session.diagnostics)
+    yield from closing(session, manual=bool(settled_dispute or session.path_exhausted or fixed_gap or inconclusive))
 
 
 def closing(session, *, manual=False, pending=False, alongside=None):

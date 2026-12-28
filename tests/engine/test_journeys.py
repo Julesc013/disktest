@@ -65,7 +65,11 @@ class FourJourneys(unittest.TestCase):
         b.inject("health", Report(SSD, "ok", replace(COUNTER, media_errors=1)))
         b.expect(LABEL)
         self.assertIsNone(b.session.decision().grade)
-        b.expect(SSD_IO + " verify post wait")
+        # The old schedule waited indefinitely after the confirmed drop.
+        b.expect(SSD_IO + " verify post review")
+        self.assertEqual(b.session.attempts["post"],1)
+        self.assertIn("counter-regression",b.session.concerns)
+        self.assertIsNone(b.session.decision().grade)
         self.assertIn("media-growth", b.session.decision().missing)
         self.assertFalse(b.discarded)
 

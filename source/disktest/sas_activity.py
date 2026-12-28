@@ -36,12 +36,17 @@ class _OlderParameter:
 
 def results(data):
     """Return the newest first or None for an incomplete or unrecognised page."""
-    if (type(data) is not bytes or len(data) != 404 or data[0] & 0x7f != 0x10
+    return _history(data, first_only=False)
+
+
+def _history(data, *, first_only):
+    if (type(data) is not bytes or (len(data)<24 if first_only else len(data)!=404)
+            or data[0] & 0x7f != 0x10
             or data[1:4] != b"\x00\x01\x90"):
         return None
     records = []
     indexed_tail = False
-    for number in range(1, 21):
+    for number in range(1, 2 if first_only else 21):
         pos = 4 + (number - 1) * 20
         row = data[pos:pos+20]
         if not any(row):
@@ -178,6 +183,29 @@ class DiagnosticRun:
     def lun(self):
         return self._lun
 
+    def _compare_result(self, latest):
+        """Retain contradictions. Only a complete history advances the test."""
+        # Page 10h reports the *first* failing address. It may become
+        # known later, but once known it cannot move or disappear. A
+        # disagreement invalidates attribution, not the duty to drain.
+        if self.failure_address is not None and latest.address != self.failure_address:
+            self.disputed = True
+        if latest.result == 15:
+            if self.terminal is not None:
+                self.conflict = True
+            if self.failure_address is None:
+                self.failure_address = latest.address
+            # A failure segment or sense can precede an address. A later
+            # clean entry cannot silently retract the earlier indication.
+            self.failure_signal |= bool(latest.segment or latest.key or latest.asc or latest.ascq)
+            return
+        if latest.result == 0 and (self.failure_signal or latest.segment):
+            self.disputed = True
+        if self.terminal is None:
+            self.terminal = latest
+        elif latest != self.terminal:
+            self.disputed = True
+
     def poll(self, sample, *, now):
         s, t = self.session, self.ticket
         if not self.accepted or self.finished or s.active is not t:
@@ -188,13 +216,23 @@ class DiagnosticRun:
         if (not _current(s, sample, self.lun, s.launched, now)
                 or not s._accept_capture(sample.capture)):
             return unknown
+        expected = 1 if t.action.method == SHORT_SELF_TEST else 2
         log = results(sample.log)
         # A short history can recover. If the independent observer is
         # repeatedly quiet and there is still no attributable result,
         # withdraw as unresolved. Never bound a genuinely active test by
         # the number of polls, and never turn missing data into a verdict.
         if log is None:
-            quiet = sample.quiescent is True and not decode_sense(sample.sense).self_test_active
+            # A torn tail cannot erase an entire returned parameter. The
+            # prefix alone never proves a start, an idle actor or an outcome.
+            first = _history(sample.log,first_only=True)
+            if first and (self.started or first != self.previous[:1]):
+                if first[0].code != expected:
+                    self.conflict = True
+                else:
+                    self._compare_result(first[0])
+            quiet = (sample.quiescent is True and not decode_sense(sample.sense).self_test_active
+                     and not (first and first[0].result==15))
             if self.idle_without_match and quiet:
                 self.finished = True
                 return Report(None, "lost", captured_for=t)
@@ -216,7 +254,6 @@ class DiagnosticRun:
                 self.finished = True
                 return Report(None, "lost", captured_for=t)
             return unknown
-        expected = 1 if t.action.method == SHORT_SELF_TEST else 2
         if (not log or log[0].code != expected or log[1:] != self.previous[:19]
                 or (not self.started and log[0].result != 15)):
             # A different new result cannot be a harmless stale copy of
@@ -230,28 +267,11 @@ class DiagnosticRun:
                 return Report(None, "lost", captured_for=t)
             return unknown
         latest = log[0]
-        # Page 10h reports the *first* failing address. It may become
-        # known later, but once known it cannot move or disappear. A
-        # disagreement invalidates attribution, not the duty to drain.
-        medium = (latest.key, latest.asc, latest.ascq) == (3, 0x11, 0)
-        if self.failure_address is not None and latest.address != self.failure_address:
-            self.disputed = True
+        self._compare_result(latest)
         if latest.result == 15:
-            if self.terminal is not None:
-                self.conflict = True
-            if self.failure_address is None:
-                self.failure_address = latest.address
-            # A failure segment or sense can precede an address. A later
-            # clean entry cannot silently retract the earlier indication.
-            self.failure_signal |= bool(latest.segment or latest.key or latest.asc or latest.ascq)
             self.started = True
             return Report(target, "active", captured_for=t)
-        if latest.result == 0 and (self.failure_signal or latest.segment):
-            self.disputed = True
-        if self.terminal is None:
-            self.terminal = latest
-        elif latest != self.terminal:
-            self.disputed = True
+        medium = (latest.key, latest.asc, latest.ascq) == (3, 0x11, 0)
         if _state(sample, log) != "ok":
             return unknown
         if self.conflict:

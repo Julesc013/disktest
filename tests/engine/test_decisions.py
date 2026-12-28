@@ -95,7 +95,11 @@ class Qualification(unittest.TestCase):
         b.inject("post", Report(HDD, "ok", replace(GOOD, media_errors=1)))
         b.expect("baseline write flush compare zero flush verify post wait")
         self.assertIsNone(b.session.decision().grade)
-        b.expect("post wait")
+        # A second, lower count establishes a permanent contradiction.
+        # A third unchanged post cannot make either reading disappear.
+        b.expect("post review")
+        self.assertEqual(b.session.attempts["post"],2)
+        self.assertIn("counter-regression",b.session.concerns)
         self.assertIn("media-growth", b.session.decision().missing)
 
     def test_q3_thresholds_and_absent_wear(self):

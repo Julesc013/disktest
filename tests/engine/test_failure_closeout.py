@@ -53,7 +53,9 @@ class FailureCloseout(TestCase):
                 self.assertEqual(s.attempts["post"],1)
                 self.assertLess(s.proofs["verify"],s.proofs["post"])
                 self.assertEqual(s.decision().grade,grade)
-                self.assertEqual(action.method,"review" if grade else "wait")
+                # A positively idle, inconclusive test cannot progress
+                # without fresh authorisation. Offer review in either case.
+                self.assertEqual(action.method,"review")
                 self.assertEqual("short-self-test" in s.decision().missing,grade is None)
                 if grade is None:
                     self.assertTrue(control(s,Command.END))

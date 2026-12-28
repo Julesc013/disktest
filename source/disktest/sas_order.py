@@ -877,6 +877,9 @@ class _Order:
                 record(exc.observations,None,phase="lost")
                 return None
             data = snap,batch,asdict(event) if event else None
+            if event is None:
+                retain(data,"lost")
+                return None
             # The independent observer may itself discover a revoked grant.
             # Recheck before using or labelling its answer.
             try:

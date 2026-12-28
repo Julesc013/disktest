@@ -41,6 +41,16 @@ def quiet(data):
                  or (data[0] == 0x72 and len(data) == 8)))
 
 
+def progressing(data):
+    """Accept a current in-progress signal only as busy, never as idle."""
+    sense = decode_sense(data)
+    return (sense.status == "ok" and sense.timing == "current"
+            and not sense.other_command_signal and not sense.fixed_flags
+            and sense.information is None
+            and (sense.self_test_active is True or
+                 ((sense.key,sense.asc,sense.ascq) == (0,0,0) and sense.progress_numerator is not None)))
+
+
 def _address(raw):
     if raw[0] >> 4 != 5:
         raise ValueError("expected a SAS port address")

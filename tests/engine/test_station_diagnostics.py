@@ -113,7 +113,8 @@ class StationDiagnostics(TestCase):
                     self.assertTrue(s.lost)
                     self.assertIsNone(s.decision().grade)
                     self.assertNotIn(EXTENDED_SELF_TEST,s.proofs)
-                    self.assertFalse(any(image.read_bytes()))
+                    # The reviewed sample precedes the extended step.
+                    self.assertEqual(image.read_bytes(),b"\xa5"*512+bytes(31*512))
                     output = StringIO()
                     export_prefix(provider.recorder.directory,s.journal_witness,output,native=provider.recorder)
                     verify_saved_report(provider.recorder.directory,BytesIO(output.getvalue().encode()),incomplete=True)

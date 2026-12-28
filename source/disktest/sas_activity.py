@@ -189,9 +189,16 @@ class DiagnosticRun:
                 or not s._accept_capture(sample.capture)):
             return unknown
         log = results(sample.log)
-        # A malformed transfer says nothing. A complete, empty page is
-        # positive evidence of a regression once activity has been observed.
+        # A short history can recover. If the independent observer is
+        # repeatedly quiet and there is still no attributable result,
+        # withdraw as unresolved. Never bound a genuinely active test by
+        # the number of polls, and never turn missing data into a verdict.
         if log is None:
+            quiet = _state(sample, ()) == "ok"
+            if self.idle_without_match and quiet:
+                self.finished = True
+                return Report(None, "lost", captured_for=t)
+            self.idle_without_match = quiet
             return unknown
         state = _state(sample, log)
         # Any observed actor needs a corroborated end on conflicting

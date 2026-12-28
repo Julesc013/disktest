@@ -608,6 +608,11 @@ class LinuxLease:
                     self.owner.check()
                 log = sas_wire._observe(self.owner,"diagnostics",sas_wire.COMMAND_TIMEOUT_MS,True)
             sense, current = self._link(read_link)
+            idle = sense.clean and sas_link.quiet(sense.payload)
+            if not history and not idle and not (sense.clean and sas_link.progressing(sense.payload)):
+                # A later clean sense must never erase a lost witness or
+                # contradict a fault observed during a firmware command.
+                raise PermissionError("unresolved SAS activity observation")
             if before_io:
                 # Cached VPD and port addresses can stay unchanged when
                 # the live unit or its block protection changes. Check the
@@ -633,6 +638,5 @@ class LinuxLease:
                 trace.event("sas-station", session=scope, ticket=sequence, ordinal=ordinal,
                             replies=wire, evidence=digest, history=encode_reply(log) if log is not None else None,
                             reason=failure)
-        idle = sense.clean and sas_link.quiet(sense.payload)
         return log, ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
                              drive.namespace,ordinal,idle,digest), wire, replies

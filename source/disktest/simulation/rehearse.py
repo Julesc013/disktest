@@ -199,6 +199,13 @@ def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep
         return code
 
 
+def _report_input():
+    stream = getattr(sys.stdin, "buffer", None)
+    if stream is None:
+        raise ValueError("missing report on stdin")
+    return stream
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--display", choices=LEVELS, help="Operator screen level")
@@ -254,9 +261,7 @@ def main(argv=None):
                         finally:
                             destination.close()
                     else:
-                        if not getattr(sys.stdin, "buffer", None):
-                            raise ValueError("missing diagnostic report on stdin")
-                        verify(options.verify_diagnostic, sys.stdin.buffer)
+                        verify(options.verify_diagnostic, _report_input())
                         if not write_message(sys.stdout, "Saved report matches the interrupted diagnostic. No authority to resume.\n"):
                             raise OSError("confirmation output unavailable")
                 except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
@@ -266,7 +271,7 @@ def main(argv=None):
             from ..operator_io import verify_saved_report
             directory = options.verify_incomplete if incomplete else options.verify_report
             try:
-                origin = verify_saved_report(directory, sys.stdin.buffer, incomplete=incomplete)
+                origin = verify_saved_report(directory, _report_input(), incomplete=incomplete)
             except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
                 warn("Report verification failed  %s" % (exc or type(exc).__name__), role="error")
                 sys.exit(3)

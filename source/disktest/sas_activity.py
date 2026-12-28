@@ -34,25 +34,42 @@ class _OlderParameter:
     raw: bytes
 
 
+def _numbered(row, number):
+    return len(row) == 20 and int.from_bytes(row[:2], "big") == number and row[3] == 16
+
+
+def _parameter(row):
+    """Decode the fields of a framed parameter, without awarding credit."""
+    address = int.from_bytes(row[8:16], "big")
+    return Result(row[4] >> 5, row[4] & 15, row[5], int.from_bytes(row[6:8], "big"),
+                  None if address == (1 << 64) - 1 else address, *row[16:20])
+
+
+def _first_parameter(data):
+    # This reader supplies contradictions only. A returned address or
+    # sense field still matters when control bits or result codes are
+    # invalid. Never interpret another page, index or truncated record.
+    if (type(data) is not bytes or len(data) < 24 or data[0] & 0x7f != 0x10
+            or data[1] or int.from_bytes(data[2:4], "big") < 20):
+        return None
+    row = data[4:24]
+    return _parameter(row) if _numbered(row, 1) and any(row[4:]) else None
+
+
 def results(data):
     """Return the newest first or None for an incomplete or unrecognised page."""
-    return _history(data, first_only=False)
-
-
-def _history(data, *, first_only):
-    if (type(data) is not bytes or (len(data)<24 if first_only else len(data)!=404)
-            or data[0] & 0x7f != 0x10
+    if (type(data) is not bytes or len(data) != 404 or data[0] & 0x7f != 0x10
             or data[1:4] != b"\x00\x01\x90"):
         return None
     records = []
     indexed_tail = False
-    for number in range(1, 2 if first_only else 21):
+    for number in range(1, 21):
         pos = 4 + (number - 1) * 20
         row = data[pos:pos+20]
         if not any(row):
             return None if indexed_tail or any(data[pos:]) else tuple(records)
-        if (int.from_bytes(row[:2], "big") != number or row[2] & 0x83 != 3
-                or row[3] != 16 or row[4] & 0x10 or row[16] & 0xf0):
+        if (not _numbered(row, number) or row[2] & 0x83 != 3
+                or row[4] & 0x10 or row[16] & 0xf0):
             return None
         # Some drives preserve the parameter headers in unused slots
         # (see smartmontools scsiprint.cpp). Require an uninterrupted
@@ -62,27 +79,17 @@ def _history(data, *, first_only):
             continue
         if indexed_tail:
             return None
-        code, result = row[4] >> 5, row[4] & 15
-        hours = int.from_bytes(row[6:8], "big")
-        address = int.from_bytes(row[8:16], "big")
-        if address == (1 << 64) - 1:
-            address = None
-        # Some workshop histories contain an older code 7. Never use
-        # this as the current entry or interpret its result as credit.
-        # Retain everything but the index, which shifts on a new test.
-        if (number > 1 and code == 7 and result == 0
-                and address is None and not any(row[16:19])):
+        record = _parameter(row)
+        # Preserve the observed older code 7 only as uninterpreted history.
+        failure_fields = record.address is not None or any(row[16:19])
+        if number > 1 and record.code == 7 and record.result == 0 and not failure_fields:
             records.append(_OlderParameter(row[2:]))
             continue
-        if code not in (0, 1, 2, 5, 6) or 8 <= result < 15:
+        if (record.code not in (0, 1, 2, 5, 6) or 8 <= record.result < 15
+                or (record.result == 15 and (number != 1 or record.hours))
+                or (record.result == 0 and failure_fields)):
             return None
-        # Reject inconsistent fields for all credit. The first-parameter
-        # reader is only a contradiction check on a pending command.
-        if not first_only and (
-                (result == 15 and (number != 1 or hours))
-                or (result == 0 and (address is not None or any(row[16:19])))):
-            return None
-        records.append(Result(code, result, row[5], hours, address, *row[16:20]))
+        records.append(record)
     return tuple(records)
 
 
@@ -244,14 +251,14 @@ class DiagnosticRun:
             # Neither a torn tail nor a transport error can retract a
             # returned contradiction. A prefix never earns completion.
             partial = sample.unconfirmed_log or sample.log
-            first = _history(partial, first_only=True)
+            first = _first_parameter(partial)
             quiet = (sample.quiescent is True and not decode_sense(sample.sense).self_test_active
-                     and not (first and first[0].result==15))
+                     and not (first and first.result == 15))
             if first and ((self.started and quiet) or not self._prior_prefix(partial)):
-                if first[0].code != expected:
+                if first.code != expected:
                     self.conflict = True
                 else:
-                    self._compare_result(first[0])
+                    self._compare_result(first)
             if self.idle_without_match and quiet:
                 self.finished = True
                 return Report(None, "lost", captured_for=t)

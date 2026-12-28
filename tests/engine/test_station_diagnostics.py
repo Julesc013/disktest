@@ -4,6 +4,7 @@ from io import StringIO, BytesIO
 from unittest import TestCase
 from unittest.mock import patch
 import ctypes
+import errno
 
 from disktest import linux_station, sas_order, sas_wire, workshop
 from disktest.report import export_prefix, verify_saved_report
@@ -115,6 +116,24 @@ class StationDiagnostics(TestCase):
             self.assertTrue(s.lost)
             self.assertEqual(calls.count("5a080a00000000001400"),2)
             self.assertEqual(opened,[])
+
+    def test_positive_non_support_of_optional_probe_keeps_read_but_never_makes_an_offer(self):
+        observe = sas_wire._observe
+        for error in (errno.EOPNOTSUPP,errno.ENOTTY,errno.ETIMEDOUT,errno.EIO):
+            def probe(owner,name,*args,**kw):
+                if name=="diagnostic-support":
+                    raise OSError(error,"optional probe")
+                return observe(owner,name,*args,**kw)
+            with self.subTest(error=error),patch.object(sas_wire,"_observe",probe):
+                if error in (errno.ETIMEDOUT,errno.EIO):
+                    with self.assertRaises(OSError), order():
+                        self.fail("uncertain transport reached approval")
+                    continue
+                with order() as (provider,image,opened,calls):
+                    self.assertNotIn("smart",provider.workloads)
+                    self.assertIn("write",provider.workloads)
+                    self.assertEqual(run(provider,prepare(provider,"read")).decision().grade,"PASS")
+                    self.assertFalse(opened)
 
     def test_invalid_control_or_nonstandard_support_leaves_host_work_available(self):
         for control,support in ((CONTROL[:-1],SUPPORT),(CONTROL[:-2]+bytes(2),SUPPORT),

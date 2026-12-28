@@ -56,15 +56,35 @@ class SasActivity(TestCase):
             self.assertEqual(s.choose(1).method, "health" if answer == "ok" else "wait")
             self.assertFalse(s.failures)
 
-    def begin(self):
+    def begin(self, prior=OLD):
         from disktest.sas_activity import DiagnosticRun
         b = Bench(replace(HDD, extended_self_test_supported=True))
         b.admit(replace(ORDER, extended_self_test=True))
         b.expect("baseline write flush compare zero flush")
         s = b.session
         t = s.launch(s.choose(1), b.target, 1)
-        initial = observation(s, 1, page(OLD), at=0)
+        initial = observation(s, 1, page(prior), at=0)
         return b, t, DiagnosticRun(s, t, initial, lun=3, accepted=True)
+
+    def test_busy_prefix_of_prior_history_does_not_supply_a_new_terminal(self):
+        failure = entry(7, address=1, sense=(3, 17, 0))
+        for prior, partial, passed in (
+                (OLD, page(OLD), True), (failure, page(failure), True),
+                (failure, page(failure, failure), False), (failure, page(failure)[:25], False),
+                (OLD, page(failure, OLD), False),
+                (OLD, page(OLD, OLD), False)):
+            with self.subTest(prior=prior, shifted=partial!=page(prior), size=len(partial)-1):
+                b, t, run = self.begin(prior)
+                s = b.session
+                for seq, raw in enumerate((page(ACTIVE, prior), partial[:-1]), 2):
+                    reply = run.poll(observation(s, seq, raw, quiet=False), now=seq)
+                    self.assertIsNone(reply.self_test)
+                    self.assertFalse(run.finished)
+                    s.settle(t, reply, seq)
+                reply = run.poll(observation(s, 4, page(DONE, prior)), now=4)
+                self.assertEqual(bool(reply.self_test and reply.self_test.outcome == SelfTestOutcome.PASSED),
+                                 passed)
+                self.assertEqual(s.attempts["extended-self-test"], 1)
 
     def test_requires_a_matched_transition_then_explicit_quiescence_and_fresh_closure(self):
         for record, outcome, grade in (

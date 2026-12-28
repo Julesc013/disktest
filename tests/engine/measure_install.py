@@ -88,6 +88,14 @@ def measure(*, predecessor="0.9.0-rc.14", downloaded=None):
         previous = invoke([entry, "--version"])
         require(previous == ("disktest "+predecessor+"\n").encode(), "unexpected predecessor")
         manager[-1] = ROOT/"install.py"
+        if old == RC14_COMMIT:
+            # Check the installed predecessor can read the actual next ZIP using
+            # the documented one-command setup path, including on public download.
+            plan = json.loads(invoke([prefix/"bin/disktest-manage","setup","--scope",scope,
+                                      "--interpreter", sys.executable, "--json", *source]))
+            require(plan["status"] == "preview" and not plan["writes_performed"] and
+                    plan["selected_products"][0]["selected_version"] == VERSION and
+                    plan["selected_products"][0]["storage_scope"] == scope, "installed setup chose wrong version or scope")
         marker = prefix/"operator.log"
         marker.write_bytes(b"operator-owned\n")
         invoke(manager+["upgrade", "--scope", scope, "--prefix", prefix, "--source", archive,

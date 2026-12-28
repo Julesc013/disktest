@@ -1776,6 +1776,13 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                     print("Managed files and selected active version verified.")
                     if "disktest" in products and args.action not in ("uninstall", "cleanup"):
                         print("Check installation: " + shlex.quote(str(prefix / "bin/disktest")) + " --version")
+                        entry = shlex.quote(str(prefix / "bin/disktest"))
+                        if any(row.get("storage_scope") == "system" for row in selected_products):
+                            print("Physical drive selection on a dedicated station: sudo " + entry)
+                            print("If prompted, type setup to review local adapters. Even Read can overwrite data.")
+                        else:
+                            print("Physical drive selection requires a managed system installation.")
+                        print("Fictional rehearsal only: " + entry + " --demo")
                         print("Manage installation: " + shlex.quote(str(prefix / "bin/disktest-manage")) + " status")
                         if any(row.get("storage_scope") for row in selected_products):
                             print("Review saved settings: " + shlex.quote(str(prefix / "bin/disktest")) + " --settings")

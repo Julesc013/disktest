@@ -112,7 +112,10 @@ def system_upgrade():
     source = ("--source","/bench")
     manage("upgrade","preview",*source)
     version("14")
-    change = manage("upgrade","committed",*source,"--apply")
+    # Follow the path available to a technician who only has the previous installation.
+    change = json.loads(invoke(ENTRY+"-manage","setup","--scope","system",*source,"--apply","--json"))
+    assert change["status"]=="committed" and change["verified"]
+    assert change["selected_products"][0]["storage_scope"]=="system"
     version("15")
     rollback = ("--transaction",change["transaction"])
     manage("rollback","preview",*rollback)
@@ -120,7 +123,8 @@ def system_upgrade():
     manage("rollback","rolled-back",*rollback,"--apply")
     version("14")
     manage("upgrade","committed",*source,"--apply")
-    manage("upgrade","unchanged",*source,"--apply")
+    guidance = invoke(ENTRY+"-manage","setup","--scope","system",*source,"--apply")
+    assert "Status: unchanged" in guidance and "sudo "+ENTRY in guidance and "--demo" in guidance
     manage("recover","unchanged","--apply")
     version("15")
     recover_entry()

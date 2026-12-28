@@ -1,8 +1,8 @@
 # DiskTest
 
-**0.9 RC14 development on Linux** · [Work queue](TODO.md) · [Engine](docs/0.9.0/rc14/ENGINE.md) · [Testing guide](source/disktest/README.md) · [Release history](https://github.com/Julesc013/disktest/releases)
+**0.9 RC14 for Linux** · [Work queue](TODO.md) · [Engine](docs/0.9.0/rc14/ENGINE.md) · [Testing guide](source/disktest/README.md) · [Release history](https://github.com/Julesc013/disktest/releases)
 
-**DiskTest 0.9 RC14 is under development and has not been released.** Use the fictional examples below. Only a managed system installation has the [dedicated workshop entry](source/disktest/README.md#dedicated-workshop-entry). That command can change a real drive, including during a Read order. Keep it on a disposable virtual station until the physical trial is released. A fictional PASS says nothing about an attached drive.
+**Approving an order can erase the selected disk, including during Read.** Start with the fictional examples below. Only a managed system installation offers the [dedicated workshop entry](source/disktest/README.md#dedicated-workshop-entry). Check the [published versions](https://github.com/Julesc013/disktest/releases) before planning a hardware trial. Development builds are for disposable virtual stations. No physical device or controller has been qualified by this software rehearsal.
 
 Choose literal [order and brand defaults](source/disktest/README.md#order-and-brand-defaults) with `--settings --edit`. The order starts with editable `QO`. The default reference format accepts free text.
 

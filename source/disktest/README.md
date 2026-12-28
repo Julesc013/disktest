@@ -1,4 +1,4 @@
-# DiskTest 0.9 RC14 development
+# DiskTest 0.9 RC14
 
 These [engineering cases](../../TODO.md) cover a single procedure and multiple test providers. The launcher and managed builds use this package directly. Only the isolated virtual station has been exercised through the managed launcher. The development tree is not a physical test release. The rehearsal accepts only fictional inputs. The [four traces](../../tests/engine/test_journeys.py) describe externally observable choices. The bench models tiny durable samples in memory and larger transfers symbolically. The synthetic [trial data](simulation/trial.json) exercises the confirmed 50% used warning and 100% rejection. Recovery exposure remains editable. The fixture spare value, write allowances and mocked provider identities remain specific to the tests.
 
@@ -283,7 +283,7 @@ The [foreground workflow](workflow.py) owns interaction from inspection to the s
 
 ## Dedicated workshop entry
 
-**Development only. The managed command can erase the selected drive.** No physical trial has been released. The ordinary source, portable installation, wheel, inventory and fictional examples do not start a device order. The isolated system launcher recognises `--workshop` alone. The [installed guest checks](https://github.com/Julesc013/disktest/blob/dev/tools/guest/terminal.py) use an ordinary technician invoking the system command through sudo in a foreground terminal. A device path, scripted consent, an administrator login without an invoking technician or mixed options cannot start an order.
+**The managed command can erase the selected drive.** Keep development builds on a disposable virtual station. Only the isolated system launcher recognises `--workshop` on its own. The [installed guest checks](https://github.com/Julesc013/disktest/blob/dev/tools/guest/terminal.py) use an ordinary technician invoking that launcher through sudo in a foreground terminal. A device path, scripted consent, an administrator login without an invoking technician or mixed options cannot start an order. The source, portable installation, wheel, inventory and fictional examples do not start a device order.
 
 1. **Select a drive.** Read the warning, inspect the model, capacity, serial and connection, then choose a listed number. Use Hidden for exclusions, Refresh after a change or Exit to leave. A disk appearing in inventory does not make it eligible. A missing station designation, another writer or an unsupported connection can prevent selection or approval.
 2. **Check the proposed work.** Enter the order and brand. Check the exact target, applicable limits, samples, long operation, existing partition map, proposed end state and output locations. Confirm Start deliberately. A saved setting never grants approval. A recognised partition map requires an authorised complete replacement. Back out if data must survive.
@@ -293,9 +293,15 @@ The [foreground workflow](workflow.py) owns interaction from inspection to the s
 | Long operation | What the operator needs to know |
 | --- | --- |
 | Read | Reads the logical address space. A separate approved functional sample can overwrite data. Read does not remove a partition table. |
-| Write | Writes the approved zero pass, checks persistence and confirms the required end state. |
+| Write | Writes the approved zero pass, checks persistence and confirms the required end state. A failed barrier can require a fresh flush and a full comparison. |
 | Extended SMART | Offered on a supported SAS HDD after live capability checks. A separate short self-test may be available. Check the preview for any additional writes. Both diagnostics require an observed start, a matching result and independent quiescence. |
 | Verify | Writes a pattern and reads it back. A first local discrepancy can use one approved block rewrite, flush and independent read. Only a matching comparison clears that discrepancy. If the corrected bytes still disagree, or another block changes, the remaining readable ranges finish before review. The report shows the gap and withholds PASS. A host read error alone never authorises that rewrite. |
+
+**On a discrepancy.** For a changed sample the first block can be written and compared again only if a block remains available after reserving any requested tail sample. A second discrepancy remains visible. A missed read alone earns a read retry. The same one-block correction rule used for Verify applies to a required comparison of a disputed zero pass. A diagnostic probe after a failed flush reads one block and earns no persistence or comparison credit.
+
+**When a check is delayed.** The owner keeps trying eligible work without a fixed retry count. A missing health page can be read again while the device, history and counter checks still agree. After End, requesting End again between attempts can give an already failing final observation or flush one last try. An unresolved obligation remains in the report. This does not release an active worker, waive cleanup or create a PASS. Use Reopen, when offered, to inspect a fresh preview before continuing.
+
+**Reading the result.** PASS describes the drive condition on the evidence shown. Check procedure completion and omitted ranges separately, especially after Skip. FAIL requires attributed evidence. No grade means the retained observations cannot justify either verdict. An inconclusive idle SMART test reaches review after the final checks. A new approval is required to run it again.
 
 The [station requirements](../../docs/0.9.0/rc14/PROCEDURE.md#current-direct-sas-development-route) cover direct single-port SAS, specific SATA paths through a SAS adapter and a limited SAS SSD telemetry profile. No physical controller, firmware family or individual disk has been qualified by these checks.
 

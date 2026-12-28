@@ -2,12 +2,15 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
-## DiskTest 0.9 RC14 · unreleased
+## DiskTest 0.9 RC14 · software candidate
 
 - Add a dedicated interactive workshop entry to managed system installations. Require an administrator-designated direct connection, live device exclusion, private evidence and deliberate approval. The development checks use virtual disks only.
 - Offer supported SAS HDD diagnostics after a live capability check. Preserve contradictory or missing evidence, keep ordinary disk work available when the optional probe is explicitly unsupported and distinguish incomplete work from drive failure.
 - Check a limited SAS SSD spare-pool format independently of endurance. Match the saved counters to the displayed health values.
-- Recheck one changed Verify block within its approved allowance. Finish the unaffected work and report unresolved comparisons. Bound file and display stalls without changing the invoking terminal's blocking mode.
+- Recheck one discrepant sample or local readback block within its explicit allowance. Protect the last sample, persist each correction and keep unresolved bytes visible. Keep interrupted read coverage through same-scope Reopen.
+- Recover missing telemetry while retaining complete adverse observations in short replies. Check a non-medium change against both ends of the direct connection through review. Keep failed firmware history distinct from a missing page.
+- Limit a failed barrier probe to one logical block. Require formal readback of uncertain principal writes and finish independent diagnostics before assessing the order.
+- Rehearse system upgrade from RC13, rollback, reinstallation and interrupted removal on a disposable station. Check the four distributions against the same source and verify the recorded operator journeys.
 
 - Deliver inventory and scripted reports through a working pipe supplied by the launcher even when the operator cannot reopen it. A stalled reader still produces an incomplete delivery result for requested output.
 - Leave interrupted recordings from newer versions in place, including any temporary archive, until a compatible reader can recover them.

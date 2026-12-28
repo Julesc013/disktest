@@ -1,16 +1,16 @@
-**Unpublished draft. No RC14 package is available for physical testing.** Continue to use the fictional orders. A managed system installation now recognises `--workshop` in an isolated foreground session. That command can change a real disk. It has been exercised in a disposable Linux guest. No physical station has been qualified.
+DiskTest now takes an order from drive selection through final health and a verifiable report in one Linux application. **Approving an order can erase data, even when the long operation is Read.** Use a disposable target and check the serial number, samples, write allowances and proposed end state in the preview.
 
-The new engine takes a drive selection through an editable order, a preview, per-operation approval checks, independent readback and a final health assessment. A request to read can still include destructive preparation or samples. Check the complete preview before approving any order. A stop or missing evidence can leave an order without a grade.
+## Try the application
 
-## What has been exercised
+From the extracted installer ZIP, an ordinary account can run `python3 -IBS run.py --scripted read --report` with a fictional drive. The [operator guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.14/source/disktest/README.md#dedicated-workshop-entry) describes the managed system installation, technician account and dedicated station requirements. Installing the program does not designate hardware for testing.
 
-- Fictional HDD and SSD orders run through a temporary installation, with separate screen output, optional operator recording and private evidence. An exported report can be checked against the journal for its own session.
-- Installed Read, Write and Extended SMART orders have run against file-backed virtual SAS disks, including a confirmed failure and competing opens at approval and review. The saved verifier rejects a substituted grade.
-- A separate short test and the long SMART option depend on live SAS capabilities. A conflicting response, uncertain command or unreadable result cannot silently become PASS. SATA through a SAS adapter and protection-enabled SAS have separate tests on substituted hosts.
-- A Verify discrepancy can use one approved block correction, flush and independent reread. A repeated discrepancy leaves the affected block unverified. Ordinary Read and Write need no comparison retry.
-- A narrow SAS SSD reader checks spare capacity independently of the wear indicator. An unsupported or inconsistent measurement cannot clear the SSD for testing.
-- Parallel terminal trials include competing orders, pause, resume and early end. Interrupted writes need a settled effect before another operation can proceed.
+- Read covers the logical address space. Write performs a zero pass. The HDD Auto profile selects Write. A supported SAS HDD can offer Extended SMART instead of a full surface operation.
+- Verify writes and checks a pattern. One local mismatch can receive a funded one-block rewrite, flush and independent comparison. A failed host read alone cannot authorise a write. The same limits apply when a disputed zero pass needs checking.
+- A missing health page can be collected again while the same drive remains held. Complete error records inside a damaged reply still matter. An isolated link count needs corroboration at the host and device, followed by a stable recheck.
+- Ctrl+C opens the controls. End drains submitted work. An operator can review incomplete work and reopen eligible orders with a new approval. A condition grade and full procedure completion are separate. A sample-based PASS never certifies an entire disk was zeroed.
 
-## Qualification boundary
+## Scope of this candidate
 
-The [operator guide](../source/disktest/README.md#dedicated-workshop-entry) describes the managed command, required station controls, possible writes and exclusions. The image lock in the guest does not establish isolation from a physical controller or another host. The [work plan](../TODO.md#implementation-and-verification) tracks the remaining ownership, protocol, procedure and delivery work. The [engineering record](WORK_0.9.0.md) identifies tested revisions and evidence limits. Before publication, identify the reviewed runtime, supported combinations, exclusions, installation steps and verified assets. Physical acceptance follows the candidate release.
+The managed selector covers single-path SAS hard disks, specific SATA hard disks directly attached through a SAS adapter and a limited SAS SSD profile with independent spare and wear evidence. Other devices can appear in inventory without being eligible. See the [station and protocol limits](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.14/docs/0.9.0/rc14/PROCEDURE.md#current-direct-sas-development-route).
+
+Software qualification uses fictional orders, disposable files and virtual controllers. It does not establish physical drive, firmware or controller compatibility. Preserve the private job directory and the operator report when investigating a result. The release validation attachment describes the exact software checks and their limits.

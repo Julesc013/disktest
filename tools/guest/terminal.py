@@ -75,7 +75,8 @@ def competing_open(*, write=False):
         raise AssertionError("competing reader reached the virtual disk")
 
 
-PUBLIC = {"orderread":"read","orderwrite":"write","orderpeer":"write"}
+PUBLIC = {"orderread":"read","orderwrite":"write","orderpeer":"write",
+          "ordersmart":"smart","orderfault":"smart"}
 
 
 def interact(account, mode, command):
@@ -128,7 +129,8 @@ def interact(account, mode, command):
         answer(b"Brand on order",b"\n")
         answer(b"Start or change",None)
         answer(b"Exit",b"c\n")
-        answer(b"Apply",b"\x1b[B"*4+b"\x1b[C\x1b[B\n")
+        fields = 6 if PUBLIC.get(mode)=="smart" else 4
+        answer(b"Apply",b"\x1b[B"*fields+b"\x1b[C\x1b[B\n")
         answer(b"Start or change",None)
         answer(b"Exit",b"yes\n")
         answer(b"Approved",None)
@@ -136,8 +138,9 @@ def interact(account, mode, command):
         answer(b"Exit",b"exit\n")
         while read():
             pass
-        assert os.waitpid(pid,0)==(pid,0)
-        assert b"PASS" in transcript
+        code = 3 if mode=="orderfault" else 0
+        assert os.waitpid(pid,0)==(pid,code << 8)
+        assert (b"FAIL" if code else b"PASS") in transcript
         if mode in PUBLIC:
             assert b"Dedicated station" in transcript and b"OFFLINE" not in transcript
             return
@@ -181,13 +184,18 @@ def check_terminal(mode):
     log, = HOME.glob("*.log.txt")
     trace, = (HOME/".local/state/disktest/logs").glob("*.jsonl.zst")
     assert all(job.name in p.name and saved(p) for p in (report,log,trace))
-    assert b"Result  PASS" in saved(report)
+    grade = b"FAIL" if mode=="orderfault" else b"PASS"
+    assert b"Result  "+grade in saved(report)
+    if PUBLIC.get(mode)=="smart":
+        assert saved(report).count(b"post  ok\n")==1
+        assert b"extended-self-test" in saved(report)
+        assert b"Read surface" not in saved(log) and b"Write zeros" not in saved(log)
     with report.open("rb") as stream:
         verify_saved_report(job,stream)
-    check_installed_report(job,saved(report),b"PASS")
+    check_installed_report(job,saved(report),grade)
     print("Two competing readers denied. Operator files match the administrator-owned job",flush=True)
     if mode in PUBLIC:
-        method = b"Read surface" if mode=="orderread" else b"Zero"
+        method = {"read":b"Read surface","write":b"Write zeros","smart":b"Extended SMART"}[PUBLIC[mode]]
         assert method.lower() in saved(log).lower() and b"Compare surface" not in saved(log)
         print("Verified managed order",PUBLIC[mode],flush=True)
     else:

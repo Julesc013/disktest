@@ -58,9 +58,39 @@ static int guest_sas_phy(const uint8_t *cdb, uint8_t *data)
     return guest_profile("interrupted") ? 64 : 112;
 }
 
-/* The controller accepts only a single parameter-free short background
- * test. No other profile or LUN gains a firmware command.
+/* The managed extended test profiles provide their own capability pages.
+ * Other boots keep their original short-only command contract.
  */
+static bool guest_long(void)
+{
+    return guest_profile("ordersmart") || guest_profile("orderfault");
+}
+
+static int guest_diagnostic_info(const uint8_t *cdb, uint8_t *data)
+{
+    static const uint8_t support[] = {
+        0xa3, 0x0c, 1, 0x1d, 0, 0, 0, 0, 0, 10, 0, 0
+    };
+    static const uint8_t control[] = { 0x5a, 8, 10, 0, 0, 0, 0, 0, 20, 0 };
+    static const uint8_t usage[] = { 0, 3, 0, 6, 0x1d, 0xf7, 0, 255, 255, 7 };
+
+    if (!guest_long()) {
+        return -1;
+    }
+    if (cdb[0] == 0xa3 && !memcmp(cdb, support, sizeof(support))) {
+        memcpy(data, usage, sizeof(usage));
+        return sizeof(usage);
+    }
+    if (cdb[0] == 0x5a && !memcmp(cdb, control, sizeof(control))) {
+        memset(data, 0, 20);
+        data[1] = 18;
+        data[8] = data[9] = 10;
+        data[19] = 120;
+        return 20;
+    }
+    return -1;
+}
+
 static bool guest_test_sent, guest_protection_changed;
 static bool guest_delayed, guest_peer_seen;
 static unsigned guest_test_polls;
@@ -85,9 +115,9 @@ static void guest_account_write(uint64_t bytes)
 
 static bool guest_sas_start(const uint8_t *cdb)
 {
-    static const uint8_t request[] = { 0x1d, 0x20, 0, 0, 0, 0 };
+    const uint8_t request[] = { 0x1d, guest_long() ? 0x40 : 0x20, 0, 0, 0, 0 };
 
-    if (guest_test_sent || (!guest_profile("drain") && !guest_profile("missed") &&
+    if (guest_test_sent || (!guest_long() && !guest_profile("drain") && !guest_profile("missed") &&
                             !guest_profile("issuer") && !guest_profile("media")) ||
         memcmp(cdb, request, sizeof(request))) {
         return false;
@@ -152,13 +182,13 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
             p[1] = 1;
             p[2] = 3;
             p[3] = 16;
-            p[4] = active ? 0x2f : 0x20;
+            p[4] = (guest_long() ? 0x40 : 0x20) | (active ? 15 : 0);
             p[7] = active ? 0 : 40;
-            if (!active && guest_profile("media")) {
-                /* The accepted short test found an unrecovered read at
+            if (!active && (guest_profile("media") || guest_profile("orderfault"))) {
+                /* The accepted test found an unrecovered read at
                  * LBA 2. All later history must retain that same entry.
                  */
-                p[4] = 0x27;
+                p[4] |= 7;
                 p[15] = 2;
                 p[16] = 3;
                 p[17] = 0x11;

@@ -95,7 +95,15 @@ static void guest_write_ready(void *opaque)
 
     if (r->need_fua_emulation) {""")
     anchor = "    case INQUIRY:\n        buflen = scsi_disk_emulate_inquiry(req, outbuf);"
-    s = replace_once(s,anchor,"""    case SEND_DIAGNOSTIC:
+    s = replace_once(s,anchor,"""    case MAINTENANCE_IN:
+        if (s->qdev.wwn != UINT64_C(0x5000000000000031) ||
+            s->qdev.port_wwn != UINT64_C(0x5000000000000041) ||
+            (buflen = guest_diagnostic_info(req->cmd.buf, outbuf)) < 0) {
+            goto illegal_request;
+        }
+        r->buflen = buflen;
+        break;
+    case SEND_DIAGNOSTIC:
         if (s->qdev.wwn != UINT64_C(0x5000000000000031) ||
             s->qdev.port_wwn != UINT64_C(0x5000000000000041) ||
             !guest_sas_start(req->cmd.buf)) {
@@ -116,7 +124,17 @@ static void guest_write_ready(void *opaque)
         break;
 """+anchor)
     anchor = "        buflen = scsi_disk_emulate_mode_sense(r, outbuf);"
-    s = replace_once(s,anchor,"""        if (req->cmd.buf[0] == MODE_SENSE_10 &&
+    s = replace_once(s,anchor,"""        if (req->cmd.buf[0] == MODE_SENSE_10 && req->cmd.buf[2] == 10 &&
+            s->qdev.wwn == UINT64_C(0x5000000000000031) &&
+            s->qdev.port_wwn == UINT64_C(0x5000000000000041) && guest_long()) {
+            buflen = guest_diagnostic_info(req->cmd.buf, outbuf);
+            if (buflen < 0) {
+                goto illegal_request;
+            }
+            r->buflen = buflen;
+            break;
+        }
+        if (req->cmd.buf[0] == MODE_SENSE_10 &&
             req->cmd.buf[2] == 0x19 && req->cmd.buf[3] == 1 &&
             s->qdev.wwn == UINT64_C(0x5000000000000031) &&
             s->qdev.port_wwn == UINT64_C(0x5000000000000041)) {

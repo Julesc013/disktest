@@ -1,7 +1,6 @@
 """A22/A24/A27–A29. Coverage, grade and delivery are independent."""
 from contextlib import ExitStack, nullcontext, redirect_stderr, redirect_stdout
 import errno
-import fcntl
 import os
 import subprocess
 import sys
@@ -103,8 +102,15 @@ class DeliveryResult(TestCase):
                     stack.callback(os.close, write)
                     if blocked == "full-stderr":
                         stack.callback(os.close, read)
-                        size = fcntl.fcntl(write, fcntl.F_GETPIPE_SZ)
-                        self.assertEqual(os.write(write, bytes(size)), size)
+                        # Observe actual backpressure on every supported Python.
+                        # The child must inherit an ordinary blocking descriptor.
+                        os.set_blocking(write, False)
+                        with self.assertRaises(BlockingIOError):
+                            while True:
+                                os.write(write, bytes(4096))
+                        with self.assertRaises(BlockingIOError):
+                            os.write(write, b"x")
+                        os.set_blocking(write, True)
                     else:
                         os.close(read)
                     outputs[blocked.split("-")[-1]] = write

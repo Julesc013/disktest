@@ -1017,11 +1017,21 @@ class _Order:
 
     def _link_health(self, mark, opening, report):
         s = self.session
-        if report.result != "ok" or report.health is None:
-            self.link_window = ()
+        prior = self.owner.checked_link
+        if mark is None or report.result != "ok" or report.health is None:
+            # A short page and a failed command both leave a gap. Neither
+            # establishes a new count or erases endpoint movement that we
+            # already saw. Keep an unchanged interval usable on retry.
+            last = self.link_window[-1] if self.link_window else None
+            for sample in (opening, mark):
+                if sample is None:
+                    continue
+                if last is not None and (sample.scope, sample.endpoints) != (last.scope, last.endpoints):
+                    self.link_window = ()
+                if prior is not None and (sample.scope, sample.endpoints) != (prior.scope, prior.endpoints):
+                    s._retain("incomparable-path-evidence",sample,prior)
             return
         mark = mark._replace(count=report.health.non_medium,opening=opening.endpoints)
-        prior = self.owner.checked_link
         if prior is not None and (prior.scope != mark.scope or mark.opening != mark.endpoints
                 or (prior.count == mark.count and mark.endpoints != prior.endpoints)):
             # The post after an interim correlation is itself mandatory.
@@ -1051,7 +1061,7 @@ class _Order:
             read = health_read(self.reference,self._read,attempts,traffic=self.owner.observe_received)
             measurement = event = None
             lease = self.owner.station.exclusion
-            opening = None
+            opening = mark = None
             try:
                 if type(lease) is LinuxLease and not s.unresolved_path:
                     opening = lease.link_sample(s.evidence_scope,ticket.sequence,None,before=self._read)
@@ -1070,27 +1080,17 @@ class _Order:
                 report = self.health.receive(ticket,measurement,point,now=now)
                 if report.result == "ok":
                     self.reference = measurement
-                if mark is not None:
-                    self._link_health(mark,opening,report)
                 if self.drive.transport == "SATA":
                     self.owner.latest = measurement
             except MissingTelemetry:
-                # A partial capture cannot establish correlation. If the
-                # endpoints have moved since the preceding count, that event
-                # may already predate the old count in this incomplete batch.
-                # Never reuse it to explain a later change on a clean retry.
-                if opening is not None and self.link_window:
-                    last = self.link_window[-1]
-                    if last.scope != opening.scope or last.endpoints != opening.endpoints:
-                        self.link_window = ()
-                        if self.owner.checked_link is not None:
-                            s._retain("incomparable-path-evidence",opening,last)
                 # The acquisition was spent. Check custody again before
                 # returning the ticket to the scheduler's normal backoff.
                 report = (Report(self.drive.target,"stale",captured_for=ticket)
                           if self._still_held() else Report(None,"lost"))
             except (OSError, ValueError):
                 report = Report(None,"lost")
+            if opening is not None:
+                self._link_health(mark,opening,report)
             self._settle_observation(ticket,now,attempts,measurement,report,event)
             return
         with self.transfer(ticket,lambda:False) as job:

@@ -3,6 +3,24 @@
 set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
+# The second process opens the exact backing file writable without sending
+# data. Its exclusion comes from the virtual controller's image lock. The
+# guest cannot ask the parent for access or pass a pathname to this probe.
+check_owner() {
+    local line
+    while IFS= read -r line; do
+        printf '%s\n' "$line"
+        if [[ $line == 'Managed order denied competing writer at Approved' ||
+              $line == 'Managed order denied competing writer at Review action' ]]; then
+            if qemu-io -f raw -c length sample > probe 2>&1; then
+                echo 'Second controller unexpectedly acquired the image' >&2
+                exit 1
+            fi
+            grep -Fq 'write" lock' probe || { cat probe >&2; exit 1; }
+            echo 'Second controller denied by image lock'
+        fi
+    done
+}
 failures=0
 for mode in ordersmart orderfault orderread orderwrite orderpeer traffic metered media writer issuer restored returned verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
@@ -43,16 +61,19 @@ for mode in ordersmart orderfault orderread orderwrite orderpeer traffic metered
     elif [[ $mode == namespaces ]]; then
         sha256sum neighbour ns7 ns19 >> before
     fi
+    if [[ $mode == order* ]]; then qemu-io -f raw -c length sample; fi
     DISKTEST_GUEST_PROFILE="$mode" timeout 300 "${emulator[@]}" -no-user-config -nodefaults -no-reboot \
         -accel tcg -cpu max -machine pc -smp 2 -m 1536 -display none -monitor none -serial stdio -nic none \
         -kernel /image/kernel -initrd /image/root.gz -append "console=ttyS0 quiet panic=1 disktest_guest=$marker" "${extra[@]}" \
         -device "$controller,id=scsi" \
-        -drive file=sample,if=none,id=a,format=raw \
+        -blockdev driver=raw,file.driver=file,file.filename=sample,file.locking=on,node-name=a \
         -device scsi-hd,drive=a,bus=scsi.0,scsi-id=0,lun=0,serial=DTGUEST01,rotation_rate=7200,wwn=0x5000000000000031,port_wwn=0x5000000000000041 \
         -drive file=neighbour,if=none,id=b,format=raw \
         -device scsi-hd,drive=b,bus=scsi.0,scsi-id=1,lun=0,serial=DTGUEST02,rotation_rate=7200,wwn=0x5000000000000032,port_wwn=0x5000000000000042 \
-        </dev/null | tr -d '\r' | tee console
+        </dev/null | stdbuf -oL tr -d '\r' | check_owner | tee console
     if [[ $mode == order* && $mode != orderpeer ]]; then
+        test "$(grep -cx 'Second controller denied by image lock' console)" = 2
+        qemu-io -f raw -c length sample
         grade=PASS
         method=${mode#order}
         if [[ $mode == orderfault ]]; then grade=FAIL; method=smart; fi

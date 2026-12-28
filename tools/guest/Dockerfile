@@ -27,7 +27,7 @@ RUN cd qemu-10.0.* && python3 -IBS /fixture/controller.py && \
 
 FROM debian:13-slim
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
-    qemu-system-x86 && rm -rf /var/lib/apt/lists/*
+    qemu-system-x86 qemu-utils && rm -rf /var/lib/apt/lists/*
 COPY --from=controller /controller /controller
 COPY --from=image /image/ /image/
 COPY tools/guest/boot.sh /boot.sh

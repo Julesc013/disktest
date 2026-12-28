@@ -24,6 +24,30 @@ class CurrentQualification(TestCase):
             with self.assertRaises(ValueError):
                 check_journeys(bad)
 
+    def test_interrupt_cannot_flush_the_end_of_the_approval_record(self):
+        from operator_gallery import _first_interrupt
+
+        class Terminal:
+            def __init__(self, suffix):
+                self.queue = b" Order     Approved" + suffix
+                self.signals = []
+
+            def expect(self, token):
+                data, matched, self.queue = self.queue.partition(token)
+                if not matched:
+                    raise AssertionError("gallery waited beyond the approval")
+                return data
+
+            def send(self, key):
+                self.signals.append((key, self.queue))
+
+        for line in (b"  revision 1\r\n", b"  revision\r\n1\r\n",
+                     b"  revision\x1b[0m\r\n\x1b[1m1\x1b[0m\r\n"):
+            with self.subTest(line=line):
+                panel = Terminal(line)
+                _first_interrupt(panel)
+                self.assertEqual(panel.signals, [(b"\x03", b"")])
+
     def test_review_gallery_records_exact_distinct_approved_orders(self):
         from operator_gallery import CASES, check_gallery, verify_gallery
         import hashlib

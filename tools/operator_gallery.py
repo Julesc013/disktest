@@ -47,6 +47,11 @@ def verify_gallery(material):
     return rows
 
 
+def _first_interrupt(t):
+    t.expect(b"Approved")
+    t.send(b"\x03")
+
+
 def capture(root):
     """Record the operator's own interaction, with fictional station data only."""
     import sys
@@ -66,8 +71,7 @@ def capture(root):
             t.expect = record
             prepare(t)
             t.send(b"yes\n")
-            t.expect(b"Approved")
-            t.send(b"\x03")
+            _first_interrupt(t)
             t.expect(b"Resume")
             t.send(b"\x03")
             t.expect(b"Resume")

@@ -89,6 +89,9 @@ class Snapshot:
     log: bytes
     sense: Optional[bytes]
     quiescent: bool
+    # A failed command can return a complete first parameter. Keep those
+    # bytes out of every successful history, idle and attribution check.
+    unconfirmed_log: bytes = b""
 
 
 def _current(s, sample, lun, start, now):
@@ -234,12 +237,13 @@ class DiagnosticRun:
         # withdraw as unresolved. Never bound a genuinely active test by
         # the number of polls, and never turn missing data into a verdict.
         if log is None:
-            # A torn tail cannot erase an entire returned parameter. The
-            # prefix alone never proves a start, an idle actor or an outcome.
-            first = _history(sample.log,first_only=True)
+            # Neither a torn tail nor a transport error can retract a
+            # returned contradiction. A prefix never earns completion.
+            partial = sample.unconfirmed_log or sample.log
+            first = _history(partial, first_only=True)
             quiet = (sample.quiescent is True and not decode_sense(sample.sense).self_test_active
                      and not (first and first[0].result==15))
-            if first and ((self.started and quiet) or not self._prior_prefix(sample.log)):
+            if first and ((self.started and quiet) or not self._prior_prefix(partial)):
                 if first[0].code != expected:
                     self.conflict = True
                 else:

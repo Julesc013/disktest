@@ -550,12 +550,16 @@ class HealthStream:
         point = replace(point, raw_id=measurement.fingerprint)
         # Keep the observer independent. A failed log is still unreadable,
         # but cannot erase separate evidence that the command went quiet.
+        log, unconfirmed, sense = b"", b"", None
         if measurement.history_error is None:
             reply, = measurement.counters
-            log, sense = reply.payload if reply.clean else b"", reply.sense or None
-        else:
-            log, sense = b"", None
-        sample = Snapshot(point, state.route.unit, log, sense, quiescent is True)
+            sense = reply.sense or None
+            if reply.clean:
+                log = reply.payload
+            elif polling:
+                unconfirmed = reply.payload
+        sample = Snapshot(point, state.route.unit, log, sense, quiescent is True,
+                          unconfirmed_log=unconfirmed)
         state.snapshot = ticket, sample
         return sample, measurement
 

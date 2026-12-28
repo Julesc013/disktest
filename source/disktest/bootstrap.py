@@ -39,27 +39,28 @@ def _restore_operator():
 def _workshop(arguments):
     """An exact, foreground-only request on an isolated system installation."""
     from .locations import _installation
-    from .disposable import BindingChanged
+    import termios
+    from .terminal import write_message
     if arguments != ["--workshop"]:
-        print("Use --workshop alone. Select and approve a drive in the terminal.", file=sys.stderr)
+        write_message(sys.stderr, "Use --workshop alone. Select and approve a drive in the terminal.\n")
         return 2
     try:
         if (not sys.flags.isolated or not sys.flags.no_site
                 or os.getuid() != 0 or os.geteuid() != 0
                 or not all(os.environ.get(k) for k in ("SUDO_USER", "SUDO_UID", "SUDO_GID"))
                 or _installation()[0] != "system"):
-            print("Workshop orders require a managed system installation and an ordinary "
-                  "technician invoking its isolated command with sudo.", file=sys.stderr)
+            write_message(sys.stderr, "Workshop orders require a managed system installation and an "
+                          "ordinary technician invoking its isolated command with sudo.\n")
             return 125
         from .workshop import supervised
         return supervised(dedicated=True)
     except KeyboardInterrupt:
-        print("Workshop interrupted. Check the session record before further work.", file=sys.stderr)
+        write_message(sys.stderr, "Workshop interrupted. Check the session record before further work.\n")
         return 130
-    except (OSError, EOFError, ValueError, OverflowError, BindingChanged) as exc:
+    except (OSError, EOFError, ValueError, OverflowError, RuntimeError, termios.error) as exc:
         reason = str(exc) or "operator input ended"
         reason = "".join(c if c.isprintable() else " " for c in reason)
-        print("Workshop stopped. " + reason[:480], file=sys.stderr)
+        write_message(sys.stderr, "Workshop stopped. " + reason[:480] + "\n")
         return 3
 
 

@@ -224,3 +224,37 @@ class OrderedWork(TestCase):
                         self.assertGreater(s.proofs["post"], s.concerns[reason].first_ticket)
                         self.assertEqual(attempts["post"], 2)
                         self.assertIn(reason, report)
+
+    def test_skip_does_not_skip_the_confirming_observation_after_a_new_alert(self):
+        for alert in (False, True):
+            with self.subTest(alert=alert), disk() as (host, root, _, _, data, _), open_order(host, root) as provider:
+                ui = prepare(provider, "read")
+                session = provider.start(ui, ui.preview)
+                normal = data["log-3"]
+                changed = pages(remapped=1)[1]
+                posts = []
+
+                def observe(calls):
+                    if session.active and session.active.action.method == "post":
+                        posts.append(session.active.sequence)
+                        if alert:
+                            return changed
+                    return normal
+
+                data["log-3"] = observe
+                for _ in range(12):
+                    if session.choose(session.clock).method == "read":
+                        break
+                    step(provider, session)
+                self.assertTrue(control(session, Command.INTERRUPT))
+                self.assertEqual(session.skippable(), "read")
+                self.assertTrue(control(session, Command.SKIP, "read"))
+                attempts, report = finish(self, provider, session)
+                self.assertTrue(report)
+                self.assertEqual(attempts["read"], 0)
+                self.assertEqual(attempts["post"], 2 if alert else 1)
+                self.assertTrue(session._current_post())
+                if alert:
+                    self.assertGreater(posts[-1], session.concerns["media-growth"].first_ticket)
+                    self.assertIsNone(session.decision().grade)
+                    self.assertIn("media-growth", report)

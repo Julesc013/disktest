@@ -5,7 +5,7 @@ import fcntl
 import os
 import subprocess
 import sys
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -127,3 +127,31 @@ class DeliveryResult(TestCase):
                     saved, = home.glob("*.report.txt")
                     with saved.open("rb") as body:
                         verify_saved_report(root/"journal", body)
+
+    def test_preference_warning_never_joins_a_report_on_missing_stderr(self):
+        if os.geteuid() == 0:
+            self.skipTest("requires an ordinary account")
+        for warning in ("open", "absent", "disconnected"):
+            with self.subTest(warning=warning), TemporaryDirectory() as folder, ExitStack() as stack:
+                root = Path(folder)
+                settings = root/"config/disktest"
+                settings.mkdir(parents=True, mode=0o700)
+                prefs = settings/"preferences.json"
+                prefs.write_bytes(b"{bad}\\n")
+                prefs.chmod(0o600)
+                cmd = [sys.executable, "-IBS", str(SCRIPT), "--scripted", "read", "--report",
+                       "--keep-evidence", str(root/"journal")]
+                error = subprocess.PIPE
+                if warning == "absent":
+                    cmd = ["/bin/sh", "-c", 'exec "$@" 2>&-', "trial"] + cmd
+                if warning == "disconnected":
+                    reader, error = os.pipe()
+                    stack.callback(os.close, error)
+                    os.close(reader)
+                p = subprocess.run(cmd, env=dict(os.environ, HOME=folder, XDG_CONFIG_HOME=folder+"/config",
+                                   XDG_STATE_HOME=folder+"/state"), stdout=subprocess.PIPE, stderr=error, timeout=15)
+                self.assertEqual(p.returncode, 0)
+                if warning == "open":
+                    self.assertIn(b"Using built-in defaults", p.stderr)
+                self.assertNotIn(b"Using built-in defaults", p.stdout)
+                verify_saved_report(root/"journal", BytesIO(p.stdout))

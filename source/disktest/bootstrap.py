@@ -36,13 +36,42 @@ def _restore_operator():
     env.update(HOME=entry.pw_dir, USER=entry.pw_name, LOGNAME=entry.pw_name)
 
 
+def _workshop(arguments):
+    """An exact, foreground-only request on an isolated system installation."""
+    from .locations import _installation
+    if arguments != ["--workshop"]:
+        print("Use --workshop alone. Select and approve a drive in the terminal.", file=sys.stderr)
+        return 2
+    try:
+        if (not sys.flags.isolated or not sys.flags.no_site
+                or os.getuid() != 0 or os.geteuid() != 0
+                or not all(os.environ.get(k) for k in ("SUDO_USER", "SUDO_UID", "SUDO_GID"))
+                or _installation()[0] != "system"):
+            print("Workshop orders require a managed system installation and an ordinary "
+                  "technician invoking its isolated command with sudo.", file=sys.stderr)
+            return 125
+        from .workshop import supervised
+        return supervised(dedicated=True)
+    except KeyboardInterrupt:
+        print("Workshop interrupted. Check the session record before further work.", file=sys.stderr)
+        return 130
+    except (OSError, EOFError, ValueError, OverflowError) as exc:
+        reason = str(exc) or "operator input ended"
+        reason = "".join(c if c.isprintable() else " " for c in reason)
+        print("Workshop stopped. " + reason[:480], file=sys.stderr)
+        return 3
+
+
 def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if any(arg.split("=",1)[0] == "--workshop" for arg in args):
+        return _workshop(args)
     try:
         _restore_operator()
     except (KeyError, OSError, ValueError, OverflowError):
         print("DiskTest could not restore the invoking account. Run as an ordinary user.", file=sys.stderr)
         return 125
-    return engine.main(argv)
+    return engine.main(args)
 
 
 def console_main():

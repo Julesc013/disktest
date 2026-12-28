@@ -69,7 +69,7 @@ def _rules(target):
     return json.dumps(rules,sort_keys=True,separators=(",",":")), checkpoint
 
 
-def _station(row, profile, link):
+def _station(row, profile, link, *, dedicated=False):
     target = row.drive.target
     rules, checkpoint = _rules(target)
     # Acquire only the smallest offered journal, including both samples.
@@ -85,12 +85,13 @@ def _station(row, profile, link):
         # nor reject another mode that can satisfy the real order.
         counts.append(proposed.procedure.evidence_records(
             target.blocks,proposed.surface,checkpoint//target.logical))
-    return sas_order.Station(profile,rules,checkpoint,reservation_bytes(min(counts)),LinuxLease(link))
+    return sas_order.Station(profile,rules,checkpoint,reservation_bytes(min(counts)),LinuxLease(link,dedicated=dedicated))
 
 
 class Workshop:
     """A refresh replaces all the old numbers, including on failure."""
-    def __init__(self, records):
+    def __init__(self, records, *, dedicated=False):
+        self.dedicated = dedicated
         self.picker = Picker()
         self.records = records
         self.routes = {}
@@ -117,7 +118,7 @@ class Workshop:
         profile, link = self.routes[row.drive.device]
         if attachment(sas_order.SYSFS,row.drive.device) != link:
             raise PermissionError("connection changed after discovery")
-        return row, _station(row,profile,link)
+        return row, _station(row,profile,link,dedicated=self.dedicated)
 
 
 def _require_host():
@@ -146,24 +147,28 @@ def _pick(host, trace):
                 say("  Choose a listed drive number",role="warning")
 
 
-def supervised():
-    """Internal system-owner route. Open no devices before starting the file child."""
+def supervised(*, dedicated=False):
+    """Separate the ordinary operator files from the system device owner. Open no devices before starting the file child."""
     from .operator_files import operator
     workflow.require_terminal()
     _require_host()
     with operator() as (defaults,trace,files), terminal_output():
-        trace.code = foreground(defaults,trace,files=files)
+        trace.code = foreground(defaults,trace,files=files,dedicated=dedicated)
         return trace.code
 
 
-def foreground(defaults, trace, *, files=None):
+def foreground(defaults, trace, *, files=None, dedicated=False):
     """Internal provider boundary. No scripted answers or caller-supplied device."""
     workflow.require_terminal()
     _require_host()
-    if os.geteuid() == 0 and files is None:
+    if (dedicated or os.geteuid() == 0) and files is None:
         raise PermissionError("device owner requires the ordinary operator file process")
     directory = private(HOST_RECORDS if files else defaults.directory("state"))
-    selection = _pick(Workshop(directory), trace)
+    if dedicated:
+        say("  Dedicated station only. One direct drive path per order.",
+            "  Read can include destructive samples. Review all changes before Start.", role="warning")
+        trace.event("station", scope="dedicated-direct")
+    selection = _pick(Workshop(directory,dedicated=dedicated), trace)
     if selection is None:
         trace.event("cancelled",stage="picker")
         return 0

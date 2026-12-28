@@ -327,7 +327,8 @@ class LinuxLease:
     held = False
     owner = None
 
-    def __init__(self, expected=None):
+    def __init__(self, expected=None, *, dedicated=False):
+        self.dedicated = dedicated
         self.expected = expected
 
     @contextmanager
@@ -431,6 +432,8 @@ class LinuxLease:
             raise PermissionError("cannot bind SAS lease to the selected port")
         sas_link.require_ports(self.route.transport, self.route.peer, owner.ports,
                                physical_key(owner.row.drive.target.identity))
+        if self.dedicated and self.route.transport == "SAS" and owner.ports != (self.route.peer[0],):
+            raise PermissionError("dedicated SAS orders require a single target port designator")
         self.peers = _pin_peers(self.stack, owner)
         self.watch = _WriterWatch(self.stack, owner.disk_fd, self.fd, self.peers, owner._folder)
         _check_peers(self.peers, owner.row.scope)
@@ -448,6 +451,8 @@ class LinuxLease:
         owner.check()
         self.access = self._original_access = _protect_devices(
             self.stack,owner.disk_fd,self.fd,owner._scope[1])
+        if self.dedicated and self.access is None:
+            raise PermissionError("no kernel device access guard for the selected paths")
         owner.check()
 
     def observe_activity(self, scope, sequence, drive, ordinal):
@@ -460,6 +465,10 @@ class LinuxLease:
             raise ValueError("SAS port query did not complete cleanly")
         current = sas_link.confirm(ports.payload, self.route.peer, self.port_map, read,
                                    unit=self.owner.initial.identity.unit_id)
+        # Even a quiet second phy permits an independent initiator between
+        # observations. Never infer isolation from zero received blocks.
+        if self.dedicated and len(current.ports) != 1:
+            raise PermissionError("dedicated station requires a single-port SAS target")
         return sense, current
 
     def confirm_idle_link(self, read):

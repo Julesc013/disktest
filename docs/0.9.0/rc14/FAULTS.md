@@ -4,7 +4,7 @@
 
 These are adversarial fixtures and review obligations, not diagnoses of the workshop hardware. A scripted actor can model an unsafe event without inducing it on a physical controller. No raw workshop order or identifier belongs in the public fixture. Each row needs a normal twin and a second disturbance at the first event where the two traces should differ. An observed delay is not itself an attribution.
 
-The [RC14 field and recovery table](../../WORK_0.9.0.md#28-december-2026-aedt--healthy-drive-recovery-and-release-rehearsal) links the concrete application cases. For F40, [replay guest evidence](../../../tools/guest/test_receipt.py), [reject stale terminal and source bindings](../../../tools/test_qualification.py), and verify the seven supplied files on dev before any publication decision. Verify actual downloads separately after publication.
+The [RC14 field and recovery table](../../WORK_0.9.0.md#28-december-2026-aedt--healthy-drive-recovery-and-release-rehearsal) links the concrete application cases. For F40, [replay guest evidence from the reviewed checkout](https://github.com/Julesc013/disktest/blob/7c550a64d65786640e07ffd3efa7111d16fa5d95/tools/guest/test_receipt.py), [reject stale terminal and source bindings](../../../tools/test_qualification.py), and verify the seven supplied files on dev before any publication decision. Verify actual downloads separately after publication.
 
 ## How to cover combinations without endless repetition
 

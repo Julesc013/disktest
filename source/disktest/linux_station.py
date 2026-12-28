@@ -376,6 +376,12 @@ class LinuxLease:
         self.dedicated = dedicated
         self.bench = bench
         self.expected = expected
+        self._reset_observations()
+
+    def _reset_observations(self):
+        """An initial inspection or a new hold starts without prior readings."""
+        self.counters = self.port_map = self.spare_pool = self.target_errors = None
+        self.link_reset = False
 
     @contextmanager
     def hold(self, drive):
@@ -392,8 +398,7 @@ class LinuxLease:
                 raise PermissionError("missing bench initiator scope")
             self.bench.check(route)
         self.stat = SYSFS/"dev"/"block"/("%d:%d" % drive.device)/"stat"
-        self.counters = self.port_map = self.spare_pool = self.target_errors = None
-        self.link_reset = False
+        self._reset_observations()
         self.watch = None
         self.observe_changes()
         with ExitStack() as stack:

@@ -6,7 +6,7 @@ import re
 from time import monotonic_ns
 from typing import Optional, Tuple
 
-from . import sat_capture
+from . import sat, sat_capture
 from .health_provider import Channel, Frame, Route, disk_health
 from .model import Report
 from .picker import Drive
@@ -376,7 +376,7 @@ class MissingTelemetry(Exception):
     """Only a fresh ticket can replace this incomplete health observation."""
 
 
-def health_read(initial, read, attempts):
+def health_read(initial, read, attempts, *, traffic=None, path=False):
     """Recognise a missing read-only page without trusting part of a batch.
 
     Acquisition stopped at this command. A retry may not erase a contradictory
@@ -391,8 +391,31 @@ def health_read(initial, read, attempts):
         return initial.observations[index] if index < len(initial.observations) else None
 
     def same(old, current):
-        # Duration is not identity. Keep every returned byte, sense and status.
-        return old is not None and replace(current,duration_ms=old.duration_ms) == old
+        # Compare against the last complete measurement. Never consume a
+        # transfer allowance or promote counter history from a partial batch.
+        if old is None or current.command != old.command:
+            return False
+        if ata:
+            if current.command == sat.COMMANDS["smart"][0]:
+                return sat_capture.activity(current) == sat_capture.activity(old)
+            for page in sat.PAGES:
+                name = "log-%d" % page
+                if current.command != sat.COMMANDS[name][0]:
+                    continue
+                data = sat_capture.checked(name,current)
+                if data[:2] != old.payload[:2]:
+                    return False
+                now = sat.statistics_page(page,data)
+                before = sat.statistics_page(page,old.payload)
+                if page == 1 and traffic is not None:
+                    traffic(now.pop("written"))
+                    del before["written"]
+                return now == before
+        elif (traffic is not None and current.command == COMMANDS["statistics"][0]
+              and current.clean and current.requested == old.requested):
+            traffic(received_blocks(current.payload))
+            return True
+        return replace(current,duration_ms=old.duration_ms) == old
 
     def observe(name):
         n = len(attempts)
@@ -408,7 +431,7 @@ def health_read(initial, read, attempts):
         # A truncated directory cannot decide which counters are required.
         # For SAT the transport size is fixed. SCSI counter pages already
         # have an independent partial-response decoder in disk_health.
-        if (name in allowed and (ata or name=="supported") and expected is not None
+        if (name in allowed and (ata or path or name=="supported") and expected is not None
                 and type(value) is Reply and value.clean and value.command == expected.command
                 and value.requested == expected.requested and len(value.payload)<len(expected.payload)
                 and expected.payload.startswith(value.payload)

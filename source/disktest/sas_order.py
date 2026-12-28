@@ -184,7 +184,7 @@ class _Owned(_Custody, DirectOwner):
         self.diagnostic_offer = None
         self.host_access = transport
         self.quiet_log = None
-        self.received = None
+        self.received = self.received_floor = None
         self.submitted_bytes = 0
         self.inspection_ordinal = 0
         self.destinations = None
@@ -524,16 +524,22 @@ class _Owned(_Custody, DirectOwner):
             if replies:
                 batch(3, self.recorder.session, None, tuple(replies), sample, phase="recheck")
 
-    def check_received(self, current):
-        """A second contradiction check across all ports, independent of Linux."""
+    def observe_received(self, current):
+        """Remember even an incomplete batch's lower bound without resetting the budget."""
         if self.received is None:
             if current is not None:
                 raise PermissionError("SAS write observation changed since inspection")
             return
         unit = self.row.drive.target.logical
-        if current is None or not 0 <= (current-self.received)*unit <= self.submitted_bytes:
+        if (current is None or not 0 <= (current-self.received)*unit <= self.submitted_bytes
+                or self.received_floor is not None and current < self.received_floor):
             raise PermissionError("unexpected SAS write traffic or received-block reset")
-        self.received, self.submitted_bytes = current, 0
+        self.received_floor = current
+
+    def check_received(self, current):
+        self.observe_received(current)
+        if current is not None:
+            self.received, self.submitted_bytes = current, 0
 
     def check_descriptor(self):
         drive = self.row.drive
@@ -635,6 +641,7 @@ class _Order:
         self.drive = owner.row.drive
         self.recorder = owner.recorder
         self.link_window = ()
+        self.checked_link = None
         if self.drive.transport == "SATA":
             first = sat_capture.capture(self.drive,owner.station.profile.revision,self._read)
             # Retain the original sysfs projection for every hardware check.
@@ -649,6 +656,7 @@ class _Order:
             owner.initial = capture(self.drive, self._read, observe_spare=self._spare(0),
                                     discover=bool(owner.command_pins))
             self._identity(owner.initial)
+        self.reference = owner.initial
         self.initial = owner.initial.inspection()
         self.recorder.record(None, owner.initial.observations, owner.initial)
         if owner.command_pins:
@@ -771,10 +779,7 @@ class _Order:
         sample = None
         attempts = []
         result = "unknown"
-        def read(name):
-            value = self._read(name)
-            attempts.append(value)
-            return value
+        read = health_read(self.reference,self._read,attempts,traffic=self.owner.observe_received,path=True)
         observe = getattr(self.owner.station.exclusion,"observe_path",None)
         if observe:
             try:
@@ -817,11 +822,16 @@ class _Order:
                     s._observe_counters(reading)
                     s._early_wear(reading)
                     result = "ok" if response.matches(s,ticket,self.drive) else "unattributed"
+                    if native and result == "ok":
+                        self.checked_link = mark
+                        self.link_window = (mark,)
                 else:
                     s._uncertain(reading)
                     s._retain("incomparable-path-evidence", sample.fingerprint)
                     if native:
                         result = "unattributed"
+            except MissingTelemetry:
+                result = "unknown" if self._still_held() else "lost"
             except OSError:
                 result = "lost"
             except ValueError:
@@ -992,6 +1002,27 @@ class _Order:
             # Its digest already binds the observed terminal response.
         return poll
 
+    def _link_health(self, mark, opening, report):
+        s = self.session
+        if report.result != "ok" or report.health is None:
+            self.link_window = ()
+            return
+        mark = mark._replace(count=report.health.non_medium,opening=opening.endpoints)
+        prior = self.checked_link
+        if prior is not None and (prior.scope != mark.scope or mark.opening != mark.endpoints
+                or (prior.count == mark.count and mark.endpoints != prior.endpoints)):
+            # The post after an interim correlation is itself mandatory.
+            # A reset, missing source or later movement voids that attribution.
+            s._retain("incomparable-path-evidence",mark,prior)
+        self.link_window = self.link_window[-1:]+(mark,)
+
+    def _still_held(self):
+        try:
+            self.owner.check()
+        except (OSError,ValueError):
+            return False
+        return True
+
     def submit(self,ticket,now):
         s = self.session
         if ticket.action.method == "path":
@@ -1004,9 +1035,13 @@ class _Order:
                 return self._diagnostic(ticket,now)
             s.claim_worker(ticket)
             attempts = []
-            read = health_read(self.health.state.first,self._read,attempts)
+            read = health_read(self.reference,self._read,attempts,traffic=self.owner.observe_received)
             measurement = event = None
+            lease = self.owner.station.exclusion
+            opening = None
             try:
+                if type(lease) is LinuxLease and not s.unresolved_path:
+                    opening = lease.link_sample(s.evidence_scope,ticket,None,before=self._read)
                 # An explicitly ordered short test has a separate checked
                 # pre-start log. Ordinary work needs the same idle proof.
                 need_idle = self.owner.quiet_log is not None or not s.plan.order.short_self_test
@@ -1016,29 +1051,21 @@ class _Order:
                 if need_idle:
                     event = self.owner.require_idle(s, ticket, 1, history=measurement.history_reply)
                 self.owner.check_received(measurement.received)
-                lease = self.owner.station.exclusion
-                mark = None
-                if type(lease) is LinuxLease and not s.unresolved_path and event is not None:
-                    mark = lease.link_sample(s.evidence_scope,ticket,None)
+                mark = (lease.link_sample(s.evidence_scope,ticket,None)
+                        if opening is not None and event is not None else None)
                 point = self._point(ticket,now)
                 report = self.health.receive(ticket,measurement,point,now=now)
+                if report.result == "ok":
+                    self.reference = measurement
                 if mark is not None:
-                    # Never match a later event against an earlier increase.
-                    if report.result == "ok" and report.health is not None:
-                        self.link_window = self.link_window[-1:]+(mark._replace(count=report.health.non_medium),)
-                    else:
-                        self.link_window = ()
+                    self._link_health(mark,opening,report)
                 if self.drive.transport == "SATA":
                     self.owner.latest = measurement
             except MissingTelemetry:
                 # The acquisition was spent. Check custody again before
                 # returning the ticket to the scheduler's normal backoff.
-                try:
-                    self.owner.check()
-                except (OSError,ValueError):
-                    report = Report(None,"lost")
-                else:
-                    report = Report(self.drive.target,"stale",captured_for=ticket)
+                report = (Report(self.drive.target,"stale",captured_for=ticket)
+                          if self._still_held() else Report(None,"lost"))
             except (OSError, ValueError):
                 report = Report(None,"lost")
             self._settle_observation(ticket,now,attempts,measurement,report,event)

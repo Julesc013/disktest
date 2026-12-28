@@ -38,22 +38,29 @@ def _uint(raw, offset, width):
     return int.from_bytes(raw[offset:offset+width], "little")
 
 
-def statistics(pages):
-    if type(pages) is not tuple or len(pages) != len(PAGES):
-        raise ValueError("incomplete ATA statistics capture")
-    by_page = dict(zip(PAGES, pages))
-    for number, raw in by_page.items():
-        if (type(raw) is not bytes or len(raw) != SECTOR or raw[2] != number
-                or _uint(raw, 0, 2) in (0, 65535)):
-            raise ValueError("invalid ATA statistics page")
+def statistics_page(number, data):
+    """Validate the fields already returned even if a later page is lost."""
+    if (type(data) is not bytes or len(data) != SECTOR or data[2] != number
+            or number not in PAGES or _uint(data, 0, 2) in (0, 65535)):
+        raise ValueError("invalid ATA statistics page")
     values = {}
-    for name, (number, offset, width) in STATISTICS.items():
-        data = by_page[number]
+    for name, (page, offset, width) in STATISTICS.items():
+        if page != number:
+            continue
         # Never interpret invalid, normalised or alerted fields as a zero.
         if (data[offset+7] & ~SUPPORTS_NOTIFICATION != VALID_RAW
                 or any(data[offset+width:offset+7])):
             raise ValueError("missing or ambiguous ATA statistic " + name)
         values[name] = _uint(data, offset, width)
+    return values
+
+
+def statistics(pages):
+    if type(pages) is not tuple or len(pages) != len(PAGES):
+        raise ValueError("incomplete ATA statistics capture")
+    values = {}
+    for number, raw in zip(PAGES, pages):
+        values.update(statistics_page(number,raw))
     return Statistics(**values)
 
 

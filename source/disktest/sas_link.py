@@ -142,6 +142,11 @@ class LinkSample(NamedTuple):
     count: int
     host: tuple
     target: tuple
+    opening: tuple = ()
+
+    @property
+    def endpoints(self):
+        return self.host, self.target
 
 
 def correlated(samples, change, *, ata):
@@ -152,7 +157,7 @@ def correlated(samples, change, *, ata):
     if (not first.scope == changed.scope == check.scope or
             not first.ticket < changed.ticket < check.ticket or
             (first.count,changed.count) != change or changed.count != check.count or
-            changed.count != first.count+1):
+            changed.count != first.count+1 or changed.opening != changed.endpoints):
         return False
 
     def single(before, after, final):

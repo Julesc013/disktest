@@ -518,7 +518,7 @@ class LinuxLease:
         self.spare_pool = current
         return event
 
-    def link_sample(self, scope, ticket, count):
+    def link_sample(self, scope, ticket, count, *, before=None):
         """Do not rely on an optional HBA statistic for ordinary admission."""
         self.check(self.drive)
         phy = self.route.unit[2][0]
@@ -535,8 +535,18 @@ class LinuxLease:
                 host = None
         except (OSError,ValueError):
             host = None
+        page = self.link_page
+        if before is not None and self.drive.transport == "SAS" and host is not None:
+            # The drive's aggregate counter must not predate a link event.
+            # Refresh the target port before reading any health fields.
+            reply = before("ports")
+            if (not reply.clean or self.port_map is None or
+                    sas_link.confirm(reply.payload,self.route.peer,self.port_map,before,
+                                     unit=self.owner.initial.identity.unit_id) != self.port_map):
+                raise PermissionError("changed connection before the health measurement")
+            page = reply.payload
         self.check(self.drive)
-        target = sas_link.link_errors(self.link_page) if self.link_page else None
+        target = sas_link.link_errors(page) if page else None
         return sas_link.LinkSample(scope,ticket.sequence,count,host,target)
 
     def observe_activity(self, scope, sequence, drive, ordinal):

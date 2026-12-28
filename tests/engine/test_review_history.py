@@ -56,6 +56,21 @@ class ReviewHistory(TestCase):
                     self.assertEqual(final.health, b.health)
                     self.assertEqual(final.method, "post")
 
+    def test_invalid_closeout_metadata_cannot_change_a_review(self):
+        live = scope()
+        with TemporaryDirectory() as directory, new_journal(directory) as store:
+            with guard(directory, lambda: live) as held:
+                bench = self.start(store, held)
+                bench.expect("baseline write flush compare zero flush verify post")
+                session = bench.session
+                row = self.check(directory, session)
+                self.assertEqual(row.next_action.method, "review")
+                for invalid in (dict(skipped=("read", "read")), dict(skipped=("flush",)),
+                                dict(skipped=("unknown",)), dict(stop="resume")):
+                    with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                        session.journal.history.accept(replace(row, **invalid))
+                self.assertEqual(self.check(directory, session), row)
+
     def test_post_sync_loss_cannot_display_pass_or_repeat_effects(self):
         live = scope()
         with TemporaryDirectory() as d, new_journal(d) as store, guard(d, lambda: live) as held:

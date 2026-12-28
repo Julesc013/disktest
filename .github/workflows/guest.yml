@@ -17,14 +17,22 @@ permissions:
 
 jobs:
   guest:
-    name: Isolated kernel and installation
+    name: Isolated kernel and installation (${{ matrix.batch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [orders, recovery, transport]
     runs-on: ubuntu-24.04
-    # All 36 boots run in sequence. Each emulator still has its own 300 s limit.
+    # Independent batches keep the per-emulator timeout at 300 seconds.
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Check the complete schedule and terminal harness
+        run: |
+          python3 -IBS tools/guest/test_check.py
+          python3 -IBS tools/guest/test_terminal.py
       - name: Build the guest from a tracked source subset
         run: |
           git -c tar.umask=0022 archive HEAD tools/guest source/disktest run.py install.py tools/disktest_launcher.py tools/inventory_custody.py |
@@ -32,4 +40,4 @@ jobs:
       - name: Exercise only file-backed virtual drives
         run: |
           docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
-            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m disktest-guest
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m disktest-guest "${{ matrix.batch }}"

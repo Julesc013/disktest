@@ -1,6 +1,26 @@
 #!/bin/bash
 # No passthrough, KVM, host devices, network, monitor, shared directories or input paths.
 set -euo pipefail
+
+# Each batch starts in its own scratch directory. A normal local invocation
+# still runs the same complete sequence. No caller-supplied device or path.
+orders=(orderssd orderbusy orderpause ordersmart orderfault orderread orderwrite orderpeer)
+recovery=(traffic metered media writer issuer restored returned verify scratchfs scratch namespaces)
+transport=(peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas)
+list=false
+if [[ ${1-} == --list ]]; then list=true; shift; fi
+if (( $# > 1 )); then exit 2; fi
+case ${1-all} in
+    all) modes=("${orders[@]}" "${recovery[@]}" "${transport[@]}") ;;
+    orders) modes=("${orders[@]}") ;;
+    recovery) modes=("${recovery[@]}") ;;
+    transport) modes=("${transport[@]}") ;;
+    *) exit 2 ;;
+esac
+if [[ $list == true ]]; then
+    printf '%s\n' "${modes[@]}"
+    exit 0
+fi
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 # The second process opens the exact backing file writable without sending
@@ -22,7 +42,7 @@ check_owner() {
     done
 }
 failures=0
-for mode in orderssd orderbusy orderpause ordersmart orderfault orderread orderwrite orderpeer traffic metered media writer issuer restored returned verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
+for mode in "${modes[@]}"; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     media=rotation_rate=7200

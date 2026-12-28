@@ -258,6 +258,9 @@ class HostProtection(TestCase):
                     self.assertEqual(writes,[512] if change else [512,512,len(image.read_bytes())])
 
     def test_historical_shapes_distinguish_picker_support_from_simulated_grades(self):
+        from disktest import workshop
+        from .test_ocp_spare import SUPPORTED
+        from .test_sas_link import HBA
         from .test_station_picker import bench
         for case in CASES:
             with self.subTest(order=case["case"]), bench(
@@ -283,4 +286,30 @@ class HostProtection(TestCase):
                     self.assertEqual((t.model,t.blocks*t.logical,t.io_pi),(case["model"],case["size"],pi))
                     (info/"protection_mode").write_text("dix0\n")
                     self.assertFalse(host.refresh().rows)
+                    (info/"protection_mode").write_text("dif2\n")
+
+                # Explicitly supplied single-path attachment and support hints.
+                # Neither the archive nor the picker proves a live spare count.
+                if case["protocol"] == "ata":
+                    path = root/"class/sas_device/end_device-0:3/target_port_protocols"
+                    path.write_text("sata\n")
+                if case["media"] == "ssd":
+                    (disk/"device/vpd_pg0").write_bytes(SUPPORTED)
+                with patch.object(workshop,"LEASES",root/"leases"):
+                    managed = workshop.Workshop(root/"records",dedicated=True)
+                    self.assertFalse(managed.refresh().rows)
+                    workshop.LEASES.mkdir(mode=0o700,exist_ok=True)
+                    scope = workshop.LEASES/"initiators"
+                    scope.write_text("naa."+HBA+"\n")
+                    scope.chmod(0o600)
+                    view = managed.refresh()
+                    self.assertEqual(len(view.rows),1,view.excluded)
+                    row, station = managed.select(view,1)
+                    target = row.drive.target
+                    self.assertEqual((target.model,target.blocks*target.logical,target.physical,target.io_pi),
+                                     (case["model"],case["size"],case["physical"],pi or 0))
+                    self.assertEqual(row.drive.transport,"SATA" if case["protocol"]=="ata" else "SAS")
+                    self.assertEqual(station.profile.revision,case["firmware"])
+                    self.assertIn("read",station.profile.workloads)
+                    self.assertEqual("write" in station.profile.workloads,case["media"]=="hdd")
                 self.assertFalse(any(image.read_bytes()))

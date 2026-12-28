@@ -1,14 +1,14 @@
 # DiskTest 0.9 work plan
 
-**DiskTest 0.9 RC14 is awaiting the publication decision.** The [review of e14f5096](docs/0.9.0/rc14/receipts/e14f5096/README.md) covers the software on disposable targets. No tag, release or physical trial is authorised here. The [dedicated command](source/disktest/README.md#dedicated-workshop-entry) can change media even on a Read order. The [previous implementation](https://github.com/Julesc013/disktest/tree/archive/rc13-runtime) is historical.
+**DiskTest 0.9 RC14 is under renewed software review.** The [review of e14f5096](docs/0.9.0/rc14/receipts/e14f5096/README.md) covers the software on disposable targets. No tag, release or physical trial is authorised here. The [dedicated command](source/disktest/README.md#dedicated-workshop-entry) can change media even on a Read order. The [previous implementation](https://github.com/Julesc013/disktest/tree/archive/rc13-runtime) is historical.
 
 [Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
 
 ## Next action
 
-**28 December 2026 AEDT · W14-08 · Check the seal before any publication.** Compare the [independent decisions](docs/0.9.0/rc14/receipts/e14f5096/README.md), [verified application](https://github.com/Julesc013/disktest/actions/runs/52254185965) and [register](docs/0.9.0/rc5/RELEASE-READINESS.json). Require a separate register-only commit. At that exact revision require the [full workflow](https://github.com/Julesc013/disktest/actions/workflows/workshop.yml) including the seven-file rehearsal, [preflight](https://github.com/Julesc013/disktest/actions/workflows/publication-preflight.yml) and `python3 -B tools/release_readiness.py --check` to pass. Check the reviewed application digest against the sealed one. See the [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) for reproduction. A new runtime, test or delivery edit needs review and a fresh seal.
+**29 December 2026 AEDT · W14-02/04/06/07/08.** Reproduce [missed diagnostics and health review](tests/engine/test_order_obligations.py) and [assessment and output errors](tests/engine/test_delivery_result.py) on the previously sealed build. Correct the earliest divergence, update shipped guidance and require the full application checks, fresh independent decisions and a separate register seal. The previous review covers its named inputs only.
 
-**Decision boundary.** Hold before creating any release branch, tag, draft or publication until the maintainer reviews the evidence and explicitly requests release. Rehearse on dev. Resolve failed cases at their first divergent observation, repeat affected checks and rebind the review to the changed inputs. Require the same seven files and all current application jobs on the sealed commit. Keep the LSBLK product, main and prior releases unchanged.
+**Release boundary.** The maintainer requested RC14 after these corrections and successful qualification. Creating the candidate branch starts automatic verification and publication. Require the sealed revision to pass the full application workflow, local readiness and publication preflight first. Verify every download independently at G10. Keep main, prior assets and the companion release unchanged. Physical work remains separate.
 
 ### Critical path to an RC14 trial
 

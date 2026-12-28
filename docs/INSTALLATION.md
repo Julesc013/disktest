@@ -13,7 +13,7 @@ Download from the [release list](https://github.com/Julesc013/disktest/releases)
 | `disktest-0.9.0rc14-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc14-py3-none-any.whl`. | Python environment with a `disktest` command. |
 | `disktest-0.9.0rc14.tar.zst` | Use the included dependency-free PEP 517 backend in an isolated packaging environment. | Source distribution for rebuilding the wheel. |
 
-Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The application needs Python 3.8 or later. Check the [tested environment matrix](PERFORMANCE.md) for software coverage. Version and help perform no order. Ordinary runs and inventory can retain private diagnostics.
+Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The application needs Python 3.8 or later. Check the [qualification matrix](PERFORMANCE.md#software-environments) for software coverage. Version and help perform no order. Ordinary runs and inventory can retain private diagnostics.
 
 ## First workshop system installation
 
@@ -93,7 +93,7 @@ sudo /usr/local/bin/disktest-manage status --json
 sudo /usr/local/bin/disktest-manage doctor --smoke --json
 ```
 
-- Use a dedicated Linux station with a verified managed system installation and isolated system interpreter. The device guard requires a supported little-endian 64-bit host, the initial cgroup namespace, a complete cgroup v2 hierarchy and `libbpf.so.1`. The virtual station uses the `libbpf1` package. Missing prerequisites prevent approval.
+- Use a dedicated Linux station with a verified managed system installation and isolated system interpreter. The device guard requires a supported little-endian 64-bit host, the initial PID, user and cgroup namespaces, host procfs, a complete cgroup v2 hierarchy and `libbpf.so.1`. The virtual station uses the `libbpf1` package. Missing prerequisites prevent approval.
 - The administrator must verify the local initiators and designate them for the current boot. The device owner holds a private directory `/run/disktest` with mode `0700` and a single-link regular file `/run/disktest/initiators` with mode `0600`. Each line contains one approved **local initiator** address, `naa.5` followed by exactly 15 lowercase hexadecimal digits and a newline. The file is at most 4,096 bytes. No duplicates, wildcards or target paths are accepted. The installer cannot determine these addresses for you.
 - Keep unmanaged writers, additional initiators and other management access off the target for the entire order. Designation describes the permitted connection. It does not establish exclusive access. Confirm that mounts, peer identities and users can be observed. Keep the evidence and operator directories private, writable and away from the target.
 - Review [supported attachments and exclusions](SUPPORT_MATRIX.md). A missing drive can reflect the host, an unidentified peer or an unsupported path. Use Hidden and Refresh. Leave a conflicting order unapproved.
@@ -126,7 +126,7 @@ Portable installation uses `--scope portable --prefix /chosen/disktools`. Execut
 
 Substitute your new folder for `$HOME/Tools/disktools`. Previously saved evidence and external settings may live outside that folder.
 
-System installation uses an explicitly elevated invocation and defaults to `/usr/local`. The installer verifies administrator-controlled destination/interpreter paths. It adds no setuid helper, sudoers entry, package manager or startup updater. An elevated launcher does not run a user provider with root authority. The common engine can use the identified ordinary sudo account for a separately supervised advisory provider; direct root without such an account falls back to trusted stock/kernel inventory. Use a trusted administrator-managed installation for elevated launch.
+System installation uses an explicitly elevated invocation and defaults to `/usr/local`. The installer verifies administrator-controlled destination/interpreter paths. It adds no setuid helper, sudoers entry, package manager or startup updater. The optional external listing belongs to the ordinary interactive launcher. An elevated launcher skips it. The workshop selector checks its own device evidence. Direct administrator login cannot open a workshop order. Use the [station checklist](#workshop-station-checklist) for the installed command.
 
 Existing unrelated files at managed destinations are conflicts, even if their bytes happen to match. Choose another prefix or deliberately resolve the conflict yourself. A symlink destination is refused; select its explicit real path. Existing managed files with changed bytes or permissions are preserved and reported. Updating does not silently overwrite local edits.
 

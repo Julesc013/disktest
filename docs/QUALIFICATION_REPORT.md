@@ -1,6 +1,6 @@
 # Read and verify a result
 
-Read the report in order. Match the job and drive first, then inspect the condition, outstanding work, transfer coverage, final health and saved evidence. A report applies only to the observed target and order.
+Read the report in order. Match the job and drive first, then inspect the condition, outstanding work, transfer coverage, final health and saved evidence. A report applies only to the observed target and order. At settled review, `Skipped methods` lists the accepted Skip requests and `Closeout request` distinguishes Finish from End, including choices accepted during a transfer. Check confirmed ranges even if the operation continued while draining.
 
 | Observation | How to interpret it |
 | --- | --- |

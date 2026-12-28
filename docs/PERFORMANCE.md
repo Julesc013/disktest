@@ -6,6 +6,18 @@ Inspect confirmed bytes and the current operation. A submitted transfer is still
 
 A service time measured on a private file, a virtual machine or a simulated clock cannot predict a physical disk's completion time. Use observations from the current drive and connection. Record the operation, confirmed bytes, elapsed time, outstanding effects and any retries when investigating a slow run.
 
+## Software environments
+
+The [qualification matrix](../tools/validation_lanes.py) specifies the environments to exercise. Check `VALIDATION.json` for the observed versions and completed checks on the selected release.
+
+| Group | Configured coverage |
+| --- | --- |
+| Python | CPython 3.8 through 3.15, plus a separate experimental 3.16 preview. |
+| Linux userspace | Debian 12 and 13, Ubuntu 24.04, Arch, Fedora 44, Rocky Linux 9 and 10, Alpine 3.23, SystemRescue 13.03 and Red Hat UBI 8, 9 and 10. |
+| Virtual station | Booted Linux guests with simulated controllers. The checks cover installed orders, recovery and transport observations. |
+
+The userspace runs exercise different packages and interpreter environments. See the selected release evidence for reduced tool coverage. Neither a container nor a guest qualifies the operator's actual controller.
+
 ## What the checks establish
 
 | Check | What it can show |

@@ -99,6 +99,21 @@ class LocalRecheck(TestCase):
                         self.assertGreaterEqual(len(flips),2)
                     if corrective:
                         self.assertTrue(s.possible or s.lost)
+                    if again:
+                        self.assertEqual(len(flips),2)
+                        self.assertEqual(s.choose(s.clock).method,"review")
+                        self.assertIn("post",s.proofs)
+                        self.assertEqual(s.surface.coverage.count("compared"),31)
+                        self.assertTrue(control(s,Command.EXIT))
+                        stream = StringIO()
+                        export_prefix(order.recorder.directory,s.journal_witness,stream,native=order.recorder)
+                        body = stream.getvalue()
+                        self.assertIn("Result  No grade",body)
+                        transfers = (32 if contrary else 31)*unit
+                        self.assertIn("Successful readback  %d bytes"%transfers,body)
+                        self.assertIn("Readback totals include repeat transfers",body)
+                        self.assertIn("Only matching blocks count towards Verify",body)
+                        verify_saved_report(order.recorder.directory,BytesIO(body.encode()))
                     return
                 self.assertEqual(s.decision().grade,"PASS")
                 self.assertLess(s.proofs["readback"],s.proofs["post"])
@@ -114,6 +129,7 @@ class LocalRecheck(TestCase):
                 export_prefix(order.recorder.directory,s.journal_witness,output,native=order.recorder)
                 self.assertIn("Result  PASS",output.getvalue())
                 self.assertIn("mismatch",output.getvalue().lower())
+                self.assertIn("Readback totals include repeat transfers",output.getvalue())
                 verify_saved_report(order.recorder.directory,BytesIO(output.getvalue().encode()))
 
     def test_matching_reader_and_checker_cannot_overrule_the_written_block(self):

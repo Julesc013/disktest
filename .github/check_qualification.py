@@ -92,10 +92,22 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
         job = candidate.split("  application:\n",1)[1].split("\n  publish:",1)[0]
         self.assertIn("uses: ./.github/workflows/workshop.yml", job)
         self.assertNotIn("continue-on-error", job)
-        self.assertIn("  publish:\n    needs: [validate, application]\n", candidate)
-        self.assertIn("uses: ./.github/workflows/ci.yml", candidate)
-        self.assertIn('gh run download "$GITHUB_RUN_ID" --name offline-matrix',candidate)
-        self.assertIn('--application-matrix "$RUNNER_TEMP/offline-matrix/matrix.json"',candidate)
+        self.assertIn("  publish:\n    needs: application\n", candidate)
+        self.assertNotIn("workflows/ci.yml", candidate)
+        self.assertNotIn("--publish",application)
+        self.assertNotIn("contents: write",application)
+        self.assertIn("uses: ./.github/workflows/guest.yml",application)
+        self.assertIn("needs: [matrix-check, guest, journey]",application)
+        self.assertIn("tools/release_readiness.py --fingerprint",application)
+        self.assertIn("tools/release_readiness.py --check",candidate)
+        self.assertIn("tools/qualify_candidate.py",application)
+        self.assertIn("tools/qualify_candidate.py",candidate)
+        self.assertIn("tools/check_public_markdown.py", application)
+        self.assertIn("tests.engine.measure_held_terminals",application)
+        self.assertIn("tools/test_qualification.py",application)
+        for text in (application,candidate):
+            for artifact in ("offline-matrix","guest-*","operator-journeys"):
+                self.assertIn(artifact,text)
         self.assertIn("python -IB tests/engine/measure_published.py", application)
         self.assertIn("tools/check_application_matrix.py", application)
         verify = candidate.split("  verify-publication:\n", 1)[1]

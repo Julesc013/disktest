@@ -1,0 +1,48 @@
+"""Independent adverse controls on the current release receipt."""
+from copy import deepcopy
+from pathlib import Path
+import sys
+from unittest import TestCase,main
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+
+
+class CurrentQualification(TestCase):
+    def test_complete_foreground_schedule_with_both_types_of_failure(self):
+        from qualify_candidate import check_journeys
+        rows = [dict(pairs=n,adverse=bad,reports=n-int(bad),pss_kib=1,close_s=0.1,
+                     max_bytes=dict(log=4,debug=3,archive=2),intake_s=1,execute_s=0.1)
+                for n in (1,8,12,16) for bad in ((False,True) if n>1 else (False,))]
+        check_journeys(rows)
+        for bad in (rows[:-1],rows[::-1],rows+rows[:1],None):
+            with self.assertRaises(ValueError):
+                check_journeys(bad)
+        for key,value in (("adverse",1),("reports",16),("pairs",12),("pss_kib",0),
+                          ("max_bytes",{}),("intake_s",-1),("close_s",float("nan"))):
+            bad = deepcopy(rows)
+            bad[-1][key] = value
+            with self.assertRaises(ValueError):
+                check_journeys(bad)
+
+    def test_stale_or_borrowed_application_attachment(self):
+        from qualify_candidate import check_identity
+        from source_metadata import runtime_binding
+        from assemble_validation import digest
+        root = Path(__file__).resolve().parents[1]
+        commit = "f"*40
+        version = "0.9.0-rc.14"
+        package = {"commit":commit}
+        record = dict(schema=4,version=version,commit=commit,runtime_sha256=digest(root/"run.py"),
+                      physical_qualification_performed=False,package=package,**runtime_binding(root),
+                      workflow_url="https://github.com/Julesc013/disktest/actions/runs/1234")
+        self.assertEqual(check_identity(root,record,version,commit,package),"1234")
+        for field,value in (("physical_qualification_performed",0),("physical_qualification_performed",True),
+                            ("runtime_tree_sha256","0"*64),("runtime_sha256",None),("commit","a"*40),
+                            ("version","0.9.0-rc.13"),("schema",3),("package",{}),
+                            ("workflow_url","https://github.com/other/disktest/actions/runs/1234")):
+            with self.assertRaises(ValueError):
+                check_identity(root,dict(record,**{field:value}),version,commit,package)
+
+
+if __name__=="__main__":
+    main()

@@ -1,0 +1,123 @@
+"""A02/A04/A20/A28. A missing observation and a lost device are different events."""
+from collections import Counter
+import ctypes
+import errno
+from io import BytesIO, StringIO
+import os
+from unittest import TestCase
+from unittest.mock import patch
+
+from disktest import linux_station, sas_order, sas_wire, workshop
+from disktest.controls import Command
+from disktest.execution import control
+from disktest.report import export_prefix, verify_saved_report
+from .test_direct_order import prepare, step
+from .test_ocp_spare import station
+from .test_sas_link import HBA
+from .test_sat import identify, pages
+from .test_sat_order import disk, open_order, threshold
+
+
+def finish(case, order, session, *, limit=32):
+    attempts = Counter()
+    for _ in range(limit):
+        action = session.choose(session.clock)
+        if action.method == "wait":
+            case.assertGreater(action.wake,session.clock)
+            session.clock = action.wake
+        elif session.lost or session.possible:
+            break
+        elif action.method == "review":
+            case.assertTrue(control(session,Command.EXIT))
+            report = StringIO()
+            export_prefix(order.recorder.directory,session.journal_witness,report,native=order.recorder)
+            verify_saved_report(order.recorder.directory,BytesIO(report.getvalue().encode()))
+            return attempts, report.getvalue()
+        else:
+            attempts[step(order,session)] += 1
+    return attempts, None
+
+
+class HealthGaps(TestCase):
+    def check_order(self, order, session, phase, damaged):
+        with patch("os.pwritev",wraps=os.pwritev) as write:
+            attempts, report = finish(self,order,session)
+        if damaged:
+            self.assertIsNone(session.decision().grade)
+            self.assertTrue(session.lost or session.concerns)
+            return
+        self.assertFalse(session.lost)
+        self.assertEqual(attempts[phase],2)
+        self.assertGreater(session.clock,0)
+        self.assertEqual(attempts["read"],1)
+        self.assertEqual(write.call_count,1)
+        self.assertIn("Result  PASS",report)
+        self.assertEqual(session.decision().grade,"PASS")
+
+    def test_sas_missing_counter_or_directory_keeps_the_completed_read(self):
+        for phase, page, fault in (("wear","verify-errors","error"),("post","supported","short"),
+                                   ("post","verify-errors","error"),("post","endurance","error"),
+                                   ("post","verify-errors","gone"),("post","serial","error"),
+                                   ("post","supported","foreign"),("post","verify-errors","changed")):
+            with self.subTest(phase=phase,page=page,fault=fault), station() as (host,root,_,_):
+                row, selected = host.select(host.refresh(),1)
+                with sas_order.acquire_native(row,root/"leases",host.records,station=selected) as order:
+                    ui = prepare(order,"read")
+                    session = order.start(ui,ui.preview)
+                    submit = sas_wire._submit
+                    cut = []
+                    def source(fd,h):
+                        command = ctypes.string_at(h.cmdp,h.cmd_len)
+                        if not cut and session.active and session.active.action.method == phase:
+                            if fault == "changed" and command == sas_wire.COMMANDS["non-medium"][0]:
+                                result = submit(fd,h)
+                                ctypes.memset(h.dxferp+h.dxfer_len-h.resid-1,11,1)
+                                return result
+                            if command == sas_wire.COMMANDS[page][0]:
+                                cut.append(page)
+                                if fault in ("short","foreign"):
+                                    result = submit(fd,h)
+                                    h.resid += 1
+                                    if fault == "foreign":
+                                        ctypes.memset(h.dxferp,6,1)
+                                    return result
+                                raise OSError(errno.ENODEV if fault=="gone" else errno.EIO,"injected gap")
+                        return submit(fd,h)
+                    with patch.object(sas_wire,"_submit",source):
+                        self.check_order(order,session,phase,page=="serial" or fault in ("gone","foreign","changed"))
+                    self.assertEqual(cut,[page])
+
+    def test_sat_missing_telemetry_preserves_prior_contradictions(self):
+        for phase, page, fault in (("baseline","log-4","error"),("post","log-4","short"),
+                                   ("post","smart","error"),("post","log-4","threshold"),
+                                   ("post","log-4","pending"),("post","identify","wrong")):
+            with self.subTest(phase=phase,page=page,fault=fault), disk() as (_,root,_,_,data,_), \
+                    patch.object(linux_station,"_protect_devices"):
+                workshop.LEASES.mkdir(mode=0o700,exist_ok=True)
+                scope = workshop.LEASES/"initiators"
+                scope.write_text("naa."+HBA+"\n")
+                scope.chmod(0o600)
+                host = workshop.Workshop(root/"records",dedicated=True)
+                with open_order(host,root) as order:
+                    ui = prepare(order,"read")
+                    session = order.start(ui,ui.preview)
+                    original = data.copy()
+                    cut = []
+                    def active():
+                        return not cut and session.active and session.active.action.method == phase
+                    def source(issued):
+                        if not active():
+                            return original[page]
+                        cut.append(page)
+                        if fault == "short":
+                            return original[page][:-1]
+                        if fault == "wrong":
+                            return identify(32,model="OTHER",firmware="E007")
+                        raise OSError(errno.EIO,"missing monitor page")
+                    if fault == "threshold":
+                        data["status"] = lambda _: threshold() if active() else original["status"]
+                    if fault == "pending":
+                        data["log-3"] = lambda _: pages(pending=1)[1] if active() else original["log-3"]
+                    data[page] = source
+                    self.check_order(order,session,phase,fault not in ("short","error"))
+                    self.assertEqual(cut,[page])

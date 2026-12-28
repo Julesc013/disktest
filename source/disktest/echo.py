@@ -187,8 +187,7 @@ def _assessment(decision):
     yield from heading("Assessment")
     role = {"PASS": "success", "FAIL": "error"}.get(decision.grade, "warning")
     yield field("Result", decision.grade or "No grade", role)
-    yield field("Procedure", "complete" if decision.complete else "incomplete",
-                "field" if decision.complete else "warning")
+    yield field("Procedure", decision.work_status, "warning" if decision.missing else "field")
     if decision.failures:
         yield field("Failures", ", ".join(decision.failures), "error")
     if decision.missing:

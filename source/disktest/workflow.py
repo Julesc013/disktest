@@ -390,8 +390,14 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
         if reason:
             trace.event("incomplete", reason=reason)
             ui.output.incomplete(s, reason, pending)
+        delivered = True
         if report_to is not None:
-            export_prefix(records, s.journal_witness, report_to, native=provider.recorder)
+            try:
+                export_prefix(records, s.journal_witness, report_to, native=provider.recorder)
+            except DestinationError as exc:
+                # The independently requested file can still be delivered.
+                delivered = False
+                unavailable("report-unavailable", "Report incomplete. Output was unavailable.", exc)
         if save_report:
             try:
                 with output("report") as (path, stream):
@@ -402,7 +408,12 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                     except OSError as exc:
                         raise RuntimeError("private report projection unavailable") from exc
             except OSError as exc:
-                unavailable("report-unavailable","Report unavailable. Check private evidence.",exc)
+                delivered = False
+                message = "Report unavailable. Check private evidence."
+                if scripted or not retained:
+                    message = ("Report unavailable. Private evidence  %s" % records if retained else
+                               "Report unavailable. The rehearsal journal expires at exit.")
+                unavailable("report-unavailable", message, exc)
             else:
                 trace.event("saved-report")
                 if connected is not False and not (channel and channel.ended):
@@ -414,4 +425,6 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                         trace.event("terminal-lost",stage="confirmation")
         if "recording" in ui.output.lost and (report_to or display == "none" or "screen" in ui.output.lost):
             say("Recording incomplete. Check the private evidence.", file=sys.stderr)
+        if scripted and not delivered:
+            return 3
         return 0 if not reason and s.decision().grade == "PASS" else 3

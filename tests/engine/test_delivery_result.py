@@ -1,5 +1,5 @@
 """A22/A24/A27–A29. Coverage, grade and delivery are independent."""
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import nullcontext, redirect_stderr, redirect_stdout
 import errno
 from io import StringIO
 from pathlib import Path
@@ -7,7 +7,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from disktest import echo, workflow
+from disktest import echo, operator_io, workflow
+from disktest.report import verify_saved_report
 from disktest.model import Decision
 from disktest.preferences import Preferences
 from disktest.simulation import rehearse
@@ -53,3 +54,30 @@ class DeliveryResult(TestCase):
                         self.assertIn("Report unavailable", warning.getvalue())
                         self.assertNotIn("Saved report", out.getvalue())
                         self.assertEqual(str(root/"journal") in warning.getvalue(), retain)
+
+    def test_a_failed_sink_does_not_discard_the_other_requested_report(self):
+        class ClosedPipe(StringIO):
+            def write(self, text):
+                raise BrokenPipeError()
+
+        for failed in ("stdout", "write", "confirm"):
+            with self.subTest(failed=failed), TemporaryDirectory() as folder:
+                root = Path(folder)
+                prefs = Preferences(debug_directory=folder+"/debug", report_directory=folder)
+                output = ClosedPipe() if failed == "stdout" else StringIO()
+                screen, warning = StringIO(), StringIO()
+                fault = nullcontext() if failed == "stdout" else patch.object(
+                    operator_io._Text, failed, side_effect=OSError(errno.ENOSPC, "delivery unavailable"))
+                with redirect_stdout(screen), redirect_stderr(warning), fault:
+                    status = rehearse.exercise("read", output, fixture="hpe-ssd", defaults=prefs,
+                                               keep=root/"journal", save_report=True)
+                self.assertEqual(status, 3)
+                if failed == "stdout":
+                    self.assertIn("Saved report", screen.getvalue())
+                    saved, = root.glob("*.report.txt")
+                    with saved.open("rb") as stream:
+                        verify_saved_report(root/"journal", stream)
+                else:
+                    self.assertNotIn("Saved report", screen.getvalue())
+                    self.assertIn("Report unavailable", warning.getvalue())
+                    self.assertIn("Result  PASS", output.getvalue())

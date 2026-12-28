@@ -205,7 +205,16 @@ class Decision:
 
     @property
     def complete(self):
+        """Only a fully satisfied passing order is eligible for automatic finish."""
         return not self.missing and not self.failures and self.grade == "PASS"
+
+    @property
+    def work_status(self):
+        if self.complete:
+            return "complete"
+        if self.grade == "FAIL" and not self.missing:
+            return "no checks outstanding"
+        return "incomplete"
 
     def explanation(self):
         if self.sample_for:
@@ -213,4 +222,4 @@ class Decision:
         return ", ".join(self.failures + self.missing) or "all required claims confirmed"
 
     def procedure_status(self):
-        return "Procedure  " + ("complete" if self.complete else "incomplete")
+        return "Procedure  " + self.work_status

@@ -70,6 +70,7 @@ class FailureCloseout(TestCase):
                                  [b"Result  "+(grade or "No grade").encode()])
                 self.assertEqual(body.count(b"post  ok\n"),1)
                 if grade=="FAIL":
+                    self.assertIn(b"Procedure  no checks outstanding",body)
                     self.assertIn(b"Confirmed failures  short-self-test",body)
                     self.assertNotIn(b"Still required  short-self-test",body)
                     self.assertNotIn("short-self-test",s.proofs)

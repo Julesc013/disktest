@@ -109,16 +109,18 @@ class SinglePort(TestCase):
         station = LinuxLease(dedicated=True)
         station.route = SimpleNamespace(peer=direct)
         station.owner = SimpleNamespace(initial=SimpleNamespace(identity=SimpleNamespace(unit_id="naa.5")))
-        station.port_map = None
 
         def observe(*ports):
             data = {"request-sense":QUIET,"ports":page(*ports)}
             return station._link(lambda name:SimpleNamespace(clean=True,payload=data[name]))
 
         self.assertEqual(len(observe(port())[1].ports),1)
+        self.assertEqual(station.target_errors, (0, 0, 0, 0))
+        self.assertFalse(station.link_reset)
         for rate in (0,1):
             with self.assertRaisesRegex(PermissionError,"single.port"):
                 observe(port(),port(2,SECOND,None,attached=0,rate=rate))
+        self.assertEqual(station.target_errors, (0, 0, 0, 0))
 
 
 class StationScope(TestCase):

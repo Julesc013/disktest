@@ -11,6 +11,45 @@ static bool guest_profile(const char *name)
     return value && !strcmp(value, name);
 }
 
+/* OCP Datacenter SAS/SATA 1.5. The spare pool is distinct from endurance.
+ * Only the explicitly sized READ BUFFER request may return a large page.
+ */
+static int guest_spares(const uint8_t *cdb, uint8_t *data, size_t size)
+{
+    static const uint8_t current[] = { 0x3c,0x1c,0x10,0,0,0,0,0x82,0,0 };
+    static const uint8_t guid[] = {
+        0xe3,0xf9,0xf6,0x79,0x1c,0xd1,0x16,0xb6,0x2e,0x42,0x33,0x34,0xc0,0xf2,0xda,0xf5
+    };
+    static unsigned stamp;
+    uint8_t *header;
+
+    if (!guest_profile("orderssd") || size != 65 * 512 ||
+        memcmp(cdb, current, sizeof(current))) {
+        return -1;
+    }
+    memset(data, 0, size);
+    header = data + 512;
+    header[0] = header[2] = 1;
+    ++stamp;
+    header[8] = stamp;
+    header[9] = stamp >> 8;
+    header[14] = 24;
+    memcpy(header + 16, guid, sizeof(guid));
+    memcpy(header + 34, "    E007", 8);
+    header[110] = 128;
+    header[118] = 8;
+    for (unsigned i = 0; i < 2; ++i) {
+        uint8_t *entry = data + 1024 + 16 * i;
+
+        entry[0] = 5 + i;
+        entry[1] = 32;
+        entry[2] = 1;
+        entry[4] = entry[6] = 2;
+        entry[8] = i ? 91 : 9;
+    }
+    return size;
+}
+
 static bool guest_disputed(void)
 {
     return guest_profile("transient") || guest_profile("persistent") ||
@@ -142,9 +181,24 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
     case 0:                         /* Supported log pages */
         count = sizeof(pages);
         memcpy(p, pages, count);
+        if (guest_profile("orderssd")) {
+            p[count] = p[count - 1];
+            p[count - 1] = 17;
+            ++count;
+        }
         if (guest_metered()) {
             p[count++] = 25;
         }
+        break;
+    case 17:                        /* Solid state media, percent used */
+        if (!guest_profile("orderssd")) {
+            return -1;
+        }
+        p[1] = 1;
+        p[2] = 3;
+        p[3] = 4;
+        p[7] = 50;
+        count = 8;
         break;
     case 25:                        /* General statistics, parameter 0001h */
         if (!guest_metered()) {

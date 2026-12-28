@@ -79,7 +79,7 @@ def competing_open(*, write=False):
         raise AssertionError("competing reader reached the virtual disk")
 
 
-PUBLIC = {"orderread":"read","orderwrite":"write","orderpeer":"write",
+PUBLIC = {"orderssd":"read","orderread":"read","orderwrite":"write","orderpeer":"write",
           "ordersmart":"smart","orderfault":"smart","orderpause":"read","orderbusy":"write"}
 
 
@@ -218,6 +218,14 @@ def check_terminal(mode):
     assert all(job.name in p.name and saved(p) for p in (report,log,trace))
     grade = b"FAIL" if mode=="orderfault" else b"PASS"
     assert b"Result  "+grade in saved(report)
+    if mode=="orderssd":
+        import json
+        receipts = [json.loads(line) for line in (job/"sas.jsonl").read_text().splitlines()]
+        readings = [r["spare"] for r in receipts if "spare" in r]
+        assert len(readings)>=3 and all(r["percentage"]==91 for r in readings)
+        assert len({r["evidence"] for r in readings}) == len(readings)
+        assert b"life_used=50" in saved(report) and b"spare=91" in saved(report)
+        print("Managed SAS SSD measured 50 percent used and 91 percent spare",flush=True)
     if PUBLIC.get(mode)=="smart":
         assert saved(report).count(b"post  ok\n")==1
         assert b"extended-self-test" in saved(report)

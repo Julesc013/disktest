@@ -22,9 +22,11 @@ check_owner() {
     done
 }
 failures=0
-for mode in orderbusy orderpause ordersmart orderfault orderread orderwrite orderpeer traffic metered media writer issuer restored returned verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
+for mode in orderssd orderbusy orderpause ordersmart orderfault orderread orderwrite orderpeer traffic metered media writer issuer restored returned verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
+    media=rotation_rate=7200
+    if [[ $mode == orderssd ]]; then media=rotation_rate=1,ver=E007; fi
     emulator=(qemu-system-x86_64)
     extra=()
     if [[ $mode == virtio ]]; then controller=virtio-scsi-pci; fi
@@ -48,7 +50,7 @@ for mode in orderbusy orderpause ordersmart orderfault orderread orderwrite orde
         extra=(-uuid 00000000-0000-4000-8000-000000000014)
     fi
     echo "Emulating $controller ($mode)"
-    if [[ $mode == orderpause || $mode == orderread || $mode == ordersmart || $mode == orderfault || $mode == delayed || $mode == peer || $mode == drain || $mode == missed || $mode == issuer || $mode == media ]]; then
+    if [[ $mode == orderssd || $mode == orderpause || $mode == orderread || $mode == ordersmart || $mode == orderfault || $mode == delayed || $mode == peer || $mode == drain || $mode == missed || $mode == issuer || $mode == media ]]; then
         : > sample
     else
         cp /image/table sample
@@ -67,7 +69,7 @@ for mode in orderbusy orderpause ordersmart orderfault orderread orderwrite orde
         -kernel /image/kernel -initrd /image/root.gz -append "console=ttyS0 quiet panic=1 disktest_guest=$marker" "${extra[@]}" \
         -device "$controller,id=scsi" \
         -blockdev driver=raw,file.driver=file,file.filename=sample,file.locking=on,node-name=a \
-        -device scsi-hd,drive=a,bus=scsi.0,scsi-id=0,lun=0,serial=DTGUEST01,rotation_rate=7200,wwn=0x5000000000000031,port_wwn=0x5000000000000041 \
+        -device scsi-hd,drive=a,bus=scsi.0,scsi-id=0,lun=0,serial=DTGUEST01,$media,wwn=0x5000000000000031,port_wwn=0x5000000000000041 \
         -drive file=neighbour,if=none,id=b,format=raw \
         -device scsi-hd,drive=b,bus=scsi.0,scsi-id=1,lun=0,serial=DTGUEST02,rotation_rate=7200,wwn=0x5000000000000032,port_wwn=0x5000000000000042 \
         </dev/null | stdbuf -oL tr -d '\r' | check_owner | tee console
@@ -79,6 +81,10 @@ for mode in orderbusy orderpause ordersmart orderfault orderread orderwrite orde
         qemu-io -f raw -c length sample
         grade=PASS
         method=${mode#order}
+        if [[ $mode == orderssd ]]; then
+            test "$(grep -cx 'Managed SAS SSD measured 50 percent used and 91 percent spare' console)" = 1
+            method=read
+        fi
         if [[ $mode == orderpause ]]; then
             test "$(grep -cx 'Managed pause kept competing writer out through Resume' console)" = 1
             method=read

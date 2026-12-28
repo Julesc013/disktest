@@ -94,8 +94,37 @@ static void guest_write_ready(void *opaque)
     }
 
     if (r->need_fua_emulation) {""")
+    anchor = "            outbuf[buflen++] = 0xb2; /* thin provisioning */"
+    s = replace_once(s,anchor,anchor+"""
+            if (s->qdev.wwn == UINT64_C(0x5000000000000031) && guest_profile("orderssd")) {
+                outbuf[buflen++] = 0xdf;
+            }""")
+    anchor = "    case 0x80: /* Device serial number, optional */"
+    s = replace_once(s,anchor,"""    case 0xdf: {
+        static const uint8_t guid[] = {
+            0xb5,0x4a,0x40,0x62,0xc5,0xe8,0x35,0xb3,0x4e,0x47,0x13,0x94,0x2a,0x83,0xef,0xc0
+        };
+
+        if (s->qdev.wwn != UINT64_C(0x5000000000000031) || !guest_profile("orderssd")) {
+            return -1;
+        }
+        outbuf[4] = 0x10;
+        outbuf[5] = 0x11;
+        memcpy(outbuf + 48, guid, sizeof(guid));
+        buflen = 64;
+        break;
+    }
+"""+anchor)
     anchor = "    case INQUIRY:\n        buflen = scsi_disk_emulate_inquiry(req, outbuf);"
-    s = replace_once(s,anchor,"""    case MAINTENANCE_IN:
+    s = replace_once(s,anchor,"""    case READ_BUFFER:
+        if (s->qdev.wwn != UINT64_C(0x5000000000000031) ||
+            s->qdev.port_wwn != UINT64_C(0x5000000000000041) ||
+            (buflen = guest_spares(req->cmd.buf, outbuf, req->cmd.xfer)) < 0) {
+            goto illegal_request;
+        }
+        r->buflen = buflen;
+        break;
+    case MAINTENANCE_IN:
         if (s->qdev.wwn != UINT64_C(0x5000000000000031) ||
             s->qdev.port_wwn != UINT64_C(0x5000000000000041) ||
             (buflen = guest_diagnostic_info(req->cmd.buf, outbuf)) < 0) {

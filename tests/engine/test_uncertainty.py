@@ -34,7 +34,10 @@ class Uncertainty(unittest.TestCase):
                 self.assertIsNone(b.session.decision().grade)
                 self.assertIn("uncertain-health", b.session.decision().missing)
                 self.assertEqual(b.session.concerns["uncertain-health"].first, reply)
-                b.expect("wait post wait")
+                # The clean second reading cannot reverse the uncertain
+                # increase. More idle post requests cannot adjudicate it.
+                b.expect("review")
+                self.assertEqual(b.session.attempts["post"],2)
                 self.assertIsNone(b.session.decision().grade)
 
     def test_ambiguous_wear_prevents_optional_discard(self):

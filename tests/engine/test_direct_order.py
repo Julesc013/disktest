@@ -532,7 +532,11 @@ class PathCorrelation(TestCase):
                         # The second movement needs a fresh closing reading.
                         self.assertEqual(step(order,s),"post")
                         self.assertIn("incomparable-path-evidence",s.concerns)
-                    self.assertEqual(s.choose(0).method,"wait")
+                        self.assertIn("post",s.proofs)
+                        self.assertEqual(s.choose(0).method,"review")
+                        self.assertIsNone(s.decision().grade)
+                    else:
+                        self.assertEqual(s.choose(0).method,"wait")
                     self.assertFalse(s.failures)
 
 

@@ -102,6 +102,49 @@ class TerminalLoss(TestCase):
             t.wait_for_exit(0)
             verify(Path(d),0)
 
+    def test_flow_stopped_screen_is_bounded_without_changing_the_calling_terminal(self):
+        from contextlib import redirect_stdout
+        import termios
+        import threading
+        from time import monotonic
+        from disktest.terminal import say, terminal_output, write_message
+
+        for method in ("message","foreground"):
+            for paused in (False,True):
+                with self.subTest(method=method,paused=paused):
+                    master,slave = os.openpty()
+                    restart = threading.Timer(1.8,termios.tcflow,args=(slave,termios.TCOON))
+                    try:
+                        with os.fdopen(slave,"w",closefd=False) as stream:
+                            if paused:
+                                termios.tcflow(slave,termios.TCOOFF)
+                                restart.start()
+                            start = monotonic()
+                            if method=="message":
+                                self.assertEqual(write_message(stream,"Visible\n"),not paused)
+                            else:
+                                with redirect_stdout(stream), terminal_output():
+                                    self.assertTrue(sys.stdout.isatty())
+                                    if paused:
+                                        with self.assertRaises(OSError):
+                                            say("Visible")
+                                    else:
+                                        say("Visible")
+                            self.assertLess(monotonic()-start,1.45)
+                            self.assertTrue(os.get_blocking(slave))
+                            self.assertFalse(stream.closed)
+                            if not paused:
+                                import select
+                                self.assertTrue(select.select([master],[],[],1)[0])
+                                self.assertIn(b"Visible",os.read(master,512))
+                    finally:
+                        if paused:
+                            restart.cancel()
+                            restart.join()
+                            termios.tcflow(slave,termios.TCOON)
+                        os.close(master)
+                        os.close(slave)
+
     def test_only_destination_errors_mean_screen_loss(self):
         from disktest import report
         from io import StringIO

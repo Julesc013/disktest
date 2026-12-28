@@ -238,9 +238,10 @@ def check_terminal(mode):
         assert saved(report).count(b"post  ok\n")==1
         assert b"extended-self-test" in saved(report)
         assert b"Read surface" not in saved(log) and b"Write zeros" not in saved(log)
+    origin = b"Linux SAT" if mode=="ordersat" else b"Linux SAS"
     with report.open("rb") as stream:
-        verify_saved_report(job,stream)
-    check_installed_report(job,saved(report),grade)
+        assert verify_saved_report(job,stream)==origin.decode()
+    check_installed_report(job,saved(report),grade,origin=origin)
     print("Two competing readers denied. Operator files match the administrator-owned job",flush=True)
     if mode in PUBLIC:
         method = {"read":b"Read surface","write":b"Write zeros","smart":b"Extended SMART"}[PUBLIC[mode]]

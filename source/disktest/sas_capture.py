@@ -460,8 +460,10 @@ class HealthStream:
             owner._check_ticket(ticket)
         reply, = measurement.counters
         point = replace(point, raw_id=measurement.fingerprint)
+        # Keep the observer independent. A failed log is still unreadable,
+        # but cannot erase separate evidence that the command went quiet.
         sample = Snapshot(point, state.route.unit, reply.payload if reply.clean else b"",
-                          reply.sense or None, quiescent is True and reply.clean)
+                          reply.sense or None, quiescent is True)
         state.snapshot = ticket, sample
         return sample, measurement
 

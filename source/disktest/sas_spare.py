@@ -1,7 +1,7 @@
 """One read-only SAS SSD telemetry profile. Never infer spares from endurance.
 
 OCP Datacenter SAS/SATA Device Specification 1.5 (2025-06-27), TEL-15,
-TEL-17/19, TELRI, STATF, STATI-COM-6/7, DITELF, SAST-VPD and SASTC-3.
+TEL-17/19, TELRI, STATF, STATI-COM-6/7, DITELF, SAST-2/4, SAST-VPD and SASTC-3.
 SPC-5 rev 19 table 215. Read only the current header and Data Area 1.
 TEL-5 permits caching. A new timestamp identifies another read, not a
 guarantee that the underlying pool counters were just refreshed.
@@ -64,7 +64,7 @@ def decode(body, revision):
                ((8,10),(10,12),(12,14),(14,18)))
     if (any(body[:5]) or company in (bytes(3),b"\xff"*3)
             or a != 64 or not a < b <= c or (d and d < c)
-            or any(body[18:382]) or body[382] > 1
+            or any(body[18:382]) or body[382:384] != b"\x01\x00"
             or body[458] & 0xf0 or any(body[459:480])):
         raise ValueError("invalid SAS SSD internal status directory")
     # A retained reason may predate the order. A new or disappearing

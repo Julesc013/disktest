@@ -194,7 +194,7 @@ class DiagnosticRun:
         # withdraw as unresolved. Never bound a genuinely active test by
         # the number of polls, and never turn missing data into a verdict.
         if log is None:
-            quiet = _state(sample, ()) == "ok"
+            quiet = sample.quiescent is True and not decode_sense(sample.sense).self_test_active
             if self.idle_without_match and quiet:
                 self.finished = True
                 return Report(None, "lost", captured_for=t)

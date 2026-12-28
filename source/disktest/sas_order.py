@@ -33,7 +33,7 @@ from .policy import _read, allowances
 from .geometry import MAX_OFFSET, MAX_REQUEST_BYTES
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST, SHORT_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
-from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture, confirm_identity, encode_reply
+from .sas_capture import MissingTelemetry, health_read, DiagnosticLoss, HealthStream, SpareEvent, capture, confirm_identity, encode_reply
 from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, received_blocks, supported_pages
 from .sas_record import batch, native_reservation, new_record
 
@@ -979,10 +979,7 @@ class _Order:
                 return self._diagnostic(ticket,now)
             s.claim_worker(ticket)
             attempts = []
-            def read(name):
-                value = self._read(name)
-                attempts.append(value)
-                return value
+            read = health_read(self.health.state.first,self._read,attempts)
             measurement = event = None
             try:
                 # An explicitly ordered short test has a separate checked
@@ -998,6 +995,15 @@ class _Order:
                 report = self.health.receive(ticket,measurement,point,now=now)
                 if self.drive.transport == "SATA":
                     self.owner.latest = measurement
+            except MissingTelemetry:
+                # The acquisition was spent. Check custody again before
+                # returning the ticket to the scheduler's normal backoff.
+                try:
+                    self.owner.check()
+                except (OSError,ValueError):
+                    report = Report(None,"lost")
+                else:
+                    report = Report(self.drive.target,"stale",captured_for=ticket)
             except (OSError, ValueError):
                 report = Report(None,"lost")
             self._settle_observation(ticket,now,attempts,measurement,report,event)

@@ -8,6 +8,7 @@ https://www.t10.org/ftp/t10/document.02/02-396r2.pdf
 """
 from dataclasses import dataclass
 import ctypes as C
+import errno
 import os
 import platform
 import sys
@@ -121,13 +122,22 @@ def _dispatch(owner, header, *, before=None):
                 proc=owner._proc, observation=before is None)
 
 
+class CommandIOError(OSError):
+    """A returned command error, distinct from a failed owner check."""
+
+
 def _checked(submit, fd, header):
     # ctypes errno belongs to the thread that actually issued the ioctl.
-    code = submit(fd, header)
-    if code != 0:
-        error = C.get_errno()
-        raise OSError(error, os.strerror(error))
-    return code
+    try:
+        code = submit(fd, header)
+        if code != 0:
+            error = C.get_errno()
+            raise OSError(error, os.strerror(error))
+        return code
+    except OSError as exc:
+        if exc.errno not in (errno.EIO, errno.EAGAIN, errno.EINTR, errno.ETIMEDOUT, errno.EBUSY):
+            raise
+        raise CommandIOError(exc.errno, exc.strerror) from exc
 
 
 def observe(owner, name, *, timeout_ms):

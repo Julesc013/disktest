@@ -11,7 +11,7 @@ from .health_provider import Channel, Frame, Route, disk_health
 from .model import Report
 from .picker import Drive
 from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, received_blocks, supported_pages
-from .sas_wire import COMMANDS, Identity, Reply, command_for, identify, identity_command, observe
+from .sas_wire import CommandIOError, COMMANDS, Identity, Reply, command_for, identify, identity_command, observe
 from .procedure import FIRMWARE, HEALTH
 
 _IDENTITY = ("inquiry","serial","identity","characteristics","capacity")
@@ -370,6 +370,53 @@ class _Acquisition:
     pending: object = None
     frame: object = None
     snapshot: object = None
+
+
+class MissingTelemetry(Exception):
+    """Only a fresh ticket can replace this incomplete health observation."""
+
+
+def health_read(initial, read, attempts):
+    """Recognise a missing read-only page without trusting part of a batch.
+
+    Acquisition stopped at this command. A retry may not erase a contradictory
+    prefix, changed drive, failed ownership check or missing firmware witness.
+    No synthetic reply and no retry inside the command worker.
+    """
+    ata = type(initial) is sat_capture.Reading
+    allowed = ("smart","log-1","log-3","log-4","log-6") if ata else (
+        "supported", *_COUNTERS, "endurance")
+
+    def prior(index):
+        return initial.observations[index] if index < len(initial.observations) else None
+
+    def same(old, current):
+        # Duration is not identity. Keep every returned byte, sense and status.
+        return old is not None and replace(current,duration_ms=old.duration_ms) == old
+
+    def observe(name):
+        n = len(attempts)
+        expected = prior(n)
+        try:
+            value = read(name)
+        except CommandIOError as exc:
+            if (name in allowed and expected is not None
+                    and all(same(prior(i),r) for i,r in enumerate(attempts))):
+                raise MissingTelemetry(name) from exc
+            raise
+        attempts.append(value)
+        # A truncated directory cannot decide which counters are required.
+        # For SAT the transport size is fixed. SCSI counter pages already
+        # have an independent partial-response decoder in disk_health.
+        if (name in allowed and (ata or name=="supported") and expected is not None
+                and type(value) is Reply and value.clean and value.command == expected.command
+                and value.requested == expected.requested and len(value.payload)<len(expected.payload)
+                and expected.payload.startswith(value.payload)
+                and all(same(prior(i),r) for i,r in enumerate(attempts[:-1]))):
+            raise MissingTelemetry(name)
+        return value
+
+    return observe
 
 
 class DiagnosticLoss(PermissionError):

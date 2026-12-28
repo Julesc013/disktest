@@ -1,4 +1,4 @@
-name: RC14 independently reproduce delivery metadata
+name: RC14 supplemental software measurements
 
 on:
   push:
@@ -6,43 +6,332 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
-  manifest:
+  reviewed:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [controls, sessions, surface, storage]
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 45
+    env:
+      REVIEWED: 56dabee7ab25c957755055bb6b728b462ea5f278
+      PYTHONDONTWRITEBYTECODE: '1'
+      LC_ALL: C.UTF-8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 6be54b384165228149b5a6d5fb65c3fd4e60b333
+          ref: 56dabee7ab25c957755055bb6b728b462ea5f278
           persist-credentials: false
-          fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
-      - run: bash .github/ubuntu_packages.sh delivery
-      - name: Compare a fresh manifest against the original rehearsal
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Check source and ordinary test utilities
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "6be54b384165228149b5a6d5fb65c3fd4e60b333"
-          zstd --version
-          gh run download "52264177140" --dir "$RUNNER_TEMP/expected" --name private-qualification
-          python -B tools/build_formats.py --output-dir "$RUNNER_TEMP/formats"
-          cd "$RUNNER_TEMP/formats"
-          cp "$RUNNER_TEMP/expected/rehearsal/VALIDATION.json" .
-          sha256sum -c "$RUNNER_TEMP/expected/rehearsal/SHA256SUMS"
+          test "$(git rev-parse HEAD)" = "$REVIEWED"
+          bash .github/ubuntu_packages.sh native
+          command -v zstd || bash .github/ubuntu_packages.sh encoder
+          git diff --exit-code
+          python -B tools/release_readiness.py --fingerprint
+      - name: Measure disposable orders and verify their controls
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
           python -B - <<'PY'
+          from collections import Counter
+          from hashlib import sha256
+          import json, os, pathlib, resource, shlex, subprocess, sys, time
           from pathlib import Path
-          import json
-          print('MANIFEST '+json.dumps(json.loads(Path('DELIVERY_MANIFEST.json').read_bytes()),sort_keys=True))
+          sys.path.insert(0, str(Path('tools').resolve()))
+          from source_metadata import runtime_digest
+          root=Path.cwd()
+          commit=os.environ['REVIEWED']
+          digest=runtime_digest(root)
+          group=os.environ['GROUP']
+          folder=Path(os.environ['RUNNER_TEMP'])/('records-'+group)
+          folder.mkdir()
+          commands={}
+          def measure(label, tool, flags='', module=True):
+              cmd=('-B -m tests.engine.measure_'+tool if module else '-IB tests/engine/measure_'+tool+'.py')
+              commands[label]=(cmd+' '+flags).strip()
+          if group=='controls':
+              for name in ('check_ranges','check_controls','check_journeys','check_workers','compare_journals'):
+                  commands[name]='-IB docs/0.9.0/rc14/cases/'+name+'.py'
+              commands['ports']='-B -m unittest -v tests.engine.test_installed_orders.SinglePort tests.engine.test_delivery_links'
+              commands['qualification']='-IBS tools/test_qualification.py'
+              commands['recovery']='-B -m unittest -v tests.engine.test_link_recovery tests.engine.test_health_gaps tests.engine.test_linux_station tests.engine.test_sas_activity tests.engine.test_inflight.PanelInput'
+          if group=='sessions':
+              for name in ('held_terminals','terminals','orders'):
+                  measure(name,name,module=False)
+              measure('inherited','orders','--inherited-output',False)
+              measure('supervised','sessions','--supervised',False)
+              measure('single','sessions',module=False)
+              measure('workshop','workshop')
+          if group=='surface':
+              for name in ('path','issuer','held_orders','direct'):
+                  measure(name,name)
+              measure('requests','requests','--repeat 1')
+              measure('repair','repair','--large')
+              measure('sparse','sparse','--large')
+          if group=='storage':
+              measure('capacity','capacity','--all')
+              measure('ledger','capacity','--recorded-verify')
+              for name in ('archives','mounts','recording'):
+                  measure(name,name)
+              measure('dispatch','recording','--dispatch')
+              measure('diagnostic','diagnostic','--overnight')
+          def check(name,data):
+              if group=='controls': return {'completed':True}
+              try: r=json.loads(data)
+              except ValueError: r=[json.loads(l) for l in data.splitlines()]
+              result={'rows':len(r)}
+              if name=='diagnostic':
+                  assert Counter((row['virtual_s'],row['grade']) for row in r)==Counter((h*3600+3,g) for g in ('PASS','FAIL') for h in (12,24,64))
+                  assert all(len(row['commands'])==1 for row in r)
+                  result.update(virtual_hours=[12,24,64],passed=3,failed_as_expected=3)
+              if name=='path':
+                  assert len(r)==6 and all(row['grade']==('PASS' if row['matched'] else 'No grade') for row in r)
+                  result.update(link_outcomes=[row['grade'] for row in r])
+              if name=='workshop':
+                  assert len(r['simulated'])==8 and all(x['result']=='PASS' for x in r['simulated'])
+                  result.update(symbolic_bytes=sum(x['principal_bytes'] for x in r['simulated']))
+                  assert result['symbolic_bytes']==69371338006528
+              if name in ('orders','inherited'):
+                  result.update(outcomes=Counter(x['result'] for b in r for x in b['orders']))
+                  assert result['outcomes']==dict(PASS=140,STOP=8)
+              if name in ('supervised','single'):
+                  s=[x for b in r for x in b['sessions']]
+                  assert len(s)==74 and all(x['duplicate_excluded'] and x['grade']=='PASS' for x in s)
+                  assert sum(x['store_replaced'] for x in s)==6
+                  result.update(approved=74,replacements=6)
+              if name=='held_terminals':
+                  result.update(pairs=sum(x['pairs'] for x in r),verified=sum(x['reports'] for x in r),peak_pss_kib=max(x['pss_kib'] for x in r))
+                  assert result['pairs']==73 and result['verified']==70
+              if name=='terminals':
+                  assert Counter((x['action'],x['result']) for b in r for x in b['orders'])=={('none','PASS'):36,('resume','PASS'):18,('end','No grade'):18}
+                  result.update(passed=54,ended=18)
+              if name=='held_orders':
+                  assert sum(x['pass_count'] for x in r)==70 and sum(x['concurrent'] for x in r)==73
+                  result.update(passed=70,concurrent=73)
+              if name=='direct':
+                  assert Counter(x['denied'] for b in r for x in b['orders'])=={True:4,False:70}
+                  result.update(denied=4,others=70)
+              if name=='issuer':
+                  assert len(r)==18 and all(x['verified_checkpoint'] for x in r)
+                  assert sum(x['pending'] for x in r)==12 and not any(x['verified_incomplete'] for x in r)
+                  result.update(checked=18,pending=12)
+              if name=='repair':
+                  assert len(r)==3 and r[-1]['failure']==1<<30
+                  assert all(x['grade']=='PASS' and x['verified'] and x['independent_check_bytes']==x['length'] for x in r)
+              if name=='sparse':
+                  assert len(r)==2 and r[-1]['read']==48000000000 and all(x['verified'] and x['read']==x['capacity'] and x['grade']=='PASS' for x in r)
+              if name=='requests': assert len(r)==15
+              if name=='capacity': assert len(r)==18 and all(x['result']=='PASS' for x in r)
+              if name=='ledger': assert all(x['result']=='PASS' for x in r) and r[1]['capacity_bytes']==20000000000000
+              if name=='archives':
+                  assert [(x['writers'],x['partial']) for x in r['concurrency']]==[(1,0),(8,4),(12,6),(16,8)]
+                  assert r['large']['raw_bytes']>64<<20
+              return result
+          records=[]
+          assert commands
+          for label,command in commands.items():
+              print('Running',label,command,flush=True)
+              start=time.monotonic()
+              before=resource.getrusage(resource.RUSAGE_CHILDREN)
+              run=subprocess.run([sys.executable]+shlex.split(command),capture_output=True,stdin=subprocess.DEVNULL)
+              after=resource.getrusage(resource.RUSAGE_CHILDREN)
+              (folder/(label+'.out')).write_bytes(run.stdout)
+              if run.returncode or label in ('ports','recovery','qualification'):
+                  print(run.stderr.decode(errors='replace')[-8000:],flush=True)
+              run.check_returncode()
+              row=dict(commit=commit,runtime=digest,group=group,name=label,cmd=command,returncode=run.returncode,bytes=len(run.stdout),
+                       sha256=sha256(run.stdout).hexdigest(),stderr_sha256=sha256(run.stderr).hexdigest(),
+                       elapsed_s=round(time.monotonic()-start,3),cpu_s=round(after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime,3),
+                       peak_child_kib=after.ru_maxrss,checks=check(label,run.stdout))
+              print('MEASURED '+json.dumps(row,sort_keys=True),flush=True)
+              records.append(row)
+          assert runtime_digest(root)==digest
+          (folder/'results.json').write_text(json.dumps(records,indent=2))
           PY
+          git diff --exit-code
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: reproduced-manifest
-          path: ${{ runner.temp }}/formats/DELIVERY_MANIFEST.json
+          name: measured-${{ matrix.group }}
+          path: ${{ runner.temp }}/records-${{ matrix.group }}
+          if-no-files-found: error
+          retention-days: 30
+
+  full:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [sas, pi2, sat]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      REVIEWED: 56dabee7ab25c957755055bb6b728b462ea5f278
+      RUNTIME: 84e5b990440d01c32eb505b6c23b813cbe32b61a6747808bdddd5a419cbb3585
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 56dabee7ab25c957755055bb6b728b462ea5f278
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Observe complete transfers only on isolated regular files
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED"
+          export TMPDIR="$RUNNER_TEMP"
+          python -B - <<'PY'
+          from collections import Counter
+          from hashlib import sha256
+          from io import BytesIO, StringIO
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from time import monotonic,process_time
+          from unittest.mock import patch
+          import fcntl, json, os, resource, stat, sys
+          sys.path[0:0]=[str(Path('source').resolve()),str(Path('tools').resolve())]
+          from source_metadata import runtime_digest
+          from disktest import direct_io
+          from disktest.controls import Command
+          from disktest.execution import control
+          from disktest.evidence import replay
+          from disktest.report import export_prefix, verify_saved_report
+          from tests.engine.test_sat_order import disk, open_order
+          from tests.engine.test_station_picker import private_station
+          from tests.engine.test_sas_protection import kernel_mode
+          from tests.engine.test_direct_order import prepare, run
+
+          source=os.environ['REVIEWED']
+          assert __debug__ and os.geteuid()!=0
+          digest=runtime_digest(Path.cwd())
+          assert digest==os.environ['RUNTIME']
+          mib=1<<20
+          chunk=4*mib
+          preserve=2*mib
+          def body(offset, length):
+              out=bytearray(length)
+              a,b=max(offset,preserve),min(offset+length,total-preserve)
+              if a<b:
+                  out[a-offset:b-offset]=bytes([1+offset//chunk%247])*(b-a)
+              return out
+
+          def one():
+              start,cpu=monotonic(),process_time()
+              params=dict(blocks=total//unit,unit=unit)
+              fixture=(disk(**params) if profile=='sat' else private_station(**params,physical=4096,wire_pi=2 if profile=='pi2' else 0))
+              with fixture as (host,root,image,*_):
+                  if profile=='pi2':
+                      kernel_mode(root,2,'dif2')
+                  before=image.lstat()
+                  assert stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_size==total
+                  assert image.resolve().is_relative_to(Path(os.environ['TMPDIR']).resolve())
+                  with image.open('r+b') as f:
+                      assert os.path.samestat(before,os.fstat(f.fileno()))
+                      for offset in range(0,total,chunk):
+                          n=min(chunk,total-offset)
+                          assert f.write(body(offset,n))==n
+                      f.flush()
+                      os.fsync(f.fileno())
+                  calls=[]
+                  original=direct_io.call
+                  with open_order(host,root) as order:
+                      ui=prepare(order,mode,tail=True)
+                      def observed(fn,fd,*args,**kwargs):
+                          tracked=(fn in (os.preadv,os.pwritev,os.fsync) and os.path.samestat(before,os.fstat(fd)))
+                          if tracked:
+                              assert fcntl.fcntl(fd,fcntl.F_GETFL) & os.O_DIRECT
+                              current=getattr(getattr(ui,"session",None),"active",None)
+                              method=current.action.method if current else '-'
+                          result=original(fn,fd,*args,**kwargs)
+                          if tracked:
+                              if fn is os.fsync:
+                                  calls.append(('sync',method,0,0))
+                              else:
+                                  assert result==sum(len(v) for v in args[0])
+                                  calls.append(('r' if fn is os.preadv else 'w',method,args[1],result))
+                          return result
+                      with patch.object(direct_io,'call',observed):
+                          session=run(order,ui)
+                      decision=session.decision()
+                      assert decision.grade=='PASS' and decision.complete,(decision,session.concerns)
+                      goal=('w','zero') if mode=='write' else ('r','read')
+                      cur=0
+                      spans=[(i,n) for kind,method,i,n in calls if (kind,method)==goal]
+                      for i,n in spans:
+                          assert i==cur and n>0 and not n%unit,(cur,i,n)
+                          cur+=n
+                      assert cur==total,(cur,total,Counter((a,b) for a,b,*_ in calls))
+                      written=sum(n for k,m,o,n in calls if k=='w')
+                      assert written==2*unit+(total if mode=='write' else 0),(written,total)
+                      assert max(i for i,c in enumerate(calls) if c[0]=='sync')>max(i for i,c in enumerate(calls) if c[0]=='w')
+                      assert control(session,Command.EXIT)
+                      receipt=replay(host.records,session.journal_witness)
+                      assert receipt.verified and receipt.history.review.decision==decision
+                      assert receipt.history.sample_bytes==2*unit
+                      assert receipt.history.principal_bytes==(total if mode=='write' else 0)
+                      stream=StringIO()
+                      export_prefix(host.records,session.journal_witness,stream,native=order.recorder)
+                      raw=stream.getvalue().encode()
+                      verify_saved_report(host.records,BytesIO(raw))
+                      altered=raw.replace(b'Result  PASS',b'Result  FAIL',1)
+                      assert altered!=raw
+                      try:
+                          verify_saved_report(host.records,BytesIO(altered))
+                      except ValueError:
+                          pass
+                      else:
+                          raise AssertionError('changed grade accepted')
+                  witness=sha256()
+                  with image.open('rb') as f:
+                      assert os.path.samestat(before,os.fstat(f.fileno()))
+                      for offset in range(0,total,chunk):
+                          n=min(chunk,total-offset)
+                          expected=bytearray(n)
+                          if mode=='read':
+                              expected=body(offset,n)
+                              if offset==0:
+                                  expected[:unit]=b'\xa5'*unit
+                              a=max(total-unit,offset)
+                              if a<offset+n:
+                                  expected[a-offset:]=b'\x5a'*(offset+n-a)
+                          actual=f.read(n)
+                          assert len(actual)==n and actual==expected,(offset,n)
+                          witness.update(actual)
+                      assert f.read(1)==b''
+                  return dict(profile=profile,logical=unit,mode=mode,bytes=total,delta_blocks=delta,
+                      grade=decision.grade,complete=decision.complete,changed_grade_rejected=True,
+                      principal_calls=len(spans),observed_bytes=cur,written=written,
+                      final_image_sha256=witness.hexdigest(),verified_export_sha256=sha256(raw).hexdigest(),
+                      cpu_s=round(process_time()-cpu,4),elapsed_s=round(monotonic()-start,4),
+                      peak_process_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+
+          profile=os.environ['PROFILE']
+          all_rows=[]
+          for unit in (512,4096):
+              for scale in (64,1024):
+                  for delta in (-1,0,1):
+                      total=scale*mib+delta*unit
+                      for mode in ('read','write'):
+                          print('CHECK',profile,unit,total,mode,flush=True)
+                          row=one()
+                          print('EXTENT '+json.dumps(row,sort_keys=True),flush=True)
+                          all_rows.append(row)
+          assert len(all_rows)==24 and runtime_digest(Path.cwd())==digest
+          out=Path(os.environ['RUNNER_TEMP'])/'boundaries.json'
+          out.write_text(json.dumps(dict(commit=source,runtime=digest,rows=all_rows),sort_keys=True)+'\n')
+          PY
+          git diff --exit-code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: full-boundaries-${{ matrix.profile }}
+          path: ${{ runner.temp }}/boundaries.json
           if-no-files-found: error
           retention-days: 30

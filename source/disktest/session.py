@@ -1848,6 +1848,12 @@ class Session:
                         self.proofs.pop("readback", None)
                         self._invalidate_post()
                         return
+                elif (self.plan.retry_verify_mismatch and "comparison" in self.concerns
+                      and ("readback", gap[0]) not in self.backoff):
+                    # A failed request can touch a disputed block's boundary.
+                    # Try the smaller read on its own deadline before wrapping
+                    # back to that dispute. A repeat still rotates away.
+                    self.surface.compare_cursor = gap[0]
             else:
                 self.surface.defer_read(action.span, gap)
             if action.span[0] < gap[0]:

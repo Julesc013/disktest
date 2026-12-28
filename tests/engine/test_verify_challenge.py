@@ -36,10 +36,10 @@ class LocalRecheck(TestCase):
                 def inject(fd,data,at):
                     if s.active.action.method == "readback" and attempts:
                         reads.append(s.active.action.span)
-                        if (suffix_error and not missed and at > offset
+                        if (suffix_error and (not missed or suffix_error=="persistent") and at > offset
                                 and (not second or at == 22*unit)):
                             missed.append(at)
-                            raise OSError(errno.EIO,"one unrelated suffix error")
+                            raise OSError(errno.EIO,"unrelated suffix error")
                     n = read(fd,data,at)
                     if ((s.active.action.method == "readback" and (not flips or again)
                             or corrective and s.active.retry) and at <= offset < at+n):
@@ -103,12 +103,14 @@ class LocalRecheck(TestCase):
                     self.assertEqual(s.choose(s.clock).method,"review")
                     self.assertEqual(len(flips),2 if second else 1)
                     if suffix_error:
-                        self.assertEqual(missed,[22*unit])
+                        self.assertEqual(missed,[22*unit]*(2 if suffix_error=="persistent" else 1))
                     self.assertIn("comparison",s.concerns)
                     self.assertIsNone(s.decision().grade)
                     self.assertIn("post",s.proofs)
+                    # A failed smaller read can withhold four more blocks.
+                    end = 26 if suffix_error=="persistent" else 22
                     self.assertEqual(s.surface.coverage.gaps("compared"),
-                                     ((21,22),) if second else ((block,block+1),))
+                                     ((21,end),) if second else ((block,block+1),))
                     self.assertTrue(control(s,Command.EXIT))
                     stream = StringIO()
                     export_prefix(order.recorder.directory,s.journal_witness,stream,native=order.recorder)
@@ -174,7 +176,9 @@ class LocalRecheck(TestCase):
             for change in ("once","permanent"):
                 with self.subTest(change=change):
                     self.exercise(512,second=change)
-            self.exercise(512,second="permanent",suffix_error=True)
+            for error in ("once","persistent"):
+                with self.subTest(error=error):
+                    self.exercise(512,second="permanent",suffix_error=error)
             self.exercise(512,suffix_error=True)
 
     def test_failed_immediate_corrective_read_is_unsettled(self):

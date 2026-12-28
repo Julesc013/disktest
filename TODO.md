@@ -1,18 +1,18 @@
 # DiskTest 0.9 work plan
 
-**DiskTest 0.9 RC14 has passed independent software review.** Read the [current results](docs/0.9.0/rc14/receipts/6eec4298/README.md) and [supported connections](docs/SUPPORT_MATRIX.md). Qualification used simulated drives, regular files and virtual machines. [Workshop orders](docs/INSTALLATION.md#workshop-station-checklist) can erase data even when the selected operation is Read.
+**[DiskTest 0.9 RC14](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.14) is available for workshop trials.** The [software review](docs/0.9.0/rc14/receipts/6eec4298/README.md) and [all seven public downloads](docs/0.9.0/rc14/receipts/publication-e7d6543e/README.md) passed verification. Check [supported connections](docs/SUPPORT_MATRIX.md) and the [station checklist](docs/INSTALLATION.md#workshop-station-checklist) before testing. **Read and Extended SMART can erase data.** Use disposable drives.
 
 [Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
 
 ## Next action
 
-**29 December 2026 AEDT · W14-08.** The [reviewed application](https://github.com/Julesc013/disktest/commit/6eec429867701b895c68e83aa5ffdd29d694f916) passed [G1–G9](docs/0.9.0/rc14/receipts/6eec4298/README.md#independent-decisions). Bind the evidence in a register-only commit. Verify that exact revision before creating the candidate branch. Confirm publication through the [GitHub release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.14) and all seven downloads. Preserve the release branch, tag, prior releases and stable branch.
+**29 December 2026 AEDT · Field feedback.** Test the [published installer ZIP](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.14/DiskTest-0.9.0-rc.14-python.zip) on an authorised workshop station. Record the connection, requested procedure, first unexpected observation and final report. Keep job directories and device identifiers private. Reproduce discrepancies with fictional orders and paired controls before changing a verdict or issuing a correction.
 
-**Release boundary.** The maintainer requested RC14 after these corrections and successful qualification. Creating the candidate branch starts automatic verification and publication. Require the sealed revision to pass the full application workflow, local readiness and publication preflight first. Verify every download independently at G10. Keep main, prior assets and the companion release unchanged. Physical work remains separate.
+**Release boundary.** [W14-08 and G10](docs/0.9.0/rc14/receipts/publication-e7d6543e/README.md) are complete. Preserve [e7d6543e](https://github.com/Julesc013/disktest/commit/e7d6543e1805d2fcb1d8da092d28b7f2e39a2127), the release branch and every published file. A material fix belongs in another candidate. The development register is open for new inputs. [Physical evidence and stable acceptance](#field-evidence-and-stable-09) are still outstanding.
 
 ### Critical path to an RC14 trial
 
-The [eight work units](#implementation-and-verification) record the supported software scope. Use the following dependencies to recheck changes. The [review record](docs/0.9.0/rc14/receipts/e14f5096/README.md) identifies which observations come from simulations, disposable files and booted guests. Physical calibration and delivery checks have separate owners and evidence.
+The [eight work units](#implementation-and-verification) record the completed software scope. The sequence below is the regression checklist for any change to the candidate. Use the following dependencies to recheck changes. The [review record](docs/0.9.0/rc14/receipts/6eec4298/README.md) identifies which observations come from simulations, disposable files and booted guests. Physical calibration and delivery checks have separate owners and evidence.
 
 | Order | Work and dependency | Evidence required to advance |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Checked rows refer to the [review of e14f5096](docs/0.9.0/rc14/receipts/e14f5096
 - [x] W14-06 · P1 · Carry [the scrolling console and verified diagnostics](source/disktest/README.md#scrolling-console-and-automatic-diagnostics) into production provider intake, controls and installed verification. Prove output storage is off-target before physical approval. Test hard storage limits and interrupted closeout under 1/8/12/16-way overnight load. Recheck the [fault and parity cases](docs/0.9.0/rc14/ACCEPTANCE.md#operator-controls-and-retention-for-a24a29) with genuine provider substitutions, narrow terminals, settings and closed pipes. A05–A07, A24–A30.
 - [x] W14-07 · P1 · Rehearse the [cutover and delivery checks](docs/0.9.0/rc14/HANDOFF.md#cutover-and-delivery). Keep the verified historical predecessor binding and [case mapping](docs/0.9.0/rc14/TRACEABILITY.csv). Review changed predecessor assertions and exercise actual previous installations separately. Switch once to one runnable product. Verify all four distributions, lifecycle, shells, actual interpreter and Linux matrix. A01–A31, F40.
 - [x] W14-08 · P1 · Review the [corrected software](https://github.com/Julesc013/disktest/commit/6eec429867701b895c68e83aa5ffdd29d694f916) against [G1–G9](docs/0.9.0/rc14/receipts/6eec4298/README.md). Resolve contradictory firmware observations and output failures. Recheck all affected controls, packages and installed journeys. A01–A31, F40.
-- [ ] W14-08 · P1 · Confirm the separate register seal, exact-source verification and preflight at the publication decision. The maintainer has requested publication of `0.9.0-rc.14` after these checks pass. Verify G10 against all seven fresh downloads and retain post-publication receipts on `dev`. A01–A31, F40.
+- [x] W14-08 · P1 · Seal the register separately, verify the exact source and preflight, publish [v0.9.0-rc.14](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.14) and retain [G10](docs/0.9.0/rc14/receipts/publication-e7d6543e/README.md) for all seven fresh downloads. A01–A31, F40.
 
 ## Field evidence and stable 0.9
 

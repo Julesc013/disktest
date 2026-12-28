@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.14",
+  "public_release": {
+    "id": 501352274,
+    "name": "DiskTest 0.9.0 RC 14",
+    "tag_name": "v0.9.0-rc.14",
+    "html_url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.14",
+    "target_commitish": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+    "prerelease": true,
+    "draft": false,
+    "published_at": "2026-12-28T19:18:58Z",
+    "assets": [
+      {
+        "id": 960398351,
+        "name": "DELIVERY_MANIFEST.json",
+        "size": 9615,
+        "digest": "sha256:ba92a5b9a38ef9c5efcaefbf1d2133ba536599a24f0d51b67ea74701ab4a829b",
+        "browser_download_url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.14/DELIVERY_MANIFEST.json"
+      },
+      {
+        "id": 960398936,
+        "name": "DiskTest-0.9.0-rc.14-python.zip",
+        "size": 6583708,
+        "digest": "sha256:7ad063b56d38d26edb7d429b3aa0fbd6a07e9e9e3fd7488e661f92fdf46d1bc2",
+        "browser_download_url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.14/DiskTest-0.9.0-rc.14-python.zip"
+      },
+      {
+        "id": 960399419,
+        "name": "DiskTest-0.9.0-rc.14.pyz",
+        "size": 332829,
+        "digest": "sha256:b71a0dab9d7db49e3cee9514cf0e4ea7044a4532b004e0a4cae5cff53d756c51",
+        "browser_download_url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.14/DiskTest-0.9.0-rc.14.pyz"
+      },
+      {
+        "id": 960400074,
+        "name": "SHA256SUMS",
+        "size": 555,
+        "digest": "sha256:ae580aea99bd9dd9d386ef56d8784f28651a94045a568bf4546aed1e332b64b1",
+        "browser_download_url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.14/SHA256SUMS"
+      },
+      {
+        "id": 960400560,
+        "name": "VALIDATION.json",
+        "size": 2140989,
+        "digest": "sha256:c3cd9ce444a22399a01f88191223e7a4ad1a930ac2bd4fdb65554564e03f0aec",
+        "browser_download_url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.14/VALIDATION.json"
+      },
+      {
+        "id": 960401243,
+        "name": "disktest-0.9.0rc14-py3-none-any.whl",
+        "size": 338659,
+        "digest": "sha256:fc826d99ef0fe0dcf0de918df892ac7363bb230d92a1e176671184eca58786b2",
+        "browser_download_url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.14/disktest-0.9.0rc14-py3-none-any.whl"
+      },
+      {
+        "id": 960401824,
+        "name": "disktest-0.9.0rc14.tar.zst",
+        "size": 237866,
+        "digest": "sha256:b4eb85205df1dd70f51ac1a6b793e332d04de4b847e812d59c9d447e41664590",
+        "browser_download_url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.14/disktest-0.9.0rc14.tar.zst"
+      }
+    ]
+  },
+  "reviewed_application": "6eec429867701b895c68e83aa5ffdd29d694f916",
+  "release_branch": "release/disktest-0.9.0-rc.14",
+  "readiness_run": 52343142868,
+  "sealed_verification": 52343285122,
+  "preflight": 52343285123,
+  "publication": 52355460041,
+  "publication_attempt": 1,
+  "successful_jobs": 33,
+  "workflow_artifacts": 40,
+  "additional_download_check": 52367935881,
+  "installer_rehearsal_run": 52360549619,
+  "public_installer_journals": {
+    "read": {
+      "verified": true,
+      "report_bytes": 4850,
+      "report_sha256": "e2c1ce48e0a2914bb7d6b9198847b16b7612f268af8f06ce1243cd8b02486804",
+      "rejected_truncated": true,
+      "rejected_other_orders": 0
+    },
+    "write": {
+      "verified": true,
+      "report_bytes": 5438,
+      "report_sha256": "15783e1309ac2caa4f3005fa32f37f8ec0120f9e0b3b5d720b6f7c4df06d9686",
+      "rejected_truncated": true,
+      "rejected_other_orders": 1
+    },
+    "smart": {
+      "verified": true,
+      "report_bytes": 5020,
+      "report_sha256": "84e43d3259662b65ea7a90f5ce9738b07fdc4b843cf54f090cd2ebccbff8eef9",
+      "rejected_truncated": true,
+      "rejected_other_orders": 2
+    },
+    "verify": {
+      "verified": true,
+      "report_bytes": 5965,
+      "report_sha256": "64519d6b99c83fc18c312187676f94f9bfb73c5a7aba3be8844f7380a956e107",
+      "rejected_truncated": true,
+      "rejected_other_orders": 3
+    },
+    "auto": {
+      "verified": true,
+      "report_bytes": 5437,
+      "report_sha256": "78544f82465c7833ec4d2bf947efde799ef4265ec46ae70d218da57111328ea3",
+      "rejected_truncated": true,
+      "rejected_other_orders": 4
+    }
+  },
+  "archives": {
+    "candidate-publication": {
+      "id": 18080601597,
+      "zip_bytes": 1291,
+      "zip_sha256": "6cd6628715cd4db59cc9389378c967504e03bedde206dd53549e8ab368616d9f",
+      "file": "candidate-publication.json",
+      "file_sha256": "c9425b3338dd9a273053ba0a5227dfce53de8861777ddf4af741969fc6e69df1",
+      "file_bytes": 2739
+    },
+    "candidate-public-verification": {
+      "id": 18079287970,
+      "zip_bytes": 3902,
+      "zip_sha256": "bc09e6ea56a1fca0215e7df09126f2494ef0ae90bb593bd33e49dfa214fc4ced",
+      "file": "postpublication-verification.json",
+      "file_sha256": "fd3cf8eb88b921a936f8131af7aad2aeb5d26329a52bab1e441d9913302104d2",
+      "file_bytes": 16689
+    },
+    "private-qualification": {
+      "id": 18078733221,
+      "zip_bytes": 378729,
+      "zip_sha256": "c2e61722489d2712d1a1e752245c6aa68189ebf582689400625d724afc784f61",
+      "file": "verified.json",
+      "file_sha256": "916da6950536ff5e60dc68603e29ec9ef3cabd08a71bd6fc67efdc32ca8385dc",
+      "file_bytes": 955
+    }
+  },
+  "candidate_rehearsal": {
+    "files": {
+      "DELIVERY_MANIFEST.json": "ba92a5b9a38ef9c5efcaefbf1d2133ba536599a24f0d51b67ea74701ab4a829b",
+      "DiskTest-0.9.0-rc.14-python.zip": "7ad063b56d38d26edb7d429b3aa0fbd6a07e9e9e3fd7488e661f92fdf46d1bc2",
+      "DiskTest-0.9.0-rc.14.pyz": "b71a0dab9d7db49e3cee9514cf0e4ea7044a4532b004e0a4cae5cff53d756c51",
+      "SHA256SUMS": "ae580aea99bd9dd9d386ef56d8784f28651a94045a568bf4546aed1e332b64b1",
+      "VALIDATION.json": "c3cd9ce444a22399a01f88191223e7a4ad1a930ac2bd4fdb65554564e03f0aec",
+      "disktest-0.9.0rc14-py3-none-any.whl": "fc826d99ef0fe0dcf0de918df892ac7363bb230d92a1e176671184eca58786b2",
+      "disktest-0.9.0rc14.tar.zst": "b4eb85205df1dd70f51ac1a6b793e332d04de4b847e812d59c9d447e41664590"
+    },
+    "guests": 38,
+    "runtime_tree_sha256": "04e78c973a37da3ba66155edd3823a00b4872df808a831b2489200c23710e593",
+    "scope": "Offline application, private files and disposable virtual drives",
+    "source": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+    "terminals": 73,
+    "verified_entries": 6
+  },
+  "python_methods": {
+    "3.10.22": 1322,
+    "3.11.18": 1322,
+    "3.12.16": 1322,
+    "3.13.18": 1322,
+    "3.14.10": 1322,
+    "3.15.2": 1322,
+    "3.16.0a2": 1322,
+    "3.8.20": 1322,
+    "3.9.25": 1322
+  },
+  "linux_userspaces": [
+    "alpine",
+    "arch",
+    "debian",
+    "debian12",
+    "fedora",
+    "rocky",
+    "rocky10",
+    "systemrescue",
+    "ubi10",
+    "ubi8",
+    "ubi9",
+    "ubuntu"
+  ],
+  "previous_releases": {
+    "count": 27,
+    "assets": 124,
+    "stable": "v0.8.5",
+    "main": "367e59f98f16512a678aa194628821c87a4e5681"
+  },
+  "anonymous_recheck": true,
+  "physical_qualification": false,
+  "operator_qualification": false
+}

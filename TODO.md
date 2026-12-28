@@ -1,12 +1,12 @@
 # DiskTest 0.9 work plan
 
-**DiskTest 0.9 RC14 is under renewed software review.** The [review of e14f5096](docs/0.9.0/rc14/receipts/e14f5096/README.md) covers the software on disposable targets. No tag, release or physical trial is authorised here. The [dedicated command](source/disktest/README.md#dedicated-workshop-entry) can change media even on a Read order. The [previous implementation](https://github.com/Julesc013/disktest/tree/archive/rc13-runtime) is historical.
+**DiskTest 0.9 RC14 is under renewed software review.** The [review of e14f5096](docs/0.9.0/rc14/receipts/e14f5096/README.md) covers the software on disposable targets. The release decision requires the corrected source and a new review. No physical trial is part of the software checks. The [dedicated command](source/disktest/README.md#dedicated-workshop-entry) can change media even on a Read order. The [previous implementation](https://github.com/Julesc013/disktest/tree/archive/rc13-runtime) is historical.
 
 [Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
 
 ## Next action
 
-**29 December 2026 AEDT · W14-02/04/06/07/08.** Reproduce [missed diagnostics and health review](tests/engine/test_order_obligations.py) and [assessment and output errors](tests/engine/test_delivery_result.py) on the previously sealed build. Correct the earliest divergence, update shipped guidance and require the full application checks, fresh independent decisions and a separate register seal. The previous review covers its named inputs only.
+**29 December 2026 AEDT · W14-02/04/06/07/08.** Review the [corrected application and delivery](docs/WORK_0.9.0.md#29-december-2026-aedt--ordered-tests-and-report-delivery) on a frozen commit. Reconcile every firmware start, missing check and delivery result with the report. Check installed journeys and the current packages. Record independent decisions for G1–G9 and bind the register in a separate commit after closing any findings. Earlier decisions cover their own inputs.
 
 **Release boundary.** The maintainer requested RC14 after these corrections and successful qualification. Creating the candidate branch starts automatic verification and publication. Require the sealed revision to pass the full application workflow, local readiness and publication preflight first. Verify every download independently at G10. Keep main, prior assets and the companion release unchanged. Physical work remains separate.
 
@@ -70,7 +70,7 @@ Checked rows refer to the [review of e14f5096](docs/0.9.0/rc14/receipts/e14f5096
 - [x] W14-06 · P1 · Carry [the scrolling console and verified diagnostics](source/disktest/README.md#scrolling-console-and-automatic-diagnostics) into production provider intake, controls and installed verification. Prove output storage is off-target before physical approval. Test hard storage limits and interrupted closeout under 1/8/12/16-way overnight load. Recheck the [fault and parity cases](docs/0.9.0/rc14/ACCEPTANCE.md#operator-controls-and-retention-for-a24a29) with genuine provider substitutions, narrow terminals, settings and closed pipes. A05–A07, A24–A30.
 - [x] W14-07 · P1 · Rehearse the [cutover and delivery checks](docs/0.9.0/rc14/HANDOFF.md#cutover-and-delivery). Keep the verified historical predecessor binding and [case mapping](docs/0.9.0/rc14/TRACEABILITY.csv). Review changed predecessor assertions and exercise actual previous installations separately. Switch once to one runnable product. Verify all four distributions, lifecycle, shells, actual interpreter and Linux matrix. A01–A31, F40.
 - [x] W14-08 · P1 · Freeze [e14f5096](https://github.com/Julesc013/disktest/commit/e14f509689269b357596b4b5562ab0afccf4a279), independently review [G1–G9](docs/0.9.0/rc14/receipts/e14f5096/README.md), resolve findings and repeat affected checks. A01–A31, F40.
-- [ ] W14-08 · P1 · Confirm the separate register seal, exact-source verification and preflight at the publication decision. Wait for the maintainer's explicit request before creating the candidate branch or publishing `0.9.0-rc.14`. Verify G10 against all seven fresh downloads and retain post-publication receipts on `dev`. A01–A31, F40.
+- [ ] W14-08 · P1 · Confirm the separate register seal, exact-source verification and preflight at the publication decision. The maintainer has requested publication of `0.9.0-rc.14` after these checks pass. Verify G10 against all seven fresh downloads and retain post-publication receipts on `dev`. A01–A31, F40.
 
 ## Field evidence and stable 0.9
 

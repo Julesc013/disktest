@@ -2,11 +2,11 @@
 
 Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on current `dev`. The queue owns the order and status of every job. This page explains how to resume, reproduce the evidence and check a completed change. The [findings](REVIEW.md), [decisions](DECISIONS.md), [engine contracts](ENGINE.md#integration-decisions-after-the-restart-review) and [acceptance cases](ACCEPTANCE.md) are in the same checkout.
 
-**Development input, 28 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
+**Review input, 29 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
 ## Current checkpoint and next integration
 
-**28 December · Candidate review.** Use the [queue](../../../TODO.md#next-action) for the current decision. The [installed work](../../WORK_0.9.0.md#28-december-2026-aedt--installed-orders-and-independent-checks) and [recovery review](../../WORK_0.9.0.md#28-december-2026-aedt--healthy-drive-recovery-and-release-rehearsal) describe different revisions. Repeat the complete [application workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/workshop.yml) after source changes. Run the source checks on the same revision as the [delivery rehearsal](../../../tools/qualify_candidate.py). A green job from an earlier revision cannot supply a missing receipt.
+**29 December · Candidate review.** Start with the [current corrections](../../WORK_0.9.0.md#29-december-2026-aedt--ordered-tests-and-report-delivery). Use the [queue](../../../TODO.md#next-action) for the current decision. The [installed work](../../WORK_0.9.0.md#28-december-2026-aedt--installed-orders-and-independent-checks) and [recovery review](../../WORK_0.9.0.md#28-december-2026-aedt--healthy-drive-recovery-and-release-rehearsal) describe different revisions. Repeat the complete [application workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/workshop.yml) after source changes. Run the source checks on the same revision as the [delivery rehearsal](../../../tools/qualify_candidate.py). A green job from an earlier revision cannot supply a missing receipt.
 
 Keep the [managed command](../../../source/disktest/README.md#dedicated-workshop-entry) inside the disposable station. It can change media. Start with the commands below from the repository root in a private test account. Use distinct temporary homes for parallel processes. The tests supply all input devices and responses. The alternate module invocation uses the repository root on the import path.
 

@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## DiskTest 0.9 RC14 · 29 December 2026 AEDT
+
+The [order, observation and report changes](../WORK_0.9.0.md#29-december-2026-aedt--ordered-tests-and-report-delivery) reopen software qualification. Use the [current queue](../../TODO.md#next-action) for the publication decision. Read and Extended SMART can include destructive samples. Check the [installation and station requirements](../INSTALLATION.md#workshop-station-checklist) and [eligible routes](../SUPPORT_MATRIX.md) before a physical trial.
+
 ## DiskTest 0.9 RC14 · 28 December 2026 AEDT
 
 The [software review](rc14/receipts/e14f5096/README.md) covers [e14f5096](https://github.com/Julesc013/disktest/commit/e14f509689269b357596b4b5562ab0afccf4a279) and the [associated application run](https://github.com/Julesc013/disktest/actions/runs/52254185965). Check the [readiness register](rc5/RELEASE-READINESS.json) and [current queue](../../TODO.md#next-action) at the exact revision proposed for publication. A software review cannot authorise publication or a hardware trial.

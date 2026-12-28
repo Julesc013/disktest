@@ -1,4 +1,4 @@
-name: RC14 independently reconcile whole-file and recovery evidence
+name: RC14 clean engine discovery and native filesystem controls
 on:
   push:
     branches: [work/rc14/measurement-review]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 23
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
+      - run: bash .github/ubuntu_packages.sh delivery
       - name: Verify the exact checkout and its evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -30,93 +31,25 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
           python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
-          gh run download 52322619815 --dir "$RUNNER_TEMP/archive"
+          bash .github/ubuntu_packages.sh native
+          unset GH_TOKEN
           python -B - <<'PY'
-          import os, json, hashlib, sys, subprocess
+          import json,os,time,re,subprocess,sys,resource,hashlib,datetime
           from pathlib import Path
-          from itertools import product
-          from collections import Counter
-          sys.path.insert(0,'tools')
-          from source_metadata import runtime_binding
-          from verify_published_release import preserved_candidates, preserve_previous, GitHubCLI
-          src=os.environ['INPUT_COMMIT']
-          runtime=os.environ['APP_DIGEST']
-          folder=Path(os.environ['RUNNER_TEMP'])/'archive'
-          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-          read=lambda p:json.loads(p.read_bytes())
-          def reference(size,unit,mode):
-              h=hashlib.sha256()
-              def emit(byte,n):
-                  block=bytes([byte])*min(n,524288)
-                  while n:
-                      chunk=block[:n]
-                      h.update(chunk)
-                      n-=len(chunk)
-              if mode=='write':
-                  emit(0,size)
-              else:
-                  emit(165,unit)
-                  emit(0,2097152-unit)
-                  pos=2097152
-                  end=size-2097152
-                  while pos<end:
-                      region=pos//4194304
-                      limit=min((region+1)*4194304,end)
-                      emit(1+region%247,limit-pos)
-                      pos=limit
-                  emit(0,2097152-unit)
-                  emit(90,unit)
-              return h.hexdigest()
-          expected={(m*1048576+d*u,u,mode,d):reference(m*1048576+d*u,u,mode) for m,d,u,mode in product((64,1024),(-1,0,1),(512,4096),('read','write'))}
-          assert len(expected)==24
-          rows=[]
-          for profile in ('sas','pi2','sat'):
-              data=read(folder/('full-boundaries-'+profile)/'boundaries.json')
-              assert data['commit']==src and data['runtime']==runtime
-              seen=set()
-              for x in data['rows']:
-                  k=x['bytes'],x['logical'],x['mode'],x['delta_blocks']
-                  assert k not in seen and x['profile']==profile and x['final_image_sha256']==expected[k]
-                  assert x['complete'] and x['grade']=='PASS' and x['changed_grade_rejected']
-                  assert x['observed_bytes']==k[0] and x['written']==2*k[1]+(k[0] if k[2]=='write' else 0)
-                  seen.add(k)
-                  rows.append(x)
-              assert seen==set(expected)
-          commands=[]
-          for group in ('sessions','controls','surface','storage'):
-              f=folder/('measured-'+group)
-              for r in read(f/'results.json'):
-                  assert r['commit']==src and r['runtime']==runtime and r['returncode']==0 and r['group']==group and r['checks']
-                  assert r['name'].replace('_','').isalnum()
-                  p=f/(r['name']+'.out')
-                  assert p.stat().st_size==r['bytes'] and sha(p)==r['sha256']
-                  commands.append({k:v for k,v in r.items() if k not in {'commit','runtime'}})
-          assert len(commands)==len(set(r['name'] for r in commands))==29
-          def parse(name):
-              data=(folder/('measured-'+name+'.out')).read_bytes()
-              try:return json.loads(data)
-              except ValueError:return [json.loads(x) for x in data.splitlines()]
-          diagnostics=parse('storage/diagnostic')
-          assert Counter((x['virtual_s'],x['grade']) for x in diagnostics)==Counter((h*3600+3,g) for h,g in product((12,24,64),('PASS','FAIL')))
-          assert all(len(x['commands'])==1 and x['checkpoint_bytes']==204 for x in diagnostics)
-          sparse=parse('surface/sparse')
-          assert len(sparse)==2 and all(x['grade']=='PASS' and x['verified'] and x['read']==x['capacity'] for x in sparse) and sparse[-1]['read']==48000000000
-          repairs=parse('surface/repair')
-          assert len(repairs)==3 and all(x['grade']=='PASS' and x['verified'] and x['independent_check_bytes']==x['length'] for x in repairs)
-          for name in ('orders','inherited'):
-              assert Counter(x['result'] for b in parse('sessions/'+name) for x in b['orders'])==dict(PASS=140,STOP=8)
-          for name in ('supervised','single'):
-              cases=[x for b in parse('sessions/'+name) for x in b['sessions']]
-              assert len(cases)==74 and all(x['duplicate_excluded'] and x['grade']=='PASS' for x in cases)
-          totals=dict(orders=len(rows),unique_images=len(expected),matches=len(rows),measurements=len(commands),observed_bytes=sum(x['observed_bytes'] for x in rows),written_bytes=sum(x['written'] for x in rows),elapsed_s=round(sum(x['elapsed_s'] for x in rows),3),cpu_s=round(sum(x['cpu_s'] for x in rows),3),peak_kib=max(x['peak_process_kib'] for x in rows),supplemental_elapsed_s=round(sum(x['elapsed_s'] for x in commands),3),supplemental_cpu_s=round(sum(x['cpu_s'] for x in commands),3))
-          print('REPLAY',json.dumps(totals,sort_keys=True))
-          for r in commands:print('CONTROL',r['name'],r['sha256'],json.dumps(r['checks'],sort_keys=True))
-          repo=os.environ['GH_REPO']
-          client=GitHubCLI()
-          preservation=preserved_candidates(client,repo,Path.cwd(),'0.9.0-rc.14')
-          preservation['rc5']=preserve_previous(client,repo,read(Path('docs/0.9.0/rc5/receipts/publication-f97f8f3/postpublication-verification.json')))
-          fp=json.loads(subprocess.check_output(['python','-B','tools/release_readiness.py','--fingerprint']))
-          record=dict(checkout=src,runtime_tree_sha256=runtime,totals=totals,whole_files=rows,additional_checks=commands,preservation=preservation,reviewed_input=dict(source_commit=src,runtime_tree_sha256=runtime,fingerprint=fp,tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()))
+          assert os.geteuid()!=0
+          cmd=[sys.executable,'-IB','-m','unittest','discover','-s','tests/engine','-t','.','-v']
+          start=datetime.datetime.now(datetime.timezone.utc).isoformat()
+          t=time.monotonic()
+          r=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+          taken=round(time.monotonic()-t,3)
+          usage=resource.getrusage(resource.RUSAGE_CHILDREN)
+          out=r.stdout.decode('utf-8','replace')
+          print(out[-1050:])
+          r.check_returncode()
+          n=int(re.search(r'^Ran (\d+) tests ',out,re.M).group(1))
+          assert n==1322 and out.strip().endswith('OK')
+          assert all(any(a in line and line.endswith(' ... ok') for line in out.splitlines()) for a in ('test_native_filesystem_round_trip_inside_exact_temporary_gpt','test_real_tools_check_one_private_image_without_mounting_it','test_native_ext4_order_at_both_units','test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic'))
+          record=dict(commit=os.environ['INPUT_COMMIT'],runtime_tree_sha256=os.environ['APP_DIGEST'],command=['python']+cmd[1:],python=sys.version.split()[0],start_utc=start,wall_s=taken,user_s=round(usage.ru_utime,3),sys_s=round(usage.ru_stime,3),peak_rss_kib=usage.ru_maxrss,log_bytes=len(r.stdout),log_sha256=hashlib.sha256(r.stdout).hexdigest(),exit=r.returncode,methods=n,skips=0)
           import base64
           encoded=base64.b64encode(json.dumps(record,ensure_ascii=True,separators=(',',':'),allow_nan=False).encode()).decode()
           for i in range(0,len(encoded),1800):

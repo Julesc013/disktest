@@ -117,5 +117,10 @@ def begin(drive, firmware, read, *, expected=None):
 def capture(drive, firmware, read, *, expected=None):
     start = monotonic_ns()
     first,smart,_ = begin(drive,firmware,read,expected=expected)
-    replies = (first,smart,read("status"),*(read("log-%d" % n) for n in sat.PAGES),read("identify"))
-    return _decode(drive,firmware,replies,start,monotonic_ns())
+    # On Python 3.8 tuple unpacking can evaluate a trailing call before
+    # iterating a starred generator. Keep wire order and evidence identical.
+    replies = [first, smart, read("status")]
+    for page in sat.PAGES:
+        replies.append(read("log-%d" % page))
+    replies.append(read("identify"))
+    return _decode(drive,firmware,tuple(replies),start,monotonic_ns())

@@ -95,7 +95,7 @@ for mode in "${modes[@]}"; do
     if [[ $mode == order* ]]; then qemu-io -f raw -c length sample; fi
     DISKTEST_GUEST_PROFILE="$mode" timeout 300 "${emulator[@]}" -no-user-config -nodefaults -no-reboot \
         -accel tcg -cpu max -machine pc -smp 2 -m 1536 -display none -monitor none -serial stdio -nic none \
-        -kernel /image/kernel -initrd /image/root.gz -append "console=ttyS0 quiet panic=1 disktest_guest=$marker" "${extra[@]}" \
+        -kernel /image/kernel -initrd /image/root.gz -append "console=ttyS0 quiet panic=1 disktest_guest=$marker disktest_lifecycle=$mode" "${extra[@]}" \
         -device "$controller,id=scsi" \
         -blockdev driver=raw,file.driver=file,file.filename=sample,file.locking=on,node-name=a \
         -device scsi-hd,drive=a,bus=scsi.0,scsi-id=0,lun=0,serial=DTGUEST01,"$media",wwn=0x5000000000000031,port_wwn=0x5000000000000041 \
@@ -230,5 +230,9 @@ for mode in "${modes[@]}"; do
             done
         done
     fi
+    if [[ $mode == sas ]]; then
+        test "$(grep -cx 'DISKTEST VERIFIED SYSTEM RC13 upgrade rollback reupgrade Bash dash Zsh fish' console)" = 1
+    fi
+    printf 'DISKTEST VERIFIED %s %s\n' "$mode" "$(sha256sum console | cut -d' ' -f1)"
 done
 test "$failures" = 0

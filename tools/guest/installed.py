@@ -20,12 +20,13 @@ def invoke(*args):
     return reply.stdout
 
 
-def manage(action,expected,*args):
-    reply = json.loads(invoke("/usr/bin/python3","-IBS","/bench/install.py",action,
+def manage(action,expected,*args,installer="/bench/install.py"):
+    reply = json.loads(invoke("/usr/bin/python3","-IBS",installer,action,
                               "--scope","system","--product","disktest","--json",*args))
     assert reply["status"]==expected,reply
-    if expected=="committed":
+    if expected in ("committed","rolled-back"):
         assert reply["verified"] is True
+    return reply
 
 
 def saved(path):
@@ -64,6 +65,42 @@ def operator_files():
         trace.code = 0
     assert not trace.failed and not trace.lost and saved(trace.path)
     print("Installed administrator worker retained host state and delegated three operator files")
+
+
+def system_upgrade():
+    """Run once in the stock virtual SAS boot, with the actual predecessor installer."""
+    account = ["runuser","-u","technician","--"]
+    def version(release):
+        assert invoke(*account,ENTRY,"--version").strip()=="disktest 0.9.0-rc."+release
+
+    old = "/bench/rc13"
+    manage("install","committed","--source",old,"--no-inventory","--native-inventory","--apply",
+           installer=old+"/install.py")
+    version("13")
+    source = ("--source","/bench")
+    manage("upgrade","preview",*source)
+    version("13")
+    change = manage("upgrade","committed",*source,"--apply")
+    version("14")
+    rollback = ("--transaction",change["transaction"])
+    manage("rollback","preview",*rollback)
+    version("14")
+    manage("rollback","rolled-back",*rollback,"--apply")
+    version("13")
+    manage("upgrade","committed",*source,"--apply")
+    manage("upgrade","unchanged",*source,"--apply")
+    manage("recover","unchanged","--apply")
+    version("14")
+    for shell,flags in (("bash",["--noprofile","--norc"]),("dash",[]),
+                        ("zsh",["-f"]),("fish",["--no-config"])):
+        find = "command -s" if shell=="fish" else "command -v"
+        output = invoke(*account,shell,*flags,"-c",find+" disktest; disktest --version")
+        assert output.splitlines()==[ENTRY,"disktest 0.9.0-rc.14"], (shell,output)
+    manage("uninstall","preview")
+    version("14")
+    manage("uninstall","committed","--apply")
+    assert not Path(ENTRY).exists()
+    print("DISKTEST VERIFIED SYSTEM RC13 upgrade rollback reupgrade Bash dash Zsh fish",flush=True)
 
 
 def check_install():
@@ -118,6 +155,9 @@ def check_install():
     manage("uninstall","committed","--apply")
     assert not Path(ENTRY).exists() and saved(prefs)==original and saved(report) and saved(log)
     print("System uninstall retained the technician's files",flush=True)
+    if "disktest_lifecycle=sas" in Path("/proc/cmdline").read_text().split():
+        system_upgrade()
+        assert saved(prefs)==original and saved(report) and saved(log)
 
 
 if __name__ == "__main__":

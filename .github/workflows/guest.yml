@@ -2,14 +2,8 @@ name: Disposable Debian guest
 
 on:
   push:
-    branches: [dev, work/rc14/guest]
-    paths:
-      - .github/workflows/guest.yml
-      - tools/guest/**
-      - source/disktest/**
-      - install.py
-      - tools/disktest_launcher.py
-      - tools/inventory_custody.py
+    branches: [work/rc14/guest]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -29,15 +23,34 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Check the complete schedule and terminal harness
         run: |
+          python3 -IBS tools/guest/test_receipt.py
           python3 -IBS tools/guest/test_check.py
           python3 -IBS tools/guest/test_terminal.py
       - name: Build the guest from a tracked source subset
         run: |
+          set -euo pipefail
+          stage=$(mktemp -d)
+          old=$(python3 -B -c 'import sys; sys.path.insert(0,"tools"); from validation_lanes import RC13_COMMIT; print(RC13_COMMIT)')
+          test "$(git rev-parse 'v0.9.0-rc.13^{commit}')" = "$old"
           git -c tar.umask=0022 archive HEAD tools/guest source/disktest run.py install.py tools/disktest_launcher.py tools/inventory_custody.py |
-            docker build -t disktest-guest -f tools/guest/Dockerfile -
+            tar -xf - -C "$stage"
+          git -c tar.umask=0022 archive --prefix=rc13/ "$old" source/disktest run.py install.py tools/disktest_launcher.py |
+            tar -xf - -C "$stage"
+          docker build -t disktest-guest -f "$stage/tools/guest/Dockerfile" "$stage"
       - name: Exercise only file-backed virtual drives
+        env:
+          BATCH: ${{ matrix.batch }}
         run: |
+          set -euo pipefail
           docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
-            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m disktest-guest "${{ matrix.batch }}"
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m disktest-guest "$BATCH" | tee "$RUNNER_TEMP/console"
+          python3 -B tools/guest_receipt.py "$BATCH" "$GITHUB_RUN_ID" "$GITHUB_SHA" "$RUNNER_TEMP/console" > "$RUNNER_TEMP/$BATCH.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: guest-${{ matrix.batch }}
+          path: ${{ runner.temp }}/${{ matrix.batch }}.json
+          if-no-files-found: error
+          retention-days: 30

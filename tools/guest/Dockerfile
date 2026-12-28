@@ -1,7 +1,7 @@
 # A separate kernel and root filesystem. The emulator runs as nobody.
 FROM debian:13-slim AS image
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
-    python3 sudo kmod libbpf1 libzstd1 e2fsprogs cpio gzip linux-image-amd64
+    python3 sudo fish zsh kmod libbpf1 libzstd1 e2fsprogs cpio gzip linux-image-amd64
 COPY . /bench
 RUN python3 -IBS /bench/tools/guest/test_check.py -v
 RUN python3 -IBS /bench/tools/guest/test_terminal.py -v

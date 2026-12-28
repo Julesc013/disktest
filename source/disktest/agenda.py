@@ -128,7 +128,7 @@ def work(session):
         # Give a new discrepancy its immediate independent reread. Once
         # deferred, readback competes with the other safe observations.
         concern = session.concerns.get("comparison")
-        gap = concern.first.hole if concern and session.plan.retry_verify_mismatch else None
+        gap = media.disputed_readback if concern else None
         if gap and finish.span[0] == gap[0] and (media.challenge is None or concern.count > 1):
             # Returning to a known discrepancy after the unaffected suffix.
             # Only an outstanding funded correction can settle it. Another
@@ -145,7 +145,10 @@ def work(session):
         yield Action("clear", "reconcile temporary label")
         return
     yield from _follow_up(session, pending=False)
-    if any(media.missing()):
+    # A settled disagreement is a grading gap. It is no longer an active
+    # operation, so an independent ordered firmware test can still run.
+    settled_dispute = media.disputed_samples and not media.samples and not media.incidents
+    if any(media.missing()) and not settled_dispute:
         if media.budget_short():
             yield from closing(session, pending=True)
         elif session.skipped or media.disputed_samples:
@@ -165,7 +168,12 @@ def work(session):
             and ("label" not in session.plan.procedure.required or "health" in done)):
         yield Action("discard", "approved final discard", media.whole)
         return
-    yield from closing(session, manual=session.path_exhausted)
+    # These historical contradictions cannot be removed by another final
+    # summary. Collect the real final observations before returning review.
+    fixed_gap = any(reason in session.concerns for reason in (
+        "pre-baseline-change", "counter-regression", "wear-regression", "wear-source-changed",
+        "incomparable-path-evidence"))
+    yield from closing(session, manual=bool(settled_dispute or session.path_exhausted or fixed_gap))
 
 
 def closing(session, *, manual=False, pending=False, alongside=None):

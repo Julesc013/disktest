@@ -10,6 +10,7 @@ class Surface:
         self.recheck_writes = False
         self.coverage = Coverage(plan.target.blocks)
         self.compare_cursor = 0
+        self.disputed_readback = None  # First exact hole, independent of prior sample evidence.
         self.challenge = None  # One funded pattern correction, until independently checked.
         self.started = {}  # First issued second of each whole-surface action.
         self.read_stall = None

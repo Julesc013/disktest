@@ -603,8 +603,7 @@ class Session:
         }
         # Same-scope End and Reopen retain the submitted challenge digest.
         # Loss or a changed approval can never carry a correction across.
-        if ((self.surface.challenge is None and self.surface.sample_challenge is None)
-                or preview.plan.scope_digest != self.plan.scope_digest):
+        if preview.plan.scope_digest != self.plan.scope_digest:
             self.comparison = ComparisonTrial()
         self.plan = preview.plan
         self.approval_revision += 1
@@ -1741,9 +1740,9 @@ class Session:
 
     def _can_recheck(self, span, data):
         return (span[1] == span[0]+1 and not data.target_fault
-                and not self.failures and not self.unresolved_path and not self.skipped
+                and not self.failures and not self.unresolved_path
                 and self.concerns["comparison"].count == 1 and len(self.concerns) == 1
-                and "comparison" not in self.resolutions and self.stop is None)
+                and "comparison" not in self.resolutions)
 
     def _settle(self, ticket, report, now):
         self._check_time(now)
@@ -1861,7 +1860,10 @@ class Session:
                 self.surface.defer_comparison(action.span, gap)
                 if report.result == "mismatch":
                     self._retain("comparison", report)
+                    if self.plan.retry_verify_mismatch and self.surface.disputed_readback is None:
+                        self.surface.disputed_readback = gap
                     if (self.plan.retry_verify_mismatch and self.surface.retry_budget > 0
+                            and not self.skipped and self.stop is None
                             and self._can_recheck(gap, report.content)
                             and self.surface.coverage.covers("persisted", *gap)):
                         # Reuse the exact funded corrective-write path. Its normal
@@ -1891,6 +1893,16 @@ class Session:
             self._defer(replace(action, span=gap), now,
                         split_read=report.result == "interrupted-read" and self.stop is None)
             return
+        if method == "probe" and report.captured_for is ticket and report.result in ("unknown","mismatch"):
+            # This is a diagnostic after an unconfirmed barrier. No probe
+            # can establish persistence or substitute for a formal compare.
+            # A failed probe cannot stop End or monopolise the next flush.
+            if self.surface.coverage.covers("written", *action.span):
+                self.surface.dispute_writes()
+                self.proofs.pop("readback",None)
+            self.probe = None
+            self._invalidate_post()
+            return
         if method == "flush" and report.result == "unknown":
             self.probe = Action("probe", "investigate missing barrier receipt", action.span)
             self._defer(action, now)
@@ -1919,6 +1931,7 @@ class Session:
                     self._defer(action, now)
                     return
                 self.surface.challenge = None
+                self.surface.disputed_readback = None
                 cause = "rechecked"
             if cause in ("checker-disproved","rechecked") and report.result == "ok":
                 self.resolutions["comparison"] = disputed, self.comparison, ticket, report

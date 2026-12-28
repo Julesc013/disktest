@@ -1,4 +1,4 @@
-name: RC14 references
+name: RC14 fingerprint
 on:
   push:
     branches: [work/rc14/measurement-review]
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: f5ffec32f1d88e171c0bc4c1ecb41e7d168fbe7d
+          ref: 52306b754b85b0073b32b20222d8629897bdd382
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -22,7 +22,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          INPUT_COMMIT: f5ffec32f1d88e171c0bc4c1ecb41e7d168fbe7d
+          INPUT_COMMIT: 52306b754b85b0073b32b20222d8629897bdd382
           APP_DIGEST: 04e78c973a37da3ba66155edd3823a00b4872df808a831b2489200c23710e593
           PYTHONDONTWRITEBYTECODE: '1'
           LC_ALL: C.UTF-8
@@ -33,51 +33,27 @@ jobs:
           unset GH_TOKEN
           python -B - <<'PY'
           from pathlib import Path
-          import sys,os,subprocess,json,hashlib
-          sys.path.insert(0,'tools')
-          from source_metadata import runtime_digest
-          from check_public_markdown import normalize
+          import json,subprocess,hashlib,sys,os
           root=Path.cwd()
-          src='6eec429867701b895c68e83aa5ffdd29d694f916'
-          digest=os.environ['APP_DIGEST']
-          folder=Path('docs/0.9.0/rc14/receipts')/src[:8]
           sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
-          j=lambda f:json.loads((folder/f).read_bytes())
-          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==src and runtime_digest(root)==digest
-          paths=set(subprocess.check_output(['git','diff','--name-only',src,'HEAD'],text=True).splitlines())
-          files={'README.md','verification.json','boundaries.json','health.md','release.md','recovery.md'}
-          assert paths=={str(folder/p) for p in files}|{'TODO.md','docs/0.9.0/QUALIFICATION-STATUS.md','docs/0.9.0/rc14/HANDOFF.md','docs/WORK_0.9.0.md'}
-          assert {f.name for f in folder.iterdir()}==files
-          subprocess.run(['git','diff','--check',src,'HEAD'],check=True)
-          v=j('verification.json')
-          extra=j('boundaries.json')
-          assert v['reviewed_input']['source_commit']==src==extra['checkout']
-          assert v['application']['conclusion']==v['replay']['conclusion']==v['independent_suite']['run']['conclusion']=='success'
-          assert len(v['archives'])==38 and len(v['methods'])==9 and len(v['linux'])==12
-          assert all(x['methods']==1322 and x['skipped']==0 for x in v['methods'].values())
-          assert len(extra['whole_files'])==72 and len(extra['additional_checks'])==29
-          assert extra['runtime_tree_sha256']==digest==v['reviewed_input']['runtime_tree_sha256']
-          for f in ('health.md','release.md','recovery.md'):
-              s=(folder/f).read_text()
-              assert src in s and '52322560958' in s
-              assert not any(x in s for x in ('/workspace/scratch/','/home/agent/','/mnt/data/','sandbox:'))
-          summary={
-          1:'Grade, remaining work, operator intent and report delivery are independently observable. Altered reports and damaged evidence were rejected.',
-          2:'Settings, installation boundaries, migration and policy selection passed positive and refusal controls.',
-          3:'Selection, identity changes, attachment and custody checks reproduced admission and withdrawal on simulated hosts.',
-          4:'Contradictory firmware replies, interruptions, media faults and recovery were checked against held identity and exact transfer coverage.',
-          5:'Control requests during transfers, repeated interruptions, terminal isolation and delivery failures were checked against recorded outcomes.',
-          6:'Four distributions and managed installation, upgrade, rollback, removal and supplied-file checks passed.',
-          7:'Nine Python versions and twelve Linux userspaces passed, including the corrected pipe test on Python 3.8. Python 3.16 remains experimental.',
-          8:'The independent reviewer reconciled the application run, supplemental checks, virtual stations and rehearsal files.',
-          9:'Current operator guides, saved reports, installed terminal cases and delivery controls were independently checked.'}
-          record={}
-          for reviewer,name,gates in [('recovery','recovery',(1,5,8)),('custody','health',(2,3,4)),('delivery','release',(6,7,9))]:
-              for n in gates:
-                  entries=[folder/p for p in (name+'.md','verification.json','boundaries.json','README.md')]
-                  refs=[dict(reference=str(p),sha256=sha(p)) for p in entries]
-                  record[str(folder/('G%d.json'%n))]=dict(schema=1,document_type='disktest-release-readiness-evidence',version='0.9.0-rc.14',gate='R5-G%d'%n,runtime_tree_sha256=digest,status='passed',independent_review=dict(kind='subagent',id='/root/'+reviewer+'_gate',source_commit=src,independent=True),evidence_refs=refs,summary=summary[n])
-          assert len(record)==9
+          git=lambda *args:subprocess.check_output(['git',*args],text=True).strip()
+          src='6eec429867701b895c68e83aa5ffdd29d694f916'
+          folder=Path('docs/0.9.0/rc14/receipts')/src[:8]
+          assert git('rev-parse','HEAD^^')==src
+          assert set(git('diff','--name-only','HEAD^','HEAD').splitlines())=={str(folder/('G%d.json'%n)) for n in range(1,10)}
+          fp=json.loads(subprocess.check_output(['python3','-B','tools/release_readiness.py','--fingerprint']))
+          r=Path('docs/0.9.0/rc5/RELEASE-READINESS.json')
+          record=json.loads(r.read_bytes())
+          assert fp['excluded']==[str(r)] and not record['source']['sha256']
+          record['source']=fp['source']
+          for row in record['gates']:
+              p=folder/(row['id'].split('-')[1]+'.json')
+              d=json.loads(p.read_bytes())
+              assert row['status']=='open' and not row['evidence'] and d['gate']==row['id'] and d['independent_review']['source_commit']==src and d['status']=='passed'
+              for ref in d['evidence_refs']:
+                  assert sha(Path(ref['reference']))==ref['sha256']
+              row.update(status='passed',evidence=[dict(path=str(p),sha256=sha(p))])
+          assert len(record['gates'])==9
           import base64
           encoded=base64.b64encode(json.dumps(record,ensure_ascii=True,separators=(',',':'),allow_nan=False).encode()).decode()
           for i in range(0,len(encoded),1800):

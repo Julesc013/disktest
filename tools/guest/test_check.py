@@ -35,6 +35,29 @@ class GuestSchedule(TestCase):
                                      capture_output=True,timeout=5).returncode,0)
 
 
+class RecoveryStation(TestCase):
+    def test_interrupted_order_uses_the_managed_station_and_real_capability_discovery(self):
+        from unittest.mock import patch
+        import verify
+        from disktest import workshop
+
+        def inspect(host,leases,mode,**_):
+            self.assertEqual(host.dedicated,mode!="transient")
+            path = leases/"initiators"
+            if host.dedicated:
+                self.assertEqual(path.read_bytes(),b"naa.5000000000000011\n")
+                self.assertEqual(path.stat().st_mode & 0o777,0o600)
+            else:
+                self.assertFalse(path.exists())
+
+        for mode in (*verify.FIRMWARE,"writer","transient"):
+            with self.subTest(mode=mode),TemporaryDirectory() as folder, \
+                    patch.object(workshop,"HOST_RECORDS",Path(folder)/"records"), \
+                    patch.object(workshop,"LEASES",Path(folder)/"leases"), \
+                    patch.object(verify,"run",inspect):
+                verify._exercise(mode)
+
+
 class AccessMonitor(TestCase):
     def test_guest_monitors_the_partition_command_peer_and_records(self):
         for change in ("clean", "child", "bsg", "directory"):

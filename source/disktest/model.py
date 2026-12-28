@@ -155,6 +155,10 @@ class SelfTestReceipt:
     ticket: "Ticket"
     outcome: SelfTestOutcome
 
+    @property
+    def conclusive(self):
+        return self.outcome in (SelfTestOutcome.PASSED, SelfTestOutcome.MEDIA_FAILURE)
+
 
 @dataclass(frozen=True)
 class Content:

@@ -74,8 +74,12 @@ def _history(data, *, first_only):
                 and address is None and not any(row[16:19])):
             records.append(_OlderParameter(row[2:]))
             continue
-        if (code not in (0, 1, 2, 5, 6) or 8 <= result < 15
-                or (result == 15 and (number != 1 or hours))
+        if code not in (0, 1, 2, 5, 6) or 8 <= result < 15:
+            return None
+        # Reject inconsistent fields for all credit. The first-parameter
+        # reader is only a contradiction check on a pending command.
+        if not first_only and (
+                (result == 15 and (number != 1 or hours))
                 or (result == 0 and (address is not None or any(row[16:19])))):
             return None
         records.append(Result(code, result, row[5], hours, address, *row[16:20]))

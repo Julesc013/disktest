@@ -429,15 +429,17 @@ class Session:
         """
         if (self.review_only or self.reopening or self.closed or self.lost or self.journal_failed
                 or self.active or self.possible or self.choose(self.clock).method != "review"
-                or self.decision().complete):
+                or not self.decision().missing):
             return ()
         try:
             self._revised_work(self.plan)
         except (OSError, ValueError):
             return ()
-        if self.skipped:
-            return tuple(sorted(self.skipped))
-        return (None,) if self.stop or self.decision().missing else ()
+        # A test can finish while a Skip request drains. Its conclusive
+        # receipt survives a same-scope approval, so it cannot be retried.
+        available = tuple(sorted(name for name in self.skipped
+                                 if name not in self.diagnostics or not self.diagnostics[name].conclusive))
+        return available or (None,)
 
     def review_binding(self, now):
         """Recheck settled custody after a wait. Never reacquire or approve."""
@@ -608,7 +610,7 @@ class Session:
         # request a new run after an inconclusive firmware completion.
         self.diagnostics = {
             method: receipt for method, receipt in self.diagnostics.items()
-            if receipt.outcome in (SelfTestOutcome.PASSED, SelfTestOutcome.MEDIA_FAILURE)
+            if receipt.conclusive
         }
         # Same-scope End and Reopen retain the submitted challenge digest.
         # Loss or a changed approval can never carry a correction across.

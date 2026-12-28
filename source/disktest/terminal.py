@@ -26,7 +26,7 @@ def terminal_output():
         for stream,redirect in ((sys.stdout,redirect_stdout),(sys.stderr,redirect_stderr)):
             if stream is None or not stream.isatty():
                 continue
-            wrapper = ScriptedOutput(stream, foreground=True)
+            wrapper = ScriptedOutput(stream, required=True)
             stack.callback(wrapper.close)
             if wrapper.lost:
                 raise OSError("terminal unavailable")
@@ -95,9 +95,9 @@ def _inherited_write(fd, remaining):
 
 
 class ScriptedOutput:
-    """Unbuffered pipe and terminal writes. Surface foreground loss immediately."""
-    def __init__(self, stream, *, foreground=False):
-        self.foreground = foreground
+    """Unbuffered pipe and terminal writes. Raise immediately on loss of a required destination."""
+    def __init__(self, stream, *, required=False):
+        self.required = required
         self.encoding = getattr(stream, "encoding", None) or "utf-8"
         self.lost = self.stalled = self.owned = self.inherited = False
         # Python uses None for a descriptor closed before startup. Never
@@ -154,7 +154,7 @@ class ScriptedOutput:
 
     def write(self, text, *, errors="replace"):
         if self.lost:
-            if self.foreground:
+            if self.required:
                 raise OSError("terminal unavailable")
             return len(text)
         remaining = memoryview(text.encode(self.encoding, errors))
@@ -181,7 +181,7 @@ class ScriptedOutput:
                 self.stalled = self.lost = True
                 break
             remaining = remaining[sent:]
-        if self.lost and self.foreground:
+        if self.lost and self.required:
             raise OSError("terminal stalled or disconnected")
         return len(text)
 
@@ -207,6 +207,13 @@ def write_message(stream, text):
             output.close()
     except (OSError, ValueError, AttributeError):
         return False
+
+
+def warn(text, *, role="warning"):
+    """Warnings never borrow stdout. Bound delivery even before an order starts."""
+    if sys.stderr is not None:
+        body = "".join(line + "\n" for line in render(sys.stderr, text, role))
+        write_message(sys.stderr, body)
 
 
 def say(*rows, file=None, role="value"):

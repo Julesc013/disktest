@@ -16,7 +16,7 @@ if not __package__:
 
 from ..binding import guard, OpenView
 from ..echo import field
-from ..terminal import ScriptedOutput, ask, say
+from ..terminal import ScriptedOutput, ask, say, warn, write_message
 from ..disposable import disposable_file
 from ..diagnostics import recording
 from ..file_provider import FileWorker
@@ -257,9 +257,10 @@ def main(argv=None):
                         if not getattr(sys.stdin, "buffer", None):
                             raise ValueError("missing diagnostic report on stdin")
                         verify(options.verify_diagnostic, sys.stdin.buffer)
-                        print("Saved report matches the interrupted diagnostic. No authority to resume.")
+                        if not write_message(sys.stdout, "Saved report matches the interrupted diagnostic. No authority to resume.\n"):
+                            raise OSError("confirmation output unavailable")
                 except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
-                    say("Diagnostic recovery failed  %s" % (exc or type(exc).__name__), file=sys.stderr, role="error")
+                    warn("Diagnostic recovery failed  %s" % (exc or type(exc).__name__), role="error")
                     sys.exit(3)
                 sys.exit(0)
             from ..operator_io import verify_saved_report
@@ -267,15 +268,15 @@ def main(argv=None):
             try:
                 origin = verify_saved_report(directory, sys.stdin.buffer, incomplete=incomplete)
             except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
-                say("Report verification failed  %s" % (exc or type(exc).__name__), file=sys.stderr, role="error")
+                warn("Report verification failed  %s" % (exc or type(exc).__name__), role="error")
                 sys.exit(3)
             state = "incomplete" if incomplete else "closed"
-            print("Saved report matches the %s %s journal." % (state,origin))
-            sys.exit(0)
+            message = "Saved report matches the %s %s journal.\n" % (state, origin)
+            sys.exit(0 if write_message(sys.stdout, message) else 3)
         try:
             defaults = current()
         except (ValueError, OSError) as exc:
-            say("Using built-in defaults. Saved settings left unchanged. " + str(exc), file=sys.stderr)
+            warn("Using built-in defaults. Saved settings left unchanged. " + str(exc))
             defaults = Preferences()
         if options.display is None:
             # A saved quiet mode must never conceal a guided order or its approval.
@@ -297,7 +298,9 @@ def main(argv=None):
             parser.error("--report requires --scripted")
         if choice:
             with ExitStack() as resources:
-                destination = ScriptedOutput(sys.stdout)
+                # Report delivery must fail at the write, before the order
+                # seals its diagnostic. Optional display can degrade quietly.
+                destination = ScriptedOutput(sys.stdout, required=options.report)
                 resources.callback(destination.close)
                 if options.report:
                     destination.encoding = "utf-8"
@@ -308,14 +311,8 @@ def main(argv=None):
                                     fixture=options.fixture, short_test=options.short_test,
                                     tail_sample=options.tail_sample, keep=options.keep_evidence,
                                     keep_native=options.keep_native, **views)
-                if destination.stalled or (destination.lost and options.report):
-                    warning = ScriptedOutput(sys.stderr)
-                    resources.callback(warning.close)
-                    if options.report:
-                        warning.write("Report incomplete. Output was unavailable.\n")
-                        code = 3
-                    else:
-                        warning.write("Display degraded. Optional output was unavailable.\n")
+                if destination.stalled and not options.report:
+                    warn("Display degraded. Optional output was unavailable.")
                 sys.exit(code)
         if (sys.stdin is None or sys.stdout is None or not sys.stdin.isatty()
                 or not sys.stdout.isatty() or options.display == "none"):
@@ -327,7 +324,7 @@ def main(argv=None):
         finally:
             signal.signal(signal.SIGINT, old)
     except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
-        say("Rehearsal stopped  %s" % (exc or type(exc).__name__), file=sys.stderr, role="error")
+        warn("Rehearsal stopped  %s" % (exc or type(exc).__name__), role="error")
         sys.exit(3)
 
 

@@ -14,7 +14,7 @@ from .menu import choose, change
 from .operator_io import LEVELS, Output, activity_file, export_prefix
 from .records import RevisedWork
 from .report import DestinationError, exposure_lines, verified_review
-from .terminal import ask, ask_order, brand_response, edit_text, say, show_panel, review_input
+from .terminal import ask, ask_order, brand_response, edit_text, say, show_panel, review_input, warn
 
 
 def present_drives(inventory, trace):
@@ -325,11 +325,8 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                 finally:
                     os.close(current_fd)
         def unavailable(event, message, exc):
-            trace.event(event,reason=str(exc))
-            try:
-                say(message,file=sys.stderr,role="warning")
-            except (OSError,ValueError):
-                pass  # The foreground terminal itself may have closed.
+            trace.event(event, reason=str(exc))
+            warn(message)
 
         stream = None
         if level != "none":
@@ -424,7 +421,7 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                     except (OSError,termios.error):
                         trace.event("terminal-lost",stage="confirmation")
         if "recording" in ui.output.lost and (report_to or display == "none" or "screen" in ui.output.lost):
-            say("Recording incomplete. Check the private evidence.", file=sys.stderr)
+            warn("Recording incomplete. Check the private evidence.")
         if scripted and not delivered:
             return 3
         return 0 if not reason and s.decision().grade == "PASS" else 3

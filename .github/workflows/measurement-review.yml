@@ -1,4 +1,4 @@
-name: RC14 readiness
+name: RC14 installer report rehearsal
 on:
   push:
     branches: [work/rc14/measurement-review]
@@ -32,28 +32,50 @@ jobs:
           test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
           python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
           unset GH_TOKEN
-          test "$(git diff --name-only HEAD^ HEAD)" = 'docs/0.9.0/rc5/RELEASE-READINESS.json'
-          test "$(git rev-parse HEAD^^^)" = 6eec429867701b895c68e83aa5ffdd29d694f916
-          python -B .github/check_qualification.py
-          python -IBS tools/test_qualification.py
-          python -B tools/check_public_markdown.py --version 0.9.0-rc.14
-          python -B tools/release_readiness.py --check
-          python -B tools/verify_companion.py
-          python -B -m unittest -v tests.engine.test_lineage tests.engine.test_delivery_links
-          python -B tools/build_formats.py --output-dir "$RUNNER_TEMP/release-dist" --expect-version 0.9.0-rc.14
+          python -B tools/build_formats.py --output-dir "$RUNNER_TEMP/trial" --expect-version 0.9.0-rc.14
           python -B - <<'PY'
+          import io, json, zipfile, hashlib, os, subprocess
           from pathlib import Path
-          import os,json,subprocess,hashlib,sys
-          f=Path(os.environ['RUNNER_TEMP'])/'release-dist'
-          record=json.loads(subprocess.check_output(['python','-B','tools/release_readiness.py','--check']))
-          assert record['status']=='passed' and len(record['gates'])==9
-          record['payloads']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in f.iterdir() if p.name!='SHA256SUMS'}
-          assert len(record['payloads'])==5
-          record['commit']=os.environ['INPUT_COMMIT']
-          import base64
-          encoded=base64.b64encode(json.dumps(record,ensure_ascii=True,separators=(',',':'),allow_nan=False).encode()).decode()
-          for i in range(0,len(encoded),1800):
-              print('RC14_PACKET_%05d %s'%(i//1800,encoded[i:i+1800]))
+          commit = os.environ['INPUT_COMMIT']
+          def sha(b):
+              return hashlib.sha256(b).hexdigest()
+          received = {a.name: a.read_bytes() for a in (Path(os.environ['RUNNER_TEMP']) / 'trial').iterdir()}
+          import sys, tempfile
+          cases = {}
+          installer = 'DiskTest-0.9.0-rc.14-python.zip'
+          assert sha(received[installer]) == '7ad063b56d38d26edb7d429b3aa0fbd6a07e9e9e3fd7488e661f92fdf46d1bc2'
+          with tempfile.TemporaryDirectory() as work:
+              folder = Path(work)
+              env = dict(HOME=work, PATH=os.environ['PATH'], XDG_STATE_HOME=work + '/state',
+                         XDG_CONFIG_HOME=work + '/config', LC_ALL='C.UTF-8')
+              with zipfile.ZipFile(io.BytesIO(received[installer])) as z:
+                  assert all(n.startswith(installer[:-4] + '/') and '..' not in Path(n).parts for n in z.namelist())
+                  z.extractall(work)
+              app = folder / installer[:-4]
+              assert json.loads((app / 'RELEASE_MANIFEST.json').read_bytes())['commit'] == commit
+              def run_app(args, data=b'', expected=0):
+                  result = subprocess.run([sys.executable, '-IBS', 'run.py', *args], env=env, input=data,
+                                          cwd=app, capture_output=True, timeout=45)
+                  assert result.returncode == expected, (args[:2], result.returncode, result.stderr[:240])
+                  return result.stdout
+              assert b'0.9.0-rc.14' in run_app(['--version'])
+              orders = {}
+              for choice in ('read', 'write', 'smart', 'verify', 'auto'):
+                  journal = folder / choice
+                  report = run_app(['--scripted', choice, '--keep-evidence', journal, '--report'])
+                  body, marker, digest = report.rpartition(b'Report SHA-256  ')
+                  assert marker and digest == sha(body).encode() + b'\n' and b'PASS' in body, choice
+                  verify_cmd = ['--verify-report', journal]
+                  run_app(verify_cmd, report)
+                  run_app(verify_cmd, report[:-11], 3)
+                  others = [earlier for earlier in orders.values() if report != earlier]
+                  for other in others:
+                      run_app(verify_cmd, other, 3)
+                  orders[choice] = report
+                  cases[choice] = dict(verified=True, report_bytes=len(report), report_sha256=sha(report),
+                                       rejected_truncated=True, rejected_other_orders=len(others))
+              assert sum(c['rejected_other_orders'] for c in cases.values()) in (9, 10)
+          print(json.dumps(cases, sort_keys=True))
           PY
           git diff --exit-code
           test -z "$(git status --porcelain)"

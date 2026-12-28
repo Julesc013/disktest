@@ -79,7 +79,7 @@ def competing_open(*, write=False):
         raise AssertionError("competing reader reached the virtual disk")
 
 
-PUBLIC = {"orderssd":"read","orderread":"read","orderwrite":"write","orderpeer":"write",
+PUBLIC = {"ordersat":"read","ordersatbad":"read","orderssd":"read","orderread":"read","orderwrite":"write","orderpeer":"write",
           "ordersmart":"smart","orderfault":"smart","orderpause":"read","orderbusy":"write"}
 
 
@@ -132,11 +132,16 @@ def interact(account, mode, command):
             print("Earlier writer excluded at drive selection",flush=True)
             return
         answer(b"Select drive",b"1\n")
-        if mode=="orderpeer":
+        if mode in ("orderpeer","ordersatbad"):
             while read():
                 pass
             assert os.waitpid(pid,0)==(pid,3 << 8)
-            assert b"single-port SAS target" in transcript and b"Quality Order" not in transcript
+            assert b"Quality Order" not in transcript
+            if mode=="ordersatbad":
+                assert b"unrecognised SMART return registers" in transcript
+                print("Inconsistent ATA return registers excluded before order entry",flush=True)
+                return
+            assert b"single-port SAS target" in transcript
             print("Independent quiet port excluded before order entry",flush=True)
             return
         answer(b"Quality Order",b"14\n")
@@ -207,7 +212,7 @@ def check_terminal(mode):
         rule.unlink()
     job, = HOST_RECORDS.iterdir()
     assert job.stat().st_uid==0
-    if mode=="orderpeer":
+    if mode in ("orderpeer","ordersatbad"):
         assert not list(HOME.glob("*.report.txt")) and not list(HOME.glob("*.log.txt"))
         return
     report, = HOME.glob("*.report.txt")
@@ -216,6 +221,11 @@ def check_terminal(mode):
     assert all(job.name in p.name and saved(p) for p in (report,log,trace))
     grade = b"FAIL" if mode=="orderfault" else b"PASS"
     assert b"Result  "+grade in saved(report)
+    if mode=="ordersat":
+        data = saved(report)
+        assert all(x in data for x in (b"Native SAT SHA-256",b"Example HDD ABCD-V123",b"AB12E007"))
+        assert b"Native SAS" not in data and data.count(b"post  ok\n")==1
+        print("Managed SAT report retained the full ATA identity and final health",flush=True)
     if mode=="orderssd":
         import json
         receipts = [json.loads(line) for line in (job/"sas.jsonl").read_text().splitlines()]

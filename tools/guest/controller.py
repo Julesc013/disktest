@@ -2,8 +2,9 @@
 
 Use the configured target port on the virtual SAS fabric and teach just the
 fixture LUN to answer LOG SENSE and Phy Control and Discover. Exercise a late
-protection change and one background diagnostic. Keep QEMU's DMA, sense
-handling, block I/O, Linux driver and the application unchanged.
+protection change, firmware diagnostics and fixed SAT command replies.
+Preserve ATA return descriptors across autosense. Leave QEMU's DMA, block
+I/O, Linux driver and the application unchanged.
 """
 from pathlib import Path
 from shutil import copyfile
@@ -13,6 +14,82 @@ def replace_once(body, old, new):
     if body.count(old)!=1:
         raise ValueError("Unexpected QEMU source at "+old)
     return body.replace(old,new)
+
+
+def ata_responses(bad):
+    """One fictional 32 MiB SATA HDD with 512-byte sectors. No application imports."""
+    def words(text, width):
+        raw = text.encode("ascii").ljust(width)
+        return bytes(raw[i ^ 1] for i in range(width))
+
+    def sector(raw):
+        raw[-1] = -sum(raw) & 255
+        return bytes(raw)
+
+    identify = bytearray(512)
+    identify[20:40] = words("DTGUEST01",20)
+    identify[46:54] = words("AB12E007",8)
+    identify[54:94] = words("Example HDD ABCD-V123",40)
+    for i,value in ((0,0x40),(82,1),(83,0x4400),(84,0x4120),(85,1),(101,1),
+                    (106,0x4000),(108,0x5000),(111,0x31),(217,7200)):
+        identify[2*i:2*i+2] = value.to_bytes(2,"little")
+    identify[510] = 0xa5
+    smart = bytearray(512)
+    smart[0] = 1
+    registers = bytearray.fromhex("7201001d0000000e090c000000000000004f00c20050")
+    if bad:
+        registers[19] = 0x2c  # Neither a healthy nor a threshold-exceeded register pair.
+    replies = {
+        bytes.fromhex("85080e0000000100000000000000ec00"): sector(identify),
+        bytes.fromhex("85080e00d000010000004f00c200b000"): sector(smart),
+        bytes.fromhex("85062000da00000000004f00c200b000"): bytes(registers),
+    }
+    for number, counters in ((1,((8,5),(24,123))),(3,((32,0),(56,0))),(4,((8,0),)),(6,((24,0),))):
+        page = bytearray(512)
+        page[0],page[2] = (3 if number==1 else 1),number
+        for offset,total in counters:
+            page[offset:offset+8] = ((3 << 62) | total).to_bytes(8,"little")
+        replies[bytes.fromhex("85090e00000001000400%02x0000002f00" % number)] = bytes(page)
+    return replies
+
+
+def ata_fixture():
+    """Generate a fixed target reply table, never a host pass-through."""
+    def array(data):
+        return "{" + ",".join("[%d]=%d"%(n,b) for n,b in enumerate(data) if b) + "}"
+
+    clean, broken = ata_responses(False), ata_responses(True)
+    status, = (c for c in clean if clean[c]!=broken[c])
+    packets = ",\n".join("{%s,%s}"%(array(cdb),array(body))
+                           for cdb,body in clean.items() if cdb!=status)
+    return """
+static int guest_ata(const uint8_t *cdb, uint8_t *data, size_t size, uint8_t *sense)
+{
+    static const uint8_t status[16] = %s;
+    static const uint8_t registers[2][22] = { %s, %s };
+    static const struct {
+        uint8_t command[16];
+        uint8_t response[512];
+    } packets[] = {
+        %s
+    };
+
+    if (!guest_profile("ordersat") && !guest_profile("ordersatbad")) {
+        return -1;
+    }
+    if (!size && !memcmp(cdb, status, sizeof(status))) {
+        memcpy(sense, registers[guest_profile("ordersatbad") ? 1 : 0], 22);
+        return 0;
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(packets); i++) {
+        if (size == 512 && !memcmp(cdb, packets[i].command, 16)) {
+            memcpy(data, packets[i].response, 512);
+            return 512;
+        }
+    }
+    return -1;
+}
+""" % (array(status),array(clean[status]),array(broken[status]),packets)
 
 
 def configure(root):
@@ -48,6 +125,32 @@ def configure(root):
                                       handle - 1);
     }
 """)
+    # MPI SAS Device Info, SATA_DEVICE (0x80) in the attachment and
+    # controller pages. The neighbour stays SSP even in the mixed guest.
+    target = "MPI_SAS_DEVICE_INFO_END_DEVICE | MPI_SAS_DEVICE_INFO_SSP_TARGET"
+    if sas.count(target)!=3:
+        raise ValueError("Unexpected MPT device type fields")
+    sas = sas.replace(target, "MPI_SAS_DEVICE_INFO_END_DEVICE | guest_protocol(dev)")
+    anchor = "#define MPI_SAS_DEVICE_INFO_SSP_TARGET                0x00000400"
+    sas = replace_once(sas,anchor,anchor+"""
+static uint32_t guest_protocol(const SCSIDevice *dev)
+{
+    const char *mode = getenv("DISKTEST_GUEST_PROFILE");
+
+    if (dev->wwn == UINT64_C(0x5000000000000031) && mode &&
+        (!strcmp(mode, "ordersat") || !strcmp(mode, "ordersatbad"))) {
+        return 0x80;
+    }
+    return MPI_SAS_DEVICE_INFO_SSP_TARGET;
+}
+""")
+    # Stock autosense forces fixed format and loses the ATA registers.
+    # Preserve descriptor sense only for an ATA pass-through response.
+    bus = root/"hw/scsi/scsi-bus.c"
+    anchor = "ret = scsi_convert_sense(req->sense, req->sense_len, buf, len, true);"
+    sense = replace_once(bus.read_text(),anchor,"""ret = scsi_convert_sense(req->sense, req->sense_len, buf, len,
+                             !(req->cmd.buf[0] == ATA_PASSTHROUGH_16 &&
+                               req->sense_len == 22 && req->sense[0] == 0x72));""")
     s = disk.read_text()
     start = "static void scsi_write_do_fua(SCSIDiskReq *r)"
     delay = r"""#include "qemu/timer.h"
@@ -74,7 +177,7 @@ static void guest_write_ready(void *opaque)
 }
 
 """
-    s = replace_once(s,start,delay+start)
+    s = replace_once(s,start,delay+ata_fixture()+start)
     anchor = """    assert(!r->req.io_canceled);
 
     if (r->need_fua_emulation) {"""
@@ -116,7 +219,20 @@ static void guest_write_ready(void *opaque)
     }
 """+anchor)
     anchor = "    case INQUIRY:\n        buflen = scsi_disk_emulate_inquiry(req, outbuf);"
-    s = replace_once(s,anchor,"""    case READ_BUFFER:
+    s = replace_once(s,anchor,"""    case ATA_PASSTHROUGH_16:
+        if (s->qdev.wwn != UINT64_C(0x5000000000000031) ||
+            s->qdev.port_wwn != UINT64_C(0x5000000000000041) ||
+            (buflen = guest_ata(req->cmd.buf, outbuf, req->cmd.xfer, req->sense)) < 0) {
+            goto illegal_request;
+        }
+        if (!buflen) {
+            req->sense_len = 22;
+            scsi_req_complete(req, CHECK_CONDITION);
+            return 0;
+        }
+        r->buflen = buflen;
+        break;
+    case READ_BUFFER:
         if (s->qdev.wwn != UINT64_C(0x5000000000000031) ||
             s->qdev.port_wwn != UINT64_C(0x5000000000000041) ||
             (buflen = guest_spares(req->cmd.buf, outbuf, req->cmd.xfer)) < 0) {
@@ -189,6 +305,7 @@ static void guest_write_ready(void *opaque)
     s = replace_once(s,anchor,"        r->buflen = buflen;\n"+anchor)
     copyfile(Path(__file__).with_name("target.h"),disk.with_name("guest-target.h"))
     config.write_text(sas)
+    bus.write_text(sense)
     disk.write_text(s)
 
 

@@ -72,3 +72,23 @@ class SelfTestControls(unittest.TestCase):
                 self.assertIsNone(s.decision().grade)
                 self.assertIn("extended-self-test", s.decision().missing)
                 self.assertEqual(s.attempts["extended-self-test"], 1)
+
+    def test_completed_firmware_test_has_no_noop_retry_after_closeout(self):
+        for command in (Command.END, Command.FINISH, Command.SKIP):
+            for outcome in (SelfTestOutcome.PASSED, SelfTestOutcome.MEDIA_FAILURE, SelfTestOutcome.UNATTRIBUTED):
+                with self.subTest(command=command, outcome=outcome):
+                    bench, session, ticket = self.prepare()
+                    self.assertTrue(self.control(session, Command.INTERRUPT))
+                    method = ticket.action.method if command is Command.SKIP else None
+                    self.assertTrue(session.control(ControlRequest(
+                        session.control_revision, ticket.sequence, command, method)))
+                    session.settle(ticket, Report(bench.target, "ok", self_test=SelfTestReceipt(ticket, outcome)), 1)
+                    bench.now = 1
+                    bench.expect("verify post review")
+                    if outcome is SelfTestOutcome.UNATTRIBUTED:
+                        self.assertIn(ticket.action.method, session.decision().missing)
+                        self.assertEqual(session.review_options(), (method,))
+                    else:
+                        self.assertFalse(session.decision().missing)
+                        self.assertEqual(session.review_options(), ())
+                    self.assertEqual(session.attempts[ticket.action.method], 1)

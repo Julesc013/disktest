@@ -186,6 +186,28 @@ class SasActivity(TestCase):
                 if not grade:
                     self.assertIn("extended-self-test", s.decision().missing)
 
+    def test_unusable_result_fields_do_not_retract_a_failure_signal(self):
+        from disktest.sas_activity import results
+        for data in (entry(0, sense=(3, 17, 0)), entry(0, address=3),
+                     entry(0, address=3, sense=(3, 17, 0)),
+                     entry(15, hours=1, address=3, sense=(3, 17, 0))):
+            for quiet in (True, False):
+                with self.subTest(data=data, quiet=quiet):
+                    bench, ticket, run = self.begin()
+                    session = bench.session
+                    self.assertIsNone(results(page(data, OLD)))
+                    for seq, row in enumerate((ACTIVE, data, DONE), 2):
+                        snapshot = observation(session, seq, page(row, OLD), quiet=quiet if seq == 3 else seq == 4)
+                        response = run.poll(snapshot, now=seq)
+                        if seq != 4:
+                            self.assertIsNone(response.self_test)
+                        session.settle(ticket, response, seq)
+                    self.assertIsNone(session.active)
+                    bench.now = 4
+                    bench.expect("verify post review")
+                    self.assertIsNone(session.decision().grade)
+                    self.assertIn("extended-self-test", session.decision().missing)
+
     def test_first_failure_in_an_active_entry_cannot_move_or_disappear(self):
         # One matched command. A later first failure can fill an unknown
         # address but cannot move it, even if the original value returns.

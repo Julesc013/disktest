@@ -208,6 +208,37 @@ class SasActivity(TestCase):
                     self.assertIsNone(session.decision().grade)
                     self.assertIn("extended-self-test", session.decision().missing)
 
+    def test_complete_adverse_first_record_survives_unknown_codes_and_invalid_flags(self):
+        from disktest.sas_activity import results
+        changed = page(entry(7, address=3, sense=(3, 17, 0)), OLD)
+        cases = [(page(entry(low, code=high, address=3, sense=(3, 17, 0),
+                             hours=0 if low == 15 else 40), OLD), True)
+                 for high in range(8) for low in range(16)]
+        for pos, mask, framed in ((6, 128, True), (6, 1, True), (6, 2, True), (8, 16, True),
+                                  (20, 16, True), (20, 128, True), (3, 1, True),
+                                  (5, 2, False), (7, 1, False), (0, 1, False)):
+            raw = bytearray(changed)
+            raw[pos] ^= mask
+            cases.append((bytes(raw), framed))
+        cases.extend(((changed[:23], False), (changed[:24], True), (page(DONE, OLD), False)))
+        for data, adverse in cases:
+            with self.subTest(row=data[:24], size=len(data)):
+                bench, ticket, run = self.begin()
+                session = bench.session
+                for seq, packet in enumerate((page(ACTIVE, OLD), data, page(DONE, OLD)), 2):
+                    reply = run.poll(observation(session, seq, packet, quiet=seq == 4), now=seq)
+                    if seq == 3:
+                        self.assertIsNone(reply.self_test)
+                    session.settle(ticket, reply, seq)
+                if not session.lost and not session.possible:
+                    self.assertIsNone(session.active)
+                    bench.now = 4
+                    bench.expect("verify post")
+                self.assertEqual(session.decision().grade, None if adverse else "PASS")
+                self.assertEqual(session.attempts[ticket.action.method], 1)
+                if len(data) != 404 or data[8] == 0x47 and data != changed:
+                    self.assertIsNone(results(data))
+
     def test_first_failure_in_an_active_entry_cannot_move_or_disappear(self):
         # One matched command. A later first failure can fill an unknown
         # address but cannot move it, even if the original value returns.

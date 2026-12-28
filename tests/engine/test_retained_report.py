@@ -18,6 +18,17 @@ def replay(root, folder, body, *extra):
 
 
 class Retention(TestCase):
+    def test_verification_without_standard_input_reports_an_input_error(self):
+        with TemporaryDirectory() as root:
+            for option in ("--verify-report", "--verify-diagnostic", "--verify-incomplete"):
+                with self.subTest(option=option):
+                    p = run(["/bin/sh", "-c", 'exec "$@" 0<&-', "trial", *CLI, option, root],
+                            cwd=root, capture_output=True, timeout=12)
+                    self.assertEqual(p.returncode, 3)
+                    self.assertIn(b"stdin", p.stderr)
+                    self.assertNotIn(b"Traceback", p.stderr)
+                    self.assertFalse(p.stdout)
+
     def test_replay_is_independent_read_only_and_cannot_reapprove(self):
         with TemporaryDirectory() as root:
             folder = Path(root, "record")

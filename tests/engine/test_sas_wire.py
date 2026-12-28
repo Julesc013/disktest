@@ -91,7 +91,9 @@ class Transport(TestCase):
                     "diagnostics":"4d005000000000100000", "endurance":"4d005100000000100000",
                     "request-sense":"03000000fc00", "ports":"4d005800000000100000",
                     "statistics":"4d005900000000100000", "phy-control":"5a081901000000100000",
-                    "supported":"4d004000000000100000"}
+                    "supported":"4d004000000000100000",
+                    "self-test-control":"5a080a00000000001400",
+                    "diagnostic-support":"a30c011d00000000000a0000"}
         self.assertEqual(set(wire.COMMANDS), set(expected))
         with station() as (acquire, *_), acquire() as lease:
             for name, encoded in expected.items():
@@ -99,7 +101,7 @@ class Transport(TestCase):
                     self.assertEqual(fd, lease.disk_fd)
                     self.assertEqual(ctypes.string_at(header.cmdp, header.cmd_len), bytes.fromhex(encoded))
                     self.assertEqual((header.interface_id, header.dxfer_direction), (83,-3))
-                    self.assertEqual(header.dxfer_len, int(encoded[-6:-2],16) if name != "capacity" else 32)
+                    self.assertEqual(header.dxfer_len, {"capacity":32, "diagnostic-support":10}.get(name,int(encoded[-6:-2],16)))
                     self.assertEqual(header.timeout, 3210)
                     ctypes.memmove(header.dxferp, b"sample", 6)
                     header.resid = header.dxfer_len-6

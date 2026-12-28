@@ -1,0 +1,99 @@
+"""W14-01/03/04 A09/A12/A13/A19. Real intake with disposable device responses."""
+from contextlib import contextmanager
+from dataclasses import replace
+from unittest import TestCase
+from unittest.mock import patch
+import ctypes
+
+from disktest import linux_station, sas_order, sas_wire, workshop
+from disktest.procedure import EXTENDED_SELF_TEST, SHORT_SELF_TEST
+from disktest.simulation.direct_fixture import page, entry
+from .test_station_picker import private_station
+from .test_direct_order import prepare, run
+
+
+CONTROL = bytes.fromhex("0012000000000000 8a0a0000000000000000 3840")
+SUPPORT = bytes.fromhex("00030006 1df700ffff07")
+
+
+@contextmanager
+def order(*, control=CONTROL, support=SUPPORT, changed=False, medium=False):
+    with private_station() as (_,root,image,_):
+        opened = []
+        calls = []
+        initial = sas_wire._submit
+
+        def submit(fd,header):
+            command = ctypes.string_at(header.cmdp,header.cmd_len)
+            calls.append(command.hex())
+            if command[0]==0x1d:
+                assert command in (bytes.fromhex("1d4000000000"), bytes.fromhex("1d2000000000"))
+                assert not opened and header.dxfer_direction == -1 and not header.dxfer_len
+                opened.append(command[1] >> 5)
+                return 0
+            if command[0]==0xa3:
+                data = support
+            elif command[:3]==bytes.fromhex("5a080a"):
+                data = control
+                if changed and calls.count(command.hex()) > 1:
+                    data = data[:-2] + bytes(2)
+            elif command[:3]==bytes.fromhex("4d0050") and opened:
+                code = opened[0]
+                if calls[calls.index(("1d%02x00000000" % (code<<5)))+1:].count(command.hex()) == 1:
+                    data = page(entry(15,code=code,hours=0))
+                elif medium:
+                    data = page(entry(7,code=code,address=2,sense=(3,17,0)))
+                else:
+                    data = page(entry(0,code=code))
+            else:
+                return initial(fd,header)
+            assert len(data)<=header.dxfer_len
+            ctypes.memmove(header.dxferp,data,len(data))
+            header.resid = header.dxfer_len-len(data)
+            return 0
+
+        class FileGuard:
+            def check(self):
+                pass
+
+        with patch.object(linux_station,"_protect_devices",return_value=FileGuard()), \
+                patch.object(sas_wire,"_submit",submit):
+            host = workshop.Workshop(root/"records",dedicated=True)
+            row,station = host.select(host.refresh(),1)
+            with sas_order.acquire_native(row,root/"leases",host.records,station=station) as provider:
+                yield provider,image,opened,calls
+
+
+class StationDiagnostics(TestCase):
+    def test_live_offer_and_one_completed_extended_test_instead_of_surface(self):
+        with order() as (provider,image,opened,calls):
+            self.assertIn("smart",provider.workloads)
+            self.assertTrue(provider.drive.target.short_self_test_supported)
+            self.assertEqual(opened,[])
+            s = run(provider,prepare(provider,"smart"))
+            self.assertEqual((s.decision().grade,opened),("PASS",[2]))
+            self.assertLess(s.proofs[EXTENDED_SELF_TEST],s.proofs["post"])
+            self.assertNotIn(SHORT_SELF_TEST,s.proofs)
+            self.assertGreaterEqual(calls.count("a30c011d00000000000a0000"),2)
+            self.assertEqual(image.read_bytes(),b"\xa5"*512+bytes(31*512))
+
+    def test_changed_capability_cannot_start_the_selected_test(self):
+        with order(changed=True) as (provider,_,opened,_):
+            self.assertIn("smart",provider.workloads)
+            s=run(provider,prepare(provider,"smart"))
+            self.assertNotEqual(s.decision().grade,"PASS")
+            self.assertTrue(s.lost)
+            self.assertEqual(opened,[])
+
+    def test_invalid_control_or_nonstandard_support_leaves_host_work_available(self):
+        for control,support in ((CONTROL[:-1],SUPPORT),(CONTROL[:-2]+bytes(2),SUPPORT),
+                                (CONTROL,SUPPORT[:1]+b"\x05"+SUPPORT[2:]),
+                                (CONTROL,SUPPORT[:5]+b"\x04"+SUPPORT[6:]),
+                                (CONTROL,SUPPORT[:-1]),(CONTROL,b"")):
+            with self.subTest(control=control,support=support), order(control=control,support=support) as test:
+                provider,_,opened,_ = test
+                self.assertNotIn("smart",provider.workloads)
+                self.assertFalse(provider.drive.target.short_self_test_supported)
+                self.assertIn("write",provider.workloads)
+                self.assertEqual(run(provider,prepare(provider,"read")).decision().grade,"PASS")
+                self.assertFalse(opened)

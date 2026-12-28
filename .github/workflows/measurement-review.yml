@@ -1,4 +1,4 @@
-name: RC14 public receipt verification
+name: RC14 delivery record verification
 on:
   push:
     branches: [work/rc14/measurement-review]
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: e7d6543e1805d2fcb1d8da092d28b7f2e39a2127
+          ref: 55a3cdfa3bc4aaf8b76f1218f02dd3b4fd16475e
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -23,7 +23,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          INPUT_COMMIT: e7d6543e1805d2fcb1d8da092d28b7f2e39a2127
+          INPUT_COMMIT: 55a3cdfa3bc4aaf8b76f1218f02dd3b4fd16475e
           APP_DIGEST: 04e78c973a37da3ba66155edd3823a00b4872df808a831b2489200c23710e593
           PYTHONDONTWRITEBYTECODE: '1'
           LC_ALL: C.UTF-8
@@ -31,111 +31,65 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
           python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
+          test "$(git rev-parse HEAD^^)" = e7d6543e1805d2fcb1d8da092d28b7f2e39a2127
+          test "$(git diff --name-only HEAD^^ HEAD^)" = docs/0.9.0/rc5/RELEASE-READINESS.json
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v0.9.0-rc.14" --jq '.object.sha')" = "$(git rev-parse HEAD^^)"
+          test "$(gh api "repos/$GH_REPO/branches/release/disktest-0.9.0-rc.14" --jq '.commit.sha')" = "$(git rev-parse HEAD^^)"
+          test "$(gh api "repos/$GH_REPO/branches/main" --jq '.commit.sha')" = 367e59f98f16512a678aa194628821c87a4e5681
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name')" = v0.8.5
+          unset GH_TOKEN
+          git diff --check HEAD^^ HEAD
+          python -B tools/check_public_markdown.py --version 0.9.0-rc.14
+          python -B -m unittest -v tests.engine.test_lineage tests.engine.test_delivery_links
           python -B - <<'PY'
-          import os,io,json,zipfile,hashlib,subprocess,base64
+          import sys, json, hashlib, subprocess, re
           from pathlib import Path
-          repo=os.environ['GH_REPO']
-          commit=os.environ['INPUT_COMMIT']
-          run="52355460041"
-          get=lambda p:subprocess.check_output(['gh','api','repos/'+repo+'/'+p],timeout=100)
-          api=lambda p:json.loads(get(p))
-          sha=lambda b:hashlib.sha256(b).hexdigest()
-          candidate=api('actions/runs/'+run)
-          assert candidate['conclusion']=='success' and candidate['head_sha']==commit
-          jobs=api('actions/runs/'+run+'/jobs?per_page=100')['jobs']
-          assert len(jobs)==33 and all(j['conclusion']=='success' for j in jobs)
-          r=api('releases/tags/v0.9.0-rc.14')
-          assert r['prerelease'] and not r['draft'] and r['target_commitish']==commit
-          assert api('git/ref/tags/v0.9.0-rc.14')['object']['sha']==commit
-          assert api('branches/main')['commit']['sha']=='367e59f98f16512a678aa194628821c87a4e5681' and api('releases/latest')['tag_name']=='v0.8.5'
-          names={'candidate-publication':'candidate-publication.json','candidate-public-verification':'postpublication-verification.json','private-qualification':'verified.json'}
-          art={}
-          docs={}
-          archives=api('actions/runs/'+run+'/artifacts?per_page=100')['artifacts']
-          for x in archives:
-              name=x['name']
-              if name not in names:
+
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+
+          def digest(data):
+              return hashlib.sha256(data).hexdigest()
+
+          base = Path('docs/0.9.0/rc14/receipts/publication-e7d6543e')
+          reg = 'docs/0.9.0/rc5/RELEASE-READINESS.json'
+          current = json.loads(Path(reg).read_bytes())
+          sealed = git('show', 'HEAD^^:' + reg)
+          assert digest(sealed) == 'a2f16ddde705ce6e66829a1d15761d00c19f64d2a555b1c0cf3f5ec649fd65cb'
+          assert all(row['status'] == 'passed' for row in json.loads(sealed)['gates'])
+          assert not current['source']['sha256'] and len(current['gates']) == 9
+          assert all(row['status'] == 'open' and not row['evidence'] for row in current['gates'])
+          allowed = {reg, 'TODO.md', 'docs/0.9.0/QUALIFICATION-STATUS.md', 'docs/0.9.0/rc14/HANDOFF.md', 'docs/WORK_0.9.0.md'}
+          allowed.update(str(base / n) for n in ['README.md','candidate-publication.json','postpublication-verification.json','delivery.json'])
+          assert set(git('diff', '--name-only', 'HEAD^^', 'HEAD').decode().splitlines()) == allowed
+          fingerprint = json.loads(subprocess.check_output([sys.executable, '-B', 'tools/release_readiness.py', '--fingerprint']))
+          assert fingerprint['source']['sha256'] != json.loads(sealed)['source']['sha256']
+          report = json.loads((base / 'delivery.json').read_bytes())
+          expected = report['candidate_rehearsal']
+          source = git('rev-parse', 'HEAD^^').decode().strip()
+          assert source == expected['source'] == report['public_release']['target_commitish']
+          for key, meta in report['archives'].items():
+              if key == 'private-qualification':
                   continue
-              assert x['workflow_run']['head_sha']==commit and str(x['workflow_run']['id'])==run
-              raw=get('actions/artifacts/%d/zip'%x['id'])
-              assert len(raw)==x['size_in_bytes'] and 'sha256:'+sha(raw)==x['digest'] and name not in art
-              with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                  doc=z.read(names[name])
-                  if name=='private-qualification':
-                      rehearsed={n:z.read('rehearsal/'+n) for n in ('SHA256SUMS','VALIDATION.json')}
-              art[name]=dict(id=x['id'],zip_bytes=len(raw),zip_sha256=sha(raw),file=names[name],file_sha256=sha(doc),file_bytes=len(doc))
-              docs[name]=doc.decode('utf-8')
-          assert set(art)==set(names)
-          os.environ.pop('GH_TOKEN',None)
-          verify=json.loads(docs['candidate-public-verification'])
-          publish=json.loads(docs['candidate-publication'])
-          prepared=json.loads(docs.pop('private-qualification'))
-          assert publish['authorization']==dict(method='generate_release_notes',repository=repo,tag='v0.9.0-rc.14',commit=commit)
-          assert verify['status']==publish['status']=='passed' and verify['commit']==publish['commit']==prepared['source']==commit
-          assert verify['release_id']==r['id'] and verify['tree']==subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()
-          assert publish['prerelease'] and not publish['make_latest'] and not publish['missing_assets']
-          assert verify['anonymous_public_downloads'] and verify['independent_exact_rebuild_and_validation'] and not verify['physical_qualification']
-          assert verify['preserved_release']['assets_unchanged'] and all(verify['preserved_rc%d'%i]['unchanged'] for i in range(7,14))
-          assert verify['readiness']==publish['release_readiness']==json.loads(subprocess.check_output(['python','-B','tools/release_readiness.py','--check']))
-          assert verify['workflow_url'].endswith('/runs/'+run) and len(verify['assets'])==len(prepared['files'])==len(publish['assets'])==len(r['assets'])==7
-          received={}
-          for f in r['assets']:
-              n=f['name']
-              assert n in prepared['files'] and n not in received and f['state']=='uploaded' and f['browser_download_url']=='https://github.com/'+repo+'/releases/download/v0.9.0-rc.14/'+n
-              want=prepared['files'][n]
-              assert f['digest']=='sha256:'+want and publish['assets'][n]['sha256']==want
-              row,=[x for x in verify['assets'] if x['name']==n]
-              assert row['bytes']==f['size']==publish['assets'][n]['bytes'] and row['sha256']==want and row['id']==f['id']
-              data=subprocess.check_output(['curl','--proto','=https','--proto-redir','=https','--fail','--silent','--show-error','--location','--max-time','120','--retry','3',f['browser_download_url']])
-              assert len(data)==f['size'] and sha(data)==want
-              received[n]=data
-          assert ''.join(sha(data)+'  '+n+'\n' for n,data in sorted(received.items()) if n!='SHA256SUMS').encode()==received['SHA256SUMS']
-          assert all(received[n]==data for n,data in rehearsed.items())
-          manifest=json.loads(received['DELIVERY_MANIFEST.json'])
-          validation=json.loads(received['VALIDATION.json'])
-          assert manifest['commit']==commit and manifest['runtime_tree_sha256']==verify['runtime_tree_sha256']==os.environ['APP_DIGEST']
-          assert validation['commit']==commit and validation['workflow_url']==verify['workflow_url']
-          assert validation['application_matrix']['verified_cli_reports']==63 and validation['application_matrix']['verified_reports']==144
-          assert set(validation['application_matrix']['python_methods'].values())=={1322}
-          import sys, tempfile
-          cases = {}
-          installer = 'DiskTest-0.9.0-rc.14-python.zip'
-          assert sha(received[installer]) == '7ad063b56d38d26edb7d429b3aa0fbd6a07e9e9e3fd7488e661f92fdf46d1bc2'
-          with tempfile.TemporaryDirectory() as work:
-              folder = Path(work)
-              env = dict(HOME=work, PATH=os.environ['PATH'], XDG_STATE_HOME=work + '/state',
-                         XDG_CONFIG_HOME=work + '/config', LC_ALL='C.UTF-8')
-              with zipfile.ZipFile(io.BytesIO(received[installer])) as z:
-                  assert all(n.startswith(installer[:-4] + '/') and '..' not in Path(n).parts for n in z.namelist())
-                  z.extractall(work)
-              app = folder / installer[:-4]
-              assert json.loads((app / 'RELEASE_MANIFEST.json').read_bytes())['commit'] == commit
-              def run_app(args, data=b'', expected=0):
-                  result = subprocess.run([sys.executable, '-IBS', 'run.py', *args], env=env, input=data,
-                                          cwd=app, capture_output=True, timeout=45)
-                  assert result.returncode == expected, (args[:2], result.returncode, result.stderr[:240])
-                  return result.stdout
-              assert b'0.9.0-rc.14' in run_app(['--version'])
-              orders = {}
-              for choice in ('read', 'write', 'smart', 'verify', 'auto'):
-                  journal = folder / choice
-                  report = run_app(['--scripted', choice, '--keep-evidence', journal, '--report'])
-                  body, marker, digest = report.rpartition(b'Report SHA-256  ')
-                  assert marker and digest == sha(body).encode() + b'\n' and b'PASS' in body, choice
-                  verify_cmd = ['--verify-report', journal]
-                  run_app(verify_cmd, report)
-                  run_app(verify_cmd, report[:-11], 3)
-                  others = [earlier for earlier in orders.values() if report != earlier]
-                  for other in others:
-                      run_app(verify_cmd, other, 3)
-                  orders[choice] = report
-                  cases[choice] = dict(verified=True, report_bytes=len(report), report_sha256=sha(report),
-                                       rejected_truncated=True, rejected_other_orders=len(others))
-              assert sum(c['rejected_other_orders'] for c in cases.values()) in (9, 10)
-          record=dict(artifacts=art,documents=docs,verified=prepared,release_id=r['id'],anonymous_recheck=True,installer_journals=cases,methods=validation['application_matrix']['python_methods'],userspaces=sorted(validation['application_matrix']['linux']),artifact_count=len(archives),attempt=candidate['run_attempt'])
-          encoded=base64.b64encode(json.dumps(record,ensure_ascii=True,separators=(',',':'),allow_nan=False).encode()).decode()
-          for i in range(0,len(encoded),1800):
-              print('RC14_PACKET_%05d %s'%(i//1800,encoded[i:i+1800]))
+              raw = (base / meta['file']).read_bytes()
+              assert len(raw) == meta['file_bytes'] and digest(raw) == meta['file_sha256']
+              content = json.loads(raw)
+              assert content['status'] == 'passed' and content['commit'] == source
+              assert report['public_release']['id'] == content['release_id']
+              assert len(content['assets']) == len(expected['files']) == 7
+              actual = content['assets']
+              if isinstance(actual, list):
+                  actual = {a['name']: a for a in actual}
+              assert {name: a['sha256'] for name, a in actual.items()} == expected['files']
+          readme = (base / 'README.md').read_text()
+          for item in report['public_release']['assets']:
+              assert item['browser_download_url'] in readme and item['digest'][7:] in readme
+              assert item['digest'] == 'sha256:' + expected['files'][item['name']]
+          for link in re.findall(r'\]\(([^)]+)\)', readme):
+              if '://' not in link and not link.startswith(('#', 'mailto:')):
+                  assert (base / link.split('#')[0]).exists(), link
+          print(json.dumps(dict(status='passed', changed_files=len(allowed), receipt_bytes_verified=True,
+                                release_source=source, register='open', development_input=fingerprint['source'])))
           PY
           git diff --exit-code
           test -z "$(git status --porcelain)"

@@ -2,9 +2,10 @@
 from unittest import TestCase
 from unittest.mock import patch
 import errno
+import json
 import os
 
-from disktest import sas_order
+from disktest import sas_order, workshop
 from .test_direct_order import prepare
 from .test_health_gaps import finish
 from .test_station_picker import private_station
@@ -69,3 +70,44 @@ class SampleRecovery(TestCase):
         for mode in ("read","write"):
             with self.subTest(mode=mode):
                 self.exercise(mode,"once",tail=True)
+
+    def test_zero_recovery_uses_the_same_bounded_readback_rule_as_verify(self):
+        template = json.loads(workshop._TEMPLATE)
+        template["settlement"] = dict(base_bytes=8192,windows_per_pass=128)
+        for fault in ("once","persistent","eio"):
+            with self.subTest(fault=fault), patch.object(workshop,"_TEMPLATE",json.dumps(template)):
+                self.zero_recovery(fault)
+
+    def zero_recovery(self, fault):
+        with private_station(blocks=64) as (host,root,image,_):
+            row,selected = host.select(host.refresh(),1)
+            with sas_order.acquire_native(row,root/"leases",host.records,station=selected) as order:
+                ui = prepare(order,"write")
+                s = order.start(ui,ui.preview)
+                read,write = os.preadv,os.pwritev
+                reads,writes = [],[]
+                def interrupt(fd,data,offset):
+                    if s.active.action.method=="zero":
+                        writes.append((offset,sum(map(len,data)),s.active.retry))
+                        if len(writes)==2:
+                            raise OSError(errno.EIO,"second zero window interrupted")
+                    return write(fd,data,offset)
+                def returned(fd,data,offset):
+                    n = read(fd,data,offset)
+                    if s.active.action.method=="readback":
+                        reads.append(offset)
+                        if len(reads)==1 or (fault=="persistent" and not offset):
+                            if fault=="eio":
+                                raise OSError(errno.EIO,"missing comparison")
+                            data[0][17] ^= 255
+                    return n
+                with patch.object(os,"preadv",returned),patch.object(os,"pwritev",interrupt):
+                    actions,report = finish(self,order,s)
+                self.assertIsNotNone(report,(actions,s.decision()))
+                self.assertIn("post",s.proofs)
+                self.assertEqual(image.read_bytes(),bytes(64*512))
+                self.assertEqual([v[:2] for v in writes if v[2]],
+                                 [(8192,8192)]+([] if fault=="eio" else [(0,512)]))
+                self.assertEqual(s.surface.coverage.count("persisted"),64)
+                self.assertEqual(s.surface.coverage.count("compared"),64-(fault=="persistent"))
+                self.assertIn("Result  "+("No grade" if fault=="persistent" else "PASS"),report)

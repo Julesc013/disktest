@@ -1,0 +1,94 @@
+name: RC15 interactive upgrade
+on:
+  push:
+    branches: [work/rc15/measurement-review]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 06dad1c00bc79643b98073f6e582929a589f03f2
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: bash .github/ubuntu_packages.sh delivery
+      - name: Verify the exact checkout and its evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          INPUT_COMMIT: 06dad1c00bc79643b98073f6e582929a589f03f2
+          APP_DIGEST: 0e9420812665469f6fd2518c42acbdd0de2bbb15c64274f21d8d98c0cc438ac3
+          PYTHONDONTWRITEBYTECODE: '1'
+          LC_ALL: C.UTF-8
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
+          python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
+          unset GH_TOKEN
+          python -B .github/check_qualification.py
+          python -IBS tools/test_qualification.py
+          python -B tools/check_public_markdown.py --version 0.9.0-rc.15
+          python -B -m unittest -v tests.engine.test_lineage tests.engine.test_delivery_links tests.engine.test_operator_guides
+          python -B tools/build_release.py --output-dir "$RUNNER_TEMP/current" --expect-version 0.9.0-rc.15
+          python -IBS - <<'PY'
+          import hashlib, json, os, pty, select, subprocess, sys, tempfile, time, urllib.request
+          from pathlib import Path
+          sys.path.insert(0,str(Path.cwd()))
+          from install import unpack_disktest
+          assert os.geteuid()!=0
+          sha=lambda data:hashlib.sha256(data).hexdigest()
+          previous='0.9.0-rc.14'
+          current='0.9.0-rc.15'
+          url='https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.14/DiskTest-0.9.0-rc.14-python.zip'
+          with urllib.request.urlopen(url,timeout=45) as src:
+              prior=src.read(6583709)
+          assert len(prior)==6583708 and sha(prior)=='7ad063b56d38d26edb7d429b3aa0fbd6a07e9e9e3fd7488e661f92fdf46d1bc2'
+          package=Path(os.environ['RUNNER_TEMP'])/'current'/'DiskTest-0.9.0-rc.15-python.zip'
+          with tempfile.TemporaryDirectory() as temp:
+              home=Path(temp)
+              root=home/'Test program'
+              source=unpack_disktest(prior,home,previous)
+              env=dict(HOME=temp,PATH=os.environ['PATH'],LC_ALL="C.UTF-8",TERM='dumb',TMPDIR=temp)
+              def run(*args,code=0):
+                  p=subprocess.run(args,env=env,cwd=home,capture_output=True,stdin=subprocess.DEVNULL,timeout=90)
+                  assert p.returncode==code,(p.returncode,p.stderr[-240:])
+                  return p.stdout
+              result=json.loads(run(sys.executable,'-IBS',source/'install.py','setup','--scope','user','--prefix',root,'--source',source,'--apply','--json'))
+              assert result['verified']
+              exe=root/'bin'/'disktest'
+              manager=root/'bin'/'disktest-manage'
+              assert run(exe,'--version').strip()==('disktest '+previous).encode()
+              command=[manager,'setup','--scope','user','--source',package,'--expected-sha256']
+              run(*command,'0'*64,code=2)
+              assert run(exe,'--version').strip()==('disktest '+previous).encode()
+              for reply,want in [(b'\n',previous),(b'APPLY\n',current)]:
+                  master,child=pty.openpty()
+                  with subprocess.Popen(command+[sha(package.read_bytes())],env=env,cwd=home,stdin=child,stdout=child,stderr=child) as p:
+                      os.close(child)
+                      data=b''
+                      deadline=time.monotonic()+60
+                      while b'Type APPLY' not in data:
+                          assert time.monotonic()<deadline and select.select([master],[],[],12)[0]
+                          data+=os.read(master,8192)
+                          assert len(data)<65536
+                      assert previous.encode() in data and current.encode() in data
+                      os.write(master,reply)
+                      assert p.wait(timeout=60)==0
+                      os.close(master)
+                  assert run(exe,'--version').strip()==('disktest '+want).encode()
+              assert b'OFFLINE' not in run(exe,code=2)
+              assert b'PASS' not in run(exe,'--workshop',code=125)
+              assert b'PASS' not in run(exe,'--display','normal',code=2)
+              assert b'PASS' not in run(exe,'--demo',code=2)
+              assert b'--demo' in run(exe,'--help') and b'sudo disktest' in run(exe,'--help')
+              assert json.loads(run(manager,'doctor','--smoke','--json'))['executables_launched']
+              print("UPGRADE",json.dumps(dict(source=os.environ['INPUT_COMMIT'],previous_sha256=sha(prior),current_sha256=sha(package.read_bytes()),cancelled=previous,accepted=want,scope='user',check='interactive shortcut and four refusals',smoke=True)))
+          PY
+          test -z "$(git status --porcelain)"

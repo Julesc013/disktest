@@ -1,49 +1,19 @@
-# Install DiskTest and Adaptive LSBLK
+# Install DiskTest on Linux
 
-**Historical installation reference.** For current RC14 development commands see the [application guide](../README.md) and [current storage and upgrade rules](../source/disktest/README.md#settings-and-private-output). Physical testing is unavailable on this development input. The commands below describe earlier releases.
-
-The installer offers independent DiskTest and Adaptive LSBLK actions. Its default is a read-only preview. Review the selected prefix, interpreter, owned files, external provider and startup-file edits before adding `--apply`. Installation does not select a drive or approve a test.
-
-[Start here / quick start](QUICKSTART.md) explains how to choose, run and install a format. This page describes the accompanying source, portable archive and managed application, including read-only installer status, configuration and bounded startup inventory. Use the exact release's assets and [qualification record](0.9.0/QUALIFICATION-STATUS.md).
+[Quick start](QUICKSTART.md) · [Supported devices](SUPPORT_MATRIX.md) · [Workshop checklist](#workshop-station-checklist) · [Manage or remove](#manage-an-installed-disktest)
 
 ## Choose a distribution
 
-| Download | How to use it | Benefits and local changes |
+Download from the [release list](https://github.com/Julesc013/disktest/releases). Match the version and exact asset name to its SHA-256 in the release checksums. Verify the trusted release source separately. The system installer uses the full Python ZIP.
+
+| File | Entry point | Intended use |
 | --- | --- | --- |
-| Portable pyz | Run `python3 -I -S DiskTest-RELEASE.pyz --version` directly from its download folder or by its quoted full path. | The compact all-in-one Python application; no extraction, installation or PATH edit. It still requires Linux, Python and the appropriate native storage tools. |
-| Source ZIP | Extract the whole directory and run `python3 -I -S run.py --version` inside it. | Includes the installer, operator guides, test fixtures, verification tools and review records. Historical screen galleries and compressed qualification bundles stay in Git. To follow an archival reference, open its original path in the repository at the commit recorded in `RELEASE_MANIFEST.json`. Keep `run.py` beside `source/disktest/`; copying the launcher alone does not copy the application. |
-| Wheel | In an ordinary user virtual environment run `python -m pip install --no-index --no-deps disktest-VERSION-py3-none-any.whl`. | Installs only into that Python environment, with pip owning upgrade/removal. The console refuses elevated use. It does not use the managed installer's transaction history. |
-| Source distribution | Rebuild a wheel offline with a local packaging frontend and the included dependency-free PEP 517 backend. | Compact application/build source, without the full source ZIP's guides, installer and retained test evidence. Building creates a wheel; it does not install the application. |
+| `DiskTest-0.9.0-rc.14-python.zip` | Extract the entire folder and run `python3 -IBS run.py --version` as an ordinary account. | Source, guides, test tools and managed installation. The verified system setup below provides the workshop entry. |
+| `DiskTest-0.9.0-rc.14.pyz` | `python3 -IBS DiskTest-0.9.0-rc.14.pyz --help` | Portable rehearsal and inventory. |
+| `disktest-0.9.0rc14-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc14-py3-none-any.whl`. | Python environment with a `disktest` command. |
+| `disktest-0.9.0rc14.tar.zst` | Use the included dependency-free PEP 517 backend in an isolated packaging environment. | Source distribution for rebuilding the wheel. |
 
-The `.pyz` is the single-file distribution. The full source ZIP uses the same authored runtime in separate readable Python modules. Neither format includes a Python interpreter or silently installs native tools. All four formats are bound to the same committed source in `DELIVERY_MANIFEST.json`.
-
-Running a portable copy retains a private Debug journal. Use `--no-log` in the synthetic examples to disable the optional human file; `--help` and `--version` never create activity files. Installation and runtime recording are independent choices.
-
-For a workshop installation, use the [verified ZIP entry](#first-workshop-system-installation) below. It identifies the installable asset from its exact digest and stages the selected installer and archive for a single preview/confirmation. Interactive setup without a scope first reports existing user and system managed copies and the executable resolved on PATH. It defaults to the user scope only on a fresh ordinary-account installation or an unambiguous healthy user installation. Other cases require deliberate scope selection. Explicit scope or prefix bypasses this selection; unattended ordinary-account setup retains its user default.
-
-The names above contain placeholders; use the exact filenames from the release you choose. For a single asset, compare its SHA-256 with its exact entry in the downloaded release checksum list. To verify the entire release, put every listed file and the checksum list in one directory and use `sha256sum -c SHA256SUMS`. Linux with Python 3.8 or newer is required; use a maintained interpreter when available. Native .deb/.rpm packages and package repository hosting are not promised by the GitHub distributions.
-
-## Portable file for real work
-
-A single `.pyz` can run real bench work without the managed installer. First verify its exact published SHA-256 and establish that you trust the selected release source. Replace `YOUR_APPLICATION.pyz` below with that verified file, then create an administrator-owned copy for elevated use:
-
-```sh
-disktest_pyz="$HOME/Downloads/YOUR_APPLICATION.pyz"
-disktest_portable=$(sudo mktemp -d /opt/disktest-portable.XXXXXX) &&
-sudo install -o root -g root -m 0644 -- "$disktest_pyz" "$disktest_portable/disktest.pyz" &&
-sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz" --version &&
-sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz" --doctor --no-log
-```
-
-The setup leaves one persistent directory and application file under `/opt`. Record its path for later use; no PATH edit, shell hook or managed installation/rollback history is created. Python and native storage utilities remain prerequisites. Version and doctor checks do not select or test a drive.
-
-For an authorized real procedure, start the interactive workflow separately:
-
-```sh
-sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz"
-```
-
-Review the selected drive's physical identity, current use, work order and planned effects before Start. Optional operator-file recording defaults to None; review the recording choice and destination. The independent private Debug journal remains mandatory for managed invocations. Elevated startup requires the archive, interpreter and parent directories to remain administrator-controlled; do not run the user-writable Downloads copy with sudo. The original download remains in place, and the staged copy is not removed automatically.
+Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The application needs Python 3. Check the [tested environment matrix](PERFORMANCE.md) for software coverage. Version and help perform no order. Ordinary runs and inventory can retain private diagnostics.
 
 ## First workshop system installation
 
@@ -111,7 +81,24 @@ except (OSError, ValueError, KeyError, IndexError, TypeError, zipfile.BadZipFile
   "$disktest_archive" "$disktest_sha256" setup --scope system
 ```
 
-The temporary staging directory is removed when the loader and installer return normally, including cancellation and ordinary error exit. An abruptly lost process may leave a private staging directory; it is not an active installation. Interactive `setup` offers `APPLY` confirmation after preview. Noninteractive input remains preview-only unless the invocation includes explicit `--apply`. For ordinary-user installation, omit `sudo` and choose `setup --scope user` (or `--scope custom --prefix /chosen/owned/prefix`); use the same trusted exact release checksum. For a system upgrade or repair, select that exact asset and replace `setup` with `upgrade` or `repair`, review the preview, then repeat the same command with `--apply`; these explicit actions do not prompt. Applying the preview writes the managed system installation and its transaction records; it does not test a drive, download a Python interpreter, install native storage packages or install the optional Adaptive LSBLK companion. Once the result confirms the committed active version, check `/usr/local/bin/disktest --version`, then run `/usr/local/bin/disktest --doctor --no-log` to inspect available native tools before a real procedure. The downloaded ZIP remains where you obtained it.
+Interactive setup displays a preview and asks for `APPLY`. In noninteractive use, preview is the default. An explicit `--apply` commits the installation. To use the same verified bytes for a system upgrade or repair, substitute the appropriate installer action, inspect its preview and then repeat with `--apply`. Setup leaves the original download in place. It does not install host packages, enrol hardware, change a drive or install the independent companion.
+
+## Workshop station checklist
+
+The default system prefix is `/usr/local`. Check the installed version and selected scope. A status or smoke check cannot qualify the hardware.
+
+```sh
+/usr/local/bin/disktest --version
+sudo /usr/local/bin/disktest-manage status --json
+sudo /usr/local/bin/disktest-manage doctor --smoke --json
+```
+
+- Use a dedicated Linux station with a verified managed system installation and isolated system interpreter. The device guard requires a supported little-endian 64-bit host, the initial cgroup namespace, a complete cgroup v2 hierarchy and `libbpf.so.1`. The virtual station uses the `libbpf1` package. Missing prerequisites prevent approval.
+- The administrator must verify the local initiators and designate them for the current boot. The device owner holds a private directory `/run/disktest` with mode `0700` and a single-link regular file `/run/disktest/initiators` with mode `0600`. Each line contains one approved **local initiator** address, `naa.5` followed by exactly 15 lowercase hexadecimal digits and a newline. The file is at most 4,096 bytes. No duplicates, wildcards or target paths are accepted. The installer cannot determine these addresses for you.
+- Keep unmanaged writers, additional initiators and other management access off the target for the entire order. Designation describes the permitted connection. It does not establish exclusive access. Confirm that mounts, peer identities and users can be observed. Keep the evidence and operator directories private, writable and away from the target.
+- Review [supported attachments and exclusions](SUPPORT_MATRIX.md). A missing drive can reflect the host, an unidentified peer or an unsupported path. Use Hidden and Refresh. Leave a conflicting order unapproved.
+
+**Every qualification can overwrite data.** On an authorised station an ordinary technician uses a foreground terminal and the installed system launcher alone with `sudo /usr/local/bin/disktest --workshop`. Confirm the physical label and every proposed effect before approving anything. There is no target path argument. The ordinary launcher without this option starts a fictional rehearsal.
 
 ## Local installation
 
@@ -142,16 +129,6 @@ Substitute your new folder for `$HOME/Tools/disktools`. Previously saved evidenc
 System installation uses an explicitly elevated invocation and defaults to `/usr/local`. The installer verifies administrator-controlled destination/interpreter paths. It adds no setuid helper, sudoers entry, package manager or startup updater. An elevated launcher does not run a user provider with root authority. The common engine can use the identified ordinary sudo account for a separately supervised advisory provider; direct root without such an account falls back to trusted stock/kernel inventory. Use a trusted administrator-managed installation for elevated launch.
 
 Existing unrelated files at managed destinations are conflicts, even if their bytes happen to match. Choose another prefix or deliberately resolve the conflict yourself. A symlink destination is refused; select its explicit real path. Existing managed files with changed bytes or permissions are preserved and reported. Updating does not silently overwrite local edits.
-
-## Reuse an inventory provider
-
-```sh
-python3 -I -S install.py --provider /absolute/path/to/existing/lsblk-auto
-```
-
-This records an external reference. It does not replace the provider, change its config, require a particular version, take its shell alias or acquire ownership of its files. An omitted provider option retains a previously selected external provider. `--native-inventory` deliberately selects the native fallback for the legacy explicit listing instead. `--no-inventory` (or `--inventory-mode none`) disables the automatic startup advisory in both the installed executable and generated DiskTest hook; `--inventory-mode auto` resets that default. Omission on a subsequent update preserves the newly recorded choice. Old manifests stored a legacy listing Boolean, not a distinguishable core opt-out; on migration the core defaults to Auto until explicitly set. `disktest-inventory` remains the separate explicit interactive action. These settings do not disable independent target discovery, prove custody, or authorize testing.
-
-Bare interactive `disktest` normally enters the engine, which chooses the activity journal before the native stock lsblk → bounded kernel advisory inventory and its independently validated target selector. Request the separate legacy advisory inventory explicitly with `disktest-inventory`; an ordinary-account legacy invocation does not repeat the core Auto listing. An explicit engine `--inventory auto|adaptive|stock|kernel|custom|none` overrides a saved preference and the launcher default; a saved preference overrides the launcher default. Argument-bearing calls and redirected input/output skip automatic inventory. Engine arguments, stdin and exit status retain their original meanings. The table is advisory: the engine independently discovers and validates a target. Listing failure can use the bounded native/sysfs fallback; cancellation or unresolved provider activity does not become permission to begin testing. Supervised legacy providers require Linux pidfd open/signal/child-wait support and subreaper custody. If those capabilities are unavailable before any provider exists, basic in-process kernel inventory may still precede the engine. Once a provider exists, uncertain custody refuses the next route. Auto does not launch the optional companion. Explicit legacy adaptive/custom choices remain available for compatibility; their argv hints are never target evidence. Explicit CLI/preferences win. Custom accepts a literal JSON argv, not a shell command string. Native inventory has a bounded deadline across its compatible column/width attempts, followed only by a separately bounded kernel observation. Explicit external providers may use the same settled fallback; no unresolved actor can be replaced. External output is limited to 256 KiB across streams and identifies truncation. An ordinary-account provider is not sandboxed from that account’s own files or privileges; use a trusted listing executable. Its output never authorizes a device. The legacy shell adoption route remains explicit, sharing the pidfd/subreaper owner.
 
 ## Install the independent companion
 
@@ -266,20 +243,4 @@ Replace EXACT-DISKTEST-TAG and SELECTED-ARCHIVE-SHA256 with the actual reviewed 
 
 ## Customize without adding an alternate runtime
 
-For an ordinary user's source-folder wrapper, use a POSIX shell and exec the same launcher, preserving the argument vector and process/exit behavior:
-
-```sh
-#!/bin/sh
-exec "$DISKTEST_PYTHON" -I -S "$DISKTEST_SOURCE" "$@"
-```
-
-Set the two variables to the absolute interpreter and extracted source launcher paths (including paths with spaces). Use the complete source folder, or set the source to the verified portable pyz. Try `--version`, `catalog steps` and synthetic inspection first. Prefer the managed `disktest` command when no special wrapper is needed; the managed installation also avoids the need for an alias. Do not elevate an untrusted or user-writable wrapper, interpreter or source tree.
-
-For normal configuration, copy and edit `examples/disktest/preferences.example.json` and explicitly pass `--preferences-file PATH`, or use the runtime's target-free `disktest config save` and deliberate `--apply` to adopt a private profile. `disktest config reset` previews restoration of built-in runtime preference selections; repeat with `--apply` to apply it. This is distinct from `disktest-manage reset`, which resets owned launcher defaults and preserves the runtime profile and historical evidence. A reviewed policy file may add restrictions or requirements, not commands or approvals. [Settings and policy](SETTINGS_AND_POLICY.md#preferences-are-convenience-never-authority) lists each supported choice.
-
-For program changes, edit the relevant owner in `source/disktest/` (see the [architecture guide](ARCHITECTURE.md)). Keep the launcher and source folder together, run synthetic previews and the offline suite from the checkout, and build a new versioned distribution rather than patching managed installation files. The build and verification workflow binds the modified source to its own receipt; old release evidence never qualifies edited code.
-
-
-### Managed launcher compatibility and lifecycle qualification
-
-The selected launcher owns its configuration schema. The older reviewed launcher uses legacy schema 1; the current launcher uses schema 2. Core preferences may be retained in the management manifest for a later version without claiming that a legacy launcher implements them. The disposable actual-source lifecycle rehearsal checks an older installation, current upgrade/status, repeat, rollback, selected downgrade and removal while retaining unrelated operator files. Hosted CI additionally runs the same rehearsal with an administrator-owned temporary prefix and isolated home, never the default system destination.
+Use `disktest --settings --edit --preview` to inspect choices. Run `disktest --settings --edit` to save an explicit change. See [settings and policy](SETTINGS_AND_POLICY.md) for the installed preferences and the read-only policy example. Existing operator files and diagnostics remain independent of the managed application. Keep the full verified installer for rollback and recovery.

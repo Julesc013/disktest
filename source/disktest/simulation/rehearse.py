@@ -211,7 +211,7 @@ def main(argv=None):
     parser.add_argument("--tail-sample", action="store_true", help="Request a funded opposite-end comparison")
     parser.add_argument("--keep-evidence", metavar="NEW_DIRECTORY",
                         help="Keep this scripted trial's private journal for independent report comparison")
-    parser.add_argument("--save-report", action="store_true", help="Save a report in the configured private folder")
+    parser.add_argument("--save-report", action="store_true", help="Save report text. Retain the journal separately with --keep-state or --keep-evidence")
     parser.add_argument("--keep-state", action="store_true", help="Retain scripted evidence in the configured state folder")
     parser.add_argument("--keep-native", action="store_true",
                         help="Save private SAS command replies beside retained evidence")

@@ -1,23 +1,16 @@
 {
-  "schema_version": 4,
-  "preferences": {
-    "audit_output": "normal",
-    "log_level": "verbose",
-    "color": "auto",
-    "progress": "auto",
-    "heartbeat": 15,
-    "watch_seconds": 15,
-    "stall_seconds": 300,
-    "cooldown_seconds": 900,
-    "max_temperature": "off",
-    "recovery": "auto",
-    "retries": 2,
-    "read_engine": "auto",
-    "read_depth": 0,
-    "log_history": "append",
-    "operator_log_dir": "",
-    "internal_debug_dir": "",
-    "recovery_state_dir": "",
-    "qualification_report_dir": ""
-  }
+  "schema": 3,
+  "version": 0,
+  "display": "normal",
+  "recording": "none",
+  "prefix": "QO",
+  "long_step": "auto",
+  "log_directory": null,
+  "debug_directory": null,
+  "report_directory": null,
+  "state_directory": null,
+  "order_format": "text",
+  "order_empty": "blank",
+  "brand_prefill": "inventory",
+  "brand_empty": "inventory"
 }

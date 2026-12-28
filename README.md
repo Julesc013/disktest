@@ -1,8 +1,12 @@
 # DiskTest
 
-**0.9 RC14 for Linux** · [Work queue](TODO.md) · [Engine](docs/0.9.0/rc14/ENGINE.md) · [Testing guide](source/disktest/README.md) · [Release history](https://github.com/Julesc013/disktest/releases)
+**DiskTest 0.9 RC14 for Linux** · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported drives](docs/SUPPORT_MATRIX.md) · [Operator guides](docs/README.md) · [Downloads](https://github.com/Julesc013/disktest/releases)
 
-**Approving an order can erase the selected disk, including during Read.** Start with the fictional examples below. Only a managed system installation offers the [dedicated workshop entry](source/disktest/README.md#dedicated-workshop-entry). Check the [published versions](https://github.com/Julesc013/disktest/releases) before planning a hardware trial. Development builds are for disposable virtual stations. No physical device or controller has been qualified by this software rehearsal.
+DiskTest checks the condition of a drive and records exactly what the order proved. An ordinary HDD defaults to a full zero pass. An eligible SSD defaults to a full read. You can choose Read, Write, Verify or a supported firmware self-test in the preview.
+
+**Approving a physical order can erase data, including during Read or Extended SMART.** Every qualification needs a verified write sample. For metadata only, use inventory. The default launch is a fictional rehearsal.
+
+Only a managed system installation on a [designated station](docs/INSTALLATION.md#workshop-station-checklist) can offer a physical order. The software checks use synthetic observations, private files and virtual controllers. Actual drive, firmware and controller combinations still require qualification.
 
 Choose literal [order and brand defaults](source/disktest/README.md#order-and-brand-defaults) with `--settings --edit`. The order starts with editable `QO`. The default reference format accepts free text.
 
@@ -45,10 +49,12 @@ python3 -IBS run.py --settings
 python3 -IBS run.py --settings --help
 python3 -IBS run.py --settings --edit --preview
 python3 -IBS run.py --settings --display normal --record verbose --log-directory "$HOME" --preview
-python3 -IBS run.py --scripted read --save-report
+python3 -IBS run.py --scripted read --save-report --keep-state
 ```
 
 Preferences default to `~/.config/disktest/preferences.json` and respect `XDG_CONFIG_HOME`. The application keeps compatible preferences through an upgrade. It never saves drive selection or consent. In the editor use Up and Down to select a field, Left and Right to change choices and Enter to edit a path. Remove `--preview` to save with Apply. Use [settings and private output](source/disktest/README.md#settings-and-private-output) for portable, per-user and system installations. A default scripted order keeps only its private diagnostic archive after a successful close.
+
+A requested report failure returns status 3 for a scripted order. The condition grade, full coverage and delivery status are separate. See [save and verify a report](docs/QUICKSTART.md#try-a-fictional-drive) for a complete example. A direct SAS fixture also needs `--keep-native` to retain its replies.
 
 ## Development
 
@@ -59,4 +65,4 @@ python3 -IB -m unittest discover -s tests/engine -t . -v
 python3 -B -m tests.engine.measure_workshop
 ```
 
-The previous application is preserved on the [RC13 archive branch](https://github.com/Julesc013/disktest/tree/archive/rc13-runtime). Its [architecture](docs/ARCHITECTURE.md), historical commands and failure reports describe the predecessor. The [Adaptive LSBLK release](https://github.com/Julesc013/disktest/tree/dev/releases/alsblk/2.0.0) remains separate.
+For release scope and remaining work, use the [work queue](TODO.md). [Adaptive LSBLK](docs/alsblk/README.md) is an independent companion.

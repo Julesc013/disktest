@@ -1,1 +1,1 @@
-"""Isolated RC14 development. No hardware executor or product entry point."""
+"""DiskTest for Linux. Order planning, drive assessment and evidence replay."""

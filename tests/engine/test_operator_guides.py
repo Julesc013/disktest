@@ -5,14 +5,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from disktest import policy, preferences
+from disktest import policy, preferences, workshop
+from .bench import HDD
 from .test_application import ROOT
 
 
 class OperatorGuides(TestCase):
     def test_policy_example_is_a_current_reference_copy(self):
         actual = (ROOT/"examples/disktest/policy.example.json").read_text(encoding="utf-8")
-        approved = (ROOT/"source/disktest/workshop.json").read_text(encoding="utf-8")
+        self.assertEqual((HDD.blocks, HDD.logical), (32, 512))
+        approved, _ = workshop._rules(HDD)
         self.assertEqual(policy._read(actual), policy._read(approved))
 
     def test_preference_example_loads_with_the_displayed_defaults(self):

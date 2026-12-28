@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · software candidate
 
+- Keep independent ordered firmware checks available through an omitted or deferred media operation. Recover a transient diagnostic history read without repeating the firmware start.
+- Collect a fresh health observation after newly reported media growth. Preserve unresolved evidence at review. Distinguish a completed investigation from a passing drive and failed scripted report delivery from both.
+- Replace retired operator commands and configuration examples. Explain dedicated station setup, scope and report retention.
 - Add a dedicated interactive workshop entry to managed system installations. Require an administrator-designated direct connection, live device exclusion, private evidence and deliberate approval. The development checks use virtual disks only.
 - Offer supported SAS HDD diagnostics after a live capability check. Preserve contradictory or missing evidence, keep ordinary disk work available when the optional probe is explicitly unsupported and distinguish incomplete work from drive failure.
 - Check a limited SAS SSD spare-pool format independently of endurance. Match the saved counters to the displayed health values.

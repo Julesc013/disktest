@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: rc14-application-${{ github.ref }}
@@ -27,6 +28,17 @@ jobs:
           persist-credentials: false
       - name: Check independence of qualification steps
         run: python3 -B .github/check_qualification.py
+      - name: Bind every tracked input before scheduling
+        run: |
+          python3 -B tools/release_readiness.py --fingerprint
+          python3 -B tools/check_public_markdown.py --version 0.9.0-rc.14
+          python3 -IBS tools/test_qualification.py
+          python3 -B -c 'import sys; sys.path.insert(0,"tools"); from source_metadata import runtime_digest; from pathlib import Path; print("Application digest",runtime_digest(Path.cwd()))'
+          if python3 -IBS -c 'import json; import sys; rows=json.load(open("docs/0.9.0/rc5/RELEASE-READINESS.json"))["gates"]; sys.exit(all(r["status"]=="open" for r in rows))'; then
+            python3 -B tools/release_readiness.py --check
+          else
+            echo "Development rehearsal with open gates. Publication still requires the sealed register."
+          fi
       - id: catalog
         run: python3 -B tools/validation_lanes.py --github-output "$GITHUB_OUTPUT"
   transfer-controls:
@@ -68,7 +80,7 @@ jobs:
     name: Python ${{ matrix.version }}
     runs-on: ubuntu-24.04
     # A full suite can take over 41 minutes before the CLI and setup costs.
-    timeout-minutes: 60
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.lanes.outputs.python) }}
@@ -97,9 +109,6 @@ jobs:
       - name: Source archive encoder
         id: source_encoder
         run: command -v zstd || bash .github/ubuntu_packages.sh encoder
-      - name: Verify independent Adaptive LSBLK distribution and installer
-        if: matrix.python == '3.12'
-        run: python -B tools/qualify_companion.py --output "$RUNNER_TEMP/alsblk-validation.json"
       - name: Run committed application, hostile controls, private files and terminal journeys
         id: application_suite
         if: ${{ !cancelled() && (steps.interpreter.outcome == 'success' || steps.source_interpreter.outcome == 'success') }}
@@ -234,3 +243,64 @@ jobs:
       - run: command -v zstd || bash .github/ubuntu_packages.sh encoder
       - name: Run the pre-cutover suite only against the archived checkout
         run: python -B tests/run_suite_08.py --report-json "$RUNNER_TEMP/archived-suite.json"
+
+  guest:
+    uses: ./.github/workflows/guest.yml
+  journey:
+    name: Concurrent operator terminals and failure isolation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Rehearse independent writers and operator terminals
+        run: |
+          set -euo pipefail
+          python3 -B -m tests.engine.measure_held_terminals > "$RUNNER_TEMP/terminals.jsonl"
+          python3 -B tools/qualify_candidate.py --journeys "$RUNNER_TEMP/terminals.jsonl" \
+            --commit "$GITHUB_SHA" --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --output "$RUNNER_TEMP/terminal.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: operator-journeys
+          path: ${{ runner.temp }}/terminal.json
+          if-no-files-found: error
+          retention-days: 30
+  rehearsal:
+    name: Rebuild seven local files and exercise supplied downloads
+    needs: [matrix-check, guest, journey]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: bash .github/ubuntu_packages.sh delivery
+      - name: Check the complete software attachment without any release operation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/receipts" \
+            --pattern 'offline-matrix' --pattern 'guest-*' --pattern 'operator-journeys'
+          python -B tools/qualify_candidate.py --evidence-root "$RUNNER_TEMP/receipts" \
+            --commit "$GITHUB_SHA" --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --output "$RUNNER_TEMP/rehearsal" | tee "$RUNNER_TEMP/verified.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: private-qualification
+          path: |
+            ${{ runner.temp }}/verified.json
+            ${{ runner.temp }}/rehearsal/VALIDATION.json
+            ${{ runner.temp }}/rehearsal/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30

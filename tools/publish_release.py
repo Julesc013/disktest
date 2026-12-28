@@ -28,12 +28,16 @@ from release_readiness import check_readiness, required_gates
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def validate_receipt(root, record, version, commit, package):
+def validate_receipt(root, record, version, commit, package, *, delivery=None):
     """Recheck embedded evidence and its source bindings, without rerunning it.
 
 The assembler has already verified separate CLI buffers. Their digests remain
 in this attachment; publication does not pretend to recover those raw buffers.
 """
+    if version=="0.9.0-rc.14":
+        from qualify_candidate import validate
+        require(isinstance(delivery,dict),"Current release needs an independently rebuilt delivery manifest")
+        return validate(root,record,version,commit,package,delivery)
     from assemble_validation import validate_suite, validate_package, validate_native, validate_managed_lifecycle
     from qualify_software083 import build_report
     from profile_release083 import verify_report
@@ -143,6 +147,7 @@ def local_release(root, directory, commit, notes):
     notes_bytes = notes.read_bytes()
     require(notes_bytes == git(root, "show", commit + ":" + notes.relative_to(root).as_posix()),
             "Release notes differ from the release commit")
+    delivery = None
     with tempfile.TemporaryDirectory(prefix="disktest-publish-package-") as temporary:
         rebuilt_dir = Path(temporary)
         if (root / "source/disktest/version.py").is_file():
@@ -169,12 +174,7 @@ def local_release(root, directory, commit, notes):
     record = read_json(validation)
     package = {"file": archive.name, "bytes": archive_info["bytes"],
                "sha256": archive_info["sha256"], "commit": commit, "tree": tree}
-    if version=="0.9.0-rc.14":
-        from check_application_matrix import bind_matrix
-        require(isinstance(record,dict) and (root/"source/disktest/version.py").is_file(),
-                "Missing current application evidence")
-        bind_matrix(record.get("application_matrix"),delivery,root)
-    validate_receipt(root, record, version, commit, package)
+    validate_receipt(root, record, version, commit, package, delivery=delivery)
     checksums = directory / "SHA256SUMS"
     checksums_info = file_info(checksums, "SHA-256 checksums")
     files[validation.name] = validation_info

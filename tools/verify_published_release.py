@@ -411,7 +411,12 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     require(remote_release(client, repository, local)["state"] == "published", "Release changed during download")
     readiness = check_readiness(root, version)
     from validation_lanes import text_transcripts
-    if text_transcripts(version):
+    if version=="0.9.0-rc.14":
+        # local_release checked all terminal groups and CLI replay receipts.
+        record = json.loads((directory/"VALIDATION.json").read_text(encoding="utf-8"))
+        screen = dict(foreground=record["foreground"],
+                      verified_cli_reports=record["application_matrix"]["verified_cli_reports"])
+    elif text_transcripts(version):
         # local_release has independently validated the delivered attachment.
         screen = json.loads((directory / "VALIDATION.json").read_text(encoding="utf-8"))["text_acceptance"]["screens"]
     else:
@@ -437,7 +442,9 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
             "release_id": release["id"], "release_url": release["html_url"], "published_at": release["published_at"],
             "prerelease": release["prerelease"], "draft": False, "github_immutable_flag": release["immutable"],
             "assets": assets, "anonymous_public_downloads": True, "readiness": readiness,
-            "screen_contracts": screen["closed_screen_contracts"], "preserved_release": preserved,
+            **({"application_journeys":screen} if version=="0.9.0-rc.14" else
+               {"screen_contracts":screen["closed_screen_contracts"]}),
+            "preserved_release": preserved,
             "independent_exact_rebuild_and_validation": True, "check_results": results,
             "validation_sha256": file_hash(directory / "VALIDATION.json"),
             "runtime_tree_sha256": manifest["runtime_tree_sha256"],

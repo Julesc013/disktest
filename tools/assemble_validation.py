@@ -340,7 +340,14 @@ def validate_managed_lifecycle(report, root, version, commit, package):
             validate_rc10_installed_job_journey(journey, runtime_binding(root)["runtime_tree_sha256"])
 
 
-def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
+def assemble(root, evidence_root, versions, archive_path, commit, workflow_url, *, application_matrix=None):
+    if (root/"source/disktest/version.py").is_file():
+        from source_metadata import runtime_declarations
+        if runtime_declarations(root/"run.py")["VERSION"]=="0.9.0-rc.14":
+            from qualify_candidate import assemble as current
+            require(versions is None,"Current application checks every pinned interpreter")
+            return current(root,evidence_root,archive_path,commit,workflow_url,
+                           application_matrix or evidence_root/"offline-matrix/matrix.json")
     require(re.fullmatch(r"[0-9a-f]{40}", commit) is not None, "A full release commit is required")
     version, _ = runtime_metadata(root / "run.py")
     required = required_python(version)
@@ -427,8 +434,9 @@ def main():
     args = parser.parse_args()
     try:
         report = assemble(args.root.resolve(), args.evidence_root.resolve(), args.versions,
-                          args.archive.resolve(), args.commit, args.workflow_url)
-        if args.application_matrix is not None:
+                          args.archive.resolve(), args.commit, args.workflow_url,
+                          application_matrix=args.application_matrix)
+        if args.application_matrix is not None and report["version"]!="0.9.0-rc.14":
             from check_application_matrix import bind_matrix
             manifest = read_json(args.archive.parent/"DELIVERY_MANIFEST.json")
             matrix = read_json(args.application_matrix)

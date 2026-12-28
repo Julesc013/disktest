@@ -160,7 +160,7 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
     def test_distribution_packages_do_not_consult_unrelated_runner_feeds(self):
         root = Path(__file__).resolve().parents[1]
         for name, roles in (("ci.yml", ["native", "encoder", "encoder", "rescue", "encoder"]),
-                            ("candidate.yml", ["encoder", "delivery"]), ("release.yml", ["encoder"])):
+                            ("candidate.yml", ["delivery", "delivery"]), ("release.yml", ["encoder"])):
             with self.subTest(workflow=name):
                 workflow = (root / ".github/workflows" / name).read_text()
                 self.assertEqual(re.findall(r"bash \.github/ubuntu_packages\.sh ([a-z]+)", workflow), roles)

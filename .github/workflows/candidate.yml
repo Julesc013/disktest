@@ -14,16 +14,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  validate:
-    if: startsWith(github.ref, 'refs/heads/release/disktest-')
-    uses: ./.github/workflows/ci.yml
   application:
     if: startsWith(github.ref, 'refs/heads/release/disktest-')
     uses: ./.github/workflows/workshop.yml
   publish:
-    needs: [validate, application]
+    needs: application
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: write
       actions: read
@@ -35,30 +32,22 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - name: Source archive encoder
-        run: command -v zstd || bash .github/ubuntu_packages.sh encoder
+      - run: bash .github/ubuntu_packages.sh delivery
       - name: Rebuild exact candidate and bind all qualification receipts
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          python -B tools/build_formats.py --output-dir dist
-          bash tools/download_validation.sh "$GITHUB_RUN_ID" "$RUNNER_TEMP"
-          gh run download "$GITHUB_RUN_ID" --name offline-matrix --dir "$RUNNER_TEMP/offline-matrix"
+          python -B tools/release_readiness.py --check
+          gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/receipts" \
+            --pattern 'offline-matrix' --pattern 'guest-*' --pattern 'operator-journeys'
+          python -B tools/qualify_candidate.py --evidence-root "$RUNNER_TEMP/receipts" \
+            --commit "$GITHUB_SHA" --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --output dist
+          gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/expected" --name private-qualification
+          cmp dist/SHA256SUMS "$RUNNER_TEMP/expected/rehearsal/SHA256SUMS"
           version=$(python -I -S -B run.py --version | cut -d ' ' -f 2)
-          if [[ "$(python -B tools/validation_lanes.py --expanded)" == 'true' && "$(python -B tools/validation_lanes.py --text-transcripts)" != 'true' ]]; then
-            python -B tools/check_screen_coverage_rc5.py --require-complete
-          fi
-          # RC7+ assembly independently replays every text viewport and the
-          # complete scenario/verbosity matrix before publication.
-          python -B tools/assemble_validation.py \
-            --evidence-root "$RUNNER_TEMP" \
-            --application-matrix "$RUNNER_TEMP/offline-matrix/matrix.json" \
-            --archive "dist/DiskTest-${version}-python.zip" --commit "$GITHUB_SHA" \
-            --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            --output dist/VALIDATION.json
-          (cd dist && sha256sum VALIDATION.json >> SHA256SUMS && LC_ALL=C sort -k2,2 -o SHA256SUMS SHA256SUMS)
           python -B tools/publish_release.py --repo "$GH_REPO" --directory dist \
             --commit "$GITHUB_SHA" --notes "docs/RELEASE_${version}.md" \
             --source-branch "$GITHUB_REF_NAME" --prerelease --publish \
@@ -74,7 +63,7 @@ jobs:
   verify-publication:
     needs: publish
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:

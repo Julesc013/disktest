@@ -51,6 +51,11 @@ class LinkRecovery(TestCase):
                 scope.chmod(0o600)
                 self.exercise(workshop.Workshop(root/"records",dedicated=True),root,event,data)
 
+    def test_target_regression_between_path_attempts_is_not_an_unchanged_link(self):
+        for event in ("retry-verify","retry-post","retry-drop","retry-stable"):
+            with self.subTest(event=event), station() as (host,root,_,_):
+                self.exercise(host,root,event,None)
+
     def exercise(self, host, root, event, data):
         phy = root/"class/sas_phy/phy-0:3"
         def change(count):
@@ -65,6 +70,7 @@ class LinkRecovery(TestCase):
                 self.assertEqual(step(order,s),"baseline")
             failed = []
             reviewing = False
+            intervening = []
             between = event in ("older-link","new-link")
             if event not in ("absent","late","target-only","during","new-link"):
                 change(3 if event=="regression" else 5)
@@ -82,7 +88,7 @@ class LinkRecovery(TestCase):
                     if event=="new-link":
                         change(5)
                     raise OSError(errno.EIO,"lost page after seeing unchanged non-medium")
-                if cmd==suspect and not failed and ((method=="path" and event=="path-eio")
+                if cmd==suspect and not failed and ((method=="path" and (event=="path-eio" or event.startswith("retry-")))
                         or (method=="post" and resolved and (event=="post-eio" or event.startswith("cut-")))):
                     if event=="cut-reset":
                         (phy/NAMES[-1]).write_text("0\n")
@@ -111,6 +117,10 @@ class LinkRecovery(TestCase):
                         target = 0
                     if (reviewing and event=="exit-target") or (resolved and not failed and event in ("cut-target","short-target")):
                         target = 2
+                    if (event.startswith("retry-") and failed and not resolved and
+                            method==("post" if event=="retry-post" else "verify")):
+                        intervening.append(method)
+                        target = {"retry-stable":1,"retry-drop":0}.get(event,2)
                     ctypes.memset(h.dxferp+12+35,target,1)
                 return result
 
@@ -153,6 +163,12 @@ class LinkRecovery(TestCase):
                         return
                     self.assertEqual(failed,["post"])
                 actions,report = finish(self,order,s,limit=12)
+                if event.startswith("retry-"):
+                    self.assertEqual(failed,["path"])
+                    self.assertTrue(intervening)
+                    self.assertGreaterEqual(actions["post"],1)
+                    self.assertIn("Result  "+("PASS" if event=="retry-stable" else "No grade"),report)
+                    return
                 if event=="short-only":
                     self.assertIn("Result  PASS",report)
                     return

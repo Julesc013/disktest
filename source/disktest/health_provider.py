@@ -20,7 +20,7 @@ from .geometry import block_unit
 from .assessment import Capture, CounterSample, _capture_valid
 from .model import Health, Report
 from .procedure import HEALTH
-from .sas_logs import (ENDURANCE_PAGE, VERIFY_PAGE, non_medium_count, percentage_used,
+from .sas_logs import (ENDURANCE_PAGE, VERIFY_PAGE, non_medium_count, partial_values, percentage_used,
                        supported_pages, uncorrected_blocks)
 
 MAX_ATA_RESPONSE_BYTES = 1 << 20
@@ -274,6 +274,12 @@ def disk_health(previous, pages, media, spare=None):
     if (media == "ssd" and pages and type(pages[-1]) is bytes and pages[-1]
             and pages[-1][0] & 0x7f == ENDURANCE_PAGE):
         wear = percentage_used(pages[-1])
+        if wear.status=="malformed":
+            comparable = False
+            for value in partial_values(pages[-1],ENDURANCE_PAGE):
+                if wear.status=="value" and wear!=value:
+                    changed = True
+                wear = value
         pages = pages[:-1]
     observed = []
     for raw in pages:
@@ -282,6 +288,12 @@ def disk_health(previous, pages, media, spare=None):
         code = raw[0] & 0x7f
         value = non_medium_count(raw) if code == 6 else uncorrected_blocks(raw, code)
         index = expected.index(code)
+        if value.status=="malformed":
+            comparable = False
+            for field in partial_values(raw,code):
+                if (field!=previous[index] if previous else index and field.value):
+                    changed = True
+            continue
         if value.status == "frozen":
             # The DU bit or a saturated value prevents a fresh comparison.
             # An intact but different numeric observation still contradicts

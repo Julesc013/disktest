@@ -34,32 +34,39 @@ class _Malformed(ValueError):
     pass
 
 
-def _parameter(data, page, wanted):
+def _parameters(data, page):
+    """Yield complete parameters in wire order. Exhaustion validates the tail."""
     if type(data) is not bytes or len(data) < 4:
         raise _Malformed("Missing complete binary page header")
     if data[0] & 0x7f != page or data[1] != 0:
         raise _Malformed("Wrong page or subpage")
     declared = 4 + int.from_bytes(data[2:4], "big")
-    if declared != len(data):
-        raise _Malformed("Truncated page" if declared > len(data) else "Bytes beyond declared page")
-    selected = None
-    seen = set()
+    limit = min(len(data),declared)
     offset = 4
-    while offset < declared:
+    while offset < limit:
         header_end = offset + 4
-        if header_end > declared:
+        if header_end > limit:
             raise _Malformed("Truncated parameter header")
         code = int.from_bytes(data[offset:offset + 2], "big")
         control, length = data[offset + 2:header_end]
         end = header_end + length
-        if end > declared:
+        if end > limit:
             raise _Malformed("Parameter ends outside declared page")
+        yield code,control,data[header_end:end]
+        offset = end
+    if declared != len(data):
+        raise _Malformed("Truncated page" if declared > len(data) else "Bytes beyond declared page")
+
+
+def _parameter(data, page, wanted):
+    selected = None
+    seen = set()
+    for code,control,payload in _parameters(data,page):
         if code in seen:
             raise _Malformed("Repeated parameter code")
         seen.add(code)
         if code == wanted:
-            selected = control, data[header_end:end]
-        offset = end
+            selected = control,payload
     return selected
 
 
@@ -118,6 +125,22 @@ ENDURANCE_PAGE = 0x11
 def percentage_used(data, *, unsupported=False):
     """Decode the estimate as percent used. A reported 255 denotes saturation."""
     return _decode(data, unsupported, ENDURANCE_PAGE, 0x0001, _used)
+
+
+def partial_values(data,page):
+    """Contradiction checks only. Never a complete page or a new baseline."""
+    wanted = 1 if page==ENDURANCE_PAGE else 0 if page==6 else 6
+    measure = _used if page==ENDURANCE_PAGE else _count
+    try:
+        for code,control,payload in _parameters(data,page):
+            if code==wanted:
+                try:
+                    status,value,width,saturated = measure(control,payload)
+                except _Malformed:
+                    continue
+                yield Reading(page,code,status,value,width,control,saturated)
+    except _Malformed:
+        return
 
 
 # Seagate 100293068J section 5.2.21, Supported Log Pages (00h/00h).

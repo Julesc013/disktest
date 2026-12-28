@@ -22,9 +22,10 @@ SUPPORT = bytes.fromhex("00030006 1df700ffff07")
 
 
 @contextmanager
-def order(*, control=CONTROL, support=SUPPORT, changed=False, medium=False):
+def order(*, control=CONTROL, support=SUPPORT, changed=False, medium=False, signals=()):
     with private_station() as (_,root,image,_):
         opened = []
+        signals = list(signals)
         calls = []
         initial = sas_wire._submit
 
@@ -36,7 +37,9 @@ def order(*, control=CONTROL, support=SUPPORT, changed=False, medium=False):
                 assert not opened and header.dxfer_direction == -1 and not header.dxfer_len
                 opened.append(command[1] >> 5)
                 return 0
-            if command[0]==0xa3:
+            if command[0]==3 and opened and signals:
+                data = signals.pop(0)
+            elif command[0]==0xa3:
                 data = support
             elif command[:3]==bytes.fromhex("5a080a"):
                 data = control
@@ -96,6 +99,24 @@ class StationDiagnostics(TestCase):
             export_prefix(provider.recorder.directory,s.journal_witness,output,native=provider.recorder)
             self.assertIn("Result  FAIL",output.getvalue())
             verify_saved_report(provider.recorder.directory,BytesIO(output.getvalue().encode()))
+
+    def test_only_positive_self_test_activity_can_precede_a_clean_terminal_observation(self):
+        from .test_sas_sense import fixed, descriptor
+        active = fixed(0x70,2,4,9,info=0,progress=1700)
+        for response in (active,descriptor(key=2,asc=4,ascq=9),fixed(),fixed(key=4,asc=68),b""):
+            with self.subTest(sense=response),order(signals=(response,)) as (provider,image,opened,_):
+                s = run(provider,prepare(provider,"smart"))
+                self.assertEqual(opened,[2])
+                if response in (active,descriptor(key=2,asc=4,ascq=9)):
+                    self.assertEqual(s.decision().grade,"PASS")
+                else:
+                    self.assertTrue(s.lost)
+                    self.assertIsNone(s.decision().grade)
+                    self.assertNotIn(EXTENDED_SELF_TEST,s.proofs)
+                    self.assertFalse(any(image.read_bytes()))
+                    output = StringIO()
+                    export_prefix(provider.recorder.directory,s.journal_witness,output,native=provider.recorder)
+                    verify_saved_report(provider.recorder.directory,BytesIO(output.getvalue().encode()),incomplete=True)
 
     def test_explicit_short_test_preserves_the_selected_read(self):
         with order() as (provider,image,opened,_):

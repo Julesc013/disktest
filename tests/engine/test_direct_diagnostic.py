@@ -274,6 +274,44 @@ class DiagnosticSpace(TestCase):
 
 
 class DiagnosticContinuity(TestCase):
+    def test_quiet_partial_history_recovers_once_or_retires_without_a_reissue(self):
+        for fault in ("once","repeated","missing"):
+            class Partial(Station):
+                cut = 0
+                def submit(self,raw,header):
+                    result = super().submit(raw,header)
+                    if self.commands and not self.running and raw[0]==0x4d and fault!="missing":
+                        if not self.cut or fault=="repeated":
+                            header.resid += 1
+                            self.cut += 1
+                    return result
+
+                def observe_activity(self,*args):
+                    if fault=="missing" and self.running:
+                        return None
+                    return super().observe_activity(*args)
+
+            station=Partial()
+            with self.subTest(fault=fault),trial(firmware=station) as (order,image,root,*_):
+                s = start(order,station)
+                step(order,s)
+                t = launch(s)
+                poll = order.submit(t,s.clock)
+                for clock in range(1,5):
+                    if s.active:
+                        poll(clock)
+                self.assertIsNone(s.active)
+                self.assertEqual(station.commands,["1d2000000000"])
+                self.assertFalse(any(image.read_bytes()))
+                self.assertEqual(s.lost,fault!="once")
+                self.assertEqual(t.action.method in s.proofs,fault=="once")
+                self.assertIsNone(s.decision().grade)
+                if fault!="once":
+                    self.assertTrue(replay(root,s.journal_witness).history.unresolved)
+                    output = StringIO()
+                    export_prefix(root,s.journal_witness,output,native=order.recorder)
+                    verify_saved_report(root,BytesIO(output.getvalue().encode()),incomplete=True)
+
     def test_foreign_activity_new_failure_or_disappearing_history_cannot_earn_a_pass(self):
         active = page(entry(15,code=1,hours=0))
         foreign = page(entry(15,code=2,hours=0))

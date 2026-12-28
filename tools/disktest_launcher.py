@@ -375,8 +375,11 @@ def main(argv=None):
             env[ADVISORY_DEFAULT] = "none:legacy-listing"
         elif config.get("provider"):
             env["DISKTEST_ADVISORY_PROVIDER"] = json.dumps(config["provider"])
-        sys.stdout.flush()
-        sys.stderr.flush()
+        # Python exposes a descriptor closed before startup as None. Leave
+        # it closed so the application can settle each requested output.
+        for stream in (sys.stdout, sys.stderr):
+            if stream is not None:
+                stream.flush()
         # No cleanup after exec can replace the engine's observed exit status.
         os.execve(command[0], command, env)
     except KeyboardInterrupt:

@@ -154,7 +154,8 @@ def private_station(blocks=32, unit=512, *, image_blocks=None, wire_pi=0, physic
             yield host,root,image,opened
 
 
-_SEPARATE = ("separate-verify","sat-verify","lost-report","lost-log")
+_MANAGED = ("managed-sat-read","managed-pi2-write")
+_SEPARATE = ("separate-verify","sat-verify","lost-report","lost-log",*_MANAGED)
 _FINISHED = ("verify","replace-verify","site-read","pi2-verify","replace-pi2-verify",*_SEPARATE)
 
 
@@ -181,15 +182,39 @@ def _operator(branch):
         from disktest import preferences
         from disktest.operator_io import verify_saved_report
         model = "Example HDD ABCD-001"
+        mode = branch.rsplit("-",1)[-1] if branch in _MANAGED else "verify"
         defaults = Preferences(debug_directory=str(folder/"debug"), state_directory=str(folder/"user-state"),
                                log_directory=str(folder/"logs"),report_directory=str(folder/"reports"),
-                               recording="verbose",long_step="verify")
-        provider = disk(model=model) if branch=="sat-verify" else private_station()
+                               recording="verbose",long_step=mode)
+        provider = (disk(model=model) if "sat-" in branch
+                    else private_station(wire_pi=2 if "pi2" in branch else 0))
         # All program inputs and control are real terminal keystrokes.
         with patch.object(preferences,"current",return_value=defaults), \
                 patch.object(workshop,"HOST_RECORDS",folder/"host"), provider as (_,root,image,*_):
-            assert workshop.supervised() == 0
-            assert any(image.read_bytes())
+            if branch in _MANAGED:
+                import errno
+                from disktest import linux_station, sas_wire
+                from .test_sas_link import HBA
+                from .test_sas_protection import kernel_mode
+                if "pi2" in branch:
+                    kernel_mode(root,2,"dif2")
+                workshop.LEASES.mkdir(mode=0o700,exist_ok=True)
+                scope = workshop.LEASES/"initiators"
+                scope.write_text("naa."+HBA+"\n")
+                scope.chmod(0o600)
+                observe = sas_wire._observe
+                def probe(owner,name,*args,**kw):
+                    if name=="diagnostic-support":
+                        raise OSError(errno.EOPNOTSUPP,"unsupported optional command")
+                    return observe(owner,name,*args,**kw)
+                with patch.object(linux_station,"_protect_devices") as guard, \
+                        patch.object(sas_wire,"_observe",probe):
+                    assert workshop.supervised(dedicated=True) == 0
+                    guard.assert_called_once()
+                assert image.read_bytes() == (b"\xa5"*512+bytes(31*512) if mode=="read" else bytes(32*512))
+            else:
+                assert workshop.supervised() == 0
+                assert any(image.read_bytes())
         assert not (folder/"user-state").exists()
         job, = (folder/"host").iterdir()
         assert (job/"sas.jsonl").is_file()
@@ -197,8 +222,11 @@ def _operator(branch):
         if branch == "lost-log":
             assert log.read_text() == "unrelated"
         else:
-            assert "Compare surface" in log.read_text() and job.name in log.name
-        if branch == "sat-verify":
+            activity = {"verify":"Compare surface","read":"Read surface","write":"Write zeros"}[mode]
+            assert activity in log.read_text() and job.name in log.name
+            if "pi2" in branch:
+                assert "PI type 2" in log.read_text()
+        if "sat-" in branch:
             assert "Example-HDD-ABCD-001" in log.name
             assert "Device Statistics" in log.read_text() and "SMART RETURN STATUS" in log.read_text()
         if branch == "lost-report":
@@ -249,10 +277,17 @@ def _operator(branch):
 
 class Operator(TestCase):
     def test_real_picker_refresh_hidden_drives_decline_and_complete_verify(self):
+        self.exercise(branch for branch in ("exit","decline","replace-exit","site-exit",*_FINISHED)
+                      if branch not in _MANAGED)
+
+    def test_managed_sat_read_and_sas_protected_write(self):
+        self.exercise(_MANAGED)
+
+    def exercise(self,branches):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from . import measure_terminals
-        for branch in ("exit","decline","replace-exit","site-exit",*_FINISHED):
+        for branch in branches:
             with self.subTest(branch=branch), TemporaryDirectory() as tmp:
                 program = Path(tmp,"run_station.py")
                 program.write_text("import sys\nsys.path.insert(0,%r)\n"

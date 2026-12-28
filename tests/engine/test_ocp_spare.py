@@ -20,15 +20,18 @@ HEADER = bytes.fromhex("e3f9f6791cd116b62e423334c0f2daf5")
 
 
 def field(code, value):
-    return code.to_bytes(2,"little")+bytes.fromhex("010002000200")+value.to_bytes(8,"little")
+    return code.to_bytes(2,"little")+bytes.fromhex("010012000200")+value.to_bytes(8,"little")
 
 
 def status(stamp=24, available=91, *, extra=b""):
     # SPC header, OCP header, then a Dword-indexed statistic area in Data Set A.
     body = bytearray(65*512)
+    body[4:8] = bytes.fromhex("00001234")
+    body[8:14] = bytes.fromhex("004000410041")
+    body[382] = 1
     body[512:516] = bytes.fromhex("01000100")
     body[520:526] = stamp.to_bytes(6,"little")
-    body[526:528] = b"\x18\x00"
+    body[526:528] = b"\x19\x00"
     body[528:544] = HEADER
     body[546:554] = b"    E007"
     area = field(0x2005,100-available)+field(0x2006,available)+extra
@@ -97,6 +100,68 @@ class Spare(TestCase):
                 self.assertGreaterEqual(len(readings),3)
                 self.assertEqual(len(readings),len(set(item["evidence"] for item in readings)))
                 self.assertEqual(image.read_bytes(),b"\xa5"*512+bytes(31*512))
+
+    def test_outer_header_reason_clock_and_hint_are_part_of_the_reading(self):
+        from disktest.sas_spare import decode
+
+        def read(stamp, *edits):
+            data = bytearray(status(stamp))
+            for index,value in edits:
+                data[index:index+len(value)] = value
+            return decode(bytes(data),"E007")
+
+        old = read(20)
+        self.assertTrue(read(21,(14,bytes.fromhex("00000043"))).follows(old))
+        self.assertEqual(read(21,(526,b"\x1a")).percentage,91)
+        self.assertFalse(read(21,(526,b"\x1a")).follows(old))
+        self.assertFalse(read(21,(7,b"\x35")).follows(old))
+        reason = ((458,b"\x04"),(384,b"prior error"))
+        self.assertTrue(read(21,*reason).follows(read(20,*reason)))
+        self.assertFalse(read(21,*reason).follows(old))
+        for offset,value in ((0,bytes(512)),(0,b"\xff"*512),(0,b"\x01"),(4,bytes(4)),(4,b"\x01"),
+                             (8,b"\x00\x3f"),(10,b"\x00\x40"),(13,b"\x40"),(17,b"\x40"),
+                             (19,b"\x01"),(382,b"\x02"),(458,b"\x10"),(477,b"\x01"),
+                             (526,b"\x18"),(526,b"\x1b"),(1028,b"\x02"),(1044,b"\x02")):
+            with self.subTest(offset=offset,size=len(value)),self.assertRaises(ValueError):
+                read(21,(offset,value))
+
+    def test_retained_gauge_must_match_both_intake_and_review(self):
+        from dataclasses import replace
+        from disktest.evidence import replay
+        from disktest.records import Preview, Review
+        from disktest.sas_record import verify_record
+
+        with station() as (host,root,image,calls):
+            row,resolved = host.select(host.refresh(),1)
+            with sas_order.acquire_native(row,root/"leases",host.records,station=resolved) as order:
+                s=run(order,prepare(order,"read"))
+                self.assertEqual(s.decision().grade,"PASS")
+                self.assertTrue(control(s,Command.EXIT))
+                directory = order.recorder.directory
+                rows = replay(directory,s.journal_witness).synced
+                for kind in (Preview,Review):
+                    changed = next(r for r in rows if type(r) is kind and r.health)
+                    with self.subTest(kind=kind),self.assertRaisesRegex(ValueError,"spare"),verify_record(directory) as stream:
+                        for item in rows:
+                            if item is changed:
+                                item = replace(item,health=replace(item.health,spare=9))
+                            stream[0](item)
+
+    def test_mapped_health_cannot_hide_a_depleted_live_pool(self):
+        from disktest.sas_capture import Reading
+        original = status
+        seen = []
+        def depleted(stamp,available):
+            seen.append(stamp)
+            return original(stamp,91 if len(seen)==1 else 9)
+        with patch(__name__+".status",depleted),station() as (host,root,image,calls):
+            row,resolved = host.select(host.refresh(),1)
+            with sas_order.acquire_native(row,root/"leases",host.records,station=resolved) as order, \
+                    patch.object(Reading,"spare_value",return_value=91):
+                s = run(order,prepare(order,"auto"))
+                self.assertGreaterEqual(len(seen),2)
+                self.assertIsNone(s.decision().grade)
+                self.assertFalse(any(image.read_bytes()))
 
     def test_foreign_df_page_does_not_issue_read_buffer_or_touch_the_image(self):
         with station(vpd=VPD[:-1]+b"X") as (host,root,image,calls):

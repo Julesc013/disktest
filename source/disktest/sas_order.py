@@ -841,14 +841,14 @@ class _Order:
                 else:
                     s._uncertain(reading)
                     s._retain("incomparable-path-evidence", sample.fingerprint)
-                    if native:
-                        result = "unattributed"
+                    result = "unattributed"
             except MissingTelemetry:
                 result = "unknown" if self._still_held() else "lost"
             except OSError:
                 result = "lost"
             except ValueError:
                 s._retain("incomparable-path-evidence","invalid-counter")
+                result = "unattributed"
         else:
             response = None
         report = Report(None if result=="lost" else s.plan.target,result,captured_for=ticket)

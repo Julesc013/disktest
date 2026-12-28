@@ -183,10 +183,12 @@ def closing(session, *, manual=False, pending=False, alongside=None):
     done = session.proofs
     if manual:
         for span in session.surface.pending_persistence():
+            if ("flush",span) in session.ended_gaps:
+                continue
             yield Action("flush", "persist settled write before review", span)
             return
         for span, stage in session.surface.samples.items():
-            if stage == "flush":
+            if stage == "flush" and ("flush",span) not in session.ended_gaps:
                 yield Action("flush", "persist settled sample before review", span)
                 return
         if "label" in done and "clear" not in done:
@@ -202,7 +204,8 @@ def closing(session, *, manual=False, pending=False, alongside=None):
     stopping = session.stop is not None
     if "verify" not in done and not (stopping and ("verify", None) in session.backoff):
         checks.append(Action("verify", "verify blank layout and geometry"))
-    closing_gap = stopping and session.end_without_post and "post" in session.blocked_routes()
+    closing_gap = stopping and (("post",None) in session.ended_gaps or
+                                session.end_without_post and "post" in session.blocked_routes())
     # A fresh health summary cannot disprove an attributed rejection.
     # Discard is deliberately withheld on failure. Preserve earlier SSD
     # warnings in the report even after a conclusive wear or spare rejection.

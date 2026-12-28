@@ -137,6 +137,8 @@ class Session:
         self.panel_open = False
         self.stop = None
         self.end_without_post = False
+        self.last_attempt = set()
+        self.ended_gaps = set()
         self.closed = False
         self.skipped = set()
         self.reopening = False
@@ -326,10 +328,14 @@ class Session:
                     and self.active.action.method not in FIRMWARE):
                 self.actor = Actor.PAUSE_REQUESTED
         elif command is Command.END:
-            # A second explicit End can acknowledge exhausted final telemetry.
-            # No proof is produced. Persistence and cleanup still precede review.
-            if self.stop and not self.active and "post" in self.blocked_routes():
-                self.end_without_post = True
+            # A second explicit End while idle acknowledges the *current*
+            # outage. Still offer one last scheduled try. Never suppress a
+            # new obligation, an in-flight worker or a scratch dependency.
+            if self.stop and not self.active and not self.possible:
+                if "post" in self.blocked_routes():
+                    self.end_without_post = True
+                if "label" not in self.proofs or "clear" in self.proofs:
+                    self.last_attempt.update(key for key in self.backoff if key[0] in ("flush","post"))
             self.reopening = False
             self.reopen_preview = None
             self.stop = command
@@ -614,6 +620,8 @@ class Session:
         self.reopen_preview = None
         self.stop = None
         self.end_without_post = False
+        self.last_attempt = set()
+        self.ended_gaps = set()
         self.control_revision += 1
         self._review("reapprove")
 
@@ -735,6 +743,9 @@ class Session:
 
     def _defer(self, action, now, *, absent=False, split_read=False):
         key = self._key(action)
+        if self.stop is Command.END and key in self.last_attempt:
+            self.ended_gaps.add(key)
+            self.last_attempt.remove(key)
         quiet = action.method in ("path", "monitor", "identify")
         retry = deferred(self.backoff.get(key), now,
                          self.observation_slot if quiet else None, absent=absent)
@@ -1904,7 +1915,14 @@ class Session:
             self._invalidate_post()
             return
         if method == "flush" and report.result == "unknown":
-            self.probe = Action("probe", "investigate missing barrier receipt", action.span)
+            # Never turn a missing barrier into an uninterruptible whole
+            # disk probe. This one logical block earns no comparison credit.
+            # The formal readback is checkpointed and needs a real barrier.
+            lo,hi = action.span
+            if self.surface.coverage.covers("written",lo,hi):
+                self.surface.dispute_writes()
+                self.proofs.pop("readback",None)
+            self.probe = Action("probe", "investigate missing barrier receipt", (lo,lo+1))
             self._defer(action, now)
             return
         if method == "read" and report.result == "medium" and self._valid_hole(action, report.hole):

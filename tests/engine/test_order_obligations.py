@@ -13,7 +13,7 @@ from disktest.procedure import EXTENDED_SELF_TEST as EXT
 from .test_direct_order import prepare, run, step
 from .test_health_gaps import finish
 from .test_sat_order import disk, open_order, pages
-from .test_station_diagnostics import order
+from .test_station_diagnostics import entry, order, page
 
 
 class OrderedWork(TestCase):
@@ -131,6 +131,39 @@ class OrderedWork(TestCase):
                     else:
                         self.assertIsNone(s.decision().grade)
                         self.assertNotIn(EXT, s.proofs)
+
+    def test_failed_log_transport_cannot_erase_or_certify_returned_parameters(self):
+        failure = page(entry(7, code=2, address=2, sense=(3, 17, 0)))
+        clear = page(entry(0, code=2))
+        for data, medium, expected in (
+                (failure, False, None), (failure[:-1], False, None),
+                (clear, False, "PASS"), (clear[:-1], False, "PASS"),
+                (failure, True, "FAIL"), (failure[:23], False, "PASS")):
+            with self.subTest(length=len(data), result=data[8], medium=medium), order(
+                    second=data, medium=medium) as (provider, _, starts, _):
+                ui = prepare(provider, "smart")
+                session = provider.start(ui, ui.preview)
+                original = sas_wire._submit
+                logs = []
+
+                def submit(fd, header):
+                    result = original(fd, header)
+                    command = ctypes.string_at(header.cmdp, header.cmd_len)
+                    if starts and command == sas_wire.COMMANDS["diagnostics"][0]:
+                        logs.append(ctypes.string_at(header.dxferp, header.dxfer_len-header.resid))
+                        if len(logs) == 2:
+                            header.host_status = header.info = 1
+                    return result
+
+                with patch.object(sas_wire, "_submit", submit):
+                    attempts, report = finish(self, provider, session)
+                self.assertEqual(starts, [2])
+                self.assertEqual(attempts[EXT], 1)
+                self.assertEqual(logs[1], data)
+                self.assertIn(failure if medium else clear, logs[2:])
+                self.assertIn("Result  " + (expected or "No grade"), report)
+                self.assertEqual(session.decision().grade, expected)
+                self.assertEqual(EXT in session.decision().missing, expected is None)
 
     def test_no_start_on_missing_baseline_and_no_repeat_on_persistent_quiet_gap(self):
         for before in (True, False):

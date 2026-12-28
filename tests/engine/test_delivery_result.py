@@ -1,6 +1,10 @@
 """A22/A24/A27–A29. Coverage, grade and delivery are independent."""
-from contextlib import nullcontext, redirect_stderr, redirect_stdout
+from contextlib import ExitStack, nullcontext, redirect_stderr, redirect_stdout
 import errno
+import fcntl
+import os
+import subprocess
+import sys
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,6 +16,8 @@ from disktest.report import verify_saved_report
 from disktest.model import Decision
 from disktest.preferences import Preferences
 from disktest.simulation import rehearse
+from .test_diagnostics import entries
+from .test_rehearsal import SCRIPT
 
 
 class DeliveryResult(TestCase):
@@ -81,3 +87,43 @@ class DeliveryResult(TestCase):
                     self.assertNotIn("Saved report", screen.getvalue())
                     self.assertIn("Report unavailable", warning.getvalue())
                     self.assertIn("Result  PASS", output.getvalue())
+
+    def test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic(self):
+        if os.geteuid() == 0:
+            self.skipTest("requires ordinary account file permissions")
+        for blocked in (None, "stdout", "stderr", "full-stderr"):
+            with self.subTest(pipe=blocked), TemporaryDirectory() as folder, ExitStack() as stack:
+                root = Path(folder)
+                home = root/"home"
+                home.mkdir(mode=0o500 if blocked and blocked.endswith("stderr") else 0o700)
+                stack.callback(home.chmod, 0o700)
+                outputs = dict(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                if blocked:
+                    read, write = os.pipe()
+                    stack.callback(os.close, write)
+                    if blocked == "full-stderr":
+                        stack.callback(os.close, read)
+                        size = fcntl.fcntl(write, fcntl.F_GETPIPE_SZ)
+                        self.assertEqual(os.write(write, bytes(size)), size)
+                    else:
+                        os.close(read)
+                    outputs[blocked.split("-")[-1]] = write
+                result = subprocess.run(
+                    [sys.executable, "-IBS", str(SCRIPT), "--scripted", "read", "--report",
+                     "--save-report", "--keep-evidence", str(root/"journal")],
+                    env=dict(os.environ, HOME=str(home), XDG_STATE_HOME=str(root/"state"),
+                             XDG_CONFIG_HOME=str(root/"config")), timeout=15, **outputs)
+                trace, = (root/"state/disktest/logs").glob("session-*")
+                events = entries(trace)
+                self.assertEqual(result.returncode, 3 if blocked else 0)
+                self.assertEqual(events[-1]["code"], result.returncode)
+                self.assertEqual(sum(row["event"] == "report-unavailable" for row in events),
+                                 int(blocked is not None))
+                if blocked == "stdout":
+                    self.assertEqual(result.stderr.count(b"Report incomplete"), 1)
+                else:
+                    self.assertIn(b"Result  PASS", result.stdout)
+                if blocked in (None, "stdout"):
+                    saved, = home.glob("*.report.txt")
+                    with saved.open("rb") as body:
+                        verify_saved_report(root/"journal", body)

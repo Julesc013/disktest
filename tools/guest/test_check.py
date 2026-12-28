@@ -24,7 +24,8 @@ class GuestSchedule(TestCase):
 
         batches = [listing(name) for name in ("orders","recovery","transport")]
         all_modes = listing()
-        self.assertEqual(len(all_modes),36)
+        self.assertEqual(len(all_modes),38)
+        self.assertTrue({"ordersat","ordersatbad"}.issubset(batches[0]))
         self.assertEqual(len(set(all_modes)),len(all_modes))
         self.assertEqual(all_modes,sum(batches,[]))
         self.assertEqual(set(batches[0]),{name for name in all_modes if name.startswith("order")})
@@ -33,6 +34,32 @@ class GuestSchedule(TestCase):
         for args in (("unknown",),("orders","extra")):
             self.assertNotEqual(run(["bash",str(HERE/"boot.sh"),"--list",*args],
                                      capture_output=True,timeout=5).returncode,0)
+
+
+class AtaTranslation(TestCase):
+    def test_only_the_status_register_pair_changes_before_intake(self):
+        from controller import ata_responses
+        from disktest import sat
+
+        clean = ata_responses(False)
+        broken = ata_responses(True)
+        self.assertEqual(set(clean),{command for command,_ in sat.COMMANDS.values()})
+        status = sat.COMMANDS["status"][0]
+        self.assertEqual([cdb for cdb in clean if broken[cdb]!=clean[cdb]],[status])
+        self.assertFalse(sat.threshold_met(clean[status]))
+        with self.assertRaisesRegex(ValueError,"return registers"):
+            sat.threshold_met(broken[status])
+        for cdb,size in sat.COMMANDS.values():
+            if size:
+                self.assertEqual(len(clean[cdb]),size)
+        drive = SimpleNamespace(transport="SATA",serial="DTGUEST01",model="Example HDD ABCD",
+                 target=SimpleNamespace(brand="ATA",identity="naa.5000000000000031",
+                                        blocks=65536,logical=512,physical=512))
+        ident = sat.identity(drive,"E007",clean[sat.COMMANDS["identify"][0]])
+        self.assertEqual(ident.model,"Example HDD ABCD-V123")
+        self.assertEqual(sat.self_test(clean[sat.COMMANDS["smart"][0]]),0)
+        stats = sat.statistics(tuple(clean[sat.COMMANDS["log-%d"%p][0]] for p in sat.PAGES))
+        self.assertEqual((stats.resets,stats.written,stats.pending),(5,123,0))
 
 
 class RecoveryStation(TestCase):

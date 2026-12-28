@@ -6,11 +6,11 @@ import os
 from unittest import TestCase
 from unittest.mock import patch
 
-from disktest import execution, sas_wire
+from disktest import execution, sas_wire, workshop
 from disktest.controls import Command
 from disktest.execution import control
 from disktest.procedure import EXTENDED_SELF_TEST as EXT
-from .test_direct_order import prepare, run, step
+from .test_direct_order import launch, prepare, run, step
 from .test_health_gaps import finish
 from .test_sat_order import disk, open_order, pages
 from .test_station_diagnostics import entry, order, page
@@ -258,3 +258,39 @@ class OrderedWork(TestCase):
                     self.assertGreater(posts[-1], session.concerns["media-growth"].first_ticket)
                     self.assertIsNone(session.decision().grade)
                     self.assertIn("media-growth", report)
+
+    def test_a_control_during_a_transfer_reaches_the_settled_report(self):
+        plan = json.loads(workshop._TEMPLATE)
+        plan["profiles"]["hdd"].update(request_bytes=4096, zero_request_bytes=4096)
+        for command in (Command.SKIP, Command.FINISH, Command.END):
+            with self.subTest(command=command), patch.object(workshop, "_TEMPLATE", json.dumps(plan)), order() as row:
+                provider, _, starts, _ = row
+                ui = prepare(provider, "write")
+                ui.edit(extended_self_test=True)
+                session = provider.start(ui, ui.preview)
+                for _ in range(8):
+                    if session.choose(session.clock).method == "zero":
+                        break
+                    step(provider, session)
+                ticket = launch(session)
+                self.assertEqual(ticket.action.method, "zero")
+                with provider.transfer(ticket, lambda: False) as job:
+                    job.poll(session.clock)
+                    self.assertTrue(control(session, Command.INTERRUPT))
+                    self.assertFalse(control(session, Command.SKIP, "flush"))
+                    self.assertTrue(control(session, command, "zero" if command is Command.SKIP else None))
+                    while not job.settled:
+                        job.poll(session.clock)
+                attempts, report = finish(self, provider, session)
+                self.assertTrue(report)
+                self.assertEqual(starts, [2] if command is Command.SKIP else [])
+                self.assertEqual(attempts["zero"], 0)
+                blocks = session.surface.coverage.count(session.surface.proof)
+                self.assertEqual(blocks, 32 if command is Command.FINISH else 8)
+                self.assertNotIn("Skipped methods  flush", report)
+                if command is Command.SKIP:
+                    self.assertIn("Skipped methods  zero", report)
+                    self.assertNotIn("Closeout request", report)
+                else:
+                    self.assertIn("Closeout request  " + command.value, report)
+                    self.assertNotIn("Skipped methods", report)

@@ -122,11 +122,12 @@ def work(session):
         # Give a new discrepancy its immediate independent reread. Once
         # deferred, readback competes with the other safe observations.
         concern = session.concerns.get("comparison")
-        if concern and concern.count > 1 and finish.span == media.challenge:
-            # One corrected block still disagrees after flush and reread.
-            # Continue the unaffected suffix first, then close with the
-            # original evidence and this gap intact. A host read error
-            # alone never increments the comparison count.
+        gap = concern.first.hole if concern and session.plan.retry_verify_mismatch else None
+        if gap and finish.span[0] == gap[0] and (media.challenge is None or concern.count > 1):
+            # Returning to a known discrepancy after the unaffected suffix.
+            # Only an outstanding funded correction can settle it. Another
+            # ordinary read or a fresh health summary cannot. Transport
+            # errors alone never create a comparison concern.
             yield from closing(session, manual=True)
         elif concern and concern.first_ticket == session.sequence:
             yield finish

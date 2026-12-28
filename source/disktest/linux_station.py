@@ -518,7 +518,7 @@ class LinuxLease:
         self.spare_pool = current
         return event
 
-    def link_sample(self, scope, ticket, count, *, before=None):
+    def link_sample(self, scope, sequence, count, *, before=None):
         """Do not rely on an optional HBA statistic for ordinary admission."""
         self.check(self.drive)
         phy = self.route.unit[2][0]
@@ -547,7 +547,7 @@ class LinuxLease:
             page = reply.payload
         self.check(self.drive)
         target = sas_link.link_errors(page) if page else None
-        return sas_link.LinkSample(scope,ticket.sequence,count,host,target)
+        return sas_link.LinkSample(scope,sequence,count,host,target)
 
     def observe_activity(self, scope, sequence, drive, ordinal):
         return self.sample(scope,sequence,drive,ordinal,history=False)[1]

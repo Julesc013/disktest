@@ -34,7 +34,7 @@ from .geometry import MAX_OFFSET, MAX_REQUEST_BYTES
 from .procedure import HEALTH, FIRMWARE, EXTENDED_SELF_TEST, SHORT_SELF_TEST
 from .sas_activity import DiagnosticRun, idle_history, results
 from .sas_capture import MissingTelemetry, health_read, DiagnosticLoss, HealthStream, SpareEvent, capture, confirm_identity, encode_reply
-from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, received_blocks, supported_pages
+from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, non_medium_count, received_blocks, supported_pages
 from .sas_record import batch, native_reservation, new_record
 
 
@@ -184,6 +184,7 @@ class _Owned(_Custody, DirectOwner):
         self.diagnostic_offer = None
         self.host_access = transport
         self.quiet_log = None
+        self.checked_link = None
         self.received = self.received_floor = None
         self.submitted_bytes = 0
         self.inspection_ordinal = 0
@@ -453,8 +454,15 @@ class _Owned(_Custody, DirectOwner):
                 raise PermissionError("lost SAS route during review") from exc
         # Cached kernel VPD and a quiet link can outlive a change on the
         # same target. Check the held unit again at each review decision.
-        self.recheck_device()
+        prior = self.checked_link if session.decision().grade=="PASS" else None
+        self.recheck_device(review=prior)
         self._check_target(before_io=False)
+        if prior is not None:
+            # The technician may have paused here for hours. Use the port
+            # just confirmed by inspect_idle and refresh the host counters.
+            mark = self.station.exclusion.link_sample(session.evidence_scope,session.sequence,prior.count)
+            if prior.scope != mark.scope or prior.endpoints != mark.endpoints:
+                raise PermissionError("link evidence changed during review")
 
     def _check_target(self, *, before_io):
         """A live peer and a cumulative block counter give independent evidence."""
@@ -486,7 +494,7 @@ class _Owned(_Custody, DirectOwner):
                 batch(3, self.recorder.session, session.active if session else None,
                       tuple(replies), None, phase="recheck")
 
-    def recheck_device(self, *, before_io=False):
+    def recheck_device(self, *, before_io=False, review=None):
         """Verify the live unit on the held descriptor, independent of cached VPD."""
         drive = self.row.drive
         replies = []
@@ -515,6 +523,12 @@ class _Owned(_Custody, DirectOwner):
                     if (not directory.clean or (VERIFY_PAGE in pages) != self.verify_counter()
                             or (STATISTICS_PAGE in pages) != (self.received is not None)):
                         raise PermissionError("live counter support changed")
+                    if review is not None:
+                        counter = read("non-medium")
+                        current = non_medium_count(counter.payload) if counter.clean else None
+                        if (current is None or current.status!="value" or current.value!=review.count
+                                or current!=self.binding._session.scsi_counters[0]):
+                            raise PermissionError("non-medium evidence changed during review")
             matched = True
         finally:
             # Do not let a broken diagnostic callback hide a changed device.
@@ -641,7 +655,6 @@ class _Order:
         self.drive = owner.row.drive
         self.recorder = owner.recorder
         self.link_window = ()
-        self.checked_link = None
         if self.drive.transport == "SATA":
             first = sat_capture.capture(self.drive,owner.station.profile.revision,self._read)
             # Retain the original sysfs projection for every hardware check.
@@ -808,7 +821,7 @@ class _Order:
                 self.owner.check_received(sample.received)
                 if native:
                     self.owner.require_idle(s,ticket,1)
-                    mark = lease.link_sample(s.evidence_scope,ticket,reading.non_medium)
+                    mark = lease.link_sample(s.evidence_scope,ticket.sequence,reading.non_medium)
                     interval = self.link_window+(mark,)
                     matched = sas_link.correlated(interval,s.counter_change,ata=ata)
                     response = PathEvent(s.evidence_scope,ticket.sequence,self.drive.target.identity,
@@ -823,7 +836,7 @@ class _Order:
                     s._early_wear(reading)
                     result = "ok" if response.matches(s,ticket,self.drive) else "unattributed"
                     if native and result == "ok":
-                        self.checked_link = mark
+                        self.owner.checked_link = mark
                         self.link_window = (mark,)
                 else:
                     s._uncertain(reading)
@@ -1008,7 +1021,7 @@ class _Order:
             self.link_window = ()
             return
         mark = mark._replace(count=report.health.non_medium,opening=opening.endpoints)
-        prior = self.checked_link
+        prior = self.owner.checked_link
         if prior is not None and (prior.scope != mark.scope or mark.opening != mark.endpoints
                 or (prior.count == mark.count and mark.endpoints != prior.endpoints)):
             # The post after an interim correlation is itself mandatory.
@@ -1041,7 +1054,7 @@ class _Order:
             opening = None
             try:
                 if type(lease) is LinuxLease and not s.unresolved_path:
-                    opening = lease.link_sample(s.evidence_scope,ticket,None,before=self._read)
+                    opening = lease.link_sample(s.evidence_scope,ticket.sequence,None,before=self._read)
                 # An explicitly ordered short test has a separate checked
                 # pre-start log. Ordinary work needs the same idle proof.
                 need_idle = self.owner.quiet_log is not None or not s.plan.order.short_self_test
@@ -1051,7 +1064,7 @@ class _Order:
                 if need_idle:
                     event = self.owner.require_idle(s, ticket, 1, history=measurement.history_reply)
                 self.owner.check_received(measurement.received)
-                mark = (lease.link_sample(s.evidence_scope,ticket,None)
+                mark = (lease.link_sample(s.evidence_scope,ticket.sequence,None)
                         if opening is not None and event is not None else None)
                 point = self._point(ticket,now)
                 report = self.health.receive(ticket,measurement,point,now=now)
@@ -1062,6 +1075,16 @@ class _Order:
                 if self.drive.transport == "SATA":
                     self.owner.latest = measurement
             except MissingTelemetry:
+                # A partial capture cannot establish correlation. If the
+                # endpoints have moved since the preceding count, that event
+                # may already predate the old count in this incomplete batch.
+                # Never reuse it to explain a later change on a clean retry.
+                if opening is not None and self.link_window:
+                    last = self.link_window[-1]
+                    if last.scope != opening.scope or last.endpoints != opening.endpoints:
+                        self.link_window = ()
+                        if self.owner.checked_link is not None:
+                            s._retain("incomparable-path-evidence",opening,last)
                 # The acquisition was spent. Check custody again before
                 # returning the ticket to the scheduler's normal backoff.
                 report = (Report(self.drive.target,"stale",captured_for=ticket)

@@ -48,6 +48,12 @@ class CurrentQualification(TestCase):
                 _first_interrupt(panel)
                 self.assertEqual(panel.signals, [(b"\x03", b"")])
 
+        for line in (b"  revision 11\r\n", b"  revision\r\n2\r\n"):
+            panel = Terminal(line)
+            with self.assertRaises(ValueError):
+                _first_interrupt(panel)
+            self.assertEqual(panel.signals, [])
+
     def test_review_gallery_records_exact_distinct_approved_orders(self):
         from operator_gallery import CASES, check_gallery, verify_gallery
         import hashlib

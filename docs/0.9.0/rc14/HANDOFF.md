@@ -48,7 +48,7 @@ do
 done
 ```
 
-The [image builder](../../../tools/guest/build.sh) requires the tracked RC13 tag and checks its commit before extracting either tree. The last transport boot runs the predecessor installer, previews and applies the upgrade, tests rollback and reinstallation, interrupts removal and verifies recovery before checking Bash, dash, Zsh and fish. The [receipt reader](../../../tools/guest_receipt.py) brackets the boot consoles, rechecks each digest and rejects missing, reordered or substituted results. Inspect the three original artifacts from the same run. Only the summaries enter the public attachment.
+The [image builder in the reviewed checkout](https://github.com/Julesc013/disktest/blob/43fe79e3889b30a072b07a107309d62932e835aa/tools/guest/build.sh) requires the tracked RC13 tag and checks its commit before extracting either tree. The last transport boot runs the predecessor installer, previews and applies the upgrade, tests rollback and reinstallation, interrupts removal and verifies recovery before checking Bash, dash, Zsh and fish. The [receipt reader](../../../tools/guest_receipt.py) brackets the boot consoles, rechecks each digest and rejects missing, reordered or substituted results. Inspect the three original artifacts from the same run. Only the summaries enter the public attachment.
 
 **Earlier checkpoints**
 

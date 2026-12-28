@@ -47,8 +47,18 @@ def verify_gallery(material):
     return rows
 
 
+def _plain(data):
+    return re.sub(r"\x1b\[[?0-9;]*[A-Za-z]","",data.decode()).replace("\r","")
+
+
 def _first_interrupt(t):
+    # An echoed interrupt can split a single field across two writes.
+    # The narrowest screen wraps the approval number to its own line.
     t.expect(b"Approved")
+    tail = _plain(t.expect(b"\n")).strip()
+    if tail == "revision":
+        tail += " " + _plain(t.expect(b"\n")).strip()
+    require(tail == "revision 1", "Expected the first complete approval")
     t.send(b"\x03")
 
 
@@ -83,7 +93,7 @@ def capture(root):
             t.wait_for_exit()
             verify(Path(base),0)
             report, = (Path(base)/"reports").glob("*.report.txt")
-            text = re.sub(r"\x1b\[[?0-9;]*[A-Za-z]","",b"".join(output).decode()).replace("\r","")
+            text = _plain(b"".join(output))
             rows.append(dict(transport=transport,step=step,width=width,height=height,screen=text,
                              report=sha256(report.read_bytes()).hexdigest()))
     return rows

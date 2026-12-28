@@ -392,7 +392,8 @@ class LinuxLease:
                 raise PermissionError("missing bench initiator scope")
             self.bench.check(route)
         self.stat = SYSFS/"dev"/"block"/("%d:%d" % drive.device)/"stat"
-        self.counters = self.port_map = self.spare_pool = self.link_page = None
+        self.counters = self.port_map = self.spare_pool = self.target_errors = None
+        self.link_reset = False
         self.watch = None
         self.observe_changes()
         with ExitStack() as stack:
@@ -518,6 +519,17 @@ class LinuxLease:
         self.spare_pool = current
         return event
 
+    def _observe_link_errors(self, page):
+        # Dispatch and idle checks can observe a port while the scheduler
+        # is waiting to retry an unrelated health command. Counter rollback
+        # on any such page breaks continuity for this lease. It only rules
+        # out link attribution, never independent work or a drive by itself.
+        current = sas_link.link_errors(page)
+        if self.target_errors is not None:
+            self.link_reset |= current is None or any(
+                new < old for old, new in zip(self.target_errors, current))
+        self.target_errors = current
+
     def link_sample(self, scope, sequence, count, *, before=None):
         """Do not rely on an optional HBA statistic for ordinary admission."""
         self.check(self.drive)
@@ -535,7 +547,6 @@ class LinuxLease:
                 host = None
         except (OSError,ValueError):
             host = None
-        page = self.link_page
         if before is not None and self.drive.transport == "SAS" and host is not None:
             # The drive's aggregate counter must not predate a link event.
             # Refresh the target port before reading any health fields.
@@ -544,9 +555,9 @@ class LinuxLease:
                     sas_link.confirm(reply.payload,self.route.peer,self.port_map,before,
                                      unit=self.owner.initial.identity.unit_id) != self.port_map):
                 raise PermissionError("changed connection before the health measurement")
-            page = reply.payload
+            self._observe_link_errors(reply.payload)
         self.check(self.drive)
-        target = sas_link.link_errors(page) if page else None
+        target = None if self.link_reset else self.target_errors
         return sas_link.LinkSample(scope,sequence,count,host,target)
 
     def observe_activity(self, scope, sequence, drive, ordinal):
@@ -563,7 +574,7 @@ class LinuxLease:
         # observations. Never infer isolation from zero received blocks.
         if self.dedicated and len(current.ports) != 1:
             raise PermissionError("dedicated station requires a single-port SAS target")
-        self.link_page = ports.payload if len(current.ports) == 1 else None
+        self._observe_link_errors(ports.payload)
         return sense, current
 
     def confirm_idle_link(self, read):

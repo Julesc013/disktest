@@ -16,6 +16,7 @@ from build_formats import build_formats
 from build_release import atomic_write, checksum_text, clean_snapshot
 from delivery_formats import installable
 import guest_receipt
+import operator_gallery
 from source_metadata import runtime_binding, verify_runtime_binding
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,7 +64,9 @@ def validate(root, record, version, commit, package, manifest):
     journey = record.get("foreground")
     require(type(journey) is dict and journey.get("run")==run and journey.get("commit")==commit,
             "Missing or stale operator journeys")
+    require(set(journey)=={"commit","run","rows","gallery"},"Unexpected terminal attachment")
     check_journeys(journey.get("rows"))
+    operator_gallery.check_gallery(journey.get("gallery"))
     bind_matrix(record.get("application_matrix"),manifest,root)
 
 
@@ -73,13 +76,16 @@ def assemble(root, evidence, archive, commit, url, matrix):
     package = validate_archive(archive,root,VERSION,commit)
     match = URL.fullmatch(url)
     require(match,"Expected a DiskTest qualification run")
+    foreground = unique_lane(evidence,"operator-journeys","terminal.json")
+    require(operator_gallery.verify_gallery(foreground.pop("screens",None))==foreground.get("gallery"),
+            "Operator transcripts disagree with the submitted gallery")
     record = dict(schema=4,**runtime_binding(root),version=VERSION,commit=commit,
                   runtime_sha256=digest(root/"run.py"),workflow_url=url,scope=SCOPE,
                   physical_qualification_performed=False,package=package,
                   application_matrix=read_json(matrix),
                   guests={name:guest_receipt.replay(root,evidence,commit,match.group(1),name)
                           for name in guest_receipt.BATCHES},
-                  foreground=unique_lane(evidence,"operator-journeys","terminal.json"))
+                  foreground=foreground)
     validate(root,record,VERSION,commit,package,read_json(archive.parent/"DELIVERY_MANIFEST.json"))
     return record
 
@@ -120,8 +126,9 @@ def main():
     if args.journeys:
         rows = [json.loads(line) for line in args.journeys.read_text().splitlines()]
         check_journeys(rows)
-        result = dict(commit=args.commit,run=match.group(1),rows=rows)
-        atomic_write(args.output,(json.dumps(result,sort_keys=True)+"\n").encode())
+        screens = operator_gallery.capture(ROOT)
+        result = dict(commit=args.commit,run=match.group(1),rows=rows,gallery=operator_gallery.verify_gallery(screens))
+        atomic_write(args.output,(json.dumps(dict(result,screens=screens),sort_keys=True)+"\n").encode())
     else:
         result = rehearse(args.evidence_root.resolve(),args.output.resolve(),args.commit,args.workflow_url)
     print(json.dumps(result,sort_keys=True))

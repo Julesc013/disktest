@@ -9,14 +9,14 @@ from unittest import TestCase
 from unittest.mock import patch
 
 
-def owner(protocol):
+def owner(protocol,long_step):
     from tests.engine.test_sat_order import disk
     from tests.engine.test_station_picker import private_station
     from disktest import preferences, report, workshop
     root = Path.cwd()
     prefs = preferences.Preferences(recording="verbose",debug_directory=str(root/"debug"),
                                     log_directory=str(root/"logs"),report_directory=str(root/"reports"),
-                                    long_step="verify")
+                                    long_step=long_step)
     provider = disk() if protocol.startswith("sat") else private_station()
     if protocol == "sat-screen":
         # Stop after verified projection and before copying to the terminal.
@@ -45,11 +45,11 @@ def owner(protocol):
 
 
 @contextmanager
-def terminal(folder,slot,protocol):
+def terminal(folder,slot,protocol,*,long_step="verify"):
     from tests.engine import measure_terminals
     with patch.object(measure_terminals,"SCRIPT",Path(__file__).resolve()), \
             patch.dict(os.environ,TERM="xterm-256color"):
-        t = measure_terminals.Terminal(folder,slot,args=(protocol,))
+        t = measure_terminals.Terminal(folder,slot,args=(protocol,long_step))
     try:
         t.resize((80,100,120,60,160)[slot%5])
         yield t
@@ -190,4 +190,4 @@ class TerminalLoss(TestCase):
 
 if __name__ == "__main__":
     sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
-    sys.exit(owner(sys.argv[1]))
+    sys.exit(owner(*sys.argv[1:]))

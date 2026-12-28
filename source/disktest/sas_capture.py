@@ -432,8 +432,10 @@ def health_read(initial, read, attempts, *, traffic=None, path=False):
         # A truncated directory cannot decide which counters are required.
         # For SAT the transport size is fixed. SCSI counter pages already
         # have an independent partial-response decoder in disk_health.
+        # A full residual is a missing observation, never a clean reading.
+        # This exception is limited to the same monitor commands as EIO.
         if (name in allowed and (ata or path or name=="supported") and expected is not None
-                and type(value) is Reply and value.clean and value.command == expected.command
+                and type(value) is Reply and value.transfer_accounted and value.command == expected.command
                 and value.requested == expected.requested and len(value.payload)<len(expected.payload)
                 and expected.payload.startswith(value.payload)
                 and all(same(prior(i),r) for i,r in enumerate(attempts[:-1]))):

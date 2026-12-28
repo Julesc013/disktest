@@ -102,10 +102,15 @@ class Reply:
     requested: int
 
     @property
-    def clean(self):
+    def transfer_accounted(self):
+        """The transport reports no error and accounts for every requested byte."""
         return (not any((self.status, self.masked_status, self.msg_status, self.host_status,
                          self.driver_status, self.info, self.sb_len_wr, self.sense))
-                and 0 <= self.resid < self.requested and self.requested-self.resid == len(self.payload))
+                and 0 <= self.resid <= self.requested and self.requested-self.resid == len(self.payload))
+
+    @property
+    def clean(self):
+        return self.transfer_accounted and self.resid < self.requested
 
 
 def _submit(fd, header):

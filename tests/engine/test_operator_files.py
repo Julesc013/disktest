@@ -122,6 +122,50 @@ class Files(TestCase):
             final = entries(trace.path)[-1]
             self.assertEqual((final["event"],final["dropped"]),("close",2))
 
+    def test_stalled_operator_cannot_hold_an_order_or_reply_to_the_next_request(self):
+        import time
+        from disktest import operator_files as files
+        reply = files._reply
+        serve = files._serve
+        for phase in ("intake","reader","ack","close","normal"):
+            def delayed(channel,value,fd=None):
+                hello = isinstance(value,dict) and "debug_directory" in value
+                if ((phase=="ack" and type(value) is int and value==2) or
+                        (phase=="intake" and hello)):
+                    time.sleep(2)
+                reply(channel,value,fd)
+                if phase=="reader" and hello:
+                    time.sleep(2)
+            def slow(*args):
+                serve(*args)
+                if phase=="close":
+                    time.sleep(2)
+
+            with self.subTest(phase=phase),TemporaryDirectory() as folder, \
+                    patch.object(files,"_TIMEOUT",0.25,create=True), \
+                    patch.object(files,"_reply",delayed),patch.object(files,"_serve",slow):
+                start = time.monotonic()
+                if phase=="intake":
+                    with self.assertRaises(TimeoutError),access(Path(folder)):
+                        self.fail("unconfirmed settings reached intake")
+                else:
+                    with access(Path(folder)) as (_,trace,channel):
+                        trace.event("status",text="x"*300000)
+                        stalled = phase in ("ack","reader")
+                        self.assertEqual(trace.failed,stalled)
+                        if stalled:
+                            with self.assertRaises(OSError):
+                                channel.pin("log")
+                        else:
+                            os.close(channel.pin("log"))
+                    with self.assertRaises(ChildProcessError):
+                        os.waitpid(channel.pid,os.WNOHANG)
+                    if stalled:
+                        self.assertIsNone(trace.path)
+                    else:
+                        self.assertEqual(entries(trace.path)[-1]["event"],"close")
+                self.assertLess(time.monotonic()-start,1.65)
+
     def test_only_the_owner_decides_how_to_close_after_terminal_signals(self):
         import signal
         for sig in (signal.SIGINT,signal.SIGHUP,signal.SIGTERM,signal.SIGKILL):

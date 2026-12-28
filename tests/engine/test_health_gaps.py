@@ -54,7 +54,7 @@ class HealthGaps(TestCase):
             self.assertIsNone(session.decision().grade)
             self.assertTrue(session.lost or session.concerns)
             return
-        self.assertFalse(session.lost)
+        self.assertFalse(session.lost, (attempts,session.concerns,session.decision().missing))
         self.assertEqual(attempts[phase],2)
         self.assertGreater(session.clock,0)
         self.assertEqual(attempts["read"],1)
@@ -65,6 +65,8 @@ class HealthGaps(TestCase):
     def test_sas_missing_counter_or_directory_keeps_the_completed_read(self):
         for phase, page, fault in (("wear","verify-errors","error"),("post","supported","short"),
                                    ("post","verify-errors","error"),("post","endurance","error"),
+                                   ("post","supported","empty"),("post","verify-errors","empty"),
+                                   ("post","supported","bad-status"),("post","serial","empty"),
                                    ("post","verify-errors","gone"),("post","serial","error"),
                                    ("post","supported","foreign"),("post","verify-errors","changed")):
             with self.subTest(phase=phase,page=page,fault=fault), station() as (host,root,_,_):
@@ -83,16 +85,20 @@ class HealthGaps(TestCase):
                                 return result
                             if command == sas_wire.COMMANDS[page][0]:
                                 cut.append(page)
-                                if fault in ("short","foreign"):
+                                if fault in ("short","foreign","empty","bad-status"):
                                     result = submit(fd,h)
-                                    h.resid += 1
+                                    if fault in ("empty","bad-status"):
+                                        h.resid = h.dxfer_len
+                                        h.host_status = int(fault=="bad-status")
+                                    else:
+                                        h.resid += 1
                                     if fault == "foreign":
                                         ctypes.memset(h.dxferp,6,1)
                                     return result
                                 raise OSError(errno.ENODEV if fault=="gone" else errno.EIO,"injected gap")
                         return submit(fd,h)
                     with patch.object(sas_wire,"_submit",source):
-                        self.check_order(order,session,phase,page=="serial" or fault in ("gone","foreign","changed"))
+                        self.check_order(order,session,phase,page=="serial" or fault in ("gone","foreign","changed","bad-status"))
                     self.assertEqual(cut,[page])
 
     def test_malformed_tail_cannot_retract_a_complete_leading_parameter(self):
@@ -128,6 +134,8 @@ class HealthGaps(TestCase):
     def test_sat_missing_telemetry_preserves_prior_contradictions(self):
         for phase, page, fault in (("baseline","log-4","error"),("post","log-4","short"),
                                    ("post","smart","error"),("post","log-4","threshold"),
+                                   ("post","log-4","empty"),("baseline","smart","empty"),
+                                   ("post","identify","empty"),
                                    ("post","log-4","pending"),("post","identify","wrong"),
                                    ("post","log-4","written"),("post","log-4","foreign"),
                                    ("post","log-4","reset"),("post","log-4","regressed")):
@@ -151,6 +159,8 @@ class HealthGaps(TestCase):
                         cut.append(page)
                         if fault == "short":
                             return original[page][:-1]
+                        if fault == "empty":
+                            return b""
                         if fault == "wrong":
                             return identify(32,model="OTHER",firmware="E007")
                         raise OSError(errno.EIO,"missing monitor page")
@@ -168,5 +178,6 @@ class HealthGaps(TestCase):
                             return original["log-1"]
                         data["log-1"] = count
                     data[page] = source
-                    self.check_order(order,session,phase,fault not in ("short","error","written"))
+                    self.check_order(order,session,phase,
+                                     page=="identify" or fault not in ("short","error","written","empty"))
                     self.assertEqual(cut,[page])

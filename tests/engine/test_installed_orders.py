@@ -1,0 +1,81 @@
+"""W14-01/03/04/06 A04/A05/A09/A11/A12/A24. The installed command boundary."""
+from contextlib import redirect_stderr
+from io import StringIO
+from types import SimpleNamespace
+from unittest import TestCase
+from unittest.mock import patch
+import os
+
+from disktest import bootstrap, locations, workshop
+from disktest.linux_station import LinuxLease
+from .test_sas_link import page, port, HBA, PORT, SECOND, QUIET
+
+
+class InstalledOrders(TestCase):
+    def invoke(self, *args, scope="system", elevated=True, failure=None):
+        output = StringIO()
+        with patch.object(bootstrap,"_restore_operator") as drop, \
+                patch.object(locations,"_installation",return_value=(scope,"/usr/local")), \
+                patch.object(bootstrap.sys,"flags",SimpleNamespace(isolated=1,no_site=1)), \
+                patch.object(os,"getuid",return_value=0), patch.object(os,"geteuid",return_value=0 if elevated else 1010), \
+                patch.dict(os.environ,SUDO_UID="1010",SUDO_GID="1010",SUDO_USER="technician"), \
+                patch.object(workshop,"supervised",return_value=3,side_effect=failure) as begin, \
+                patch.object(bootstrap.engine,"main",return_value=81) as offline, redirect_stderr(output):
+            code = bootstrap.main(list(args))
+        return code, begin, drop, offline, output.getvalue()
+
+    def test_managed_technician_keeps_device_owner_separate_and_propagates_grade(self):
+        code, begin, drop, offline, errors = self.invoke("--workshop")
+        self.assertEqual((code,errors),(3,""))
+        begin.assert_called_once_with(dedicated=True)
+        drop.assert_not_called()
+        offline.assert_not_called()
+
+    def test_inventory_and_rehearsals_always_restore_the_operator(self):
+        for option in ("--inventory","--settings","--scripted","--version","--verify-report"):
+            code, begin, drop, offline, _ = self.invoke(option)
+            self.assertEqual(code,81)
+            drop.assert_called_once()
+            begin.assert_not_called()
+            offline.assert_called_once()
+
+    def test_no_path_override_scripted_approval_or_mixed_mode(self):
+        for args,kwargs in [
+                (("--workshop",),dict(scope="user")), (("--workshop",),dict(scope="portable")),
+                (("--workshop",),dict(elevated=False)), (("--workshop","/dev/example"),{}),
+                (("--inventory","--workshop"),{}), (("--workshop","--scripted","read"),{}),
+                (("--workshop=read",),{}), (("--workshop","--workshop"),{})]:
+            with self.subTest(args=args,kwargs=kwargs):
+                code, begin, drop, offline, message = self.invoke(*args,**kwargs)
+                self.assertNotEqual(code,0)
+                self.assertTrue(message.strip())
+                begin.assert_not_called()
+                offline.assert_not_called()
+
+    def test_lost_station_and_early_exit_do_not_fall_through_to_a_rehearsal(self):
+        for error,want in ((PermissionError("lost station"),3),(EOFError(),3),(KeyboardInterrupt(),130)):
+            code, begin, _, offline, message = self.invoke("--workshop",failure=error)
+            self.assertEqual(code,want)
+            self.assertTrue(message.strip())
+            begin.assert_called_once()
+            offline.assert_not_called()
+
+
+class SinglePort(TestCase):
+    def test_an_idle_second_port_cannot_certify_a_single_port_station(self):
+        # Same local indicators, history and counters on both sides. Only
+        # the number of independently addressable target ports differs.
+        direct = ("naa."+PORT,"naa."+HBA,3)
+        station = LinuxLease(dedicated=True)
+        station.route = SimpleNamespace(peer=direct)
+        station.owner = SimpleNamespace(initial=SimpleNamespace(identity=SimpleNamespace(unit_id="naa.5")))
+        station.port_map = None
+
+        def observe(*ports):
+            data = {"request-sense":QUIET,"ports":page(*ports)}
+            return station._link(lambda name:SimpleNamespace(clean=True,payload=data[name]))
+
+        self.assertEqual(len(observe(port())[1].ports),1)
+        for rate in (0,1):
+            with self.assertRaisesRegex(PermissionError,"single.port"):
+                observe(port(),port(2,SECOND,None,attached=0,rate=rate))

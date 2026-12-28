@@ -1,7 +1,7 @@
 """Foreground terminal input and independent, bounded scripted pipe output."""
 import codecs
 from contextlib import ExitStack, contextmanager, redirect_stdout, redirect_stderr
-from io import TextIOWrapper, UnsupportedOperation
+from io import UnsupportedOperation
 import os
 import select
 import signal
@@ -26,10 +26,10 @@ def terminal_output():
         for stream,redirect in ((sys.stdout,redirect_stdout),(sys.stderr,redirect_stderr)):
             if stream is None or not stream.isatty():
                 continue
-            stream.flush()
-            raw = os.fdopen(stream.fileno(),"wb",buffering=0,closefd=False)
-            wrapper = stack.enter_context(TextIOWrapper(raw,encoding=stream.encoding,
-                                                        errors=stream.errors,write_through=True))
+            wrapper = ScriptedOutput(stream, foreground=True)
+            stack.callback(wrapper.close)
+            if wrapper.lost:
+                raise OSError("terminal unavailable")
             stack.enter_context(redirect(wrapper))
         yield
 
@@ -95,8 +95,9 @@ def _inherited_write(fd, remaining):
 
 
 class ScriptedOutput:
-    """No buffered bytes left for interpreter shutdown after a pipe closes."""
-    def __init__(self, stream):
+    """Unbuffered pipe and terminal writes. Surface foreground loss immediately."""
+    def __init__(self, stream, *, foreground=False):
+        self.foreground = foreground
         self.encoding = getattr(stream, "encoding", None) or "utf-8"
         self.lost = self.stalled = self.owned = self.inherited = False
         # Python uses None for a descriptor closed before startup. Never
@@ -108,13 +109,17 @@ class ScriptedOutput:
             self.fd = None
             self.lost = True
             return
-        if stat.S_ISFIFO(original.st_mode):
-            # dup shares O_NONBLOCK with the calling shell. Use a separate
-            # open description for precisely this pipe and verify its identity.
+        tty = stat.S_ISCHR(original.st_mode) and os.isatty(self.fd)
+        if tty or stat.S_ISFIFO(original.st_mode):
+            # dup shares O_NONBLOCK with the caller. A stopped TTY can block
+            # just like a full pipe, including when reporting another error.
             try:
                 try:
-                    fd = os.open("/proc/self/fd/%d" % self.fd, os.O_WRONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+                    fd = os.open("/proc/self/fd/%d" % self.fd,
+                                 os.O_WRONLY | os.O_NOCTTY | os.O_NONBLOCK | os.O_CLOEXEC)
                 except PermissionError:
+                    if tty:
+                        raise
                     # A launcher can supply a writable pipe owned by another
                     # account. Pin just the inherited writer and leave its
                     # blocking mode alone, even during a stalled delivery.
@@ -126,7 +131,8 @@ class ScriptedOutput:
                 self.stalled = error.errno != errno.ENXIO
                 return
             current = os.fstat(fd)
-            if not stat.S_ISFIFO(current.st_mode) or not os.path.samestat(original, current):
+            if (not os.path.samestat(original,current)
+                    or not (os.isatty(fd) if tty else stat.S_ISFIFO(current.st_mode))):
                 os.close(fd)
                 self.stalled = self.lost = True
                 return
@@ -148,6 +154,8 @@ class ScriptedOutput:
 
     def write(self, text, *, errors="replace"):
         if self.lost:
+            if self.foreground:
+                raise OSError("terminal unavailable")
             return len(text)
         remaining = memoryview(text.encode(self.encoding, errors))
         until = monotonic()+0.1
@@ -173,6 +181,8 @@ class ScriptedOutput:
                 self.stalled = self.lost = True
                 break
             remaining = remaining[sent:]
+        if self.lost and self.foreground:
+            raise OSError("terminal stalled or disconnected")
         return len(text)
 
     def flush(self):

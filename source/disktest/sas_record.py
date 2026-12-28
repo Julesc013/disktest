@@ -17,7 +17,7 @@ from .sas_wire import MAX_INQUIRY, SHORT_INQUIRY
 _NAME = "sas.jsonl"
 # Each capture brackets observations with two identity replies encoded as hex.
 _PAGE_GROWTH = 2*2*(MAX_INQUIRY-SHORT_INQUIRY)
-_LINE = (64 << 10) + _PAGE_GROWTH
+_LINE = (64 << 10) + _PAGE_GROWTH + 2*(64+65*512)
 _LIMIT = 8 << 20
 # Two identity checks, a 4 KiB log, bounded sense bytes, SG metadata
 # and the independent station observation, encoded as one JSON line.
@@ -45,7 +45,11 @@ def batch(schema, session, ticket, replies, sample, result=None, *, phase=None, 
     trace = observer.get()
     if trace is not None:
         trace.commands.observe(replies)
-        trace.event("sas", batch=row)
+        # Retain the complete OCP data area only in the administrator's journal.
+        diagnostic = row
+        if row.get("spare",{}).get("ocp") is not None:
+            diagnostic = dict(row,spare=dict(row["spare"],ocp=None))
+        trace.event("sas", batch=diagnostic)
     return row
 
 
@@ -191,8 +195,9 @@ def verify_record(directory, expected=None, *, checkpoint=None):
                     and "custody" in row.decision.missing and row.decision.grade != "PASS"
                     and row.native_digest == digest.hexdigest())
 
+        spare_pool = None
         def take(row, method, sequence, acquisition):
-            nonlocal schema
+            nonlocal schema, spare_pool
             data = stream.readline(_LINE+1)
             if len(data) > _LINE or not data.endswith(b"\n"):
                 raise ValueError("missing complete SAS record")
@@ -213,6 +218,21 @@ def verify_record(directory, expected=None, *, checkpoint=None):
                     or record.get("ticket") != sequence
                     or (method != "custody" and record.get("method") != method)):
                 raise ValueError("SAS record and journal disagree")
+            spare = record.get("spare")
+            if isinstance(spare,dict) and spare.get("ocp") is not None:
+                from .sas_spare import replay
+                try:
+                    revisions = {bytes.fromhex(reply[1])[32:36].decode("ascii").strip()
+                                 for reply in record["replies"] if reply[0] == "12000000ff00"}
+                except (IndexError, KeyError, TypeError, ValueError) as exc:
+                    raise ValueError("invalid SAS SSD inquiry record") from exc
+                if (len(revisions) != 1 or spare.get("session") != row.session
+                        or type(spare.get("ticket")) is not int or spare["ticket"] != sequence):
+                    raise ValueError("unbound SAS SSD spare record")
+                current = replay(spare["ocp"],spare.get("evidence"),spare.get("percentage"),revisions.pop())
+                if spare_pool is not None and not current.follows(spare_pool):
+                    raise ValueError("stale SAS SSD spare observation")
+                spare_pool = current
             digest.update(data)
             observed = record.get("acquisition")
             if observed != acquisition:

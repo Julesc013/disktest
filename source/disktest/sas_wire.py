@@ -36,6 +36,10 @@ VPD_HEADER = 4
 def _commands():
     # MODE SENSE(10), DBD, current values of SAS phy control and discover.
     catalog = {"phy-control":(bytes.fromhex("5a 08 19 01 00 00 00 10 00 00"), LOG_PAGE_BYTES),
+               "inquiry-pages":(bytes.fromhex("12 01 00 00 ff 00"), 255),
+               "ocp-selector":(bytes.fromhex("12 01 df 00 40 00"), 64),
+               # Current internal status only. No snapshot replacement, nexus or clear command.
+               "ocp-current":(bytes.fromhex("3c 1c 10 00 00 00 00 82 00 00"), 65*512),
                "self-test-control":(bytes.fromhex("5a 08 0a 00 00 00 00 00 14 00"), 20),
                "diagnostic-support":(bytes.fromhex("a3 0c 01 1d 00 00 00 00 00 0a 00 00"), 10),
                "request-sense":(bytes.fromhex("03 00 00 00 fc 00"), 252),
@@ -144,6 +148,10 @@ def _observe(owner, name, timeout_ms, batch):
             raise PermissionError("need a held SAT observation")
         command, size = sat.COMMANDS[name]
     else:
+        if name in ("inquiry-pages","ocp-selector","ocp-current") and (
+                type(owner) is not _Owned or owner.row.drive.target.media != "ssd"
+                or not owner.command_pins or owner.host_access is not None):
+            raise PermissionError("need an isolated SAS SSD for telemetry")
         if name not in COMMANDS:
             raise PermissionError("SAT command requires a confirmed SATA link")
         command, size = command_for(name, owner.row.drive)

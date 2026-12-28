@@ -392,7 +392,7 @@ class LinuxLease:
                 raise PermissionError("missing bench initiator scope")
             self.bench.check(route)
         self.stat = SYSFS/"dev"/"block"/("%d:%d" % drive.device)/"stat"
-        self.counters = self.port_map = None
+        self.counters = self.port_map = self.spare_pool = None
         self.watch = None
         self.observe_changes()
         with ExitStack() as stack:
@@ -506,6 +506,17 @@ class LinuxLease:
         if self.dedicated and self.access is None:
             raise PermissionError("no kernel device access guard for the selected paths")
         owner.check()
+
+    def observe_spare(self, session, ticket, drive):
+        from .sas_spare import measure
+        self.check(drive)
+        if (not self.dedicated or self.owner is None or self.access in (None,_NOT_ARMED)
+                or drive.target.media != "ssd" or drive.transport != "SAS"):
+            raise PermissionError("missing managed SAS SSD route")
+        current, event = measure(self.owner,session,ticket,drive,self.spare_pool)
+        self.check(drive)
+        self.spare_pool = current
+        return event
 
     def observe_activity(self, scope, sequence, drive, ordinal):
         return self.sample(scope,sequence,drive,ordinal,history=False)[1]

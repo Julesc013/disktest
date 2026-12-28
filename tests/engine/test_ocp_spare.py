@@ -107,6 +107,30 @@ class Spare(TestCase):
             self.assertNotIn("3c1c1000000000820000",calls)
             self.assertFalse(any(image.read_bytes()))
 
+    def test_stale_status_or_depleted_spares_cannot_clear_admission(self):
+        for options in (dict(advance=False),dict(available=9)):
+            with self.subTest(options=options), station(**options) as (host,root,image,calls):
+                row,resolved = host.select(host.refresh(),1)
+                with sas_order.acquire_native(row,root/"leases",host.records,station=resolved) as order:
+                    s = run(order,prepare(order,"auto"))
+                    self.assertIsNone(s.decision().grade)
+                    if options.get("advance") is False:
+                        self.assertTrue(s.lost)
+                    else:
+                        self.assertIn("early-wear",s.concerns)
+                    self.assertFalse(any(image.read_bytes()))
+
+    def test_replay_binds_raw_counts_to_the_gauge_and_firmware(self):
+        from hashlib import sha256
+        from disktest.sas_spare import replay
+        raw = VPD+status()
+        digest = sha256(raw).hexdigest()
+        self.assertEqual(replay(raw.hex(),digest,91,"E007").percentage,91)
+        for args in ((raw.hex(),digest,9,"E007"), (raw.hex(),digest,91,"E008"),
+                     ((VPD+status(250)).hex(),digest,91,"E007")):
+            with self.assertRaises(ValueError):
+                replay(*args)
+
     def test_truncated_range_duplicate_statistic_and_wrong_data_type_are_not_spare(self):
         from disktest.sas_spare import decode
         self.assertEqual(decode(status(),"E007").percentage,91)

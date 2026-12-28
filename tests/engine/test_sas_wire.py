@@ -94,8 +94,15 @@ class Transport(TestCase):
                     "supported":"4d004000000000100000",
                     "self-test-control":"5a080a00000000001400",
                     "diagnostic-support":"a30c011d00000000000a0000"}
-        self.assertEqual(set(wire.COMMANDS), set(expected))
+        dedicated = {"inquiry-pages":"12010000ff00","ocp-selector":"1201df004000",
+                     "ocp-current":"3c1c1000000000820000"}
+        self.assertEqual(set(wire.COMMANDS), set(expected) | set(dedicated))
         with station() as (acquire, *_), acquire() as lease:
+            for name, encoded in dedicated.items():
+                self.assertEqual(wire.COMMANDS[name][0],bytes.fromhex(encoded))
+                with patch.object(wire,"_submit") as submit, self.assertRaises(PermissionError):
+                    wire.observe(lease,name,timeout_ms=3210)
+                submit.assert_not_called()
             for name, encoded in expected.items():
                 def respond(fd, header):
                     self.assertEqual(fd, lease.disk_fd)

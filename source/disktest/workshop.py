@@ -110,8 +110,19 @@ class Workshop:
             profile = discovery.Profile.observed(root,node,policy=revision,io_pi=link.io_pi,
                                                   workloads=_WORKLOADS,
                                                   transport=link.transport,peer=link.peer)
-            if profile.media != "hdd":
-                raise PermissionError("no independent SAS SSD spare measurement")
+            if profile.media == "ssd":
+                from dataclasses import replace
+                from .sas_spare import supported
+                if not self.dedicated or profile.transport != "SAS":
+                    raise PermissionError("no independent SAS SSD spare measurement")
+                # Passive indication only. Prove the page, independent counts
+                # and live health on the held path before offering a plan.
+                try:
+                    with (node/"device"/"vpd_pg0").open("rb") as pages:
+                        supported(pages.read(256))
+                except (ValueError,OSError) as exc:
+                    raise PermissionError("no supported SAS SSD spare telemetry") from exc
+                profile = replace(profile,workloads=("auto","read"))
             self.routes[number] = profile,link
             return (profile,)
 

@@ -181,6 +181,7 @@ class SpareEvent:
     observed_ns: int
     percentage: int
     evidence: str
+    ocp: Optional[str] = None
 
     def check(self, drive, session, ticket, start, end):
         if (drive.target.media != "ssd" or type(self.session) is not str or self.session != session

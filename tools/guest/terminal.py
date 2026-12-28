@@ -64,10 +64,10 @@ def terminal_order():
               list(events), flush=True)
 
 
-def competing_open():
+def competing_open(*, write=False):
     disk, = [n for n in Path("/sys/class/block").glob("sd?") if int((n/"size").read_text())==65536]
     try:
-        fd = os.open("/dev/"+disk.name, os.O_RDONLY|os.O_NONBLOCK)
+        fd = os.open("/dev/"+disk.name, (os.O_RDWR if write else os.O_RDONLY)|os.O_NONBLOCK)
     except PermissionError as exc:
         assert exc.errno==errno.EPERM
     else:
@@ -75,11 +75,14 @@ def competing_open():
         raise AssertionError("competing reader reached the virtual disk")
 
 
-def interact(account):
+PUBLIC = {"orderread":"read","orderwrite":"write","orderpeer":"write"}
+
+
+def interact(account, mode, command):
     from observation_cost import timing_lines
     pid, master = pty.fork()
     if pid == 0:
-        args = account+["sudo","-n","--"]+ORDER
+        args = account+["sudo","-n","--"]+command
         os.environ["TERM"] = "xterm-256color"
         os.execvp(args[0],args)
     termios.tcsetwinsize(master,(50,100))
@@ -106,11 +109,21 @@ def interact(account):
         start = transcript.index(prompt,start)+len(prompt)
         if prompt in (b"Approved",b"Review action"):
             competing_open()
+            if mode in PUBLIC:
+                competing_open(write=True)
+                print("Managed order denied competing writer at",prompt.decode(),flush=True)
         if keys:
             assert os.write(master,keys)==len(keys)
 
     try:
         answer(b"Select drive",b"1\n")
+        if mode=="orderpeer":
+            while read():
+                pass
+            assert os.waitpid(pid,0)==(pid,3 << 8)
+            assert b"single-port SAS target" in transcript and b"Quality Order" not in transcript
+            print("Independent quiet port excluded before order entry",flush=True)
+            return
         answer(b"Quality Order",b"14\n")
         answer(b"Brand on order",b"\n")
         answer(b"Start or change",None)
@@ -125,6 +138,9 @@ def interact(account):
             pass
         assert os.waitpid(pid,0)==(pid,0)
         assert b"PASS" in transcript
+        if mode in PUBLIC:
+            assert b"Dedicated station" in transcript and b"OFFLINE" not in transcript
+            return
         rows = list(timing_lines(transcript))
         for route in ("scan", "held"):
             assert sum(line.startswith("Observation-us "+route+" peak ") for line in rows) == 1
@@ -138,25 +154,29 @@ def interact(account):
     print("Guest technician selected Verify, enabled report and approved in a PTY",flush=True)
 
 
-def check_terminal():
+def check_terminal(mode):
     assert os.getppid()==1 and not Path(ENTRY).exists()
     manage("install","committed","--source","/bench","--apply")
     installed_source()
     from disktest.workshop import HOST_RECORDS
     from disktest.report import verify_saved_report
     account = ["runuser","-u","technician","--"]
+    command = [ENTRY,"--workshop"] if mode in PUBLIC else ORDER
     invoke(*account,ENTRY,"--settings","--json","--prefix","Guest / ","--record","verbose",
-           "--long-step","verify")
+           "--long-step",PUBLIC.get(mode,"verify"))
     rule = Path("/etc/sudoers.d/guest")
     with rule.open("x") as output:
         rule.chmod(0o440)
-        print("technician ALL=(root) NOPASSWD: "+" ".join(ORDER),file=output)
+        print("technician ALL=(root) NOPASSWD: "+" ".join(command),file=output)
     try:
-        interact(account)
+        interact(account,mode,command)
     finally:
         rule.unlink()
     job, = HOST_RECORDS.iterdir()
     assert job.stat().st_uid==0
+    if mode=="orderpeer":
+        assert not list(HOME.glob("*.report.txt")) and not list(HOME.glob("*.log.txt"))
+        return
     report, = HOME.glob("*.report.txt")
     log, = HOME.glob("*.log.txt")
     trace, = (HOME/".local/state/disktest/logs").glob("*.jsonl.zst")
@@ -166,13 +186,19 @@ def check_terminal():
         verify_saved_report(job,stream)
     check_installed_report(job,saved(report),b"PASS")
     print("Two competing readers denied. Operator files match the administrator-owned job",flush=True)
-    print("EXPECTED",expected(job.name),flush=True)
+    if mode in PUBLIC:
+        method = b"Read surface" if mode=="orderread" else b"Zero"
+        assert method.lower() in saved(log).lower() and b"Compare surface" not in saved(log)
+        print("Verified managed order",PUBLIC[mode],flush=True)
+    else:
+        print("EXPECTED",expected(job.name),flush=True)
 
 
 if __name__=="__main__":
-    require_guest("terminal")
-    if len(sys.argv)==1:
-        check_terminal()
+    mode = sys.argv[1] if len(sys.argv)==2 and sys.argv[1] in PUBLIC else "terminal"
+    require_guest(mode)
+    if len(sys.argv)==1 or mode in PUBLIC:
+        check_terminal(mode)
     elif sys.argv==ORDER[2:] and os.environ.get("SUDO_USER")=="technician":
         installed_source()
         raise SystemExit(terminal_order())

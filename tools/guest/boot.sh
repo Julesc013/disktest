@@ -4,7 +4,7 @@ set -euo pipefail
 test "$(id -u)" -ne 0
 cd "$(mktemp -d)"
 failures=0
-for mode in traffic metered media writer issuer restored returned verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
+for mode in orderread orderwrite orderpeer traffic metered media writer issuer restored returned verify scratchfs scratch namespaces peer delayed late drain missed protection transient persistent interrupted alternate generation history limits alias terminal virtio sas; do
     controller=mptsas1068,sas_address=0x5000000000000011
     marker=1
     emulator=(qemu-system-x86_64)
@@ -30,7 +30,7 @@ for mode in traffic metered media writer issuer restored returned verify scratch
         extra=(-uuid 00000000-0000-4000-8000-000000000014)
     fi
     echo "Emulating $controller ($mode)"
-    if [[ $mode == delayed || $mode == peer || $mode == drain || $mode == missed || $mode == issuer || $mode == media ]]; then
+    if [[ $mode == orderread || $mode == delayed || $mode == peer || $mode == drain || $mode == missed || $mode == issuer || $mode == media ]]; then
         : > sample
     else
         cp /image/table sample
@@ -52,7 +52,22 @@ for mode in traffic metered media writer issuer restored returned verify scratch
         -drive file=neighbour,if=none,id=b,format=raw \
         -device scsi-hd,drive=b,bus=scsi.0,scsi-id=1,lun=0,serial=DTGUEST02,rotation_rate=7200,wwn=0x5000000000000032,port_wwn=0x5000000000000042 \
         </dev/null | tr -d '\r' | tee console
-    if [[ $mode == delayed || $mode == peer || $mode == traffic ]]; then
+    if [[ $mode == orderread || $mode == orderwrite ]]; then
+        test "$(grep -cx "Verified managed order ${mode#order}" console)" = 1
+        test "$(grep -cx 'Managed order denied competing writer at Approved' console)" = 1
+        test "$(grep -cx 'Managed order denied competing writer at Review action' console)" = 1
+        test "$(grep -cx 'Installed verifier rejected the opposite grade and accepted the original PASS' console)" = 1
+        : > wanted
+        if [[ $mode == orderread ]]; then
+            head -c 512 /dev/zero | tr '\000' '\245' > wanted
+        fi
+        truncate -s 32M wanted
+        cmp sample wanted
+        echo "Whole managed image matched after power down"
+    elif [[ $mode == orderpeer ]]; then
+        test "$(grep -cx 'Independent quiet port excluded before order entry' console)" = 1
+        sha256sum -c before
+    elif [[ $mode == delayed || $mode == peer || $mode == traffic ]]; then
         # Only the first sample was submitted. Check the entire image
         # independently of the command counter and the in-guest report.
         head -c 512 /dev/zero | tr '\000' '\245' > wanted

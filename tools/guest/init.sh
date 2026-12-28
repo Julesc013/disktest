@@ -7,7 +7,7 @@ mkdir -p /proc /sys /dev /run
 mount -t proc proc /proc
 mode=$(sed -n 's/.* disktest_guest=\([a-z0-9]*\)\( .*\)\?$/\1/p' /proc/cmdline)
 case $mode in
-    1|scratch|scratchfs|namespaces|verify|restored|returned|metered|traffic|terminal|transient|persistent|interrupted|limits|alias|alternate|generation|history|drain|missed|issuer|writer|media|protection|delayed|peer|late) ;;
+    1|scratch|scratchfs|namespaces|verify|restored|returned|metered|traffic|orderread|orderwrite|orderpeer|terminal|transient|persistent|interrupted|limits|alias|alternate|generation|history|drain|missed|issuer|writer|media|protection|delayed|peer|late) ;;
     *) exit 1 ;;
 esac
 mount -t sysfs sysfs /sys
@@ -69,11 +69,15 @@ for device in sda sdb; do
 done
 if [[ $mode == 1 ]]; then
     python3 -IBS tools/guest/survey.py
-elif [[ $mode == terminal ]]; then
+elif [[ $mode == terminal || $mode == order* ]]; then
     home=/var/lib/disktest/technician
     install -d -m 700 -o technician -g technician "$home"
     mount --bind "$home" /home/technician
-    python3 -IBS tools/guest/terminal.py
+    if [[ $mode == terminal ]]; then
+        python3 -IBS tools/guest/terminal.py
+    else
+        python3 -IBS tools/guest/terminal.py "$mode"
+    fi
     umount /home/technician
 else
     python3 -IBS tools/guest/verify.py "$mode"

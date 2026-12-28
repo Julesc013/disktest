@@ -223,7 +223,7 @@ static int guest_sas_log(const uint8_t *cdb, uint8_t *data)
         if (guest_profile("protection") && port_reads == 4) {
             guest_protection_changed = true;
         }
-        if (guest_disputed() || guest_profile("alternate") || guest_profile("peer") ||
+        if (guest_profile("orderpeer") || guest_disputed() || guest_profile("alternate") || guest_profile("peer") ||
             guest_profile("generation")) {
             if (guest_profile("generation") && port_reads >= 3) {
                 p[6] = 10;

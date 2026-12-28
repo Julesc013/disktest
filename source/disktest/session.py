@@ -1819,15 +1819,27 @@ class Session:
              or method == "readback" and report.hole is not None
              and report.result in ("mismatch", "interrupted-read"))
                 and report.captured_for is ticket and (self.transfer_blocks is not None or method == "readback")):
-            # This is missing coverage without an attributed media incident.
-            # A host failure confers no authority to issue a repair write.
+            # Host failures confer no authority to issue a repair write.
             gap = report.hole or action.span
             if method == "readback":
                 # These digests cover the disputed request only. Never
                 # compare them with the producer digest of a whole ticket.
+                self.surface.defer_comparison(action.span, gap)
                 if report.result == "mismatch":
                     self._retain("comparison", report)
-                self.surface.defer_comparison(action.span, gap)
+                    if (self.plan.retry_verify_mismatch and gap[1] == gap[0]+1
+                            and not report.content.target_fault and self.surface.retry_budget > 0
+                            and not self.failures and not self.unresolved_path and not self.skipped
+                            and self.concerns["comparison"].count == 1 and len(self.concerns) == 1
+                            and "comparison" not in self.resolutions and self.stop is None
+                            and self.surface.coverage.covers("persisted", *gap)):
+                        # Reuse the exact funded corrective-write path. Its normal
+                        # barrier and another comparison still have to settle.
+                        self.surface.invalidate_sample(gap)
+                        self.surface.compare_cursor = gap[0]
+                        self.proofs.pop("readback", None)
+                        self._invalidate_post()
+                        return
             else:
                 self.surface.defer_read(action.span, gap)
             if action.span[0] < gap[0]:
@@ -1855,7 +1867,11 @@ class Session:
         if report.content is not None and method in ("compare", "readback", "stability"):
             disputed = self.concerns.get("comparison")
             cause = self.comparison.compare(ticket, report.content, disputed)
-            if cause == "checker-disproved" and report.result == "ok":
+            if (method == "readback" and self.plan.retry_verify_mismatch and report.result == "ok"
+                    and self.comparison.rechecked(ticket, report.content, disputed)
+                    and self.surface.coverage.covers("persisted", *disputed.first.hole)):
+                cause = "rechecked"
+            if cause in ("checker-disproved","rechecked") and report.result == "ok":
                 self.resolutions["comparison"] = disputed, self.comparison, ticket, report
                 del self.concerns["comparison"]
             elif cause == "confirmed-content-loss":

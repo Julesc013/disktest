@@ -1,10 +1,11 @@
 """W14-03/04 A16–20. A single changed logical block on disposable storage."""
 from io import BytesIO, StringIO
+import json
 import os
 from unittest import TestCase
 from unittest.mock import patch
 
-from disktest import sas_order
+from disktest import sas_order, workshop
 from disktest.controls import Command
 from disktest.execution import control
 from disktest.report import export_prefix, verify_saved_report
@@ -13,7 +14,7 @@ from .test_station_picker import private_station
 
 
 class LocalRecheck(TestCase):
-    def exercise(self, unit, again=False, *, refused=False, fail_read=False):
+    def exercise(self, unit, again=False, *, refused=False, fail_read=False, corrective=False, block=13):
         with private_station(unit=unit) as (host,root,image,_):
             row,station = host.select(host.refresh(),1)
             with sas_order.acquire_native(row,root/"leases",host.records,station=station) as order:
@@ -23,16 +24,16 @@ class LocalRecheck(TestCase):
                     step(order,s)
                     self.assertLess(s.sequence,24)
                 before = image.read_bytes()
-                offset = 13*unit
+                offset = block*unit
                 read,write = os.preadv,os.pwritev
                 flips,attempts = [],[]
                 if refused:
-                    s.surface.retry_budget = 0
+                    self.assertEqual(s.plan.retry_write_blocks,0)
 
                 def inject(fd,data,at):
                     n = read(fd,data,at)
-                    if (s.active.action.method == "readback" and at <= offset < at+n
-                            and (not flips or again)):
+                    if ((s.active.action.method == "readback" and (not flips or again)
+                            or corrective and s.active.retry) and at <= offset < at+n):
                         flips.append(at)
                         if fail_read:
                             raise OSError("host read failed")
@@ -52,16 +53,18 @@ class LocalRecheck(TestCase):
                             s.clock = action.wake
                         else:
                             step(order,s)
-                        if len(flips) >= 2:
+                        if corrective and len(flips) >= 2:
                             break
                 self.assertTrue(flips)
                 self.assertEqual(attempts,[] if refused or fail_read else [(offset,unit,True)])
                 self.assertEqual(image.read_bytes(),before)
-                if again or refused:
+                if again or refused or corrective:
                     self.assertIn("comparison",s.concerns)
                     self.assertIsNone(s.decision().grade)
-                    if again:
+                    if again or corrective:
                         self.assertGreaterEqual(len(flips),2)
+                    if corrective:
+                        self.assertTrue(s.possible or s.lost)
                     return
                 self.assertEqual(s.decision().grade,"PASS")
                 self.assertLess(s.proofs["readback"],s.proofs["post"])
@@ -81,9 +84,19 @@ class LocalRecheck(TestCase):
             with self.subTest(unit=unit):
                 self.exercise(unit)
 
+    def test_edge_blocks_are_not_lost_or_credited_twice(self):
+        self.exercise(512,block=0)
+        self.exercise(512,block=31)
+
+    def test_failed_immediate_corrective_read_is_unsettled(self):
+        self.exercise(512,corrective=True)
+
     def test_repeated_discrepancy_never_repairs_twice_or_passes(self):
         self.exercise(512,again=True)
 
     def test_no_retry_allowance_and_host_read_errors_cannot_authorise_writes(self):
-        self.exercise(512,refused=True)
+        template = json.loads(workshop._TEMPLATE)
+        template["profiles"]["hdd"]["retry_bytes"] = 0
+        with patch.object(workshop,"_TEMPLATE",json.dumps(template)):
+            self.exercise(512,refused=True)
         self.exercise(512,fail_read=True)

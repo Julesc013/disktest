@@ -400,6 +400,19 @@ class ComparisonTrial:
         if self.write and self.write[0].action.span == ticket.action.span:
             self.barrier = ticket
 
+    def rechecked(self, ticket, content, disputed):
+        """One new pattern write and a later matching read spanning the disputed block."""
+        if not self.write or not disputed or disputed.count != 1:
+            return False
+        written, data = self.write
+        first = disputed.first
+        lo, hi = ticket.action.span
+        return (written.retry and written.action.method == "pattern"
+                and disputed.first_ticket < written.sequence < ticket.sequence
+                and written.action.span == first.hole and lo <= first.hole[0] < first.hole[1] <= hi
+                and data.actual == first.content.expected and not first.content.target_fault
+                and content.expected == content.actual and not content.target_fault)
+
     def compare(self, ticket, content, disputed):
         if (self.barrier is None or self.barrier.action.span != ticket.action.span
                 or ticket.sequence <= self.barrier.sequence):

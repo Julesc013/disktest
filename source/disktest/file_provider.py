@@ -195,7 +195,16 @@ class _ByteWorker:
                 return True, None
             for span, part, reference in self._comparisons(ticket, first, count, data):
                 different = part != reference
-                if different and method == "readback" and span != ticket.action.span:
+                local = method == "readback" and self.session.plan.retry_verify_mismatch
+                if different and (local or method == "readback" and span != ticket.action.span):
+                    if local:
+                        # Preserve the checked prefix and leave the rest for the next read.
+                        unit = target.logical
+                        pos = next(i for i in range(0,len(part),unit)
+                                   if part[i:i+unit] != reference[i:i+unit])
+                        block = span[0] + pos//unit
+                        span = (block, block+1)
+                        part, reference = part[pos:pos+unit], reference[pos:pos+unit]
                     # Only the disputed piece enters this receipt. Later
                     # bytes were transferred but were never compared.
                     content = Content(hashlib.sha256(part).hexdigest(), self.provider+"-reader",

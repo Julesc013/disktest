@@ -40,6 +40,7 @@ class Plan:
     received_fingerprint: Optional[str] = None
     zero_request_bytes: Optional[int] = None
     rule_ids: Tuple[str, ...] = ()
+    retry_verify_mismatch: bool = False
 
     def request_for(self, method, *, retry=False):
         if method != "zero" or self.zero_request_bytes is None:
@@ -77,6 +78,8 @@ class Plan:
         """Includes effective options and the entire reviewed target and order."""
         values = asdict(self)
         del values["source"]
+        if self.retry_verify_mismatch is False:  # Preserve pre-option approvals.
+            del values["retry_verify_mismatch"]
         data = json.dumps(values, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
@@ -139,7 +142,6 @@ def _read(text):
     if type(hdd) is dict and "write_limit_blocks" in hdd and not _integer(
             hdd["write_limit_blocks"], 1, 2**63 - 1):
         raise ValueError("write_limit_blocks")
-    firmware_option = "allow_firmware_long_step"
     for profile, fields in ((hdd, "surface readback"),
                             (ssd, "surface used_warn_at used_fail_at spare_min")):
         if by_class:
@@ -148,14 +150,14 @@ def _read(text):
             fields += " write_limit_blocks full_write_blocks"
         elif type(hdd) is dict and "write_limit_blocks" in hdd:
             fields += " write_limit_blocks"
-        if type(profile) is dict and firmware_option in profile:
-            if type(profile[firmware_option]) is not bool:
-                raise ValueError(firmware_option)
-            fields += " " + firmware_option
-        if type(profile) is dict and "allow_sample_pass" in profile:
-            if type(profile["allow_sample_pass"]) is not bool:
-                raise ValueError("allow_sample_pass")
-            fields += " allow_sample_pass"
+        options = ("allow_firmware_long_step", "allow_sample_pass")
+        if by_class and profile is hdd:
+            options += ("retry_verify_mismatch",)
+        for option in options:
+            if type(profile) is dict and option in profile:
+                if type(profile[option]) is not bool:
+                    raise ValueError(option)
+                fields += " " + option
         for key in ("request_bytes", "zero_request_bytes", "checkpoint_bytes"):
             if type(profile) is dict and key in profile:
                 size = profile[key]
@@ -318,4 +320,5 @@ def plan(target, order, text, *, layout=None):
                 readback, stability,
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
                 sample, retry, principal,
-                restriction, procedure, received_layout, text, request, alternative, fingerprint, zero_request, rule_ids)
+                restriction, procedure, received_layout, text, request, alternative, fingerprint, zero_request, rule_ids,
+                surface == "pattern" and profile.get("retry_verify_mismatch", False))

@@ -15,7 +15,7 @@ from .test_ocp_spare import station
 
 
 class SampleRecovery(TestCase):
-    def exercise(self, mode, fault, *, tail=False, solid=False, reopen=None):
+    def exercise(self, mode, fault, *, tail=False, solid=False, reopen=None, after=2):
         with (station() if solid else private_station()) as (host,root,image,_):
             row,selected = host.select(host.refresh(),1)
             with sas_order.acquire_native(row,root/"leases",host.records,station=selected) as order:
@@ -42,7 +42,7 @@ class SampleRecovery(TestCase):
                     if reopen:
                         for _ in range(20):
                             method = session.choose(session.clock).method
-                            if method==reopen and len(writes)==2:
+                            if method==reopen and len(writes)==after:
                                 break
                             before.append(step(order,session))
                         self.assertEqual(method,reopen)
@@ -86,8 +86,9 @@ class SampleRecovery(TestCase):
 
     def test_same_approval_reopen_after_repeat(self):
         for stage in ("flush","compare"):
-            with self.subTest(stage=stage):
-                self.exercise("read","once",reopen=stage)
+            for after in (1,2):
+                with self.subTest(stage=stage,after=after):
+                    self.exercise("read","once",reopen=stage,after=after)
 
     def test_reserved_tail_cannot_be_spent_on_the_first_block(self):
         for mode in ("read","write"):
@@ -134,3 +135,24 @@ class SampleRecovery(TestCase):
                 self.assertEqual(s.surface.coverage.count("persisted"),64)
                 self.assertEqual(s.surface.coverage.count("compared"),64-(fault=="persistent"))
                 self.assertIn("Result  "+("No grade" if fault=="persistent" else "PASS"),report)
+
+    def test_unresolved_sample_cannot_suppress_an_ordered_smart_result(self):
+        from .test_station_diagnostics import order
+        from disktest.procedure import EXTENDED_SELF_TEST
+        for medium in (False,True):
+            with self.subTest(medium=medium),order(medium=medium) as (provider,_,opened,_):
+                ui = prepare(provider,"smart",tail=True)
+                s = provider.start(ui,ui.preview)
+                read = os.preadv
+                def returned(fd,data,offset):
+                    n = read(fd,data,offset)
+                    if s.active.action.method=="compare" and offset==0:
+                        data[0][17] ^= 255
+                    return n
+                with patch.object(os,"preadv",returned):
+                    actions,report = finish(self,provider,s)
+                self.assertEqual(opened,[2])
+                self.assertEqual(actions[EXTENDED_SELF_TEST],1)
+                self.assertIn("comparison",s.concerns)
+                self.assertIn("post",s.proofs)
+                self.assertIn("Result  "+("FAIL" if medium else "No grade"),report)

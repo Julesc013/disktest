@@ -90,7 +90,9 @@ class HealthGaps(TestCase):
     def test_sat_missing_telemetry_preserves_prior_contradictions(self):
         for phase, page, fault in (("baseline","log-4","error"),("post","log-4","short"),
                                    ("post","smart","error"),("post","log-4","threshold"),
-                                   ("post","log-4","pending"),("post","identify","wrong")):
+                                   ("post","log-4","pending"),("post","identify","wrong"),
+                                   ("post","log-4","written"),("post","log-4","foreign"),
+                                   ("post","log-4","reset"),("post","log-4","regressed")):
             with self.subTest(phase=phase,page=page,fault=fault), disk() as (_,root,_,_,data,_), \
                     patch.object(linux_station,"_protect_devices"):
                 workshop.LEASES.mkdir(mode=0o700,exist_ok=True)
@@ -118,6 +120,15 @@ class HealthGaps(TestCase):
                         data["status"] = lambda _: threshold() if active() else original["status"]
                     if fault == "pending":
                         data["log-3"] = lambda _: pages(pending=1)[1] if active() else original["log-3"]
+                    if fault in ("written","foreign","reset","regressed"):
+                        def count(_):
+                            if session.active and session.active.action.method=="post":
+                                if fault=="regressed" and cut:
+                                    return original["log-1"]
+                                return pages(written=125 if fault=="foreign" else 124,
+                                             resets=4 if fault=="reset" else 5)[0]
+                            return original["log-1"]
+                        data["log-1"] = count
                     data[page] = source
-                    self.check_order(order,session,phase,fault not in ("short","error"))
+                    self.check_order(order,session,phase,fault not in ("short","error","written"))
                     self.assertEqual(cut,[page])

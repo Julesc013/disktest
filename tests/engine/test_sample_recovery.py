@@ -6,14 +6,16 @@ import json
 import os
 
 from disktest import sas_order, workshop
-from .test_direct_order import prepare
+from disktest.controls import Command
+from disktest.execution import control
+from .test_direct_order import prepare, step
 from .test_health_gaps import finish
 from .test_station_picker import private_station
 from .test_ocp_spare import station
 
 
 class SampleRecovery(TestCase):
-    def exercise(self, mode, fault, *, tail=False, solid=False):
+    def exercise(self, mode, fault, *, tail=False, solid=False, reopen=None):
         with (station() if solid else private_station()) as (host,root,image,_):
             row,selected = host.select(host.refresh(),1)
             with sas_order.acquire_native(row,root/"leases",host.records,station=selected) as order:
@@ -36,10 +38,26 @@ class SampleRecovery(TestCase):
                     return n
 
                 with patch.object(os,"preadv",returned), patch.object(os,"pwritev",observe):
+                    before = []
+                    if reopen:
+                        for _ in range(20):
+                            method = session.choose(session.clock).method
+                            if method==reopen and len(writes)==2:
+                                break
+                            before.append(step(order,session))
+                        self.assertEqual(method,reopen)
+                        self.assertTrue(control(session,Command.END))
+                        for _ in range(8):
+                            if session.choose(session.clock).method=="review":
+                                break
+                            before.append(step(order,session))
+                        self.assertTrue(control(session,Command.REOPEN))
+                        session.approve_reopen(session.preview_reopen())
                     actions, report = finish(self,order,session,limit=24)
+                    self.assertEqual(actions["post"],1)
+                    actions.update(before)
                 self.assertIsNotNone(report,(actions,session.decision()))
                 self.assertIn("post",session.proofs)
-                self.assertEqual(actions["post"],1)
                 self.assertEqual(writes,[(0,512)]+([(31*512,512)] if tail else
                                                     [] if fault=="eio" else [(0,512)]))
                 self.assertEqual(session.journal.history.sample_bytes,512*len(writes))
@@ -65,6 +83,11 @@ class SampleRecovery(TestCase):
             for failure in ("once","persistent","eio"):
                 with self.subTest(mode=mode,solid=solid,failure=failure):
                     self.exercise(mode,failure,solid=solid)
+
+    def test_same_approval_reopen_after_repeat(self):
+        for stage in ("flush","compare"):
+            with self.subTest(stage=stage):
+                self.exercise("read","once",reopen=stage)
 
     def test_reserved_tail_cannot_be_spent_on_the_first_block(self):
         for mode in ("read","write"):

@@ -12,6 +12,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import select
 import signal
 import socket
 import stat
@@ -26,6 +27,41 @@ from .operator_io import activity_file
 _ROLES = ("log","report")
 _REPLY = 128 << 10  # Control messages only. Events and output use a streaming pipe.
 _INT = array("i").itemsize
+_TIMEOUT = 5.0  # Total seconds allowed for a request and its acknowledgement.
+
+
+class _Unavailable(OSError):
+    """An acknowledged file error. Other operator streams remain usable."""
+
+
+def _remaining(deadline):
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise TimeoutError("operator response deadline exceeded")
+    return left
+
+
+def _reap(pid):
+    # This child was forked before acquisition. It owns no device or
+    # settlement descriptors. Close both channels before waiting for it.
+    for attempt in range(2):
+        deadline = time.monotonic()+min(_TIMEOUT,1.0)
+        while True:
+            try:
+                if os.waitpid(pid,os.WNOHANG)[0]:
+                    return
+            except ChildProcessError:
+                return
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(0.01)
+        if not attempt:
+            try:
+                os.kill(pid,signal.SIGKILL)
+            except ProcessLookupError:
+                return
+    diagnostics._warning("operator file process has not exited")
+
 
 
 def _json(value):
@@ -40,7 +76,10 @@ def _reply(channel, value, fd=None):
 
 
 def _receive(channel, *, folder=False):
-    data,ancillary,flags,_ = channel.recvmsg(_REPLY,socket.CMSG_SPACE(_INT),socket.MSG_CMSG_CLOEXEC)
+    try:
+        data,ancillary,flags,_ = channel.recvmsg(_REPLY,socket.CMSG_SPACE(_INT),socket.MSG_CMSG_CLOEXEC)
+    except socket.timeout as exc:
+        raise TimeoutError("operator acknowledgement timed out") from exc
     with ExitStack() as close:
         pins = []
         for level,kind,raw in ancillary:
@@ -52,7 +91,7 @@ def _receive(channel, *, folder=False):
             raise OSError("operator channel unavailable")
         message = json.loads(data,object_pairs_hook=_unique)
         if message is False:
-            raise OSError("operator file unavailable or changed")
+            raise _Unavailable("operator file unavailable or changed")
         if len(pins) != int(folder) or len(ancillary) != len(pins):
             raise PermissionError("unexpected operator descriptor")
         if folder:
@@ -157,13 +196,32 @@ class _Files:
         self.pid, self.requests, self.channel = pid,requests,channel
 
     def request(self, *message, folder=False):
+        if self.requests.closed:
+            raise OSError("operator stream retired")
+        # An encoding failure before the first byte leaves the channel usable.
         pending = memoryview(_json(message)+b"\n")
-        while pending:
-            sent = self.requests.write(pending)
-            if not sent:
-                raise OSError("short operator request")
-            pending = pending[sent:]
-        return _receive(self.channel,folder=folder)
+        deadline = time.monotonic()+_TIMEOUT
+        try:
+            while pending:
+                left = _remaining(deadline)
+                sent = self.requests.write(pending)
+                if sent is None:
+                    ready = select.poll()
+                    ready.register(self.requests,select.POLLOUT)
+                    ready.poll(max(1,int(1000*left)))
+                    continue
+                if not sent:
+                    raise OSError("short operator request")
+                pending = pending[sent:]
+            self.channel.settimeout(_remaining(deadline))
+            return _receive(self.channel,folder=folder)
+        except _Unavailable:
+            raise
+        except BaseException:
+            # A partial request or late reply loses framing permanently.
+            self.requests.close()
+            self.channel.close()
+            raise
 
     def pin(self, role):
         if role not in _ROLES:
@@ -241,9 +299,11 @@ def operator():
         finally:
             os.close(reader)
         peer.close()
-        stack.callback(os.waitpid,pid,0)
+        stack.callback(_reap,pid)
         stack.callback(channel.close)
         stack.callback(requests.close)
+        os.set_blocking(writer,False)
+        channel.settimeout(_TIMEOUT)
         prefs,fd = _receive(channel,folder=True)
         stack.callback(os.close,fd)
         if type(prefs) is not dict or set(prefs) != {field.name for field in fields(preferences.Preferences)}:

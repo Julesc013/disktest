@@ -4,6 +4,8 @@
 
 These are adversarial fixtures and review obligations, not diagnoses of the workshop hardware. A scripted actor can model an unsafe event without inducing it on a physical controller. No raw workshop order or identifier belongs in the public fixture. Each row needs a normal twin and a second disturbance at the first event where the two traces should differ. An observed delay is not itself an attribution.
 
+The [RC14 field and recovery table](../../WORK_0.9.0.md#28-december-2026-aedt--healthy-drive-recovery-and-release-rehearsal) links the concrete application cases. For F40, [replay guest evidence](../../../tools/guest/test_receipt.py), [reject stale terminal and source bindings](../../../tools/test_qualification.py), and verify the seven supplied files on dev before any publication decision. Verify actual downloads separately after publication.
+
 ## How to cover combinations without endless repetition
 
 Keep a finite inventory of eligible methods and effects. Cross each of the fourteen inherited responsibilities with the five interruption boundaries below, record inapplicability explicitly and add the indicated fault dimensions. Maintain hand-authored expected decisions separate from observed candidate output. Reduce a failure by removing events until the first divergent choice is identified. Save the minimized case and the nearest passing and refusal controls.

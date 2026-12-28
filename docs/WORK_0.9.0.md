@@ -2,6 +2,23 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 28 December 2026 AEDT · Healthy drive recovery and release rehearsal
+
+**W14-01–08 · A01–A31/F40.** Rechecked 25 distinct private RC11–RC13 journals with 35,196 records, including 9,076 from RC11, 16,752 from RC12 and 9,368 from RC13. Preserve [the original field review](0.9.0/rc13/FIELD-REVIEW.md) separately. These observations describe earlier failures. They cannot establish the actual condition of a drive or demonstrate a current physical run.
+
+| Field or independent witness | Current check and adverse control |
+| --- | --- |
+| RC12 cleanup deadlines and interrupted principal writes | Retain confirmed ranges through [station interruption](../tests/engine/test_inflight.py) and require the observed final layout. The [outage trial](../tests/engine/test_closing_outage.py) repeats missing health and persistence replies without replaying a write. A second End can return review with explicit gaps. |
+| RC13 six HDD closeout errors | [Managed workshop cases](../tests/engine/test_workshop_drives.py) keep five Skips and one early Finish, omit absent commands and preserve the actual partial coverage. A sample-based condition grade cannot certify full erasure. |
+| Two SSD non-medium increments | [Link timing](../tests/engine/test_link_recovery.py) checks each end of the link before and after the observation and again through review. Reject counter rollback, movement hidden behind a lost page, a late unrelated link change or missing corroboration. |
+| Diagnostic activity and interrupted pages | [Diagnostic transitions](../tests/engine/test_station_diagnostics.py) require a matching start and a current idle result. [Partial health](../tests/engine/test_health_gaps.py) preserves earlier complete adverse parameters, even with a truncated trailing field. An unchanged short reply can recover. |
+| Mismatch, interruption and incomplete closeout | [Sample recovery](../tests/engine/test_sample_recovery.py) reserves a requested tail, checks a funded correction, retains a separate readback gap and allows independent SMART evidence to decide a failure. A failed host read alone cannot authorise a rewrite. |
+| Station installation and supply | [Run 52237895627](https://github.com/Julesc013/disktest/actions/runs/52237895627) verified 10 managed, 11 recovery and 17 transport boots on abb25eae. The SAS boot installed RC13, upgraded, rolled back, upgraded again, recovered interrupted removal and checked Bash, dash, Zsh and fish. [The assembly](../tools/qualify_candidate.py) reopens each ordered console, the [operator captures](TERMINAL_GALLERY.md) and the application matrix. |
+
+**Findings and decisions.** [The first integrated run](https://github.com/Julesc013/disktest/actions/runs/52235764194) exposed a lost native timeout type and a shell search path missing the managed prefix. Independent checks on 9c3a5d1d and abb25eae reproduced loops after disputed comparisons and missing barriers, and false passes after a lost health page or a later link reset. These revisions have no release approval. The [runtime through a9371f65](https://github.com/Julesc013/disktest/commit/a9371f65656296faa69fbfecd90eefce6382cebc) separates custody, incomplete responses and assessment. The 61 focused health, diagnostic, timeout and terminal checks passed. The wider run caught two further schedule discrepancies. Eleven targeted closeout checks then passed, including eight persistent and transient cases with and without explicit End. Full exact-source verification remains necessary.
+
+**Limits.** File providers, simulated clocks, fictional deployments and booted virtual kernels supply different evidence. No physical drive, HBA, firmware family or customer data was used as a test target. Drive-level approval and G10 downloads require separate action. The [queue](../TODO.md) and [register](0.9.0/rc5/RELEASE-READINESS.json) carry current status.
+
 ## 28 December 2026 AEDT · Installed orders and independent checks
 
 **W14-01–06 · A04/A06/A08/A12/A13/A16–A20/A23/A28.** Follow the [managed installation rehearsal](0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration). The source for application work began at [aba58350](https://github.com/Julesc013/disktest/commit/aba58350d066cd72bfabd12319fcca20c484a043). These are development checks. No physical device, off-host enclosure, production installation or publication was exercised.

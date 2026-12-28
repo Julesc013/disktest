@@ -2,7 +2,7 @@
 
 [Queue](../../../TODO.md) · [Procedure](PROCEDURE.md) · [Engine](ENGINE.md) · [Bench](WORKSHOP.md) · [Open decisions](DECISIONS.md)
 
-**Partial evidence only.** The [isolated model](../../../source/disktest/README.md) exercises the first four journeys and selected adverse cases below. Each row describes a broader product obligation. The [range examples](cases/ranges.json) and [independent reference](cases/check_ranges.py) remain separate from the candidate.
+**Scope.** Keep the design cases and current application evidence distinct. Use the [recovery table](../../WORK_0.9.0.md#28-december-2026-aedt--healthy-drive-recovery-and-release-rehearsal) for the field failures, [eight terminal captures](../../TERMINAL_GALLERY.md#rc14-operator-gallery) for A24–A28 and [delivery rehearsal](../../../tools/qualify_candidate.py) for A29–A31 and F40. The [handoff](HANDOFF.md) specifies reproduction and the [register](../rc5/RELEASE-READINESS.json) binds independent decisions. Preserve the inherited case mapping in [TRACEABILITY.csv](TRACEABILITY.csv). Software evidence does not meet A32.
 
 ## How to use the cases
 

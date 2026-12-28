@@ -1,6 +1,52 @@
 # Terminal text evidence
 
-The current release review uses actual emitted console bytes, permanent activity files and monospaced terminal-cell replay. No screenshot is required. A synthetic response tests the actual procedure, output and decisions, not the physical drive or controller.
+## RC14 operator gallery
+
+The [capture driver](../tools/operator_gallery.py) follows the managed foreground application on disposable file providers with simulated SAS and SAT responses. Each technician selects a drive, enters a fictional order, checks the plan, enables a report, approves once, interrupts twice, reads Details, resumes and exits at review. An independent reader checks the retained report against the private journal. These are software tests. No physical drive is involved.
+
+| Workload | SAS terminal | SAT terminal |
+| --- | --- | --- |
+| Read | 80 × 50 and 60 × 24 | 120 × 50 |
+| Write | 80 × 25 | 43 × 50 and 100 × 24 |
+| Verify | 160 × 80 | 40 × 25 |
+
+The [application workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/workshop.yml) retains the eight sets of terminal text in the `operator-journeys` artifact. It checks the ordered states again at assembly and keeps only the digests in the gallery section of `VALIDATION.json`. The [parallel run](../tests/engine/measure_held_terminals.py) also replaces an output directory and disconnects a terminal while neighbouring orders are at review. The [resize experiment](../tests/engine/measure_terminals.py) runs separately.
+
+### Read example
+
+These two excerpts come from the 80 × 50 fictional SAS run on the controller at [a9371f65](https://github.com/Julesc013/disktest/commit/a9371f65656296faa69fbfecd90eefce6382cebc). Colour and cursor controls have been removed. The 16 KiB disposable target has a 512-byte logical block. The displayed amounts are allowances. Zero principal write bytes still allow destructive sampling.
+
+```text
+  Test plan
+  Long step             Read
+  Principal transfer    16384 bytes
+  Samples               First block
+  Write allowances      Sample 1024 B   Retry 1073741824 B
+  Principal write       0 bytes  Limit  16384 bytes
+  Recovery observation  60 seconds
+  Discard               off
+  Grade alternative     Sample + health   Incomplete read
+  Planned content       sampled   Layout blank
+  Health checks         Baseline health
+  Sample checks         Write sample / Persist writes / Check sample
+  Surface checks        Read surface
+  Finish checks         Check final layout / Final health
+  Approval required     Destructive   Samples + recovery included
+```
+
+After the operator resumes and the final checks complete, the same run shows the following assessment.
+
+```text
+  Assessment
+  Result                PASS
+  Procedure             complete
+  Elapsed               00:00:01
+  Review action
+```
+
+## Earlier terminal evidence
+
+The following commands and records describe prior versions. Use the commands from the matching historical checkout.
 
 ## Reproduce
 

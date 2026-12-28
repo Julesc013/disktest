@@ -6,15 +6,15 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-**28 December · Installed application checkpoint.** Start with the [controller and review evidence](../../WORK_0.9.0.md#28-december-2026-aedt--installed-orders-and-independent-checks). The final application change here is [439b0584](https://github.com/Julesc013/disktest/commit/439b0584a2ca8b9b4555300439df3e3177ca0c7c). Later test inputs check all eight recorded geometries at selection, the exact SAT origin and controller-side coverage. Compare `dev` and the hosted run head before relying on any result. The guest needs all three jobs on that head. No candidate has been sealed.
-
-**28 December · Managed orders and corrections.** [b2bfc697](https://github.com/Julesc013/disktest/commit/b2bfc6978bb722623bf85c1e1c4b412a214babc6) includes the additional SMART, Verify, SSD, account and terminal corrections. [3b645161](https://github.com/Julesc013/disktest/commit/3b6451615f4881da74f6315b5ebfeddcc7f3f615) updates the operator guide. Review [the measurements and prior red cases](../../WORK_0.9.0.md#28-december-2026-aedt--managed-orders-and-corrections) before continuing. Recheck the current remote tip and hosted jobs. These development checks do not approve release.
+**28 December · Candidate review.** Use the [queue](../../../TODO.md#next-action) for the current decision. The [installed work](../../WORK_0.9.0.md#28-december-2026-aedt--installed-orders-and-independent-checks) and [recovery review](../../WORK_0.9.0.md#28-december-2026-aedt--healthy-drive-recovery-and-release-rehearsal) describe different revisions. Repeat the complete [application workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/workshop.yml) after source changes. Run the source checks on the same revision as the [delivery rehearsal](../../../tools/qualify_candidate.py). A green job from an earlier revision cannot supply a missing receipt.
 
 Keep the [managed command](../../../source/disktest/README.md#dedicated-workshop-entry) inside the disposable station. It can change media. Start with the commands below from the repository root in a private test account. Use distinct temporary homes for parallel processes. The tests supply all input devices and responses. The alternate module invocation uses the repository root on the import path.
 
 ```sh
 python3 -IB -m unittest discover -s tests/engine -t . -v
 python3 -B -m unittest -v tests.engine.test_installed_orders tests.engine.test_operator_files tests.engine.test_held_terminals tests.engine.test_station_picker tests.engine.test_station_diagnostics tests.engine.test_direct_diagnostic tests.engine.test_sas_activity tests.engine.test_ocp_spare tests.engine.test_verify_challenge tests.engine.test_sas_protection tests.engine.test_sat_order
+python3 -IBS tools/test_qualification.py
+python3 -IBS tools/guest/test_receipt.py
 python3 -IBS tools/guest/test_check.py
 python3 -IBS tools/guest/test_terminal.py
 bash tools/guest/boot.sh --list
@@ -40,14 +40,15 @@ Inspect each job in the [guest workflow](https://github.com/Julesc013/disktest/a
 For a local repeat of the hosted installation, use a clean checkout in a disposable build environment. The image build needs Debian packages. The three executions use different temporary image directories and no network, host devices, mounts or interactive input. The [driver](https://github.com/Julesc013/disktest/blob/dev/tools/guest/terminal.py) installs the tracked program, sets up a fictional technician, chooses the operation, reviews the proposed order and checks the report independently after exit. The same commands are in the [workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/guest.yml).
 
 ```sh
-git -c tar.umask=0022 archive HEAD tools/guest source/disktest run.py install.py tools/disktest_launcher.py tools/inventory_custody.py |
-    docker build -t disktest-guest -f tools/guest/Dockerfile - || exit 1
+bash tools/guest/build.sh || exit 1
 for batch in orders recovery transport
 do
     docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
         --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m disktest-guest "$batch" || exit 1
 done
 ```
+
+The [image builder](../../../tools/guest/build.sh) requires the tracked RC13 tag and checks its commit before extracting either tree. The last transport boot runs the predecessor installer, previews and applies the upgrade, tests rollback and reinstallation, interrupts removal and verifies recovery before checking Bash, dash, Zsh and fish. The [receipt reader](../../../tools/guest_receipt.py) brackets the boot consoles, rechecks each digest and rejects missing, reordered or substituted results. Inspect the three original artifacts from the same run. Only the summaries enter the public attachment.
 
 **Earlier checkpoints**
 
@@ -420,7 +421,7 @@ Follow the [remote checkpoint protocol](../rc10/CHECKPOINTS.md) with current wor
 W14-07 and W14-08 use the [release controls](../../../CONTRIBUTING.md#releases). These are technical references for those jobs.
 
 - [Predecessor policy](../../../tools/validation_lanes.py) now binds the RC13 comparison to `f57a36cc15bc15c604267685e5ee5c15dfbd0603`. The [archived tree](../rc13/receipts/archive-f57a36cc/check_archive.txt) SHA-256 was independently reproduced as `f6ca21b31de9905a65ad7ba48b4f3beedeb300a19d86a3424751474ce7994462`. Preserve prior input rejection checks. Distinguish the installed predecessor and verify the new lifecycle and settings schema before cutover. The failed archive supplies no qualification credit.
-- Review [discovery](../../../tools/source_metadata.py), [packaging](../../../tools/build_release.py), [receipt assembly](../../../tools/assemble_validation.py), [CI](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/ci.yml), version triggers, installer ownership, launcher and legacy layout assumptions. The switch to `source/disktest` is complete on dev. Keep the [active verification](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/workshop.yml) distinct from archived acceptance and publication. Finish migrating the remaining release assertions before offering the candidate. Do not import the archived code to satisfy an old test.
+- Review [discovery](../../../tools/source_metadata.py), [packaging](../../../tools/build_release.py), [application receipts](../../../tools/qualify_candidate.py), [local and supplied-file checks](../../../tools/verify_published_release.py) and the [candidate trigger](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/candidate.yml). The active source is `source/disktest`. Keep the historical controller and published receipts intact. Testing a candidate branch can trigger publication. Use dev for review.
 - Independently rebuild installer ZIP, portable pyz, wheel and source tar.zst. Verify actual PATH winners, clean and managed installations, upgrade, rollback and removal under both user and administrator scope. Exercise Bash, dash, Zsh and fish, supported interpreters and Linux userspaces. Keep booted platforms and physical results separate. Verify companion isolation and unchanged historical bytes.
 - [Readiness](../../../tools/release_readiness.py) uses the [existing register](../rc5/RELEASE-READINESS.json). Bind independent review records and hashes for G1–G9 to the frozen source. Recheck every adverse finding, seal only the register, then run exact-source verification and publication preflight. The [candidate workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/candidate.yml) is a publication path. No rehearsal on a release branch.
 - G10 checks the new tag and source, prerelease flag, unchanged latest stable and all seven downloads including delivery manifest, validation and checksums. Preserve public receipts. A material correction requires a new candidate. [A32 and G11](../STABLE-ACCEPTANCE.md) are separate from software publication. Use [the companion contract](../../../CONTRIBUTING.md#adaptive-lsblk-release-contract) for any future coordinated stable release.

@@ -23,7 +23,7 @@ import zlib
 from .geometry import ALLOCATION_BYTES, MAX_OFFSET, SECTOR_BYTES, block_unit, valid_extent
 from .assessment import evaluate
 from .model import Action, Content, Decision, Health, LONG_STEPS, valid_text
-from .procedure import FIRMWARE, METHODS
+from .procedure import FIRMWARE, METHODS, SKIPPABLE
 from .site import valid_ids
 from .records import (LINUX_BUILD, LINUX_SAT_BUILD, OFFLINE_BUILD, ChildWrite, CounterLink, Intent, Preview, Resolution, Review,
                       RevisedWork, ScratchScope, Settlement,
@@ -321,6 +321,11 @@ class _History:
                 or row.decision != evaluate(row.decision.missing, row.decision.failures,
                                             alternative=row.decision.sample_for)):
             raise ValueError("invalid settled review")
+        if (type(row.skipped) is not tuple or any(type(name) is not str or name not in SKIPPABLE for name in row.skipped)
+                or tuple(sorted(set(row.skipped))) != row.skipped
+                or row.stop not in (None, "finish", "end")
+                or ((row.skipped or row.stop) and row.next_action.method not in ("review", "closed"))):
+            raise ValueError("invalid closeout choices")
         if previous and (previous.session != row.session or previous.ticket > row.ticket
                          or previous.revision > row.revision or (previous.revision == row.revision
                          and previous.approval != row.approval)):
@@ -573,6 +578,10 @@ def _body(record):
             del value["value"]["model"], value["value"]["serial"]
     elif type(record) is Review:
         value = {"kind": "review", "value": asdict(record)}
+        if not record.skipped:
+            del value["value"]["skipped"]
+        if record.stop is None:
+            del value["value"]["stop"]
         if record.wear_warning is None:
             del value["value"]["wear_warning"]
         if record.read_hole is None:
@@ -646,6 +655,10 @@ def _record(payload):
                                             regions=tuple(tuple(i) for i in item["regions"])))
         return Preview(**dict(value, required=tuple(value["required"]), health=Health(**value["health"])))
     if obj["kind"] == "review":
+        if "skipped" in value:
+            if type(value["skipped"]) is not list:
+                raise ValueError("invalid skipped methods")
+            value["skipped"] = tuple(value["skipped"])
         decision = value["decision"]
         for name in ("missing", "failures"):
             if type(decision[name]) is not list:

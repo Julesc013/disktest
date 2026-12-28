@@ -243,6 +243,8 @@ class Review:
     read_hole: Optional[_Interval] = None
     wear_warning: Optional[Tuple[int, int]] = None
     native_digest: Optional[str] = None
+    skipped: Tuple[str, ...] = ()
+    stop: Optional[str] = None
 
 
 @dataclass(frozen=True)

@@ -165,6 +165,11 @@ def lines(row, sequence, *, header=True):
             extent = " [%d, %d)" % row.span if row.span else ""
             label = row.method
             yield "%s%s  %s" % (label, extent, row.result)
+        if row.method != "exit":
+            if row.skipped:
+                yield "Skipped methods  " + ", ".join(row.skipped)
+            if row.stop:
+                yield "Closeout request  " + row.stop
         if row.wear_warning:
             yield "SSD wear warning  %d%% used  Warning at %d%%  Reject at %d%%" % (
                 row.health.used_percent(), *row.wear_warning)

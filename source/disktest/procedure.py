@@ -46,6 +46,9 @@ METHODS = MappingProxyType({
     SHORT_SELF_TEST: Method("short-native-completion", effect="firmware"),
     EXTENDED_SELF_TEST: Method("native-completion", effect="firmware"),
 })
+# Live controls and settled evidence share the same upper bound.
+# The active attachment, scratch layout and probe can restrict it further.
+SKIPPABLE = frozenset(METHODS) - {"baseline", "flush", "clear", "verify", "post", "identify"}
 MUTATIONS = frozenset(k for k, v in METHODS.items() if v.effect in ("write", "layout", "discard"))
 DATA_WRITES = frozenset(k for k, v in METHODS.items() if v.effect == "write")
 HEALTH = frozenset(k for k, v in METHODS.items() if v.proof.endswith("-health") or v.proof == "endurance")

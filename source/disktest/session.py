@@ -10,7 +10,7 @@ from .assessment import ComparisonTrial, CounterTrend, assess_remap, condition, 
 from .controls import (Actor, Command, ControlRequest, ControlStatus, DispatchWithdrawn,
                        Effect, EffectReceipt, ReopenPreview)
 from .model import Action, Content, Health, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
-from .procedure import DATA_WRITES, FIRMWARE, HEALTH, METHODS, MUTATIONS
+from .procedure import DATA_WRITES, FIRMWARE, HEALTH, METHODS, MUTATIONS, SKIPPABLE
 from .surface import Surface
 from .geometry import IO_BUFFER_BYTES
 from .records import (CounterLink, Intent, Resolution, Review, RevisedWork, Settlement, charge,
@@ -191,6 +191,10 @@ class Session:
                      self.sequence, self.clock, method, result, span,
                      health if type(health) is Health else None,
                      self.decision(), self.choose(self.clock), counter, content, work, read_hole, warning)
+        # An active transfer cannot publish a review. Capture the effective
+        # choices at settled review, including those made while it drained.
+        if row.next_action.method in ("review", "closed") and (self.skipped or self.stop):
+            row = replace(row, skipped=tuple(sorted(self.skipped)), stop=self.stop.value if self.stop else None)
         if method in HEALTH or method in FIRMWARE or method in ("activity","path","custody","exit"):
             row = replace(row, native_digest=self.binding.native_digest())
         self._commit_review(row)
@@ -306,12 +310,11 @@ class Session:
         if self.stop is not None or self.closed or self.lost or self.journal_failed:
             return None
         current = self.active.action if self.active else self._select(self.clock, include_panel=False)
-        protected = set(CONTROLS) | {"baseline", "flush", "clear", "verify", "post", "identify"}
-        if "label" in self.proofs and "clear" not in self.proofs:
-            protected.add("activity")
-        if self.probe:
-            protected.add(self.probe.method)
-        return None if current.method in protected else current.method
+        if current.method not in SKIPPABLE or (self.probe and current.method == self.probe.method):
+            return None
+        if current.method == "activity" and "label" in self.proofs and "clear" not in self.proofs:
+            return None
+        return current.method
 
     def control(self, request):
         view = self.control_status()

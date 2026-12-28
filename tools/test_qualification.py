@@ -24,6 +24,32 @@ class CurrentQualification(TestCase):
             with self.assertRaises(ValueError):
                 check_journeys(bad)
 
+    def test_review_gallery_records_exact_distinct_approved_orders(self):
+        from operator_gallery import CASES, check_gallery, verify_gallery
+        import hashlib
+        material = []
+        for index,(transport,step,width) in enumerate(CASES):
+            text = ("Drive selection Select drive "+transport+" Quality Order Brand on order Test plan Long step "
+                    +step.title()+" Approval required Destructive Start or change Apply Start or change Approved "
+                    "revision 1 Paused Resume Final health Assessment Result PASS Review action")
+            material.append(dict(transport=transport,step=step,width=width,screen=text,
+                                 report=hashlib.sha256(str(index).encode()).hexdigest()))
+        passed = verify_gallery(material)
+        check_gallery(passed)
+        for name in ("Approved","Paused","Resume","Final health","Result PASS","Review action","Destructive"):
+            bad = deepcopy(material)
+            bad[0]["screen"] = bad[0]["screen"].replace(name,"")
+            with self.assertRaises(ValueError):
+                verify_gallery(bad)
+        for key,value in (("report",passed[1]["report"]),("screen","c"*63),("width",80.5),("step","smart")):
+            bad = deepcopy(passed)
+            bad[0][key] = value
+            with self.assertRaises(ValueError):
+                check_gallery(bad)
+        for bad in (passed[:-1],passed[::-1],passed+passed[:1],None):
+            with self.assertRaises(ValueError):
+                check_gallery(bad)
+
     def test_stale_or_borrowed_application_attachment(self):
         from qualify_candidate import check_identity
         from source_metadata import runtime_binding

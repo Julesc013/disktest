@@ -11,7 +11,8 @@ from .health_provider import Channel, Frame, Route, disk_health
 from .model import Report
 from .picker import Drive
 from .sas_logs import STATISTICS_PAGE, VERIFY_PAGE, received_blocks, supported_pages
-from .sas_wire import CommandIOError, COMMANDS, Identity, Reply, command_for, identify, identity_command, observe
+from .sas_wire import (CommandIOError, CommandTimeout, COMMANDS, Identity, Reply, command_for, identify,
+                       identity_command, observe)
 from .procedure import FIRMWARE, HEALTH
 
 _IDENTITY = ("inquiry","serial","identity","characteristics","capacity")
@@ -422,7 +423,7 @@ def health_read(initial, read, attempts, *, traffic=None, path=False):
         expected = prior(n)
         try:
             value = read(name)
-        except CommandIOError as exc:
+        except (CommandIOError,CommandTimeout) as exc:
             if (name in allowed and expected is not None
                     and all(same(prior(i),r) for i,r in enumerate(attempts))):
                 raise MissingTelemetry(name) from exc

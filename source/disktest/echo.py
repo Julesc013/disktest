@@ -211,7 +211,7 @@ def _step(row, span, logical, *, unchanged=False):
     status = _OUTCOMES.get(row.result, row.result)
     if span:
         bounds = "[%d, %d)" % span
-        status = status.ljust(OUTCOME_WIDTH) + "LBA " + bounds
+        status = status.ljust(OUTCOME_WIDTH-1) + " LBA " + bounds
         if success and logical:
             status += "   %d B" % ((span[1]-span[0])*logical)
     if unchanged and success:

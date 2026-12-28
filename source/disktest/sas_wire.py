@@ -126,6 +126,10 @@ class CommandIOError(OSError):
     """A returned command error, distinct from a failed owner check."""
 
 
+class CommandTimeout(TimeoutError):
+    """The issued operation timed out, independently of the observer polling it."""
+
+
 def _checked(submit, fd, header):
     # ctypes errno belongs to the thread that actually issued the ioctl.
     try:
@@ -135,7 +139,9 @@ def _checked(submit, fd, header):
             raise OSError(error, os.strerror(error))
         return code
     except OSError as exc:
-        if exc.errno not in (errno.EIO, errno.EAGAIN, errno.EINTR, errno.ETIMEDOUT, errno.EBUSY):
+        if exc.errno == errno.ETIMEDOUT:
+            raise CommandTimeout(exc.errno, exc.strerror) from exc
+        if exc.errno not in (errno.EIO, errno.EAGAIN, errno.EINTR, errno.EBUSY):
             raise
         raise CommandIOError(exc.errno, exc.strerror) from exc
 

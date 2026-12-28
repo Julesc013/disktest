@@ -83,6 +83,21 @@ class InstallLocations(TestCase):
                          self.env["XDG_STATE_HOME"]+"/disktest/logs")
         self.assertFalse(Path(self.env["XDG_STATE_HOME"]).exists())
 
+    def test_installed_scripted_reports_survive_missing_standard_descriptors(self):
+        from disktest.report import verify_saved_report
+        self.install("user")
+        for fd in (0, 1, 2):
+            with self.subTest(closed=fd):
+                journal = self.home.parent/("journal-%d" % fd)
+                before = set(self.home.glob("*.report.txt"))
+                output = self.invoke("/bin/sh", "-c", 'exec "$@" %d>&-' % fd, "trial",
+                                     self.prefix/"bin/disktest", "--scripted", "read", "--report",
+                                     "--save-report", "--keep-evidence", journal, code=3 if fd == 1 else 0)
+                saved, = set(self.home.glob("*.report.txt")) - before
+                with saved.open("rb") as stream:
+                    verify_saved_report(journal, stream)
+                self.assertEqual(output, b"" if fd == 1 else saved.read_bytes())
+
     def test_system_installation_selects_by_effective_account_without_inherited_root_paths(self):
         with patch.dict(os.environ, self.env):
             with patch.object(locations, "_installation", return_value=("system", self.prefix)):

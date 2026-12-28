@@ -17,7 +17,7 @@ class Application(TestCase):
     def test_one_application_and_one_version(self):
         result = self.launch("--version")
         self.assertEqual((result.returncode, result.stdout.strip(), result.stderr),
-                         (0,"disktest 0.9.0-rc.14",""))
+                         (0,"disktest 0.9.0-rc.15",""))
         self.assertFalse((ROOT/"rc14").exists())
         package = ROOT/"source"/"disktest"
         self.assertTrue((package/"session.py").is_file())

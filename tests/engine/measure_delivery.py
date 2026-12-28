@@ -18,7 +18,7 @@ from delivery_formats import BACKEND, extract_source, payload_names
 from tests.engine.measure_orders import check
 
 
-VERSION = "0.9.0-rc.14"
+VERSION = "0.9.0-rc.15"
 
 
 def _commands(base, output):

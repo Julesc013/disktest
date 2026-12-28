@@ -34,7 +34,7 @@ def validate_receipt(root, record, version, commit, package, *, delivery=None):
 The assembler has already verified separate CLI buffers. Their digests remain
 in this attachment; publication does not pretend to recover those raw buffers.
 """
-    if version=="0.9.0-rc.14":
+    if version=="0.9.0-rc.15":
         from qualify_candidate import validate
         require(isinstance(delivery,dict),"Current release needs an independently rebuilt delivery manifest")
         return validate(root,record,version,commit,package,delivery)

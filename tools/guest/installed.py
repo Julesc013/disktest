@@ -105,36 +105,36 @@ def system_upgrade():
     def version(release):
         assert invoke(*account,ENTRY,"--version").strip()=="disktest 0.9.0-rc."+release
 
-    old = "/bench/rc13"
+    old = "/bench/rc14"
     manage("install","committed","--source",old,"--no-inventory","--native-inventory","--apply",
            installer=old+"/install.py")
-    version("13")
+    version("14")
     source = ("--source","/bench")
     manage("upgrade","preview",*source)
-    version("13")
-    change = manage("upgrade","committed",*source,"--apply")
     version("14")
+    change = manage("upgrade","committed",*source,"--apply")
+    version("15")
     rollback = ("--transaction",change["transaction"])
     manage("rollback","preview",*rollback)
-    version("14")
+    version("15")
     manage("rollback","rolled-back",*rollback,"--apply")
-    version("13")
+    version("14")
     manage("upgrade","committed",*source,"--apply")
     manage("upgrade","unchanged",*source,"--apply")
     manage("recover","unchanged","--apply")
-    version("14")
+    version("15")
     recover_entry()
-    version("14")
+    version("15")
     for shell,flags in (("bash",["--noprofile","--norc"]),("dash",[]),
                         ("zsh",["-f"]),("fish",["--no-config"])):
         find = "command -s" if shell=="fish" else "command -v"
         output = invoke(*shell_env,shell,*flags,"-c",find+" disktest; disktest --version")
-        assert output.splitlines()==[ENTRY,"disktest 0.9.0-rc.14"], (shell,output)
+        assert output.splitlines()==[ENTRY,"disktest 0.9.0-rc.15"], (shell,output)
     manage("uninstall","preview")
-    version("14")
+    version("15")
     manage("uninstall","committed","--apply")
     assert not Path(ENTRY).exists()
-    print("DISKTEST VERIFIED SYSTEM RC13 upgrade rollback reupgrade Bash dash Zsh fish",flush=True)
+    print("DISKTEST VERIFIED SYSTEM RC14 upgrade rollback reupgrade Bash dash Zsh fish",flush=True)
 
 
 def check_install():

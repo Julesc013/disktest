@@ -1,4 +1,4 @@
-name: RC14 complete disposable reads and writes
+name: RC14 frozen source for independent reproduction
 
 on:
   push:
@@ -8,174 +8,28 @@ permissions:
   contents: read
 
 jobs:
-  full:
-    strategy:
-      fail-fast: false
-      matrix:
-        profile: [sas, pi2, sat]
+  inputs:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      REVIEWED: e14f509689269b357596b4b5562ab0afccf4a279
-      RUNTIME: 71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b
-      PROFILE: ${{ matrix.profile }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: e14f509689269b357596b4b5562ab0afccf4a279
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        with:
-          python-version: '3.12'
-      - name: Observe complete transfers only on isolated regular files
+          fetch-depth: 1
+      - name: Retain only the exact tracked source and its public commit
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$REVIEWED"
-          export TMPDIR="$RUNNER_TEMP"
-          python -B - <<'PY'
-          from collections import Counter
-          from hashlib import sha256
-          from io import BytesIO, StringIO
-          from pathlib import Path
-          from tempfile import TemporaryDirectory
-          from time import monotonic,process_time
-          from unittest.mock import patch
-          import fcntl, json, os, resource, stat, sys
-          sys.path[0:0]=[str(Path('source').resolve()),str(Path('tools').resolve())]
-          from source_metadata import runtime_digest
-          from disktest import direct_io
-          from disktest.controls import Command
-          from disktest.execution import control
-          from disktest.evidence import replay
-          from disktest.report import export_prefix, verify_saved_report
-          from tests.engine.test_sat_order import disk, open_order
-          from tests.engine.test_station_picker import private_station
-          from tests.engine.test_sas_protection import kernel_mode
-          from tests.engine.test_direct_order import prepare, run
-
-          source=os.environ['REVIEWED']
-          assert __debug__ and os.geteuid()!=0
-          digest=runtime_digest(Path.cwd())
-          assert digest==os.environ['RUNTIME']
-          mib=1<<20
-          chunk=4*mib
-          preserve=2*mib
-          def body(offset, length):
-              out=bytearray(length)
-              a,b=max(offset,preserve),min(offset+length,total-preserve)
-              if a<b:
-                  out[a-offset:b-offset]=bytes([1+offset//chunk%247])*(b-a)
-              return out
-
-          def one():
-              start,cpu=monotonic(),process_time()
-              params=dict(blocks=total//unit,unit=unit)
-              fixture=(disk(**params) if profile=='sat' else private_station(**params,physical=4096,wire_pi=2 if profile=='pi2' else 0))
-              with fixture as (host,root,image,*_):
-                  if profile=='pi2':
-                      kernel_mode(root,2,'dif2')
-                  before=image.lstat()
-                  assert stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_size==total
-                  assert image.resolve().is_relative_to(Path(os.environ['TMPDIR']).resolve())
-                  with image.open('r+b') as f:
-                      assert os.path.samestat(before,os.fstat(f.fileno()))
-                      for offset in range(0,total,chunk):
-                          n=min(chunk,total-offset)
-                          assert f.write(body(offset,n))==n
-                      f.flush()
-                      os.fsync(f.fileno())
-                  calls=[]
-                  original=direct_io.call
-                  with open_order(host,root) as order:
-                      ui=prepare(order,mode,tail=True)
-                      def observed(fn,fd,*args,**kwargs):
-                          tracked=(fn in (os.preadv,os.pwritev,os.fsync) and os.path.samestat(before,os.fstat(fd)))
-                          if tracked:
-                              assert fcntl.fcntl(fd,fcntl.F_GETFL) & os.O_DIRECT
-                              current=getattr(getattr(ui,"session",None),"active",None)
-                              method=current.action.method if current else '-'
-                          result=original(fn,fd,*args,**kwargs)
-                          if tracked:
-                              if fn is os.fsync:
-                                  calls.append(('sync',method,0,0))
-                              else:
-                                  assert result==sum(len(v) for v in args[0])
-                                  calls.append(('r' if fn is os.preadv else 'w',method,args[1],result))
-                          return result
-                      with patch.object(direct_io,'call',observed):
-                          session=run(order,ui)
-                      decision=session.decision()
-                      assert decision.grade=='PASS' and decision.complete,(decision,session.concerns)
-                      goal=('w','zero') if mode=='write' else ('r','read')
-                      cur=0
-                      spans=[(i,n) for kind,method,i,n in calls if (kind,method)==goal]
-                      for i,n in spans:
-                          assert i==cur and n>0 and not n%unit,(cur,i,n)
-                          cur+=n
-                      assert cur==total,(cur,total,Counter((a,b) for a,b,*_ in calls))
-                      written=sum(n for k,m,o,n in calls if k=='w')
-                      assert written==2*unit+(total if mode=='write' else 0),(written,total)
-                      assert max(i for i,c in enumerate(calls) if c[0]=='sync')>max(i for i,c in enumerate(calls) if c[0]=='w')
-                      assert control(session,Command.EXIT)
-                      receipt=replay(host.records,session.journal_witness)
-                      assert receipt.verified and receipt.history.review.decision==decision
-                      assert receipt.history.sample_bytes==2*unit
-                      assert receipt.history.principal_bytes==(total if mode=='write' else 0)
-                      stream=StringIO()
-                      export_prefix(host.records,session.journal_witness,stream,native=order.recorder)
-                      raw=stream.getvalue().encode()
-                      verify_saved_report(host.records,BytesIO(raw))
-                      altered=raw.replace(b'Result  PASS',b'Result  FAIL',1)
-                      assert altered!=raw
-                      try:
-                          verify_saved_report(host.records,BytesIO(altered))
-                      except ValueError:
-                          pass
-                      else:
-                          raise AssertionError('changed grade accepted')
-                  witness=sha256()
-                  with image.open('rb') as f:
-                      assert os.path.samestat(before,os.fstat(f.fileno()))
-                      for offset in range(0,total,chunk):
-                          n=min(chunk,total-offset)
-                          expected=bytearray(n)
-                          if mode=='read':
-                              expected=body(offset,n)
-                              if offset==0:
-                                  expected[:unit]=b'\xa5'*unit
-                              a=max(total-unit,offset)
-                              if a<offset+n:
-                                  expected[a-offset:]=b'\x5a'*(offset+n-a)
-                          actual=f.read(n)
-                          assert len(actual)==n and actual==expected,(offset,n)
-                          witness.update(actual)
-                      assert f.read(1)==b''
-                  return dict(profile=profile,logical=unit,mode=mode,bytes=total,delta_blocks=delta,
-                      grade=decision.grade,complete=decision.complete,changed_grade_rejected=True,
-                      principal_calls=len(spans),observed_bytes=cur,written=written,
-                      final_image_sha256=witness.hexdigest(),verified_export_sha256=sha256(raw).hexdigest(),
-                      cpu_s=round(process_time()-cpu,4),elapsed_s=round(monotonic()-start,4),
-                      peak_process_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
-
-          profile=os.environ['PROFILE']
-          all_rows=[]
-          for unit in (512,4096):
-              for scale in (64,1024):
-                  for delta in (-1,0,1):
-                      total=scale*mib+delta*unit
-                      for mode in ('read','write'):
-                          print('CHECK',profile,unit,total,mode,flush=True)
-                          row=one()
-                          print('EXTENT '+json.dumps(row,sort_keys=True),flush=True)
-                          all_rows.append(row)
-          assert len(all_rows)==24 and runtime_digest(Path.cwd())==digest
-          out=Path(os.environ['RUNNER_TEMP'])/'boundaries.json'
-          out.write_text(json.dumps(dict(commit=source,runtime=digest,rows=all_rows),sort_keys=True)+'\n')
-          PY
+          test "$(git rev-parse HEAD)" = "e14f509689269b357596b4b5562ab0afccf4a279"
+          test "$(git rev-list --count HEAD)" = 1
+          git rev-list --objects --no-object-names HEAD | git pack-objects --stdout > "$RUNNER_TEMP/reviewed.pack"
+          sha256sum "$RUNNER_TEMP/reviewed.pack"
+          python3 -B tools/release_readiness.py --fingerprint
           git diff --exit-code
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: full-boundaries-${{ matrix.profile }}
-          path: ${{ runner.temp }}/boundaries.json
+          name: reviewed-source-e14f5096
+          path: ${{ runner.temp }}/reviewed.pack
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
+          compression-level: 0

@@ -737,6 +737,7 @@ class InterruptedWrite(TestCase):
                         self.assertEqual(s.decision().grade,"PASS")
                     else:
                         self.assertEqual(action.method,"monitor")
+                        self.assertEqual(s.surface.coverage.count("persisted"),112+available)
                         self.assertEqual(s.gaps(), ((available,16),))
                         self.assertIsNone(s.decision().grade)
                         self.assertFalse(s.decision().complete)

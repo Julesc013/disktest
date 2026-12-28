@@ -115,6 +115,19 @@ class WorkerLifetime(TestCase):
             self.assertIsInstance(raised.exception.__cause__,BrokenPipeError)
             self.assertTrue(finished.is_set())
 
+    def test_only_returned_command_timeouts_are_missing_health_data(self):
+        import errno
+        from types import SimpleNamespace
+        from disktest import sas_capture,sas_wire
+        before = SimpleNamespace(observations=(object(),))
+        def timeout(*args):
+            raise TimeoutError(errno.ETIMEDOUT,"command timed out")
+        def returned(name):
+            return sas_wire._checked(timeout,18,None)
+        for reader,error in ((returned,sas_capture.MissingTelemetry),(timeout,TimeoutError)):
+            with self.subTest(reader=reader.__name__),self.assertRaises(error):
+                sas_capture.health_read(before,reader,[])("supported")
+
     def test_native_error_survives_the_handoff_and_is_never_a_poll_timeout(self):
         import ctypes
         import errno

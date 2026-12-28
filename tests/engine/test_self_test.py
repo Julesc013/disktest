@@ -87,7 +87,10 @@ class ExtendedSelfTest(unittest.TestCase):
                 s = b.session
                 ticket = self.start(b)
                 s.settle(ticket, self.witness(b, ticket, result), 0)
-                b.expect("verify post wait wait wait")
+                # The previous wait/wait/wait witness left a settled command
+                # with no automatic route to new evidence. Let an operator
+                # review it, retaining the no-retry and no-discard contract.
+                b.expect("verify post review")
                 self.assertIn(METHOD, s.decision().missing)
                 self.assertIsNone(s.decision().grade)
                 self.assertEqual(s.attempts[METHOD], 1)

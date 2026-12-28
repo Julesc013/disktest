@@ -122,6 +122,8 @@ class HealthGaps(TestCase):
                         with patch.object(sas_wire,"_submit",source):
                             self.check_order(order,s,"post",changed)
                         self.assertEqual(len(broken),1)
+                        self.assertTrue(s.closed)
+                        self.assertIn("post",s.proofs)
 
     def test_sat_missing_telemetry_preserves_prior_contradictions(self):
         for phase, page, fault in (("baseline","log-4","error"),("post","log-4","short"),

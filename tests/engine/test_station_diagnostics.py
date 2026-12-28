@@ -104,8 +104,13 @@ class StationDiagnostics(TestCase):
                 (failed[:24],True,"FAIL"),(progress[:-1],True,"FAIL")):
             with self.subTest(head=second[:24],size=len(second),medium=medium), order(
                     second=second,medium=medium) as (provider,_,opened,_):
-                s = run(provider,prepare(provider,"smart"))
+                from .test_health_gaps import finish
+                ui = prepare(provider,"smart")
+                s = provider.start(ui,ui.preview)
+                attempts,report = finish(self,provider,s,limit=16)
                 self.assertEqual(opened,[2])
+                if not s.lost:
+                    self.assertIsNotNone(report,(attempts,s.decision()))
                 self.assertEqual(s.decision().grade,expected)
                 self.assertIsNone(s.active)
                 if expected:

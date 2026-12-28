@@ -385,6 +385,47 @@ class ChangedDuringHandoff(TestCase):
 
 
 class PanelInput(TestCase):
+    def test_menu_interrupt_delivered_to_either_thread_needs_no_extra_input(self):
+        import pty
+        import select
+        from disktest import terminal
+
+        def interrupt(signum, frame):
+            raise KeyboardInterrupt
+
+        previous = signal.signal(signal.SIGINT, interrupt)
+        self.addCleanup(signal.signal, signal.SIGINT, previous)
+        main = threading.get_ident()
+        for helper in (False, True):
+            master, slave = pty.openpty()
+            self.addCleanup(os.close, master)
+            self.addCleanup(os.close, slave)
+            done = threading.Event()
+            extra = []
+
+            def deliver():
+                if select.select([master], [], [], 2)[0] and not done.wait(0.05):
+                    signal.pthread_kill(threading.get_ident() if helper else main, signal.SIGINT)
+                if not done.wait(1):
+                    extra.append("newline")
+                    os.write(master, b"\n")
+
+            with self.subTest(helper=helper), os.fdopen(os.dup(slave), "r") as reader, \
+                    os.fdopen(os.dup(slave), "w") as writer, patch("sys.stdin", reader), \
+                    patch("sys.stdout", writer), patch.object(terminal,"terminal_width",return_value=80):
+                sender = threading.Thread(target=deliver)
+                sender.start()
+                try:
+                    with self.assertRaises(KeyboardInterrupt):
+                        terminal.ask("Command", transient=True)
+                finally:
+                    done.set()
+                    sender.join()
+                self.assertEqual(extra, [])
+                self.assertTrue(os.get_blocking(slave))
+                os.write(master, b"resume\n")
+                self.assertEqual(terminal.ask("Command", transient=True), "resume")
+
     def test_partial_eof_cannot_answer_an_active_prompt(self):
         import pty
         from disktest import terminal

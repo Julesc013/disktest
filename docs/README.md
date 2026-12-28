@@ -19,4 +19,4 @@
 
 [Application design](ARCHITECTURE.md) · [Implementation reference](../source/disktest/README.md) · [Release scope](ROADMAP.md) · [Work queue](../TODO.md) · [Change history](../CHANGELOG.md) · [Engineering record](WORK_0.9.0.md)
 
-[Adaptive LSBLK](alsblk/README.md) has its own distribution and support contract.
+[Adaptive LSBLK](https://github.com/Julesc013/disktest/tree/dev/docs/alsblk) has its own distribution and support contract.

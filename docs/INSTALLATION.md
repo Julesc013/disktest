@@ -13,7 +13,7 @@ Download from the [release list](https://github.com/Julesc013/disktest/releases)
 | `disktest-0.9.0rc14-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc14-py3-none-any.whl`. | Python environment with a `disktest` command. |
 | `disktest-0.9.0rc14.tar.zst` | Use the included dependency-free PEP 517 backend in an isolated packaging environment. | Source distribution for rebuilding the wheel. |
 
-Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The application needs Python 3. Check the [tested environment matrix](PERFORMANCE.md) for software coverage. Version and help perform no order. Ordinary runs and inventory can retain private diagnostics.
+Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The application needs Python 3.8 or later. Check the [tested environment matrix](PERFORMANCE.md) for software coverage. Version and help perform no order. Ordinary runs and inventory can retain private diagnostics.
 
 ## First workshop system installation
 

@@ -77,10 +77,10 @@ Use the [engineering record](../WORK_0.9.0.md) to identify the tested input. Com
 | G2 | Settings, explicit choices, migration and permissions | [Settings and policy](../SETTINGS_AND_POLICY.md) |
 | G3 | Target selection, identity, admission and activity | [Diagnostic roles](../DIAGNOSTICS_AND_LIMITS.md) |
 | G4 | Operation order, worker custody, exact coverage, recovery and final health | [Recovery](../RUN_RECOVERY.md) and [operation contracts](rc10/CONTINUATION-PLAN.md#6-all-fourteen-registered-operations) |
-| G5 | Review, consent, status and interrupt controls | [Interactive trial](../QUICKSTART.md#walk-through-the-interactive-demo) |
+| G5 | Review, consent, status and interrupt controls | [Interactive trial](../QUICKSTART.md#try-a-fictional-drive) |
 | G6 | All package formats and installation, upgrade, rollback and removal | [Installation](../INSTALLATION.md) |
 | G7 | Named Python versions, Linux userspaces and native tool limitations | [Support matrix](../SUPPORT_MATRIX.md) |
-| G8 | Independent integration checks, timing, retained evidence and concurrency | [Performance](../PERFORMANCE.md) and [elapsed checks](../QUALIFICATION_REPORT.md#repeating-an-elapsed-software-check) |
+| G8 | Independent integration checks, timing, retained evidence and concurrency | [Performance](../PERFORMANCE.md) and [elapsed checks](../PERFORMANCE.md#read-the-progress-display) |
 | G9 | Captured terminal output and current instructions | [Terminal review](../TERMINAL_GALLERY.md) and [guides](../README.md) |
 
 The [readiness register](rc5/RELEASE-READINESS.json) contains the actual decisions. Follow the [publication sequence](rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence) to verify the sealed input. G10 checks all seven published downloads. The workshop pilot and G11 stable acceptance follow the prerelease.

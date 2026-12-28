@@ -65,4 +65,4 @@ python3 -IB -m unittest discover -s tests/engine -t . -v
 python3 -B -m tests.engine.measure_workshop
 ```
 
-For release scope and remaining work, use the [work queue](TODO.md). [Adaptive LSBLK](docs/alsblk/README.md) is an independent companion.
+For release scope and remaining work, use the [work queue](TODO.md). [Adaptive LSBLK](https://github.com/Julesc013/disktest/tree/dev/docs/alsblk) is an independent companion.

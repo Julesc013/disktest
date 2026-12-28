@@ -11,7 +11,7 @@ from disktest import linux_station, sas_order, sas_wire, workshop
 from disktest.controls import Command
 from disktest.execution import control
 from disktest.report import export_prefix, verify_saved_report
-from .test_direct_order import prepare, step
+from .test_direct_order import prepare, launch
 from .test_ocp_spare import station
 from .test_sas_link import HBA
 from .test_sat import identify, pages
@@ -34,7 +34,15 @@ def finish(case, order, session, *, limit=32):
             verify_saved_report(order.recorder.directory,BytesIO(report.getvalue().encode()))
             return attempts, report.getvalue()
         else:
-            attempts[step(order,session)] += 1
+            ticket = launch(session)
+            attempts[ticket.action.method] += 1
+            poll = order.submit(ticket,session.clock)
+            if poll:
+                for _ in range(12):
+                    if session.active is None:
+                        break
+                    poll(session.clock+1)
+                case.assertIsNone(session.active)
     return attempts, None
 
 
@@ -122,7 +130,7 @@ class HealthGaps(TestCase):
                         data["log-3"] = lambda _: pages(pending=1)[1] if active() else original["log-3"]
                     if fault in ("written","foreign","reset","regressed"):
                         def count(_):
-                            if session.active and session.active.action.method=="post":
+                            if cut or (session.active and session.active.action.method=="post"):
                                 if fault=="regressed" and cut:
                                     return original["log-1"]
                                 return pages(written=125 if fault=="foreign" else 124,

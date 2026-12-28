@@ -98,7 +98,7 @@ class SampleRecovery(TestCase):
     def test_zero_recovery_uses_the_same_bounded_readback_rule_as_verify(self):
         template = json.loads(workshop._TEMPLATE)
         template["settlement"] = dict(base_bytes=8192,windows_per_pass=128)
-        for fault in ("once","persistent","eio"):
+        for fault in ("once","persistent","eio","mixed"):
             with self.subTest(fault=fault), patch.object(workshop,"_TEMPLATE",json.dumps(template)):
                 self.zero_recovery(fault)
 
@@ -106,7 +106,7 @@ class SampleRecovery(TestCase):
         with private_station(blocks=64) as (host,root,image,_):
             row,selected = host.select(host.refresh(),1)
             with sas_order.acquire_native(row,root/"leases",host.records,station=selected) as order:
-                ui = prepare(order,"write")
+                ui = prepare(order,"write",tail=fault=="mixed")
                 s = order.start(ui,ui.preview)
                 read,write = os.preadv,os.pwritev
                 reads,writes = [],[]
@@ -118,9 +118,11 @@ class SampleRecovery(TestCase):
                     return write(fd,data,offset)
                 def returned(fd,data,offset):
                     n = read(fd,data,offset)
+                    if s.active.action.method=="compare" and fault=="mixed" and not offset:
+                        data[0][17] ^= 255
                     if s.active.action.method=="readback":
                         reads.append(offset)
-                        if len(reads)==1 or (fault=="persistent" and not offset):
+                        if len(reads)==1 or (fault in ("persistent","mixed") and not offset):
                             if fault=="eio":
                                 raise OSError(errno.EIO,"missing comparison")
                             data[0][17] ^= 255
@@ -131,10 +133,10 @@ class SampleRecovery(TestCase):
                 self.assertIn("post",s.proofs)
                 self.assertEqual(image.read_bytes(),bytes(64*512))
                 self.assertEqual([v[:2] for v in writes if v[2]],
-                                 [(8192,8192)]+([] if fault=="eio" else [(0,512)]))
+                                 [(8192,8192)]+([] if fault in ("eio","mixed") else [(0,512)]))
                 self.assertEqual(s.surface.coverage.count("persisted"),64)
-                self.assertEqual(s.surface.coverage.count("compared"),64-(fault=="persistent"))
-                self.assertIn("Result  "+("No grade" if fault=="persistent" else "PASS"),report)
+                self.assertEqual(s.surface.coverage.count("compared"),64-(fault in ("persistent","mixed")))
+                self.assertIn("Result  "+("No grade" if fault in ("persistent","mixed") else "PASS"),report)
 
     def test_unresolved_sample_cannot_suppress_an_ordered_smart_result(self):
         from .test_station_diagnostics import order

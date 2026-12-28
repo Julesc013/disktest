@@ -1,5 +1,7 @@
 # Optional inventory launcher
 
+**Historical reference for earlier releases.** For DiskTest 0.9 RC14, see [start the application](../README.md#try-it-without-a-drive) and [inspect Linux metadata](../README.md#inspect-linux-metadata).
+
 The complete source directory, portable pyz and installed command enter the common runtime. A regular bare invocation selects the journal before internal drive inventory. The optional tools/disktest_launcher.py provides separately requested advisory inventory. The engine receives the original stdin, literal arguments and final exit status.
 
 For a portable checkout, `python3 -I -S tools/disktest_launcher.py --` starts the ordinary workflow. `python3 -I -S tools/disktest_launcher.py -- --version` delegates directly to the engine. `--inventory` before the delimiter requests listing for another interactive invocation. No launcher action installs software, looks up updates or elevates privileges.

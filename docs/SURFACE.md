@@ -1,5 +1,7 @@
 # Choosing and finishing the surface test
 
+**Historical reference for earlier releases.** For DiskTest 0.9 RC14, see [workload choices and sample writes](../source/disktest/README.md#dedicated-workshop-entry).
+
 **A normal qualification can erase data even if you select Read, SMART Long or Skip.** Review the target, temporary layout, sample writes, cleanup and final state before approving it. Use the preservation controls for a drive whose contents must remain unchanged.
 
 ## Try it safely

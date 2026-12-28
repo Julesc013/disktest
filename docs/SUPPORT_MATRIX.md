@@ -1,5 +1,7 @@
 # DiskTest support envelope
 
+**Historical reference for earlier releases.** For DiskTest 0.9 RC14, see [supported station and protocol limits](0.9.0/rc14/PROCEDURE.md#current-direct-sas-development-route).
+
 This matrix describes the implemented product and its declared qualification boundaries. Its exact-source software validation is tracked in [qualification status](0.9.0/QUALIFICATION-STATUS.md) and the selected release's permanent validation asset. **Physical qualification of the workshop's hardware remains pending** until completed records name the bench, controller/firmware, tools, target classes and results. A technical PASS applies to the selected procedure and obtained evidence; it is not a guarantee of future reliability or acceptance by an intended storage system.
 
 Consult the [qualification record](0.9.0/QUALIFICATION-STATUS.md) for exact executed environments and the [roadmap](ROADMAP.md) for separate booted-guest and native-port work. Userspace images do not establish actual distribution-kernel, SELinux, controller or physical support.

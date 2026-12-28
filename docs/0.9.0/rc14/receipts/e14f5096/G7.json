@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.14",
+  "gate": "R5-G7",
+  "runtime_tree_sha256": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/release_audit",
+    "source_commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/e14f5096/release.md",
+      "sha256": "2b93cf0b4d9a900bfeb0866956980582b041180724a76ac9d73078a89e2e0249"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/e14f5096/verification.json",
+      "sha256": "f6e8433bbc0ddc07eadf16869ea7c1e294949b4beb97fde4bb9885ddc0bc7367"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/e14f5096/boundaries.json",
+      "sha256": "411080a08df29a50efb7d02f3ee3efca1d9e3ff8017569aa257a2bbafddd1196"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/e14f5096/README.md",
+      "sha256": "91bd197f75501853cc3831f1d2788e0f9ab40034a4e945d879507bda0b304956"
+    }
+  ],
+  "summary": "All nine Python versions and twelve Linux userspaces passed the declared compatibility checks. Python 3.16 remains experimental."
+}

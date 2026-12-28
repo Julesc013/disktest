@@ -1,5 +1,7 @@
 # Optional qualification reports
 
+**Historical reference for earlier releases.** For DiskTest 0.9 RC14, see [save and verify a record](../source/disktest/README.md#keep-and-verify-an-offline-record).
+
 `--report PATH` requests a new JSON qualification file after an executed procedure. It is independent of the optional text/native evidence log. The example uses a synthetic target. `--no-log` disables the optional operator file. The private Debug journal, job history and decision record remain separate from the requested report.
 
 ```sh

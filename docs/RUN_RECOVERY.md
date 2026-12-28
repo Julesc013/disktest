@@ -1,5 +1,7 @@
 # Interruption and run recovery — 0.9.0 candidate
 
+**Historical reference for earlier releases.** For DiskTest 0.9 RC14, see [guided controls](../source/disktest/README.md#guided-controls) and [interrupted operations](../source/disktest/README.md#recover-an-interrupted-direct-sas-write-or-self-test).
+
 **While a job is open**, [review outstanding work or change the surface action](SURFACE.md#continue-an-open-job). Check which effects, ranges and final observations will run before choosing Go. Back leaves the approved job unchanged. Done commits and closes the result. A new test starts separate setup without prior authority or coverage.
 
 The RC10 job-history route records supervised intent, actor settlement and exact accepted/invalidation evidence in a private persistent off-target file independent of optional activity logging. Restart remains deliberately settings-only. [The broader incident recovery specification](0.9.0/rc10/RECOVERY-AND-VERDICTS.md) and the current qualification receipts remain the authority on the completeness of individual remediation routes.

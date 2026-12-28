@@ -1,5 +1,7 @@
 # Software performance measurements
 
+**Historical reference for earlier releases.** For DiskTest 0.9 RC14, see [current measurements](0.9.0/rc14/BENCH.md).
+
 The profiler compares **software process overhead** with the reviewed immutable previous runtime; the current baseline comes from the qualification matrix. Earlier releases retain their own historical receipts and comparison baselines. It measures fresh Python processes that use the built-in synthetic backend. It does not measure a drive, controller, native storage utility, read/write throughput or the duration of a workshop qualification.
 
 ## Run and verify

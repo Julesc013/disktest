@@ -1,5 +1,7 @@
 # Diagnostics, recovery, and evidence limits
 
+**Historical reference for earlier releases.** For DiskTest 0.9 RC14, see [diagnostics](../source/disktest/README.md#scrolling-console-and-automatic-diagnostics) and [fault cases](0.9.0/rc14/FAULTS.md).
+
 **RC10 development behavior and limitations:** The [incident recovery and acceptance contract](0.9.0/rc10/RECOVERY-AND-VERDICTS.md) and [stage audit](0.9.0/rc10/STAGE-RECOVERY-AUDIT.md) distinguish implemented bounded read/compare recovery and the narrowly eligible aligned local correction from unqualified hardware, policy and broader stage-recovery cases. A later successful request alone never resolves a previous medium incident; unproven effects remain incomplete. RC9 failed field acceptance; see [postmortem](0.9.0/rc10/POSTMORTEM-AND-PLAN.md). RC10 is not yet an accepted release.
 
 ### Selective SAS SSD diagnostics

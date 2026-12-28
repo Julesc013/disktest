@@ -1,0 +1,2033 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.14",
+  "scope": "Software review of a frozen application on scripted observations, disposable files and emulated controllers",
+  "physical_qualification_performed": false,
+  "publication_performed": false,
+  "reviewed_input": {
+    "source_commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+    "run": 52254185965,
+    "job": 161592259078,
+    "runtime_tree_sha256": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+    "fingerprint": {
+      "schema": 1,
+      "version": "0.9.0-rc.14",
+      "source": {
+        "algorithm": "sha256-tracked-inputs-v1",
+        "sha256": "854887c9cbc8f63be46958c37e77dc054801901d4800ac13e68c1611975ee4e6"
+      },
+      "tracked_input_count": 3669,
+      "excluded": [
+        "docs/0.9.0/rc5/RELEASE-READINESS.json"
+      ],
+      "status": "fingerprint_only"
+    }
+  },
+  "application": {
+    "id": 52254185965,
+    "name": "Verify RC14 application",
+    "event": "push",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965",
+    "run_attempt": 1,
+    "head_branch": "dev",
+    "head_sha": "e14f509689269b357596b4b5562ab0afccf4a279",
+    "path": ".github/workflows/workshop.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "run_started_at": "2026-12-28T08:10:57Z",
+    "updated_at": "2026-12-28T09:09:29Z",
+    "jobs": [
+      {
+        "id": 161592258525,
+        "name": "Archived controller regression witnesses only",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592258525",
+        "started_at": "2026-12-28T08:10:59Z",
+        "completed_at": "2026-12-28T08:22:16Z"
+      },
+      {
+        "id": 161592259191,
+        "name": "Concurrent operator terminals and failure isolation",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592259191",
+        "started_at": "2026-12-28T08:10:59Z",
+        "completed_at": "2026-12-28T08:12:48Z"
+      },
+      {
+        "id": 161592259117,
+        "name": "guest / Isolated kernel and installation (orders)",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592259117",
+        "started_at": "2026-12-28T08:10:59Z",
+        "completed_at": "2026-12-28T08:40:36Z"
+      },
+      {
+        "id": 161592259216,
+        "name": "guest / Isolated kernel and installation (recovery)",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592259216",
+        "started_at": "2026-12-28T08:10:59Z",
+        "completed_at": "2026-12-28T08:25:17Z"
+      },
+      {
+        "id": 161592259186,
+        "name": "guest / Isolated kernel and installation (transport)",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592259186",
+        "started_at": "2026-12-28T08:10:59Z",
+        "completed_at": "2026-12-28T08:42:02Z"
+      },
+      {
+        "id": 161592357311,
+        "name": "Linux userspace · alpine",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357311",
+        "started_at": "2026-12-28T08:11:11Z",
+        "completed_at": "2026-12-28T08:12:03Z",
+        "non_success_steps": [
+          [
+            "Install ISO readers for the verified rescue userspace",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357261,
+        "name": "Linux userspace · arch",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357261",
+        "started_at": "2026-12-28T08:12:06Z",
+        "completed_at": "2026-12-28T08:12:59Z",
+        "non_success_steps": [
+          [
+            "Install ISO readers for the verified rescue userspace",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357298,
+        "name": "Linux userspace · debian",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357298",
+        "started_at": "2026-12-28T08:12:05Z",
+        "completed_at": "2026-12-28T08:12:55Z",
+        "non_success_steps": [
+          [
+            "Install ISO readers for the verified rescue userspace",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357351,
+        "name": "Linux userspace · debian12",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357351",
+        "started_at": "2026-12-28T08:14:11Z",
+        "completed_at": "2026-12-28T08:15:06Z",
+        "non_success_steps": [
+          [
+            "Install ISO readers for the verified rescue userspace",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357367,
+        "name": "Linux userspace · fedora",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357367",
+        "started_at": "2026-12-28T08:12:22Z",
+        "completed_at": "2026-12-28T08:13:32Z",
+        "non_success_steps": [
+          [
+            "Install ISO readers for the verified rescue userspace",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357304,
+        "name": "Linux userspace · rocky",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357304",
+        "started_at": "2026-12-28T08:14:36Z",
+        "completed_at": "2026-12-28T08:15:31Z",
+        "non_success_steps": [
+          [
+            "Install ISO readers for the verified rescue userspace",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357354,
+        "name": "Linux userspace · rocky10",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357354",
+        "started_at": "2026-12-28T08:14:40Z",
+        "completed_at": "2026-12-28T08:15:26Z",
+        "non_success_steps": [
+          [
+            "Install ISO readers for the verified rescue userspace",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357528,
+        "name": "Linux userspace · systemrescue",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357528",
+        "started_at": "2026-12-28T08:15:19Z",
+        "completed_at": "2026-12-28T08:18:12Z"
+      },
+      {
+        "id": 161592357295,
+        "name": "Linux userspace · ubi10",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357295",
+        "started_at": "2026-12-28T08:13:55Z",
+        "completed_at": "2026-12-28T08:14:38Z",
+        "non_success_steps": [
+          [
+            "Install ISO readers for the verified rescue userspace",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357265,
+        "name": "Linux userspace · ubi8",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357265",
+        "started_at": "2026-12-28T08:11:15Z",
+        "completed_at": "2026-12-28T08:12:20Z",
+        "non_success_steps": [
+          [
+            "Install ISO readers for the verified rescue userspace",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357441,
+        "name": "Linux userspace · ubi9",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357441",
+        "started_at": "2026-12-28T08:15:07Z",
+        "completed_at": "2026-12-28T08:15:58Z",
+        "non_success_steps": [
+          [
+            "Install ISO readers for the verified rescue userspace",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357205,
+        "name": "Linux userspace · ubuntu",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357205",
+        "started_at": "2026-12-28T08:11:11Z",
+        "completed_at": "2026-12-28T08:12:04Z",
+        "non_success_steps": [
+          [
+            "Install ISO readers for the verified rescue userspace",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357349,
+        "name": "Python 3.10.22",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357349",
+        "started_at": "2026-12-28T08:13:34Z",
+        "completed_at": "2026-12-28T08:43:43Z",
+        "non_success_steps": [
+          [
+            "Build the exact source-only Python when no hosted binary exists",
+            "skipped"
+          ],
+          [
+            "Interleave the eight archived drive specifications at full symbolic capacity",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357144,
+        "name": "Python 3.11.18",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357144",
+        "started_at": "2026-12-28T08:11:11Z",
+        "completed_at": "2026-12-28T08:59:58Z",
+        "non_success_steps": [
+          [
+            "Build the exact source-only Python when no hosted binary exists",
+            "skipped"
+          ],
+          [
+            "Interleave the eight archived drive specifications at full symbolic capacity",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357278,
+        "name": "Python 3.12.16",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357278",
+        "started_at": "2026-12-28T08:12:47Z",
+        "completed_at": "2026-12-28T08:43:41Z",
+        "non_success_steps": [
+          [
+            "Build the exact source-only Python when no hosted binary exists",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357195,
+        "name": "Python 3.13.18",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357195",
+        "started_at": "2026-12-28T08:11:12Z",
+        "completed_at": "2026-12-28T08:56:49Z",
+        "non_success_steps": [
+          [
+            "Build the exact source-only Python when no hosted binary exists",
+            "skipped"
+          ],
+          [
+            "Interleave the eight archived drive specifications at full symbolic capacity",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357185,
+        "name": "Python 3.14.10",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357185",
+        "started_at": "2026-12-28T08:12:57Z",
+        "completed_at": "2026-12-28T08:41:02Z",
+        "non_success_steps": [
+          [
+            "Build the exact source-only Python when no hosted binary exists",
+            "skipped"
+          ],
+          [
+            "Interleave the eight archived drive specifications at full symbolic capacity",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357313,
+        "name": "Python 3.15.2",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357313",
+        "started_at": "2026-12-28T08:13:01Z",
+        "completed_at": "2026-12-28T08:45:02Z",
+        "non_success_steps": [
+          [
+            "Build the exact source-only Python when no hosted binary exists",
+            "skipped"
+          ],
+          [
+            "Interleave the eight archived drive specifications at full symbolic capacity",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357141,
+        "name": "Python 3.16.0-alpha.2",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357141",
+        "started_at": "2026-12-28T08:12:50Z",
+        "completed_at": "2026-12-28T08:40:14Z",
+        "non_success_steps": [
+          [
+            "Build the exact source-only Python when no hosted binary exists",
+            "skipped"
+          ],
+          [
+            "Interleave the eight archived drive specifications at full symbolic capacity",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357235,
+        "name": "Python 3.8.20",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357235",
+        "started_at": "2026-12-28T08:11:11Z",
+        "completed_at": "2026-12-28T08:41:21Z",
+        "non_success_steps": [
+          [
+            "Interleave the eight archived drive specifications at full symbolic capacity",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161592357124,
+        "name": "Python 3.9.25",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357124",
+        "started_at": "2026-12-28T08:11:11Z",
+        "completed_at": "2026-12-28T08:41:54Z",
+        "non_success_steps": [
+          [
+            "Build the exact source-only Python when no hosted binary exists",
+            "skipped"
+          ],
+          [
+            "Interleave the eight archived drive specifications at full symbolic capacity",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161616718049,
+        "name": "Rebuild and reconcile offline application results",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161616718049",
+        "started_at": "2026-12-28T09:03:23Z",
+        "completed_at": "2026-12-28T09:05:02Z"
+      },
+      {
+        "id": 161619400309,
+        "name": "Rebuild seven local files and exercise supplied downloads",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161619400309",
+        "started_at": "2026-12-28T09:05:48Z",
+        "completed_at": "2026-12-28T09:09:29Z"
+      },
+      {
+        "id": 161592259078,
+        "name": "Reviewed qualification matrix",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592259078",
+        "started_at": "2026-12-28T08:10:59Z",
+        "completed_at": "2026-12-28T08:11:09Z"
+      },
+      {
+        "id": 161592357052,
+        "name": "Verify packages, upgrades and rollback",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592357052",
+        "started_at": "2026-12-28T08:11:11Z",
+        "completed_at": "2026-12-28T08:13:53Z"
+      },
+      {
+        "id": 161592356981,
+        "name": "Whole-file dd, fio and direct provider",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185965/job/161592356981",
+        "started_at": "2026-12-28T08:11:11Z",
+        "completed_at": "2026-12-28T08:21:15Z"
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 18034912160,
+        "name": "application-3.10",
+        "size_in_bytes": 81914,
+        "digest": "sha256:22af9fa4a682d6fa3cf0f530353eb26655a7619e8d9def1194ad25eee3ff8854",
+        "expires_at": "2027-01-04T08:43:26Z"
+      },
+      {
+        "id": 18035053181,
+        "name": "application-3.11",
+        "size_in_bytes": 82043,
+        "digest": "sha256:2b2f8bf4a08c6e480c193d6b44b1650df71b4593344043e98441fc906434d148",
+        "expires_at": "2027-01-04T08:59:37Z"
+      },
+      {
+        "id": 18033299368,
+        "name": "application-3.12",
+        "size_in_bytes": 81820,
+        "digest": "sha256:64911611ed00e921487c4d6b07ad702afbf734d141e97b1ad3484afa8cf1a562",
+        "expires_at": "2027-01-04T08:43:20Z"
+      },
+      {
+        "id": 18036341410,
+        "name": "application-3.13",
+        "size_in_bytes": 82012,
+        "digest": "sha256:496e7716496ce199175a87c70b3a397e9dbb5f0081306cdd2c6c7db58c97951e",
+        "expires_at": "2027-01-04T08:56:28Z"
+      },
+      {
+        "id": 18033848262,
+        "name": "application-3.14",
+        "size_in_bytes": 81867,
+        "digest": "sha256:2f38cddf73204b7310aa05287d286d8a248884541505d0ae58ab7997d10e2cd0",
+        "expires_at": "2027-01-04T08:40:42Z"
+      },
+      {
+        "id": 18034492627,
+        "name": "application-3.15",
+        "size_in_bytes": 81847,
+        "digest": "sha256:d49c275ff15ebfb3a5a7d0c921fd84f71d1fa672cad2c0bdd9391cbd7409c858",
+        "expires_at": "2027-01-04T08:44:43Z"
+      },
+      {
+        "id": 18034947374,
+        "name": "application-3.16",
+        "size_in_bytes": 81848,
+        "digest": "sha256:70b37d216b349119ccab30cb8be982f8647545e3c77c11d54719c814fc985367",
+        "expires_at": "2027-01-04T08:39:54Z"
+      },
+      {
+        "id": 18033493906,
+        "name": "application-3.8",
+        "size_in_bytes": 81889,
+        "digest": "sha256:aae1818bfb9821a5c2c415ea6bb86b2f0881f70b1c3db90af0f6e607d709d8a6",
+        "expires_at": "2027-01-04T08:41:07Z"
+      },
+      {
+        "id": 18033798596,
+        "name": "application-3.9",
+        "size_in_bytes": 81908,
+        "digest": "sha256:be08382cb4e9fa746b555bb18c64a0fa884671bc523e85ee5f9040af14b5de8d",
+        "expires_at": "2027-01-04T08:41:35Z"
+      },
+      {
+        "id": 18034917061,
+        "name": "application-cli-3.10",
+        "size_in_bytes": 42084,
+        "digest": "sha256:5414305d31e4f37e6f26ef42155b461f6b10820204d7407af4196a5476cecf6e",
+        "expires_at": "2027-01-04T08:43:40Z"
+      },
+      {
+        "id": 18035218623,
+        "name": "application-cli-3.11",
+        "size_in_bytes": 42092,
+        "digest": "sha256:650b206ee305cacf8def4501923314c64be65bc5ad10ddcbb4bde683c3d79279",
+        "expires_at": "2027-01-04T08:59:55Z"
+      },
+      {
+        "id": 18034492516,
+        "name": "application-cli-3.12",
+        "size_in_bytes": 42152,
+        "digest": "sha256:239b118d8a76da49cdb968808e0bba481cd1cd5f8056fd7ca96e78459f49a1f6",
+        "expires_at": "2027-01-04T08:43:34Z"
+      },
+      {
+        "id": 18035393934,
+        "name": "application-cli-3.13",
+        "size_in_bytes": 42124,
+        "digest": "sha256:e12c08375b603ca7c3faa8e0a9596028023799a1d012a699ccb3b47f7eb1bbb5",
+        "expires_at": "2027-01-04T08:56:44Z"
+      },
+      {
+        "id": 18034048613,
+        "name": "application-cli-3.14",
+        "size_in_bytes": 42154,
+        "digest": "sha256:acc4b11dfa5c7c0d6b286e32cebe201faea990811f8cb8b8519ff11a60a4cdcf",
+        "expires_at": "2027-01-04T08:40:57Z"
+      },
+      {
+        "id": 18034392904,
+        "name": "application-cli-3.15",
+        "size_in_bytes": 41993,
+        "digest": "sha256:2553f17979e96c2997bcec8a2db237fc2f0642f35d7dc43f2f4ad63b27306c37",
+        "expires_at": "2027-01-04T08:44:58Z"
+      },
+      {
+        "id": 18034193202,
+        "name": "application-cli-3.16",
+        "size_in_bytes": 41911,
+        "digest": "sha256:2cc2830f5a5a541aa84f881a795a2cfd1d87887d917afc19ae1b87d282f9fbf8",
+        "expires_at": "2027-01-04T08:40:09Z"
+      },
+      {
+        "id": 18034811702,
+        "name": "application-cli-3.8",
+        "size_in_bytes": 41929,
+        "digest": "sha256:89e3ec97406a0407379f96d5af7806932d603704555d3ba7a3a22f4dc8f1b9d4",
+        "expires_at": "2027-01-04T08:41:19Z"
+      },
+      {
+        "id": 18035046471,
+        "name": "application-cli-3.9",
+        "size_in_bytes": 41990,
+        "digest": "sha256:c6db16c25f4be9773c507f72203bfe4ff498e520348e2d7ce8398663ac94d70c",
+        "expires_at": "2027-01-04T08:41:50Z"
+      },
+      {
+        "id": 18034070261,
+        "name": "delivery-controls",
+        "size_in_bytes": 1428,
+        "digest": "sha256:1e72d9c7435e408fd81d8e14e730e2135546bac86f20cf10bbb8c39879967110",
+        "expires_at": "2027-01-04T08:13:26Z"
+      },
+      {
+        "id": 18033429088,
+        "name": "guest-orders",
+        "size_in_bytes": 2152,
+        "digest": "sha256:89b358a173ea5632421b5ff01179c072704c7d36d9384a7f2edbb8cf7d90271d",
+        "expires_at": "2027-01-27T08:40:34Z"
+      },
+      {
+        "id": 18032768536,
+        "name": "guest-recovery",
+        "size_in_bytes": 3657,
+        "digest": "sha256:5167f197c505bed09e3bfb9a531c6a2ebab2bbbebfefb5b77d8c13c8ed5532ec",
+        "expires_at": "2027-01-27T08:25:14Z"
+      },
+      {
+        "id": 18034896950,
+        "name": "guest-transport",
+        "size_in_bytes": 5527,
+        "digest": "sha256:b6377427e4e41e757d9a89c701c7b350eb315a85735d855d6900cd5e94087a77",
+        "expires_at": "2027-01-27T08:42:00Z"
+      },
+      {
+        "id": 18036446699,
+        "name": "offline-matrix",
+        "size_in_bytes": 374278,
+        "digest": "sha256:fb964b8e14f5a9345f437187b6ea3ce335764a1b51e8db9a1a37469f20c960bc",
+        "expires_at": "2027-01-04T09:04:58Z"
+      },
+      {
+        "id": 18033795579,
+        "name": "operator-journeys",
+        "size_in_bytes": 5550,
+        "digest": "sha256:763c62dc9b2d8fa8c33a81fec9c7ec5db99e89307fc10f2c6702ef69279ee455",
+        "expires_at": "2027-01-27T08:12:44Z"
+      },
+      {
+        "id": 18034904898,
+        "name": "private-qualification",
+        "size_in_bytes": 378710,
+        "digest": "sha256:ab2ce8b5d770c33826baea34cf2c5b7bb48d9d19c3f342df561f1c9fe6deacb2",
+        "expires_at": "2027-01-27T09:09:24Z"
+      },
+      {
+        "id": 18034130857,
+        "name": "transfer-controls",
+        "size_in_bytes": 8727,
+        "digest": "sha256:276a05b69615fc0dc171eca4ca33f276ef5d03416c3f4ad49ef6201a6bbf5915",
+        "expires_at": "2027-01-04T08:21:12Z"
+      },
+      {
+        "id": 18033327162,
+        "name": "workshop-linux-alpine",
+        "size_in_bytes": 61555,
+        "digest": "sha256:022f903a83cf93f0602bfe8722df96e3f2e2acf74b8dfb229341770c5c9d8118",
+        "expires_at": "2027-01-04T08:12:01Z"
+      },
+      {
+        "id": 18033605889,
+        "name": "workshop-linux-arch",
+        "size_in_bytes": 61711,
+        "digest": "sha256:0168d219f01ad59c3973975712f1042b7b2b218e23156636f3f086cedb9f792d",
+        "expires_at": "2027-01-04T08:12:55Z"
+      },
+      {
+        "id": 18032288552,
+        "name": "workshop-linux-debian",
+        "size_in_bytes": 62039,
+        "digest": "sha256:a7931a3c93988e22414c28af30269b0da0d5411cc7225713b027ee5bd47b0884",
+        "expires_at": "2027-01-04T08:12:53Z"
+      },
+      {
+        "id": 18032248506,
+        "name": "workshop-linux-debian12",
+        "size_in_bytes": 61973,
+        "digest": "sha256:9b7be8e34f9af17a4efdaf5f09d996a204c5b554c1a01c3ac7584bc220ae5069",
+        "expires_at": "2027-01-04T08:15:04Z"
+      },
+      {
+        "id": 18032489098,
+        "name": "workshop-linux-fedora",
+        "size_in_bytes": 62224,
+        "digest": "sha256:1441ce33f3fef5dbfff5cddf66e346bcea2bd7271338b60f18e690f7250b3c8c",
+        "expires_at": "2027-01-04T08:13:29Z"
+      },
+      {
+        "id": 18032464632,
+        "name": "workshop-linux-rocky",
+        "size_in_bytes": 61998,
+        "digest": "sha256:f1d03a3689962a15c34d8c172c197c54bfdbd1c9cfbdb5a79bb910f7239e52d9",
+        "expires_at": "2027-01-04T08:15:27Z"
+      },
+      {
+        "id": 18031189960,
+        "name": "workshop-linux-rocky10",
+        "size_in_bytes": 61652,
+        "digest": "sha256:d89eb657e7805020fcf54f452b80f0dada9c9f2f6fb8b59ef89bd0fca83342a2",
+        "expires_at": "2027-01-04T08:15:24Z"
+      },
+      {
+        "id": 18032942602,
+        "name": "workshop-linux-systemrescue",
+        "size_in_bytes": 62111,
+        "digest": "sha256:72ded5ad0a78f4af75b948d62a47f80bb6e7a774f64227918f6dd2e10a1863ca",
+        "expires_at": "2027-01-04T08:18:08Z"
+      },
+      {
+        "id": 18034245356,
+        "name": "workshop-linux-ubi10",
+        "size_in_bytes": 61515,
+        "digest": "sha256:9bc16e286062750849b878bd91709dc779f46f2261a9ce6082df7e69f0b4d806",
+        "expires_at": "2027-01-04T08:14:34Z"
+      },
+      {
+        "id": 18032568114,
+        "name": "workshop-linux-ubi8",
+        "size_in_bytes": 62039,
+        "digest": "sha256:bf7cee00f52fc78d0ad6e8f892f89582bf11cac2ec4bf44a68d296bcb7733c03",
+        "expires_at": "2027-01-04T08:12:16Z"
+      },
+      {
+        "id": 18033686034,
+        "name": "workshop-linux-ubi9",
+        "size_in_bytes": 62021,
+        "digest": "sha256:9449a74a1161b494e340d69d51df4c82913758c88a76a8b9e3a331dffcff665c",
+        "expires_at": "2027-01-04T08:15:55Z"
+      },
+      {
+        "id": 18033027897,
+        "name": "workshop-linux-ubuntu",
+        "size_in_bytes": 62056,
+        "digest": "sha256:808478e1acd8913583fc7b14a26974560a3f939b21088bcaa2fb9d82cd23a2fc",
+        "expires_at": "2027-01-04T08:12:01Z"
+      }
+    ]
+  },
+  "preflight": {
+    "id": 52254185890,
+    "name": "Publication preflight",
+    "event": "push",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185890",
+    "run_attempt": 1,
+    "head_branch": "dev",
+    "head_sha": "e14f509689269b357596b4b5562ab0afccf4a279",
+    "path": ".github/workflows/publication-preflight.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "run_started_at": "2026-12-28T08:10:57Z",
+    "updated_at": "2026-12-28T08:11:13Z",
+    "jobs": [
+      {
+        "id": 161592257875,
+        "name": "Verify Actions release access without publishing",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254185890/job/161592257875",
+        "started_at": "2026-12-28T08:10:59Z",
+        "completed_at": "2026-12-28T08:11:13Z"
+      }
+    ],
+    "artifacts": []
+  },
+  "rehearsal": {
+    "files": {
+      "DELIVERY_MANIFEST.json": "5fb97b143e05dddcad7df049674054a0250caa9c49a8a23a8fd7b36fd1879603",
+      "DiskTest-0.9.0-rc.14-python.zip": "6778423059a2eb4f480f8ff747d99f068ceb9a39e797886bc762cd49a42710cf",
+      "DiskTest-0.9.0-rc.14.pyz": "20aacc4c45e403e852568bb9dd09fc8c3135c54aa6ac1bc4a2aebec44d243ecd",
+      "SHA256SUMS": "40b4cd71ba74f5ebf9fafaab275b7ca9cde05df502f5112f4e2602bf317530dc",
+      "VALIDATION.json": "5c4fddd7c9194f31c613d6c9095ea5ca05c4ab7d3936b7d99f402deb34ddd06b",
+      "disktest-0.9.0rc14-py3-none-any.whl": "60e91fa2d7937a49356580f8cfcd51cec3cf7cfac21bbf63ad48002d700f9218",
+      "disktest-0.9.0rc14.tar.zst": "8812dabd5511238d33f1a6bb590a7200208f7ab1eddd642329f48b08abc2e513"
+    },
+    "guests": 38,
+    "runtime_tree_sha256": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+    "scope": "Offline application, private files and disposable virtual drives",
+    "source": "e14f509689269b357596b4b5562ab0afccf4a279",
+    "terminals": 73,
+    "verified_entries": 6
+  },
+  "runtime_files": {
+    "run.py": "357d58ef72a3c4d1a55707657c793009d851ee5ffe5063468833081de87f9dba",
+    "source/disktest/README.md": "70748829c3049aa2bf5b75a71095cd1f3a252e28899834e018858134e5f1b727",
+    "source/disktest/__init__.py": "11747430dd4000b70ea541bda3a7dd0af8c68c40b8c04aec459cb4b7b489f523",
+    "source/disktest/agenda.py": "836f87b5bdf57da100f66955999ac7b3d5569407f7d242d8d0a177367e68b620",
+    "source/disktest/archive.py": "168ac2d64b9a1be0d9957418a096d6bd02df9a9c6a2c451ea5195418e505272d",
+    "source/disktest/assessment.py": "914db69defe747aefe078fa5a13dc59fd8402f882807f8db7ad37c37af150079",
+    "source/disktest/binding.py": "d54484a5ea0186a5500a3eb8adbc0e81aa542d35c0a2b6737d551368b22cc8d2",
+    "source/disktest/bootstrap.py": "e606d71cb3113463381098e6c0bd37f0125c059999fdca9dbc45450bcaee0ebd",
+    "source/disktest/collect.py": "8f63118404f0f29c5584a22ac96ab31325775620c6962ab31408bd4414476c27",
+    "source/disktest/console.py": "8ae50b15a33e9cdcde1a1ca86767e0209fbda93add615db74dcff3677094fad5",
+    "source/disktest/controls.py": "08b910e9c0b68920fc99168b48c896a481fdbbc240c90aca0ec9ffe962cad5a2",
+    "source/disktest/coverage.py": "db0ece521c4942e000167c55d88eb4b4847bdceda0184eeff2b17a344cd4b25a",
+    "source/disktest/device_access.py": "f191a4dd26f6fee8912594d27bc114488793b57fb444ffec54b3a147275f899c",
+    "source/disktest/diagnostic_checkpoint.py": "428be5154bb8c87aaa5ea142196620411a28c437249d86f48913c6e2e67cdaa1",
+    "source/disktest/diagnostics.py": "b11fb8e180f2ea8272105afcc550adb56506273341e6745468c1403d26ba738e",
+    "source/disktest/direct_io.py": "dfd87afbc1c436757720f3153ddf599ae29e5222f24c007ca2dd2227e15cfff8",
+    "source/disktest/discovery.py": "5bc42ddb8526977e8bcf8a6864e6862d2c06db3612fbd64272bcb62997bdef1b",
+    "source/disktest/disposable.py": "dae3a6dba4790126115142a375b9295bc58a4c1ab4c55500cb044570b91357bc",
+    "source/disktest/echo.py": "57edee1b3edaeacd6b6efb5454b20d5bfaf872c871163c52025fa96ef13f0da2",
+    "source/disktest/engine.py": "d7b78af094e4940f3fc988d75278840e4d5e419ec5e95d6ce26972d172151bfb",
+    "source/disktest/evidence.py": "8030c753c17f57b21e99bcffdc03c471a7bafb4018bf0676a620c77f8b1a16e8",
+    "source/disktest/execution.py": "09f760f0d7ede80eb939eb8aabbfa67aa97717f9664b364976701563cca731de",
+    "source/disktest/ext4.py": "64e114751931277de9a59cab308dd83399845f0496235e3b72499936014a711b",
+    "source/disktest/file_provider.py": "d11d569289e6555721d2e9cc48a83d843b1a5ed008679ce94a52edb5ee734274",
+    "source/disktest/geometry.py": "0e423a8e54d3cfeffd695f2694678a73691fd11e525b267b518585553609422a",
+    "source/disktest/hardware.json": "f0fafeec1c4d286922d60370bafb04f047b8b974f393d8438cf1f1193fc94461",
+    "source/disktest/health_provider.py": "054ded7cd10a1d7deca99e065df5b37e34d8003c3f690508eb17168c80bb0edb",
+    "source/disktest/inflight.py": "d656b4515ff1424b827f4091bcc7d648e7a0fe1e8b7342abe249b642f2466d85",
+    "source/disktest/intake.py": "35cf030246f01132a45e503467e0adee47cb7a11c69a7069ba4a1d6d8167d865",
+    "source/disktest/inventory.py": "e355571b01d814997f3d400a9f871bb4f459deaeb3a5240ae48f41eb6716bb68",
+    "source/disktest/layout.py": "7397f07f7ad8fc2fb20c77e0fe766eeee246693ea10e16534a2e276b29ce82c7",
+    "source/disktest/linux_owner.py": "a60c731ccc6b117625ca32746112c9d79e92c6e65f3d9835dc13ffad43f098c8",
+    "source/disktest/linux_station.py": "e5f8352b03c99f654affa72026b2112118dc3465d59e099e200252d935602322",
+    "source/disktest/linux_view.py": "32cb460205e3e2b54233b5ad38b7db8c027ccbef64f1132f1d42f7a825c901c4",
+    "source/disktest/locations.py": "cc8a7f7d18c40c71519303fe7f95547c5f42fa0bbf2ebe1d0037e402e5500568",
+    "source/disktest/menu.py": "d9a324fb228a5909c28faeb81d4d43ba538225d3b31ac4e1ee830a905e4fa02d",
+    "source/disktest/model.py": "dcf444d34770a0853564e36abb64610ca439f0ceb119c93c4207c5f7316d5964",
+    "source/disktest/operator_files.py": "5354a3454e96a958545bec622128d1c2807830610f3ea271980808dbc45bb5e3",
+    "source/disktest/operator_io.py": "ff88bb5788264c2fde0af128d9e67f1cd0e7a291400d9be79adf56ace63b43fc",
+    "source/disktest/picker.py": "4f30b492541d9df3d1a233e9fea751c92504d3292a72084c873bfe1b47ac154c",
+    "source/disktest/policy.py": "b6c27443546b44c2aa202e6d54f5bd30fb844f1ae606d6808dbf40dd99dde35a",
+    "source/disktest/preferences.py": "315056605eba0c5eae57e5e94144521f4620d91572a1cdfce2ddbd1e033009f1",
+    "source/disktest/procedure.py": "83f0c728d37e5eb3d3d981fbf41b75591a9f3a789337adc874966f1e9475c657",
+    "source/disktest/progress.py": "12c6df755330938b63d52f52c7ea6ec3b40ff3bfffbcfa2fd4cd3bd34b0beaaa",
+    "source/disktest/records.py": "e003d27ee667bd82c05fef108b460b501df3c99b49b08d98711e5be80803c442",
+    "source/disktest/report.py": "a42fd0106e0bdc04a6c299485857060a7f8bba592356d415ec391e0b58069ce9",
+    "source/disktest/sas_activity.py": "61cb6b6a7558fd09bc55165d47b995dc83dcf06b747c88404e241744018dd86b",
+    "source/disktest/sas_capture.py": "58cd92e50ff25695811a63d955b8d6fd51de872c57f82e6c3d74fcbc3a5d8d62",
+    "source/disktest/sas_link.py": "2530d6e715887d039b736c9f798c7a485bed46f92c65ae8ce1c750889f541274",
+    "source/disktest/sas_logs.py": "376921bfa8159a73ed628d8b61d842c7611ca13aa75aa37bd5f58752318b4f63",
+    "source/disktest/sas_order.py": "affd64e1ac4be18a86df113d733f006ab05b60b71b945c352896dbb168655d68",
+    "source/disktest/sas_record.py": "e8bd34ea58507c48f696b075e7da2beb77e47e2e6cfaa4f06478e615f326e92f",
+    "source/disktest/sas_sense.py": "21a16a6f02fe7c7f15ffa7436fe98665d9b85201ef846156b65bb6ab7155ba87",
+    "source/disktest/sas_spare.py": "b927406ce02fbfe940b72ebc2bec83d3aaecf712bcdf5866a47fdede0f18323b",
+    "source/disktest/sas_wire.py": "8061d7adf506f1be4a8edab4383df608c1b8f5d3c9ec0d5264d737105c7f7227",
+    "source/disktest/sat.py": "52801d18e57d1de5d3316872ac4a273663821bfcca5d49811f4da397fff43d23",
+    "source/disktest/sat_capture.py": "2ec0d374838ffbbaa132fbce3b7c95381303a17ee34b99f75b1a39aac2c54879",
+    "source/disktest/scheduling.py": "fd229b51b84485a76eae1bd23bc6e3caafe67dc7d18d522965312f457cf646cf",
+    "source/disktest/scratch.py": "cd18bc9901b17118c867dba781d60d72c8933d747815667beecf44c93e4e52b8",
+    "source/disktest/session.py": "b76c0c39588f1d5ff42da90b5a8536c32fb15aed952ce288732515b3cd84eccc",
+    "source/disktest/settings.py": "18e4f1e9fcabb506291a712de021aa3ef561969e7eb04115e4b8db94a2364375",
+    "source/disktest/simulation/__init__.py": "56b385ccafaaf0e750d8e73ae8548cc747a32430620c3fc7567be90c98a88627",
+    "source/disktest/simulation/defaults.py": "6d732b5fd4324e7a1210a3eec00794964f7928bf6b711f63e5d5e69041ab0bff",
+    "source/disktest/simulation/direct_fixture.py": "35183b4f870df9f542698b5d47cc1e15a8665b9319515bc9c6fb42f78e3f212f",
+    "source/disktest/simulation/drives.json": "47186b833e1ba8aed1927f2b8169d341ce934c3d1b50ccd966a2abad002af7cf",
+    "source/disktest/simulation/host_fixture.py": "9ce9030a50d7e0e88e66fb0f7f096a752b3884d2a7fd205eeb569544cc42c161",
+    "source/disktest/simulation/rehearse.py": "d0357f1c1d867a4849f55b5b0f6db5aa8c2bd29d5db4f47647e18f2209d4311c",
+    "source/disktest/simulation/sas_trial.py": "d110d5c0ab8123bf200fd787504a42798ee7d63471e2015461b7ad11e4710b2e",
+    "source/disktest/simulation/trial.json": "6654bf4c3332daf07493afd94dede1442622b0f0615c736deb04dba921061211",
+    "source/disktest/site.py": "64d0da5f28eee74cced713755ceea1166be37bdd9eaa0c8bd968d157a2b7e3c4",
+    "source/disktest/supervision.py": "60114599fc827891ef4715f3ec6cdb50227f5b2adedda03be3686eee4314cbb3",
+    "source/disktest/surface.py": "154d2fc6240463bc54a280cad6b32f0d5247de6b98d4d5ee55a39ec0bbd04d58",
+    "source/disktest/terminal.py": "31f52837a67edbc78bd7f2493e1e22f2256733514e67f5ff83d65ae5e1ef8dc0",
+    "source/disktest/topology.py": "6d2a4e72c2b0170aa328b42ec3453c241aa1601776822fe8a1e98e2c2609d999",
+    "source/disktest/version.py": "145b67506fac436d1af3c507aac6ebb110c71a3cc150a7e27b637fdf1aee9b73",
+    "source/disktest/workflow.py": "474d1312d046bda0963b553a9c36fd2e9e92ee12ab9226fbe6a92d599736da87",
+    "source/disktest/workshop.json": "8e6d92cd4f66c4ed191e4b3f834adfb9411873b29db458369acf078547c183ac",
+    "source/disktest/workshop.py": "7ce931decd7d3831f98b82f5a61354c384343f97cc7fcafb8142808fc8486285"
+  },
+  "sat_order_witness": {
+    "id": 52253655327,
+    "name": "RC14 SAT issuance controls",
+    "event": "push",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52253655327",
+    "run_attempt": 1,
+    "head_branch": "work/rc14/measurement-review",
+    "head_sha": "d89917ead94c77bbe5bfde57cdeec0760a960ca1",
+    "path": ".github/workflows/measurement-review.yml",
+    "status": "completed",
+    "conclusion": "failure",
+    "run_started_at": "2026-12-28T08:07:28Z",
+    "updated_at": "2026-12-28T08:10:44Z",
+    "jobs": [
+      {
+        "id": 161590554468,
+        "name": "actual (3.12)",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52253655327/job/161590554468",
+        "started_at": "2026-12-28T08:07:30Z",
+        "completed_at": "2026-12-28T08:10:44Z",
+        "non_success_steps": [
+          [
+            "Build the declared minimum interpreter from the verified source",
+            "skipped"
+          ]
+        ]
+      },
+      {
+        "id": 161590554912,
+        "name": "actual (3.8.20)",
+        "conclusion": "failure",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52253655327/job/161590554912",
+        "started_at": "2026-12-28T08:07:30Z",
+        "completed_at": "2026-12-28T08:09:10Z",
+        "non_success_steps": [
+          [
+            "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+            "skipped"
+          ],
+          [
+            "Check actual SAT command order on private stations",
+            "failure"
+          ],
+          [
+            "Check missing SAT pages and both link observers",
+            "skipped"
+          ]
+        ]
+      }
+    ],
+    "artifacts": [],
+    "checkout": "c213991bf6fa642e3c2b28f658db2fbfb1f88037",
+    "workflow_sha256": "e92751accd55218c1decbd024099f442974bc5e46de97f5e30cf3e5864853209"
+  },
+  "sat_order_correction": {
+    "id": 52254096199,
+    "name": "RC14 SAT issuance controls",
+    "event": "push",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254096199",
+    "run_attempt": 1,
+    "head_branch": "work/rc14/measurement-review",
+    "head_sha": "b1725a48648bf3e823a3411989f59a02e1c47941",
+    "path": ".github/workflows/measurement-review.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "run_started_at": "2026-12-28T08:10:23Z",
+    "updated_at": "2026-12-28T08:14:10Z",
+    "jobs": [
+      {
+        "id": 161591976213,
+        "name": "actual (3.12)",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254096199/job/161591976213",
+        "started_at": "2026-12-28T08:10:25Z",
+        "completed_at": "2026-12-28T08:12:45Z",
+        "non_success_steps": [
+          [
+            "Build the declared minimum interpreter from the verified source",
+            "skipped"
+          ]
+        ],
+        "tests": [
+          "test_statistics_are_bracketed_in_issue_order_before_any_offer (tests.engine.test_sat_order.HeldOrder.test_statistics_are_bracketed_in_issue_order_before_any_offer) ... ok",
+          "Ran 1 test in 0.447s",
+          "OK",
+          "test_sat_missing_telemetry_preserves_prior_contradictions (tests.engine.test_health_gaps.HealthGaps.test_sat_missing_telemetry_preserves_prior_contradictions) ... ok",
+          "test_keep_the_link_proof_through_an_incomplete_post_and_review (tests.engine.test_link_recovery.LinkRecovery.test_keep_the_link_proof_through_an_incomplete_post_and_review) ... ok",
+          "test_sas_single_link_and_uncorrelated_events (tests.engine.test_link_recovery.LinkRecovery.test_sas_single_link_and_uncorrelated_events) ... ok",
+          "test_sat_observes_ata_statistics_again (tests.engine.test_link_recovery.LinkRecovery.test_sat_observes_ata_statistics_again) ... ok",
+          "test_target_regression_between_path_attempts_is_not_an_unchanged_link (tests.engine.test_link_recovery.LinkRecovery.test_target_regression_between_path_attempts_is_not_an_unchanged_link) ... ok",
+          "Ran 5 tests in 129.503s",
+          "OK"
+        ]
+      },
+      {
+        "id": 161591975931,
+        "name": "actual (3.8.20)",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254096199/job/161591975931",
+        "started_at": "2026-12-28T08:10:25Z",
+        "completed_at": "2026-12-28T08:14:09Z",
+        "non_success_steps": [
+          [
+            "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+            "skipped"
+          ]
+        ],
+        "tests": [
+          "test_statistics_are_bracketed_in_issue_order_before_any_offer (tests.engine.test_sat_order.HeldOrder) ... ok",
+          "Ran 1 test in 0.364s",
+          "OK",
+          "test_sat_missing_telemetry_preserves_prior_contradictions (tests.engine.test_health_gaps.HealthGaps) ... ok",
+          "test_keep_the_link_proof_through_an_incomplete_post_and_review (tests.engine.test_link_recovery.LinkRecovery) ... ok",
+          "test_sas_single_link_and_uncorrelated_events (tests.engine.test_link_recovery.LinkRecovery) ... ok",
+          "test_sat_observes_ata_statistics_again (tests.engine.test_link_recovery.LinkRecovery) ... ok",
+          "test_target_regression_between_path_attempts_is_not_an_unchanged_link (tests.engine.test_link_recovery.LinkRecovery) ... ok",
+          "Ran 5 tests in 107.898s",
+          "OK"
+        ]
+      }
+    ],
+    "artifacts": [],
+    "checkout": "e14f509689269b357596b4b5562ab0afccf4a279",
+    "workflow_sha256": "d2424f1598077518ea530ef87451bea3503408a1b2d1fef65d350dfb79dedbee"
+  },
+  "measurement": {
+    "id": 52254134765,
+    "name": "RC14 supplemental software measurements",
+    "event": "push",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254134765",
+    "run_attempt": 1,
+    "head_branch": "work/rc14/measurement-review",
+    "head_sha": "e1f4174742be3a940175b6accc761775ce5b5408",
+    "path": ".github/workflows/measurement-review.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "run_started_at": "2026-12-28T08:10:37Z",
+    "updated_at": "2026-12-28T08:27:00Z",
+    "jobs": [
+      {
+        "id": 161592096676,
+        "name": "reviewed (controls)",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254134765/job/161592096676",
+        "started_at": "2026-12-28T08:10:40Z",
+        "completed_at": "2026-12-28T08:15:16Z",
+        "measurements": [
+          {
+            "bytes": 75,
+            "checks": {
+              "completed": true
+            },
+            "cmd": "-IB docs/0.9.0/rc14/cases/check_ranges.py",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 0.021,
+            "elapsed_s": 0.022,
+            "group": "controls",
+            "name": "check_ranges",
+            "peak_child_kib": 18172,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "7b7e8f1078dda29c9eb8166ece4b4f976e484296e73f7bc48a6554e04a0a448f",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 74,
+            "checks": {
+              "completed": true
+            },
+            "cmd": "-IB docs/0.9.0/rc14/cases/check_controls.py",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 0.009,
+            "elapsed_s": 0.01,
+            "group": "controls",
+            "name": "check_controls",
+            "peak_child_kib": 18172,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "00b3b9906ecf1fea441284feeef173c1a96895d9463a36eb0ba6f657cd69e423",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 96,
+            "checks": {
+              "completed": true
+            },
+            "cmd": "-IB docs/0.9.0/rc14/cases/check_journeys.py",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 0.028,
+            "elapsed_s": 0.071,
+            "group": "controls",
+            "name": "check_journeys",
+            "peak_child_kib": 18172,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "6ddbefe7f30ea8eb5e46b3a0620bbed8ee34a2519084f0c5ee823b36a7319859",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 2224,
+            "checks": {
+              "completed": true
+            },
+            "cmd": "-IB docs/0.9.0/rc14/cases/check_workers.py",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 7.897,
+            "elapsed_s": 2.821,
+            "group": "controls",
+            "name": "check_workers",
+            "peak_child_kib": 26152,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "a634b7f87d93c9f08966617f92ca40788b5af33c77c8ef70e11589817a0d8d44",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 10255,
+            "checks": {
+              "completed": true
+            },
+            "cmd": "-IB docs/0.9.0/rc14/cases/compare_journals.py",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 5.027,
+            "elapsed_s": 2.422,
+            "group": "controls",
+            "name": "compare_journals",
+            "peak_child_kib": 28684,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "6871c07f10ae80e9c40ad073dc9ece90d5f2898b8c6edf46d0357cd35f4f90ab",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 0,
+            "checks": {
+              "completed": true
+            },
+            "cmd": "-B -m unittest -v tests.engine.test_installed_orders.SinglePort tests.engine.test_delivery_links",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 0.483,
+            "elapsed_s": 1.253,
+            "group": "controls",
+            "name": "ports",
+            "peak_child_kib": 37972,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "2dbb797b735e192f699543e0cbf1af3f634f894693b0c6e180db07e1c517e935"
+          },
+          {
+            "bytes": 0,
+            "checks": {
+              "completed": true
+            },
+            "cmd": "-IBS tools/test_qualification.py",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 0.116,
+            "elapsed_s": 0.119,
+            "group": "controls",
+            "name": "qualification",
+            "peak_child_kib": 37972,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "5c5059ffe660259db32dc1b4a02e8b2a73514e80d187184d21997dcd28f35254"
+          },
+          {
+            "bytes": 0,
+            "checks": {
+              "completed": true
+            },
+            "cmd": "-B -m unittest -v tests.engine.test_link_recovery tests.engine.test_health_gaps tests.engine.test_linux_station tests.engine.test_sas_activity tests.engine.test_inflight.PanelInput",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 216.596,
+            "elapsed_s": 218.78,
+            "group": "controls",
+            "name": "recovery",
+            "peak_child_kib": 60768,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "943678c53c7456abe7557e2424277a57cb6d5aff8a728dec1dd12fa78210bc81"
+          }
+        ],
+        "test_results": [
+          "Ran 5 tests in 0.107s",
+          "OK",
+          "Ran 4 tests in 0.055s",
+          "OK",
+          "Ran 40 tests in 218.352s",
+          "OK"
+        ]
+      },
+      {
+        "id": 161592096697,
+        "name": "reviewed (sessions)",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254134765/job/161592096697",
+        "started_at": "2026-12-28T08:10:40Z",
+        "completed_at": "2026-12-28T08:15:43Z",
+        "measurements": [
+          {
+            "bytes": 1288,
+            "checks": {
+              "pairs": 73,
+              "peak_pss_kib": 561753,
+              "rows": 7,
+              "verified": 70
+            },
+            "cmd": "-IB tests/engine/measure_held_terminals.py",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 401.169,
+            "elapsed_s": 136.126,
+            "group": "sessions",
+            "name": "held_terminals",
+            "peak_child_kib": 39760,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "aa61781a15c590e592182191c714960547d436436cb5612a26d7614821cfce01",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 20583,
+            "checks": {
+              "ended": 18,
+              "passed": 54,
+              "rows": 6
+            },
+            "cmd": "-IB tests/engine/measure_terminals.py",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 42.053,
+            "elapsed_s": 33.031,
+            "group": "sessions",
+            "name": "terminals",
+            "peak_child_kib": 39760,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "edd3627ee392e3c6190cce9d1cf8a8084e41d9280e6e35442007c054ef9c3662",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 42261,
+            "checks": {
+              "outcomes": {
+                "PASS": 140,
+                "STOP": 8
+              },
+              "rows": 16
+            },
+            "cmd": "-IB tests/engine/measure_orders.py",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 88.079,
+            "elapsed_s": 30.904,
+            "group": "sessions",
+            "name": "orders",
+            "peak_child_kib": 39760,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "ed4cc06302972bac5a19a2006715ec08c16d86e583b86cf0633481db3e3ca67f",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 42244,
+            "checks": {
+              "outcomes": {
+                "PASS": 140,
+                "STOP": 8
+              },
+              "rows": 16
+            },
+            "cmd": "-IB tests/engine/measure_orders.py --inherited-output",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 88.719,
+            "elapsed_s": 30.56,
+            "group": "sessions",
+            "name": "inherited",
+            "peak_child_kib": 39760,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "624b0918aa56fa55f31f0a6a91cc47781d742c99245a53824538eb1a006c5307",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 54623,
+            "checks": {
+              "approved": 74,
+              "replacements": 6,
+              "rows": 8
+            },
+            "cmd": "-IB tests/engine/measure_sessions.py --supervised",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 72.225,
+            "elapsed_s": 24.537,
+            "group": "sessions",
+            "name": "supervised",
+            "peak_child_kib": 39760,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "5d02032f48ed720a9895dd37072a4c105f4fdc9d099337345174bcd905aeaf35",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 52378,
+            "checks": {
+              "approved": 74,
+              "replacements": 6,
+              "rows": 8
+            },
+            "cmd": "-IB tests/engine/measure_sessions.py",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 45.654,
+            "elapsed_s": 12.758,
+            "group": "sessions",
+            "name": "single",
+            "peak_child_kib": 39760,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "43a9468b4d3a67cdb688df34e6499f80b286c1ff39001187ffc4240f96a767a4",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 903,
+            "checks": {
+              "rows": 3,
+              "symbolic_bytes": 69371338006528
+            },
+            "cmd": "-B -m tests.engine.measure_workshop",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 2.527,
+            "elapsed_s": 2.527,
+            "group": "sessions",
+            "name": "workshop",
+            "peak_child_kib": 39760,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "b22bfeb073a17f634b899d0946346fe9958e3493b574d9a19d0546985e07d67b",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "test_results": []
+      },
+      {
+        "id": 161592096702,
+        "name": "reviewed (storage)",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254134765/job/161592096702",
+        "started_at": "2026-12-28T08:10:40Z",
+        "completed_at": "2026-12-28T08:14:34Z",
+        "measurements": [
+          {
+            "bytes": 7007,
+            "checks": {
+              "rows": 18
+            },
+            "cmd": "-B -m tests.engine.measure_capacity --all",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 50.083,
+            "elapsed_s": 50.144,
+            "group": "storage",
+            "name": "capacity",
+            "peak_child_kib": 82544,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "2292bed7e9116a4fc28f8197c45e705ccb44aba94523ff6b3bb53007d4fcfd4d",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1207,
+            "checks": {
+              "rows": 2
+            },
+            "cmd": "-B -m tests.engine.measure_capacity --recorded-verify",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 2.522,
+            "elapsed_s": 3.471,
+            "group": "storage",
+            "name": "ledger",
+            "peak_child_kib": 82544,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "98983d2d286b0ef4af1a10b4e52191dc7f4ec7bd41e435fba2344642025ce3f8",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 895,
+            "checks": {
+              "rows": 2
+            },
+            "cmd": "-B -m tests.engine.measure_archives",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 10.381,
+            "elapsed_s": 4.011,
+            "group": "storage",
+            "name": "archives",
+            "peak_child_kib": 82544,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "75ee7786c7362b9239df8ebe63a311aaee9080f64176cabd91b80d12f1d20ece",
+            "stderr_sha256": "ed093545611a884147860661be79652abe368a3ab86523f2588ee5e01cc1ee84"
+          },
+          {
+            "bytes": 2228,
+            "checks": {
+              "rows": 9
+            },
+            "cmd": "-B -m tests.engine.measure_mounts",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 5.711,
+            "elapsed_s": 5.904,
+            "group": "storage",
+            "name": "mounts",
+            "peak_child_kib": 82544,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "005ae3cc7b1028a01a22c580b1131a70029044edbb7f2e732cad074bcc97ac19",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 3713,
+            "checks": {
+              "rows": 3
+            },
+            "cmd": "-B -m tests.engine.measure_recording",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 38.672,
+            "elapsed_s": 40.313,
+            "group": "storage",
+            "name": "recording",
+            "peak_child_kib": 82544,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "e5086f339f70e1516da1d666e6c604af8d63a30ad64a05000ae667a9c2bfbd8b",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1020,
+            "checks": {
+              "rows": 6
+            },
+            "cmd": "-B -m tests.engine.measure_recording --dispatch",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 30.731,
+            "elapsed_s": 31.056,
+            "group": "storage",
+            "name": "dispatch",
+            "peak_child_kib": 82544,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "5bb1b5197c7ddedfec5002e08a34082ed93a6137ec72191e533cab15b4d3fa05",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 2357,
+            "checks": {
+              "failed_as_expected": 3,
+              "passed": 3,
+              "rows": 6,
+              "virtual_hours": [
+                12,
+                24,
+                64
+              ]
+            },
+            "cmd": "-B -m tests.engine.measure_diagnostic --overnight",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 69.581,
+            "elapsed_s": 75.046,
+            "group": "storage",
+            "name": "diagnostic",
+            "peak_child_kib": 82544,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "8fe6da75b09102e2ab619e32b01717867b9ace7b876e7896bcc9f89cba24d17e",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "test_results": []
+      },
+      {
+        "id": 161592096299,
+        "name": "reviewed (surface)",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52254134765/job/161592096299",
+        "started_at": "2026-12-28T08:10:40Z",
+        "completed_at": "2026-12-28T08:27:00Z",
+        "measurements": [
+          {
+            "bytes": 1750,
+            "checks": {
+              "link_outcomes": [
+                "PASS",
+                "No grade",
+                "PASS",
+                "No grade",
+                "PASS",
+                "No grade"
+              ],
+              "rows": 6
+            },
+            "cmd": "-B -m tests.engine.measure_path",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 395.011,
+            "elapsed_s": 403.674,
+            "group": "surface",
+            "name": "path",
+            "peak_child_kib": 42260,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "6da4a02e7a14eac905376a2d1db996e51d36785f08babbca92adad18cab80d4e",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 4617,
+            "checks": {
+              "checked": 18,
+              "pending": 12,
+              "rows": 18
+            },
+            "cmd": "-B -m tests.engine.measure_issuer",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 24.6,
+            "elapsed_s": 24.695,
+            "group": "surface",
+            "name": "issuer",
+            "peak_child_kib": 42260,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "03ef035f6e3d1b153323f0b1c49b40b8f185cf7ae33811433ddbdf03b47d55e5",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 3368,
+            "checks": {
+              "concurrent": 73,
+              "passed": 70,
+              "rows": 7
+            },
+            "cmd": "-B -m tests.engine.measure_held_orders",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 674.768,
+            "elapsed_s": 175.753,
+            "group": "surface",
+            "name": "held_orders",
+            "peak_child_kib": 107932,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "94842665889a3713dae89167efb373a9412fb9953802fa67ea3aaafc32c77c30",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 32806,
+            "checks": {
+              "denied": 4,
+              "others": 70,
+              "rows": 8
+            },
+            "cmd": "-B -m tests.engine.measure_direct",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 640.544,
+            "elapsed_s": 165.53,
+            "group": "surface",
+            "name": "direct",
+            "peak_child_kib": 107932,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "d91adca1e4993da174376cccd55b5d5ead66bd79918f0143a490929f82b25663",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 9126,
+            "checks": {
+              "rows": 15
+            },
+            "cmd": "-B -m tests.engine.measure_requests --repeat 1",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 46.923,
+            "elapsed_s": 47.443,
+            "group": "surface",
+            "name": "requests",
+            "peak_child_kib": 107932,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "4a981dc7d5f707f9e1568519df8bba830ed30e676ae595ac02bf830ac9ff3688",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 1284,
+            "checks": {
+              "rows": 3
+            },
+            "cmd": "-B -m tests.engine.measure_repair --large",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 34.617,
+            "elapsed_s": 46.751,
+            "group": "surface",
+            "name": "repair",
+            "peak_child_kib": 115288,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "004f41523eb79124fccf2536343c734303862283b6039dad3c0bcaab36b344b0",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "bytes": 547,
+            "checks": {
+              "rows": 2
+            },
+            "cmd": "-B -m tests.engine.measure_sparse --large",
+            "commit": "e14f509689269b357596b4b5562ab0afccf4a279",
+            "cpu_s": 86.47,
+            "elapsed_s": 86.542,
+            "group": "surface",
+            "name": "sparse",
+            "peak_child_kib": 122504,
+            "returncode": 0,
+            "runtime": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+            "sha256": "695671e54be18b9720bdf1c7f36d25b3204be2a606d0cb914c759637f49da753",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "test_results": []
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 18033436341,
+        "name": "measured-controls",
+        "size_in_bytes": 4270,
+        "digest": "sha256:28900a53396d23143a48529dca6c9d5916f16c2ee31ea05190a038453daf3245",
+        "expires_at": "2027-01-27T08:15:12Z"
+      },
+      {
+        "id": 18033930837,
+        "name": "measured-sessions",
+        "size_in_bytes": 27147,
+        "digest": "sha256:5fcc372a731797309705face119c2bddd35fe8139c92d0f641d03790b49866fe",
+        "expires_at": "2027-01-27T08:15:40Z"
+      },
+      {
+        "id": 18034220096,
+        "name": "measured-storage",
+        "size_in_bytes": 5868,
+        "digest": "sha256:5c87076f48e2eb5740d74d4c3e5189c2374a1a55570f639f21e3911bf274c0d6",
+        "expires_at": "2027-01-27T08:14:31Z"
+      },
+      {
+        "id": 18034515810,
+        "name": "measured-surface",
+        "size_in_bytes": 10577,
+        "digest": "sha256:50a6e7fc1257ce8d5614f8685a7991145cc224e1d2305c0b7c36599f916da970",
+        "expires_at": "2027-01-27T08:26:57Z"
+      }
+    ],
+    "checkout": "e14f509689269b357596b4b5562ab0afccf4a279",
+    "workflow_sha256": "62e8ff2d8cc0ea43a1e6a08679f11271b2d3f51522253c0fdce3037d9f4bc1da"
+  },
+  "documentation_delta": {
+    "sha256": {
+      "docs/0.9.0/QUALIFICATION-STATUS.md": "ba2f250794604ac0073e8a0f07a53fb4edd59c2a7fb87898ae85df7a4c7309ea",
+      "docs/DIAGNOSTICS_AND_LIMITS.md": "2c3f71ee91ced80c328ce7df01402db9ca04d6ecb22ac848f2e875505b0633e8",
+      "docs/LAUNCHER.md": "7147d2eed85bea0799dfb8046e74f6a3f579535adf7045a817a324c8f7edc504",
+      "docs/PERFORMANCE.md": "9ad6d77d7b36f04eb76ee1a4eb224bdd9c64316a13ca741314cf99bad3659ba5",
+      "docs/QUALIFICATION_REPORT.md": "a43be040f7b396b6f7d746034ead23682301ec6465997683e8190b1b98f093af",
+      "docs/README.md": "4f6a22fdb3b2470da9c1a6df96282e0777399dca0659dd010e6da553a7f8283f",
+      "docs/RUN_RECOVERY.md": "70ecdd94e602a7146a6ea1fb029f1d667f6a1a3e20a7376e703a3831132e1238",
+      "docs/SETTINGS_AND_POLICY.md": "ca504eb294b24848ad8cf36676f5ff08cde8ac1e6947312bc5e72a3ee5011d68",
+      "docs/SUPPORT_MATRIX.md": "02ed43af84e977ed36bdeeda9999b6e75a9af1099c23eb69491e673eb1c9966e",
+      "docs/SURFACE.md": "31b19576a71116437833586bb4c5a91245796712c4e80c563112ae4466c60216",
+      "docs/WORKSHOP_PROCEDURE.md": "5aa0ea6c6a86bebaee63acfa60398fa6f307af9edffd22b954f64cad21da34c1"
+    },
+    "sorted_compact_json_sha256": "6d4c1ea36c1017e80e646690da00091b77146ddb7ddd3038a6b70cf722e18a07"
+  },
+  "reproduction": {
+    "matrix_sha256": "3da50359ee3773a2da33d9e7d6f256696126d8bbea184384834946524cdca4e5",
+    "identical_matrix_bytes": true,
+    "verified_files": 7,
+    "verified_entries": 6,
+    "methods": {
+      "3.10.22": 1299,
+      "3.11.18": 1299,
+      "3.12.16": 1299,
+      "3.13.18": 1299,
+      "3.14.10": 1299,
+      "3.15.2": 1299,
+      "3.16.0a2": 1299,
+      "3.8.20": 1299,
+      "3.9.25": 1299
+    },
+    "verified_cli_reports": 63,
+    "verified_userspace_reports": 144,
+    "validation_sha256": "5c4fddd7c9194f31c613d6c9095ea5ca05c4ab7d3936b7d99f402deb34ddd06b",
+    "identical_payloads_and_validation": true,
+    "full_hosted_set_reproduced": true,
+    "local_source_encoder": "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+    "hosted_source_encoder": "*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***",
+    "local_manifest_sha256": "1a787b3ad48319d83ceb47f1cbfb8631a2f6d5f981af7d3de0540f47f6828705",
+    "local_checksums_sha256": "c5cf3bb36083d16f0372a5928443565807127b60c4383a1a3cc50aab45986966",
+    "different_local_files": [
+      "DELIVERY_MANIFEST.json",
+      "SHA256SUMS"
+    ]
+  },
+  "reproduced_manifest": {
+    "id": 52263442522,
+    "name": "RC14 independently reproduce delivery metadata",
+    "event": "push",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52263442522",
+    "run_attempt": 1,
+    "head_branch": "work/rc14/measurement-review",
+    "head_sha": "dbbeaa27855aaa07baa8d3ce315c739138662d9c",
+    "path": ".github/workflows/measurement-review.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "run_started_at": "2026-12-28T09:11:18Z",
+    "updated_at": "2026-12-28T09:11:50Z",
+    "jobs": [
+      {
+        "id": 161622668182,
+        "name": "manifest",
+        "conclusion": "success",
+        "html_url": "https://github.com/Julesc013/disktest/actions/runs/52263442522/job/161622668182",
+        "started_at": "2026-12-28T09:11:21Z",
+        "completed_at": "2026-12-28T09:11:49Z"
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 18037431252,
+        "name": "reproduced-manifest",
+        "size_in_bytes": 4429,
+        "digest": "sha256:a2d77a7a193f404dcd9ce9858cb5593c2ac05f396d5cbafa35d2f242a79bb446",
+        "expires_at": "2027-01-27T09:11:46Z"
+      }
+    ],
+    "checkout": "e14f509689269b357596b4b5562ab0afccf4a279",
+    "workflow_sha256": "5ecc07603caa3f9a158e9319abc51c63186fbb92ab1af3ff808ddd1483639ddd",
+    "source_encoder": "*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***",
+    "matched_sha256sums_entries": [
+      "DELIVERY_MANIFEST.json",
+      "DiskTest-0.9.0-rc.14-python.zip",
+      "DiskTest-0.9.0-rc.14.pyz",
+      "VALIDATION.json",
+      "disktest-0.9.0rc14-py3-none-any.whl",
+      "disktest-0.9.0rc14.tar.zst"
+    ],
+    "manifest_sha256": "5fb97b143e05dddcad7df049674054a0250caa9c49a8a23a8fd7b36fd1879603"
+  },
+  "virtual_orders": {
+    "deliveries": {
+      "DiskTest-0.9.0-rc.14-python.zip": {
+        "bytes": 6561211,
+        "sha256": "6778423059a2eb4f480f8ff747d99f068ceb9a39e797886bc762cd49a42710cf"
+      },
+      "DiskTest-0.9.0-rc.14.pyz": {
+        "bytes": 335931,
+        "sha256": "20aacc4c45e403e852568bb9dd09fc8c3135c54aa6ac1bc4a2aebec44d243ecd"
+      },
+      "disktest-0.9.0rc14-py3-none-any.whl": {
+        "bytes": 341546,
+        "sha256": "60e91fa2d7937a49356580f8cfcd51cec3cf7cfac21bbf63ad48002d700f9218"
+      },
+      "disktest-0.9.0rc14.tar.zst": {
+        "bytes": 240654,
+        "sha256": "8812dabd5511238d33f1a6bb590a7200208f7ab1eddd642329f48b08abc2e513"
+      }
+    },
+    "extent_cases": 72,
+    "gallery": [
+      {
+        "height": 50,
+        "report": "59ac86879b5c37c8e2df2886a776bcf421555e82131060697bb81b0449ecdb29",
+        "screen": "189ed1162842ef76c9afd7b2f1c5f459a3e2d44758633b4e809500fdd96810db",
+        "step": "read",
+        "transport": "sas",
+        "width": 80
+      },
+      {
+        "height": 50,
+        "report": "3d2f588b2e2e61a03b2b6e443625680360bd630073554c9444dd268dadacea93",
+        "screen": "358d5fde6647f54f6393e0d6c3bb12d9a5a13c332ad0dae014174816822c282e",
+        "step": "read",
+        "transport": "sat",
+        "width": 120
+      },
+      {
+        "height": 25,
+        "report": "c689bd3b60b4a18e1e18557a55161919dcde52d0472a66de54b16ae9b29a20b1",
+        "screen": "8723b56ad8b34803b4bb59fb4cf078e98409aa83f964f0400a47df40e33043b7",
+        "step": "write",
+        "transport": "sas",
+        "width": 80
+      },
+      {
+        "height": 50,
+        "report": "dba9623b27b201f82a3f3e67cc53ac018e7dfba540a696d0c6d9e009caa39dea",
+        "screen": "8958b1cc4dae559a3bdbb3df6ba2b0911a478f9a499cc2872714b1379dbe53bf",
+        "step": "write",
+        "transport": "sat",
+        "width": 43
+      },
+      {
+        "height": 80,
+        "report": "577085eaf7afd36554a19b2cc4e64917482c34a7aab50047ff0804ad6dc4835e",
+        "screen": "a70374e433aea24a372b1b89339ce65b2aaa090ea66b946d741eb41411b350b6",
+        "step": "verify",
+        "transport": "sas",
+        "width": 160
+      },
+      {
+        "height": 25,
+        "report": "1d2b7606451a261884bda91d963d91aedcd05173cb6b9cfafedb7c6fea0a7ded",
+        "screen": "e5941fe5e770fc2cb01213047bdad34ddf23f75dbcf0ac99c935d82d90fdff18",
+        "step": "verify",
+        "transport": "sat",
+        "width": 40
+      },
+      {
+        "height": 24,
+        "report": "734186503cf291158fb2f5e023903e00c2c806f292199943e90e70b95869dc9f",
+        "screen": "4941e9c71f9380273ded349b5427e8275377be46f03ccd419d7f5ba50d220b22",
+        "step": "read",
+        "transport": "sas",
+        "width": 60
+      },
+      {
+        "height": 24,
+        "report": "801a9c6e0e264255f60dab7e10ff8589eb4ee51c2c6c50260101dc5ea5391814",
+        "screen": "cc19ecd3862b1fc7a28cc418b8e85d327ea3067187b84dd9c7ddfaf7284eb9d1",
+        "step": "write",
+        "transport": "sat",
+        "width": 100
+      }
+    ],
+    "guests": {
+      "orders": {
+        "admin": false,
+        "boots": [
+          "ordersatbad",
+          "ordersat",
+          "orderssd",
+          "orderbusy",
+          "orderpause",
+          "ordersmart",
+          "orderfault",
+          "orderread",
+          "orderwrite",
+          "orderpeer"
+        ],
+        "sha256": "7f3f314ff396a419cfe95c239f9108b8b661c006ee6fad554ca5073843f96e88"
+      },
+      "recovery": {
+        "admin": false,
+        "boots": [
+          "traffic",
+          "metered",
+          "media",
+          "writer",
+          "issuer",
+          "restored",
+          "returned",
+          "verify",
+          "scratchfs",
+          "scratch",
+          "namespaces"
+        ],
+        "sha256": "9e99f8cac231502c1b71b2b5393884df345b078e84560862dcc12969f12618a5"
+      },
+      "transport": {
+        "admin": true,
+        "boots": [
+          "peer",
+          "delayed",
+          "late",
+          "drain",
+          "missed",
+          "protection",
+          "transient",
+          "persistent",
+          "interrupted",
+          "alternate",
+          "generation",
+          "history",
+          "limits",
+          "alias",
+          "terminal",
+          "virtio",
+          "sas"
+        ],
+        "sha256": "653804cd87559b6105866b34eb80503efeca6056f800736b6d3af4fdaf811405"
+      }
+    },
+    "measurements": 29,
+    "rejected_guest_controls": 6,
+    "run": "52254185965",
+    "runtime_tree_sha256": "71216907e037afd3c1698d3bb08d71e90a0e9726afe7b2eea0605433bfe9305b",
+    "source": "e14f509689269b357596b4b5562ab0afccf4a279",
+    "terminal_batches": [
+      {
+        "adverse": false,
+        "close_s": 0.368,
+        "execute_s": 1.48,
+        "intake_s": 0.697,
+        "max_bytes": {
+          "archive": 4796,
+          "debug": 57889,
+          "log": 3821
+        },
+        "pairs": 1,
+        "pss_kib": 32640,
+        "reports": 1
+      },
+      {
+        "adverse": false,
+        "close_s": 1.101,
+        "execute_s": 3.765,
+        "intake_s": 3.62,
+        "max_bytes": {
+          "archive": 4789,
+          "debug": 112104,
+          "log": 4343
+        },
+        "pairs": 8,
+        "pss_kib": 274792,
+        "reports": 8
+      },
+      {
+        "adverse": true,
+        "close_s": 1.106,
+        "execute_s": 3.771,
+        "intake_s": 3.596,
+        "max_bytes": {
+          "archive": 4827,
+          "debug": 112232,
+          "log": 4343
+        },
+        "pairs": 8,
+        "pss_kib": 274818,
+        "reports": 7
+      },
+      {
+        "adverse": false,
+        "close_s": 1.688,
+        "execute_s": 5.831,
+        "intake_s": 5.691,
+        "max_bytes": {
+          "archive": 4840,
+          "debug": 112112,
+          "log": 4471
+        },
+        "pairs": 12,
+        "pss_kib": 409847,
+        "reports": 12
+      },
+      {
+        "adverse": true,
+        "close_s": 1.657,
+        "execute_s": 5.691,
+        "intake_s": 5.386,
+        "max_bytes": {
+          "archive": 4837,
+          "debug": 112239,
+          "log": 4471
+        },
+        "pairs": 12,
+        "pss_kib": 409904,
+        "reports": 11
+      },
+      {
+        "adverse": false,
+        "close_s": 2.297,
+        "execute_s": 7.804,
+        "intake_s": 7.215,
+        "max_bytes": {
+          "archive": 4864,
+          "debug": 112124,
+          "log": 4471
+        },
+        "pairs": 16,
+        "pss_kib": 544566,
+        "reports": 16
+      },
+      {
+        "adverse": true,
+        "close_s": 2.161,
+        "execute_s": 7.833,
+        "intake_s": 7.364,
+        "max_bytes": {
+          "archive": 4859,
+          "debug": 112246,
+          "log": 4471
+        },
+        "pairs": 16,
+        "pss_kib": 544673,
+        "reports": 15
+      }
+    ],
+    "test_methods": {
+      "application-3.10": 1299,
+      "application-3.11": 1299,
+      "application-3.12": 1299,
+      "application-3.13": 1299,
+      "application-3.14": 1299,
+      "application-3.15": 1299,
+      "application-3.16": 1299,
+      "application-3.8": 1299,
+      "application-3.9": 1299
+    },
+    "interpreters": [
+      {
+        "python_version": "3.10.22",
+        "test_methods_run": 1299,
+        "failure_entries": 0,
+        "error_entries": 0,
+        "skips": [],
+        "expected_failures": [],
+        "duration_seconds": 1739.74
+      },
+      {
+        "python_version": "3.11.18",
+        "test_methods_run": 1299,
+        "failure_entries": 0,
+        "error_entries": 0,
+        "skips": [],
+        "expected_failures": [],
+        "duration_seconds": 2871.25
+      },
+      {
+        "python_version": "3.12.16",
+        "test_methods_run": 1299,
+        "failure_entries": 0,
+        "error_entries": 0,
+        "skips": [],
+        "expected_failures": [],
+        "duration_seconds": 1794.345
+      },
+      {
+        "python_version": "3.13.18",
+        "test_methods_run": 1299,
+        "failure_entries": 0,
+        "error_entries": 0,
+        "skips": [],
+        "expected_failures": [],
+        "duration_seconds": 2670.561
+      },
+      {
+        "python_version": "3.14.10",
+        "test_methods_run": 1299,
+        "failure_entries": 0,
+        "error_entries": 0,
+        "skips": [],
+        "expected_failures": [],
+        "duration_seconds": 1621.537
+      },
+      {
+        "python_version": "3.15.2",
+        "test_methods_run": 1299,
+        "failure_entries": 0,
+        "error_entries": 0,
+        "skips": [],
+        "expected_failures": [],
+        "duration_seconds": 1869.421
+      },
+      {
+        "python_version": "3.16.0a2",
+        "test_methods_run": 1299,
+        "failure_entries": 0,
+        "error_entries": 0,
+        "skips": [],
+        "expected_failures": [],
+        "duration_seconds": 1574.854
+      },
+      {
+        "python_version": "3.8.20",
+        "test_methods_run": 1299,
+        "failure_entries": 0,
+        "error_entries": 0,
+        "skips": [],
+        "expected_failures": [],
+        "duration_seconds": 1665.739
+      },
+      {
+        "python_version": "3.9.25",
+        "test_methods_run": 1299,
+        "failure_entries": 0,
+        "error_entries": 0,
+        "skips": [],
+        "expected_failures": [],
+        "duration_seconds": 1779.97
+      }
+    ],
+    "cli_reports": 63,
+    "linux_reports": 144
+  },
+  "whole_files": {
+    "reference": "docs/0.9.0/rc14/receipts/e14f5096/boundaries.json",
+    "sha256": "411080a08df29a50efb7d02f3ee3efca1d9e3ff8017569aa257a2bbafddd1196",
+    "totals": {
+      "read_bytes": 20535312384,
+      "zero_bytes": 20535312384,
+      "control_sample_bytes": 331776,
+      "verified_orders": 72,
+      "altered_reports_rejected": 72
+    }
+  }
+}

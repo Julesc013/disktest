@@ -1,5 +1,7 @@
 # Settings, policy and authorization — 0.9.0 candidate
 
+**Historical reference for earlier releases.** For DiskTest 0.9 RC14, see [settings and private output](../source/disktest/README.md#settings-and-private-output).
+
 Use the [surface controls and results](SURFACE.md) for the extended workload. This guide also covers schema-4 preferences, [evidence directories](0.9.0/rc10/PRESENTATION-AND-PATHS.md) and [fault investigation limits](0.9.0/rc10/RECOVERY-AND-VERDICTS.md). A preference grants no permission to modify a drive.
 
 There is one public workflow. The internal `inventory`, `read`, `metadata`, `hdd` and `ssd` scopes are implementation details, not a menu of competing procedures.

@@ -28,11 +28,11 @@ class CurrentQualification(TestCase):
         from operator_gallery import CASES, check_gallery, verify_gallery
         import hashlib
         material = []
-        for index,(transport,step,width) in enumerate(CASES):
-            text = ("Drive selection Select drive "+transport+" Quality Order Brand on order Test plan Long step "
+        for index,(transport,step,width,height) in enumerate(CASES):
+            text = ("Drive selection Select drive "+transport+" Quality Order "+str(index)+" Brand on order Test plan Long step "
                     +step.title()+" Approval required Destructive Start or change Apply Start or change Approved "
-                    "revision 1 Paused Resume Final health Assessment Result PASS Review action")
-            material.append(dict(transport=transport,step=step,width=width,screen=text,
+                    "revision 1 Paused Controls Paused Controls Paused Controls Resume OK Final health Assessment Result PASS Review action")
+            material.append(dict(transport=transport,step=step,width=width,height=height,screen=text,
                                  report=hashlib.sha256(str(index).encode()).hexdigest()))
         passed = verify_gallery(material)
         check_gallery(passed)
@@ -41,7 +41,7 @@ class CurrentQualification(TestCase):
             bad[0]["screen"] = bad[0]["screen"].replace(name,"")
             with self.assertRaises(ValueError):
                 verify_gallery(bad)
-        for key,value in (("report",passed[1]["report"]),("screen","c"*63),("width",80.5),("step","smart")):
+        for key,value in (("report",passed[1]["report"]),("screen","c"*63),("width",80.5),("height",0),("step","smart")):
             bad = deepcopy(passed)
             bad[0][key] = value
             with self.assertRaises(ValueError):

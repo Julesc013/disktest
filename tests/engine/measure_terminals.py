@@ -49,8 +49,8 @@ class Terminal:
             if self.fd is not None:
                 os.close(self.fd)
 
-    def resize(self, width):
-        fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, width, 0, 0))
+    def resize(self, width, height=24):
+        fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", height, width, 0, 0))
 
     def expect(self, prompt):
         end = monotonic()+20

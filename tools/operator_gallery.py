@@ -7,16 +7,17 @@ from tempfile import TemporaryDirectory
 from assemble_validation import require
 
 
-CASES = (("sas","read",60),("sat","read",80),("sas","write",100),
-         ("sat","write",120),("sas","verify",160),("sat","verify",60))
+CASES = (("sas","read",80,50),("sat","read",120,50),("sas","write",80,25),
+         ("sat","write",43,50),("sas","verify",160,80),("sat","verify",40,25),
+         ("sas","read",60,24),("sat","write",100,24))
 
 
 def check_gallery(rows):
     require(type(rows) is list and len(rows)==len(CASES),"Incomplete operator gallery")
-    for row,(transport,step,width) in zip(rows,CASES):
-        require(type(row) is dict and set(row)=={"transport","step","width","screen","report"}
-                and (row["transport"],row["step"],row["width"])==(transport,step,width)
-                and type(row["width"]) is int and all(type(row[k]) is str and
+    for row,(transport,step,width,height) in zip(rows,CASES):
+        require(type(row) is dict and set(row)=={"transport","step","width","height","screen","report"}
+                and (row["transport"],row["step"],row["width"],row["height"])==(transport,step,width,height)
+                and type(row["width"]) is int and type(row["height"]) is int and all(type(row[k]) is str and
                     re.fullmatch("[0-9a-f]{64}",row[k]) for k in ("screen","report")),
                 "Invalid operator gallery receipt")
     for key in ("screen","report"):
@@ -27,13 +28,14 @@ def verify_gallery(material):
     """Repeat the screen checks at assembly. Retain only digests for distribution."""
     require(type(material) is list and len(material)==len(CASES),"Missing operator screens")
     rows = []
-    for row,(transport,step,width) in zip(material,CASES):
+    for row,(transport,step,width,height) in zip(material,CASES):
         require(type(row) is dict and type(row.get("screen")) is str,"Missing terminal text")
         text = " ".join(row["screen"].split()).lower()
         before = 0
         for label in ("drive selection","select drive",transport,"quality order","brand on order",
                       "test plan","long step "+step,"approval required","destructive","start or change",
-                      "apply","start or change","approved revision 1","paused","resume","final health",
+                      "apply","start or change","approved revision 1","paused","controls","paused",
+                      "controls","paused","controls","resume ok","final health",
                       "assessment","result pass","review action"):
             at = text.find(label,before)
             require(at>=before,"Missing "+label+" on "+transport+" "+step)
@@ -52,9 +54,9 @@ def capture(root):
     from tests.engine.test_held_terminals import prepare, terminal, verify
 
     rows = []
-    for slot,(transport,step,width) in enumerate(CASES):
+    for slot,(transport,step,width,height) in enumerate(CASES):
         with TemporaryDirectory() as base,terminal(base,slot,transport,long_step=step) as t:
-            t.resize(width)
+            t.resize(width,height)
             output = []
             expect = t.expect
             def record(prompt):
@@ -67,6 +69,10 @@ def capture(root):
             t.expect(b"Approved")
             t.send(b"\x03")
             t.expect(b"Resume")
+            t.send(b"\x03")
+            t.expect(b"Resume")
+            t.send(b"d\n")
+            t.expect(b"Resume")
             t.send(b"r\n")
             t.expect(b"Review action")
             t.send(b"exit\n")
@@ -74,6 +80,6 @@ def capture(root):
             verify(Path(base),0)
             report, = (Path(base)/"reports").glob("*.report.txt")
             text = re.sub(r"\x1b\[[?0-9;]*[A-Za-z]","",b"".join(output).decode()).replace("\r","")
-            rows.append(dict(transport=transport,step=step,width=width,screen=text,
+            rows.append(dict(transport=transport,step=step,width=width,height=height,screen=text,
                              report=sha256(report.read_bytes()).hexdigest()))
     return rows

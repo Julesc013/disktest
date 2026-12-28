@@ -2,9 +2,34 @@
 
 Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on current `dev`. The queue owns the order and status of every job. This page explains how to resume, reproduce the evidence and check a completed change. The [findings](REVIEW.md), [decisions](DECISIONS.md), [engine contracts](ENGINE.md#integration-decisions-after-the-restart-review) and [acceptance cases](ACCEPTANCE.md) are in the same checkout.
 
-**Development input, 27 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
+**Development input, 28 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
 ## Current checkpoint and next integration
+
+**28 December · Managed orders and corrections.** [b2bfc697](https://github.com/Julesc013/disktest/commit/b2bfc6978bb722623bf85c1e1c4b412a214babc6) includes the additional SMART, Verify, SSD, account and terminal corrections. [3b645161](https://github.com/Julesc013/disktest/commit/3b6451615f4881da74f6315b5ebfeddcc7f3f615) updates the operator guide. Review [the measurements and prior red cases](../../WORK_0.9.0.md#28-december-2026-aedt--managed-orders-and-corrections) before continuing. Recheck the current remote tip and hosted jobs. These development checks do not approve release.
+
+Keep the [managed command](../../../source/disktest/README.md#dedicated-workshop-entry) inside the disposable station. It can change media. Start with the commands below from the repository root in a private test account. Use distinct temporary homes for parallel processes. The tests supply all input devices and responses. The alternate module invocation uses the repository root on the import path.
+
+```sh
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -B -m unittest -v tests.engine.test_installed_orders tests.engine.test_operator_files tests.engine.test_held_terminals tests.engine.test_station_picker tests.engine.test_station_diagnostics tests.engine.test_direct_diagnostic tests.engine.test_sas_activity tests.engine.test_ocp_spare tests.engine.test_verify_challenge
+python3 -IBS tools/guest/test_check.py
+python3 -IBS tools/guest/test_terminal.py
+bash tools/guest/boot.sh --list
+python3 -IB tests/engine/measure_held_terminals.py
+python3 -IB tests/engine/measure_terminals.py
+python3 -IB tests/engine/measure_sessions.py --supervised
+python3 -IB tests/engine/measure_sessions.py
+python3 -IB tests/engine/measure_orders.py
+python3 -IB tests/engine/measure_orders.py --inherited-output
+python3 -B -m tests.engine.measure_workshop
+python3 -B -m tests.engine.measure_path
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.14
+```
+
+Inspect each job in the [guest workflow](https://github.com/Julesc013/disktest/actions/workflows/guest.yml). Require all eight managed cases, eleven recovery cases and seventeen transport cases from one revision. Compare the complete image outside the guest and verify saved reports against the independent journal. A kernel refusal, a prior descriptor refusal, the image lock and the identity of the designated initiator prove different things. Check the missing and conflicting controls too. Leave unproven physical topologies unavailable. Check the ordinary package matrix and publication preflight independently. A development run is never the frozen candidate or a G1–G9 approval.
+
+**Earlier checkpoints**
 
 **27 December · Installed output and order replay.** Reproduce [the installed failure and controls](../../WORK_0.9.0.md#27-december-2026-aedt--installed-output-and-order-replay) with a supplied pipe, a full reader, a closed reader and a multibyte report. Match each [parallel order](BENCH.md) to its own approval and returned bytes. For the two installed access profiles require both metadata sizes, the operator’s files, the independent role check, uninstall and the subsequent survey on the same boot. Keep the per-boot image and summary checks unchanged.
 

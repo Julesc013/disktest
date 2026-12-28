@@ -1,5 +1,6 @@
 """W14-03/04 A16–20. A single changed logical block on disposable storage."""
 from io import BytesIO, StringIO
+import errno
 import json
 import os
 from unittest import TestCase
@@ -8,14 +9,16 @@ from unittest.mock import patch
 from disktest import sas_order, workshop
 from disktest.controls import Command
 from disktest.execution import control
+from disktest.file_provider import Pattern
 from disktest.report import export_prefix, verify_saved_report
 from .test_direct_order import prepare, step
 from .test_station_picker import private_station
 
 
 class LocalRecheck(TestCase):
-    def exercise(self, unit, again=False, *, refused=False, fail_read=False, corrective=False, block=13):
-        with private_station(unit=unit) as (host,root,image,_):
+    def exercise(self, unit, again=False, *, refused=False, fail_read=False, corrective=False,
+                 block=13, write_error=False, suffix_error=False, reopen=None, contrary=False):
+        with private_station(blocks=64 if suffix_error else 32,unit=unit) as (host,root,image,_):
             row,station = host.select(host.refresh(),1)
             with sas_order.acquire_native(row,root/"leases",host.records,station=station) as order:
                 ui = prepare(order, "verify")
@@ -26,11 +29,16 @@ class LocalRecheck(TestCase):
                 before = image.read_bytes()
                 offset = block*unit
                 read,write = os.preadv,os.pwritev
-                flips,attempts = [],[]
+                flips,attempts,reads,missed = [],[],[],[]
                 if refused:
                     self.assertEqual(s.plan.retry_write_blocks,0)
 
                 def inject(fd,data,at):
+                    if s.active.action.method == "readback" and attempts:
+                        reads.append(s.active.action.span)
+                        if suffix_error and not missed and at > offset:
+                            missed.append(at)
+                            raise OSError(errno.EIO,"one unrelated suffix error")
                     n = read(fd,data,at)
                     if ((s.active.action.method == "readback" and (not flips or again)
                             or corrective and s.active.retry) and at <= offset < at+n):
@@ -42,11 +50,31 @@ class LocalRecheck(TestCase):
 
                 def observe(fd,data,at):
                     attempts.append((at,sum(map(len,data)),s.active.retry))
+                    if write_error and (len(attempts)==1 or write_error=="repeated"):
+                        raise OSError(errno.EIO,"failed corrective write")
                     return write(fd,data,at)
 
-                with patch("os.preadv",inject),patch("os.pwritev",observe):
-                    for _ in range(18):
+                expected = Pattern.reference
+                def reference(pattern,first,count):
+                    data = expected(pattern,first,count)
+                    if (contrary and attempts and s.active.action.method == "readback"
+                            and first == block and count == 1):
+                        data = data[:17]+bytes([data[17]^255])+data[18:]
+                    return data
+
+                with patch("os.preadv",inject),patch("os.pwritev",observe),patch.object(Pattern,"reference",reference):
+                    paused = resumed = False
+                    for _ in range(28):
                         action = s.choose(s.clock)
+                        if not paused and attempts and action.method == reopen:
+                            self.assertTrue(control(s,Command.END))
+                            paused = True
+                            continue
+                        if paused and not resumed and action.method == "review":
+                            self.assertTrue(control(s,Command.REOPEN))
+                            s.approve_reopen(s.preview_reopen())
+                            resumed = True
+                            continue
                         if action.method == "review" or s.possible or s.lost:
                             break
                         if action.method == "wait":
@@ -55,10 +83,16 @@ class LocalRecheck(TestCase):
                             step(order,s)
                         if corrective and len(flips) >= 2:
                             break
+                if reopen:
+                    self.assertTrue(resumed)
                 self.assertTrue(flips)
                 self.assertEqual(attempts,[] if refused or fail_read else [(offset,unit,True)])
                 self.assertEqual(image.read_bytes(),before)
-                if again or refused or corrective:
+                if write_error:
+                    self.assertTrue(s.possible or s.lost)
+                    self.assertEqual(s.journal.history.retry_bytes,unit)
+                    self.assertNotIn("comparison",s.resolutions)
+                if again or refused or corrective or write_error:
                     self.assertIn("comparison",s.concerns)
                     self.assertIsNone(s.decision().grade)
                     if again or corrective:
@@ -71,6 +105,9 @@ class LocalRecheck(TestCase):
                 if fail_read:
                     self.assertNotIn("comparison",s.resolutions)
                     return
+                if suffix_error:
+                    self.assertTrue(missed)
+                    self.assertEqual(reads[0],(block,block+1))
                 self.assertIn("comparison",s.resolutions)
                 self.assertTrue(control(s,Command.EXIT))
                 output = StringIO()
@@ -78,6 +115,9 @@ class LocalRecheck(TestCase):
                 self.assertIn("Result  PASS",output.getvalue())
                 self.assertIn("mismatch",output.getvalue().lower())
                 verify_saved_report(order.recorder.directory,BytesIO(output.getvalue().encode()))
+
+    def test_matching_reader_and_checker_cannot_overrule_the_written_block(self):
+        self.exercise(512,block=31,again=True,contrary=True)
 
     def test_one_changed_block_challenges_only_that_block(self):
         for unit in (512,4096):
@@ -90,6 +130,22 @@ class LocalRecheck(TestCase):
 
     def test_failed_immediate_corrective_read_is_unsettled(self):
         self.exercise(512,corrective=True)
+
+    def test_same_scope_reopen_after_retry_or_barrier_keeps_exact_challenge(self):
+        for phase in ("flush","readback"):
+            with self.subTest(phase=phase):
+                self.exercise(512,reopen=phase)
+
+    def test_failed_challenge_cannot_reenter_principal_recovery(self):
+        for error in ("once","repeated"):
+            with self.subTest(error=error):
+                self.exercise(512,write_error=error)
+
+    def test_unrelated_suffix_error_cannot_strand_a_clean_challenge(self):
+        template = json.loads(workshop._TEMPLATE)
+        template["profiles"]["hdd"]["request_bytes"] = 4096
+        with patch.object(workshop,"_TEMPLATE",json.dumps(template)):
+            self.exercise(512,suffix_error=True)
 
     def test_repeated_discrepancy_never_repairs_twice_or_passes(self):
         self.exercise(512,again=True)

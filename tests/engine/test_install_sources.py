@@ -85,6 +85,58 @@ class InstallerSources(unittest.TestCase):
             return err.getvalue()
         return json.loads(out.getvalue())
 
+    def test_preserve_changed_old_release_but_never_take_a_shared_wrapper(self):
+        old = dict(self.files)
+        old["source/disktest/version.py"] = b'VERSION = "0.9.0-rc.15"\n'
+        self.package.write_bytes(archive(old, "disktest-old/"))
+        self.invoke("setup", self.package, "--apply")
+        manifest = setup.Planner(self.prefix).load("disktest")
+        previous = self.prefix / manifest["active_version_directory"]
+        changed = previous / "source/disktest/version.py"
+        changed.write_bytes(b'VERSION = "0.9.0-rc.16"\n')
+        wrapper = self.prefix / "bin/disktest"
+        original = wrapper.read_bytes()
+        wrapper.write_bytes(b"local wrapper")
+        self.package.write_bytes(self.upload)
+        self.invoke("setup", self.package, "--apply", fails=True)
+        self.assertEqual(wrapper.read_bytes(), b"local wrapper")
+        wrapper.write_bytes(original)
+        self.invoke("setup", self.package, "--apply")
+        self.assertIn(b"rc.16", changed.read_bytes())
+        status = setup.Planner(self.prefix).status("disktest")
+        self.assertEqual(status["state"], "record-matches")
+        self.assertEqual(status["version"], VERSION)
+        self.assertIn("modified-preserved", {row["state"] for row in status["versions"]})
+        self.invoke("cleanup", "--apply")
+        self.assertIn(b"rc.16", changed.read_bytes())
+
+    def test_complete_portable_is_a_local_installer_and_rejects_corruption(self):
+        with zipfile.ZipFile(self.package) as stream:
+            files = {name.split("/",1)[1]:stream.read(name) for name in stream.namelist()}
+        pyz = {"__main__.py":files["run.py"]}
+        pyz.update({name[7:]:data for name,data in files.items() if name.startswith("source/")})
+        pyz.update({"station/"+name:files[name] for name in
+                    ("install.py", "tools/disktest_launcher.py", "tools/inventory_custody.py",
+                     "SHA256SUMS", "RELEASE_MANIFEST.json")})
+        portable = self.home/"portable.pyz"
+        portable.write_bytes(archive(pyz))
+        self.assertEqual(self.invoke("setup", portable)["plan_sha256"],
+                         self.invoke("setup", self.package)["plan_sha256"])
+        pyz["station/install.py"] += b"# corrupted"
+        portable.write_bytes(archive(pyz))
+        self.invoke("setup", portable, "--apply", fails=True)
+        self.assertFalse(self.calls)
+        self.assertFalse(self.prefix.exists())
+
+    def test_source_and_managed_update_can_bootstrap_without_a_checksum(self):
+        for entry in ([sys.executable, "-IBS", ROOT/"run.py"], [self.prefix/"bin/disktest"]):
+            for flag in ("--dry-run", "--apply"):
+                result = subprocess.run([*entry, "update", self.package, "--non-interactive",
+                    "--json", flag, *([] if len(entry)==1 else ["--prefix", self.prefix])],
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["applied"], flag=="--apply")
+
     def test_implicit_maintenance_preview_uses_the_recorded_scope(self):
         result = self.invoke("setup", self.package, "--scope", "user", "--apply")
         rollback = ("rollback", "--transaction", result["transaction"])

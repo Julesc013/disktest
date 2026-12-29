@@ -1,14 +1,22 @@
 # DiskTest 0.9 work plan
 
-**RC19 is under review.** Use the [active plan](#next-action) and [operator changes](docs/RELEASE_0.9.0-rc.19.md). Until public verification completes, the last verified downloads are RC18.
+**RC20 · Distribution and setup.** [RC19 is published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19). Keep its order procedure intact. Use [the current work](#next-action) and [the remaining design](#disktest-09-rc21-setup-plan).
 
 **[RC18 published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18).** The ten [RC18 software and delivery steps](#rc18-completed-plan) are complete. [Review and measurements](docs/0.9.0/rc14/receipts/9d1b20da/README.md) · [Public verification](docs/0.9.0/rc14/receipts/publication-afc33640/README.md) · [Installation](docs/INSTALLATION.md) · [Quick start](docs/QUICKSTART.md) · [Supported connections](docs/SUPPORT_MATRIX.md)
 
 **Use disposable targets. Read and Extended SMART can overwrite samples.** The original station that returned an incomplete observation on RC16 has not been retested. Release verification used disposable files and virtual machines.
 
-[Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
+[Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Setup proposal](#disktest-09-rc20-setup-proposal) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
 
 ## Next action
+
+**RC20 · W14-06/07/08, A24–A31.** A technician with a locally edited RC15 version must be able to install the new release from one download. The first divergence is the old ownership scan. Retain its files, select fresh code, reject changed shared wrappers and run smoke checks without devices. Make source, extracted installer and portable directly runnable and able to invoke setup. Preserve isolated elevated startup, foreground consent and device safeguards. Keep the larger activation, independent installer and companion changes for RC21.
+
+1. Reproduce active and inactive drift, changed launcher, missing setup and alternate archive paths in disposable prefixes.
+2. Deliver one setup/update command, portable installation and direct entry. Verify source, ZIP, PYZ and installed versions and their recorded installers.
+3. Review frozen code independently, run candidate checks, publish seven assets, verify the public bytes and record untested paths.
+
+### RC19 plan (delivered)
 
 **RC19 · Finish the intended order.** Work from [RC18](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18) and [its completed checks](docs/0.9.0/rc14/receipts/publication-afc33640/README.md). Preserve published files. Use fictional hosts, disposable files and isolated guests. Physical work and stable acceptance remain separate.
 
@@ -174,11 +182,24 @@ Checked rows refer to the [review of e14f5096](docs/0.9.0/rc14/receipts/e14f5096
 - [ ] **A32 / G11** — After G10 and separate hardware authorisation, qualify the delivered bytes on the named bench. Include good, faulty and recovered targets, interrupted work, operator pilots, actual 12-hour and 63-hour observations, intended deployment and company acceptance. Record exclusions, failures and retests. Follow [stable acceptance](docs/0.9.0/STABLE-ACCEPTANCE.md).
 - [ ] **Stable release** — Freeze the public contract, rehearse 1.0 and verify the distinct `0.9.0` build, migration boundaries and rollback. Reconcile `main` and `dev`, review publication triggers and verify the exact merged revision and public assets. Stable approval is separate.
 
+## DiskTest 0.9 RC21 setup plan
+
+**W14-06/07/08 · A24–A31 · Planned only.** Keep the RC19 delivery record independent. Complete the remaining structural changes after the RC20 delivery fixes. Start from current `dev` after reconciling ongoing work. The [audit](docs/WORK_0.9.0.md#setup-audit-on-the-rc19-source) and [reproduction](docs/0.9.0/rc14/HANDOFF.md#reproduce-the-setup-refusal) describe the first failure. Use the [decisions](docs/0.9.0/rc14/DECISIONS.md#setup-and-portable-use), [installation contract](docs/0.9.0/rc14/ENGINE.md#installation-and-activation) and [paired cases](docs/0.9.0/rc14/ACCEPTANCE.md#setup-acceptance). Preserve published releases, system settings, local edits, technician files and the independent companion. These tasks change delivery and entry routing only.
+
+- [ ] **W14-08.1 · Reproduce before changing behaviour (A30, S01–S04).** Record the mixed RC15/16 tree, inactive-only change, launcher collision and clean control. Split the current test that requires every changed application to block update. Commit the new failing examples on a work branch before changing the installer. Preserve the refusal to overwrite a changed destination.
+- [ ] **W14-08.2 · Make each download complete (A30/A31, S05–S07).** Build one installable set from the committed application and setup sources. Emit both the executable portable archive and compatible full ZIP. Verify member parity, identity and the one-command system bootstrap. Never require a sidecar download or fetch a second payload for either new local format.
+- [ ] **W14-08.3 · Replace prefix-wide health and migrate (A28/A30, S01–S04, S08).** Partition legacy records, preserve changed versions without executing them and verify only the new release and its activation dependencies for launch. Prove equal-version recovery and an isolated destination. Expose separate history warnings.
+- [ ] **W14-08.4 · Activate and recover (A28–A31, S09–S13).** Introduce a stable dispatcher, a setup engine that can update independently, one activation record, recoverable legacy cutover, verified rollback and precise cleanup. Test a process exit at each boundary, concurrent launches, space accounting and companion isolation.
+- [ ] **W14-06/07 · Finish the operator routes (A24–A28/A30, S14–S17).** Deliver one-confirmation setup and update, maintenance before application loading, noninteractive controls, explicit destinations and the portable menu. Prove the temporary workshop route in a throwaway guest with a fake target. Keep the current physical checks and data boundaries.
+- [ ] **W14-08.5 · Verify what users download (A29–A31, S18–S20).** Update help, quick start, installation, support, release notes and changelog with demonstrated behaviour. Run actual downloaded-package journeys, independent frozen-source decisions, release checks and public verification. Keep the latest stable release and prior assets intact. Do not label a blocked path as supported.
+
+The [Adaptive LSBLK delivery task](#adaptive-lsblk-21) owns its separate package and approval. The DiskTest change must pass the frozen companion checks and demonstrate independent ownership. A companion publication is not a prerequisite for DiskTest.
+
 ## Adaptive LSBLK 2.1
 
 Resume this independent product after RC14 when work returns to `main`. During RC14 run separate companion checks only for changes affecting that product or its shared integration. Leave required automated release checks intact. Keep runtime 2.0 and distribution 2.0.0 intact throughout RC14. The [companion release contract](CONTRIBUTING.md#adaptive-lsblk-release-contract) covers separate qualification and publication from the same reviewed stable `main` revision. These jobs do not gate RC14.
 
-- [ ] **Delivery** — Separate 2.0 archive verification from the editable source, version the installer inputs, manifests and independent release workflow, and rehearse wrong-version and wrong-product refusals. Preserve the 2.0 download, hashes, installation and rollback.
+- [ ] **Delivery** — Ship a [standalone setup entry](docs/0.9.0/rc14/DECISIONS.md#adaptive-lsblk) that works without DiskTest in portable, user, system and custom scopes. Preserve native argument passing, aliases and settings. Separate 2.0 archive verification from the editable source, version the installer inputs, manifests and independent release workflow, and rehearse wrong-version and wrong-product refusals. Preserve the 2.0 download, hashes, installation and rollback.
 - [ ] **Live input** — Use the operator's forthcoming reproduction notes. Compare `lsblk --live` with the direct script, installed wrapper, shell integration and native fallback. Fix the confirmed argument or interaction path with a failing example and paired controls. Keep ordinary passthrough intact.
 - [ ] **Release** — Independently qualify runtime 2.1 / package 2.1.0, then publish only with separate approval. Verify its tag, hashes, downloads, installer and unchanged DiskTest latest pointer. A failed companion job can be retried independently.
 

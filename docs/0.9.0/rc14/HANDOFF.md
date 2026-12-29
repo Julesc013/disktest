@@ -10,6 +10,61 @@ Read [the current engineering record](../../WORK_0.9.0.md#30-december-2026-aedt-
 
 Require the three independent reviews on one application commit. Recheck any change to the application. Verify all fingerprints, workflow conclusions, tag targets and the previous stable release before moving main. Publication requires a marked commit and a successful rerun on main. Record public verification separately. Do not use the previous release as evidence for these changes.
 
+## Reproduce the setup refusal
+
+**W14-08 · A30/A31 · Historical witness.** Read the [queue](../../../TODO.md#disktest-09-rc20-setup-proposal), [audit](../../WORK_0.9.0.md#setup-audit-on-the-rc19-source) and [proposed cases](ACCEPTANCE.md#setup-acceptance). Reconcile the current remote refs and preserve any ongoing release work. Use a clean disposable checkout of `8d7a935f38259489ebce7d1e5975914ebbfec466` for the observations below. The old result is expected only for the named commit. Keep the first failing and paired passing tests on a work branch before implementing changes.
+
+Run the focused suites from that checkout as an ordinary user with the release tools available. Store reports outside the source tree.
+
+```sh
+python3 -IBS -c 'import sys,unittest;sys.path[:0]=[".","tests"];unittest.main(module=None)' tests.engine.test_install_sources tests.test_rc10_installer tests.test_install_090 tests.integration.alsblk.test_install
+python3 -B tools/verify_companion.py
+python3 -B tools/qualify_companion.py --output ../companion.json
+python3 -B tools/build_formats.py --expect-version 0.9.0-rc.19 --output-dir ../built
+```
+
+For the minimal witness have the verified [RC15](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.15) and [RC16](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.16) full ZIPs in `../assets`. Use the local RC19 rebuild. The example creates one new ordinary temporary prefix. Never substitute an existing installation.
+
+```sh
+python3 -IBS - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+import io, json, os, subprocess, sys
+assert os.getuid() == os.geteuid() != 0
+def asset(rc, expected):
+    data = Path("../assets/DiskTest-0.9.0-rc.%d-python.zip" % rc).read_bytes()
+    assert sha256(data).hexdigest() == expected
+    return ZipFile(io.BytesIO(data))
+with TemporaryDirectory() as temp:
+    root = Path(temp)
+    env = dict(HOME=temp, TMPDIR=temp, PATH=os.defpath, LC_ALL="C.UTF-8")
+    prefix = root / "prefix"
+    installer = root / "DiskTest-0.9.0-rc.15-python/install.py"
+    with asset(15,"bfef1784559fa332885fb063ece0b4e93645f596c9505c4f611981e6ea3dd8ed") as old:
+        old.extractall(root)
+    def setup(script, *extra):
+        return subprocess.run([sys.executable, "-IBS", script, "setup", "--prefix", prefix,
+                               "--scope", "user", "--apply", "--json", *extra], env=env,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90)
+    assert setup(installer).returncode == 0
+    receipt = prefix / "share/disktools/disktest.json"
+    original = receipt.read_bytes()
+    rel = "source/disktest/version.py"
+    target = prefix / json.loads(original)["active_version_directory"] / rel
+    with asset(16,"8ac70b50dbd35da04d12b3ad645991703a15e48e2f20a0e81232e42c652351e2") as later:
+        changed = later.read("DiskTest-0.9.0-rc.16-python/" + rel)
+    target.write_bytes(changed)
+    result = setup("install.py", "../built/DiskTest-0.9.0-rc.19-python.zip")
+    assert result.returncode == 2 and "locally modified" in result.stderr, result.stderr
+    assert receipt.read_bytes() == original and target.read_bytes() == changed
+    print("Confirmed refusal after a single version-file change")
+PY
+```
+
+The first new positive test must change that refusal into a verified fresh activation while leaving the old tree untouched. Pair it with an edited common launcher that must remain untouched even if activation cannot proceed. Exercise the same cases in [the installed guest](../../../tools/guest/installed.py), [managed delivery](../../../tests/engine/measure_install.py) and public archive checks. Verify actual selected application and setup paths, preserved files and refusal of a wrong release. Keep software proof separate from hardware work.
+
 ## RC18 delivery complete
 
 [Public downloads](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18) and [delivery evidence](receipts/publication-afc33640/README.md) cover the [sealed commit](https://github.com/Julesc013/disktest/commit/afc3364070cf15d91c1fee1544459ab5254437a6). Reproduce readiness on the tag. The evidence added afterwards changes the tracked inputs on dev. Its development register is open. Keep the published revision intact and follow the [active queue](../../../TODO.md#next-action). The earlier instructions below refer to the named inputs only.

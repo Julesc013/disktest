@@ -53,6 +53,38 @@ These are implementation targets for the next work branch. [Evidence R1–R7](RE
 - **D28 · Interaction target.** Use [one scrolling workflow](WORKSHOP.md#keyboard-and-approval-contract). Keep neutral No as the Start default. Make routine order text optional where policy permits. Validate shortcuts and preview freshness before replacing the current typed approval.
 - **D29 · Delivery sequence.** Replace one interaction at a time under [paired acceptance checks](ACCEPTANCE.md#continuation-and-operator-input). Keep the measurement, estimate and evidence separate. Defer a full-screen monitor and speculative early ETA until justified.
 
+## Setup and portable use
+
+**W14-06/07/08 · A24–A31 · Proposed after RC19.** The [installation contract](ENGINE.md#installation-and-activation) applies to the next implementation. The [existing guide](../../INSTALLATION.md) describes the shipped commands until the change lands.
+
+### What a technician should be able to do
+
+Download one official archive. Run setup from the new download even if every installed command is missing. Alternatively, point the installed command at the download. Both routes show the same product, source, destination, active build, setup build, preserved changes and intended rollback target. Confirmation covers precisely that plan. No manual checksum download, cleanup, repair or second invocation is part of a normal update. A copied release command can carry its own verification information.
+
+For the reported journey the record says RC15, while the file declares RC16. The first divergence after package validation is the old installer requiring every previously owned byte to match. The new installer should report both identities, preserve the entire old directory where it is, stage the requested version and switch only verified shared entries. Never recategorise that directory as a verified RC16 install. Never import its Python to identify it. If the common launcher itself has been edited, leave it untouched and offer a separate destination or a reviewed reconciliation. This distinction also applies to older inactive copies.
+
+### Keep, replace or remove
+
+| Area | Decision and reason |
+| --- | --- |
+| Archive parsing and the transaction journal | Keep bounded reads, strict paths, manifests, explicit pins, file ownership, prefix locking, before-images for shared changes and conflict-aware recovery. They provide the foundations of the replacement. |
+| Installation policy | Replace the single all-files health result with observations for each version, the shared entry points and the exact proposed destinations. Keep precise errors for permission denial, unknown ownership, active use and incomplete observations. |
+| Command routing | Make `disktest` the primary interface. Route maintenance before opening launcher configuration, inventory, settings or application modules. Keep `disktest-manage` as a compatibility entry to the same dispatcher and retain `install.py` as the source entry. Retire repeated command lists and duplicate parsing. |
+| Setup updates | Ship setup with each release. Pin a compatible setup with every activation and permit an explicit setup-only update from a full release. A separate application downgrade must not accidentally reinstall an obsolete manager. |
+| Portable delivery | Label the self-contained Python ZIP application (`.pyz`) **Run or install**. Keep the single-root `-python.zip` for extraction, older readers and developers. Both contain everything needed for installation on a supported host. Retain wheel and source tar for Python packaging. Keep existing names and the seven-asset release contract. |
+| Unnecessary work | Remove the new portable format's dependency on downloading the full ZIP, the second full ZIP download for local verification, manual checksum entry from the ordinary path, modification-time rollback selection, blanket cleanup refusals and repeated copies of untouched historical files. Retire the old copy-and-edit installation recipes once replacements pass. |
+| Device operations | Keep the order engine, supervisor, device safeguards, operator identity, evidence locations and final approval rules. Setup never opens a device or grants authority for a test. Privilege is requested only for the chosen system action or a separately requested hardware session. |
+
+### Why one download can work
+
+A compact layout assembled from RC19's portable contents plus its installer, launcher, custody module and two integrity records reconstructed the same installed version tree in a temporary user prefix. This was a layout experiment. The proposed archive still needs its own dispatcher, authenticated release identity, guest trials and qualification. Preserve the full ZIP's single product root because previous managers reject a second root. Give the executable archive priority in the release text. A new first install from the full ZIP can use the release's one-command bootstrap, or the ordinary extracted setup entry.
+
+### Adaptive LSBLK
+
+Give Adaptive LSBLK a small standalone setup entry in its next independently approved archive. Keep the default `lsblk-auto` invocation, native argument passing and `--version` behaviour intact. Expose maintenance through the archive's own `setup` entry or `lsblk-auto --auto-setup`. The shared setup engine can offer the same action when explicitly selected. Use the same installer primitives, packaged with that product, with its own command, state, versions and uninstall path. Requiring an installed DiskTest just to manage the renderer would undermine independence.
+
+Support a direct portable run, a movable folder, a per-user command, a system command and a chosen prefix. Offer an optional, separate Bash or Zsh integration with explicit consent. Preserve aliases, functions, configuration and native `lsblk`. Do not enrol hardware or require DiskTest workshop privileges. Keep runtime 2.0 and its original 2.0.0 ZIP, all 30 members and the existing import path intact. Qualify 2.1 separately under the [companion contract](../../../CONTRIBUTING.md#adaptive-lsblk-release-contract).
+
 ## Remaining decisions and scope
 
 The first change in a normal journey is the editable Long step in the preview. On a normal HPE HDD, default Write can complete after the settled zero, separate sample proof and required closing observations. An explicit Verify requires the pattern comparison. A bare zero followed by an ordinary read cannot satisfy it. D10 does not permit skipping functional samples or independently ordered proof. Change the same order to EMC and there must be no test dispatch. See A01, A07, A09, A10, A16–A22 and A24.

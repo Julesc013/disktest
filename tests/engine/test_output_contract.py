@@ -246,6 +246,30 @@ class Contract(TestCase):
             body = b"".join(decoded(path).splitlines(keepends=True)[:-1])
             self.assertEqual(events[-1]["prefix_sha256"], sha256(body).hexdigest())
 
+    def test_separate_sample_proof_from_a_read_or_firmware_order(self):
+        from contextlib import redirect_stdout
+        from disktest.simulation.rehearse import exercise as run
+        for job in ("read", "smart"):
+            with self.subTest(job=job), TemporaryDirectory() as home:
+                paths = Preferences(log_directory=home+"/activity", debug_directory=home+"/debug",
+                                    report_directory=home+"/reports")
+                output = StringIO()
+                with redirect_stdout(output):
+                    self.assertEqual(run(job, display="concise", record="concise",
+                                         save_report=True, defaults=paths), 0)
+                log, = (Path(home)/"activity").glob("*.log.txt")
+                report, = (Path(home)/"reports").glob("*.report.txt")
+                self.assertIn("Charged samples  512 bytes", report.read_text())
+                for stream in (output.getvalue(), log.read_text()):
+                    review = stream.split("Assessment")[-1]
+                    self.assertIn("Samples verified      1/1   512 bytes", review)
+                    if job == "read":
+                        self.assertIn("Long pass only   read 16384   written 0", review)
+                        self.assertNotIn("Long pass left", review)
+                    else:
+                        self.assertIn("No surface pass requested", review)
+                        self.assertNotIn("written 0", review)
+
     def test_assessment_execution_and_destination_values_share_the_field_column(self):
         from contextlib import redirect_stdout
         from disktest.simulation.rehearse import exercise as run

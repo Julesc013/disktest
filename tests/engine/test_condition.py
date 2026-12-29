@@ -126,6 +126,12 @@ class Condition(TestCase):
         self.assertEqual(b.spans("read"), [])
         self.assertEqual(b.spans("compare"), [(0, 1), (31, 32)])
         self.assertEqual(s.decision().sample_for, "read")
+        from disktest.echo import _summary
+        fields = {line.key.strip(): line.text for line in _summary(s, None)}
+        logical = s.plan.target.logical
+        self.assertEqual(fields["Samples verified"], "2/2   %d bytes" % (2*logical))
+        self.assertEqual(fields["Long pass left"], "read %d bytes" % (32*logical))
+        self.assertIn("Long pass only   read 0", fields["Confirmed bytes"])
         self.assertEqual(s.review_options(), ("read",))
 
     def test_no_equivalence_for_pattern_and_required_readback(self):

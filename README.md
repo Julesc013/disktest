@@ -10,6 +10,8 @@ DiskTest checks the condition of a drive and records exactly what the order prov
 
 [Install or update a Linux workshop station](docs/INSTALLATION.md#first-workshop-system-installation) with the same command. The installed command supports `disktest status`, `disktest setup VERSION` and `disktest upgrade PATH`. No separate checksum download is needed.
 
+On the approval screen, Change lets you revise the plan. Cancel discards those edits. Recheck the overwrite warning each time. At review, compare the approved work with the confirmed byte counts. A **Sample + health only** result leaves the long operation unfinished. See [how to read a result](docs/QUICKSTART.md#decide-what-you-can-sign-off).
+
 ## Select a physical drive
 
 Run `sudo /usr/local/bin/disktest` from a technician terminal. Choose a numbered drive with the arrows, a number, a short name or a listed path and Enter. Check the model, serial and capacity against the label. If prompted on a dedicated station, type `setup` to review the local adapters for this boot. Confirm only the approved connections. Setup rescans without starting an order. Check [exclusions](docs/SUPPORT_MATRIX.md) if the drive is absent. [Upgrade an existing system installation](docs/INSTALLATION.md#upgrade-a-workshop-station).

@@ -4,6 +4,10 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 **Review input, 29 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
+## RC18 review
+
+Start with the [engineering checkpoint](../../../TODO.md#next-action), [command boundaries](../../ARCHITECTURE.md#which-observation-can-a-command-use) and [engineering record](../../WORK_0.9.0.md#29-december-2026-aedt--rc18-engineering). Use `python3 -B -m tests.engine.measure_transitions` and `python3 -B -m tests.engine.measure_transitions --mutate` for exact-range examples. Run `python3 -B -m tests.engine.measure_startup` and `python3 -B -m tests.engine.measure_mounts` for synthetic inspections and checkpoints. Keep expired observations in the results. Verify the GitHub candidate and its downloaded files separately from application testing.
+
 ## Current checkpoint and next integration
 
 **RC17 application approved.** [Final review](receipts/8a116fe7/README.md) and [hosted checks](https://github.com/Julesc013/disktest/actions/runs/52493339634) refer to [8a116fe7](https://github.com/Julesc013/disktest/commit/8a116fe7917361de8ade708a0e851fd15ca50c78). Only the registry, review records and related documentation may differ at sealing. The publisher must use the exact authorised main revision. Preserve v0.8.5 as latest stable.

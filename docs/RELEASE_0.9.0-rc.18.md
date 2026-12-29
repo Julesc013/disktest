@@ -11,6 +11,10 @@ Once installed, use `disktest status`, `disktest doctor --smoke` or `disktest up
 - **Use disposable drives only.** Check the model, serial, capacity and write scope before approving. The ordinary HDD Auto plan writes zeros across the drive. Read and Extended SMART can overwrite sample blocks.
 - Ctrl-C opens the running controls. When Skip is offered, `s` skips the current step. An eligible HDD can pass on a verified sample and final health with the full pass explicitly incomplete. Skipping cannot erase a fault or count untouched sectors.
 
+## Read the result
+
+After Change, review the overwrite warning again. Cancel keeps the last accepted plan. At closeout, compare the target and approved work with the confirmed bytes for each operation. The same bytes may have been written, persisted and compared. A sample-based result leaves the long pass unfinished. Check any missing final health observation before relying on a result.
+
 ## Scope
 
 A complete host mount table can account for an empty view under a restricted service root. Unresolved use still blocks access. On an isolated station, DiskTest checks the full host around a group of read-only health queries and checks the device guard and pinned handles for each command.

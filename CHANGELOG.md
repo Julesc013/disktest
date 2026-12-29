@@ -1,5 +1,12 @@
 # Changelog
 
+## DiskTest 0.9 RC18 · Inspection, approval and results
+
+- Reduce the number of full host observations needed for a guarded initial inspection. Preserve the checks before each effect. Record successful scan counts and inspection time privately. Identify the affected file when a device attribute or mount table is invalid.
+- Repeat the current overwrite warning after returning from Change. Preserve the last accepted settings after Cancel. Fall back to typed changes when the panel cannot fit. Record the approved plan and recent choices only when recording is selected.
+- Show the target, approved work, confirmed byte counts and health change together. Identify results based on a sample and health. Separate the handling of short reads, comparison gaps, persistence and pending effects.
+- Expand an identical installation archive once during source resolution. Check the requested version, contents and installed command. Include RC17 in upgrade and rollback tests.
+
 ## DiskTest 0.9 RC17 · Station recovery and drive selection
 
 - Keep detected drives visible after an incomplete station inspection. Report file, cause and size. Recognise an empty service view only when the full host view covers it.

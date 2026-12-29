@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## DiskTest 0.9 RC18 · Review scope
+
+Use the [active queue](../../TODO.md#next-action) and [engineering record](../WORK_0.9.0.md#29-december-2026-aedt--rc18-engineering) for the software checks. RC18 requires fresh decisions and its own published-download check. The [RC17 release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.17) completed [verification](https://github.com/Julesc013/disktest/actions/runs/52507361982). No physical workshop result is implied.
+
 ## DiskTest 0.9 RC17 · 29 December 2026 AEDT
 
 The [final RC17 application review](rc14/receipts/8a116fe7/README.md) covers 8a116fe7, including the revised installer, direct commands and scan evidence. The [31-job check](https://github.com/Julesc013/disktest/actions/runs/52493339634) completed on that revision. Physical qualification remains open.

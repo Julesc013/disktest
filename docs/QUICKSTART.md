@@ -8,7 +8,7 @@ DiskTest checks the condition of an eligible drive and records which work it com
 
 ## Choose a real drive
 
-Use a terminal at least 60 columns wide and 24 rows high. In a very narrow or short window, labels can wrap or the highlight can appear on the wrong row. If the selection or the full plan is unclear, cancel and reopen in a larger window before approving anything.
+A terminal at least 60 columns wide and 24 rows high makes the plan easier to read. Below 40 columns, when the settings panel is too tall or when cursor control is unavailable, type the setting and value, for example `recording verbose`, then `apply` or `cancel`. After a resize, follow the visible prompt. Enlarge the window if you cannot identify the drive and the full overwrite scope.
 
 On a [configured system](INSTALLATION.md#workshop-station-checklist), run `sudo /usr/local/bin/disktest` from your normal account. A number marks each eligible drive. Use the arrows, a list number, `SDA`, `/dev/sda` or a unique prefix and press Enter. Empty input selects the highlighted drive or refreshes if none is available. If offered, the `setup` choice lists the local adapters detected for this boot. Confirm only dedicated, authorised connections by number. Press Enter to cancel. Setup never approves a test. Check the drive label and the [workshop steps](#before-the-workshop) before selecting a disk.
 
@@ -70,7 +70,11 @@ Expect a message confirming that the report matches the closed offline journal. 
 3. Use Ctrl+C for progress and controls. A requested pause may take time while an active operation settles. Resume continues approved work. Skip leaves the named work outstanding. Finish and End request closeout while preserving unfinished work. Wait for active operations and cleanup to settle.
 4. At review, inspect Details and the report. Check the requested operations individually, especially after a Skip or interruption. If offered, Retry or Reopen shows what is proposed and what approval remains necessary. Never repeat a firmware start to resolve a missing result. Use Exit or Ctrl+D at settled review to close the order.
 
+Change edits a draft. Apply returns to approval with the new settings. Cancel keeps the previous plan. Check the workload, permitted writes and output choices again. The plan may replace the previous panel on a capable screen. Verbose retains more history. No human log opens until you approve. Normal recording includes applied changes. Verbose also includes selections, cancellations and refusals. If more than 64 choice events preceded approval, an omission count appears in Normal and Verbose recordings.
+
 ## Decide what you can sign off
+
+Compare **Approved work** with **Confirmed bytes**. Each figure counts distinct current bytes for that operation. A block can appear under written, persisted and compared, so never add those columns together. A sample can overlap the long pass. **Sample + health only** leaves the long pass unfinished. **Final health unconfirmed** means the current evidence cannot establish the final health change.
 
 | Question | Evidence to check |
 | --- | --- |

@@ -1,4 +1,4 @@
-name: RC16 interactive upgrade
+name: RC16 Debian kernel RPC mounts
 on:
   push:
     branches: [work/rc16/measurement-review]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 23
+    timeout-minutes: 58
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -18,7 +18,6 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
-      - run: bash .github/ubuntu_packages.sh delivery
       - name: Verify the exact checkout and its evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -32,63 +31,62 @@ jobs:
           test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
           python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
           unset GH_TOKEN
-          python -B .github/check_qualification.py
-          python -IBS tools/test_qualification.py
-          python -B tools/check_public_markdown.py --version 0.9.0-rc.16
-          python -B -m unittest -v tests.engine.test_lineage tests.engine.test_delivery_links tests.engine.test_operator_guides
-          python -B tools/build_release.py --output-dir "$RUNNER_TEMP/current" --expect-version 0.9.0-rc.16
-          python -IBS - <<'PY'
-          import hashlib, json, os, pty, select, subprocess, sys, tempfile, time, urllib.request
+          test "$(git rev-parse 'v0.9.0-rc.15^{commit}')" = "9d52240cc18a4c16b79e86676a89d9a2988d95ba"
+          stage=$(mktemp -d)
+          export STAGE="$stage"
+          git -c tar.umask=0022 archive HEAD tools/guest source/disktest run.py install.py tools/disktest_launcher.py tools/inventory_custody.py | tar -xf - -C "$stage"
+          git -c tar.umask=0022 archive --prefix=rc15/ v0.9.0-rc.15 source/disktest run.py install.py tools/disktest_launcher.py tools/inventory_custody.py | tar -xf - -C "$stage"
+          python3 -B - <<'PY'
+          import os,sys
           from pathlib import Path
-          sys.path.insert(0,str(Path.cwd()))
-          from install import unpack_disktest
-          assert os.geteuid()!=0
-          sha=lambda data:hashlib.sha256(data).hexdigest()
-          previous='0.9.0-rc.15'
-          current='0.9.0-rc.16'
-          url='https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.15/DiskTest-0.9.0-rc.15-python.zip'
-          with urllib.request.urlopen(url,timeout=45) as src:
-              prior=src.read(6640485)
-          assert len(prior)==6640484 and sha(prior)=='bfef1784559fa332885fb063ece0b4e93645f596c9505c4f611981e6ea3dd8ed'
-          package=Path(os.environ['RUNNER_TEMP'])/'current'/'DiskTest-0.9.0-rc.16-python.zip'
-          with tempfile.TemporaryDirectory() as temp:
-              home=Path(temp)
-              root=home/'Test program'
-              source=unpack_disktest(prior,home,previous)
-              env=dict(HOME=temp,PATH=os.environ['PATH'],LC_ALL="C.UTF-8",TERM='dumb',TMPDIR=temp)
-              def run(*args,code=0):
-                  p=subprocess.run(args,env=env,cwd=home,capture_output=True,stdin=subprocess.DEVNULL,timeout=90)
-                  assert p.returncode==code,(p.returncode,p.stderr[-240:])
-                  return p.stdout
-              result=json.loads(run(sys.executable,'-IBS',source/'install.py','setup','--scope','user','--prefix',root,'--source',source,'--apply','--json'))
-              assert result['verified']
-              exe=root/'bin'/'disktest'
-              manager=root/'bin'/'disktest-manage'
-              assert run(exe,'--version').strip()==('disktest '+previous).encode()
-              command=[manager,'setup','--scope','user','--source',package,'--expected-sha256']
-              run(*command,'0'*64,code=2)
-              assert run(exe,'--version').strip()==('disktest '+previous).encode()
-              for reply,want in [(b'\n',previous),(b'APPLY\n',current)]:
-                  master,child=pty.openpty()
-                  with subprocess.Popen(command+[sha(package.read_bytes())],env=env,cwd=home,stdin=child,stdout=child,stderr=child) as p:
-                      os.close(child)
-                      data=b''
-                      deadline=time.monotonic()+60
-                      while b'Type APPLY' not in data:
-                          assert time.monotonic()<deadline and select.select([master],[],[],12)[0]
-                          data+=os.read(master,8192)
-                          assert len(data)<65536
-                      assert previous.encode() in data and current.encode() in data
-                      os.write(master,reply)
-                      assert p.wait(timeout=60)==0
-                      os.close(master)
-                  assert run(exe,'--version').strip()==('disktest '+want).encode()
-              assert b'OFFLINE' not in run(exe,code=2)
-              assert b'PASS' not in run(exe,'--workshop',code=125)
-              assert b'PASS' not in run(exe,'--display','normal',code=2)
-              assert b'PASS' not in run(exe,'--demo',code=2)
-              assert b'--demo' in run(exe,'--help') and b'sudo disktest' in run(exe,'--help')
-              assert json.loads(run(manager,'doctor','--smoke','--json'))['executables_launched']
-              print("UPGRADE",json.dumps(dict(source=os.environ['INPUT_COMMIT'],previous_sha256=sha(prior),current_sha256=sha(package.read_bytes()),cancelled=previous,accepted=want,scope='user',check='interactive shortcut and four refusals',smoke=True)))
+          sys.path.insert(0,'tools')
+          from source_metadata import runtime_digest
+          stage=Path(os.environ['STAGE'])
+          assert runtime_digest(stage)==os.environ['APP_DIGEST']
+          assert runtime_digest(stage/'rc15')=='0e9420812665469f6fd2518c42acbdd0de2bbb15c64274f21d8d98c0cc438ac3'
+          def alter(file, old, new):
+              p=stage/'tools/guest'/file
+              data=p.read_text()
+              assert data.count(old)==1
+              p.write_text(data.replace(old,new))
+          alter('pack.sh','mptsas ext4 nvme; do','mptsas ext4 nvme sunrpc nfsd; do')
+          alter('boot.sh','orders) modes=("' + '$' + '{orders[@]}") ;;','orders) modes=(orderread orderwrite orderbusy ordersmart) ;;')
+          inject='''mkdir -p /run/rpc_pipefs /proc/fs/nfsd
+          mount -i -t rpc_pipefs sunrpc /run/rpc_pipefs
+          mount -i -t nfsd nfsd /proc/fs/nfsd
+          grep -E ' 0:[0-9]+ / /run/rpc_pipefs .* - rpc_pipefs ' /proc/self/mountinfo
+          grep -E ' 0:[0-9]+ / /proc/fs/nfsd .* - nfsd ' /proc/self/mountinfo
+          for build in /bench/rc15 /bench; do
+              python3 -IBS - "$build" <<'CHECK'
+          import sys, os
+          from pathlib import Path
+          sys.path.insert(0,sys.argv[1]+"/source")
+          from disktest.linux_view import _uses, _number
+          from disktest.version import VERSION
+          dev=os.stat('/var/lib/disktest').st_dev
+          records=os.major(dev),os.minor(dev)
+          known={_number(p.name) for p in Path('/sys/dev/block').iterdir()}
+          try:
+              uses=_uses((Path('/proc/self/mountinfo'),),Path('/proc/swaps'),records,known)
+          except PermissionError as exc:
+              assert VERSION=='0.9.0-rc.15' and "rpc_pipefs" in str(exc), str(exc)
+              print("OLD SCAN FAILED",exc)
+          else:
+              assert VERSION=='0.9.0-rc.16'
+              assert all(u.device[0]!=0 for u in uses) and any(u.device==records and u.kind=="records" for u in uses)
+              print("NEW SCAN KEPT EVIDENCE",records)
+          CHECK
+          done
+          '''
+          alter('init.sh','    home=/var/lib/disktest/technician',inject+'    home=/var/lib/disktest/technician')
+          assert runtime_digest(stage)==os.environ['APP_DIGEST']
           PY
+          for file in init pack boot; do bash -n "$stage/tools/guest/$file.sh"; done
+          docker build -t disktest-rpc -f "$stage/tools/guest/Dockerfile" "$stage"
+          docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m disktest-rpc orders | tee "$RUNNER_TEMP/rpc"
+          test "$(grep -c '^OLD SCAN FAILED' "$RUNNER_TEMP/rpc")" = 4
+          test "$(grep -c '^NEW SCAN KEPT EVIDENCE' "$RUNNER_TEMP/rpc")" = 4
+          test "$(grep -c '^DISKTEST VERIFIED order' "$RUNNER_TEMP/rpc")" = 4
+          test "$(grep -c '^Whole managed image matched after power down' "$RUNNER_TEMP/rpc")" = 3
           test -z "$(git status --porcelain)"

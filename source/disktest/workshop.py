@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from time import monotonic_ns
 from pkgutil import get_data
 
 from . import discovery, linux_owner, sas_order, workflow
@@ -108,7 +109,11 @@ class Workshop:
         self._reset()
         from .inventory import drive_names
         root = sas_order.SYSFS
+        # A failed metadata read must not carry the last list into a new scan.
+        self.names = {}
+        self.scan_stage = "inventory"
         self.names = drive_names(root)
+        self.scan_stage = "admission"
         revision = json.loads(_TEMPLATE, object_pairs_hook=_unique)["revision"]
 
         def profiles(node, number):
@@ -224,17 +229,23 @@ def _pick(host, trace, *, display="normal", message=""):
                 menu._clear(len(previous))
             previous = []
 
+    attempt = 0
     while True:
+        attempt += 1
+        started = monotonic_ns()
         failure = ""
         try:
             snapshot = host.refresh()
         except (OSError, ValueError) as exc:
             failure = str(exc) or "Station information unavailable"
-            trace.event("scan-failed", reason=failure)
             snapshot = Inventory((),())
         else:
             workflow.record_drives(snapshot, trace)
         names = host.names if isinstance(getattr(host,"names",None),dict) else {}
+        if failure:
+            trace.event("scan-failed", reason=failure, attempt=attempt,
+                        stage=getattr(host, "scan_stage", "admission"),
+                        scan_ms=(monotonic_ns() - started) // 1_000_000, names=sorted(names))
         available = {path for row in snapshot.rows for path in row.paths}
         unavailable = {path:("Scan incomplete" if failure else "No supported direct test path")
                        for path in names if path not in available}
@@ -371,7 +382,11 @@ def foreground(defaults, trace, *, files=None, dedicated=False, message=""):
     from contextlib import ExitStack
     from .disposable import BindingChanged
     host = Workshop(directory,dedicated=dedicated)
-    selection = _pick(host, trace, display=defaults.display, message=message)
+    try:
+        selection = _pick(host, trace, display=defaults.display, message=message)
+    except KeyboardInterrupt:
+        trace.event("cancelled", stage="picker", cause="interrupt")
+        return 130
     if selection is None:
         trace.event("cancelled",stage="picker")
         return 3 if message else 0

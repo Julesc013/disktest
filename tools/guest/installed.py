@@ -105,40 +105,40 @@ def system_upgrade():
     def version(release):
         assert invoke(*account,ENTRY,"--version").strip()=="disktest 0.9.0-rc."+release
 
-    old = "/bench/rc14"
+    old = "/bench/rc15"
     manage("install","committed","--source",old,"--no-inventory","--native-inventory","--apply",
            installer=old+"/install.py")
-    version("14")
+    version("15")
     source = ("--source","/bench")
     manage("upgrade","preview",*source)
-    version("14")
+    version("15")
     # Follow the path available to a technician who only has the previous installation.
     change = json.loads(invoke(ENTRY+"-manage","setup","--scope","system",*source,"--apply","--json"))
     assert change["status"]=="committed" and change["verified"]
     assert change["selected_products"][0]["storage_scope"]=="system"
-    version("15")
+    version("16")
     rollback = ("--transaction",change["transaction"])
     manage("rollback","preview",*rollback)
-    version("15")
+    version("16")
     manage("rollback","rolled-back",*rollback,"--apply")
-    version("14")
+    version("15")
     manage("upgrade","committed",*source,"--apply")
     guidance = invoke(ENTRY+"-manage","setup","--scope","system",*source,"--apply")
     assert "Status: unchanged" in guidance and "sudo "+ENTRY in guidance and "--demo" in guidance
     manage("recover","unchanged","--apply")
-    version("15")
+    version("16")
     recover_entry()
-    version("15")
+    version("16")
     for shell,flags in (("bash",["--noprofile","--norc"]),("dash",[]),
                         ("zsh",["-f"]),("fish",["--no-config"])):
         find = "command -s" if shell=="fish" else "command -v"
         output = invoke(*shell_env,shell,*flags,"-c",find+" disktest; disktest --version")
-        assert output.splitlines()==[ENTRY,"disktest 0.9.0-rc.15"], (shell,output)
+        assert output.splitlines()==[ENTRY,"disktest 0.9.0-rc.16"], (shell,output)
     manage("uninstall","preview")
-    version("15")
+    version("16")
     manage("uninstall","committed","--apply")
     assert not Path(ENTRY).exists()
-    print("DISKTEST VERIFIED SYSTEM RC14 upgrade rollback reupgrade Bash dash Zsh fish",flush=True)
+    print("DISKTEST VERIFIED SYSTEM RC15 upgrade rollback reupgrade Bash dash Zsh fish",flush=True)
 
 
 def check_install():

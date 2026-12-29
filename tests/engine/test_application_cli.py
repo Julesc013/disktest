@@ -47,7 +47,7 @@ from build_release import clean_snapshot
 from source_metadata import runtime_binding
 from check_application_matrix import ReceiptError,read_json,validate_cli_lane
 root=Path.cwd()
-manifest=dict(commit=clean_snapshot(root),version="0.9.0-rc.15",
+manifest=dict(commit=clean_snapshot(root),version="0.9.0-rc.16",
               runtime_tree_sha256=runtime_binding(root)["runtime_tree_sha256"])
 row=read_json(Path(sys.argv[1]))
 reader=root/"run.py"

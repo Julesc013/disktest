@@ -9,7 +9,7 @@ from .geometry import EXT4_CHILD_BYTES, array_blocks, block_unit
 from .model import Action, Content, Decision, Health
 from .version import VERSION
 
-OFFLINE_BUILD = "DiskTest 0.9 RC15 offline"
+OFFLINE_BUILD = "DiskTest 0.9 RC16 offline"
 LINUX_BUILD = "DiskTest "+VERSION+" Linux SAS"
 LINUX_SAT_BUILD = "DiskTest "+VERSION+" Linux SAT"
 

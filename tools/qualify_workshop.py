@@ -11,7 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-VERSION = "0.9.0-rc.15"
+VERSION = "0.9.0-rc.16"
 PREFIX = "DiskTest-" + VERSION
 MODES = (("hdd", "verify"), ("hpe-ssd", "read"), ("sas-direct", "smart"), ("sas-direct-ssd", "auto"))
 

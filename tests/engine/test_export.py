@@ -20,7 +20,7 @@ class Export(TestCase):
     def check(self, body):
         prefix, trailer = body.rsplit("Report SHA-256  ", 1)
         self.assertEqual(trailer, hashlib.sha256(prefix.encode("utf-8")).hexdigest()+"\n")
-        self.assertTrue(body.startswith("DiskTest 0.9 RC15   OFFLINE"))
+        self.assertTrue(body.startswith("DiskTest 0.9 RC16   OFFLINE"))
         self.assertNotIn("\x1b", body)
         self.assertIn("Journal SHA-256", body)
         self.assertIn("Quality Order  QO000007", body)

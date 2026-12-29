@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 from tests.engine.measure_delivery import VERSION, check_direct, check_solid, clean_snapshot
 from tests.engine.measure_orders import check
 from build_release import build_release, git
-from validation_lanes import RC4_COMMIT, RC14_COMMIT
+from validation_lanes import RC4_COMMIT, RC15_COMMIT
 
 
 def require(condition, detail):
@@ -24,8 +24,8 @@ def require(condition, detail):
         raise RuntimeError(str(detail))
 
 
-def measure(*, predecessor="0.9.0-rc.14", downloaded=None):
-    pins = {"0.9.0-rc.4":RC4_COMMIT, "0.9.0-rc.14":RC14_COMMIT}
+def measure(*, predecessor="0.9.0-rc.15", downloaded=None):
+    pins = {"0.9.0-rc.4":RC4_COMMIT, "0.9.0-rc.15":RC15_COMMIT}
     old = pins[predecessor]
     scope = "user" if downloaded is not None else "custom"
     require(os.geteuid() != 0, "ordinary-user temporary prefixes only")
@@ -63,7 +63,7 @@ def measure(*, predecessor="0.9.0-rc.14", downloaded=None):
 
         stage.mkdir()
         # Use the actual immutable historical application as predecessor.
-        runtime = ("source/disktest","run.py","tools/inventory_custody.py") if old == RC14_COMMIT else ("disktest_core","disktest.py")
+        runtime = ("source/disktest","run.py","tools/inventory_custody.py") if old == RC15_COMMIT else ("disktest_core","disktest.py")
         if downloaded is not None:
             require(git(ROOT, "rev-parse", "v"+predecessor+"^{commit}").decode().strip() == old,
                     "predecessor tag changed")
@@ -88,7 +88,7 @@ def measure(*, predecessor="0.9.0-rc.14", downloaded=None):
         previous = invoke([entry, "--version"])
         require(previous == ("disktest "+predecessor+"\n").encode(), "unexpected predecessor")
         manager[-1] = ROOT/"install.py"
-        if old == RC14_COMMIT:
+        if old == RC15_COMMIT:
             # Check the installed predecessor can read the actual next ZIP using
             # the documented one-command setup path, including on public download.
             plan = json.loads(invoke([prefix/"bin/disktest-manage","setup","--scope",scope,
@@ -197,7 +197,7 @@ def measure(*, predecessor="0.9.0-rc.14", downloaded=None):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--predecessor", default="0.9.0-rc.14")
+    parser.add_argument("--predecessor", default="0.9.0-rc.15")
     parser.add_argument("--downloaded", type=Path)
     args = parser.parse_args()
     print(json.dumps(measure(predecessor=args.predecessor, downloaded=args.downloaded),

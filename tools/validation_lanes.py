@@ -37,6 +37,8 @@ RC4_BASELINE = "v0.9.0-rc.4"
 RC4_COMMIT = "ab611498f3c0c3a3e660eca3ac373bc44a391170"
 RC7_COMMIT = "002ef53ffe07167a6334713125ac702bafb2b03f"
 RC8_COMMIT = "840b189a5555903ac989dfbb03f5909ce1127898"
+RC15_COMMIT = "9d52240cc18a4c16b79e86676a89d9a2988d95ba"
+RC15_RUNTIME_SHA256 = "0e9420812665469f6fd2518c42acbdd0de2bbb15c64274f21d8d98c0cc438ac3"
 RC14_COMMIT = "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127"
 RC14_RUNTIME_SHA256 = "04e78c973a37da3ba66155edd3823a00b4872df808a831b2489200c23710e593"
 # Failed qualification archive. A historical binding never grants gate credit.
@@ -54,10 +56,12 @@ RC9_RUNTIME_SHA256 = "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676
 # profiling and public re-verification. A new candidate requires a new binding.
 PREDECESSOR_RUNTIME = {"0.9.0-rc.10": RC9_RUNTIME_SHA256, "0.9.0-rc.11": RC10_RUNTIME_SHA256,
                        "0.9.0-rc.12": RC11_RUNTIME_SHA256, "0.9.0-rc.13": RC12_RUNTIME_SHA256,
-                       "0.9.0-rc.14": RC13_RUNTIME_SHA256, "0.9.0-rc.15": RC14_RUNTIME_SHA256}
+                       "0.9.0-rc.14": RC13_RUNTIME_SHA256, "0.9.0-rc.15": RC14_RUNTIME_SHA256,
+                       "0.9.0-rc.16": RC15_RUNTIME_SHA256}
 # These reviewed producers use the RC10 source layout and schema-four verification.
 RC10_LAYOUT = frozenset(("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12", "0.9.0-rc.13"))
 WORKSHOP_PREDECESSORS = {
+    "0.9.0-rc.16": ("0.9.0-rc.15", RC15_COMMIT),
     "0.9.0-rc.15": ("0.9.0-rc.14", RC14_COMMIT),
     "0.9.0-rc.14": ("0.9.0-rc.13", RC13_COMMIT),
     "0.9.0-rc.13": ("0.9.0-rc.12", RC12_COMMIT),
@@ -71,6 +75,9 @@ WORKSHOP_PREDECESSORS = {
 
 def workshop_predecessor(version):
     previous = WORKSHOP_PREDECESSORS.get(version)
+    if version == "0.9.0-rc.16" and (previous != ("0.9.0-rc.15", RC15_COMMIT)
+                                      or PREDECESSOR_RUNTIME.get(version) != RC15_RUNTIME_SHA256):
+        raise ValueError("Candidate %s lacks its reviewed previous archive binding" % version)
     if version == "0.9.0-rc.15" and (previous != ("0.9.0-rc.14", RC14_COMMIT)
                                       or PREDECESSOR_RUNTIME.get(version) != RC14_RUNTIME_SHA256):
         raise ValueError("Candidate %s lacks its reviewed previous archive binding" % version)

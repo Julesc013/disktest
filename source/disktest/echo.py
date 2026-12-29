@@ -195,6 +195,25 @@ def _plan(row):
     yield field("Approval required", "Destructive   "+exposure, "warning")
 
 
+def _health_change(session, post):
+    if session.baseline is None:
+        return "No baseline for comparison"
+    before, after = health_text(session.baseline), health_text(post.health)
+    changes = [] if before == after else [before+" -> "+after]
+    # Native remapped and pending counts can change independently of the
+    # media error total. Compare only the linked initial and final series.
+    original, last = session.trend.original, post.counter
+    if original is not None or last is not None:
+        if not original or not last or original.domain != last.domain:
+            changes.append("Native counter comparison unavailable")
+        else:
+            for key in ("remapped", "pending"):
+                old, new = getattr(original, key), getattr(last, key)
+                if old != new:
+                    changes.append("%s %d -> %d" % (key.title(), old, new))
+    return "   ".join(changes) or "No change in reported counters"
+
+
 def _summary(session, post):
     plan = session.plan
     target, coverage = plan.target, session.surface.coverage
@@ -217,9 +236,7 @@ def _summary(session, post):
         if left:
             yield field("Long pass left", "   ".join(left), "warning")
     if post and session._current_post() and post.ticket == session.proofs["post"]:
-        after = health_text(post.health)
-        before = health_text(session.baseline) if session.baseline else "unknown"
-        yield field("Health change", "No change in reported counters" if before == after else before+" -> "+after)
+        yield field("Health change", _health_change(session, post))
     else:
         yield field("Final health", "Unconfirmed", "warning")
 

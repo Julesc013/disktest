@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.16",
+  "gate": "R5-G5",
+  "runtime_tree_sha256": "a79cc1875430a45e85f4716eb8a4b1f02e461bf1975d2466598a0d43fce2db31",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/operator_rc16",
+    "source_commit": "7dbb4554b65b413a9b316841b23f23b200c5eab5",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/7dbb4554/operator.md",
+      "sha256": "492336dfba5b3e9efaa6afd37640e20d39c26d2eb55553c493d078d5719a45e3"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/7dbb4554/verification.json",
+      "sha256": "bf3b2130b55380c3fb873dfd5033fd6abce6da439f355664873f21709b945285"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/7dbb4554/rpc.json",
+      "sha256": "3fd1d8409a4890141c8cafc7d7a45a167435f7b9aa2898d5b0eaa5b98e78a09f"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/7dbb4554/README.md",
+      "sha256": "86322f9e16e0182673bab8118e69f9c224619e9505067aec929481c5f63dba2f"
+    }
+  ],
+  "summary": "A fresh confirmation was required after an edit. Retry, paste, cancellation and concurrent setup controls passed. Very small windows remain a presentation limit."
+}

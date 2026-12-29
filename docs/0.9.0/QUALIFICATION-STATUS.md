@@ -1,6 +1,8 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## DiskTest 0.9 RC16 · station compatibility review
+## DiskTest 0.9 RC16 · 29 December 2026 AEDT
+
+[Independent software review](rc14/receipts/7dbb4554/README.md) passed for [7dbb4554](https://github.com/Julesc013/disktest/commit/7dbb4554b65b413a9b316841b23f23b200c5eab5). The [application suite](https://github.com/Julesc013/disktest/actions/runs/52444377326) and [archive replay](https://github.com/Julesc013/disktest/actions/runs/52453062550) cover nine interpreters, twelve Linux environments and 38 isolated boots. In [ten additional boots](https://github.com/Julesc013/disktest/actions/runs/52445059985) with both RPC services present, RC15 stopped all ten scans. RC16 kept the separate evidence device visible and reached all ten expected order or exclusion outcomes. Field compatibility and public delivery require their own checks.
 
 RC15 reached the physical selector but failed before adapter setup on an ordinary Linux service mount. The [reproduction](../../tests/engine/test_station_mounts.py) adds anonymous `rpc_pipefs` and `nfsd` to a private station and separately tests active storage, invalid service identities and record placement. The [Linux RPC implementation](https://codebrowser.dev/linux/linux/net/sunrpc/rpc_pipe.c.html), [NFS server implementation](https://codebrowser.dev/linux/linux/fs/nfsd/nfsctl.c.html) and [superblock helpers](https://codebrowser.dev/linux/linux/fs/super.c.html) show why these specific kernel interfaces have anonymous device numbers. The [display regression](../../tests/engine/test_prompt_contract.py) captures real foreground terminal output at three widths. These are software checks. Field operation still requires a dedicated station and a disposable test drive.
 

@@ -8,6 +8,8 @@ DiskTest checks the condition of an eligible drive and records which work it com
 
 ## Choose a real drive
 
+Use a terminal at least 60 columns wide and 24 rows high. In a very narrow or short window, labels can wrap or the highlight can appear on the wrong row. If the selection or the full plan is unclear, cancel and reopen in a larger window before approving anything.
+
 On a [configured system](INSTALLATION.md#workshop-station-checklist), run `sudo /usr/local/bin/disktest` from your normal account. Look for **PHYSICAL DRIVES**. If offered, the `setup` choice lists the local adapters detected for this boot. Confirm only dedicated, authorised connections by number. Press Enter to cancel. Setup never approves a test. Check the drive label and the [workshop steps](#before-the-workshop) before selecting a disk.
 
 An empty picker explains what it excluded. Use `hidden` for exclusions alongside eligible drives, `refresh` to rescan and `exit` to leave. If you see **OFFLINE** or a fictional drive, exit and check the installed version and command.

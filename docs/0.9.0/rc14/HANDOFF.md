@@ -6,6 +6,8 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**29 December · RC16 software review.** [G1–G9](receipts/7dbb4554/README.md) cover [7dbb4554](https://github.com/Julesc013/disktest/commit/7dbb4554b65b413a9b316841b23f23b200c5eab5). See [the measured matrix](receipts/7dbb4554/verification.json) and [ten boots with both RPC services mounted](receipts/7dbb4554/rpc.json). Confirm the tracked input fingerprint and all receipt hashes before sealing. Run `python3 -B tools/release_readiness.py --check` on the sealed checkout, check the application workflow and publication preflight, then check the exact candidate branch and public downloads. Treat the installer hash from a development build as local to that build.
+
 **29 December · RC16 station regression.** Run `python3 -B -m unittest tests.engine.test_station_mounts tests.engine.test_installed_orders.StationScope tests.engine.test_linux_view tests.engine.test_station_picker.Selection tests.engine.test_prompt_contract`. RC15 classified a kernel RPC interface as unknown storage before adapter setup. Check the first-boot selector and a later mounted target together. Keep the [queue](../../../TODO.md) and exact release register in sync. The earlier reviews apply only to their recorded commits.
 
 **29 December · RC15 public release verified.** [v0.9.0-rc.15](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.15) is bound to [9d52240c](https://github.com/Julesc013/disktest/commit/9d52240cc18a4c16b79e86676a89d9a2988d95ba). Read [G1–G9](receipts/06dad1c0/README.md) and [G10](receipts/publication-9d52240c/README.md). Run `python3 -B tools/release_readiness.py --check` on the clean tagged checkout. The development register is open because the receipts change the tracked input. Preserve the release branch, tag and downloads. Keep the no-flag installed launcher and the Read guest without a preconfigured station in the regression set. See the [current action](../../../TODO.md#next-action) before using earlier instructions.
@@ -36,7 +38,7 @@ python3 -B -m tests.engine.measure_direct
 python3 -B -m tests.engine.measure_capacity --all
 python3 -B -m tests.engine.measure_capacity --recorded-verify
 python3 -B -m tests.engine.measure_requests --repeat 1
-python3 -B tools/check_public_markdown.py --version 0.9.0-rc.14
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.16
 ```
 
 Inspect each job in the [guest workflow](https://github.com/Julesc013/disktest/actions/workflows/guest.yml). Require all ten managed cases, eleven recovery cases and seventeen transport cases from one revision. Read orders must cover all 65,536 distinct sectors in the emulated controller after the first protocol observation. A zero pass must replace the complete nonzero payload behind the received MBR. SMART must use its own result. Check both Linux SAT and Linux SAS journal origins. Compare the complete image outside the guest and verify saved reports against the independent journal. A kernel refusal, a prior descriptor refusal, the image lock and the identity of the designated initiator prove different things. Check the missing and conflicting controls too. Leave unproven physical topologies unavailable. Check the ordinary package matrix and publication preflight independently. A development run is never the frozen candidate or a G1–G9 approval.

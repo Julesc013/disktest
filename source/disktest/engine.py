@@ -64,7 +64,8 @@ def main(argv=None):
     if "--help" in args or "-h" in args:
         print("DiskTest " + VERSION + " for Linux. Run sudo disktest to choose a physical drive.")
         print("Use --inventory [--json] for Linux metadata.")
-        print("Physical orders require a managed system installation on a dedicated station. --workshop is an alias.")
+        print("On a dedicated station use --workshop for the physical picker. Administrator approval is required.")
+        print("From the source folder, portable file or installed command use setup, update, status or doctor.")
         print("A physical Read or Extended SMART order can overwrite data during the functional sample.")
         print("Use --settings or --settings --help for persistent choices and folders.")
         print("Use --collect SESSION to copy private diagnostics, log and report for one run into a local ZIP.")

@@ -128,7 +128,8 @@ def source_tar():
     release = version()
     prefix = "disktest-" + release
     files = package_files()
-    for name in ("run.py", "tools/build/disktest_build.py", "pyproject.toml", "README.md"):
+    for name in ("run.py", "tools/build/disktest_build.py", "pyproject.toml", "README.md",
+                 "install.py", "tools/disktest_launcher.py", "tools/inventory_custody.py"):
         files[name] = (ROOT / name).read_bytes()
     files["PKG-INFO"] = metadata()
     output = io.BytesIO()

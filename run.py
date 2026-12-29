@@ -90,5 +90,154 @@ try:
 except ModuleNotFoundError as _error:
     print("DiskTest source is incomplete: extract the entire source bundle. " + str(_error), file=sys.stderr)
     raise SystemExit(125)
+
+
+from disktest.version import VERSION
+
+
+def _station_files():
+    """Take only the declared application and its three setup inputs."""
+    from pathlib import Path
+    import zipfile
+    extras = ("install.py", "tools/disktest_launcher.py", "tools/inventory_custody.py")
+    if _archive:
+        with zipfile.ZipFile(_base) as bundle:
+            files = {"run.py": bundle.read("__main__.py")}
+            files.update({key: bundle.read("station/"+key) for key in extras})
+            files.update({"source/"+key: bundle.read(key) for key in bundle.namelist()
+                          if key.startswith("disktest/") and key != "disktest/_build.json"})
+            return files
+    root = Path(_base)
+    paths = {key:root/key for key in ("run.py", *extras)}
+    if _managed:
+        paths["tools/disktest_launcher.py"] = root/"launcher.py"
+        paths["tools/inventory_custody.py"] = root/"inventory_custody.py"
+    for path in (root/"source/disktest").rglob("*"):
+        if path.is_file() and "__pycache__" not in path.parts and path.name != "_build.json":
+            paths[path.relative_to(root).as_posix()] = path
+    if any(path.is_symlink() or not path.is_file() or path.stat().st_size > 8*1024*1024
+           for path in paths.values()):
+        raise ValueError("Expected a complete release of regular files")
+    return {key: path.read_bytes() for key, path in paths.items()}
+
+
+def _frame(files):
+    return b"".join(len(data).to_bytes(8, "big")+data for _,data in sorted(files.items()))
+
+
+# The privileged interpreter imports only the standard library. No paths or
+# Python modules from a writable download enter its search path. Only exact
+# published station bytes may reach setup. Input never includes target choices.
+_HANDOFF = r"""
+import hashlib, json, re, subprocess, sys, tempfile, urllib.request
+from pathlib import Path
+version, mode = sys.argv[1:]
+if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?",version) or mode not in ("workshop","setup"):
+    sys.exit("Expected a published DiskTest version and an explicit operation.")
+url = "https://github.com/Julesc013/disktest/releases/download/v"+version+"/DELIVERY_MANIFEST.json"
+try:
+    with urllib.request.urlopen(url,timeout=30) as response:
+        record = json.loads(response.read(1024*1024))
+    hashes = record["installation_hashes"]
+    if record["version"] != version or not isinstance(hashes,dict) or not 4 <= len(hashes) <= 512:
+        raise ValueError("Unexpected release identity")
+    with tempfile.TemporaryDirectory(prefix="disktest-session-",dir="/tmp") as folder:
+        target = Path(folder)/"source"
+        stream = sys.stdin.buffer
+        for key, expected in sorted(hashes.items()):
+            if (not re.fullmatch(r"[A-Za-z0-9_./-]+",key) or ".." in Path(key).parts or
+                    Path(key).is_absolute() or str(Path(key)) != key):
+                raise ValueError("Unexpected release path")
+            size = int.from_bytes(stream.read(8),"big")
+            if size > 8*1024*1024:
+                raise ValueError("Invalid input size")
+            data = stream.read(size)
+            if len(data)!=size or hashlib.sha256(data).hexdigest()!=expected:
+                raise ValueError("The selected copy differs from the official release")
+            path = target/key
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(data)
+        if stream.read(1):
+            raise ValueError("Unexpected additional input")
+        prefix = Path(folder)/"station"
+        command = [sys.executable,"-IBS",str(target/"install.py"),"setup","--scope","system"]
+        if mode=="workshop":
+            command.extend(["--prefix",str(prefix),"--apply"])
+        with open("/dev/tty","rb") as terminal:
+            code = subprocess.call(command,stdin=terminal)
+            if code==0 and mode=="workshop":
+                code = subprocess.call([str(prefix/"bin/disktest"),"--workshop"],stdin=terminal)
+            sys.exit(code)
+except (OSError, KeyError, ValueError, TypeError) as error:
+    sys.exit("DiskTest could not verify or start this release. Check the connection and the official download. "+str(error))
+"""
+
+
+def _system(mode):
+    import subprocess
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        print("Use a technician terminal for system setup and physical orders.",file=sys.stderr)
+        return 125
+    action = ("start a temporary station for physical selection" if mode=="workshop"
+              else "review system installation in /usr/local")
+    print("DiskTest will verify "+VERSION+" online and use sudo to "+action+".")
+    if input("Continue [y/N]? ").strip().lower() not in ("y","yes"):
+        return 0
+    return subprocess.run(["/usr/bin/sudo","--","/usr/bin/python3","-IBS","-c",_HANDOFF,VERSION,mode],
+                          input=_frame(_station_files())).returncode
+
+
+def _setup(args):
+    from pathlib import Path
+    import runpy
+    import tempfile
+    import zipfile
+    if not _archive:
+        script = os.path.join(_base, "install.py")
+        if os.geteuid()==0 and not _trusted(script):
+            raise ValueError("Use an administrator-controlled installer")
+        return runpy.run_path(script)["main"](args)
+    with tempfile.TemporaryDirectory(prefix="disktest-setup-") as folder:
+        script = Path(folder)/"install.py"
+        with zipfile.ZipFile(_base) as bundle:
+            script.write_bytes(bundle.read("station/install.py"))
+        return runpy.run_path(str(script))["main"](args, default_source=Path(_base))
+
+
+_managed = os.path.dirname(_base).endswith("/share/disktest/versions")
+
+
+def _dispatch(args):
+    if not args and os.geteuid()!=0 and sys.stdin.isatty() and sys.stdout.isatty():
+        print("\nDiskTest "+VERSION+"\n"
+              "  1  Physical drives (requires sudo, can erase data)\n"
+              "  2  Fictional drive demo\n  3  Inventory\n  4  Settings\n"
+              "  5  Install or update for this user\n  6  Install or update system-wide\n"
+              "  Q  Quit")
+        choice = input("Choose [Q] ").strip().lower()
+        if choice in ("","q"):
+            return 0
+        args = {"1":["--workshop"],"2":["--demo"],"3":["--inventory"],"4":["--settings"],
+                "5":["setup","--scope","user"],"6":["setup","--scope","system"]}.get(choice)
+        if not args:
+            print("Unknown choice. No action taken.",file=sys.stderr)
+            return 2
+    if os.geteuid()!=0:
+        if args == ["--workshop"]:
+            return _system("workshop")
+        if args and args[0] in ("setup","update") and args[1:] in (["--scope","system"],["--scope=system"]):
+            return _system("setup")
+    if args and args[0] in ("setup","install","update","upgrade","reinstall","repair","reset","status",
+                            "doctor","cleanup","uninstall","remove","recover","rollback","purge"):
+        return _setup(args)
+    return main(args)
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(_dispatch(sys.argv[1:]))
+    except (EOFError, KeyboardInterrupt):
+        raise SystemExit(130)
+    except (OSError, KeyError, ValueError) as error:
+        print("DiskTest could not start. "+str(error), file=sys.stderr)
+        raise SystemExit(125)

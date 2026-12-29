@@ -42,7 +42,8 @@ def build_formats(root, output, expected_version=None):
     archive, source = build_release(root, output, expected_version)
     clean_snapshot(root, commit)
     prefix = "DiskTest-" + source["version"] + "-python/"
-    required = ("run.py", BACKEND, "pyproject.toml", "README.md")
+    required = ("run.py", BACKEND, "pyproject.toml", "README.md", "install.py",
+                "tools/disktest_launcher.py", "tools/inventory_custody.py")
     with zipfile.ZipFile(archive) as bundle:
         station = {"station/"+name: bundle.read(prefix+name) for name in
                    ("install.py", "tools/disktest_launcher.py", "tools/inventory_custody.py",

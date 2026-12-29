@@ -20,4 +20,6 @@ python3 -IB tests/engine/measure_published.py
 python3 -B -m tests.engine.measure_install
 ```
 
-See the [workflow](../../../../../.github/workflows/workshop.yml) for the exact hosting matrix, packages and staged evidence. Individual test groups and independent reruns overlap. The public download checks belong to the sealed release.
+See the [workflow](https://github.com/Julesc013/disktest/blob/8a0396090a5426e46d76c689e07a4929e44c2410/.github/workflows/workshop.yml) for the exact hosting matrix, packages and staged evidence. Individual test groups and independent reruns overlap. The public download checks belong to the sealed release.
+
+The packaging check on the first proposed seal found three relative guide links to intentionally excluded Linux guest tools. Those links and the workflow link here now use permanent URLs at the reviewed commit. The guest tools remain outside the distributed application.

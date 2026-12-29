@@ -103,17 +103,19 @@ with TemporaryDirectory() as folder:
             assert (target,tag,head)!=(branch,RC13_COMMIT,RC13_COMMIT)
         else:
             assert (target,tag,head)==(branch,RC13_COMMIT,RC13_COMMIT)
-    # RC18 was published directly from main. There was no parallel branch.
-    snapshot = dict(previous,body_sha256=hashlib.sha256(b"example").hexdigest())
-    (Path(folder)/"snapshot").write_text(json.dumps(snapshot))
-    target = tag = RC18_COMMIT
-    for ancestor in (RC18_COMMIT, "f"*40):
-        with patch.object(check,"git",return_value=ancestor.encode()):
-            try: check.verify_candidate_baseline(Recorded(),"org/repo",Path(folder),"snapshot",promoted=("f"*40,RC18_COMMIT))
-            except check.PublicationError:
-                assert ancestor != RC18_COMMIT
-            else:
-                assert ancestor == RC18_COMMIT
+    # Both direct-to-main releases must be ancestors of the promotion.
+    for prior,expected in ((upcoming["preserved_rc18"],RC18_COMMIT),(selected["preserved_rc19"],RC19_COMMIT)):
+        previous = json.loads(Path(prior).read_text())
+        snapshot = dict(previous,body_sha256=hashlib.sha256(b"example").hexdigest())
+        (Path(folder)/"snapshot").write_text(json.dumps(snapshot))
+        target = tag = expected
+        for ancestor in (expected, "f"*40):
+            with patch.object(check,"git",return_value=ancestor.encode()):
+                try: check.verify_candidate_baseline(Recorded(),"org/repo",Path(folder),"snapshot",promoted=("f"*40,expected))
+                except check.PublicationError:
+                    assert ancestor != expected
+                else:
+                    assert ancestor == expected
 """
         p = subprocess.run([sys.executable, "-IB", "-c", script], cwd=ROOT, capture_output=True)
         self.assertEqual(p.returncode, 0, p.stderr)

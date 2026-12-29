@@ -118,6 +118,14 @@ def render(stream, text, role="value", key=""):
         prefix = " " * len(key)
 
 
+def sample_summary(session):
+    """Count approved sample locations with comparison evidence, never budget debits."""
+    planned = session.plan.procedure.samples
+    verified = session.surface.confirmed_samples.intersection(planned)
+    size = sum(hi-lo for lo, hi in verified)*session.plan.target.logical
+    return "%d/%d   %d bytes" % (len(verified), len(planned), size)
+
+
 def status_rows(session, now):
     status, result = session.control_status(), session.decision()
     step, work = session.choose(now), session.surface
@@ -133,8 +141,7 @@ def status_rows(session, now):
         issues = len(session.concerns) + int(session.unresolved_path)
         rows.extend(("If ended now  " + (result.grade or "No grade"),
                      "On resume  " + method_name(resumed.method),
-                     "Samples verified  %d/%d" % (len(work.confirmed_samples.intersection(
-                         session.plan.procedure.samples)), len(session.plan.procedure.samples)),
+                     "Samples verified  " + sample_summary(session),
                      "Errors  %d  Open issues  %d" % (len(result.failures), issues)))
         warnings = []
         latest = session.previous.get("media_errors")

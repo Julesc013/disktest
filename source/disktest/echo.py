@@ -3,7 +3,7 @@ from collections import Counter
 from dataclasses import replace
 from typing import NamedTuple
 
-from .console import method_name
+from .console import method_name, sample_summary
 from .controls import Command
 from .procedure import FIRMWARE
 from .progress import amount, duration, field_prefix
@@ -198,10 +198,22 @@ def _summary(session, post):
     target, coverage = plan.target, session.surface.coverage
     yield field("Target", target.serial or target.identity, "strong")
     yield field("Approved work", _workload(plan.order.long_step, plan.procedure.required))
-    # Unique current extents. Never add the samples to the principal count.
-    counts = "   ".join("%s %d" % (key, coverage.count(key)*target.logical)
-                        for key in ("read", "written", "persisted", "compared"))
-    yield field("Confirmed bytes", counts)
+    yield field("Samples verified", sample_summary(session))
+    if plan.surface is None:
+        yield field("Confirmed bytes", "No surface pass requested")
+    else:
+        # Never fold a functional sample or an extra attempt into long-pass proof.
+        counts = {key: coverage.count(key)*target.logical
+                  for key in ("read", "written", "persisted", "compared")}
+        yield field("Confirmed bytes", "Long pass only   " + "   ".join(
+            "%s %d" % item for item in counts.items()))
+        required = ["read"] if plan.surface == "read" else ["written", "persisted"]
+        if session.surface.needs_comparison:
+            required.append("compared")
+        size = target.blocks*target.logical
+        left = ["%s %d bytes" % (k, size-counts[k]) for k in required if counts[k] < size]
+        if left:
+            yield field("Long pass left", "   ".join(left), "warning")
     if post and session._current_post() and post.ticket == session.proofs["post"]:
         after = health_text(post.health)
         before = health_text(session.baseline) if session.baseline else "unknown"

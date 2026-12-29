@@ -1,0 +1,32 @@
+{
+  "assets": [
+    {
+      "digest": "sha256:abd83e351eb22591441e8c5c73692055c033d9882ebe8685e5d144bcb6d5c07b",
+      "id": 829723997,
+      "name": "DiskTest-0.8.5-python.zip",
+      "size": 22600604,
+      "state": "uploaded"
+    },
+    {
+      "digest": "sha256:20cae0c719c731752862774510daddb5fd6ad5c24fedc1d079311b4e2ef6f7a5",
+      "id": 829724239,
+      "name": "SHA256SUMS",
+      "size": 174,
+      "state": "uploaded"
+    },
+    {
+      "digest": "sha256:ecfae1996d0e23ba144c934be9959e43ff8ad44a07892f76e256a744d5c36321",
+      "id": 829724397,
+      "name": "VALIDATION.json",
+      "size": 3382888,
+      "state": "uploaded"
+    }
+  ],
+  "draft": false,
+  "id": 468526072,
+  "main_at_rc17": "367e59f98f16512a678aa194628821c87a4e5681",
+  "prerelease": false,
+  "published_at": "2026-12-04T00:23:48Z",
+  "tag_name": "v0.8.5",
+  "target_commitish": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2"
+}

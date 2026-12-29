@@ -203,13 +203,13 @@ def verify_candidate_baseline(client, repository, root, snapshot_path, *, promot
 
 
 def preserved_candidates(client, repository, root, version, commit=None):
-    """Keep the original sources, releases and branch tips for RC7 through RC17."""
-    match = re.fullmatch(r"0\.9\.0-rc\.(8|9|1[0-8])", version)
+    """Keep the original sources, releases and branch tips for RC7 through RC16."""
+    match = re.fullmatch(r"0\.9\.0-rc\.(8|9|1[0-7])", version)
     if not match:
         return {}
     number = int(match.group(1))
     options = {}
-    if number == 18:
+    if number == 17:
         options["promoted"] = (verify_promotion(client, repository, root, commit), commit)
     def baseline(prior):
         generation = min(prior+1, 14)
@@ -393,7 +393,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     release = client.api("repos/" + repository + "/releases/tags/" + tag)
     rows = check_metadata(release, repository, version, commit)
     require(tag_commit(client, repository, tag) == commit, "Published tag differs from the exact checkout")
-    promotion = commit if version == "0.9.0-rc.18" else None
+    promotion = commit if version == "0.9.0-rc.17" else None
     preserved = preserve_previous(client, repository, preserve_receipt, promotion, root) if preserve_receipt else None
     candidates = preserved_candidates(client, repository, root, version, commit)
     require(not directory.exists(), "Use a new empty download destination")
@@ -443,7 +443,6 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
             **({"preserved_rc14": candidates["preserved_rc14"]} if "preserved_rc14" in candidates else {}),
             **({"preserved_rc15": candidates["preserved_rc15"]} if "preserved_rc15" in candidates else {}),
             **({"preserved_rc16": candidates["preserved_rc16"]} if "preserved_rc16" in candidates else {}),
-            **({"preserved_rc17": candidates["preserved_rc17"]} if "preserved_rc17" in candidates else {}),
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "repository": repository, "version": version, "tag": tag, "commit": commit,
             "tree": git(root, "rev-parse", "HEAD^{tree}").decode("ascii").strip(),

@@ -265,7 +265,7 @@ def remote_release(client, repository, local):
 
 def release_branch(version):
     """Older prereleases retain their immutable branch contract."""
-    if version == "0.9.0-rc.18" or "-" not in version.split("+", 1)[0]:
+    if version == "0.9.0-rc.17" or "-" not in version.split("+", 1)[0]:
         return "main"
     return "release/disktest-" + version
 

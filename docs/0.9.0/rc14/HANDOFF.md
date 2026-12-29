@@ -69,7 +69,7 @@ with TemporaryDirectory() as temp:
 PY
 ```
 
-The first new positive test must change that refusal into a verified fresh activation while leaving the old tree untouched. Pair it with an edited common launcher that must remain untouched even if activation cannot proceed. Exercise the same cases in [the installed guest](../../../tools/guest/installed.py), [managed delivery](../../../tests/engine/measure_install.py) and public archive checks. Verify actual selected application and setup paths, preserved files and refusal of a wrong release. Keep software proof separate from hardware work.
+The first new positive test must change that refusal into a verified fresh activation while leaving the old tree untouched. Pair it with an edited common launcher that must remain untouched even if activation cannot proceed. Exercise the same cases in [the installed guest](https://github.com/Julesc013/disktest/blob/882460358f681b897b8ae86f185a045b445a1718/tools/guest/installed.py), [managed delivery](../../../tests/engine/measure_install.py) and public archive checks. Verify actual selected application and setup paths, preserved files and refusal of a wrong release. Keep software proof separate from hardware work.
 
 ## RC18 delivery complete
 

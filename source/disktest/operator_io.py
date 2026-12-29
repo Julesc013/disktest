@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 
 from .console import capable, progress_row, render, safe_text
-from .echo import Echo, LEVELS, Line, field, NORMAL, VERBOSE
+from .echo import Echo, LEVELS, Line, field, heading, NORMAL, VERBOSE
 from .locations import open_output
 from .evidence import _check_file
 from .records import Preview
@@ -158,14 +158,14 @@ class Output:
             self.inspection = deepcopy(commands)
         self.publish(tuple(self.view.rows(row, commands, draft=self.draft)), sequence)
 
-    def review(self, details, choose):
+    def review(self, details, choose, *, title="Test plan"):
         """Present the latest journal plan again after every settings round trip."""
         if not self.draft:
             raise PermissionError("no current preview to approve")
         _, display, screen = self.sinks[0]
         live = display != "verbose" and capable(screen)
         size = os.get_terminal_size(screen.fileno()) if live else None
-        rows = self.publish((*self.draft, *details))
+        rows = self.publish((*heading(title), *self.draft, *details))
         if "screen" in self.lost:
             raise PermissionError("cannot approve an incomplete or hidden preview")
         answer = choose("Start or change")

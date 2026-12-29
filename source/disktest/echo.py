@@ -178,13 +178,13 @@ def _preview(row, initial, commands, draft):
         yield field("Session", row.session, "note")
         yield field("Build", row.build, "note", VERBOSE)
     if draft is None:
-        yield from _plan(row, initial)
+        yield from heading("Test plan" if initial else "Revised plan")
+        yield from _plan(row)
     else:
-        draft[:] = _plan(row, initial)
+        draft[:] = _plan(row)
 
 
-def _plan(row, initial):
-    yield from heading("Test plan" if initial else "Revised plan")
+def _plan(row):
     yield from plan_rows(row)
     if row.layout == "labelled" and row.verify_counter is not None:
         yield field("Existing layout", "Erase partitions and refresh this disk's kernel map", "warning")

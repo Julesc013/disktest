@@ -66,6 +66,7 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
         rows.append(("discard", "Discard", (False, True)))
     rows.extend((("display", "Display", LEVELS[1:]), ("recording", "Recording", LEVELS),
                  ("report", "Report", (False, True))))
+    title = "Test plan"
     while True:
         reserve(settings)
         summary = "Display  %s   Recording  %s   Report  %s" % (
@@ -80,7 +81,8 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
             output.append(field("Log folder", logs, "note"))
         if settings["report"]:
             output.append(field("Report folder", reports, "note"))
-        answer = ui.output.review(output, choose)
+        answer = ui.output.review(output, choose, title=title)
+        title = "Current plan"
         if answer in ("yes", "exit"):
             return answer == "yes"
         if answer != "change":
@@ -105,6 +107,7 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
         if procedure:
             try:
                 ui.edit(**procedure)
+                title = "Revised plan"
             except PermissionError as exc:
                 ui.output.trace.event("change-refused", reason=str(exc))
                 note("Refused", {k: (current[k], v) for k, v in changes.items()}, str(exc))

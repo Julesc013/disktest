@@ -282,3 +282,18 @@ class OrderMenu(TestCase):
         self.assertNotIn(b"No grade", summary)
         t.send(b"exit\n")
         t.expect(b"Rehearsal closed")
+
+    def test_change_replaces_a_fitting_plan_and_cancel_restores_the_warning(self):
+        for level in ("concise", "normal", "verbose"):
+            with self.subTest(level=level):
+                t, _ = self.guided(120, args=("--display", level))
+                t.expect(b"[No]")
+                t.send(b"change\n")
+                panel = t.expect(b"Apply")
+                t.send(b"cancel\n")
+                restored = t.expect(b"Start or change")
+                self.assertNotIn(b"Approved", restored)
+                self.assertIn(b"Approval required", restored)
+                self.assertEqual(b"\x1b[J" in panel, level != "verbose")
+                t.send(b"exit\n")
+                t.expect(b"Rehearsal closed")

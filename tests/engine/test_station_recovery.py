@@ -23,6 +23,22 @@ def service(root, namespace="ns"):
 
 
 class Observation(TestCase):
+    def test_unparseable_mount_reports_the_failed_task_and_retires_old_selection(self):
+        with private_station() as (host, root, image, opens):
+            mount = root/"proc/101/task/101/mountinfo"
+            for line in ("broken private-data", "773 1 0:99 / /somewhere rw - unknown tmpfs rw"):
+                mount.write_text(ROOT)
+                previous = host.refresh()
+                self.assertTrue(previous.rows)
+                mount.write_text(ROOT + line + "\n")
+                with self.subTest(line=line), self.assertRaises((PermissionError, ValueError)) as failure:
+                    host.refresh()
+                self.assertIn(str(mount), str(failure.exception))
+                self.assertNotIn("private-data", str(failure.exception))
+                with self.assertRaises(PermissionError):
+                    host.select(previous, 1)
+            self.assertFalse(opens or any(image.read_bytes()))
+
     def test_empty_restricted_root_with_full_peer_view_still_checks_every_mount_and_fd(self):
         with private_station() as (host, root, image, opens):
             peer = service(root)
@@ -319,13 +335,18 @@ class HeldObservation(TestCase):
                     def inspect():
                         with sas_order.acquire_native(row,root/"leases",host.records,station=station) as order:
                             self.assertIsNotNone(order.initial)
+                            before = len(surveys)
+                            order.pin_outputs(())
+                            self.assertEqual(len(surveys)-before, 1)
                     if conflict:
                         with self.assertRaises((PermissionError,ValueError)):
                             inspect()
                     else:
                         inspect()
                         self.assertGreater(len(commands),10)
-                        self.assertLessEqual(len(surveys),20)
+                        self.assertLessEqual(len(surveys), 11)
+                        self.assertEqual(surveys[0], 0)
+                        self.assertEqual(surveys[-1], len(commands))
                 self.assertFalse(any(image.read_bytes()))
 
     def test_guard_withdrawal_closes_the_active_health_ticket_without_credit(self):

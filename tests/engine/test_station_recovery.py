@@ -66,6 +66,7 @@ class Observation(TestCase):
                 for term in (str(table),reason,str(len(data)),str(8<<20)):
                     self.assertIn(term,message)
                 self.assertNotIn("private",message)
+                self.assertTrue(message.isascii())
                 self.assertFalse(host.routes or host.adapters or host.benches)
                 with self.assertRaises(PermissionError):
                     host.select(previous,1)
@@ -122,6 +123,28 @@ class DriveChoice(TestCase):
             select.assert_not_called()
             self.assertFalse(opens or any(image.read_bytes()))
 
+    def test_hidden_tail_and_refresh_are_reachable_by_arrow(self):
+        from disktest import menu
+        from contextlib import contextmanager
+        from types import SimpleNamespace
+        @contextmanager
+        def keys():
+            yield 9, lambda: False
+        with private_station() as (host,root,_,opens):
+            (root/"proc/101/task/101/mountinfo").write_bytes(b"")
+            for i in range(30):
+                node(root,"nvme%02dn1"%i,"259:%d"%i,None,501+i)
+            frames = []
+            with patch.object(menu,"_input",keys), patch.object(menu,"_commands",side_effect=[["up","up","up","exit"]]), \
+                    patch.object(menu,"_clear"), patch.object(menu,"_redraw",side_effect=lambda a,b,c:frames.append(b[:])), \
+                    patch.object(menu,"capable",return_value=True), patch.object(menu.sys.stdin,"isatty",return_value=True), \
+                    patch.object(menu.os,"get_terminal_size",return_value=SimpleNamespace(columns=90,lines=12)):
+                self.assertIsNone(workshop._pick(host,Mock()))
+            self.assertIn("Refresh",frames[0][-1])
+            self.assertNotIn("/dev/nvme29n1"," ".join(frames[0]))
+            self.assertIn("/dev/nvme29n1"," ".join(frames[-1]))
+            self.assertFalse(opens)
+
     def test_refused_selection_requires_new_choice(self):
         with private_station() as (host,root,image,opens):
             with patch.object(host,"select",side_effect=PermissionError("changed attachment")) as select, \
@@ -173,9 +196,18 @@ class TerminalPicker(TestCase):
                     term.send(b"r\n")
                     term.expect(b"Select drive")
                     term.send(b"sd\n")
-                    term.expect(b"Ambiguous")
+                    self.assertNotIn(b"\x1b[2K",term.expect(b"Ambiguous"))
                     term.expect(b"Select drive")
-                    term.send(keys+b"\n")
+                    if level=="normal":
+                        term.send(b"\x1b[B")
+                        term.expect(b"Select drive [2]")
+                        term.send(b"3")
+                        term.expect(b"Select drive [3] > 3")
+                        term.send(b"\x7f")
+                        term.expect(b"Select drive [2]")
+                        term.send(b"\x1b[A")
+                        term.expect(b"Select drive [1]")
+                    term.send(keys+b"\\n")
                     term.expect(("Selected /dev/"+result).encode())
                     term.wait_for_exit()
                 finally:
@@ -188,6 +220,13 @@ class ReturnToPicker(TestCase):
         from contextlib import contextmanager
         from disktest.preferences import Preferences
         with private_station() as (host,root,image,opens):
+            from disktest.diagnostics import Trace
+            traces = []
+            @contextmanager
+            def operator():
+                trace = Trace()
+                traces.append(trace)
+                yield Preferences(),trace,Mock()
             seen = []
             @contextmanager
             def acquire(row, leases, records, *, station):
@@ -200,7 +239,10 @@ class ReturnToPicker(TestCase):
                     patch.object(workshop,"ask",side_effect=["1","SDA"]), patch.object(workshop,"say") as output, \
                     patch.object(workshop.workflow,"conduct",return_value=0) as conduct, \
                     patch.object(workshop.sas_order,"acquire_native",acquire):
-                code = workshop.foreground(Preferences(),Mock(identity="a"*32),files=Mock())
+                with patch("disktest.operator_files.operator",operator):
+                    code = workshop.supervised()
+            self.assertEqual([path.name for path in seen],[trace.identity for trace in traces])
+            self.assertEqual([trace.code for trace in traces],[3,0])
             self.assertEqual(code,0)
             self.assertIn("port changed",str(output.call_args_list))
             self.assertEqual(len(set(seen)),2)
@@ -248,3 +290,61 @@ class HeldObservation(TestCase):
                         self.assertGreater(len(commands),10)
                         self.assertLessEqual(len(surveys),20)
                 self.assertFalse(any(image.read_bytes()))
+
+    def test_guard_withdrawal_closes_the_active_health_ticket_without_credit(self):
+        import errno
+        import io
+        from disktest import linux_station,sas_order,sas_wire,execution
+        from disktest.report import export_prefix, verify_saved_report
+        from .test_direct_order import prepare
+        from .test_sas_link import HBA
+        for loss in ("guard","policy","mount"):
+            with self.subTest(loss=loss), private_station() as (_,root,image,opens):
+                host = workshop.Workshop(root/"records",dedicated=True)
+                settings = root/"leases/initiators"
+                settings.write_text("naa."+HBA+"\n")
+                settings.chmod(0o600)
+                row, station = host.select(host.refresh(),1)
+                guard = Mock()
+                original, issue = sas_wire._observe, sas_wire._submit
+                def observe(owner,name,*args,**kwargs):
+                    if name=="diagnostic-support":
+                        raise OSError(errno.EOPNOTSUPP,"optional")
+                    return original(owner,name,*args,**kwargs)
+
+                with patch.object(linux_station,"_protect_devices",return_value=guard), \
+                        patch.object(sas_wire,"_observe",observe), \
+                        sas_order.acquire_native(row,root/"leases",host.records,station=station) as order:
+                    ui = prepare(order,"write")
+                    seen = []
+                    def change(fd,header):
+                        reply = issue(fd,header)
+                        seen.append(1)
+                        if len(seen)==2:
+                            if loss=="guard":
+                                guard.check.side_effect = PermissionError("guard lost")
+                            elif loss=="policy":
+                                copy = settings.with_suffix(".new")
+                                copy.write_bytes(settings.read_bytes())
+                                copy.chmod(0o600)
+                                copy.replace(settings)
+                            else:
+                                (root/"proc/101/task/101/mountinfo").write_text(ROOT+BUSY)
+                        return reply
+
+                    def submit(ticket,now):
+                        self.assertEqual(ticket.action.method,"baseline")
+                        with patch.object(sas_wire,"_submit",change):
+                            return order.submit(ticket,now)
+
+                    execution.run_session(lambda:order.start(ui,ui.preview),submit=submit,
+                                          transfer=order.transfer,show=None,prompt=None,repaint=None,
+                                          interactive=False,suspend=lambda s:s.lost or s.sequence>0)
+                    session = ui.session
+                    self.assertTrue(session.lost)
+                    self.assertIsNone(session.active)
+                    self.assertIsNone(session.decision().grade)
+                    self.assertFalse(any(image.read_bytes()))
+                    report = io.StringIO()
+                    export_prefix(host.records,session.journal_witness,report,native=order.recorder)
+                    verify_saved_report(host.records,io.BytesIO(report.getvalue().encode()),incomplete=True)

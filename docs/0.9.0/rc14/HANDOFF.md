@@ -6,6 +6,8 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**29 December · RC17 integration.** The [frozen application](https://github.com/Julesc013/disktest/commit/8a0396090a5426e46d76c689e07a4929e44c2410) includes the [public RC16 receipts](receipts/publication-eb4113e0/README.md). Run `python3 -B -m unittest tests.engine.test_station_recovery tests.engine.test_closing_inventory tests.engine.test_retired_group tests.engine.test_skip_boundary tests.engine.test_link_recovery`. Repeat the [installed order boots](../../../tools/guest/boot.sh) with the SunRPC and NFS controls mounted and the confined service alive. Use the [operator checklist](../../QUICKSTART.md#choose-a-real-drive). The fixture can reproduce an empty task table, but the exact workshop input is unknown.
+
 **29 December · RC17 station repair.** [Work plan](../../../TODO.md#next-action) and [regressions](../../../tests/engine/test_station_recovery.py). The mixed station lost the whole RC16 menu on a host read failure. The offending file was never recorded. Reproduce using `python3 -B -m unittest tests.engine.test_station_recovery tests.engine.test_station_mounts tests.engine.test_skip_boundary`. Run the installed guest with RPC services and an empty chroot. Retain the late-mount and busy-device controls. Verify upgrade, rollback, distinct simultaneous orders and skipped coverage. Only the managed system launcher can acquire a physical disk. No workshop pass has been observed.
 
 **29 December · RC16 software review.** [G1–G9](receipts/7dbb4554/README.md) cover [7dbb4554](https://github.com/Julesc013/disktest/commit/7dbb4554b65b413a9b316841b23f23b200c5eab5). See [the measured matrix](receipts/7dbb4554/verification.json) and [ten boots with both RPC services mounted](receipts/7dbb4554/rpc.json). Confirm the tracked input fingerprint and all receipt hashes before sealing. Run `python3 -B tools/release_readiness.py --check` on the sealed checkout, check the application workflow and publication preflight, then check the exact candidate branch and public downloads. Treat the installer hash from a development build as local to that build.
@@ -40,7 +42,7 @@ python3 -B -m tests.engine.measure_direct
 python3 -B -m tests.engine.measure_capacity --all
 python3 -B -m tests.engine.measure_capacity --recorded-verify
 python3 -B -m tests.engine.measure_requests --repeat 1
-python3 -B tools/check_public_markdown.py --version 0.9.0-rc.16
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.17
 ```
 
 Inspect each job in the [guest workflow](https://github.com/Julesc013/disktest/actions/workflows/guest.yml). Require all ten managed cases, eleven recovery cases and seventeen transport cases from one revision. Read orders must cover all 65,536 distinct sectors in the emulated controller after the first protocol observation. A zero pass must replace the complete nonzero payload behind the received MBR. SMART must use its own result. Check both Linux SAT and Linux SAS journal origins. Compare the complete image outside the guest and verify saved reports against the independent journal. A kernel refusal, a prior descriptor refusal, the image lock and the identity of the designated initiator prove different things. Check the missing and conflicting controls too. Leave unproven physical topologies unavailable. Check the ordinary package matrix and publication preflight independently. A development run is never the frozen candidate or a G1–G9 approval.

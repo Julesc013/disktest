@@ -218,9 +218,13 @@ _SINGLE = frozenset(("ext2", "ext3", "ext4", "xfs", "vfat", "exfat", "ntfs3", "i
 # Linux rootfs is the initial RAM filesystem. Only anonymous major zero
 # mounts can take this path and none of them can supply storage evidence.
 # https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html
+# The SunRPC pipe and NFS server control filesystems use get_tree_keyed
+# with a network namespace key. These are anonymous kernel interfaces,
+# independent of the mountpoint, mount source string and minor number.
 _PSEUDO = frozenset(("rootfs", "proc", "sysfs", "tmpfs", "devtmpfs", "devpts", "ramfs", "cgroup",
                      "cgroup2", "securityfs", "pstore", "efivarfs", "bpf", "tracefs", "debugfs",
-                     "configfs", "fusectl", "mqueue", "hugetlbfs", "autofs", "nsfs", "binfmt_misc"))
+                     "configfs", "fusectl", "mqueue", "hugetlbfs", "autofs", "nsfs", "binfmt_misc",
+                     "rpc_pipefs", "nfsd"))
 
 
 # Linux uses anonymous superblocks for NFS and the desktop services

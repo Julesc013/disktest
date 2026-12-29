@@ -199,7 +199,7 @@ def _pick(host, trace):
         except (OSError, ValueError) as exc:
             say(field("Scan failed", str(exc) or "Station unavailable", "warning"))
             trace.event("scan-failed", reason=str(exc))
-            if ask("Drive scan",hint="refresh | exit").strip().lower() in ("refresh","r"):
+            if workflow.choose("Drive scan", ("refresh", "exit"), "exit", stay=False) == "refresh":
                 continue
             return None
         workflow.present_drives(snapshot,trace)

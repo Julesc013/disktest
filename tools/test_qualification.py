@@ -8,6 +8,41 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 
 class CurrentQualification(TestCase):
+    def test_split_suite_keeps_groups_and_refuses_lost_repeated_or_failed_cases(self):
+        import io
+        import unittest
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from tests.run_suite_08 import EvidenceTestResult, part, summary, combine
+
+        class Sample(TestCase):
+            def test_ok(self):
+                pass
+
+            def test_other(self):
+                pass
+
+            def test_failure(self):
+                with self.subTest(case=1):
+                    self.fail("deliberate control")
+
+        runner = unittest.TextTestRunner(stream=io.StringIO(),resultclass=EvidenceTestResult)
+        def execute(slot, last="test_other"):
+            suite = unittest.TestSuite([unittest.TestSuite([Sample("test_ok")]),
+                                        unittest.TestSuite([Sample(last)])])
+            return summary(runner.run(part(suite,slot,2)))
+
+        first, second = execute(0), execute(1)
+        ids = {Sample(key).id() for key in ("test_ok", "test_other")}
+        good = combine([first,second], ids)
+        self.assertTrue(good["suite_successful"] and good["test_outcomes_complete_and_unique"])
+        self.assertEqual(good["test_methods_run"],2)
+        for incomplete in ([first], [first,first], [second,first,second]):
+            self.assertFalse(combine(incomplete, ids)["test_outcomes_complete_and_unique"])
+        failed = combine([first,execute(1,"test_failure")],None)
+        self.assertFalse(failed["suite_successful"])
+        self.assertEqual(failed["failure_entries"],1)
+        self.assertEqual({r["status"] for r in failed["test_outcomes"]},{"failed","passed"})
+
     def test_complete_foreground_schedule_with_both_types_of_failure(self):
         from qualify_candidate import check_journeys
         rows = [dict(pairs=n,adverse=bad,reports=n-int(bad),pss_kib=1,close_s=0.1,

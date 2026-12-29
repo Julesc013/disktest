@@ -211,8 +211,9 @@ class StationScope(TestCase):
             self.assertEqual(len(opens),0)
             row, station = host.select(host.refresh(),1)
             with patch.object(linux_station,"_protect_devices"), \
-                    patch.object(sas_order._Owned,"discover_diagnostics"):
+                    patch.object(sas_order._Owned,"_probe_diagnostics",return_value=None) as probe:
                 with sas_order.acquire_native(row,folder,host.records,station=station):
+                    probe.assert_called_once_with()
                     install()
                     with self.assertRaisesRegex(PermissionError,"initiator"):
                         station.exclusion.check(row.drive)

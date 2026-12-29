@@ -90,7 +90,7 @@ def _read(path, limit=4096):
             raw.extend(part)
     def diagnostic(reason):
         count = ("at least " if len(raw) > limit else "") + str(len(raw))
-        return "%s — %s (%s bytes, limit %d)" % (path, reason, count, limit)
+        return "%s - %s (%s bytes, limit %d)" % (path, reason, count, limit)
 
     if not raw:
         raise _Empty(diagnostic("empty file"))

@@ -1112,7 +1112,9 @@ class _Order:
                 # returning the ticket to the scheduler's normal backoff.
                 report = (Report(self.drive.target,"stale",captured_for=ticket)
                           if self._still_held() else Report(None,"lost"))
-            except (OSError, ValueError):
+            except (OSError, ValueError, BindingChanged):
+                # A descriptor or device guard can disappear between two
+                # read-only pages. Settle the active ticket as custody loss.
                 report = Report(None,"lost")
             if opening is not None:
                 self._link_health(mark,opening,report)

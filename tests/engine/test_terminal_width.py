@@ -43,7 +43,8 @@ class TerminalWidth(TestCase):
         from disktest.echo import _step
         for status in ("mismatch","interrupted-read","cancelled-read"):
             row = SimpleNamespace(method="readback",result=status,decision=SimpleNamespace(failures=()))
-            self.assertIn(status+" LBA [8, 9)",next(_step(row,(8,9),512)).text)
+            label = "Stopped before next read" if status == "cancelled-read" else status
+            self.assertIn(label+" LBA [8, 9)",next(_step(row,(8,9),512)).text)
 
     def test_preview_and_updates_fit_live_width_without_changing_the_recording(self):
         with exercise("write") as (s, worker, root, file), screen(56) as (tty, resize, collect):

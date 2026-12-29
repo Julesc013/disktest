@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "repository": "Julesc013/disktest",
+  "version": "0.9.0-rc.18",
+  "tag": "v0.9.0-rc.18",
+  "commit": "afc3364070cf15d91c1fee1544459ab5254437a6",
+  "mode": "publish",
+  "status": "passed",
+  "action": "published_verified",
+  "source_branch": "main",
+  "product": "disktest",
+  "prerelease": true,
+  "make_latest": false,
+  "release_readiness": {
+    "required": true,
+    "status": "passed",
+    "version": "0.9.0-rc.18",
+    "source": {
+      "algorithm": "sha256-tracked-inputs-v1",
+      "sha256": "c3820b74b12ac57673d97bba9c299549273363b53b7a99b8b9f94859849316e2"
+    },
+    "register": "docs/0.9.0/rc5/RELEASE-READINESS.json",
+    "register_sha256": "b8546d27890f18e7523e4be31b2bb48b712ab16840cc1ff2349aaf0c79686a03",
+    "gates": [
+      "R5-G1",
+      "R5-G2",
+      "R5-G3",
+      "R5-G4",
+      "R5-G5",
+      "R5-G6",
+      "R5-G7",
+      "R5-G8",
+      "R5-G9"
+    ],
+    "stable_components": []
+  },
+  "authorization": {
+    "method": "generate_release_notes",
+    "repository": "Julesc013/disktest",
+    "tag": "v0.9.0-rc.18",
+    "commit": "afc3364070cf15d91c1fee1544459ab5254437a6"
+  },
+  "release_id": 502710769,
+  "url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18",
+  "previous_latest": {
+    "id": 468526072,
+    "tag": "v0.8.5"
+  },
+  "missing_assets": [],
+  "assets": {
+    "DiskTest-0.9.0-rc.18-python.zip": {
+      "bytes": 6946547,
+      "sha256": "764d8eaceb70ca970ac586f11d5e5f581d2f69e13df91433800a55c7cabb2db5",
+      "label": "DiskTest 0.9.0 RC 18 (installable)"
+    },
+    "DiskTest-0.9.0-rc.18.pyz": {
+      "bytes": 342470,
+      "sha256": "70b2eab94b805626a96c62928fb0b41d72d54dab28a6fc4c18ad33b72e321e1f",
+      "label": "DiskTest 0.9.0 RC 18 (portable)"
+    },
+    "disktest-0.9.0rc18-py3-none-any.whl": {
+      "bytes": 348889,
+      "sha256": "d569c3430b0cdbba087a2afd670e2955e5314914991f1482d977fe8c8c029f53",
+      "label": "DiskTest 0.9.0 RC 18 (wheel)"
+    },
+    "disktest-0.9.0rc18.tar.zst": {
+      "bytes": 245397,
+      "sha256": "48f36bb1624d3115824f579a728fff6953ada52b8e47bd4ecbd9c13a857b775d",
+      "label": "DiskTest 0.9.0 RC 18 (source)"
+    },
+    "DELIVERY_MANIFEST.json": {
+      "bytes": 9615,
+      "sha256": "de8ec3f9b75fb4ef9f6c3d14e46557d3efc08b9d53cf1a88dbb8e9f49b1422c2",
+      "label": "DiskTest 0.9.0 RC 18 (manifest)"
+    },
+    "VALIDATION.json": {
+      "bytes": 2143620,
+      "sha256": "e3062ba7f00ae3e870ced938a0b3ed6daac1449fec92cbf125df3919b62e51c6",
+      "label": "DiskTest 0.9.0 RC 18 (validation)"
+    },
+    "SHA256SUMS": {
+      "bytes": 555,
+      "sha256": "43d0a27418ec075a68181c15b7d49a11cc9e8416d50894764219d87675dcba64",
+      "label": "DiskTest 0.9.0 RC 18 (checksums)"
+    }
+  }
+}

@@ -2,6 +2,10 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 30 December 2026 AEDT · RC18 published
+
+The [sealed development check](https://github.com/Julesc013/disktest/actions/runs/52541651115) and [preflight](https://github.com/Julesc013/disktest/actions/runs/52541651265) passed on `afc33640` before main advanced. The [candidate workflow](https://github.com/Julesc013/disktest/actions/runs/52554606312) published [RC18](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18). The [delivery record](0.9.0/rc14/receipts/publication-afc33640/README.md) compares the fresh downloads with the rehearsed files. G10 passed. Stable remained at 0.8.5. The development register is open after recording these additional inputs. No runtime change followed the seal.
+
 ## 30 December 2026 AEDT · RC18 reviewed application
 
 [Independent decisions](0.9.0/rc14/receipts/9d1b20da/README.md) and the [31-job workflow](https://github.com/Julesc013/disktest/actions/runs/52528427770) cover `9d1b20da`. The [paired measurements](0.9.0/rc14/receipts/9d1b20da/measures.json) retain completed and expired inspections separately. The final counts supersede the engineering checkpoint below. The original station remains untested.

@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "gate": "G10",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/publication_review",
+    "source_commit": "afc3364070cf15d91c1fee1544459ab5254437a6",
+    "independent": true
+  },
+  "observed_utc": "2026-12-29T17:00:47.403Z",
+  "release": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18",
+  "release_id": 502710769,
+  "latest": "v0.8.5",
+  "stable_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+  "run": "https://github.com/Julesc013/disktest/actions/runs/52554606312",
+  "publication_job": 162650292434,
+  "independent_download_job": 162654132407,
+  "artifacts": {
+    "candidate-publication": {
+      "artifact_id": 18164607833,
+      "zip_bytes": 1294,
+      "zip_sha256": "9ae3edac256914ed9a1ba79bbb485a55b880ca9603bc88c84ecfce3901a5ddcc",
+      "files": {
+        "candidate-publication.json": "ee9201e1756f4fff3cfef9e000f95f1399235fc3a315987c75e90f9e540e5932"
+      }
+    },
+    "candidate-public-verification": {
+      "artifact_id": 18164488915,
+      "zip_bytes": 4231,
+      "zip_sha256": "954bce1fe45389df4937a17b11debb3acae138a5d466fa6fb903111fb4c7241d",
+      "files": {
+        "postpublication-verification.json": "691e24e4307cf73d1310b5423b098747e89a8f9ec96e9e4829516c4ace633d17"
+      }
+    },
+    "private-qualification": {
+      "artifact_id": 18164012169,
+      "zip_bytes": 378956,
+      "zip_sha256": "496fa35f3651f17fd6077d08d2fc790da73c859fabb89b58477d5aec9db3a54e",
+      "files": {
+        "rehearsal/VALIDATION.json": "e3062ba7f00ae3e870ced938a0b3ed6daac1449fec92cbf125df3919b62e51c6",
+        "rehearsal/SHA256SUMS": "43d0a27418ec075a68181c15b7d49a11cc9e8416d50894764219d87675dcba64",
+        "verified.json": "64ee5d3acce2a68e06da63cd756d0a67ad6d56264fd1b4b1386aa1f2581373fb"
+      }
+    }
+  },
+  "verified_assets": 7,
+  "asset_bytes": 10037093,
+  "positive": [
+    "The tag, main, published release, rehearsal and two receipts identify the same commit. The stable tag and published files match the recorded baseline.",
+    "All 33 jobs passed. The public verifier started after publication completed. Seven asset sizes and digests agree with the publisher and fresh downloads. All seven digests match the rehearsal. Eight downloaded entry checks succeeded.",
+    "Incrementing one download counter left the decision unchanged."
+  ],
+  "negative_controls": {
+    "Draft release": "Published release identity or state differs from the expected source",
+    "Changed commit": "Published release identity or state differs from the expected source",
+    "Missing asset": "Published release must contain exactly the seven expected assets",
+    "Wrong download URL": "Unexpected public asset URL",
+    "Well-formed replacement digest": "Release, publisher, fresh downloads and rehearsal differ",
+    "Replaced asset ID": "Downloaded asset ID differs",
+    "Stable asset changed": "Stable tag or published files changed"
+  },
+  "scope": "Independent read-only GitHub metadata and archive comparison. The separate hosted job performed the anonymous downloads and rebuilt the distributions. This review did not repeat its downloads, test real drives or assess stable acceptance.",
+  "reproduction": [
+    "Use the frozen checkout and GitHub GET for releases/tags/v0.9.0-rc.18, releases/latest, branches/main, both git/ref/tags paths, the listed Actions run, its jobs with per_page=100 and its three named artifacts. Compare ZIP byte counts and SHA-256 to GitHub and check each member digest.",
+    "Invoke verify_published_release.check_metadata and verify_promotion from the frozen tools directory with the GitHub responses. Compare the seven names, sizes and digests from the two original receipts against the live files. Compare IDs with fresh downloads and hashes with verified.json. Reconstruct SHA256SUMS from the six other digests in filename order.",
+    "On fresh copies, mark the release as draft, replace its commit with zeros, remove one asset, copy the next asset URL, replace one digest with 64 zeros, add 1000 to an ID or increase a stable asset by one byte. Each change must be rejected."
+  ],
+  "measurement": {
+    "command": "python3 -IB ../e18/pub-review.py",
+    "probe_sha256": "f9b3c711b578fc52edc6ac019b120780abc26beb374ec50f0146997c29d2524c",
+    "local_seconds": 0.31746,
+    "peak_kib": 24704,
+    "archive_bytes": 384481
+  }
+}

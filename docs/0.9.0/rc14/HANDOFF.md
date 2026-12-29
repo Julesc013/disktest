@@ -4,6 +4,10 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 **Review input, 29 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
+## RC18 delivery complete
+
+[Public downloads](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18) and [delivery evidence](receipts/publication-afc33640/README.md) cover the [sealed commit](https://github.com/Julesc013/disktest/commit/afc3364070cf15d91c1fee1544459ab5254437a6). Reproduce readiness on the tag. The evidence added afterwards changes the tracked inputs on dev. Its development register is open. Keep the published revision intact and follow the [active queue](../../../TODO.md#next-action). The earlier instructions below refer to the named inputs only.
+
 ## RC18 reviewed software
 
 [Review record](receipts/9d1b20da/README.md) and [hosted checks](https://github.com/Julesc013/disktest/actions/runs/52528427770) bind `9d1b20da`. Check the sealed register with `python3 -B tools/release_readiness.py --check` on the actual release revision. Verify the tag, downloads and G10 receipt separately. Preserve the stable and earlier candidate tags and all public files.

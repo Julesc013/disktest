@@ -1,0 +1,886 @@
+{
+  "version": "0.9.0-rc.18",
+  "gate": "G10",
+  "status": "passed",
+  "commit": "afc3364070cf15d91c1fee1544459ab5254437a6",
+  "reviewed_source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+  "source_tree": "c610b6a8ce2a9e475c42ed64936a114c6dd441ba",
+  "runtime_tree_sha256": "5efacc0a743e3b0f7b574f551810364b09696dead9d70dd9aa80025aefbc2550",
+  "sealed_source": {
+    "algorithm": "sha256-tracked-inputs-v1",
+    "sha256": "c3820b74b12ac57673d97bba9c299549273363b53b7a99b8b9f94859849316e2"
+  },
+  "published_at": "2026-12-29T16:53:01Z",
+  "url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18",
+  "prior": {
+    "main": "afc3364070cf15d91c1fee1544459ab5254437a6",
+    "observed_at_utc": "2026-12-29T16:54:56.595Z",
+    "stable": "v0.8.5",
+    "stable_id": 468526072,
+    "stable_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+    "stable_assets": 3,
+    "prior_releases": {
+      "preserved_rc7": {
+        "tag": "v0.9.0-rc.7",
+        "commit": "002ef53ffe07167a6334713125ac702bafb2b03f",
+        "unchanged": true
+      },
+      "preserved_rc8": {
+        "tag": "v0.9.0-rc.8",
+        "commit": "840b189a5555903ac989dfbb03f5909ce1127898",
+        "unchanged": true
+      },
+      "preserved_rc9": {
+        "tag": "v0.9.0-rc.9",
+        "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+        "unchanged": true
+      },
+      "preserved_rc10": {
+        "tag": "v0.9.0-rc.10",
+        "commit": "4b18af7caac9975563cf6ab84566b8ef85ec42b9",
+        "unchanged": true
+      },
+      "preserved_rc11": {
+        "tag": "v0.9.0-rc.11",
+        "commit": "0af99477aa6f5ac4d3c9b7c81412e59c70d892ae",
+        "unchanged": true
+      },
+      "preserved_rc12": {
+        "tag": "v0.9.0-rc.12",
+        "commit": "08935e5118e73eed58fedba7ead2b222895d0c62",
+        "unchanged": true
+      },
+      "preserved_rc13": {
+        "tag": "v0.9.0-rc.13",
+        "commit": "f57a36cc15bc15c604267685e5ee5c15dfbd0603",
+        "unchanged": true
+      },
+      "preserved_rc14": {
+        "tag": "v0.9.0-rc.14",
+        "commit": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+        "unchanged": true
+      },
+      "preserved_rc15": {
+        "tag": "v0.9.0-rc.15",
+        "commit": "9d52240cc18a4c16b79e86676a89d9a2988d95ba",
+        "unchanged": true
+      },
+      "preserved_rc16": {
+        "tag": "v0.9.0-rc.16",
+        "commit": "eb4113e052cbfa675e7c4a5b74278db59758f44d",
+        "unchanged": true
+      },
+      "preserved_rc17": {
+        "tag": "v0.9.0-rc.17",
+        "commit": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+        "unchanged": true
+      }
+    },
+    "rc17_branch": "e24415129a93daef94d5bdea8c0f60b4947890f9"
+  },
+  "runs": {
+    "preseal18": {
+      "url": "https://github.com/Julesc013/disktest/actions/runs/52541651265",
+      "id": 52541651265,
+      "sha": "afc3364070cf15d91c1fee1544459ab5254437a6",
+      "attempt": 1,
+      "conclusion": "success",
+      "name": "Publication preflight",
+      "branch": "dev",
+      "start": "2026-12-29T14:29:34Z",
+      "updated": "2026-12-29T14:29:52Z",
+      "jobs": [
+        {
+          "id": 162560750393,
+          "name": "Verify Actions release access without publishing",
+          "result": "success",
+          "seconds": 15
+        }
+      ]
+    },
+    "sealed18": {
+      "url": "https://github.com/Julesc013/disktest/actions/runs/52541651115",
+      "id": 52541651115,
+      "sha": "afc3364070cf15d91c1fee1544459ab5254437a6",
+      "attempt": 1,
+      "conclusion": "success",
+      "name": "Verify RC18 application",
+      "branch": "dev",
+      "start": "2026-12-29T14:29:34Z",
+      "updated": "2026-12-29T15:27:39Z",
+      "jobs": [
+        {
+          "id": 162560750760,
+          "name": "Reviewed qualification matrix",
+          "result": "success",
+          "seconds": 10
+        },
+        {
+          "id": 162560751303,
+          "name": "Archived controller regression witnesses only",
+          "result": "success",
+          "seconds": 914
+        },
+        {
+          "id": 162560751350,
+          "name": "guest / Isolated kernel and installation (orders)",
+          "result": "success",
+          "seconds": 1413
+        },
+        {
+          "id": 162560751533,
+          "name": "guest / Isolated kernel and installation (transport)",
+          "result": "success",
+          "seconds": 1325
+        },
+        {
+          "id": 162560751554,
+          "name": "guest / Isolated kernel and installation (recovery)",
+          "result": "success",
+          "seconds": 1001
+        },
+        {
+          "id": 162560751580,
+          "name": "Concurrent operator terminals and failure isolation",
+          "result": "success",
+          "seconds": 113
+        },
+        {
+          "id": 162560881822,
+          "name": "Whole-file dd, fio and direct provider",
+          "result": "success",
+          "seconds": 549
+        },
+        {
+          "id": 162560881861,
+          "name": "Verify packages, upgrades and rollback",
+          "result": "success",
+          "seconds": 211
+        },
+        {
+          "id": 162560882123,
+          "name": "Python 3.10.22",
+          "result": "success",
+          "seconds": 2566
+        },
+        {
+          "id": 162560882161,
+          "name": "Python 3.9.25",
+          "result": "success",
+          "seconds": 3058
+        },
+        {
+          "id": 162560882197,
+          "name": "Python 3.15.2",
+          "result": "success",
+          "seconds": 2336
+        },
+        {
+          "id": 162560882209,
+          "name": "Python 3.11.18",
+          "result": "success",
+          "seconds": 1879
+        },
+        {
+          "id": 162560882251,
+          "name": "Linux userspace · fedora",
+          "result": "success",
+          "seconds": 66
+        },
+        {
+          "id": 162560882303,
+          "name": "Linux userspace · rocky",
+          "result": "success",
+          "seconds": 63
+        },
+        {
+          "id": 162560882317,
+          "name": "Python 3.12.16",
+          "result": "success",
+          "seconds": 3068
+        },
+        {
+          "id": 162560882321,
+          "name": "Linux userspace · debian",
+          "result": "success",
+          "seconds": 50
+        },
+        {
+          "id": 162560882322,
+          "name": "Python 3.16.0-alpha.2",
+          "result": "success",
+          "seconds": 2488
+        },
+        {
+          "id": 162560882361,
+          "name": "Linux userspace · ubi9",
+          "result": "success",
+          "seconds": 57
+        },
+        {
+          "id": 162560882375,
+          "name": "Python 3.8.20",
+          "result": "success",
+          "seconds": 1867
+        },
+        {
+          "id": 162560882381,
+          "name": "Linux userspace · debian12",
+          "result": "success",
+          "seconds": 59
+        },
+        {
+          "id": 162560882397,
+          "name": "Linux userspace · rocky10",
+          "result": "success",
+          "seconds": 49
+        },
+        {
+          "id": 162560882398,
+          "name": "Linux userspace · arch",
+          "result": "success",
+          "seconds": 66
+        },
+        {
+          "id": 162560882427,
+          "name": "Linux userspace · alpine",
+          "result": "success",
+          "seconds": 59
+        },
+        {
+          "id": 162560882506,
+          "name": "Linux userspace · ubi8",
+          "result": "success",
+          "seconds": 55
+        },
+        {
+          "id": 162560882518,
+          "name": "Linux userspace · ubuntu",
+          "result": "success",
+          "seconds": 88
+        },
+        {
+          "id": 162560882524,
+          "name": "Linux userspace · systemrescue",
+          "result": "success",
+          "seconds": 135
+        },
+        {
+          "id": 162560882600,
+          "name": "Python 3.14.10",
+          "result": "success",
+          "seconds": 2823
+        },
+        {
+          "id": 162560882602,
+          "name": "Linux userspace · ubi10",
+          "result": "success",
+          "seconds": 54
+        },
+        {
+          "id": 162560882675,
+          "name": "Python 3.13.18",
+          "result": "success",
+          "seconds": 1978
+        },
+        {
+          "id": 162593635279,
+          "name": "Rebuild and reconcile offline application results",
+          "result": "success",
+          "seconds": 141
+        },
+        {
+          "id": 162595230829,
+          "name": "Rebuild seven local files and exercise supplied downloads",
+          "result": "success",
+          "seconds": 256
+        }
+      ]
+    },
+    "candidate18": {
+      "url": "https://github.com/Julesc013/disktest/actions/runs/52554606312",
+      "id": 52554606312,
+      "sha": "afc3364070cf15d91c1fee1544459ab5254437a6",
+      "attempt": 1,
+      "conclusion": "success",
+      "name": "DiskTest candidate",
+      "branch": "main",
+      "start": "2026-12-29T15:39:07Z",
+      "updated": "2026-12-29T16:58:11Z",
+      "jobs": [
+        {
+          "id": 162605604499,
+          "name": "application / Archived controller regression witnesses only",
+          "result": "success",
+          "seconds": 842
+        },
+        {
+          "id": 162605605118,
+          "name": "application / Concurrent operator terminals and failure isolation",
+          "result": "success",
+          "seconds": 201
+        },
+        {
+          "id": 162605605162,
+          "name": "application / guest / Isolated kernel and installation (orders)",
+          "result": "success",
+          "seconds": 1115
+        },
+        {
+          "id": 162605605423,
+          "name": "application / Reviewed qualification matrix",
+          "result": "success",
+          "seconds": 11
+        },
+        {
+          "id": 162605605427,
+          "name": "application / guest / Isolated kernel and installation (recovery)",
+          "result": "success",
+          "seconds": 1119
+        },
+        {
+          "id": 162605605487,
+          "name": "application / guest / Isolated kernel and installation (transport)",
+          "result": "success",
+          "seconds": 1806
+        },
+        {
+          "id": 162605749948,
+          "name": "application / Whole-file dd, fio and direct provider",
+          "result": "success",
+          "seconds": 452
+        },
+        {
+          "id": 162605750166,
+          "name": "application / Verify packages, upgrades and rollback",
+          "result": "success",
+          "seconds": 284
+        },
+        {
+          "id": 162605750205,
+          "name": "application / Python 3.11.18",
+          "result": "success",
+          "seconds": 1762
+        },
+        {
+          "id": 162605750285,
+          "name": "application / Python 3.8.20",
+          "result": "success",
+          "seconds": 3478
+        },
+        {
+          "id": 162605750313,
+          "name": "application / Python 3.9.25",
+          "result": "success",
+          "seconds": 3706
+        },
+        {
+          "id": 162605750328,
+          "name": "application / Python 3.14.10",
+          "result": "success",
+          "seconds": 2464
+        },
+        {
+          "id": 162605750347,
+          "name": "application / Python 3.13.18",
+          "result": "success",
+          "seconds": 2693
+        },
+        {
+          "id": 162605750363,
+          "name": "application / Python 3.12.16",
+          "result": "success",
+          "seconds": 2561
+        },
+        {
+          "id": 162605750373,
+          "name": "application / Linux userspace · rocky",
+          "result": "success",
+          "seconds": 57
+        },
+        {
+          "id": 162605750409,
+          "name": "application / Python 3.15.2",
+          "result": "success",
+          "seconds": 1674
+        },
+        {
+          "id": 162605750416,
+          "name": "application / Python 3.16.0-alpha.2",
+          "result": "success",
+          "seconds": 3246
+        },
+        {
+          "id": 162605750457,
+          "name": "application / Linux userspace · ubi8",
+          "result": "success",
+          "seconds": 62
+        },
+        {
+          "id": 162605750464,
+          "name": "application / Linux userspace · ubuntu",
+          "result": "success",
+          "seconds": 95
+        },
+        {
+          "id": 162605750469,
+          "name": "application / Linux userspace · systemrescue",
+          "result": "success",
+          "seconds": 145
+        },
+        {
+          "id": 162605750484,
+          "name": "application / Linux userspace · debian12",
+          "result": "success",
+          "seconds": 48
+        },
+        {
+          "id": 162605750491,
+          "name": "application / Python 3.10.22",
+          "result": "success",
+          "seconds": 1877
+        },
+        {
+          "id": 162605750492,
+          "name": "application / Linux userspace · rocky10",
+          "result": "success",
+          "seconds": 52
+        },
+        {
+          "id": 162605750496,
+          "name": "application / Linux userspace · alpine",
+          "result": "success",
+          "seconds": 78
+        },
+        {
+          "id": 162605750523,
+          "name": "application / Linux userspace · fedora",
+          "result": "success",
+          "seconds": 53
+        },
+        {
+          "id": 162605750580,
+          "name": "application / Linux userspace · arch",
+          "result": "success",
+          "seconds": 56
+        },
+        {
+          "id": 162605750606,
+          "name": "application / Linux userspace · ubi10",
+          "result": "success",
+          "seconds": 57
+        },
+        {
+          "id": 162605750609,
+          "name": "application / Linux userspace · ubi9",
+          "result": "success",
+          "seconds": 56
+        },
+        {
+          "id": 162605750655,
+          "name": "application / Linux userspace · debian",
+          "result": "success",
+          "seconds": 63
+        },
+        {
+          "id": 162646256340,
+          "name": "application / Rebuild and reconcile offline application results",
+          "result": "success",
+          "seconds": 119
+        },
+        {
+          "id": 162647561197,
+          "name": "application / Rebuild seven local files and exercise supplied downloads",
+          "result": "success",
+          "seconds": 250
+        },
+        {
+          "id": 162650292434,
+          "name": "publish",
+          "result": "success",
+          "seconds": 357
+        },
+        {
+          "id": 162654132407,
+          "name": "verify-publication",
+          "result": "success",
+          "seconds": 286
+        }
+      ]
+    }
+  },
+  "github_artifacts": [
+    {
+      "name": "candidate-publication",
+      "id": 18164607833,
+      "digest": "sha256:9ae3edac256914ed9a1ba79bbb485a55b880ca9603bc88c84ecfce3901a5ddcc",
+      "size_in_bytes": 1294
+    },
+    {
+      "name": "candidate-public-verification",
+      "id": 18164488915,
+      "digest": "sha256:954bce1fe45389df4937a17b11debb3acae138a5d466fa6fb903111fb4c7241d",
+      "size_in_bytes": 4231
+    }
+  ],
+  "release_rehearsal": {
+    "archive_inventory": {
+      "id": 52554606312,
+      "sha": "afc3364070cf15d91c1fee1544459ab5254437a6",
+      "art": [
+        {
+          "name": "private-qualification",
+          "id": 18164012169,
+          "digest": "sha256:496fa35f3651f17fd6077d08d2fc790da73c859fabb89b58477d5aec9db3a54e",
+          "size_in_bytes": 378956
+        },
+        {
+          "name": "offline-matrix",
+          "id": 18163836618,
+          "digest": "sha256:551aded1eda80d49254363a0523a63aee0182d2d15083c06d1478fc91da7f136",
+          "size_in_bytes": 374625
+        },
+        {
+          "name": "guest-transport",
+          "id": 18160907159,
+          "digest": "sha256:a125e3e528bd7f85d6481b73b50ad12cede8645ebe4e2168d5695484be2041bf",
+          "size_in_bytes": 5632
+        },
+        {
+          "name": "guest-recovery",
+          "id": 18160301526,
+          "digest": "sha256:c8d1a6d46045e1f531a67c9ba3b1571e727bd1ff7ca369033c78975343365808",
+          "size_in_bytes": 3653
+        },
+        {
+          "name": "operator-journeys",
+          "id": 18158513805,
+          "digest": "sha256:fc6cef628e5dfa3633153a0c85340d6cd8a27e5b0249de9e5acd5de4935650b3",
+          "size_in_bytes": 5968
+        },
+        {
+          "name": "guest-orders",
+          "id": 18158084728,
+          "digest": "sha256:13ebf82a4963c1f5b02307775ecd6ab0811bdac3e388f414b432904a5fc5270d",
+          "size_in_bytes": 2265
+        }
+      ]
+    },
+    "verified": {
+      "files": {
+        "DELIVERY_MANIFEST.json": "de8ec3f9b75fb4ef9f6c3d14e46557d3efc08b9d53cf1a88dbb8e9f49b1422c2",
+        "DiskTest-0.9.0-rc.18-python.zip": "764d8eaceb70ca970ac586f11d5e5f581d2f69e13df91433800a55c7cabb2db5",
+        "DiskTest-0.9.0-rc.18.pyz": "70b2eab94b805626a96c62928fb0b41d72d54dab28a6fc4c18ad33b72e321e1f",
+        "SHA256SUMS": "43d0a27418ec075a68181c15b7d49a11cc9e8416d50894764219d87675dcba64",
+        "VALIDATION.json": "e3062ba7f00ae3e870ced938a0b3ed6daac1449fec92cbf125df3919b62e51c6",
+        "disktest-0.9.0rc18-py3-none-any.whl": "d569c3430b0cdbba087a2afd670e2955e5314914991f1482d977fe8c8c029f53",
+        "disktest-0.9.0rc18.tar.zst": "48f36bb1624d3115824f579a728fff6953ada52b8e47bd4ecbd9c13a857b775d"
+      },
+      "guests": 38,
+      "runtime_tree_sha256": "5efacc0a743e3b0f7b574f551810364b09696dead9d70dd9aa80025aefbc2550",
+      "scope": "Offline application, private files and disposable virtual drives",
+      "source": "afc3364070cf15d91c1fee1544459ab5254437a6",
+      "terminals": 73,
+      "verified_entries": 8
+    },
+    "source": "afc3364070cf15d91c1fee1544459ab5254437a6",
+    "package": {
+      "bytes": 6946547,
+      "commit": "afc3364070cf15d91c1fee1544459ab5254437a6",
+      "file": "DiskTest-0.9.0-rc.18-python.zip",
+      "sha256": "764d8eaceb70ca970ac586f11d5e5f581d2f69e13df91433800a55c7cabb2db5",
+      "tree": "c610b6a8ce2a9e475c42ed64936a114c6dd441ba"
+    },
+    "python": {
+      "3.10.22": 1389,
+      "3.11.18": 1389,
+      "3.12.16": 1389,
+      "3.13.18": 1389,
+      "3.14.10": 1389,
+      "3.15.2": 1389,
+      "3.16.0a2": 1389,
+      "3.8.20": 1389,
+      "3.9.25": 1389
+    },
+    "linux": [
+      "alpine",
+      "arch",
+      "debian",
+      "debian12",
+      "fedora",
+      "rocky",
+      "rocky10",
+      "systemrescue",
+      "ubi10",
+      "ubi8",
+      "ubi9",
+      "ubuntu"
+    ],
+    "reports": [
+      63,
+      144
+    ],
+    "orders": {
+      "Restricted service root has an empty mount table": 10,
+      " - rpc_pipefs ": 10,
+      " - nfsd ": 10,
+      "DISKTEST GUEST PASS": 10,
+      "Whole managed image matched after power down": 7,
+      "Second controller denied by image lock": 14
+    },
+    "physical": false
+  },
+  "development_rehearsal": {
+    "archive_inventory": {
+      "id": 52541651115,
+      "sha": "afc3364070cf15d91c1fee1544459ab5254437a6",
+      "art": [
+        {
+          "name": "private-qualification",
+          "id": 18158640169,
+          "digest": "sha256:8452ab6d0e2525a177b198af90e1c3a13b7089959ef7a412f531366f253d76b2",
+          "size_in_bytes": 378876
+        },
+        {
+          "name": "offline-matrix",
+          "id": 18158325502,
+          "digest": "sha256:622d2efba1944b3554f1875a7872a9a26886a04d6230e9c88db19150f0adb87d",
+          "size_in_bytes": 374528
+        },
+        {
+          "name": "guest-orders",
+          "id": 18155895016,
+          "digest": "sha256:945c54456a63abb178ddc7b2e1efcab6d007a47ef62ab6de5f20076e7052ab1b",
+          "size_in_bytes": 2268
+        },
+        {
+          "name": "guest-recovery",
+          "id": 18154990589,
+          "digest": "sha256:d3255a5528440e1bad9a8a4db6dfd8dde4044c6e3606103a3e622985bbe54170",
+          "size_in_bytes": 3646
+        },
+        {
+          "name": "guest-transport",
+          "id": 18154214427,
+          "digest": "sha256:05fa63613ed478a104d642d53629bf7f1b78314f393bcc0108a1346e026461b3",
+          "size_in_bytes": 5627
+        },
+        {
+          "name": "operator-journeys",
+          "id": 18152627655,
+          "digest": "sha256:c5bce12dd436cd1e93419e0418e551bd872e9abd7dc3dc474414c73e458a4fe8",
+          "size_in_bytes": 5958
+        }
+      ]
+    },
+    "verified": {
+      "files": {
+        "DELIVERY_MANIFEST.json": "de8ec3f9b75fb4ef9f6c3d14e46557d3efc08b9d53cf1a88dbb8e9f49b1422c2",
+        "DiskTest-0.9.0-rc.18-python.zip": "764d8eaceb70ca970ac586f11d5e5f581d2f69e13df91433800a55c7cabb2db5",
+        "DiskTest-0.9.0-rc.18.pyz": "70b2eab94b805626a96c62928fb0b41d72d54dab28a6fc4c18ad33b72e321e1f",
+        "SHA256SUMS": "3b93f8367a72b851816d5bc6152439d7e4df8359be6e406b3cb02f8a35b7ea41",
+        "VALIDATION.json": "9d88c823487010c55f963a5ee901efad3414bbfcde4a6e21bd6145b4445cf4b5",
+        "disktest-0.9.0rc18-py3-none-any.whl": "d569c3430b0cdbba087a2afd670e2955e5314914991f1482d977fe8c8c029f53",
+        "disktest-0.9.0rc18.tar.zst": "48f36bb1624d3115824f579a728fff6953ada52b8e47bd4ecbd9c13a857b775d"
+      },
+      "guests": 38,
+      "runtime_tree_sha256": "5efacc0a743e3b0f7b574f551810364b09696dead9d70dd9aa80025aefbc2550",
+      "scope": "Offline application, private files and disposable virtual drives",
+      "source": "afc3364070cf15d91c1fee1544459ab5254437a6",
+      "terminals": 73,
+      "verified_entries": 8
+    },
+    "source": "afc3364070cf15d91c1fee1544459ab5254437a6",
+    "package": {
+      "bytes": 6946547,
+      "commit": "afc3364070cf15d91c1fee1544459ab5254437a6",
+      "file": "DiskTest-0.9.0-rc.18-python.zip",
+      "sha256": "764d8eaceb70ca970ac586f11d5e5f581d2f69e13df91433800a55c7cabb2db5",
+      "tree": "c610b6a8ce2a9e475c42ed64936a114c6dd441ba"
+    },
+    "python": {
+      "3.10.22": 1389,
+      "3.11.18": 1389,
+      "3.12.16": 1389,
+      "3.13.18": 1389,
+      "3.14.10": 1389,
+      "3.15.2": 1389,
+      "3.16.0a2": 1389,
+      "3.8.20": 1389,
+      "3.9.25": 1389
+    },
+    "linux": [
+      "alpine",
+      "arch",
+      "debian",
+      "debian12",
+      "fedora",
+      "rocky",
+      "rocky10",
+      "systemrescue",
+      "ubi10",
+      "ubi8",
+      "ubi9",
+      "ubuntu"
+    ],
+    "reports": [
+      63,
+      144
+    ],
+    "orders": {
+      "Restricted service root has an empty mount table": 10,
+      " - rpc_pipefs ": 10,
+      " - nfsd ": 10,
+      "DISKTEST GUEST PASS": 10,
+      "Whole managed image matched after power down": 7,
+      "Second controller denied by image lock": 14
+    },
+    "physical": false,
+    "local_replay": {
+      "seconds": 408.334,
+      "cpu_s": 478.218,
+      "maxrss_kib": 66464,
+      "stdout_bytes": 955,
+      "stderr_bytes": 0,
+      "sha256": "2fbb506b4e5725f52d6f91429d9a7472b0402a3db267aa1da28fbbc3326671df",
+      "direct_equal": [
+        "DiskTest-0.9.0-rc.18-python.zip",
+        "DiskTest-0.9.0-rc.18.pyz",
+        "VALIDATION.json",
+        "disktest-0.9.0rc18-py3-none-any.whl",
+        "disktest-0.9.0rc18.tar.zst"
+      ],
+      "local_differences": [
+        "DELIVERY_MANIFEST.json",
+        "SHA256SUMS"
+      ],
+      "local_encoder": "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+      "local_manifest_sha256": "82bc54b437e6705b2f42f9b1d2fab77d16bf7a45f03f389c5d46609b05cd5604",
+      "local_index_sha256": "f9f7945e10ef329ab3d761f0318762736e25b20c60b7da3d033c50db1fdf077b",
+      "hosted_encoder_confirmed_by_digest": "*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***"
+    },
+    "interrupted_local_run": "The first extra local run was interrupted after assembly when the workspace restarted. A complete replay succeeded and the two local checksum files were byte identical."
+  },
+  "identical_across_runs": [
+    "DELIVERY_MANIFEST.json",
+    "DiskTest-0.9.0-rc.18-python.zip",
+    "DiskTest-0.9.0-rc.18.pyz",
+    "disktest-0.9.0rc18-py3-none-any.whl",
+    "disktest-0.9.0rc18.tar.zst"
+  ],
+  "physical_qualification": false,
+  "stable_qualification": false,
+  "previous_candidate_repeat": {
+    "commit": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+    "args": [
+      "python3",
+      "-IB",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests/engine",
+      "-t",
+      ".",
+      "-v"
+    ],
+    "status": 0,
+    "seconds": 3921.407,
+    "peak_kib": 187356,
+    "log_bytes": 248488,
+    "sha256": "fea5ce21c39fcfa25ef582c1256183b57c88938557a93bb43e37959caf60627a",
+    "test_methods": 1368,
+    "summary": "OK (skipped=3)"
+  },
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/publication_review",
+    "source_commit": "afc3364070cf15d91c1fee1544459ab5254437a6",
+    "independent": true
+  },
+  "comparison_commits": {
+    "rc14": 116,
+    "rc16": 96,
+    "rc17": 36
+  },
+  "published_receipts": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/publication-afc33640/candidate-publication.json",
+      "sha256": "ee9201e1756f4fff3cfef9e000f95f1399235fc3a315987c75e90f9e540e5932"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/publication-afc33640/g10-independent.json",
+      "sha256": "fa468fc7c5aa978fa49e2d55c0b35e4cb8109b2247945b4ab6a1864f4c897186"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/publication-afc33640/postpublication-verification.json",
+      "sha256": "691e24e4307cf73d1310b5423b098747e89a8f9ec96e9e4829516c4ace633d17"
+    }
+  ],
+  "prepromotion": {
+    "main": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+    "observed_at_utc": "2026-12-29T15:29:10.823Z",
+    "stable": "v0.8.5",
+    "stable_id": 468526072,
+    "stable_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+    "stable_assets": 3,
+    "prior_releases": {
+      "preserved_rc7": {
+        "tag": "v0.9.0-rc.7",
+        "commit": "002ef53ffe07167a6334713125ac702bafb2b03f",
+        "unchanged": true
+      },
+      "preserved_rc8": {
+        "tag": "v0.9.0-rc.8",
+        "commit": "840b189a5555903ac989dfbb03f5909ce1127898",
+        "unchanged": true
+      },
+      "preserved_rc9": {
+        "tag": "v0.9.0-rc.9",
+        "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+        "unchanged": true
+      },
+      "preserved_rc10": {
+        "tag": "v0.9.0-rc.10",
+        "commit": "4b18af7caac9975563cf6ab84566b8ef85ec42b9",
+        "unchanged": true
+      },
+      "preserved_rc11": {
+        "tag": "v0.9.0-rc.11",
+        "commit": "0af99477aa6f5ac4d3c9b7c81412e59c70d892ae",
+        "unchanged": true
+      },
+      "preserved_rc12": {
+        "tag": "v0.9.0-rc.12",
+        "commit": "08935e5118e73eed58fedba7ead2b222895d0c62",
+        "unchanged": true
+      },
+      "preserved_rc13": {
+        "tag": "v0.9.0-rc.13",
+        "commit": "f57a36cc15bc15c604267685e5ee5c15dfbd0603",
+        "unchanged": true
+      },
+      "preserved_rc14": {
+        "tag": "v0.9.0-rc.14",
+        "commit": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+        "unchanged": true
+      },
+      "preserved_rc15": {
+        "tag": "v0.9.0-rc.15",
+        "commit": "9d52240cc18a4c16b79e86676a89d9a2988d95ba",
+        "unchanged": true
+      },
+      "preserved_rc16": {
+        "tag": "v0.9.0-rc.16",
+        "commit": "eb4113e052cbfa675e7c4a5b74278db59758f44d",
+        "unchanged": true
+      },
+      "preserved_rc17": {
+        "tag": "v0.9.0-rc.17",
+        "commit": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+        "unchanged": true
+      }
+    },
+    "rc17_branch": "e24415129a93daef94d5bdea8c0f60b4947890f9"
+  }
+}

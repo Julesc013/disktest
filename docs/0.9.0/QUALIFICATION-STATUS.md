@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC18 delivery verified
+
+[RC18](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18) passed the [33-job release workflow](https://github.com/Julesc013/disktest/actions/runs/52554606312) and [public verification](rc14/receipts/publication-afc33640/README.md) on `afc33640`. Reproduce the sealed readiness check at the published tag. G11 remains open.
+
 ## DiskTest 0.9 RC18 · 30 December 2026 AEDT
 
 The [reviewed source](rc14/receipts/9d1b20da/README.md) passed all nine prerelease checks and [hosted qualification](https://github.com/Julesc013/disktest/actions/runs/52528427770). After publication the candidate workflow checks the public downloads separately. Hardware, company and stable acceptance remain open.

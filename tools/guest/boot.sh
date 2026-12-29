@@ -14,6 +14,7 @@ case ${1-all} in
     all) modes=("${orders[@]}" "${recovery[@]}" "${transport[@]}") ;;
     orders) modes=("${orders[@]}") ;;
     recovery) modes=("${recovery[@]}") ;;
+    system) modes=(sas) ;;
     transport) modes=("${transport[@]}") ;;
     *) exit 2 ;;
 esac

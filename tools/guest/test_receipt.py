@@ -34,7 +34,7 @@ class Receipt(TestCase):
                     return "Status: unchanged sudo "+installed.ENTRY+" --demo"
                 return installed.ENTRY+"\ndisktest "+VERSION
             with patch.object(installed,"manage") as manage, patch.object(installed,"invoke",invoke), \
-                    patch.object(installed,"recover_entry"), patch.object(Path,"exists",return_value=False):
+                    patch.object(installed,"recover_entry"), patch("builtins.print"), patch.object(Path,"exists",return_value=False):
                 installed.system_upgrade()
             self.assertEqual(manage.call_args_list[0].kwargs["installer"],"/bench/rc18/install.py")
             self.assertIsNone(next(observed,None))

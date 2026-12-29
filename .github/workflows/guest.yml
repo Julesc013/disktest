@@ -31,6 +31,19 @@ jobs:
           python3 -IBS tools/guest/test_terminal.py
       - name: Build the guest from a tracked source subset
         run: bash tools/guest/build.sh
+      - name: Check the system upgrade early on development builds
+        if: github.ref == 'refs/heads/dev' && matrix.batch == 'transport'
+        run: |
+          set -euo pipefail
+          docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m disktest-guest system | tee "$RUNNER_TEMP/system-console"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.ref == 'refs/heads/dev' && matrix.batch == 'transport'
+        with:
+          name: system-upgrade
+          path: ${{ runner.temp }}/system-console
+          if-no-files-found: error
+          retention-days: 7
       - name: Exercise only file-backed virtual drives
         env:
           BATCH: ${{ matrix.batch }}

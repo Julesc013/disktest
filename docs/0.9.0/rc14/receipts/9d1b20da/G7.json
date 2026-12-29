@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.18",
+  "gate": "R5-G7",
+  "runtime_tree_sha256": "5efacc0a743e3b0f7b574f551810364b09696dead9d70dd9aa80025aefbc2550",
+  "status": "passed",
+  "independent_review": {
+    "id": "/root/delivery_review",
+    "kind": "subagent",
+    "source_commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/9d1b20da/README.md",
+      "sha256": "4921aec3d3b33647e57abea688fecbdae8f983e7fd3897f8a0e3a6a988918550"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/9d1b20da/verification.json",
+      "sha256": "08dd78d34c2633f644671f4a58a2e046a343c849cf27534143fa2c3b11196586"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/9d1b20da/measures.json",
+      "sha256": "df4c4dcedb495fe4201c74a3a1c9284b747a2cfc2120d2f46413b31b517bd823"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/9d1b20da/delivery.json",
+      "sha256": "62271959d980dcb05d6563ba48fc5ab9ac41f56ad428d982ffaeb1718620fae7"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/9d1b20da/G7-hosted.json",
+      "sha256": "660f3a5f2ba2d36313a1069f0085eaf211397d78d1dc9e0b5dd11e7fa50ca1f5"
+    }
+  ],
+  "summary": "All 31 application jobs and the separate preflight passed on this source. All 38 archived deliveries matched their GitHub digests. The 12,501 method outcomes, 207 complete report and journal pairs and 38 guest boots passed independent checks. The four rebuilt packages and validation replay matched exactly. The 1.5.7 local encoder declaration changed the manifest checksum only. The full 1.6.0 manifest from all twelve hosted Linux logs produced the exact hosted checksum list when combined with the five matching files."
+}

@@ -2,6 +2,10 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 30 December 2026 AEDT · RC18 reviewed application
+
+[Independent decisions](0.9.0/rc14/receipts/9d1b20da/README.md) and the [31-job workflow](https://github.com/Julesc013/disktest/actions/runs/52528427770) cover `9d1b20da`. The [paired measurements](0.9.0/rc14/receipts/9d1b20da/measures.json) retain completed and expired inspections separately. The final counts supersede the engineering checkpoint below. The original station remains untested.
+
 ## 30 December 2026 AEDT · RC18 independent review corrections
 
 Review of [17c268e3](https://github.com/Julesc013/disktest/commit/17c268e3868003e5ea107b996bedea698848cb83) identified several ways to misread a correct decision. The [new controls](../tests/engine/test_order_menu.py) check that a cancelled edit cannot survive as a highlighted selection and declining a retry cannot leave its temporary grade as the final result. The [linked counter examples](../tests/engine/test_counter_links.py) include pending and remapped changes with a constant media error count. The [terminal examples](TERMINAL_GALLERY.md#rc18-read-and-verify) separate sample evidence, surface extent and both legs of Verify. A narrow prompt retains its label even when the value must be on a new line.

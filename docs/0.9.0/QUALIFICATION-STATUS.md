@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## DiskTest 0.9 RC18 · 30 December 2026 AEDT
+
+The [reviewed source](rc14/receipts/9d1b20da/README.md) passed all nine prerelease checks and [hosted qualification](https://github.com/Julesc013/disktest/actions/runs/52528427770). After publication the candidate workflow checks the public downloads separately. Hardware, company and stable acceptance remain open.
+
 ## DiskTest 0.9 RC18 · Review scope
 
 Use the [active queue](../../TODO.md#next-action) and [engineering record](../WORK_0.9.0.md#29-december-2026-aedt--rc18-engineering) for the software checks. RC18 requires fresh decisions and its own published-download check. The [RC17 release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.17) completed [verification](https://github.com/Julesc013/disktest/actions/runs/52507361982). No physical workshop result is implied.

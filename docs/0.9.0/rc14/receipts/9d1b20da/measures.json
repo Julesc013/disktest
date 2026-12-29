@@ -1,0 +1,1005 @@
+{
+  "schema": 1,
+  "source_commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+  "predecessor": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+  "reference_tags": [
+    {
+      "tag": "v0.9.0-rc.14",
+      "sha": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+      "commits_to_review_input": 114,
+      "application_and_installer_diff": "27 files changed, 1294 insertions(+), 373 deletions(-)"
+    },
+    {
+      "tag": "v0.9.0-rc.16",
+      "sha": "eb4113e052cbfa675e7c4a5b74278db59758f44d",
+      "commits_to_review_input": 94,
+      "application_and_installer_diff": "25 files changed, 1156 insertions(+), 370 deletions(-)"
+    },
+    {
+      "tag": "v0.9.0-rc.17",
+      "sha": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+      "commits_to_review_input": 34,
+      "application_and_installer_diff": "22 files changed, 490 insertions(+), 250 deletions(-)"
+    }
+  ],
+  "structure": [
+    {
+      "sha": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+      "application": {
+        "lines": 22726,
+        "statements": 16876,
+        "branches": 8233,
+        "nesting": 11,
+        "handlers": 281,
+        "assignments": 5312,
+        "functions": 1210,
+        "local_imports": 89
+      },
+      "installer": {
+        "lines": 2022,
+        "statements": 1510,
+        "branches": 782,
+        "nesting": 6,
+        "handlers": 35,
+        "assignments": 437,
+        "functions": 77,
+        "local_imports": 0
+      },
+      "modules": 72,
+      "settle_lines": 278,
+      "detected_cycles": 0,
+      "matching_bodies": 0,
+      "largest": [
+        [
+          "disktest.session",
+          2055
+        ],
+        [
+          "disktest.evidence",
+          1316
+        ],
+        [
+          "disktest.sas_order",
+          1194
+        ],
+        [
+          "disktest.binding",
+          727
+        ],
+        [
+          "disktest.linux_station",
+          693
+        ],
+        [
+          "disktest.sas_capture",
+          630
+        ],
+        [
+          "disktest.supervision",
+          593
+        ]
+      ]
+    },
+    {
+      "sha": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "application": {
+        "lines": 22947,
+        "statements": 17062,
+        "branches": 8307,
+        "nesting": 11,
+        "handlers": 283,
+        "assignments": 5364,
+        "functions": 1225,
+        "local_imports": 89
+      },
+      "installer": {
+        "lines": 2041,
+        "statements": 1522,
+        "branches": 788,
+        "nesting": 6,
+        "handlers": 36,
+        "assignments": 444,
+        "functions": 78,
+        "local_imports": 0
+      },
+      "modules": 72,
+      "settle_lines": 158,
+      "detected_cycles": 0,
+      "matching_bodies": 0,
+      "largest": [
+        [
+          "disktest.session",
+          2063
+        ],
+        [
+          "disktest.evidence",
+          1316
+        ],
+        [
+          "disktest.sas_order",
+          1193
+        ],
+        [
+          "disktest.binding",
+          729
+        ],
+        [
+          "disktest.linux_station",
+          694
+        ],
+        [
+          "disktest.sas_capture",
+          630
+        ],
+        [
+          "disktest.supervision",
+          593
+        ]
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-B",
+        "-m",
+        "tests.engine.measure_mounts"
+      ],
+      "status": 0,
+      "seconds": 47.859,
+      "peak_kib": 40832,
+      "log_bytes": 2221,
+      "sha256": "fde836f94d11356f22d26df3a727ddf936f133d9d106aa652423657444666fb9"
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-B",
+        "tools/qualify_companion.py",
+        "--output",
+        "$EVIDENCE/alsblk-final.json"
+      ],
+      "status": 1,
+      "seconds": 85.451,
+      "peak_kib": 37308,
+      "log_bytes": 1678,
+      "sha256": "77bf56d3bb7fb09635c6d4f5f569dfe2c66ce384155c0f2d6fc4f5b98c0b8357",
+      "test_methods": 142
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-IB",
+        "docs/0.9.0/rc14/cases/check_controls.py"
+      ],
+      "status": 0,
+      "seconds": 0.079,
+      "peak_kib": 8832,
+      "log_bytes": 74,
+      "sha256": "00b3b9906ecf1fea441284feeef173c1a96895d9463a36eb0ba6f657cd69e423"
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-IB",
+        "docs/0.9.0/rc14/cases/check_ranges.py"
+      ],
+      "status": 0,
+      "seconds": 0.277,
+      "peak_kib": 8832,
+      "log_bytes": 75,
+      "sha256": "7b7e8f1078dda29c9eb8166ece4b4f976e484296e73f7bc48a6554e04a0a448f"
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-B",
+        ".github/check_qualification.py"
+      ],
+      "status": 0,
+      "seconds": 1.278,
+      "peak_kib": 13056,
+      "log_bytes": 107,
+      "sha256": "49988181401764732b9ee76b847bbd5a647863e0016feb8d8383c3710204cdd5",
+      "test_methods": 9
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-IB",
+        "docs/0.9.0/rc14/cases/check_journeys.py"
+      ],
+      "status": 0,
+      "seconds": 0.309,
+      "peak_kib": 9600,
+      "log_bytes": 96,
+      "sha256": "6ddbefe7f30ea8eb5e46b3a0620bbed8ee34a2519084f0c5ee823b36a7319859"
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-B",
+        "-m",
+        "tests.engine.measure_transitions",
+        "--mutate"
+      ],
+      "status": 0,
+      "seconds": 9.377,
+      "peak_kib": 22784,
+      "log_bytes": 216,
+      "sha256": "b79656e9a62b0f24e7ed4d3435887b9d980aa14a1dca9773729bd8bbce65ac86"
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-B",
+        "tools/verify_companion.py"
+      ],
+      "status": 0,
+      "seconds": 0.439,
+      "peak_kib": 13824,
+      "log_bytes": 82,
+      "sha256": "9de7ae584c30e491fe7e0f850cc0e09a71029d7c8c83c78da928252c175a25ba"
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-B",
+        "tools/check_public_markdown.py",
+        "--version",
+        "0.9.0-rc.18"
+      ],
+      "status": 0,
+      "seconds": 0.416,
+      "peak_kib": 9856,
+      "log_bytes": 66,
+      "sha256": "2453417494aaa67b54515774961e67a1c971bc20648139ce16272e326e3f140b"
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-IBS",
+        "tools/test_qualification.py"
+      ],
+      "status": 0,
+      "seconds": 0.816,
+      "peak_kib": 17408,
+      "log_bytes": 102,
+      "sha256": "02531d37223bb0bf98df0cf7ebeeb7897d6770c759ccbdd4685c10cf4f41f666",
+      "test_methods": 4
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-B",
+        "tools/qualify_companion.py",
+        "--output",
+        "$EVIDENCE/alsblk-repeated.json"
+      ],
+      "status": 0,
+      "seconds": 31.72,
+      "peak_kib": 32924,
+      "log_bytes": 814,
+      "sha256": "6ff6846034c7ea1770ce2f9eba2e2435d98d8a1429b11ce05a7b6b24ee6917b1",
+      "test_methods": 142
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-B",
+        "tools/measure_application.py",
+        "v0.9.0-rc.17",
+        "HEAD"
+      ],
+      "status": 0,
+      "seconds": 6.063,
+      "peak_kib": 26560,
+      "log_bytes": 35182,
+      "sha256": "d22cf924349ba5d3b930b5a0b8dbe9ea7ee83758ab04e6b1459d99f6b6c16569"
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-B",
+        "-m",
+        "tests.engine.measure_transitions"
+      ],
+      "status": 0,
+      "seconds": 3.892,
+      "peak_kib": 22264,
+      "log_bytes": 110153,
+      "sha256": "85cecc8717bf2d1373467d3219a13f7a3afc8f5c22a9aaf40b90e94c33aeb5f0"
+    },
+    {
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "args": [
+        "python3",
+        "-IB",
+        "docs/0.9.0/rc14/cases/check_workers.py"
+      ],
+      "status": 0,
+      "seconds": 10.072,
+      "peak_kib": 18692,
+      "log_bytes": 2224,
+      "sha256": "8a5ca70bd2861c4014bc2ad926c0b4d6be8cca68cc8a6829584e0f5049331936"
+    }
+  ],
+  "transition_replay": {
+    "cases": 144,
+    "shared_sha256": "2bfd387cb8d641168df72bcd819896fbd2ab8cc1a265b7bbd7ac06b54f3fd9e4",
+    "raw_output_sha256": "85cecc8717bf2d1373467d3219a13f7a3afc8f5c22a9aaf40b90e94c33aeb5f0",
+    "generation": "Execute the RC18 tests/engine/measure_transitions.py driver from the root of each checkout. Compare the complete outputs byte for byte.",
+    "mutations": [
+      [
+        "control",
+        0
+      ],
+      [
+        "facts[\"written\"].add(lo, hi)",
+        1
+      ],
+      [
+        "if key != \"read\" or kind == \"reset\":",
+        1
+      ],
+      [
+        "(\"persisted\", \"compared\")",
+        1
+      ],
+      [
+        "facts[\"compared\"].remove(lo, hi)",
+        1
+      ],
+      [
+        "if kind == \"write\":",
+        1
+      ]
+    ]
+  },
+  "worker_cases": {
+    "python": "3.12.16",
+    "scope": "disposable ordinary files",
+    "order_tests": [
+      {
+        "workers": 1,
+        "reverse": false,
+        "before_release": 0,
+        "bytes_rechecked": 1048576,
+        "rejected_corruptions": 3,
+        "elapsed_s": 0.5061,
+        "child_cpu_s": 0.14411,
+        "largest_child_rss_kib": 18676
+      },
+      {
+        "workers": 1,
+        "reverse": true,
+        "before_release": 0,
+        "bytes_rechecked": 1048576,
+        "rejected_corruptions": 3,
+        "elapsed_s": 0.30085,
+        "child_cpu_s": 0.16203,
+        "largest_child_rss_kib": 18688
+      },
+      {
+        "workers": 8,
+        "reverse": false,
+        "before_release": 7,
+        "bytes_rechecked": 8388608,
+        "rejected_corruptions": 24,
+        "elapsed_s": 0.83638,
+        "child_cpu_s": 1.52602,
+        "largest_child_rss_kib": 18688
+      },
+      {
+        "workers": 8,
+        "reverse": true,
+        "before_release": 7,
+        "bytes_rechecked": 8388608,
+        "rejected_corruptions": 24,
+        "elapsed_s": 0.78217,
+        "child_cpu_s": 1.19572,
+        "largest_child_rss_kib": 18688
+      },
+      {
+        "workers": 12,
+        "reverse": false,
+        "before_release": 11,
+        "bytes_rechecked": 12582912,
+        "rejected_corruptions": 36,
+        "elapsed_s": 1.27451,
+        "child_cpu_s": 2.00501,
+        "largest_child_rss_kib": 18688
+      },
+      {
+        "workers": 12,
+        "reverse": true,
+        "before_release": 11,
+        "bytes_rechecked": 12582912,
+        "rejected_corruptions": 36,
+        "elapsed_s": 1.97114,
+        "child_cpu_s": 2.8099,
+        "largest_child_rss_kib": 18688
+      },
+      {
+        "workers": 16,
+        "reverse": false,
+        "before_release": 15,
+        "bytes_rechecked": 16777216,
+        "rejected_corruptions": 48,
+        "elapsed_s": 0.99987,
+        "child_cpu_s": 1.95375,
+        "largest_child_rss_kib": 18688
+      },
+      {
+        "workers": 16,
+        "reverse": true,
+        "before_release": 15,
+        "bytes_rechecked": 16777216,
+        "rejected_corruptions": 48,
+        "elapsed_s": 1.69517,
+        "child_cpu_s": 2.38117,
+        "largest_child_rss_kib": 18692
+      }
+    ],
+    "exit_tests": [
+      [
+        "intent"
+      ],
+      [
+        "intent",
+        "target"
+      ],
+      [
+        "intent",
+        "receipt",
+        "target"
+      ]
+    ]
+  },
+  "inspection_notes": "Each process uses an independent fake host and disposable image. The 188-row views share a regular-file descriptor fixture per host. Counts include selection, initial health with one unsupported optional capability and pinning the outputs. Elapsed time includes closing the lease. Expiration rejects the view. Medians exclude expirations and include no estimate for untested hardware.",
+  "startup": [
+    {
+      "run": {
+        "commit": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+        "args": [
+          "python3",
+          "-B",
+          "-c",
+          "exec(open(\"$RC18/tests/engine/measure_startup.py\").read())"
+        ],
+        "status": 0,
+        "seconds": 157.145,
+        "peak_kib": 34340,
+        "log_bytes": 6840,
+        "sha256": "a53a4beea69d34e904d0407abf5500dfb7e98af2b03b9f626560023d74a17510"
+      },
+      "observations": [
+        {
+          "processes": 1,
+          "tasks": 0,
+          "descriptors": 0,
+          "completed": 1,
+          "expired": [],
+          "all_seconds": [
+            0.4728
+          ],
+          "peak_process_kib": 29548,
+          "completed_median_seconds": 0.4728,
+          "completed_median_selection_s": 0.011,
+          "completed_median_acquisition_s": 0.4478,
+          "per_completed_process": {
+            "_visible": 44,
+            "scandir": 302,
+            "_view": 14,
+            "queries": 19
+          }
+        },
+        {
+          "processes": 1,
+          "tasks": 512,
+          "descriptors": 128,
+          "completed": 1,
+          "expired": [],
+          "all_seconds": [
+            13.4655
+          ],
+          "peak_process_kib": 31392,
+          "completed_median_seconds": 13.4655,
+          "completed_median_selection_s": 0.5604,
+          "completed_median_acquisition_s": 12.8807,
+          "per_completed_process": {
+            "_visible": 44,
+            "scandir": 22830,
+            "_view": 14,
+            "queries": 19
+          }
+        },
+        {
+          "processes": 1,
+          "tasks": 1024,
+          "descriptors": 256,
+          "completed": 1,
+          "expired": [],
+          "all_seconds": [
+            48.3256
+          ],
+          "peak_process_kib": 33952,
+          "completed_median_seconds": 48.3256,
+          "completed_median_selection_s": 2.3246,
+          "completed_median_acquisition_s": 45.9896,
+          "per_completed_process": {
+            "_visible": 44,
+            "scandir": 45358,
+            "_view": 14,
+            "queries": 19
+          }
+        },
+        {
+          "processes": 8,
+          "tasks": 0,
+          "descriptors": 0,
+          "completed": 8,
+          "expired": [],
+          "all_seconds": [
+            0.5585,
+            0.532,
+            0.5206,
+            0.3375,
+            0.508,
+            0.3643,
+            0.4874,
+            0.4015
+          ],
+          "peak_process_kib": 29600,
+          "completed_median_seconds": 0.4977,
+          "completed_median_selection_s": 0.0226,
+          "completed_median_acquisition_s": 0.4605,
+          "per_completed_process": {
+            "_visible": 44,
+            "scandir": 302,
+            "_view": 14,
+            "queries": 19
+          }
+        },
+        {
+          "processes": 8,
+          "tasks": 512,
+          "descriptors": 128,
+          "completed": 8,
+          "expired": [],
+          "all_seconds": [
+            21.3397,
+            22.1149,
+            20.5017,
+            18.6146,
+            20.2832,
+            19.6752,
+            18.9183,
+            20.677
+          ],
+          "peak_process_kib": 31652,
+          "completed_median_seconds": 20.3925,
+          "completed_median_selection_s": 0.9653,
+          "completed_median_acquisition_s": 18.919,
+          "per_completed_process": {
+            "_visible": 44,
+            "scandir": 22830,
+            "_view": 14,
+            "queries": 19
+          }
+        },
+        {
+          "processes": 8,
+          "tasks": 1024,
+          "descriptors": 256,
+          "completed": 6,
+          "expired": [
+            {
+              "at": "acquisition",
+              "seconds": 12.4138,
+              "walks": 5
+            },
+            {
+              "at": "acquisition",
+              "seconds": 12.775,
+              "walks": 5
+            }
+          ],
+          "all_seconds": [
+            12.4138,
+            69.2824,
+            62.5112,
+            61.4494,
+            68.2419,
+            68.7009,
+            12.775,
+            66.0275
+          ],
+          "peak_process_kib": 34340,
+          "completed_median_seconds": 67.1347,
+          "completed_median_selection_s": 3.9323,
+          "completed_median_acquisition_s": 60.7584,
+          "per_completed_process": {
+            "_visible": 44,
+            "scandir": 45358,
+            "_view": 14,
+            "queries": 19
+          }
+        }
+      ]
+    },
+    {
+      "run": {
+        "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+        "args": [
+          "python3",
+          "-B",
+          "-c",
+          "exec(open(\"$RC18/tests/engine/measure_startup.py\").read())"
+        ],
+        "status": 0,
+        "seconds": 87.697,
+        "peak_kib": 33212,
+        "log_bytes": 6855,
+        "sha256": "91d43c2f2cf7fb18f88b575208e13ec5ca1203acbb7946b3e97eeb3281ac5d20"
+      },
+      "observations": [
+        {
+          "processes": 1,
+          "tasks": 0,
+          "descriptors": 0,
+          "completed": 1,
+          "expired": [],
+          "all_seconds": [
+            0.3075
+          ],
+          "peak_process_kib": 29316,
+          "completed_median_seconds": 0.3075,
+          "completed_median_selection_s": 0.0258,
+          "completed_median_acquisition_s": 0.2707,
+          "per_completed_process": {
+            "_visible": 35,
+            "scandir": 251,
+            "_view": 11,
+            "queries": 19
+          }
+        },
+        {
+          "processes": 1,
+          "tasks": 512,
+          "descriptors": 128,
+          "completed": 1,
+          "expired": [],
+          "all_seconds": [
+            6.6425
+          ],
+          "peak_process_kib": 31288,
+          "completed_median_seconds": 6.6425,
+          "completed_median_selection_s": 0.3418,
+          "completed_median_acquisition_s": 6.2778,
+          "per_completed_process": {
+            "_visible": 35,
+            "scandir": 18171,
+            "_view": 11,
+            "queries": 19
+          }
+        },
+        {
+          "processes": 1,
+          "tasks": 1024,
+          "descriptors": 256,
+          "completed": 1,
+          "expired": [],
+          "all_seconds": [
+            25.0253
+          ],
+          "peak_process_kib": 32952,
+          "completed_median_seconds": 25.0253,
+          "completed_median_selection_s": 1.3499,
+          "completed_median_acquisition_s": 23.643,
+          "per_completed_process": {
+            "_visible": 35,
+            "scandir": 36091,
+            "_view": 11,
+            "queries": 19
+          }
+        },
+        {
+          "processes": 8,
+          "tasks": 0,
+          "descriptors": 0,
+          "completed": 8,
+          "expired": [],
+          "all_seconds": [
+            0.5653,
+            0.7372,
+            0.5389,
+            0.4669,
+            0.7936,
+            0.6356,
+            0.7607,
+            0.672
+          ],
+          "peak_process_kib": 29368,
+          "completed_median_seconds": 0.6538,
+          "completed_median_selection_s": 0.0524,
+          "completed_median_acquisition_s": 0.5829,
+          "per_completed_process": {
+            "_visible": 35,
+            "scandir": 251,
+            "_view": 11,
+            "queries": 19
+          }
+        },
+        {
+          "processes": 8,
+          "tasks": 512,
+          "descriptors": 128,
+          "completed": 8,
+          "expired": [],
+          "all_seconds": [
+            12.3547,
+            13.1555,
+            13.5517,
+            13.3572,
+            12.309,
+            12.1859,
+            14.2113,
+            12.6351
+          ],
+          "peak_process_kib": 31420,
+          "completed_median_seconds": 12.8953,
+          "completed_median_selection_s": 1.2812,
+          "completed_median_acquisition_s": 11.5547,
+          "per_completed_process": {
+            "_visible": 35,
+            "scandir": 18171,
+            "_view": 11,
+            "queries": 19
+          }
+        },
+        {
+          "processes": 8,
+          "tasks": 1024,
+          "descriptors": 256,
+          "completed": 7,
+          "expired": [
+            {
+              "at": "acquisition",
+              "seconds": 20.485,
+              "walks": 8
+            }
+          ],
+          "all_seconds": [
+            37.8604,
+            37.2688,
+            37.0912,
+            37.6849,
+            33.4097,
+            36.5705,
+            20.485,
+            37.0656
+          ],
+          "peak_process_kib": 33212,
+          "completed_median_seconds": 37.0912,
+          "completed_median_selection_s": 2.7675,
+          "completed_median_acquisition_s": 34.2614,
+          "per_completed_process": {
+            "_visible": 35,
+            "scandir": 36091,
+            "_view": 11,
+            "queries": 19
+          }
+        }
+      ]
+    }
+  ],
+  "checkpoints": [
+    {
+      "run": {
+        "commit": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+        "args": [
+          "python3",
+          "-B",
+          "-m",
+          "tests.engine.measure_mounts"
+        ],
+        "status": 0,
+        "seconds": 16.874,
+        "peak_kib": 40916,
+        "log_bytes": 2217,
+        "sha256": "8600a5ec39aaf3b258a7f8a6fccc9801706026c1cf90720a7efbd5b235bff31d"
+      },
+      "observations": [
+        {
+          "tasks": 2,
+          "rows": 2,
+          "requests": 1,
+          "read_bytes": 8388608,
+          "counts": {
+            "_visible": 18,
+            "_uses": 18,
+            "_read": 54,
+            "mounted_objects": 18,
+            "observe": 1,
+            "preadv": 1
+          },
+          "median_s": 0.05834,
+          "median_cpu_s": 0.05834
+        },
+        {
+          "tasks": 64,
+          "rows": 128,
+          "requests": 1,
+          "read_bytes": 8388608,
+          "counts": {
+            "_visible": 18,
+            "_uses": 18,
+            "_read": 1170,
+            "mounted_objects": 18,
+            "observe": 1,
+            "preadv": 1
+          },
+          "median_s": 0.24321,
+          "median_cpu_s": 0.24312
+        },
+        {
+          "tasks": 64,
+          "rows": 128,
+          "requests": 8,
+          "read_bytes": 8388608,
+          "counts": {
+            "_visible": 60,
+            "_uses": 60,
+            "_read": 3900,
+            "mounted_objects": 60,
+            "observe": 8,
+            "preadv": 8
+          },
+          "median_s": 0.79659,
+          "median_cpu_s": 0.7965
+        }
+      ]
+    },
+    {
+      "run": {
+        "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+        "args": [
+          "python3",
+          "-B",
+          "-m",
+          "tests.engine.measure_mounts"
+        ],
+        "status": 0,
+        "seconds": 14.482,
+        "peak_kib": 40676,
+        "log_bytes": 2228,
+        "sha256": "e0cd7e2aea37866f0aa03871f189be7f3968fe6381479e6210ce1b6decccbd30"
+      },
+      "observations": [
+        {
+          "tasks": 2,
+          "rows": 2,
+          "requests": 1,
+          "read_bytes": 8388608,
+          "counts": {
+            "_visible": 18,
+            "_uses": 18,
+            "_read": 54,
+            "mounted_objects": 18,
+            "observe": 1,
+            "preadv": 1
+          },
+          "median_s": 0.05778,
+          "median_cpu_s": 0.05776
+        },
+        {
+          "tasks": 64,
+          "rows": 128,
+          "requests": 1,
+          "read_bytes": 8388608,
+          "counts": {
+            "_visible": 18,
+            "_uses": 18,
+            "_read": 1170,
+            "mounted_objects": 18,
+            "observe": 1,
+            "preadv": 1
+          },
+          "median_s": 0.22232,
+          "median_cpu_s": 0.22225
+        },
+        {
+          "tasks": 64,
+          "rows": 128,
+          "requests": 8,
+          "read_bytes": 8388608,
+          "counts": {
+            "_visible": 60,
+            "_uses": 60,
+            "_read": 3900,
+            "mounted_objects": 60,
+            "observe": 8,
+            "preadv": 8
+          },
+          "median_s": 0.68202,
+          "median_cpu_s": 0.6811
+        }
+      ]
+    }
+  ],
+  "one_peer_departure_per_stage": {
+    "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+    "args": [
+      "python3",
+      "-B",
+      "departure.py"
+    ],
+    "status": 0,
+    "seconds": 35.864,
+    "peak_kib": 37820,
+    "log_bytes": 545,
+    "sha256": "12c457dc6bbcd7ad0ea0833aada0c895cea5dda5dd3a1d03c1cd1088ad59d0a0",
+    "probe": "\"\"\"One mock peer retires during discovery and one during acquisition.\"\"\"\nfrom pathlib import Path\nfrom unittest.mock import patch\nimport json, sys\nsys.path.insert(0, str(Path.cwd()))\nfrom tests.engine import measure_startup as bench\nfrom disktest.simulation.host_fixture import task\nfrom disktest import linux_owner\n\ndef departing(size):\n    populate, listdir = bench.populate, linux_owner.os.listdir\n    pending = {}\n    proc = None\n    retired = []\n    def prepare(root, count, descriptors):\n        nonlocal proc\n        populate(root, count, descriptors)\n        proc = root/\"proc\"\n        # Retire only the disposable mock tasks, leaving the requested\n        # long-lived peer population and descriptor entries intact.\n        for number in (9501, 9502):\n            task(proc, number, root/\"ns\")\n            pending[number] = proc/str(number)\n    def names(folder):\n        entries = listdir(folder)\n        if folder == proc:\n            # The first task leaves after its name is seen. A successful\n            # fresh pair precedes the first held-device descriptor sweep.\n            if 9501 in pending:\n                number = 9501\n            elif 9502 in pending and len(retired) == 3:\n                number = 9502\n            else:\n                number = None\n            if number is not None:\n                old = pending.pop(number)\n                assert str(number) in entries\n                old.rename(proc.parent/(\"retired-%d\" % number))\n            retired.append(number)\n        return entries\n    with patch.object(bench, \"populate\", prepare), patch.object(linux_owner.os, \"listdir\", names):\n        data = bench.measure(size)\n    data[\"departures\"] = [i+1 for i, pid in enumerate(retired) if pid]\n    if \"expired\" not in data:\n        assert data[\"departures\"]==[1,4] and data[\"counts\"][\"queries\"]==19\n        assert data[\"counts\"][\"_visible\"]==37\n    return data\n\nif __name__ == \"__main__\":\n    for size in ((512,128), (1024,256)):\n        print(json.dumps(departing(size)),flush=True)\n",
+    "results": [
+      {
+        "tasks": 512,
+        "descriptors": 128,
+        "counts": {
+          "_visible": 37,
+          "scandir": 18176,
+          "_view": 11,
+          "queries": 19
+        },
+        "selection_s": 0.5163,
+        "selection_counts": {
+          "_visible": 3,
+          "scandir": 1037
+        },
+        "acquisition_s": 7.3717,
+        "seconds": 7.9003,
+        "peak_kib": 34876,
+        "departures": [
+          1,
+          4
+        ]
+      },
+      {
+        "tasks": 1024,
+        "descriptors": 256,
+        "counts": {
+          "_visible": 37,
+          "scandir": 36096,
+          "_view": 11,
+          "queries": 19
+        },
+        "selection_s": 1.2975,
+        "selection_counts": {
+          "_visible": 3,
+          "scandir": 2061
+        },
+        "acquisition_s": 24.3472,
+        "seconds": 25.6555,
+        "peak_kib": 37820,
+        "departures": [
+          1,
+          4
+        ]
+      }
+    ]
+  }
+}

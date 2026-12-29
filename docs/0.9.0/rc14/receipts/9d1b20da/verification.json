@@ -1,0 +1,643 @@
+{
+  "version": "0.9.0-rc.18",
+  "source_commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+  "git_tree": "8d276f26e15712f9cbbe097526652066e2de7cb0",
+  "runtime_tree_sha256": "5efacc0a743e3b0f7b574f551810364b09696dead9d70dd9aa80025aefbc2550",
+  "reviewed_fingerprint": {
+    "schema": 1,
+    "version": "0.9.0-rc.18",
+    "source": {
+      "algorithm": "sha256-tracked-inputs-v1",
+      "sha256": "83f59b32bf0a49b9a7d48b54ab1743d613ef984e229a0bc34b93ae0feed4c72b"
+    },
+    "tracked_input_count": 3798,
+    "excluded": [
+      "docs/0.9.0/rc5/RELEASE-READINESS.json"
+    ],
+    "status": "fingerprint_only"
+  },
+  "reference": {
+    "release": "v0.9.0-rc.17",
+    "commit": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+    "url": "https://github.com/Julesc013/disktest/actions/runs/52507361982",
+    "fresh_downloads": 7,
+    "artifact_id": 18145845573,
+    "archive_sha256": "4996f073f19275e26b2e423c3d0237bd85ff39e53d19f99df256cef4111df8fa",
+    "stable_and_prior_verification": {
+      "prepromotion_main": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+      "stable": "v0.8.5",
+      "candidates": {
+        "preserved_rc7": {
+          "tag": "v0.9.0-rc.7",
+          "commit": "002ef53ffe07167a6334713125ac702bafb2b03f",
+          "unchanged": true
+        },
+        "preserved_rc8": {
+          "tag": "v0.9.0-rc.8",
+          "commit": "840b189a5555903ac989dfbb03f5909ce1127898",
+          "unchanged": true
+        },
+        "preserved_rc9": {
+          "tag": "v0.9.0-rc.9",
+          "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+          "unchanged": true
+        },
+        "preserved_rc10": {
+          "tag": "v0.9.0-rc.10",
+          "commit": "4b18af7caac9975563cf6ab84566b8ef85ec42b9",
+          "unchanged": true
+        },
+        "preserved_rc11": {
+          "tag": "v0.9.0-rc.11",
+          "commit": "0af99477aa6f5ac4d3c9b7c81412e59c70d892ae",
+          "unchanged": true
+        },
+        "preserved_rc12": {
+          "tag": "v0.9.0-rc.12",
+          "commit": "08935e5118e73eed58fedba7ead2b222895d0c62",
+          "unchanged": true
+        },
+        "preserved_rc13": {
+          "tag": "v0.9.0-rc.13",
+          "commit": "f57a36cc15bc15c604267685e5ee5c15dfbd0603",
+          "unchanged": true
+        },
+        "preserved_rc14": {
+          "tag": "v0.9.0-rc.14",
+          "commit": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+          "unchanged": true
+        },
+        "preserved_rc15": {
+          "tag": "v0.9.0-rc.15",
+          "commit": "9d52240cc18a4c16b79e86676a89d9a2988d95ba",
+          "unchanged": true
+        },
+        "preserved_rc16": {
+          "tag": "v0.9.0-rc.16",
+          "commit": "eb4113e052cbfa675e7c4a5b74278db59758f44d",
+          "unchanged": true
+        },
+        "preserved_rc17": {
+          "tag": "v0.9.0-rc.17",
+          "commit": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+          "unchanged": true
+        }
+      }
+    }
+  },
+  "lineage": {
+    "reviewed_tip": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+    "reviewed_at": "2026-12-29T13:18:32.063774+00:00",
+    "total": 136,
+    "merged": 118,
+    "independent": 18,
+    "paths": [
+      "source/disktest",
+      "install.py",
+      "run.py",
+      "tools/disktest_launcher.py"
+    ],
+    "changed": 0
+  },
+  "preflight": {
+    "url": "https://github.com/Julesc013/disktest/actions/runs/52528427854",
+    "id": 52528427854,
+    "sha": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+    "attempt": 1,
+    "conclusion": "success",
+    "name": "Publication preflight",
+    "branch": "dev",
+    "start": "2026-12-29T13:14:47Z",
+    "updated": "2026-12-29T13:15:10Z",
+    "jobs": [
+      {
+        "id": 162515354863,
+        "name": "Verify Actions release access without publishing",
+        "result": "success",
+        "seconds": 19
+      }
+    ]
+  },
+  "hosted": {
+    "url": "https://github.com/Julesc013/disktest/actions/runs/52528427770",
+    "id": 52528427770,
+    "sha": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+    "attempt": 1,
+    "conclusion": "success",
+    "name": "Verify RC18 application",
+    "branch": "dev",
+    "start": "2026-12-29T13:14:47Z",
+    "updated": "2026-12-29T14:20:06Z",
+    "jobs": [
+      {
+        "id": 162515522980,
+        "name": "Reviewed qualification matrix",
+        "result": "success",
+        "seconds": 10
+      },
+      {
+        "id": 162515523575,
+        "name": "Concurrent operator terminals and failure isolation",
+        "result": "success",
+        "seconds": 193
+      },
+      {
+        "id": 162515523628,
+        "name": "guest / Isolated kernel and installation (recovery)",
+        "result": "success",
+        "seconds": 825
+      },
+      {
+        "id": 162515523831,
+        "name": "Archived controller regression witnesses only",
+        "result": "success",
+        "seconds": 637
+      },
+      {
+        "id": 162515523840,
+        "name": "guest / Isolated kernel and installation (transport)",
+        "result": "success",
+        "seconds": 1376
+      },
+      {
+        "id": 162515524255,
+        "name": "guest / Isolated kernel and installation (orders)",
+        "result": "success",
+        "seconds": 778
+      },
+      {
+        "id": 162515649206,
+        "name": "Verify packages, upgrades and rollback",
+        "result": "success",
+        "seconds": 223
+      },
+      {
+        "id": 162515649270,
+        "name": "Whole-file dd, fio and direct provider",
+        "result": "success",
+        "seconds": 694
+      },
+      {
+        "id": 162515649550,
+        "name": "Python 3.13.18",
+        "result": "success",
+        "seconds": 1820
+      },
+      {
+        "id": 162515649626,
+        "name": "Python 3.8.20",
+        "result": "success",
+        "seconds": 2942
+      },
+      {
+        "id": 162515649644,
+        "name": "Python 3.9.25",
+        "result": "success",
+        "seconds": 2857
+      },
+      {
+        "id": 162515649672,
+        "name": "Python 3.15.2",
+        "result": "success",
+        "seconds": 3494
+      },
+      {
+        "id": 162515649678,
+        "name": "Python 3.12.16",
+        "result": "success",
+        "seconds": 2185
+      },
+      {
+        "id": 162515649683,
+        "name": "Python 3.10.22",
+        "result": "success",
+        "seconds": 2406
+      },
+      {
+        "id": 162515649686,
+        "name": "Python 3.11.18",
+        "result": "success",
+        "seconds": 2953
+      },
+      {
+        "id": 162515649688,
+        "name": "Linux userspace · arch",
+        "result": "success",
+        "seconds": 50
+      },
+      {
+        "id": 162515649722,
+        "name": "Linux userspace · ubi8",
+        "result": "success",
+        "seconds": 66
+      },
+      {
+        "id": 162515649724,
+        "name": "Linux userspace · debian12",
+        "result": "success",
+        "seconds": 60
+      },
+      {
+        "id": 162515649734,
+        "name": "Python 3.14.10",
+        "result": "success",
+        "seconds": 2599
+      },
+      {
+        "id": 162515649735,
+        "name": "Linux userspace · rocky10",
+        "result": "success",
+        "seconds": 65
+      },
+      {
+        "id": 162515649740,
+        "name": "Python 3.16.0-alpha.2",
+        "result": "success",
+        "seconds": 1797
+      },
+      {
+        "id": 162515649742,
+        "name": "Linux userspace · fedora",
+        "result": "success",
+        "seconds": 62
+      },
+      {
+        "id": 162515649781,
+        "name": "Linux userspace · debian",
+        "result": "success",
+        "seconds": 63
+      },
+      {
+        "id": 162515649782,
+        "name": "Linux userspace · ubi9",
+        "result": "success",
+        "seconds": 59
+      },
+      {
+        "id": 162515649807,
+        "name": "Linux userspace · ubuntu",
+        "result": "success",
+        "seconds": 71
+      },
+      {
+        "id": 162515649824,
+        "name": "Linux userspace · rocky",
+        "result": "success",
+        "seconds": 57
+      },
+      {
+        "id": 162515649839,
+        "name": "Linux userspace · ubi10",
+        "result": "success",
+        "seconds": 56
+      },
+      {
+        "id": 162515649848,
+        "name": "Linux userspace · systemrescue",
+        "result": "success",
+        "seconds": 135
+      },
+      {
+        "id": 162515649870,
+        "name": "Linux userspace · alpine",
+        "result": "success",
+        "seconds": 62
+      },
+      {
+        "id": 162550674840,
+        "name": "Rebuild and reconcile offline application results",
+        "result": "success",
+        "seconds": 145
+      },
+      {
+        "id": 162552249869,
+        "name": "Rebuild seven local files and exercise supplied downloads",
+        "result": "success",
+        "seconds": 242
+      }
+    ]
+  },
+  "hosted_methods": {
+    "interpreters": {
+      "3.15": {
+        "archive": {
+          "id": 18151733363,
+          "name": "application-3.15",
+          "digest": "sha256:9c3410215a7ad058145f70ce589941f6030509a0f92dbc5599149268f2073c66",
+          "size_in_bytes": 90540
+        },
+        "python": "3.15.2",
+        "passed": 1389,
+        "skips": 0,
+        "seconds": 3420.632
+      },
+      "3.8": {
+        "archive": {
+          "id": 18151705901,
+          "name": "application-3.8",
+          "digest": "sha256:e73aa4d78cfb4204aac250526ade9dffa80b0d87c8b64ed768f88ed63224df02",
+          "size_in_bytes": 90459
+        },
+        "python": "3.8.20",
+        "passed": 1389,
+        "skips": 0,
+        "seconds": 2798.8
+      },
+      "3.9": {
+        "archive": {
+          "id": 18151122623,
+          "name": "application-3.9",
+          "digest": "sha256:f4faa965bfd8e24fd7b16a00eca6235a3e119e2740404ac30975980c988eef01",
+          "size_in_bytes": 90523
+        },
+        "python": "3.9.25",
+        "passed": 1389,
+        "skips": 0,
+        "seconds": 2790.246
+      },
+      "3.11": {
+        "archive": {
+          "id": 18151116910,
+          "name": "application-3.11",
+          "digest": "sha256:a3781c46cb08130eb89fcd0cf01695c71a1ede7a19d2775494319de762436839",
+          "size_in_bytes": 90410
+        },
+        "python": "3.11.18",
+        "passed": 1389,
+        "skips": 0,
+        "seconds": 2904.273
+      },
+      "3.10": {
+        "archive": {
+          "id": 18150741454,
+          "name": "application-3.10",
+          "digest": "sha256:faf002d17e5a99ed4b97fae38e3bdcc6d03a50db84739c02bd5125a6560f9755",
+          "size_in_bytes": 90392
+        },
+        "python": "3.10.22",
+        "passed": 1389,
+        "skips": 0,
+        "seconds": 2350.02
+      },
+      "3.13": {
+        "archive": {
+          "id": 18150475681,
+          "name": "application-3.13",
+          "digest": "sha256:0a9f4394d2a81f762c7866fa240d813c3fc654651a0100ce969b9c07e52d70e1",
+          "size_in_bytes": 90212
+        },
+        "python": "3.13.18",
+        "passed": 1389,
+        "skips": 0,
+        "seconds": 1751.108
+      },
+      "3.14": {
+        "archive": {
+          "id": 18150329333,
+          "name": "application-3.14",
+          "digest": "sha256:2fbd595c94befd36002642c28eab3db34113cc42a8d08ecfe0f26336ec1e3715",
+          "size_in_bytes": 90400
+        },
+        "python": "3.14.10",
+        "passed": 1389,
+        "skips": 0,
+        "seconds": 2546.382
+      },
+      "3.16": {
+        "archive": {
+          "id": 18149357301,
+          "name": "application-3.16",
+          "digest": "sha256:f6f3eaf734f3483d8376ce0188ae58998b3a73df0b28830d30b51676339b6139",
+          "size_in_bytes": 90236
+        },
+        "python": "3.16.0a2",
+        "passed": 1389,
+        "skips": 0,
+        "seconds": 1750.424
+      },
+      "3.12": {
+        "archive": {
+          "id": 18148929111,
+          "name": "application-3.12",
+          "digest": "sha256:e435288f16fe16fae5a6a32400d9cda25b3e355aeb33fbe5a56734acaaa6e28b",
+          "size_in_bytes": 90355
+        },
+        "python": "3.12.16",
+        "passed": 1389,
+        "skips": 0,
+        "seconds": 2133.966
+      }
+    },
+    "required_ext4": [
+      "test_native_ext4_order_at_both_units",
+      "test_native_filesystem_round_trip_inside_exact_temporary_gpt",
+      "test_real_tools_check_one_private_image_without_mounting_it"
+    ],
+    "method_ids_sha256": "f89a88610abbc4d4be9c81688945a34c357787348bfd6b8777a57329bdfcd4b1"
+  },
+  "guest_evidence": {
+    "orders": {
+      "boots": 10,
+      "console_sha256": "b57021e15c313437d11c970f808ae1299e698c0f3e3374dbcc02a35c6a14dd2c",
+      "markers": {
+        "Installed verifier rejected the opposite grade and accepted the original FAIL": 1,
+        "Installed verifier rejected the opposite grade and accepted the original PASS": 6,
+        "Whole managed image matched after power down": 7,
+        "Second controller denied by image lock": 14,
+        "Restricted service root has an empty mount table": 10,
+        " - rpc_pipefs ": 10,
+        " - nfsd ": 10
+      }
+    },
+    "recovery": {
+      "boots": 11,
+      "console_sha256": "e046b89839edbb8d466baeef50c3e1c40abb64e34e3c3ef2211f28c6875d1428"
+    },
+    "transport": {
+      "boots": 17,
+      "console_sha256": "3c05865d983db58ac8595a6e39494851d79e2bc6bcbbc99705345b613afa0c4e",
+      "observed": "DISKTEST VERIFIED SYSTEM RC17 upgrade rollback reupgrade Bash dash Zsh fish"
+    }
+  },
+  "replay": {
+    "archive_inventory": {
+      "id": 52528427770,
+      "sha": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "art": [
+        {
+          "name": "private-qualification",
+          "id": 18153045607,
+          "digest": "sha256:1c0e4188c59b19fa8804261d9ee724cec4f3144e25ac0ea4b6c4f027e5d11f55",
+          "size_in_bytes": 378800
+        },
+        {
+          "name": "offline-matrix",
+          "id": 18151793937,
+          "digest": "sha256:f9fe7c2532e331dcf2ed2fe1654bd9e05a14583ca077c2fe961cbff4d25f206c",
+          "size_in_bytes": 374374
+        },
+        {
+          "name": "guest-transport",
+          "id": 18149786566,
+          "digest": "sha256:0f518681f6ef63720ad1cb43357b5e16f53dff62730cafab2f9851db633797b1",
+          "size_in_bytes": 5644
+        },
+        {
+          "name": "guest-recovery",
+          "id": 18149460953,
+          "digest": "sha256:1084e9096722feca5b9da8970c7230bf875b5c5e5f8088088e9fdf25bcb18761",
+          "size_in_bytes": 3655
+        },
+        {
+          "name": "guest-orders",
+          "id": 18148332154,
+          "digest": "sha256:8951d212966ac1b8a91fdab210050d86eadb34bdc389c3cab4904fdfbc556f37",
+          "size_in_bytes": 2265
+        },
+        {
+          "name": "operator-journeys",
+          "id": 18147112674,
+          "digest": "sha256:682165dc5c1320580ce15b0985fd208d0186f0fe8136d8492da8106be5a4dcee",
+          "size_in_bytes": 5985
+        }
+      ]
+    },
+    "verified": {
+      "files": {
+        "DELIVERY_MANIFEST.json": "aeb43da0d853ba36233221a30fa2d7eabb33d4241cc7ea16c1f9b01f5ea5d153",
+        "DiskTest-0.9.0-rc.18-python.zip": "578d4eae64e02c4955530d9a1d6b514234782b75c5058f63673bd765f128afdc",
+        "DiskTest-0.9.0-rc.18.pyz": "3e25329eca25ad42d83d53f96f7a9e47095a5ea496817f839f57cb8af9657059",
+        "SHA256SUMS": "b887885022211faed3d8a972dcc2905553ad9461c5772dc8ecccba2cb5a7cd5a",
+        "VALIDATION.json": "16c4eaad21657ec351f3003820f41ce2c914d6ad4ccc71974df49568ebfd0355",
+        "disktest-0.9.0rc18-py3-none-any.whl": "c76edaf9e5c26594a0e5f48dbb0a3b541b8dff9c5ad271ebbe159bfaf29115f7",
+        "disktest-0.9.0rc18.tar.zst": "30fecf9d9cb723d922311e6b8e509829ac9cd71fd0ee6de03a9489b1315a0be0"
+      },
+      "guests": 38,
+      "runtime_tree_sha256": "5efacc0a743e3b0f7b574f551810364b09696dead9d70dd9aa80025aefbc2550",
+      "scope": "Offline application, private files and disposable virtual drives",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "terminals": 73,
+      "verified_entries": 8
+    },
+    "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+    "package": {
+      "bytes": 6864027,
+      "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+      "file": "DiskTest-0.9.0-rc.18-python.zip",
+      "sha256": "578d4eae64e02c4955530d9a1d6b514234782b75c5058f63673bd765f128afdc",
+      "tree": "8d276f26e15712f9cbbe097526652066e2de7cb0"
+    },
+    "python": {
+      "3.10.22": 1389,
+      "3.11.18": 1389,
+      "3.12.16": 1389,
+      "3.13.18": 1389,
+      "3.14.10": 1389,
+      "3.15.2": 1389,
+      "3.16.0a2": 1389,
+      "3.8.20": 1389,
+      "3.9.25": 1389
+    },
+    "linux": [
+      "alpine",
+      "arch",
+      "debian",
+      "debian12",
+      "fedora",
+      "rocky",
+      "rocky10",
+      "systemrescue",
+      "ubi10",
+      "ubi8",
+      "ubi9",
+      "ubuntu"
+    ],
+    "reports": [
+      63,
+      144
+    ],
+    "orders": {
+      "Installed verifier rejected the opposite grade and accepted the original FAIL": 1,
+      "Installed verifier rejected the opposite grade and accepted the original PASS": 6,
+      "Whole managed image matched after power down": 7,
+      "Second controller denied by image lock": 14,
+      "Restricted service root has an empty mount table": 10,
+      " - rpc_pipefs ": 10,
+      " - nfsd ": 10
+    },
+    "physical": false,
+    "local_replay": {
+      "seconds": 421.905,
+      "cpu_s": 494.905,
+      "maxrss_kib": 66096,
+      "stdout_bytes": 955,
+      "stderr_bytes": 0,
+      "sha256": "be035a148e3375ca2d036c381ae1d4479e69bf81b931f4d4af1e22eadfafe439",
+      "direct_equal": [
+        "DiskTest-0.9.0-rc.18-python.zip",
+        "DiskTest-0.9.0-rc.18.pyz",
+        "VALIDATION.json",
+        "disktest-0.9.0rc18-py3-none-any.whl",
+        "disktest-0.9.0rc18.tar.zst"
+      ],
+      "local_differences": [
+        "DELIVERY_MANIFEST.json",
+        "SHA256SUMS"
+      ],
+      "local_encoder": "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+      "local_manifest_sha256": "b7c5a715d4250d3205a5aa949d53684ee2eccebe91dcd5bf48fb43cda5dd77e4",
+      "local_index_sha256": "4a05aeba709cfe6966c54d6c22810be837a8639178847334ffac2022c23c7f2b",
+      "hosted_encoder_confirmed_by_digest": "*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***"
+    }
+  },
+  "local_engine_suite": {
+    "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+    "args": [
+      "python3",
+      "-IB",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests/engine",
+      "-t",
+      ".",
+      "-v"
+    ],
+    "status": 0,
+    "seconds": 4217.132,
+    "peak_kib": 177812,
+    "log_bytes": 252319,
+    "sha256": "2b8634621e10988d176e93098bfd24465fc40a4681ee0326d4b1473232f4637f",
+    "test_methods": 1389,
+    "skips": 3,
+    "skipped_methods": [
+      "test_native_filesystem_round_trip_inside_exact_temporary_gpt (tests.engine.test_ext4_file.Ext4File.test_native_filesystem_round_trip_inside_exact_temporary_gpt) ... skipped 'native e2fsprogs unavailable'",
+      "test_real_tools_check_one_private_image_without_mounting_it (tests.engine.test_ext4_file.Ext4File.test_real_tools_check_one_private_image_without_mounting_it) ... skipped 'native e2fsprogs unavailable'",
+      "test_native_ext4_order_at_both_units (tests.engine.test_ext4_order.OrderedExt4.test_native_ext4_order_at_both_units) ... skipped 'native e2fsprogs unavailable'"
+    ]
+  },
+  "baseline": {
+    "commit": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+    "command": "python3 -IB -m unittest discover -s tests/engine -t .",
+    "log_bytes": 6170,
+    "log_sha256": "9fa8f7fca99c2d25b9fbfcdbeb49f5762c40fee93f83f21224a5f85814ccb126",
+    "count": 1368,
+    "seconds": 4709.713,
+    "summary": "OK (skipped=3)",
+    "peak_kib": null,
+    "measurement_limit": "The summary was written before a logging helper attempted to read the closed file position. No peak memory was retained for the first baseline run."
+  },
+  "physical_qualification": false,
+  "stable_qualification": false,
+  "superseded": [
+    "Two partial local full-suite runs on d48a0605 and 17c268e3 were stopped after the reviewed source changed. Neither counts as a completed run.",
+    "17c268e3 was blocked by independent reviewers. All gates refer to the corrected commit.",
+    "The first local companion run timed out waiting for a Bash child. The 142 tests passed unchanged on rerun. See measures.json for both."
+  ],
+  "documentation_update": {
+    "path": "CONTRIBUTING.md",
+    "sha256": "3ca86fa6466e5b7c7e0f5749cb3374f81f71c34d1885101824f8e20ac2bb3bdc",
+    "reason": "Identify the unpublished release branch as RC17 at e2441512. The reviewed application, launcher, installer, tests, release body and workflows are unchanged."
+  }
+}

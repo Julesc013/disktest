@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.18",
+  "gate": "R5-G5",
+  "runtime_tree_sha256": "5efacc0a743e3b0f7b574f551810364b09696dead9d70dd9aa80025aefbc2550",
+  "status": "passed",
+  "independent_review": {
+    "id": "/root/operator_review",
+    "kind": "subagent",
+    "source_commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/9d1b20da/README.md",
+      "sha256": "4921aec3d3b33647e57abea688fecbdae8f983e7fd3897f8a0e3a6a988918550"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/9d1b20da/verification.json",
+      "sha256": "08dd78d34c2633f644671f4a58a2e046a343c849cf27534143fa2c3b11196586"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/9d1b20da/measures.json",
+      "sha256": "df4c4dcedb495fe4201c74a3a1c9284b747a2cfc2120d2f46413b31b517bd823"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/9d1b20da/operator.json",
+      "sha256": "3e8431625f03eaca768c4a9ed852fff2bf2e3c38ff5e812c24d8c48122fd034d"
+    }
+  ],
+  "summary": "All three earlier findings were corrected. The final screen and file now agree after declining Retry. Cancellation clears the old choice in all three views. Long-pass counts exclude separately verified samples. All twelve interactive display and log pairs, late activation, two input spellings, narrow entry, resize during input, pasted consent, plain cancellation, omitted history, interruptions and revised approvals passed."
+}

@@ -1,0 +1,822 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.18",
+  "source_commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+  "tree": "8d276f26e15712f9cbbe097526652066e2de7cb0",
+  "runtime_tree_sha256": "5efacc0a743e3b0f7b574f551810364b09696dead9d70dd9aa80025aefbc2550",
+  "independent_review": {
+    "id": "/root/delivery_review",
+    "kind": "subagent",
+    "independent": true,
+    "source_commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+  },
+  "recorded": "2026-12-30 01:24:32 AEDT",
+  "decision": {
+    "gate": "G7",
+    "status": "passed",
+    "reason": "All 31 jobs succeeded. Rebuilt the complete matrix from the separate jobs and reassembled the software evidence. The matrix, validation file and four rebuilt packages matched exactly. The local checksum list matched five of six entries. All six matched when using the manifest from the hosted Linux build logs."
+  },
+  "previous_local_record_sha256": "b2ae169a376de1c53df976d6624c0614b91c44330c86c0dd8856e14c78de3d08",
+  "workflow_run": {
+    "id": 52528427770,
+    "event": "push",
+    "name": "Verify RC18 application",
+    "status": "completed",
+    "conclusion": "success",
+    "head_branch": "dev",
+    "head_sha": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+    "path": ".github/workflows/workshop.yml",
+    "run_attempt": 1,
+    "run_started_at": "2026-12-29T13:14:47Z",
+    "updated_at": "2026-12-29T14:20:06Z",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52528427770"
+  },
+  "preflight": {
+    "id": 52528427854,
+    "event": "push",
+    "name": "Publication preflight",
+    "status": "completed",
+    "conclusion": "success",
+    "head_branch": "dev",
+    "head_sha": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+    "path": ".github/workflows/publication-preflight.yml",
+    "run_attempt": 1,
+    "run_started_at": "2026-12-29T13:14:47Z",
+    "updated_at": "2026-12-29T13:15:10Z",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52528427854"
+  },
+  "preflight_result": {
+    "commit": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd",
+    "method": "generate_release_notes",
+    "persistent_mutations": 0,
+    "release_state": "absent",
+    "tag": "v0.9.0-rc.18"
+  },
+  "workflow_checks": {
+    "application_steps": 286,
+    "skips": {
+      "Build the exact source-only Python when no hosted binary exists": 8,
+      "Interleave the eight archived drive specifications at full symbolic capacity": 8,
+      "Install ISO readers for the verified rescue userspace": 11
+    },
+    "jobs": {
+      "Reviewed qualification matrix": 162515522980,
+      "Concurrent operator terminals and failure isolation": 162515523575,
+      "guest / Isolated kernel and installation (recovery)": 162515523628,
+      "Archived controller regression witnesses only": 162515523831,
+      "guest / Isolated kernel and installation (transport)": 162515523840,
+      "guest / Isolated kernel and installation (orders)": 162515524255,
+      "Verify packages, upgrades and rollback": 162515649206,
+      "Whole-file dd, fio and direct provider": 162515649270,
+      "Python 3.13.18": 162515649550,
+      "Python 3.8.20": 162515649626,
+      "Python 3.9.25": 162515649644,
+      "Python 3.15.2": 162515649672,
+      "Python 3.12.16": 162515649678,
+      "Python 3.10.22": 162515649683,
+      "Python 3.11.18": 162515649686,
+      "Linux userspace · arch": 162515649688,
+      "Linux userspace · ubi8": 162515649722,
+      "Linux userspace · debian12": 162515649724,
+      "Python 3.14.10": 162515649734,
+      "Linux userspace · rocky10": 162515649735,
+      "Python 3.16.0-alpha.2": 162515649740,
+      "Linux userspace · fedora": 162515649742,
+      "Linux userspace · debian": 162515649781,
+      "Linux userspace · ubi9": 162515649782,
+      "Linux userspace · ubuntu": 162515649807,
+      "Linux userspace · rocky": 162515649824,
+      "Linux userspace · ubi10": 162515649839,
+      "Linux userspace · systemrescue": 162515649848,
+      "Linux userspace · alpine": 162515649870,
+      "Rebuild and reconcile offline application results": 162550674840,
+      "Rebuild seven local files and exercise supplied downloads": 162552249869
+    },
+    "preflight_job": 162515354863,
+    "archives": 38,
+    "refusals": 12
+  },
+  "artifacts": {
+    "files": 38,
+    "zip_size": 2716066,
+    "members": 50,
+    "expanded": 14218789,
+    "sha256": "aafcb35319d6a3f92dee2215d072615f2689f8350c75f06443b71a17e2c5ebaf"
+  },
+  "artifact_listing_sha256_definition": "Sorted lines of SHA-256, two spaces, name.zip and LF, encoded as UTF-8.",
+  "archives": [
+    {
+      "name": "application-3.10",
+      "id": 18150741454,
+      "size": 90392,
+      "digest": "sha256:faf002d17e5a99ed4b97fae38e3bdcc6d03a50db84739c02bd5125a6560f9755",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-3.11",
+      "id": 18151116910,
+      "size": 90410,
+      "digest": "sha256:a3781c46cb08130eb89fcd0cf01695c71a1ede7a19d2775494319de762436839",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-3.12",
+      "id": 18148929111,
+      "size": 90355,
+      "digest": "sha256:e435288f16fe16fae5a6a32400d9cda25b3e355aeb33fbe5a56734acaaa6e28b",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-3.13",
+      "id": 18150475681,
+      "size": 90212,
+      "digest": "sha256:0a9f4394d2a81f762c7866fa240d813c3fc654651a0100ce969b9c07e52d70e1",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-3.14",
+      "id": 18150329333,
+      "size": 90400,
+      "digest": "sha256:2fbd595c94befd36002642c28eab3db34113cc42a8d08ecfe0f26336ec1e3715",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-3.15",
+      "id": 18151733363,
+      "size": 90540,
+      "digest": "sha256:9c3410215a7ad058145f70ce589941f6030509a0f92dbc5599149268f2073c66",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-3.16",
+      "id": 18149357301,
+      "size": 90236,
+      "digest": "sha256:f6f3eaf734f3483d8376ce0188ae58998b3a73df0b28830d30b51676339b6139",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-3.8",
+      "id": 18151705901,
+      "size": 90459,
+      "digest": "sha256:e73aa4d78cfb4204aac250526ade9dffa80b0d87c8b64ed768f88ed63224df02",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-3.9",
+      "id": 18151122623,
+      "size": 90523,
+      "digest": "sha256:f4faa965bfd8e24fd7b16a00eca6235a3e119e2740404ac30975980c988eef01",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-cli-3.10",
+      "id": 18150906254,
+      "size": 42058,
+      "digest": "sha256:ed42d0531b572b43a2a41389ef3546ed3d402db483796d3113d33d4c4a84f71e",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-cli-3.11",
+      "id": 18149863884,
+      "size": 42104,
+      "digest": "sha256:f4bad82cb21f9f2d379cab624e094260aa36e4d526e6bd8e89e7373b19908561",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-cli-3.12",
+      "id": 18151120790,
+      "size": 42108,
+      "digest": "sha256:e70f6a7f3e951d3bdf83fe3530497bb4f31463d6f0bf0eba1e40fa7e7e250333",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-cli-3.13",
+      "id": 18150671165,
+      "size": 42040,
+      "digest": "sha256:4fdf16aa3ead67b90c0903b9889f124711f31cd5ff5cac5bcb78cceb7783d164",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-cli-3.14",
+      "id": 18151521353,
+      "size": 42034,
+      "digest": "sha256:512a0f3fcc9236a00b4ca9940a1baa2b677e7112b207c5bf91b0e471fa7b95db",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-cli-3.15",
+      "id": 18152062526,
+      "size": 42060,
+      "digest": "sha256:580d7cda2eaf25871d9221f36014bc4100ecf01025581cf49ba5222e334b2d0d",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-cli-3.16",
+      "id": 18148933098,
+      "size": 41899,
+      "digest": "sha256:8f4cd2723781f30452613fe499e51a87f118c1588530f28ba335043beb76f872",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-cli-3.8",
+      "id": 18149714221,
+      "size": 41986,
+      "digest": "sha256:b956b982420649094c6c859ab5ff965711705693d0657d34df3588cf5a462af7",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "application-cli-3.9",
+      "id": 18150773497,
+      "size": 41964,
+      "digest": "sha256:117d82613f534f649193331354cb7813e4428c91e8cb2d244a71949c5d181a84",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "delivery-controls",
+      "id": 18149320270,
+      "size": 1632,
+      "digest": "sha256:ef21dbd0c9430f7978626f2685d03580a886389cd1698bcd9fc048a596e2cd38",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "guest-orders",
+      "id": 18148332154,
+      "size": 2265,
+      "digest": "sha256:8951d212966ac1b8a91fdab210050d86eadb34bdc389c3cab4904fdfbc556f37",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "guest-recovery",
+      "id": 18149460953,
+      "size": 3655,
+      "digest": "sha256:1084e9096722feca5b9da8970c7230bf875b5c5e5f8088088e9fdf25bcb18761",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "guest-transport",
+      "id": 18149786566,
+      "size": 5644,
+      "digest": "sha256:0f518681f6ef63720ad1cb43357b5e16f53dff62730cafab2f9851db633797b1",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "offline-matrix",
+      "id": 18151793937,
+      "size": 374374,
+      "digest": "sha256:f9fe7c2532e331dcf2ed2fe1654bd9e05a14583ca077c2fe961cbff4d25f206c",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "operator-journeys",
+      "id": 18147112674,
+      "size": 5985,
+      "digest": "sha256:682165dc5c1320580ce15b0985fd208d0186f0fe8136d8492da8106be5a4dcee",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "private-qualification",
+      "id": 18153045607,
+      "size": 378800,
+      "digest": "sha256:1c0e4188c59b19fa8804261d9ee724cec4f3144e25ac0ea4b6c4f027e5d11f55",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "transfer-controls",
+      "id": 18148472938,
+      "size": 8792,
+      "digest": "sha256:941128ce59752c52023e9c8e4b6f7b53acd4bc9ba4e5f1f2b8c14fdfda439cc1",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-alpine",
+      "id": 18146413845,
+      "size": 61673,
+      "digest": "sha256:2f6fa9a6042bbe650e3ba980e43d9aafc8bf54b84e7116d168141fa835e17720",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-arch",
+      "id": 18148610289,
+      "size": 62159,
+      "digest": "sha256:178943e20888777006f61352239dbe1138519d52f7e7f11f55887b8309353615",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-debian",
+      "id": 18148122053,
+      "size": 62107,
+      "digest": "sha256:2b6571c7b9a2a4c5b42000a77a8a75e3526ddbd991df789d0b51bd049a2fae3a",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-debian12",
+      "id": 18146504110,
+      "size": 62051,
+      "digest": "sha256:b1593a20b66be6f77fbb82b226985466312ddfebbec66fecf663260c721ad758",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-fedora",
+      "id": 18146838159,
+      "size": 61561,
+      "digest": "sha256:c3a2b6f9523d591ff08d71af0cfbacc835f1c2ba93443e6ec56d611b295c354c",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-rocky",
+      "id": 18147713079,
+      "size": 62042,
+      "digest": "sha256:199e2d8f2a0e6b77e1a494e3362851d7120ac93199250f40b5aeadae1db43f0a",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-rocky10",
+      "id": 18147302334,
+      "size": 61594,
+      "digest": "sha256:e683df41e9dad8580b322408d6b27a04512c2e730e57ed68bcb4991c6e96c8c6",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-systemrescue",
+      "id": 18147007992,
+      "size": 62113,
+      "digest": "sha256:4183bb2125682e941603b8b2f41f9960870122f05abd2c545f2bc12b4f0556d5",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-ubi10",
+      "id": 18145909710,
+      "size": 61651,
+      "digest": "sha256:3866e2ae4a79d1be31b1cbe854bacabcb98867101ea30eeb1d19463461ed1d65",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-ubi8",
+      "id": 18147451965,
+      "size": 62083,
+      "digest": "sha256:c31b88aecfef2000a51c83d13a7ca3d0242de67a9e33c1ec7b2d9179cbafb887",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-ubi9",
+      "id": 18146319013,
+      "size": 62072,
+      "digest": "sha256:74cc290b7fbdb0889be158bfe41d9ed67fcf511f692504f6ad3d30a17cd5042f",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    },
+    {
+      "name": "workshop-linux-ubuntu",
+      "id": 18147487287,
+      "size": 62033,
+      "digest": "sha256:e655c32ccadda0bdc5aed1838e4283188c10cf1b168a3b3f1e755ff6688407ed",
+      "source": "9d1b20da92f4d4b50e3e591ded12da8c68329fdd"
+    }
+  ],
+  "python": {
+    "interpreters": [
+      "3.8.20",
+      "3.9.25",
+      "3.10.22",
+      "3.11.18",
+      "3.12.16",
+      "3.13.18",
+      "3.14.10",
+      "3.15.2",
+      "3.16.0a2"
+    ],
+    "methods": 1389,
+    "passed": 12501,
+    "method_list_sha256": "f89a88610abbc4d4be9c81688945a34c357787348bfd6b8777a57329bdfcd4b1",
+    "method_list_bytes": 148203,
+    "input_counts": {
+      "runtime_source_hashes": 78,
+      "support_source_hashes": 1,
+      "test_source_hashes": 534,
+      "tool_source_hashes": 90,
+      "document_hashes": 199,
+      "fixture_and_config_hashes": 30
+    },
+    "omitted_method_controls": 9,
+    "total_refusals": 63,
+    "suite_durations_s": {
+      "3.10.22": 2350.02,
+      "3.11.18": 2904.273,
+      "3.12.16": 2133.966,
+      "3.13.18": 1751.108,
+      "3.14.10": 2546.382,
+      "3.15.2": 3420.632,
+      "3.16.0a2": 1750.424,
+      "3.8.20": 2798.8,
+      "3.9.25": 2790.246
+    },
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "method_list_encoding": "Sorted test identifiers, each followed by LF, encoded as UTF-8."
+  },
+  "linux": {
+    "manifest_sha256": "aeb43da0d853ba36233221a30fa2d7eabb33d4241cc7ea16c1f9b01f5ea5d153",
+    "local": "1.5.7",
+    "remote": "1.6.0",
+    "reports": 144,
+    "journals": 144,
+    "altered_receipts": 60,
+    "lanes": {
+      "debian": {
+        "job": 162515649781,
+        "image": "debian:13-slim",
+        "identity": "sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979",
+        "python": "3.13.5"
+      },
+      "ubuntu": {
+        "job": 162515649807,
+        "image": "ubuntu:24.04",
+        "identity": "sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
+        "python": "3.12.3"
+      },
+      "arch": {
+        "job": 162515649688,
+        "image": "archlinux:base",
+        "identity": "sha256:2ae190ae22928877ca9c8c3b6f4843db3462597fea2c376958402e05715f731c",
+        "python": "3.14.10"
+      },
+      "fedora": {
+        "job": 162515649742,
+        "image": "registry.fedoraproject.org/fedora:44",
+        "identity": "sha256:ec3e1c1d904bd7493182ad0467cc017c1108a4c97f254c3cd8a88eeff9526057",
+        "python": "3.14.11"
+      },
+      "rocky": {
+        "job": 162515649824,
+        "image": "rockylinux/rockylinux:9",
+        "identity": "sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4",
+        "python": "3.9.25"
+      },
+      "alpine": {
+        "job": 162515649870,
+        "image": "alpine:3.23",
+        "identity": "sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2",
+        "python": "3.12.16"
+      },
+      "systemrescue": {
+        "job": 162515649848,
+        "image": "systemrescue-13.03-amd64.iso",
+        "identity": "sha256:b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891",
+        "python": "3.14.9"
+      },
+      "debian12": {
+        "job": 162515649724,
+        "image": "debian:12-slim",
+        "identity": "sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c",
+        "python": "3.11.2"
+      },
+      "rocky10": {
+        "job": 162515649735,
+        "image": "rockylinux/rockylinux:10",
+        "identity": "sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8",
+        "python": "3.12.16"
+      },
+      "ubi8": {
+        "job": 162515649722,
+        "image": "registry.access.redhat.com/ubi8/ubi:8.10",
+        "identity": "sha256:4d3ec8c2caa9f3ae0fb31926c6d8791158ffb2ff80adb953ab558d6e1405bf0d",
+        "python": "3.9.25"
+      },
+      "ubi9": {
+        "job": 162515649782,
+        "image": "registry.access.redhat.com/ubi9/ubi:latest",
+        "identity": "sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096",
+        "python": "3.9.25"
+      },
+      "ubi10": {
+        "job": 162515649839,
+        "image": "registry.access.redhat.com/ubi10/ubi:latest",
+        "identity": "sha256:ed981255cbea5a1bab30f599846805f28e16c15eb56a8c3d780978cf2fa0c552",
+        "python": "3.12.16"
+      }
+    }
+  },
+  "journals": {
+    "cli_reports": 63,
+    "linux_reports": 144,
+    "cli_refusals": 54,
+    "distinct_reports": 207,
+    "distinct_sessions": 207,
+    "distinct_journals": 207,
+    "report_bytes": 1336357,
+    "evidence_bytes": 3654505,
+    "extra_replays": 21,
+    "fixtures": [
+      "hdd",
+      "hdd-segmented",
+      "hpe-ssd",
+      "sas-direct",
+      "sas-direct-pi2",
+      "sas-direct-ssd",
+      "sas-direct-ssd-extended"
+    ],
+    "rehashed_report_refusals": 21,
+    "truncated_journal_refusals": 21
+  },
+  "transfer": {
+    "manifest_sha256": "6b07d95261ce71be2f272708936cb143d67c0fb9c1c2a5d9ff5e25ef7505ae07",
+    "stream": 14,
+    "requests": 39,
+    "repair": 3,
+    "sparse": 2,
+    "capacity": 18,
+    "versions": {
+      "dd": "dd (coreutils) 9.4",
+      "fio": "fio-3.36"
+    },
+    "commands": 32,
+    "expected_failures": 3,
+    "empty_refusals": 1,
+    "rehashed_refusals": 7
+  },
+  "guests": {
+    "boot_counts": {
+      "orders": 10,
+      "recovery": 11,
+      "transport": 17
+    },
+    "altered_refusals": 12
+  },
+  "shell_lifecycle": "The file-backed guest console for the SAS profile confirmed the installed RC17 system upgrade, rollback and re-upgrade under Bash, dash, Zsh and fish. Replayed all three batch records from the retained consoles.",
+  "operator": {
+    "batches": 7,
+    "pairs": 73,
+    "reports": 70,
+    "screens": 8,
+    "screen_bytes": 60310,
+    "rejections": 39,
+    "semantic_refusals_including_two_example_cards": 61
+  },
+  "delivery": {
+    "formats": [
+      "zip",
+      "pyz",
+      "source",
+      "wheel"
+    ],
+    "prior_versions": [
+      "0.9.0-rc.4",
+      "0.9.0-rc.15",
+      "0.9.0-rc.16",
+      "0.9.0-rc.17"
+    ],
+    "matched_reports": 32,
+    "transitions": 52,
+    "rejected_metadata": 49,
+    "edited_assets": 4
+  },
+  "custom_scope_upgrade": {
+    "job": 162515649206,
+    "predecessor": "0.9.0-rc.17",
+    "transitions": 13,
+    "matched_reports": 8,
+    "comparison": "Identical to the local custom-prefix rehearsal except for 24404 hosted and 24440 local native evidence bytes."
+  },
+  "matrix": {
+    "bytes": 2159878,
+    "sha256": "600a121b0f9d486cea821de6682a53148db05d8fcf716092ec93bf94edef6092",
+    "replayed_reports": 207,
+    "cli": 63,
+    "linux": 144,
+    "transfer": {
+      "capacity": 18,
+      "manifest_sha256": "6b07d95261ce71be2f272708936cb143d67c0fb9c1c2a5d9ff5e25ef7505ae07",
+      "repair": 3,
+      "requests": 39,
+      "sparse": 2,
+      "stream": 14
+    }
+  },
+  "private_assembly": {
+    "files": {
+      "DELIVERY_MANIFEST.json": "aeb43da0d853ba36233221a30fa2d7eabb33d4241cc7ea16c1f9b01f5ea5d153",
+      "DiskTest-0.9.0-rc.18-python.zip": "578d4eae64e02c4955530d9a1d6b514234782b75c5058f63673bd765f128afdc",
+      "DiskTest-0.9.0-rc.18.pyz": "3e25329eca25ad42d83d53f96f7a9e47095a5ea496817f839f57cb8af9657059",
+      "SHA256SUMS": "b887885022211faed3d8a972dcc2905553ad9461c5772dc8ecccba2cb5a7cd5a",
+      "VALIDATION.json": "16c4eaad21657ec351f3003820f41ce2c914d6ad4ccc71974df49568ebfd0355",
+      "disktest-0.9.0rc18-py3-none-any.whl": "c76edaf9e5c26594a0e5f48dbb0a3b541b8dff9c5ad271ebbe159bfaf29115f7",
+      "disktest-0.9.0rc18.tar.zst": "30fecf9d9cb723d922311e6b8e509829ac9cd71fd0ee6de03a9489b1315a0be0"
+    },
+    "validation_bytes": 2143620,
+    "checksums_bytes": 555,
+    "checksums_entries": 6,
+    "workflow": "52528427770",
+    "refusals": 15,
+    "boot_count": 38,
+    "pairs": 73,
+    "verified_entries": 8,
+    "encoder_comparison": {
+      "local_manifest_sha256": "b7c5a715d4250d3205a5aa949d53684ee2eccebe91dcd5bf48fb43cda5dd77e4",
+      "hosted_manifest_sha256": "aeb43da0d853ba36233221a30fa2d7eabb33d4241cc7ea16c1f9b01f5ea5d153",
+      "local_six_file_index_sha256": "4a05aeba709cfe6966c54d6c22810be837a8639178847334ffac2022c23c7f2b",
+      "hosted_index_sha256": "b887885022211faed3d8a972dcc2905553ad9461c5772dc8ecccba2cb5a7cd5a",
+      "index_with_hosted_manifest_sha256": "b887885022211faed3d8a972dcc2905553ad9461c5772dc8ecccba2cb5a7cd5a",
+      "identical_rows_before_substitution": 5,
+      "identical_rows_after_substitution": 6
+    },
+    "file_digest_basis": "Four locally built packages, the local validation replay, the complete hosted manifest and the six-file checksum list recomputed from their bytes."
+  },
+  "limitations": [
+    "This is a development push with simulated orders, ordinary files, Linux userspaces and virtual guests. It cannot establish physical acceptance, public download integrity or the qualification of another commit.",
+    "CPython 3.16.0a2 is experimental. CPython 3.8.20 required its source-build fallback. The 27 skipped workflow steps matched their interpreter and image conditions. No application methods were skipped.",
+    "The UBI 8, 9 and 10 enabled repositories lacked fio and e2fsprogs. SystemRescue used an extracted ISO userspace. The separate transfer job supplied the ordinary-file dd and fio evidence.",
+    "The four locally rebuilt package digests matched all twelve Linux manifests. Only the encoder declaration differed between local Zstandard 1.5.7 and hosted 1.6.0. The checksum reconstruction used the full hosted manifest extracted independently from the twelve Linux build logs.",
+    "The frozen input includes the older CONTRIBUTING.md line. The separate one-line history correction is bound in the G9 review. A sealed revision has its own release checks."
+  ],
+  "reproduction": [
+    "Check out the frozen commit including all tags, use an empty private directory D and set TMPDIR=/tmp. Verify the two push records, all jobs and all artifact sizes and hashes through GitHub Actions. Check package declarations in each Linux build log.",
+    "gh run download 52528427770 --dir \"$D/hosted/lanes\" --pattern \"application-*\" --pattern \"workshop-linux-*\" --pattern transfer-controls --pattern delivery-controls",
+    "gh run download 52528427770 --dir \"$D/hosted/combined\" --pattern offline-matrix --pattern \"guest-*\" --pattern operator-journeys --pattern private-qualification",
+    "python3 -B tools/build_formats.py --output-dir \"$D/dist\" --expect-version 0.9.0-rc.18",
+    "python3 -B tools/check_application_matrix.py \"$D/hosted/lanes\" > \"$D/matrix.json\"",
+    "cmp \"$D/matrix.json\" \"$D/hosted/combined/offline-matrix/matrix.json\"",
+    "Run tools.qualify_candidate.assemble with the combined directory, locally built installer ZIP, frozen SHA, run URL and matrix. Encode the returned object with sorted JSON keys, no NaN and trailing LF. Compare with private-qualification/rehearsal/VALIDATION.json. Build the six-file checksum list using the hosted manifest and compare with SHA256SUMS.",
+    "In separate copies remove one method from each interpreter receipt, drop or change CLI and Linux fields, change a session and recompute the report digest, truncate a journal, alter a console marker, recompute the hashes of incomplete transfer files and change assembly identities. Require a refusal for each."
+  ],
+  "measurements": "Combined command output bytes and SHA-256, wall seconds and maximum resident KiB from wait4. Starts use Melbourne local time. Concurrent rows overlap. Connector transfers and manual review are outside the command costs.",
+  "commands": [
+    {
+      "name": "hosted_delivery",
+      "started": "2026-12-30 00:20:05 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/delivery_controls.py $D/hosted/lanes/delivery-controls/delivery.json",
+      "wall_s": 1.271,
+      "max_rss_KiB": 22972,
+      "exit": 0,
+      "bytes": 267,
+      "sha256": "858847f8476503705acd5a05a8087931bd05449fa76ed20177fb5cfdca62c04a"
+    },
+    {
+      "name": "hosted_semantics",
+      "started": "2026-12-30 00:20:12 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/screen_semantics.py $D/hosted/combined/operator-journeys/terminal.json",
+      "wall_s": 0.14,
+      "max_rss_KiB": 12160,
+      "exit": 0,
+      "bytes": 221,
+      "sha256": "7e737acfd2e25660b8d55196f4069eec9d97fa5bce2a48c00b58b8c334da88e2"
+    },
+    {
+      "name": "hosted_screens",
+      "started": "2026-12-30 00:21:11 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/hosted_screens.py",
+      "wall_s": 1.104,
+      "max_rss_KiB": 15872,
+      "exit": 0,
+      "bytes": 112,
+      "sha256": "21c387f504a4604f6f2cc88fdcff11216772ac2bf0b65d2747412da1238ea6c1"
+    },
+    {
+      "name": "hosted_linux_unpack",
+      "started": "2026-12-30 00:22:55 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/hosted_unpack.py",
+      "wall_s": 0.142,
+      "max_rss_KiB": 12968,
+      "exit": 0,
+      "bytes": 160,
+      "sha256": "39507b6a0fab4a4d2b22655740bf0b881914590bb19d5eb5c97d16844b69f85d"
+    },
+    {
+      "name": "hosted_linux",
+      "started": "2026-12-30 00:22:56 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/hosted_linux.py",
+      "wall_s": 0.467,
+      "max_rss_KiB": 17152,
+      "exit": 0,
+      "bytes": 2764,
+      "sha256": "c7064a7548d3bdbc4837fecab6eae974a5c0cf84eeb3b5c675ce097b160bc482"
+    },
+    {
+      "name": "hosted_matrix",
+      "started": "2026-12-30 01:19:35 AEDT",
+      "command": "env TMPDIR=/tmp python3 -B tools/check_application_matrix.py $D/hosted/lanes",
+      "wall_s": 221.735,
+      "max_rss_KiB": 53044,
+      "exit": 0,
+      "bytes": 2159878,
+      "sha256": "600a121b0f9d486cea821de6682a53148db05d8fcf716092ec93bf94edef6092"
+    },
+    {
+      "name": "hosted_unpack37",
+      "started": "2026-12-30 01:19:35 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/hosted_unpack.py",
+      "wall_s": 0.163,
+      "max_rss_KiB": 16448,
+      "exit": 0,
+      "bytes": 162,
+      "sha256": "6f5c90fee5bdf8fcd0830df8d518015a0e44e731fb2c7735af5f90af767e5f00"
+    },
+    {
+      "name": "hosted_guests",
+      "started": "2026-12-30 01:19:43 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/hosted_compare.py guests",
+      "wall_s": 0.27,
+      "max_rss_KiB": 16896,
+      "exit": 0,
+      "bytes": 111,
+      "sha256": "7b597fd6e0e3e5f25ce568dfbe5cbd0f5baabd23df4e663a3562a0c254152101"
+    },
+    {
+      "name": "hosted_suites",
+      "started": "2026-12-30 01:19:43 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/hosted_compare.py suites",
+      "wall_s": 20.31,
+      "max_rss_KiB": 28392,
+      "exit": 0,
+      "bytes": 592,
+      "sha256": "550847449b4f59d51aa3871709230ebf94ce4b1266738e1948d7996e20d04024"
+    },
+    {
+      "name": "hosted_transfer",
+      "started": "2026-12-30 01:19:43 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/hosted_compare.py transfer",
+      "wall_s": 0.233,
+      "max_rss_KiB": 17280,
+      "exit": 0,
+      "bytes": 342,
+      "sha256": "2a2a5e9eafba0c545ac9a6ed7f7b614e73db80847750dfc3caaf3224124347cc"
+    },
+    {
+      "name": "hosted_journals",
+      "started": "2026-12-30 01:20:04 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/hosted_compare.py journals",
+      "wall_s": 70.737,
+      "max_rss_KiB": 27372,
+      "exit": 0,
+      "bytes": 462,
+      "sha256": "77bc08258b65b05bf70a294c018d9829889aa19de1bc053fbdad9dfc7ab5510e"
+    },
+    {
+      "name": "hosted_assembly",
+      "started": "2026-12-30 01:20:40 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/hosted_assembly.py",
+      "wall_s": 60.69,
+      "max_rss_KiB": 55420,
+      "exit": 0,
+      "bytes": 880,
+      "sha256": "2644166a64a6471125ad481be6a2e0ad2053a0118be8848824d5d715890c910c"
+    },
+    {
+      "name": "hosted_unpack_all",
+      "started": "2026-12-30 01:21:57 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/hosted_unpack.py --all",
+      "wall_s": 0.306,
+      "max_rss_KiB": 16508,
+      "exit": 0,
+      "bytes": 162,
+      "sha256": "0c9e63ab115d26157bb57cea39c8e0950e6c327f10590a58073c79b64e35860f"
+    },
+    {
+      "name": "hosted_workflow",
+      "started": "2026-12-30 01:22:50 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/hosted_workflow.py",
+      "wall_s": 0.119,
+      "max_rss_KiB": 15276,
+      "exit": 0,
+      "bytes": 1979,
+      "sha256": "ef17dd7fc807230fdc5fe115500ac7975f01c45fe5c5b54caeeda3230219667e"
+    },
+    {
+      "name": "hosted_encoder",
+      "started": "2026-12-30 01:24:16 AEDT",
+      "command": "env TMPDIR=/tmp python3 -IBS $D/encoder_compare.py",
+      "wall_s": 0.122,
+      "max_rss_KiB": 21888,
+      "exit": 0,
+      "bytes": 580,
+      "sha256": "c28cf9a982db2bbb9e696c5c63d6fb04d369f8c8abb4785bb910e51c11ed72f6"
+    }
+  ],
+  "probe_sha256": {
+    "capture.py": "11ed5b7d393bbce8a9fc20c1ff6d4736bae4f16917f6905fc29e2def42d40d5e",
+    "encoder_compare.py": "dd0aaa6ff429a37348a340e05bb8d2b4d54146020695266cea2dd8f748ab0b5b",
+    "hosted_compare.py": "2c5f441465fdef8bb618cbd517c70f5bdf8c029572c45c6f2000ee325c1065ad",
+    "hosted_unpack.py": "c0a4206172ad8640669335bb1fe23e7716fc1cf1a1dd3fef396aa318e557ada5",
+    "hosted_workflow.py": "e478d20565564f8cb877f0d1b6b667a7cfb5c2a598b04a047da4ab735b85404b",
+    "hosted_assembly.py": "a024a9cfe1d4904c5336c66487c5359f6b802ea64e86af2bb9fbad4b450a0cb3",
+    "hosted_screens.py": "1c1b409f1f5e3f0f305edf3ec805c57d2e3eb7552593057dc65045e847d89427",
+    "screen_semantics.py": "b014792c2e6765118d08f8822836034d785cfa4518fbfd7aa22f5eb8bf371dd3",
+    "delivery_controls.py": "c71d604bf9b1c5ed752bbc6a3af0dec8d8453ff0e2ca90dc2b441a7db758c18a",
+    "hosted_linux.py": "f55dbfa7c67fe5eb5b6d1f9233680150f477fea9fa6d688491931636a345b65f",
+    "history_recheck.py": "0dff5d64e486cdea424c2ac6eff95631a3943ce3b25adbb7cd804a2119cb96a1"
+  },
+  "source_sha256": {
+    "tools/assemble_validation.py": "512f7f98fcc3b93200f73b6aef22b2831ea28b4aef5ac14151fe2b2f3173cf41",
+    "tools/build_formats.py": "f1eb30c5590fcc37b68995b079cbaa8a7238b96a2b9f60903f0ed4f604748197",
+    "tools/build_release.py": "705cb2fc2c2e8953312bfc1b33635397ed8e841edd3d59646c02c26e684935be",
+    "tools/check_application_matrix.py": "563827a12651f09e01dfe8be8b3ee0bc2aa6cbed30f6f9662f716974cc7ec5be",
+    "tools/guest_receipt.py": "d79be4696ff6b44afdc3839b2ad888649da7a51266d03f67a19060e80d2c4672",
+    "tools/operator_gallery.py": "6111384d32f3d7abff6da81a0b3380afcb86e6ae5a64d1170aefba3edb9813de",
+    "tools/qualify_candidate.py": "511467e5f3eb6c41769d3f185387994a1c9cae0d275bd3471b7612c9b15b5756",
+    "tools/transfer_controls.py": "020e4d0dfb2207101e8596c994edbb30957eb1d0922882997263fc7a96b769ba",
+    "tools/validation_lanes.py": "c498261da179e9f014099f45979ef91a332bcf106fb8a3ee659a1b98809a348e",
+    ".github/workflows/workshop.yml": "5457cbb29b9477085735a8315ab365fbecac1c432deccb4eea9bffe4e81d7225",
+    ".github/workflows/publication-preflight.yml": "47a5d6640c1651ef62df59f0753d12b8333c3ad1167610d573c46f9421ee4b65"
+  }
+}

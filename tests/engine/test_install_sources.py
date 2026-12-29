@@ -213,6 +213,34 @@ class InstallerSources(unittest.TestCase):
         self.assertEqual(plan["selected_products"][0]["selected_version"],"0.9.0-rc.9")
         self.assertEqual(plan["selected_products"][0]["recorded_version"],VERSION)
 
+    def test_one_installed_entry_can_manage_its_own_prefix_without_opening_the_picker(self):
+        self.assertTrue(self.invoke("setup",self.package,"--apply")["verified"])
+        command=self.prefix/"bin/disktest"
+        env=dict(HOME=str(self.home),PATH=os.defpath)
+        def call(*args,fail=False):
+            run=subprocess.run([command,*args,"--json"],env=env,cwd=self.home,stdin=subprocess.DEVNULL,
+                               capture_output=True,timeout=30)
+            self.assertNotIn(b"Drive",run.stdout)
+            if fail:
+                self.assertNotEqual(run.returncode,0)
+                return
+            self.assertEqual(run.returncode,0,run.stderr)
+            return json.loads(run.stdout)
+        self.assertEqual(Path(call("status")["prefix"]),self.prefix)
+        self.assertTrue(call("doctor","--smoke")["executables_launched"])
+        for action in ("setup","upgrade","repair","reinstall"):
+            self.assertEqual(call(action,self.package)["status"],"preview")
+        alternate=self.home/"unrelated"
+        call("upgrade",self.package,"--prefix",alternate,"--apply",fail=True)
+        call("setup",self.package,"--prefix="+str(alternate),"--apply",fail=True)
+        self.assertFalse(alternate.exists())
+        call("upgrad",self.package,"--apply",fail=True)
+        call("rollback","--transaction","missing",fail=True)
+        self.assertEqual(call("uninstall")["status"],"preview")
+        self.assertTrue(command.is_file())
+        self.assertEqual(call("uninstall","--apply")["status"],"committed")
+        self.assertFalse(command.exists())
+
     def test_installed_command_with_spaces_and_no_manual_digest(self):
         code=self.invoke("setup",self.package,"--apply")
         self.assertTrue(code["verified"])

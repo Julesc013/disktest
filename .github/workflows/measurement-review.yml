@@ -1,4 +1,4 @@
-name: RC15 terminal behaviour
+name: RC15 public receipt verification
 on:
   push:
     branches: [work/rc15/measurement-review]
@@ -18,8 +18,10 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
+      - run: bash .github/ubuntu_packages.sh delivery
       - name: Verify the exact checkout and its evidence
         env:
+          GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           INPUT_COMMIT: 9d52240cc18a4c16b79e86676a89d9a2988d95ba
           APP_DIGEST: 0e9420812665469f6fd2518c42acbdd0de2bbb15c64274f21d8d98c0cc438ac3
@@ -30,67 +32,143 @@ jobs:
           test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
           python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
           python -B - <<'PY'
-          import contextlib, itertools, json, os, re, resource, tempfile, time
+          import os,io,json,zipfile,hashlib,subprocess,base64
           from pathlib import Path
-          from unittest.mock import patch
-          from tests.engine.measure_terminals import Terminal
-          assert os.geteuid()!=0
-          started=time.monotonic()
-          screens=('concise','normal','verbose')
-          recordings=('none',)+screens
-          def plans(b):
-              return b.count(b'Test plan')+b.count(b'Revised plan')
-          def enter(t):
-              t.expect(b'Select drive')
-              t.send(b'1\n')
-              t.expect(b'Quality Order')
-              t.send(b'123\n')
-              prompt=t.expect(b'Brand on order')
-              t.send(b'HPE\n')
-              first=t.expect(b'Start or change')
-              assert b'Approved  revision' not in first
-              t.expect(b'Exit')
-              t.send(b'c\n')
-              t.expect(b'Cancel')
-              t.send(b'\x1b[B')
-              arrow=t.expect(b'Cancel')+b'Cancel'
-              return first,prompt,arrow
-          rows=[]
-          for width,screen,log in itertools.product((80,120),screens,recordings):
-              with contextlib.ExitStack() as closing:
-                  home=closing.enter_context(tempfile.TemporaryDirectory())
-                  with patch.dict(os.environ,HOME=home,TERM='xterm',NO_COLOR='1',XDG_STATE_HOME=home+'/state',XDG_CONFIG_HOME=home+'/cfg'):
-                      t=Terminal(home,len(rows),args=('--display',screen,'--record',log))
-                  closing.callback(t.close)
-                  t.resize(width,50)
-                  first,prompt,arrow=enter(t)
-                  draft=first
-                  for i,step in enumerate((b'read',b'write',b'verify')):
-                      if i:
-                          t.send(b'c\n')
-                          t.expect(b'Cancel')
-                      t.send(step+b'\napply\n')
-                      draft+=t.expect(b'Start or change')
-                      t.expect(b'Exit')
-                      assert b'Approved  revision' not in draft
-                  t.send(b'yes\n')
-                  approved=t.expect(b'Review action')
-                  t.send(b'exit\n')
-                  t.expect(b'Rehearsal closed')
-                  t.wait_for_exit(0)
-                  assert b'PASS' in approved and b'Approved  revision' in approved and b'Verify' in draft
-                  paths=list(Path(home).glob('*.log.txt'))
-                  assert len(paths)==int(log!='none')
-                  logged=paths[0].read_bytes() if paths else b''
-                  assert not logged or b'PASS' in logged and b'Verify' in logged
-                  rows.append(dict(width=width,screen=screen,record=log,arrow_bytes=len(arrow),arrow_erases=arrow.count(b'\x1b[2K'),
-                                   arrow_up=arrow.count(b'\x1b[1A'),prompt_erases=prompt.count(b'\x1b[2K'),screen_plans=plans(draft),
-                                   screen_approvals=approved.count(b'Approved  revision'),log_plans=plans(logged),
-                                   log_approvals=logged.count(b'Approved  revision'),escape_bytes=logged.count(b'\x1b'),log_bytes=len(logged),
-                                   logged_old_workloads=len(re.findall(rb'Long step\s+(?:Auto /|Read|Write)',logged))))
-          assert len(rows)==24
-          print('UI_OBSERVATIONS',json.dumps(rows,separators=(',',':')))
-          print('UI_COST',json.dumps(dict(seconds=round(time.monotonic()-started,3),max_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)))
+          repo=os.environ['GH_REPO']
+          commit=os.environ['INPUT_COMMIT']
+          run="52426715130"
+          get=lambda p:subprocess.check_output(['gh','api','repos/'+repo+'/'+p],timeout=100)
+          api=lambda p:json.loads(get(p))
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          candidate=api('actions/runs/'+run)
+          assert candidate['conclusion']=='success' and candidate['head_sha']==commit
+          jobs=api('actions/runs/'+run+'/jobs?per_page=100')['jobs']
+          assert len(jobs)==33 and all(j['conclusion']=='success' for j in jobs)
+          r=api('releases/tags/v0.9.0-rc.15')
+          assert r['prerelease'] and not r['draft'] and r['target_commitish']==commit
+          assert api('git/ref/tags/v0.9.0-rc.15')['object']['sha']==commit
+          assert api('branches/main')['commit']['sha']=='367e59f98f16512a678aa194628821c87a4e5681' and api('releases/latest')['tag_name']=='v0.8.5'
+          names={'candidate-publication':'candidate-publication.json','candidate-public-verification':'postpublication-verification.json','private-qualification':'verified.json'}
+          art={}
+          docs={}
+          archives=api('actions/runs/'+run+'/artifacts?per_page=100')['artifacts']
+          for x in archives:
+              name=x['name']
+              if name not in names:
+                  continue
+              assert x['workflow_run']['head_sha']==commit and str(x['workflow_run']['id'])==run
+              raw=get('actions/artifacts/%d/zip'%x['id'])
+              assert len(raw)==x['size_in_bytes'] and 'sha256:'+sha(raw)==x['digest'] and name not in art
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  doc=z.read(names[name])
+                  if name=='private-qualification':
+                      rehearsed={n:z.read('rehearsal/'+n) for n in ('SHA256SUMS','VALIDATION.json')}
+              art[name]=dict(id=x['id'],zip_bytes=len(raw),zip_sha256=sha(raw),file=names[name],file_sha256=sha(doc),file_bytes=len(doc))
+              docs[name]=doc.decode('utf-8')
+          assert set(art)==set(names)
+          os.environ.pop('GH_TOKEN',None)
+          verify=json.loads(docs['candidate-public-verification'])
+          publish=json.loads(docs['candidate-publication'])
+          prepared=json.loads(docs.pop('private-qualification'))
+          assert publish['authorization']==dict(method='generate_release_notes',repository=repo,tag='v0.9.0-rc.15',commit=commit)
+          assert verify['status']==publish['status']=='passed' and verify['commit']==publish['commit']==prepared['source']==commit
+          assert verify['release_id']==r['id'] and verify['tree']==subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()
+          assert publish['prerelease'] and not publish['make_latest'] and not publish['missing_assets']
+          assert verify['anonymous_public_downloads'] and verify['independent_exact_rebuild_and_validation'] and not verify['physical_qualification']
+          assert verify['preserved_release']['assets_unchanged'] and all(verify['preserved_rc%d'%i]['unchanged'] for i in range(7,15))
+          assert verify['readiness']==publish['release_readiness']==json.loads(subprocess.check_output(['python','-B','tools/release_readiness.py','--check']))
+          assert verify['workflow_url'].endswith('/runs/'+run) and len(verify['assets'])==len(prepared['files'])==len(publish['assets'])==len(r['assets'])==7
+          received={}
+          for f in r['assets']:
+              n=f['name']
+              assert n in prepared['files'] and n not in received and f['state']=='uploaded' and f['browser_download_url']=='https://github.com/'+repo+'/releases/download/v0.9.0-rc.15/'+n
+              want=prepared['files'][n]
+              assert f['digest']=='sha256:'+want and publish['assets'][n]['sha256']==want
+              row,=[x for x in verify['assets'] if x['name']==n]
+              assert row['bytes']==f['size']==publish['assets'][n]['bytes'] and row['sha256']==want and row['id']==f['id']
+              data=subprocess.check_output(['curl','--proto','=https','--proto-redir','=https','--fail','--silent','--show-error','--location','--max-time','120','--retry','3',f['browser_download_url']])
+              assert len(data)==f['size'] and sha(data)==want
+              received[n]=data
+          assert ''.join(sha(data)+'  '+n+'\n' for n,data in sorted(received.items()) if n!='SHA256SUMS').encode()==received['SHA256SUMS']
+          assert all(received[n]==data for n,data in rehearsed.items())
+          manifest=json.loads(received['DELIVERY_MANIFEST.json'])
+          validation=json.loads(received['VALIDATION.json'])
+          assert manifest['commit']==commit and manifest['runtime_tree_sha256']==verify['runtime_tree_sha256']==os.environ['APP_DIGEST']
+          assert validation['commit']==commit and validation['workflow_url']==verify['workflow_url']
+          assert validation['application_matrix']['verified_cli_reports']==63 and validation['application_matrix']['verified_reports']==144
+          assert set(validation['application_matrix']['python_methods'].values())=={1327}
+          import sys, tempfile
+          cases = {}
+          installer = 'DiskTest-0.9.0-rc.15-python.zip'
+          assert sha(received[installer]) == 'bfef1784559fa332885fb063ece0b4e93645f596c9505c4f611981e6ea3dd8ed'
+          with tempfile.TemporaryDirectory() as work:
+              folder = Path(work)
+              env = dict(HOME=work, PATH=os.environ['PATH'], XDG_STATE_HOME=work + '/state',
+                         XDG_CONFIG_HOME=work + '/config', LC_ALL='C.UTF-8')
+              with zipfile.ZipFile(io.BytesIO(received[installer])) as z:
+                  assert all(n.startswith(installer[:-4] + '/') and '..' not in Path(n).parts for n in z.namelist())
+                  z.extractall(work)
+              app = folder / installer[:-4]
+              assert json.loads((app / 'RELEASE_MANIFEST.json').read_bytes())['commit'] == commit
+              def run_app(args, data=b'', expected=0):
+                  result = subprocess.run([sys.executable, '-IBS', 'run.py', *args], env=env, input=data,
+                                          cwd=app, capture_output=True, timeout=45)
+                  assert result.returncode == expected, (args[:2], result.returncode, result.stderr[:240])
+                  return result.stdout
+              assert b'0.9.0-rc.15' in run_app(['--version'])
+              orders = {}
+              for choice in ('read', 'write', 'smart', 'verify', 'auto'):
+                  journal = folder / choice
+                  report = run_app(['--scripted', choice, '--keep-evidence', journal, '--report'])
+                  body, marker, digest = report.rpartition(b'Report SHA-256  ')
+                  assert marker and digest == sha(body).encode() + b'\n' and b'PASS' in body, choice
+                  verify_cmd = ['--verify-report', journal]
+                  run_app(verify_cmd, report)
+                  run_app(verify_cmd, report[:-11], 3)
+                  others = [earlier for earlier in orders.values() if report != earlier]
+                  for other in others:
+                      run_app(verify_cmd, other, 3)
+                  orders[choice] = report
+                  cases[choice] = dict(verified=True, report_bytes=len(report), report_sha256=sha(report),
+                                       rejected_truncated=True, rejected_other_orders=len(others))
+              assert sum(c['rejected_other_orders'] for c in cases.values()) in (9, 10)
+              assert os.geteuid()!=0
+              priorname = 'DiskTest-0.9.0-rc.14-python.zip'
+              priorurl = 'https://github.com/'+repo+'/releases/download/v0.9.0-rc.14/'+priorname
+              raw = subprocess.check_output(['curl','--proto','=https','--proto-redir','=https','--fail','--silent','--show-error','--location','--max-time','120','--retry','3',priorurl])
+              assert len(raw)==6583708 and sha(raw)=='7ad063b56d38d26edb7d429b3aa0fbd6a07e9e9e3fd7488e661f92fdf46d1bc2'
+              sys.path.insert(0,str(Path.cwd()))
+              from install import unpack_disktest
+              old=unpack_disktest(raw,folder,'0.9.0-rc.14')
+              env.update(TERM='dumb',TMPDIR=work)
+              prefix=folder/'Installed copy'
+              command=prefix/'bin/disktest'
+              manager=prefix/'bin/disktest-manage'
+              def call(*args,code=0):
+                  result=subprocess.run(args,env=env,cwd=folder,stdin=subprocess.DEVNULL,capture_output=True,timeout=150)
+                  assert result.returncode==code,(code,result.returncode,result.stderr[-300:])
+                  if code==2 and '--download-tag' in args:
+                      assert b'unapproved prerelease' in result.stderr,result.stderr[-300:]
+                  return result.stdout
+              installed=json.loads(call(sys.executable,'-IBS',old/'install.py','setup','--scope','user','--prefix',prefix,'--source',old,'--apply','--json'))
+              assert installed['verified'] and call(command,'--version').strip()==b'disktest 0.9.0-rc.14'
+              exact=[manager,'setup','--scope','user','--download-tag','v0.9.0-rc.15','--expected-sha256',sha(received[installer])]
+              call(*exact,'--apply',code=2)
+              assert call(command,'--version').strip()==b'disktest 0.9.0-rc.14'
+              upgraded=json.loads(call(*exact,'--allow-prerelease','--apply','--json'))
+              assert upgraded['verified'] and upgraded['status']=='committed'
+              assert call(command,'--version').strip()==b'disktest 0.9.0-rc.15'
+              assert json.loads(call(manager,'doctor','--smoke','--json'))['executables_launched']
+              for args,code in (([],2),(['--workshop'],125),(['--display','normal'],2),(['--demo'],2)):
+                  output=call(command,*args,code=code)
+                  assert b'PASS' not in output and b'/dev/mock' not in output
+              assert b'PASS' in call(command,'--scripted','read','--report')
+              upgrade=dict(scope='private ordinary user prefix',prior_sha256=sha(raw),zip_sha256=sha(received[installer]),permission_refused=True,activated=upgraded['active_version'],doctor=True,implicit_order_refusals=4)
+              assert upgrade['activated']=='0.9.0-rc.15'
+          record=dict(upgrade=upgrade,artifacts=art,documents=docs,verified=prepared,release_id=r['id'],anonymous_recheck=True,installer_journals=cases,methods=validation['application_matrix']['python_methods'],userspaces=sorted(validation['application_matrix']['linux']),artifact_count=len(archives),attempt=candidate['run_attempt'])
+          encoded=base64.b64encode(json.dumps(record,ensure_ascii=True,separators=(',',':'),allow_nan=False).encode()).decode()
+          for i in range(0,len(encoded),1800):
+              print('RC15_PACKET_%05d %s'%(i//1800,encoded[i:i+1800]))
           PY
           git diff --exit-code
           test -z "$(git status --porcelain)"

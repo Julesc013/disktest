@@ -230,3 +230,42 @@ class OrderMenu(TestCase):
         self.assertNotIn(b"\x1b", t.expect(b"Exit"))
         t.send(b"no\nexit\n")
         self.assertNotIn(b"Approved", t.expect(b"Rehearsal closed"))
+
+    def test_settings_fall_back_when_the_panel_cannot_fit(self):
+        for width, height in ((12, 48), (80, 6)):
+            with self.subTest(size=(width, height)):
+                t, home = self.guided()
+                t.expect(b"[No]")
+                t.resize(width, height)
+                time.sleep(.1)
+                t.send(b"change\n")
+                t.expect(b"Cancel")
+                t.send(b"\x1b[B\x1b[C\n")
+                painted = t.expect(b"Cancel")
+                self.assertNotIn(b"\x1b[1A", painted)
+                self.assertNotIn(b"[", painted.replace(b"\x1b[", b""))
+                t.send(b"cancel\n")
+                t.expect(b"Exit")
+                t.send(b"exit\n")
+                self.assertNotIn(b"Approved", t.expect(b"Rehearsal closed"))
+                self.assertFalse(list(home.glob("*.log.txt")))
+
+    def test_verbose_file_retains_choice_history_without_multiplying_plans(self):
+        t, home = self.guided(100, args=("--record", "verbose"))
+        for choice in (b"read\ncancel\n", b"verify\napply\n"):
+            t.send(b"c\n")
+            t.expect(b"Apply")
+            t.send(choice)
+            t.expect(b"Start or change")
+            t.expect(b"[No]")
+        self.assertFalse(list(home.glob("*.log.txt")))
+        t.send(b"yes\n")
+        t.expect(b"Review action")
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")
+        log, = home.glob("*.log.txt")
+        body = log.read_text()
+        self.assertIn("Cancelled", body)
+        self.assertIn("Workload auto -> verify", body)
+        self.assertEqual(body.count("Test plan"), 1)
+        self.assertNotIn("\x1b", body)

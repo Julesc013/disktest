@@ -12,7 +12,7 @@ def service(root, namespace="ns"):
     proc = root/"proc"
     (proc/"self/mountinfo").write_text(ROOT+RPC)
     (proc/"self/root").symlink_to(root)
-    (proc/"1").mkdir()
+    task(proc,1,root/"ns")
     (proc/"1/root").symlink_to(root)
     jail = root/"empty"
     jail.mkdir()

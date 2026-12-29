@@ -537,12 +537,34 @@ class Transaction:
         return result
 
 
-def safe_members(raw):
+STATION_FILES = frozenset(("run.py", "install.py", "tools/disktest_launcher.py", "tools/inventory_custody.py"))
+
+
+def _station_file(name):
+    return name in STATION_FILES or name.startswith("source/disktest/")
+
+
+def _snapshot_prefix(names):
+    """Only a complete repository layout can exclude history from extraction."""
+    roots = {name.split("/", 1)[0] for name in names}
+    if len(roots) != 1:
+        return None
+    root = roots.pop()
+    prefix = root + "/"
+    if (root.startswith("disktest-") and not root.endswith("-python")
+            and prefix+"pyproject.toml" in names and prefix+"SHA256SUMS" not in names
+            and prefix+"RELEASE_MANIFEST.json" not in names):
+        return prefix
+    return None
+
+
+def safe_members(raw, *, local_source=False):
     """Inspect every member before returning bytes; never extract paths blindly."""
     result = {}
     seen = set()
     total = 0
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        prefix = _snapshot_prefix(archive.namelist()) if local_source else None
         for item in archive.infolist():
             name = item.filename
             path = PurePosixPath(name)
@@ -556,11 +578,17 @@ def safe_members(raw):
                 raise InstallError("Archive exceeds supported member count")
             if item.is_dir():
                 continue
+            if stat.S_IFMT(mode) not in (0, stat.S_IFREG):
+                raise InstallError("Archive member is not a regular file: " + name)
+            if prefix:
+                relative = name[len(prefix):]
+                if not name.startswith(prefix):
+                    raise InstallError("Expected a single source tree")
+                if relative != "pyproject.toml" and not _station_file(relative):
+                    continue
             total += item.file_size
             if item.file_size > MAX_FILE or total > MAX_EXPANDED_ARCHIVE or len(result) >= MAX_ARCHIVE_MEMBERS:
                 raise InstallError("Archive exceeds supported bounds")
-            if stat.S_IFMT(mode) not in (0, stat.S_IFREG):
-                raise InstallError("Archive member is not a regular file: " + name)
             result[name] = archive.read(item)
     return result
 
@@ -1292,10 +1320,9 @@ def _disk_tree(members):
 
 
 def _installation_files(files):
-    required = {"run.py", "install.py", "tools/disktest_launcher.py", "tools/inventory_custody.py"}
-    if not required.issubset(files) or "source/disktest/version.py" not in files:
+    if not STATION_FILES.issubset(files) or "source/disktest/version.py" not in files:
         raise InstallError("Incomplete source archive. Select the full DiskTest Python ZIP or an exact release tag.")
-    return {k: v for k, v in files.items() if k in required or k.startswith("source/disktest/")}
+    return {k: v for k, v in files.items() if _station_file(k)}
 
 
 def _declared_release(data):
@@ -1311,7 +1338,7 @@ def stage_disktest(path, destination, pin, *, check_release=False):
     raw = read_file(path, limit=MAX_SOURCE_ARCHIVE)
     if pin is not None and digest(raw) != pin:
         raise InstallError("Local archive differs from expected SHA-256")
-    members = safe_members(raw)
+    members = safe_members(raw, local_source=True)
     if "__main__.py" in members and "disktest/version.py" in members:
         # A portable has no installer. Match the entire portable to the release
         # before fetching its installation package. Never run the selected PYZ.

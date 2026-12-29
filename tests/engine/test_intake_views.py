@@ -10,6 +10,23 @@ from disktest.topology import Block, Topology, Use
 
 
 class IntakeViews(TestCase):
+    def test_more_than_eight_sata_rows_precede_sas_and_usb_bridges_stay_last(self):
+        from disktest.picker import Drive, Picker
+        links = [("SATA","USB"),("NVMe","PCIe"),("PATA","IDE"),("SAS","SAS"),
+                 ("SATA","SAS")]+[("SATA","AHCI")]*8
+        blocks, drives = [], []
+        for number,(transport,controller) in enumerate(links):
+            unit = replace(HDD,identity="unit-%02d"%number,instance=number+1)
+            key = (8,number*16)
+            blocks.append(Block(key,unit.instance,unit.identity,True))
+            drives.append(Drive(unit,key,"/dev/mock%d"%number,transport,controller,
+                                "fixture","serial-%d"%number,"lun-1"))
+        graph = Topology(tuple(blocks),(),(),True)
+        for devices in (drives,list(reversed(drives))):
+            result = Picker().refresh(graph,devices)
+            self.assertEqual([r.drive for r in result.rows[9:]],drives[3::-1])
+            self.assertTrue(all(r.drive.transport=="SATA" for r in result.rows[:9]))
+
     def test_group_aliases_exclude_busy_and_expire_numbers(self):
         from disktest.picker import Drive, Picker
         blocks, drives = [], []

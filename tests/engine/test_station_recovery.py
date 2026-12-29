@@ -70,6 +70,27 @@ class Observation(TestCase):
                     host.refresh()
                 self.assertFalse(opens or any(image.read_bytes()))
 
+    def test_persistent_empty_peer_on_unaccounted_filesystem_cannot_supply_clearance(self):
+        from pathlib import Path
+        from types import SimpleNamespace
+        with private_station() as (host,root,image,opens):
+            peer = service(root)
+            original = Path.stat
+            def changed(path, *args, **kwargs):
+                result = original(path,*args,**kwargs)
+                if path == peer/"root":
+                    return SimpleNamespace(st_dev=result.st_dev+1,st_ino=result.st_ino)
+                return result
+            with patch.object(Path,"stat",changed):
+                for _ in range(2):
+                    with self.assertRaisesRegex(ValueError,"mountinfo.*another filesystem"):
+                        host.refresh()
+                    self.assertIsNone(host.picker.current)
+            (peer/"root").unlink()
+            with self.assertRaisesRegex(ValueError,"mountinfo.*evidence missing"):
+                host.refresh()
+            self.assertFalse(opens or any(image.read_bytes()))
+
     def test_failed_inventory_with_ten_names_retires_selection_until_coverage_returns(self):
         with private_station() as (host,root,image,opens):
             previous = host.refresh()
@@ -209,6 +230,30 @@ class DriveChoice(TestCase):
             select.assert_not_called()
             self.assertFalse(opens or any(image.read_bytes()))
 
+    def test_rejected_replies_identify_the_current_scan_without_recording_the_input(self):
+        with private_station() as (host,root,image,opens):
+            trace = Mock()
+            table = root/"proc/101/task/101/mountinfo"
+            table.write_bytes(b"")
+            answers = iter(("1","sda","refresh","private text","sdb","sd","exit"))
+            def answer(*args,**kwargs):
+                word = next(answers)
+                if word=="refresh":
+                    table.write_text(ROOT)
+                return word
+            with patch.object(workshop,"ask",side_effect=answer), patch.object(workshop,"say") as shown, \
+                    patch.object(host,"select") as select:
+                self.assertIsNone(workshop._pick(host,trace))
+            blocked = [c.kwargs for c in trace.event.call_args_list if c.args==("picker-refused",)]
+            self.assertEqual(blocked,[
+                dict(attempt=1,reason="scan-incomplete"), dict(attempt=1,reason="scan-incomplete"),
+                dict(attempt=2,reason="not-listed"), dict(attempt=2,reason="excluded"),
+                dict(attempt=2,reason="ambiguous")])
+            self.assertNotIn("private text",str(trace.event.call_args_list))
+            self.assertNotIn("Choose a listed",str(shown.call_args_list[:3]))
+            select.assert_not_called()
+            self.assertFalse(opens or any(image.read_bytes()))
+
     def test_failed_attempts_report_current_names_and_scan_time_without_prior_authority(self):
         with private_station() as (host,root,image,opens):
             previous = host.refresh()
@@ -308,6 +353,41 @@ def _terminal(level):
 
 
 class TerminalPicker(TestCase):
+    def test_exit_does_not_erase_a_live_terminal_and_colour_is_optional(self):
+        import os
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from . import measure_terminals
+        for level in ("normal","concise","verbose"):
+            with self.subTest(level=level), TemporaryDirectory() as tmp:
+                script = Path(tmp,"picker.py")
+                script.write_text("import sys\nsys.path.insert(0,%r)\n"
+                    "from tests.engine.test_station_recovery import _terminal\n_terminal(%r)\n" %
+                    (str(Path(__file__).resolve().parents[2]),level))
+                plain = level=="concise"
+                with patch.object(measure_terminals,"SCRIPT",script), \
+                        patch.dict(os.environ,TERM="xterm-256color",NO_COLOR="1" if plain else ""):
+                    term = measure_terminals.Terminal(tmp,1)
+                try:
+                    term.resize(80)
+                    first = term.expect(b"Select drive")
+                    self.assertIn(b"broken host view",first)
+                    self.assertNotIn(b"/dev/",first)
+                    self.assertEqual(b"\x1b[1;93m" in first,not plain)
+                    term.send(b"r\n")
+                    term.expect(b"Select drive")
+                    term.send(b"r\n")
+                    rows = term.expect(b"Select drive")
+                    self.assertIn(b">  1",rows)
+                    self.assertEqual(b"\x1b[1;95m" in rows,not plain)
+                    term.send(b"exit\n")
+                    after = term.expect(b"Selected None")
+                    for control in (b"\x1b[2K",b"\x1b[2J",b"\x1b[3J"):
+                        self.assertNotIn(control,after)
+                    term.wait_for_exit()
+                finally:
+                    term.close()
+
     def test_refresh_only_keeps_history_when_verbose_and_arrows_never_approve(self):
         import os
         from pathlib import Path

@@ -381,6 +381,10 @@ def edit_text(label, initial="", *, suggest=False, accept=None, replace_on=None)
             frame = (room, title, visible, back)
             if resized():
                 previous = None
+            if not title and (previous is None or previous[0] != room):
+                # Keep the label on its own lines while editing the final row.
+                print(CLEAR if rich else "", end="")
+                print(*render(sys.stdout, label, "field"), sep="\n")
             if rich and frame == previous:
                 pass
             elif rich and previous and previous[:2] == frame[:2]:

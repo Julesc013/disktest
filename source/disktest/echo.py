@@ -127,7 +127,11 @@ def plan_rows(row):
     yield field("Long step", _workload(row.long_step, row.required), "strong")
     if row.rule_ids:
         yield field("Site rules", ", ".join(row.rule_ids))
-    yield field("Bytes to test", amount(row.principal_bytes))
+    if "readback" in row.required:
+        yield field("Bytes to test", amount(row.principal_bytes//2))
+        yield field("Write and read back", amount(row.principal_bytes))
+    else:
+        yield field("Bytes to test", amount(row.principal_bytes))
     yield from heading("What can be overwritten")
     yield field("Samples", "First and last blocks" if row.tail_sample else "First block")
     yield field("Sample limit", "%d B   Retry limit %d B" % (row.sample_limit, row.retry_limit))

@@ -193,9 +193,10 @@ def choose(label, choices=START, default="no", *, stay=True, aliases=None):
 
     def draw(active):
         nonlocal previous, columns, shown
-        width = (terminal_width(sys.stdout) or 80)-1
+        width = max(1, (terminal_width(sys.stdout) or 80)-1)
         prefix = field_prefix(label)[:-1] if width >= 47 else " "
-        lines = [] if len(prefix) > 1 else [_paint("field", INDENT+label)]
+        lines = [] if len(prefix) > 1 else [
+            _paint("field", part) for part in wrapped(INDENT+label, width, unicode)]
         line = _paint("field", prefix)
         used = len(prefix)
         for n, value in enumerate(choices):

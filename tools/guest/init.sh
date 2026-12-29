@@ -70,6 +70,26 @@ done
 if [[ $mode == 1 ]]; then
     python3 -IBS tools/guest/survey.py
 elif [[ $mode == terminal || $mode == order* ]]; then
+    # Include the actual service filesystems and a live chroot in the
+    # installed command path, including both refusals and full disk work.
+    mkdir -p /run/rpc_pipefs /proc/fs/nfsd /empty
+    mount -i -t rpc_pipefs sunrpc /run/rpc_pipefs
+    mount -i -t nfsd nfsd /proc/fs/nfsd
+    grep -E ' 0:[0-9]+ / /run/rpc_pipefs .* - rpc_pipefs ' /proc/self/mountinfo
+    grep -E ' 0:[0-9]+ / /proc/fs/nfsd .* - nfsd ' /proc/self/mountinfo
+    python3 -IBS -c 'import os, time
+os.chroot("/empty")
+os.chdir("/")
+open("/ready", "x").close()
+time.sleep(600)' &
+    confined=$!
+    for n in {1..300}; do
+        [[ ! -e /empty/ready ]] || break
+        sleep .05
+    done
+    test -e /empty/ready
+    test "$(wc -c < "/proc/$confined/task/$confined/mountinfo")" = 0
+    echo 'Restricted service root has an empty mount table'
     home=/var/lib/disktest/technician
     install -d -m 700 -o technician -g technician "$home"
     mount --bind "$home" /home/technician
@@ -78,6 +98,8 @@ elif [[ $mode == terminal || $mode == order* ]]; then
     else
         python3 -IBS tools/guest/terminal.py "$mode"
     fi
+    kill "$confined"
+    wait "$confined" || test "$?" = 143
     umount /home/technician
 else
     python3 -IBS tools/guest/verify.py "$mode"

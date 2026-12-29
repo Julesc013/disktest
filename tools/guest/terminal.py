@@ -135,7 +135,10 @@ def interact(account, mode, command):
             answer(b"Select drive",b"setup\n")
             answer(b"Confirm adapters",b"1\n")
             answer(b"Station settings saved",None)
-        answer(b"Select drive",b"1\n")
+        if mode=="orderread":
+            answer(b"Select drive",b"refresh\n")
+        selection = {"orderwrite":b"\n","orderread":b"\x1b[B\x1b[A\n","ordersat":b"\x1b[C\x1b[D\n"}
+        answer(b"Select drive",selection.get(mode,b"1\n"))
         if mode in ("orderpeer","ordersatbad"):
             answer(b"Select drive",b"exit\n")
             while read():

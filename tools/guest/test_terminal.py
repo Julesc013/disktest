@@ -88,7 +88,7 @@ class ObservationTime(TestCase):
         with rig() as (scan, picker, *_):
             with measure() as report:
                 self.assertEqual(len(scan().rows), 1)
-                for end in (2.0, 5.0):
+                for end in (discovery.TASK_SETTLE_SECONDS, discovery.TASK_SETTLE_SECONDS + 3):
                     with patch.object(discovery, "monotonic", side_effect=[0.0, end]):
                         with self.assertRaisesRegex(PermissionError, "consistent task"):
                             scan()
@@ -109,7 +109,7 @@ class ObservationTime(TestCase):
             self.assertEqual(rows["refusal"][0], 2)
 
         with station() as (acquire, *_), acquire() as held:
-            with measure() as report, patch.object(linux_owner, "monotonic", side_effect=[0.0, 2.0]):
+            with measure() as report, patch.object(linux_owner, "monotonic", side_effect=[0.0, linux_owner.TASK_SETTLE_SECONDS]):
                 with self.assertRaisesRegex(PermissionError, "consistent task"):
                     held.check()
             rows = self.check_rows(report, "held", (1, 1, 1))

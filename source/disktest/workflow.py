@@ -67,8 +67,13 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
     rows.extend((("display", "Display", LEVELS[1:]), ("recording", "Save log", LEVELS),
                  ("report", "Report", (False, True))))
     title = "Test plan"
+    first = True
     while True:
-        reserve(settings)
+        missing = reserve(settings)
+        if first:
+            # Even an incomplete output set must be pinned before the first witness.
+            ui.answer("none")
+            first = False
         summary = "Display  %s   Save log  %s   Report  %s" % (
             settings["display"], settings["recording"], "on" if settings["report"] else "off")
         output = [field("Output", summary)]
@@ -81,7 +86,12 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
             output.append(field("Log folder", logs, "note"))
         if settings["report"]:
             output.append(field("Report folder", reports, "note"))
-        answer = ui.output.review(output, choose, title=title)
+        if missing:
+            label, path = ("Save log", logs) if missing == "log" else ("Report", reports)
+            say(field(label, "Cannot open %s. Fix the folder and retry, or change the plan." % path, "warning"))
+            answer = choose("Output unavailable", ("change", "retry", "exit"), "exit", stay=False)
+        else:
+            answer = ui.output.review(output, choose, title=title)
         title = "Current plan"
         if answer in ("yes", "exit"):
             return answer == "yes"
@@ -102,7 +112,12 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
         def note(status, values, reason=""):
             ui.output.choice(status, {labels[k]: v for k, v in values.items()}, reason)
 
-        changes = change(rows, current, validate=validate, note=note)
+        try:
+            changes = change(rows, current, validate=validate, note=note)
+        except KeyboardInterrupt:
+            note("Cancelled", {})
+            say("Draft cancelled. The plan is unchanged.")
+            continue
         procedure = {key: value for key, value in changes.items() if key not in settings}
         if procedure:
             try:
@@ -308,24 +323,35 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
 
         def reserve(selection):
             nonlocal pinned
+            missing = None
             for key, active, folder_path, create in (
                     ("log", selection["recording"] != "none", logs, log_directory is None),
                     ("report", selection["report"], reports, True)):
                 if active and key not in pins:
-                    fd = pin(key,folder_path,create=create)
+                    try:
+                        fd = pin(key,folder_path,create=create)
+                    except OSError as exc:
+                        # Only an acknowledged denial leaves the child channel usable.
+                        from .operator_files import OutputUnavailable
+                        if scripted or (files and not isinstance(exc, OutputUnavailable)):
+                            raise
+                        trace.event("output-unavailable", output=key, reason=str(exc))
+                        missing = key
+                        break
                     stack.callback(os.close, fd)
                     directories.append(fd)
                     pins[key] = fd
             if pinned != len(directories):
                 provider.pin_outputs(directories)
                 pinned = len(directories)
+            return missing
 
-        reserve(settings)
-        if not scripted:
+        if scripted:
+            reserve(settings)
+        else:
             ui.output = Output(settings["display"], sys.stdout, "none", None, trace=trace)
             choices = ui.available_workloads(provider.workloads)
             ui.output.draft = []
-            ui.answer("none")
             if not review_order(ui, choices, settings, reserve, reports, logs):
                 trace.event("cancelled", stage="preview")
                 return 0

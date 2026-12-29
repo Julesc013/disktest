@@ -360,7 +360,7 @@ class OrderMenu(TestCase):
         for retry in (True, False):
             with self.subTest(retry=retry), TemporaryDirectory() as parent:
                 folder = Path(parent, "missing")
-                t, home = self.at_brand(100, args=("--record", "normal", "--log-directory", str(folder)))
+                t, home = self.at_brand(100, args=("--fixture", "sas-direct", "--record", "normal", "--log-directory", str(folder)))
                 t.send(b"\n")
                 first = t.expect(b"Output unavailable")
                 self.assertIn(b"Save log", first)
@@ -392,7 +392,7 @@ class OrderMenu(TestCase):
         t.send(b"change\n")
         t.expect(b"Cancel")
         t.send(b"save log verbose\n")
-        t.expect(b"Cancel")
+        t.expect(b"Verbose")
         t.send(b"\x03")
         preview = t.expect(b"Start or change")
         self.assertIn(b"Save log  none", preview)

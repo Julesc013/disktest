@@ -30,7 +30,7 @@ _INT = array("i").itemsize
 _TIMEOUT = 5.0  # Total seconds allowed for a request and its acknowledgement.
 
 
-class _Unavailable(OSError):
+class OutputUnavailable(OSError):
     """An acknowledged file error. Other operator streams remain usable."""
 
 
@@ -91,7 +91,7 @@ def _receive(channel, *, folder=False):
             raise OSError("operator channel unavailable")
         message = json.loads(data,object_pairs_hook=_unique)
         if message is False:
-            raise _Unavailable("operator file unavailable or changed")
+            raise OutputUnavailable("operator file unavailable or changed")
         if len(pins) != int(folder) or len(ancillary) != len(pins):
             raise PermissionError("unexpected operator descriptor")
         if folder:
@@ -215,7 +215,7 @@ class _Files:
                 pending = pending[sent:]
             self.channel.settimeout(_remaining(deadline))
             return _receive(self.channel,folder=folder)
-        except _Unavailable:
+        except OutputUnavailable:
             raise
         except BaseException:
             # A partial request or late reply loses framing permanently.

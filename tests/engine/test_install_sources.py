@@ -164,6 +164,21 @@ class InstallerSources(unittest.TestCase):
             stream.extractall(self.home)
         self.assertEqual(self.invoke("setup",source)["plan_sha256"],self.invoke("setup",self.package)["plan_sha256"])
 
+    def test_missing_multiple_modules_cannot_disguise_a_broken_workshop_as_a_legacy_install(self):
+        folder=self.home/"loose"
+        lost={"workshop.py","session.py","linux_view.py","simulation/__init__.py","workflow.py"}
+        for name,content in self.files.items():
+            if name.startswith("source/disktest/") and name.split("/",2)[2] in lost:
+                continue
+            path=folder/name
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(content)
+        for version in (VERSION,"0.9.0-rc.13","0.9.0"):
+            with self.subTest(version=version):
+                (folder/"source/disktest/version.py").write_text('VERSION = "' + version + '"\n')
+                self.invoke("setup",folder,"--apply",fails=True)
+                self.assertFalse(self.prefix.exists())
+
     def test_changed_version_never_disables_integrity_or_missing_module_checks(self):
         folder=self.home/(NAME+"-python")
         with zipfile.ZipFile(self.package) as stream:

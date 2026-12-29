@@ -1404,32 +1404,38 @@ def stage_disktest(path, destination, pin, *, check_release=False):
     packaged = bool({"RELEASE_MANIFEST.json", "SHA256SUMS"}.intersection(files)) or top.endswith("-python")
     if not packaged and (not top.startswith("disktest-") or "pyproject.toml" not in files):
         raise InstallError("Select a DiskTest source ZIP, Python ZIP, portable PYZ or exact version tag")
+    version = None
     if check_release:
-        # Neither an end user's ZIP nor a digest embedded in it can establish
-        # authority to install a system command. Always stage the verified copy.
         version_data = files.get("source/disktest/version.py")
         if not version_data:
             raise InstallError("This older archive requires an independently selected --expected-sha256")
         version = _declared_release(version_data)
         uploaded = release_asset("disktest", "v"+version, allow_prerelease=True)
         if packaged:
+            # Reuse the parsed files only after exact equality with the published ZIP.
             if raw != uploaded:
                 raise InstallError("The selected installer ZIP differs from its published release")
-        elif _installation_files(files) != _installation_files(_disk_tree(safe_members(uploaded))[1]):
-            raise InstallError("Source installation files differ from the published release")
-        return unpack_disktest(uploaded, destination, version)
-    if packaged:
-        return _unpack_package(top, files, destination, None)
+        else:
+            selected = _installation_files(files)
+            top, files = _package_tree(uploaded)
+            if selected != _installation_files(files):
+                raise InstallError("Source installation files differ from the published release")
+    if packaged or check_release:
+        return _unpack_package(top, files, destination, version)
     target = destination / "source"
     for name, data in _installation_files(files).items():
         atomic_write(target/name, data, 0o644)
     return target
 
 
-def unpack_disktest(raw, destination, expected_version=None):
+def _package_tree(raw):
     if len(raw) > MAX_SOURCE_ARCHIVE:
         raise InstallError("DiskTest source archive exceeds its bounded acquisition size")
-    return _unpack_package(*_disk_tree(safe_members(raw)), destination, expected_version)
+    return _disk_tree(safe_members(raw))
+
+
+def unpack_disktest(raw, destination, expected_version=None):
+    return _unpack_package(*_package_tree(raw), destination, expected_version)
 
 
 def _package_records(files, version, entry, *, station=False):

@@ -183,7 +183,9 @@ class InstallerSources(unittest.TestCase):
         folder=self.home/(NAME+"-python")
         with zipfile.ZipFile(self.package) as stream:
             stream.extractall(self.home)
-        for version in ("0.9.0-rc.13","0.9.0-rc.18","0.9.0"):
+        next_rc = VERSION.rsplit(".", 1)
+        future = next_rc[0]+"."+str(int(next_rc[1])+1)
+        for version in ("0.9.0-rc.13",future,"0.9.0"):
             with self.subTest(version=version):
                 files=dict(self.files)
                 files["source/disktest/version.py"]=('VERSION = "' + version + '"\n').encode()

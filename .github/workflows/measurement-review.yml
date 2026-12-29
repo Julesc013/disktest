@@ -50,7 +50,6 @@ jobs:
               assert data.count(old)==1
               p.write_text(data.replace(old,new))
           alter('pack.sh','mptsas ext4 nvme; do','mptsas ext4 nvme sunrpc nfsd; do')
-          alter('boot.sh','orders) modes=("' + '$' + '{orders[@]}") ;;','orders) modes=(orderread orderwrite orderbusy ordersmart) ;;')
           inject='''mkdir -p /run/rpc_pipefs /proc/fs/nfsd
           mount -i -t rpc_pipefs sunrpc /run/rpc_pipefs
           mount -i -t nfsd nfsd /proc/fs/nfsd
@@ -85,8 +84,8 @@ jobs:
           docker build -t disktest-rpc -f "$stage/tools/guest/Dockerfile" "$stage"
           docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
             --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m disktest-rpc orders | tee "$RUNNER_TEMP/rpc"
-          test "$(grep -c '^OLD SCAN FAILED' "$RUNNER_TEMP/rpc")" = 4
-          test "$(grep -c '^NEW SCAN KEPT EVIDENCE' "$RUNNER_TEMP/rpc")" = 4
-          test "$(grep -c '^DISKTEST VERIFIED order' "$RUNNER_TEMP/rpc")" = 4
-          test "$(grep -c '^Whole managed image matched after power down' "$RUNNER_TEMP/rpc")" = 3
+          test "$(grep -c '^OLD SCAN FAILED' "$RUNNER_TEMP/rpc")" = 10
+          test "$(grep -c '^NEW SCAN KEPT EVIDENCE' "$RUNNER_TEMP/rpc")" = 10
+          test "$(grep -c '^DISKTEST VERIFIED order' "$RUNNER_TEMP/rpc")" = 10
+          test "$(grep -c '^Whole managed image matched after power down' "$RUNNER_TEMP/rpc")" = 7
           test -z "$(git status --porcelain)"

@@ -655,8 +655,14 @@ class _Order:
         self.drive = owner.row.drive
         self.recorder = owner.recorder
         self.link_window = ()
+        with self._health_reader() as read:
+            if self.drive.transport == "SATA":
+                first = sat_capture.capture(self.drive,owner.station.profile.revision,read)
+            else:
+                first = capture(self.drive,read,observe_spare=self._spare(0),
+                                discover=bool(owner.command_pins))
+                self._identity(first)
         if self.drive.transport == "SATA":
-            first = sat_capture.capture(self.drive,owner.station.profile.revision,self._read)
             # Retain the original sysfs projection for every hardware check.
             # Expand only the policy model, once, before intake or approval.
             target = replace(self.drive.target,model=first.identity.model)
@@ -666,9 +672,7 @@ class _Order:
             owner.initial = owner.latest = replace(first,drive=self.drive)
             owner.check()
         else:
-            owner.initial = capture(self.drive, self._read, observe_spare=self._spare(0),
-                                    discover=bool(owner.command_pins))
-            self._identity(owner.initial)
+            owner.initial = first
         self.reference = owner.initial
         self.initial = owner.initial.inspection()
         self.recorder.record(None, owner.initial.observations, owner.initial)
@@ -735,6 +739,26 @@ class _Order:
             event.check(self.drive, self.recorder.session, sequence, start, monotonic_ns())
             return event
         return sample
+
+    @contextmanager
+    def _health_reader(self):
+        """Group only read-only firmware pages on an isolated dedicated disk.
+
+        The live device guard, pinned descriptors, attachment and writer
+        watch are checked on both sides of every ioctl. Validate the entire
+        host before the group and before accepting its result. No byte I/O,
+        firmware start, journal credit or user input takes place inside.
+        """
+        owner = self.owner
+        lease = owner.station.exclusion
+        if not (type(lease) is LinuxLease and lease.dedicated and owner.command_pins):
+            yield self._read
+            return
+        owner.check()
+        def read(name):
+            return sas_wire._observe(owner,name,sas_wire.COMMAND_TIMEOUT_MS,True)
+        yield read
+        owner.check()
 
     def _read(self,name):
         return sas_wire.observe(self.owner,name,timeout_ms=sas_wire.COMMAND_TIMEOUT_MS)
@@ -1058,19 +1082,20 @@ class _Order:
                 return self._diagnostic(ticket,now)
             s.claim_worker(ticket)
             attempts = []
-            read = health_read(self.reference,self._read,attempts,traffic=self.owner.observe_received)
             measurement = event = None
             lease = self.owner.station.exclusion
             opening = mark = None
             try:
-                if type(lease) is LinuxLease and not s.unresolved_path:
-                    opening = lease.link_sample(s.evidence_scope,ticket.sequence,None,before=self._read)
-                # An explicitly ordered short test has a separate checked
-                # pre-start log. Ordinary work needs the same idle proof.
-                need_idle = self.owner.quiet_log is not None or not s.plan.order.short_self_test
-                measurement = self.health.collect(
-                    ticket, read, terminal_log=self.owner.quiet_log, observe_spare=self._spare(ticket.sequence),
-                    include_history=need_idle and bool(self.owner.station.profile.diagnostics))
+                with self._health_reader() as observe:
+                    read = health_read(self.reference,observe,attempts,traffic=self.owner.observe_received)
+                    if type(lease) is LinuxLease and not s.unresolved_path:
+                        opening = lease.link_sample(s.evidence_scope,ticket.sequence,None,before=observe)
+                    # An explicitly ordered short test has a separate checked
+                    # pre-start log. Ordinary work needs the same idle proof.
+                    need_idle = self.owner.quiet_log is not None or not s.plan.order.short_self_test
+                    measurement = self.health.collect(
+                        ticket, read, terminal_log=self.owner.quiet_log, observe_spare=self._spare(ticket.sequence),
+                        include_history=need_idle and bool(self.owner.station.profile.diagnostics))
                 if need_idle:
                     event = self.owner.require_idle(s, ticket, 1, history=measurement.history_reply)
                 self.owner.check_received(measurement.received)

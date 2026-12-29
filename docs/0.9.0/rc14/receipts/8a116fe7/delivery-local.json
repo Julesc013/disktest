@@ -1,0 +1,1166 @@
+{
+  "artifacts": {
+    "DiskTest-0.9.0-rc.17-python.zip": {
+      "bytes": 6795648,
+      "sha256": "16bb5e522704fd02aca490593ca54e753c242abc05606c9ed289759c19d68826"
+    },
+    "DiskTest-0.9.0-rc.17.pyz": {
+      "bytes": 339481,
+      "sha256": "4a970e695202276ddb065806cbec305c261819356434027749b2b84181cdf3e7"
+    },
+    "disktest-0.9.0rc17-py3-none-any.whl": {
+      "bytes": 345748,
+      "sha256": "1e50235f28b0e2709bce0d3a27202b926be8c92bf0c5b3c08e1d9f8dbffcc031"
+    },
+    "disktest-0.9.0rc17.tar.zst": {
+      "bytes": 243078,
+      "sha256": "cce659a52b8cb13c6f4349fe30572d1082e6145eed532f13c16c21c951842039"
+    }
+  },
+  "bootstrap_pin": "4806c95e483909f49895310465c18e1c6f8a1e08c245c9fb0a2772c5f930aabd",
+  "carried_forward": {
+    "basis": "The 78 application source digests and relevant rendering, launcher, companion and workflow sources are unchanged. Only the installer, a test and the guide digest differ. Companion integration tests were run before the final three-file delta. Positive and adverse installer source selection was repeated on the final checkout.",
+    "companion_tests": 142,
+    "gallery": {
+      "bytes": 53987,
+      "changed_screen_cases": 8,
+      "head": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+      "prior": "744a3ef3f13513acc6b2fc193de36ab4317dbdc3",
+      "runtime": "ed5361898642cd6602663b86fc2bab75003dfe7a9cc14f7e8bcbf91cc49eb58a",
+      "screens": 8,
+      "widths": [
+        80,
+        120,
+        80,
+        43,
+        160,
+        40,
+        60,
+        100
+      ]
+    },
+    "gallery_asset_sha256": "005b102b572f774dde0e3fb25b6db9e074ac355b4645cd3ae0f86e8507a70283",
+    "gallery_rejections": 12,
+    "receipts": [
+      {
+        "bytes": 0,
+        "cmd": [
+          "python3",
+          "-B",
+          ".github/check_qualification.py"
+        ],
+        "name": "independent",
+        "rc": 0,
+        "rss_kib": 13056,
+        "s": 0.873,
+        "stderr": {
+          "bytes": 107,
+          "path": "independent.err",
+          "sha256": "1a18ff22ce580d00673de117a3b1ef7a29d75cda0b5316ddcf1548eb1fc19776"
+        },
+        "stdout": {
+          "bytes": 0,
+          "path": "independent.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "sys": 0.246259,
+        "u": 0.600083
+      },
+      {
+        "bytes": 0,
+        "cmd": [
+          "python3",
+          "-IBS",
+          "tools/test_qualification.py"
+        ],
+        "name": "receipts",
+        "rc": 0,
+        "rss_kib": 17536,
+        "s": 0.285,
+        "stderr": {
+          "bytes": 102,
+          "path": "receipts.err",
+          "sha256": "57e7af0423c2f8e7810fcc69441d12782f6240c1b2a1cfd9fef7a763926dfc14"
+        },
+        "stdout": {
+          "bytes": 0,
+          "path": "receipts.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "sys": 0.041429,
+        "u": 0.240433
+      },
+      {
+        "bytes": 82,
+        "cmd": [
+          "python3",
+          "-IB",
+          "tools/verify_companion.py"
+        ],
+        "name": "verifycompanion",
+        "rc": 0,
+        "rss_kib": 13696,
+        "s": 0.071,
+        "stderr": {
+          "bytes": 0,
+          "path": "verifycompanion.err",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 82,
+          "path": "verifycompanion.log",
+          "sha256": "9de7ae584c30e491fe7e0f850cc0e09a71029d7c8c83c78da928252c175a25ba"
+        },
+        "sys": 0.008148,
+        "u": 0.049375
+      },
+      {
+        "bytes": 45,
+        "cmd": [
+          "python3",
+          "-B",
+          "tools/qualify_companion.py",
+          "--output",
+          "$D/als.json"
+        ],
+        "name": "qualify_companion",
+        "rc": 0,
+        "rss_kib": 37984,
+        "s": 58.7,
+        "stderr": {
+          "bytes": 769,
+          "path": "qualify_companion.err",
+          "sha256": "a55357aabc15a2c4eea30719695118e154095af56bedba3659b64506c75c89b2"
+        },
+        "stdout": {
+          "bytes": 45,
+          "path": "qualify_companion.log",
+          "sha256": "df682a8b7a756ee3cd9ffa1fb163f7dfc9d6a214e767906420ef50d6008e6e73"
+        },
+        "sys": 7.149221,
+        "u": 25.704239
+      },
+      {
+        "bytes": 5275,
+        "cmd": [
+          "python3",
+          "-IBS",
+          "$D/local_gallery.py"
+        ],
+        "name": "gallery",
+        "rc": 0,
+        "rss_kib": 34784,
+        "s": 124.573,
+        "stderr": {
+          "bytes": 0,
+          "path": "gallery.err",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 5275,
+          "path": "gallery.log",
+          "sha256": "c7ad6cf1102136bef4a6925159ae3406ac78aadae70529086a7ce664d77b28e5"
+        },
+        "sys": 18.809205,
+        "u": 86.891912
+      },
+      {
+        "bytes": 53,
+        "cmd": [
+          "python3",
+          "-IBS",
+          "$D/shell_test.py"
+        ],
+        "name": "shells",
+        "rc": 0,
+        "rss_kib": 58448,
+        "s": 6.472,
+        "stderr": {
+          "bytes": 0,
+          "path": "shells.err",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 53,
+          "path": "shells.log",
+          "sha256": "40b7996bd8d5a3e30f6322afeff6a4461912af061d60d545360c2572d197f0b0"
+        },
+        "sys": 1.516365,
+        "u": 4.887229
+      },
+      {
+        "bytes": 10050,
+        "cmd": [
+          "python3",
+          "-IB",
+          "tests/engine/measure_published.py"
+        ],
+        "name": "published",
+        "rc": 0,
+        "rss_kib": 58448,
+        "s": 456.758,
+        "stderr": {
+          "bytes": 0,
+          "path": "published.err",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 10050,
+          "path": "published.log",
+          "sha256": "549cbdafea2ada1480a0ac6908a8b2e5eae03cb4a9c3b357720bb0f50d17aad0"
+        },
+        "sys": 69.296779,
+        "u": 413.230731
+      },
+      {
+        "bytes": 354,
+        "cmd": [
+          "python3",
+          "-IBS",
+          "$D/deliverycheck.py"
+        ],
+        "name": "deliverycheck",
+        "rc": 0,
+        "rss_kib": 34504,
+        "s": 0.385,
+        "stderr": {
+          "bytes": 0,
+          "path": "deliverycheck.err",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 354,
+          "path": "deliverycheck.log",
+          "sha256": "a16f0825584bd86bfd609b6452a667b334d5333c32fe113086d13cc4f03880ce"
+        },
+        "sys": 0.169525,
+        "u": 0.241546
+      }
+    ],
+    "source_commit": "744a3ef3f13513acc6b2fc193de36ab4317dbdc3"
+  },
+  "commands": [
+    {
+      "bytes": 9615,
+      "cmd": [
+        "python3",
+        "-B",
+        "tools/build_formats.py",
+        "--output-dir",
+        "$D/dist",
+        "--expect-version",
+        "0.9.0-rc.17"
+      ],
+      "name": "build",
+      "rc": 0,
+      "rss_kib": 48992,
+      "s": 5.673,
+      "stderr": {
+        "bytes": 0,
+        "path": "build.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 9615,
+        "path": "build.log",
+        "sha256": "fa90ea6851ca5ae91674ea3134f91707f742e6b6ad8c7438b0d66cf16d175d39"
+      },
+      "sys": 1.940691,
+      "u": 3.974019
+    },
+    {
+      "bytes": 0,
+      "cmd": [
+        "git",
+        "archive",
+        "--format=zip",
+        "--prefix=disktest-dev/",
+        "-o",
+        "$D/repository.zip",
+        "HEAD"
+      ],
+      "name": "archive",
+      "rc": 0,
+      "rss_kib": 165320,
+      "s": 8.905,
+      "stderr": {
+        "bytes": 0,
+        "path": "archive.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "archive.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sys": 0.661336,
+      "u": 7.855932
+    },
+    {
+      "bytes": 661,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/layouts.py"
+      ],
+      "name": "layouts",
+      "rc": 0,
+      "rss_kib": 28592,
+      "s": 21.44,
+      "stderr": {
+        "bytes": 0,
+        "path": "layouts.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 661,
+        "path": "layouts.log",
+        "sha256": "658b309e4afba2df0544bf0792bc1a2b081bba6f872a294ee3f135c3bf0c1700"
+      },
+      "sys": 2.557864,
+      "u": 11.567679
+    },
+    {
+      "bytes": 231,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/doc_bootstrap.py",
+        "."
+      ],
+      "name": "bootstrap",
+      "rc": 0,
+      "rss_kib": 24192,
+      "s": 3.658,
+      "stderr": {
+        "bytes": 0,
+        "path": "bootstrap.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 231,
+        "path": "bootstrap.log",
+        "sha256": "c4cc75d06f4c92f936f61732678a6937bf867eca9e3ba02d4ab310a2bb498484"
+      },
+      "sys": 0.325353,
+      "u": 1.925469
+    },
+    {
+      "bytes": 0,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/bridge.py"
+      ],
+      "name": "bridge",
+      "rc": 1,
+      "rss_kib": 29700,
+      "s": 0.391,
+      "stderr": {
+        "bytes": 194,
+        "path": "bridge.err",
+        "sha256": "9a3238f14fd9fc7f61becdec8f072da329c492dd3b41ccfb164a721e6c000a7c"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "bridge.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sys": 0.038341,
+      "u": 0.299565
+    },
+    {
+      "bytes": 96,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/guide_closure.py"
+      ],
+      "name": "closure",
+      "rc": 0,
+      "rss_kib": 41808,
+      "s": 1.048,
+      "stderr": {
+        "bytes": 0,
+        "path": "closure.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 96,
+        "path": "closure.log",
+        "sha256": "81d05b7ede2e5d909605f6a2e1afa634578020200bca3c080f27468455570860"
+      },
+      "sys": 0.08082,
+      "u": 0.532191
+    },
+    {
+      "bytes": 66,
+      "cmd": [
+        "python3",
+        "-B",
+        "tools/check_public_markdown.py",
+        "--version",
+        "0.9.0-rc.17"
+      ],
+      "name": "docs",
+      "rc": 0,
+      "rss_kib": 9728,
+      "s": 0.062,
+      "stderr": {
+        "bytes": 0,
+        "path": "docs.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 66,
+        "path": "docs.log",
+        "sha256": "2453417494aaa67b54515774961e67a1c971bc20648139ce16272e326e3f140b"
+      },
+      "sys": 0.007384,
+      "u": 0.049981
+    },
+    {
+      "bytes": 1973,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/history.py"
+      ],
+      "name": "promotion",
+      "rc": 0,
+      "rss_kib": 20832,
+      "s": 4.35,
+      "stderr": {
+        "bytes": 0,
+        "path": "promotion.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1973,
+        "path": "promotion.log",
+        "sha256": "7d3f996594342926e358a906e30153fade368dfbfb2e905bb4a7c667d094fb83"
+      },
+      "sys": 0.757727,
+      "u": 1.258679
+    },
+    {
+      "bytes": 9615,
+      "cmd": [
+        "python3",
+        "-B",
+        "tools/build_formats.py",
+        "--output-dir",
+        "$D/again",
+        "--expect-version",
+        "0.9.0-rc.17"
+      ],
+      "name": "secondbuild",
+      "rc": 0,
+      "rss_kib": 49404,
+      "s": 11.565,
+      "stderr": {
+        "bytes": 0,
+        "path": "secondbuild.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 9615,
+        "path": "secondbuild.log",
+        "sha256": "fa90ea6851ca5ae91674ea3134f91707f742e6b6ad8c7438b0d66cf16d175d39"
+      },
+      "sys": 0.931104,
+      "u": 4.474045
+    },
+    {
+      "bytes": 925,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/compare.py"
+      ],
+      "name": "compare",
+      "rc": 0,
+      "rss_kib": 161736,
+      "s": 10.494,
+      "stderr": {
+        "bytes": 0,
+        "path": "compare.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 925,
+        "path": "compare.log",
+        "sha256": "c21426450c99e543f72e7f269493ec274b2362801a4991d4fcc48a801c051238"
+      },
+      "sys": 1.260251,
+      "u": 7.562607
+    },
+    {
+      "bytes": 27,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/tamper.py"
+      ],
+      "name": "tamper",
+      "rc": 0,
+      "rss_kib": 34420,
+      "s": 0.448,
+      "stderr": {
+        "bytes": 0,
+        "path": "tamper.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 27,
+        "path": "tamper.log",
+        "sha256": "2e7d17b63b80b11f797b649b29a22ed6e73da6bf7e929448bf30317e58cfa501"
+      },
+      "sys": 0.139511,
+      "u": 0.251004
+    },
+    {
+      "bytes": 568,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/raw13.py"
+      ],
+      "name": "raw13",
+      "rc": 0,
+      "rss_kib": 167848,
+      "s": 18.25,
+      "stderr": {
+        "bytes": 0,
+        "path": "raw13.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 568,
+        "path": "raw13.log",
+        "sha256": "bd794b88d4e7ded57ced303a0099c9a4a7654224089a296796f59db134d1dfbd"
+      },
+      "sys": 2.983617,
+      "u": 12.304707
+    },
+    {
+      "bytes": 777,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/bind.py"
+      ],
+      "name": "bind",
+      "rc": 0,
+      "rss_kib": 78264,
+      "s": 2.315,
+      "stderr": {
+        "bytes": 0,
+        "path": "bind.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 777,
+        "path": "bind.log",
+        "sha256": "0518f1b1bfa45b9529e706f84a3b23bce22b4ad80f413018bf9c00f9fb3f4056"
+      },
+      "sys": 0.23609,
+      "u": 1.867452
+    },
+    {
+      "bytes": 0,
+      "cmd": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "tests.engine.test_install_sources",
+        "tests.engine.test_installer_closure",
+        "tests.engine.test_install_locations",
+        "tests.engine.test_installed_orders",
+        "tests.engine.test_candidate_history",
+        "tests.engine.test_candidate_promotion"
+      ],
+      "name": "installer",
+      "rc": 0,
+      "rss_kib": 38328,
+      "s": 67.689,
+      "stderr": {
+        "bytes": 8075,
+        "path": "installer.err",
+        "sha256": "ce95c254d6b0353ee8bccec6de3b09aa07bb05ec8e7046f1d2abb68f24e7c636"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "installer.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sys": 9.227676,
+      "u": 44.368472
+    },
+    {
+      "bytes": 5632,
+      "cmd": [
+        "bash",
+        "$D/argparse_old.sh"
+      ],
+      "name": "parserold",
+      "rc": 0,
+      "rss_kib": 22840,
+      "s": 2.443,
+      "stderr": {
+        "bytes": 0,
+        "path": "parserold.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 5632,
+        "path": "parserold.log",
+        "sha256": "7dc079fd012409791a7e6fea0ee3b6c31761dcdf99557c2744797e8e875ff41c"
+      },
+      "sys": 0.296173,
+      "u": 2.075682
+    },
+    {
+      "bytes": 323,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/stale_label.py"
+      ],
+      "name": "stale",
+      "rc": 0,
+      "rss_kib": 27364,
+      "s": 1.481,
+      "stderr": {
+        "bytes": 0,
+        "path": "stale.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 323,
+        "path": "stale.log",
+        "sha256": "db77afd91f73fb5a819927484e5341a71e45ac2b2f00a55cac82e9220b313bb3"
+      },
+      "sys": 0.272631,
+      "u": 1.101982
+    },
+    {
+      "bytes": 68,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/label_apply.py"
+      ],
+      "name": "label_confirm",
+      "rc": 0,
+      "rss_kib": 27360,
+      "s": 0.799,
+      "stderr": {
+        "bytes": 0,
+        "path": "label_confirm.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 68,
+        "path": "label_confirm.log",
+        "sha256": "1d80bf1f73733b0be7364c6ae5261904f6dee9bdc451580406ab2662f1a42205"
+      },
+      "sys": 0.161798,
+      "u": 0.604216
+    },
+    {
+      "bytes": 326,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/missing_module.py"
+      ],
+      "name": "missing_module",
+      "rc": 0,
+      "rss_kib": 57948,
+      "s": 4.531,
+      "stderr": {
+        "bytes": 0,
+        "path": "missing_module.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 326,
+        "path": "missing_module.log",
+        "sha256": "c207754155f688003bf8474868c83fc50d43fab927d986cc4a28f4d0368fef60"
+      },
+      "sys": 0.472022,
+      "u": 3.66773
+    },
+    {
+      "bytes": 0,
+      "cmd": [
+        "python3",
+        "-IB",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_rc10_installer.py",
+        "-v"
+      ],
+      "name": "rc10",
+      "rc": 0,
+      "rss_kib": 29528,
+      "s": 31.952,
+      "stderr": {
+        "bytes": 2886,
+        "path": "rc10.err",
+        "sha256": "6797ff7ac9c95bfde3b034d56652552cb310811d32a4199508c6d8afba70b0ac"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "rc10.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sys": 5.600331,
+      "u": 22.640539
+    },
+    {
+      "bytes": 381,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/bridge.py"
+      ],
+      "name": "bridge_after_rebuild",
+      "rc": 0,
+      "rss_kib": 153204,
+      "s": 16.279,
+      "stderr": {
+        "bytes": 0,
+        "path": "bridge_after_rebuild.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 381,
+        "path": "bridge_after_rebuild.log",
+        "sha256": "bc67a980471ba2fc0b417e371a1a6ec778d119bc5d4643aadb22ecb56286aa26"
+      },
+      "sys": 2.977191,
+      "u": 10.949401
+    },
+    {
+      "bytes": 565,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/identity.py"
+      ],
+      "name": "identity",
+      "rc": 0,
+      "rss_kib": 178636,
+      "s": 16.29,
+      "stderr": {
+        "bytes": 0,
+        "path": "identity.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 565,
+        "path": "identity.log",
+        "sha256": "7d2f65b12606bb7b320cd5e4325825165f1f19543f7291150dc2d8fe124e9c96"
+      },
+      "sys": 3.595946,
+      "u": 11.29583
+    },
+    {
+      "bytes": 1197,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/downgrade.py"
+      ],
+      "name": "downgrade",
+      "rc": 0,
+      "rss_kib": 58476,
+      "s": 17.281,
+      "stderr": {
+        "bytes": 0,
+        "path": "downgrade.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1197,
+        "path": "downgrade.log",
+        "sha256": "18533bcf4f436bfd6be832c69df3a2213c7d03c9ed2fbf93843cf2aee1007429"
+      },
+      "sys": 3.610384,
+      "u": 12.479309
+    },
+    {
+      "bytes": 1004,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/selection.py"
+      ],
+      "name": "selection",
+      "rc": 0,
+      "rss_kib": 57152,
+      "s": 1.544,
+      "stderr": {
+        "bytes": 0,
+        "path": "selection.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1004,
+        "path": "selection.log",
+        "sha256": "5635199c805a501989b3bf136504cded4238212697b3a4b8f35a66985c4a5131"
+      },
+      "sys": 0.330314,
+      "u": 1.19142
+    },
+    {
+      "bytes": 117,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/module_matrix.py"
+      ],
+      "name": "module_matrix",
+      "rc": 0,
+      "rss_kib": 22960,
+      "s": 0.814,
+      "stderr": {
+        "bytes": 0,
+        "path": "module_matrix.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 117,
+        "path": "module_matrix.log",
+        "sha256": "278e6a37d0d7594fa4d55b3cc1cd73706233440da78c48168def571e1d1d18c1"
+      },
+      "sys": 0.088587,
+      "u": 0.722637
+    },
+    {
+      "bytes": 1004,
+      "cmd": [
+        "/usr/bin/python3",
+        "-IBS",
+        "$D/selection.py"
+      ],
+      "name": "selection_os",
+      "rc": 0,
+      "rss_kib": 57096,
+      "s": 4.756,
+      "stderr": {
+        "bytes": 0,
+        "path": "selection_os.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1004,
+        "path": "selection_os.log",
+        "sha256": "5635199c805a501989b3bf136504cded4238212697b3a4b8f35a66985c4a5131"
+      },
+      "sys": 1.034878,
+      "u": 3.631707
+    },
+    {
+      "bytes": 2692,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/helpers.py"
+      ],
+      "name": "helpers",
+      "rc": 0,
+      "rss_kib": 58444,
+      "s": 21.04,
+      "stderr": {
+        "bytes": 0,
+        "path": "helpers.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 2692,
+        "path": "helpers.log",
+        "sha256": "ee7390ce1a9aef9a6b72b7ca2ca9818137bc23fa666867add67bcd4778deafd1"
+      },
+      "sys": 3.958568,
+      "u": 16.929712
+    },
+    {
+      "bytes": 289,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/equal_surface.py"
+      ],
+      "name": "gallery_replay",
+      "rc": 0,
+      "rss_kib": 15616,
+      "s": 0.231,
+      "stderr": {
+        "bytes": 0,
+        "path": "gallery_replay.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 289,
+        "path": "gallery_replay.log",
+        "sha256": "b60fcfb54588698d8738e9d528e4fa48790231780c7248e4a2acf0218b6a5058"
+      },
+      "sys": 0.035029,
+      "u": 0.194702
+    },
+    {
+      "bytes": 699,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/interactive.py"
+      ],
+      "name": "interactivedirect",
+      "rc": 0,
+      "rss_kib": 118556,
+      "s": 143.489,
+      "stderr": {
+        "bytes": 0,
+        "path": "interactivedirect.err",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 699,
+        "path": "interactivedirect.log",
+        "sha256": "422b314de61055e1ae7b1915d7b0c15cd9bdbd017d27ca7e276bb921ee4cabe0"
+      },
+      "sys": 26.280003,
+      "u": 104.818803
+    }
+  ],
+  "decisions": {
+    "R5-G6": "pass for the reviewed delivery and unprivileged installer surface",
+    "R5-G7": "local compatibility passed, hosted evidence still required",
+    "R5-G9": "pass for operator documentation, simulated displays and install routes"
+  },
+  "delta": {
+    "files": [
+      "docs/INSTALLATION.md",
+      "install.py",
+      "tests/engine/test_install_sources.py"
+    ],
+    "formats": {
+      "installable": {
+        "changed": [
+          "RELEASE_MANIFEST.json",
+          "SHA256SUMS",
+          "docs/INSTALLATION.md",
+          "install.py",
+          "tests/engine/test_install_sources.py"
+        ],
+        "direct_hashes": 78,
+        "members": 1429
+      },
+      "pyz": {
+        "changed": [
+          "disktest/_build.json"
+        ],
+        "direct_hashes": 78,
+        "members": 79
+      },
+      "source_archive": {
+        "changed": [
+          "source/disktest/_build.json"
+        ],
+        "direct_hashes": 78,
+        "members": 83
+      },
+      "wheel": {
+        "changed": [
+          "disktest-0.9.0rc17.dist-info/RECORD",
+          "disktest/_build.json"
+        ],
+        "direct_hashes": 77,
+        "members": 82
+      }
+    },
+    "head": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+    "prior": "744a3ef3f13513acc6b2fc193de36ab4317dbdc3",
+    "runtime": "ed5361898642cd6602663b86fc2bab75003dfe7a9cc14f7e8bcbf91cc49eb58a"
+  },
+  "exact_evidence": [
+    "Independent Git object and file mode reconstruction of 3776 tracked files. Two identical builds. All four altered formats refused.",
+    "41 installer, source, entry point and history tests plus 17 historical installer tests passed.",
+    "RC10\u201317 archive and directory inputs, 16 positive cases. Four-module omissions were accepted at the previous revision. The current revision rejects both incomplete directory and ZIP. 600 omitted or empty application file cases and 28 legacy-layout refusal checks passed at helper level.",
+    "RC13 archive, branch, extracted tree, loose source and tag. Positive RC13/15/16 managed upgrades, rollbacks and teardown. Cancellation, repair, prefix conflicts, identical repeated prefix, drift, relocation and unrelated files checked.",
+    "Release replay refused altered metadata, truncated content, wrong pins, repeated selection, explicit rollback errors and changing version declarations. 20 missing or modified selected files and four invalid path or archive controls refused.",
+    "Documented setup pin matches the installer. Four changed helper downloads rejected before execution. RC16 to RC17 user-equivalent rehearsal with synthetic public endpoints, draft/size/digest failures, then repeated ZIP, portable, snapshot and tag selection.",
+    "Checked 71 packaged Markdown documents, 1705 internal paths, three version-tag references and two heading anchors. Three reintroduced broken paths refused.",
+    "Both tag/option orders passed on CPython 3.12.16 and 3.13.5, and with argparse modules from six exact CPython tags under 3.12.16. Module replay alone does not qualify the interpreters."
+  ],
+  "independent_review": {
+    "id": "/root/delivery_review",
+    "independent": true,
+    "kind": "subagent",
+    "source_commit": "8a116fe7917361de8ade708a0e851fd15ca50c78"
+  },
+  "parser_sources": [
+    {
+      "sha256": "62ab0fff1908dee507a82f34909ad84c371a294182f611673c89aedb0fbe3f02",
+      "tag": "v3.8.20",
+      "url": "https://github.com/python/cpython/blob/v3.8.20/Lib/argparse.py"
+    },
+    {
+      "sha256": "1f549e2f7f896f884a9de998a05d7dadb930594262a43d59517b06ff3ee6fc51",
+      "tag": "v3.9.25",
+      "url": "https://github.com/python/cpython/blob/v3.9.25/Lib/argparse.py"
+    },
+    {
+      "sha256": "a238b700513237e10d26056e42c5b4e42d4961ea70e15ebeef4c61c76615f004",
+      "tag": "v3.10.22",
+      "url": "https://github.com/python/cpython/blob/v3.10.22/Lib/argparse.py"
+    },
+    {
+      "sha256": "e878677e158d0bc0fb5119e0df74d94236f3653777bc9f2ea3fee49c167fe001",
+      "tag": "v3.11.18",
+      "url": "https://github.com/python/cpython/blob/v3.11.18/Lib/argparse.py"
+    },
+    {
+      "sha256": "7cc582dcb3b76e2c957f78a3f74e9809d6c311d6aab7bcaa2c9954d0cbff5f30",
+      "tag": "v3.12.16",
+      "url": "https://github.com/python/cpython/blob/v3.12.16/Lib/argparse.py"
+    },
+    {
+      "sha256": "51d0cac86f746dccdb2488515ee0c2ad0969c599a0e2d6006cdbbce5cd00b3cb",
+      "tag": "v3.13.18",
+      "url": "https://github.com/python/cpython/blob/v3.13.18/Lib/argparse.py"
+    }
+  ],
+  "register_inputs": {
+    "expanded": 25908017,
+    "members": 1429,
+    "rev": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+    "size": 132988278,
+    "tracked": 3776,
+    "tree": "f41ced696a585afe019d481f4dda5b8fc3cde420",
+    "version": "0.9.0-rc.17",
+    "zip_bytes": 6795648,
+    "zip_sha256": "16bb5e522704fd02aca490593ca54e753c242abc05606c9ed289759c19d68826"
+  },
+  "release_metadata": {
+    "github_get_responses": 37,
+    "main_advanced_only_in_memory": true,
+    "verification": {
+      "assets": 75,
+      "baselines": {
+        "preserved_rc10": {
+          "commit": "4b18af7caac9975563cf6ab84566b8ef85ec42b9",
+          "tag": "v0.9.0-rc.10",
+          "unchanged": true
+        },
+        "preserved_rc11": {
+          "commit": "0af99477aa6f5ac4d3c9b7c81412e59c70d892ae",
+          "tag": "v0.9.0-rc.11",
+          "unchanged": true
+        },
+        "preserved_rc12": {
+          "commit": "08935e5118e73eed58fedba7ead2b222895d0c62",
+          "tag": "v0.9.0-rc.12",
+          "unchanged": true
+        },
+        "preserved_rc13": {
+          "commit": "f57a36cc15bc15c604267685e5ee5c15dfbd0603",
+          "tag": "v0.9.0-rc.13",
+          "unchanged": true
+        },
+        "preserved_rc14": {
+          "commit": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+          "tag": "v0.9.0-rc.14",
+          "unchanged": true
+        },
+        "preserved_rc15": {
+          "commit": "9d52240cc18a4c16b79e86676a89d9a2988d95ba",
+          "tag": "v0.9.0-rc.15",
+          "unchanged": true
+        },
+        "preserved_rc16": {
+          "commit": "eb4113e052cbfa675e7c4a5b74278db59758f44d",
+          "tag": "v0.9.0-rc.16",
+          "unchanged": true
+        },
+        "preserved_rc7": {
+          "commit": "002ef53ffe07167a6334713125ac702bafb2b03f",
+          "tag": "v0.9.0-rc.7",
+          "unchanged": true
+        },
+        "preserved_rc8": {
+          "commit": "840b189a5555903ac989dfbb03f5909ce1127898",
+          "tag": "v0.9.0-rc.8",
+          "unchanged": true
+        },
+        "preserved_rc9": {
+          "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+          "tag": "v0.9.0-rc.9",
+          "unchanged": true
+        }
+      },
+      "before_main": "367e59f98f16512a678aa194628821c87a4e5681",
+      "earlier": {
+        "assets_unchanged": true,
+        "commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+        "comparison": "recorded tag and public asset metadata SHA-256",
+        "github_immutable_flag": false,
+        "latest_stable": "v0.8.5",
+        "main_baseline_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+        "main_commit": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+        "main_diff_scope": "reviewed prerelease",
+        "main_stable_code_preserved": false,
+        "prior_main": "367e59f98f16512a678aa194628821c87a4e5681",
+        "prior_main_scope": "README.md and pinned AGENTS.md",
+        "release_id": 473170023,
+        "stable_release_unchanged": true,
+        "tag": "v0.9.0-rc.5"
+      },
+      "fetch_depth": 0,
+      "refused": 56,
+      "simulated_main": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+      "stable_assets": 3
+    }
+  },
+  "runtime_paths": 78,
+  "runtime_tree_sha256": "ed5361898642cd6602663b86fc2bab75003dfe7a9cc14f7e8bcbf91cc49eb58a",
+  "schema": 1,
+  "scope": "Independent local delivery review using disposable files, synthetic stations and release metadata replay. The installer bootstrap was exercised with transport substituted and user scope in place of elevation. The original system command was parsed with ordinary account refusal. No physical qualification, elevated execution, external publication or site acceptance.",
+  "script_hashes": {
+    "argparse_old.sh": "b4c6e62e4eabb4a6027c675abece26b76650c8e53e7fd84510a1ff3914d96844",
+    "bind.py": "4d3e58d2342280fc65afe629de36040ae1c84b8d3cffb0445f30f7aac41553be",
+    "bridge.py": "a1d27dfefad76df913287dee534331a0e76a9b5e5a6293ab63c6b603b8138d45",
+    "capture_delivery.py": "69c4144ae367bc73cf7326d263fa306686eea03d53cb9e09ef8486c44788c2b9",
+    "compare.py": "a128cefe5f9d5a829d48eddc1b44b76d056dcfb95632b9dc10b82b07e48125f0",
+    "doc_bootstrap.py": "933c8d97b7be2603c6c802e7d6e2ffafb692138391105057a3b6fce5e86bfdf1",
+    "downgrade.py": "0617c2236b7615a8773c045b2fc827385d36261be199c4e0015bba83ef42f467",
+    "equal_surface.py": "5e438a3d3d85e307f973bd1f8f3a3411db3f7c2cc2bae5887a10f1d2761cdc6b",
+    "guide_closure.py": "e6696b9f464dde5b064ef108a7a97a799b09c36eb9230fbf3afdb0a0902b61b7",
+    "helpers.py": "3d8d6de50c0794cc75c730cc61b7524f147616ed58dedd853edb74999cb83241",
+    "history.py": "f73aad50929244cf598fc24045c68bdf172901ab6d1e89b910eb151fd0e2e656",
+    "identity.py": "f037d7bcd7052a11092932c6ea2999a120cfe141256a238068d94b23c872905c",
+    "interactive.py": "c26b2fa95b8473ec735830c14d0619ac34d6bb479ed02bee3480cefcc98d5fde",
+    "label_apply.py": "15d36661e60b12976a88fd15257244c89382a5875b90cd0afbea06d71c03558f",
+    "layouts.py": "ec1caf6cdcf34dcd590e0b06b0427ce9be60948ddea9d4ff82bbe21000a8044b",
+    "missing_module.py": "8717a1046f0b3d10cd50a1b357748fc0444c9710cdd1428477a0a568f67fc0d7",
+    "module_matrix.py": "1917fb623df52fc020dad4e49717a7dd5687794c6b108e84546d1af5b386262c",
+    "raw13.py": "0744c49b04dc9a4b81700b3c951f9cafe286d71dc7cdf2f99b269b9dcd72e3a9",
+    "review.py": "3a92851324fef00fec090eef796a4594d7cbd7a19a577fdd013be0de287ef452",
+    "selection.py": "5dbd16e4f90150c672a38dea913677dce9b16d844369d207335da142d64d81b1",
+    "stale_label.py": "7a3f2e6b66cde8417f050b4a13c61b40f38c96bbf33490dd2ead6ef50fa6cf50",
+    "tag_parse.py": "62f4beffad62613c347c8d0ea310c9f4ea35900624555434ed3c5ece01333fd8",
+    "tamper.py": "7acac481155c070d45d172c70abc795c96983edc5fbcc02ea04794b35d0861b4"
+  },
+  "source_commit": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+  "timing_notes": "s is wall time per process, u and sys are CPU seconds, rss_kib is peak child RSS on Linux. Concurrent runs overlap. bytes is captured standard-output size. The first bridge harness started before its historical ZIP existed and stopped before installer invocation. bridge_after_rebuild reran the same harness after reconstruction and passed.",
+  "tree": "f41ced696a585afe019d481f4dda5b8fc3cde420"
+}

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.17",
+  "gate": "R5-G6",
+  "runtime_tree_sha256": "ed5361898642cd6602663b86fc2bab75003dfe7a9cc14f7e8bcbf91cc49eb58a",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/delivery_review",
+    "source_commit": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a116fe7/README.md",
+      "sha256": "098219255933d771d7fbd289e8f2b324d401d64c3aefb3ff64a034866bb11728"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a116fe7/verification.json",
+      "sha256": "d41837e78ef0671e114482d4711e449b2825d39b5ad9a2f87aab580ee7fc7e88"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a116fe7/delivery-local.json",
+      "sha256": "fed6648499f1871999c21c04364a1aa24bb4ae042c849025cad3f4cef5f10e5c"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a116fe7/G7-hosted.json",
+      "sha256": "51a3b3a0649f4a2c2e664a684e5bd8515028dcc30f71751f7bfdb110956db001"
+    }
+  ],
+  "summary": "Rebuilt formats and activation, refusal, rollback and removal checks passed."
+}

@@ -2,6 +2,10 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 29 December 2026 AEDT · RC17 checked application
+
+[Independent decisions](0.9.0/rc14/receipts/8a116fe7/README.md) bind [8a116fe7](https://github.com/Julesc013/disktest/commit/8a116fe7917361de8ade708a0e851fd15ca50c78). During review, changing an extracted installer label and deleting four modules together each exposed an incomplete installation. Both cases now fail before replacing files. Legacy inputs require positive recognition of the older layout. The launcher supports installation actions even through a wrapper written by RC16. All [31 hosted checks](https://github.com/Julesc013/disktest/actions/runs/52493339634) passed, including 38 virtual boots and an installed upgrade, rollback and reapplication. Public delivery and physical compatibility have separate evidence.
+
 ## 29 December 2026 AEDT · Integration before the RC17 tag
 
 [The first publication attempt](https://github.com/Julesc013/disktest/actions/runs/52480631866/job/162354281330) reached a Python 3.10 test with no confirmed diagnostic path in its close phase. It stopped before creating a public tag. The test shortened all replies to 250 ms, including a real file close that was meant to succeed. A [400 ms delayed reply](https://github.com/Julesc013/disktest/commit/7c404d93114ce721a5be3e895963cbebefa7d288) reproduced the missing path. The original runner’s exact delay was not measured. The [revised test](https://github.com/Julesc013/disktest/commit/af5f691f058d5f940ee2c29d5a034651decf6fcb) requires the close receipt and timely process termination independently. Missing replies still have a short test deadline. Production timeouts did not change.

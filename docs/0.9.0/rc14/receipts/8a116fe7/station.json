@@ -1,0 +1,261 @@
+{
+  "source": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/station_review",
+    "source_commit": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+    "independent": true
+  },
+  "tracked_blobs": 3776,
+  "runtime_files": 78,
+  "runtime_bytes": 1090760,
+  "runtime_sha256": "ed5361898642cd6602663b86fc2bab75003dfe7a9cc14f7e8bcbf91cc49eb58a",
+  "unique_methods": 18,
+  "observations": [
+    {
+      "name": "custom",
+      "returncode": 0,
+      "cmd": "python3 -IBS custom.py .",
+      "wall_s": 31.934,
+      "cpu_s": 29.523297,
+      "user_s": 23.829916,
+      "system_s": 5.693381,
+      "rss_kib": 37084,
+      "bytes": 932,
+      "sha256": "9230ec50df678ae65e83cfa682134eab83f82461208b0a34f276f663639a9dc3",
+      "script_sha256": "ab2fa9680e3d1e5e92a16d8e6f035e125bcdcce1c8a1a109827c819d97bf0d12"
+    },
+    {
+      "name": "guest",
+      "returncode": 0,
+      "cmd": "python3 -IBS guest.py .",
+      "wall_s": 1.699,
+      "cpu_s": 1.67393,
+      "user_s": 1.525776,
+      "system_s": 0.148154,
+      "rss_kib": 31936,
+      "bytes": 100,
+      "sha256": "cfc0eb35c050d35e8e3afd2d5d3027387d158afcd3a0f6985626deb86fdeeefa",
+      "script_sha256": "0adc5fbdd4bda8d25911c1dcacd8cccaf58c201d925c3388fa8cc08df8bbfb2b"
+    },
+    {
+      "name": "incomplete",
+      "returncode": 0,
+      "cmd": "python3 -IBS incomplete.py .",
+      "wall_s": 1.496,
+      "cpu_s": 1.505825,
+      "user_s": 1.182167,
+      "system_s": 0.323658,
+      "rss_kib": 31488,
+      "bytes": 416,
+      "sha256": "e4b7d4b02b9266d2f62d45c9d52f9efada9527831dc02be05f85cb9a1f0c7246",
+      "script_sha256": "dd5fdcbed2e26b6b15384c36d4c3e26576a5f19b071ea17a76305b4e1559e287",
+      "invalid_commits": 0
+    },
+    {
+      "name": "installer_e",
+      "returncode": 0,
+      "cmd": "python3 -IBS installer_e.py .",
+      "wall_s": 27.128,
+      "cpu_s": 14.598374,
+      "user_s": 11.812745,
+      "system_s": 2.785629,
+      "rss_kib": 30432,
+      "bytes": 536,
+      "sha256": "8aab2ed6a300a8d732c6fc52085d219bb115574244850b2040e185e01ed986d2",
+      "script_sha256": "001d64f05c27f39c0ac25d13c035ca25b324e54a042b5003366472cc3eb0c567"
+    },
+    {
+      "name": "labels",
+      "returncode": 0,
+      "cmd": "python3 -IBS labels.py .",
+      "wall_s": 2.193,
+      "cpu_s": 2.279944,
+      "user_s": 1.748044,
+      "system_s": 0.5319,
+      "rss_kib": 31572,
+      "bytes": 1337,
+      "sha256": "bdf1e86c617caac6b6e6416a7275e8b53d45faec2ff8b124d91ea8507d1a3cf9",
+      "script_sha256": "54d89be55ba5da49fd6844558d2a87db5e327e2180bdfcd8f8b10d587de8111f",
+      "invalid_previews": 0
+    },
+    {
+      "name": "launchdelta",
+      "returncode": 0,
+      "cmd": "python3 -B -m unittest -v tests.engine.test_install_sources",
+      "wall_s": 26.671,
+      "cpu_s": 24.40047,
+      "user_s": 19.376314,
+      "system_s": 5.024156,
+      "rss_kib": 33868,
+      "bytes": 3580,
+      "sha256": "1e9b8569a2cac12db4f6882cebec0afb0cad24887a7c5063351805fcecaeaed4",
+      "method_count": 18
+    },
+    {
+      "name": "legacy_layout",
+      "returncode": 0,
+      "cmd": "python3 -IBS legacy_layout.py .",
+      "wall_s": 13.955,
+      "cpu_s": 5.895913,
+      "user_s": 4.426574,
+      "system_s": 1.469339,
+      "rss_kib": 32116,
+      "bytes": 684,
+      "sha256": "f4b39f196a671d7e0519fc70ec2af538dcd7c70208fb694f042336f8dbdd5b92",
+      "script_sha256": "3d40360c9bbb6b189ba468c5d9129d8babf0931d8dba4e9f1f146bf0646e1015"
+    },
+    {
+      "name": "pty_e",
+      "returncode": 0,
+      "cmd": "python3 -IBS pty_e.py .",
+      "wall_s": 10.059,
+      "cpu_s": 8.189418,
+      "user_s": 7.49792,
+      "system_s": 0.691498,
+      "rss_kib": 32804,
+      "bytes": 247,
+      "sha256": "7b15c582b20c95a1eb3ef3dc07cc94cfc6f3db785d9a5a0b594dd2076b8e038d",
+      "script_sha256": "8804c4d877fba9acbbb5bfbc17246f1d7a8847f4bdc25e72a960271f32ad30b5"
+    },
+    {
+      "name": "retry",
+      "returncode": 0,
+      "cmd": "python3 -IBS retry.py .",
+      "wall_s": 7.988,
+      "cpu_s": 6.998494,
+      "user_s": 5.935975,
+      "system_s": 1.062519,
+      "rss_kib": 35620,
+      "bytes": 162,
+      "sha256": "0396668d720d8f4d58bb4e2e7f3c12face2afdf0b31fbbe5532ce495d43abf91",
+      "script_sha256": "8f33fad87cfdf8a6321f1b3d0cd2f15a387976b6c64e9515761c95d2caea9b8e"
+    }
+  ],
+  "date": "2026-12-29 AEDT",
+  "interpreter": "3.12.16",
+  "platform": "Linux, ordinary account, isolated temporary files",
+  "scope": "Pre-release software review using fictional hosts, application fixtures, real pseudo-terminals and disposable files. No physical device, elevated deployment or operator qualification.",
+  "decisions": {
+    "R5-G2": "PASS",
+    "R5-G3": "PASS",
+    "R5-G4": "PASS"
+  },
+  "fingerprint": "a33321438c7c9d438e334cf6c8f5a7ea3716dd2ab1721f2128e4b8a925f8c135",
+  "installer_sha256": "4806c95e483909f49895310465c18e1c6f8a1e08c245c9fb0a2772c5f930aabd",
+  "observations_note": "Fresh on this commit. Private helper paths are reduced to filenames and the checkout to a dot. SHA-256 and bytes refer to merged stdout and stderr. CPU is user plus system time from wait4, including reaped children. RSS is the peak reported by wait4 in KiB. Some jobs overlapped.",
+  "totals": {
+    "summed_wall_s": 123.123,
+    "summed_cpu_s": 95.065665,
+    "peak_kib": 37084,
+    "output_bytes": 7994
+  },
+  "findings": {
+    "incomplete": "Complete RC17 loose source installed in an empty temporary prefix. Removing workshop.py, then also session.py and linux_view.py, then also simulation/__init__.py, then also workflow.py produced four refusals. No invalid commit remained.",
+    "labels": "Sixteen loose and extracted selections covering RC17, RC13, RC18 and 0.9.0 labels with and without workshop.py. All nine previously accepted invalid selections were refused. Complete loose trees can declare their own version.",
+    "legacy_layout": "For the tagged RC10, RC11, RC12 and RC13 application trees, original and restored versions produced correct previews. Removing inventory_custody.py, admission.py or cli_schema.py individually refused twelve damaged inputs. These were previews only.",
+    "launchdelta": "All 18 install_sources methods passed, including the documented installer digest, malformed release data, source paths with spaces and managed dispatch.",
+    "installer_e": "Ordinary temporary prefix containing spaces, RC16 Git source eb4113e052cbfa675e7c4a5b74278db59758f44d, fixture package made from this checkout. Wrong digest refused. Preview retained RC16. Apply verified RC17. Both installed entry points completed status, smoke and upgrade preview. Mixed inventory and installation commands, duplicate destinations, duplicate sources and unauthorised orders refused. All 351 installed files remained unchanged across follow-up checks.",
+    "guest": "RPC, NFS and an empty restricted child with independent rootfs or tmpfs root each admitted one current candidate. Missing host root proof refused. A new target mount blocked selection.",
+    "pty_e": "Three real pseudo-terminal sessions. Ctrl-C at an eligible picker and after a repeated failed scan returned 130. Typed exit returned zero. Verified the private diagnostic sequence, no target opens and no approvals.",
+    "retry": "Two refused inspections then a successful order used three distinct diagnostic and evidence identities. The 4,988-byte report verified with no dropped events.",
+    "custom": "12 display and recording choices retained. Saved authority, invalid settings, stale edits, missing station proof and invalid adapter selections declined. Seven conflicts blocked baseline or dispatch before writing. Read, Write and Verify on a fictional 33-block 4,096-byte SAS drive verified reports of 6,337, 6,998 and 7,560 bytes respectively."
+  },
+  "prior_scope": "Earlier controls on the same application and launcher are listed separately and excluded from the fresh count. Both earlier installers required correction.",
+  "prior": [
+    {
+      "commit": "cd68bb3a4df9fc72faf837d6f38d872c4bf1d169",
+      "outcome": "Nine invalid selection previews were accepted. Twenty late withdrawal cases, SAT recheck and private scan diagnostics passed.",
+      "observations": [
+        {
+          "name": "labels",
+          "returncode": 0,
+          "cmd": "python3 -IBS labels.py . --before",
+          "wall_s": 2.038,
+          "cpu_s": 2.033222,
+          "user_s": 1.684413,
+          "system_s": 0.348809,
+          "rss_kib": 30712,
+          "bytes": 758,
+          "sha256": "44533000e36697acc64f16fb51de5c2a3bab7ef5e4c00cfccb0e57c98feab9a7",
+          "script_sha256": "54d89be55ba5da49fd6844558d2a87db5e327e2180bdfcd8f8b10d587de8111f",
+          "invalid_previews": 9
+        },
+        {
+          "name": "late",
+          "returncode": 0,
+          "cmd": "python3 -IBS late.py .",
+          "wall_s": 44.967,
+          "cpu_s": 44.600789,
+          "user_s": 36.240872,
+          "system_s": 8.359917,
+          "rss_kib": 45972,
+          "bytes": 2817,
+          "sha256": "6407fe63c18661f82f0d20187b18d9fc2f02ac0de325199b40f00c3d077c76bb",
+          "script_sha256": "3f0b9b36c9374398cde609286c5f9e05280bdb7c56cf5cb85e271bfef5f41277"
+        },
+        {
+          "name": "pathloss",
+          "returncode": 0,
+          "cmd": "python3 -IBS pathloss.py .",
+          "wall_s": 13.4,
+          "cpu_s": 11.421791,
+          "user_s": 9.461311,
+          "system_s": 1.96048,
+          "rss_kib": 34984,
+          "bytes": 401,
+          "sha256": "2af37cc08448935710b08e09f97dcf2f8d1e7e34d0bd14c37ebf725c6f68789c",
+          "script_sha256": "2454ce2847bfa82139824f8e50dc34036f65c77bcf88fec6fdea1c13f402b7b8"
+        },
+        {
+          "name": "probe_e",
+          "returncode": 0,
+          "cmd": "python3 -IBS probe_e.py .",
+          "wall_s": 2.515,
+          "cpu_s": 2.43269,
+          "user_s": 1.973283,
+          "system_s": 0.459407,
+          "rss_kib": 32516,
+          "bytes": 511,
+          "sha256": "ea9b250dc8c762723c0a19d5936f166707b5c332d4dfa8140f05deec8ab68a7b",
+          "script_sha256": "ef523188a28e6e166f44117682d9220d66829d19f573d024ef45d9187bf153d7"
+        }
+      ]
+    },
+    {
+      "commit": "744a3ef3f13513acc6b2fc193de36ab4317dbdc3",
+      "outcome": "All nine invalid previews refused. Two unmanifested loose trees with four or five missing files still reported successful installation. Corrected and rerun on current commit.",
+      "observations": [
+        {
+          "name": "incomplete",
+          "returncode": 0,
+          "cmd": "python3 -IBS incomplete.py .",
+          "wall_s": 5.432,
+          "cpu_s": 4.439925,
+          "user_s": 3.500273,
+          "system_s": 0.939652,
+          "rss_kib": 31616,
+          "bytes": 332,
+          "sha256": "b74f42f03f5ba3daa384c8369d937fa7f09a94576b173ca519f02c517bcb9c55",
+          "script_sha256": "dd5fdcbed2e26b6b15384c36d4c3e26576a5f19b071ea17a76305b4e1559e287",
+          "invalid_commits": 2
+        },
+        {
+          "name": "labels",
+          "returncode": 0,
+          "cmd": "python3 -IBS labels.py .",
+          "wall_s": 1.896,
+          "cpu_s": 1.972533,
+          "user_s": 1.489572,
+          "system_s": 0.482961,
+          "rss_kib": 31664,
+          "bytes": 1337,
+          "sha256": "bdf1e86c617caac6b6e6416a7275e8b53d45faec2ff8b124d91ea8507d1a3cf9",
+          "script_sha256": "54d89be55ba5da49fd6844558d2a87db5e327e2180bdfcd8f8b10d587de8111f",
+          "invalid_previews": 0
+        }
+      ]
+    }
+  ],
+  "limits": "Fictional station and temporary-prefix results only. Actual controller support, production timing and system installation were not measured here. A full observation can exceed the eight-second deadline on a busy host."
+}

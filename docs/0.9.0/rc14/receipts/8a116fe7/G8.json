@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.17",
+  "gate": "R5-G8",
+  "runtime_tree_sha256": "ed5361898642cd6602663b86fc2bab75003dfe7a9cc14f7e8bcbf91cc49eb58a",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/operator_review",
+    "source_commit": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a116fe7/README.md",
+      "sha256": "098219255933d771d7fbd289e8f2b324d401d64c3aefb3ff64a034866bb11728"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a116fe7/verification.json",
+      "sha256": "d41837e78ef0671e114482d4711e449b2825d39b5ad9a2f87aab580ee7fc7e88"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a116fe7/operator.md",
+      "sha256": "35a72c18faa3a6e00c838905cf15e3847c789eb962026966d911b42e20211fa8"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a116fe7/operator.json",
+      "sha256": "91429fbd495a92c638de5eda927f74d882424e0baac522fd6ae2e76f834071e6"
+    }
+  ],
+  "summary": "Overlapping simulated orders retained independent reports, partial coverage and adverse outcomes."
+}

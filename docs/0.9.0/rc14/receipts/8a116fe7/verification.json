@@ -1,0 +1,502 @@
+{
+  "branch_review": {
+    "reviewed_tip": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+    "reviewed_at": "2026-12-29T10:52:34Z",
+    "total": 135,
+    "merged": 117,
+    "independent": 18,
+    "open_pulls": 0,
+    "paths": [
+      "source/disktest",
+      "install.py",
+      "run.py",
+      "tools/disktest_launcher.py"
+    ],
+    "changed": 0
+  },
+  "reviewed_commit": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+  "source_tree": "f41ced696a585afe019d481f4dda5b8fc3cde420",
+  "local": {
+    "commit": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+    "wall_s": 4848.85,
+    "cpu_s": 4765.931,
+    "maxrss_kib": 183348,
+    "bytes": 248488,
+    "sha256": "17f76c9d5ffe4d64c758cb7c80fd7dbe5280bd6b6159bf0cc5fb0e82b55163b1",
+    "command": "python3 -IB -m unittest discover -s tests/engine -t . -v",
+    "exit_code": 0,
+    "terminal_result": "OK (skipped=3)",
+    "skipped": [
+      "skipped 'native e2fsprogs unavailable'",
+      "skipped 'native e2fsprogs unavailable'",
+      "skipped 'native e2fsprogs unavailable'"
+    ]
+  },
+  "interpreter_logs": [
+    {
+      "job": 162397005145,
+      "interpreter": "3.10.22",
+      "methods": 1368,
+      "seconds": 1969.987
+    },
+    {
+      "job": 162397005168,
+      "interpreter": "3.9.25",
+      "methods": 1368,
+      "seconds": 2327.161
+    },
+    {
+      "job": 162397005210,
+      "interpreter": "3.8.20",
+      "methods": 1368,
+      "seconds": 1712.467
+    },
+    {
+      "job": 162397005212,
+      "interpreter": "3.11.18",
+      "methods": 1368,
+      "seconds": 2911.729
+    },
+    {
+      "job": 162397005218,
+      "interpreter": "3.16.0-alpha.2",
+      "methods": 1368,
+      "seconds": 1614.085
+    },
+    {
+      "job": 162397005229,
+      "interpreter": "3.13.18",
+      "methods": 1368,
+      "seconds": 3394.437
+    },
+    {
+      "job": 162397005243,
+      "interpreter": "3.15.2",
+      "methods": 1368,
+      "seconds": 1590.441
+    },
+    {
+      "job": 162397005268,
+      "interpreter": "3.12.16",
+      "methods": 1368,
+      "seconds": 2878.097
+    },
+    {
+      "job": 162397005270,
+      "interpreter": "3.14.10",
+      "methods": 1368,
+      "seconds": 3323.868
+    }
+  ],
+  "vm": {
+    "guest-transport": {
+      "DISKTEST GUEST PASS": 17,
+      "DISKTEST direct status and upgrade preview verified after RC16 manager": 1,
+      "DISKTEST VERIFIED SYSTEM RC16 upgrade rollback reupgrade Bash dash Zsh fish": 1,
+      "Restricted service root has an empty mount table": 1,
+      " - rpc_pipefs ": 1,
+      " - nfsd ": 1
+    },
+    "guest-orders": {
+      "DISKTEST GUEST PASS": 10,
+      "DISKTEST direct status and upgrade preview verified after RC16 manager": 0,
+      "DISKTEST VERIFIED SYSTEM RC16 upgrade rollback reupgrade Bash dash Zsh fish": 0,
+      "Restricted service root has an empty mount table": 10,
+      " - rpc_pipefs ": 10,
+      " - nfsd ": 10
+    },
+    "guest-recovery": {
+      "DISKTEST GUEST PASS": 11,
+      "DISKTEST direct status and upgrade preview verified after RC16 manager": 0,
+      "DISKTEST VERIFIED SYSTEM RC16 upgrade rollback reupgrade Bash dash Zsh fish": 0,
+      "Restricted service root has an empty mount table": 0,
+      " - rpc_pipefs ": 0,
+      " - nfsd ": 0
+    }
+  },
+  "controller": {
+    "job": 162396912041,
+    "counts": {
+      "Controller observed reads of 65536 distinct target sectors": 4,
+      "Whole managed image matched after power down": 7,
+      "Installed verifier rejected the opposite grade and accepted the original PASS": 6,
+      "Installed verifier rejected the opposite grade and accepted the original FAIL": 1
+    },
+    "workflow": 52493339634
+  },
+  "application": {
+    "archive_inventory": {
+      "id": 52493339634,
+      "sha": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+      "art": [
+        {
+          "name": "offline-matrix",
+          "id": 18138005084,
+          "digest": "sha256:4bda61338df278e7fd95ba0c8a4258717fb85fd6a6b76e512ce877c5c0baea7f",
+          "size_in_bytes": 374490
+        },
+        {
+          "name": "private-qualification",
+          "id": 18137856711,
+          "digest": "sha256:fca2f79001db0abe4fc62fabd4e712526b949f9ca8669b5c5fe7a64d144c5738",
+          "size_in_bytes": 378845
+        },
+        {
+          "name": "guest-transport",
+          "id": 18134541438,
+          "digest": "sha256:87aa5dfa7a507b2f24f41796d73eb66b7783d0e889b75edd6c099e0b99dd60d7",
+          "size_in_bytes": 5630
+        },
+        {
+          "name": "guest-recovery",
+          "id": 18134465605,
+          "digest": "sha256:2263fa7dd545fa7fc4b97fd60ae9058acb765af619c0db0b23ab8024e73e8d25",
+          "size_in_bytes": 3660
+        },
+        {
+          "name": "guest-orders",
+          "id": 18134407625,
+          "digest": "sha256:781ef209a6dfd8ff290db8ad0a7c76ac022ba891a48b0f4c7619d02645af9bd3",
+          "size_in_bytes": 2263
+        },
+        {
+          "name": "operator-journeys",
+          "id": 18132033828,
+          "digest": "sha256:1959a291f80dc9b2187cc73a49ae55dfdd438d65d2fbe150570d676272fddb72",
+          "size_in_bytes": 5471
+        }
+      ]
+    },
+    "verified": {
+      "files": {
+        "DELIVERY_MANIFEST.json": "5e6328458051224141f229350b436baadd43e47c3829573a0a2cae9faddb2c54",
+        "DiskTest-0.9.0-rc.17-python.zip": "16bb5e522704fd02aca490593ca54e753c242abc05606c9ed289759c19d68826",
+        "DiskTest-0.9.0-rc.17.pyz": "4a970e695202276ddb065806cbec305c261819356434027749b2b84181cdf3e7",
+        "SHA256SUMS": "4a796e94d794e1ae783c63ede3f391804e149865c531f4fcb38a96295c442e08",
+        "VALIDATION.json": "e841f783afebbb16363f41f3d77a81473825ad1e3ee8b25e6fec111ad4336f0b",
+        "disktest-0.9.0rc17-py3-none-any.whl": "1e50235f28b0e2709bce0d3a27202b926be8c92bf0c5b3c08e1d9f8dbffcc031",
+        "disktest-0.9.0rc17.tar.zst": "cce659a52b8cb13c6f4349fe30572d1082e6145eed532f13c16c21c951842039"
+      },
+      "guests": 38,
+      "runtime_tree_sha256": "ed5361898642cd6602663b86fc2bab75003dfe7a9cc14f7e8bcbf91cc49eb58a",
+      "scope": "Offline application, private files and disposable virtual drives",
+      "source": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+      "terminals": 73,
+      "verified_entries": 7
+    },
+    "source": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+    "package": {
+      "bytes": 6795648,
+      "commit": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+      "file": "DiskTest-0.9.0-rc.17-python.zip",
+      "sha256": "16bb5e522704fd02aca490593ca54e753c242abc05606c9ed289759c19d68826",
+      "tree": "f41ced696a585afe019d481f4dda5b8fc3cde420"
+    },
+    "python": {
+      "3.10.22": 1368,
+      "3.11.18": 1368,
+      "3.12.16": 1368,
+      "3.13.18": 1368,
+      "3.14.10": 1368,
+      "3.15.2": 1368,
+      "3.16.0a2": 1368,
+      "3.8.20": 1368,
+      "3.9.25": 1368
+    },
+    "linux": [
+      "alpine",
+      "arch",
+      "debian",
+      "debian12",
+      "fedora",
+      "rocky",
+      "rocky10",
+      "systemrescue",
+      "ubi10",
+      "ubi8",
+      "ubi9",
+      "ubuntu"
+    ],
+    "reports": [
+      63,
+      144
+    ],
+    "orders": {
+      "Restricted service root has an empty mount table": 10,
+      " - rpc_pipefs ": 10,
+      " - nfsd ": 10,
+      "DISKTEST GUEST PASS": 10,
+      "Second controller denied by image lock": 14
+    },
+    "physical": false,
+    "local_replay": {
+      "local_encoder": "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+      "hosted_encoder": "*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***",
+      "hosted_manifest_log": 162397005288,
+      "direct_matches": [
+        "DiskTest-0.9.0-rc.17-python.zip",
+        "DiskTest-0.9.0-rc.17.pyz",
+        "VALIDATION.json",
+        "disktest-0.9.0rc17-py3-none-any.whl",
+        "disktest-0.9.0rc17.tar.zst"
+      ],
+      "local_only": {
+        "DELIVERY_MANIFEST.json": "fa90ea6851ca5ae91674ea3134f91707f742e6b6ad8c7438b0d66cf16d175d39",
+        "SHA256SUMS": "77f4d1dfc6e575ace7793d5aeca7d485fec1c8e3993e75c9c36eadad2c8b636a"
+      },
+      "differences": [
+        "source_encoder in DELIVERY_MANIFEST.json",
+        "DELIVERY_MANIFEST.json digest in SHA256SUMS"
+      ],
+      "complete_local_checks": true,
+      "replay_stdout_sha256": "de53b149c6257df1f02a1594755a9f34914ef60ecaa968f3651a0cd2e646cec2",
+      "all_seven_with_original_hosted_manifest": true
+    }
+  },
+  "hosted_checks": {
+    "application": {
+      "id": 52493339634,
+      "name": "Verify RC17 application",
+      "event": "push",
+      "html_url": "https://github.com/Julesc013/disktest/actions/runs/52493339634",
+      "head_sha": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+      "head_branch": "dev",
+      "run_attempt": 1,
+      "conclusion": "success",
+      "run_started_at": "2026-12-29T09:41:00Z",
+      "updated_at": "2026-12-29T10:48:40Z",
+      "jobs": [
+        {
+          "id": 162396911314,
+          "name": "Reviewed qualification matrix",
+          "result": "success",
+          "started": "2026-12-29T09:41:19Z",
+          "completed": "2026-12-29T09:41:27Z"
+        },
+        {
+          "id": 162396911887,
+          "name": "Archived controller regression witnesses only",
+          "result": "success",
+          "started": "2026-12-29T09:41:19Z",
+          "completed": "2026-12-29T09:55:22Z"
+        },
+        {
+          "id": 162396911890,
+          "name": "guest / Isolated kernel and installation (recovery)",
+          "result": "success",
+          "started": "2026-12-29T09:41:19Z",
+          "completed": "2026-12-29T09:59:19Z"
+        },
+        {
+          "id": 162396911990,
+          "name": "Concurrent operator terminals and failure isolation",
+          "result": "success",
+          "started": "2026-12-29T09:41:19Z",
+          "completed": "2026-12-29T09:43:44Z"
+        },
+        {
+          "id": 162396912041,
+          "name": "guest / Isolated kernel and installation (orders)",
+          "result": "success",
+          "started": "2026-12-29T09:41:19Z",
+          "completed": "2026-12-29T10:04:37Z"
+        },
+        {
+          "id": 162396912246,
+          "name": "guest / Isolated kernel and installation (transport)",
+          "result": "success",
+          "started": "2026-12-29T09:41:19Z",
+          "completed": "2026-12-29T10:03:47Z"
+        },
+        {
+          "id": 162397004985,
+          "name": "Whole-file dd, fio and direct provider",
+          "result": "success",
+          "started": "2026-12-29T09:42:20Z",
+          "completed": "2026-12-29T09:49:47Z"
+        },
+        {
+          "id": 162397005145,
+          "name": "Python 3.10.22",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T10:15:10Z"
+        },
+        {
+          "id": 162397005168,
+          "name": "Python 3.9.25",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T10:21:35Z"
+        },
+        {
+          "id": 162397005210,
+          "name": "Python 3.8.20",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T10:12:18Z"
+        },
+        {
+          "id": 162397005212,
+          "name": "Python 3.11.18",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T10:30:53Z"
+        },
+        {
+          "id": 162397005218,
+          "name": "Python 3.16.0-alpha.2",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T10:09:35Z"
+        },
+        {
+          "id": 162397005229,
+          "name": "Python 3.13.18",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T10:42:21Z"
+        },
+        {
+          "id": 162397005243,
+          "name": "Python 3.15.2",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T10:09:05Z"
+        },
+        {
+          "id": 162397005257,
+          "name": "Verify packages, upgrades and rollback",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T09:45:52Z"
+        },
+        {
+          "id": 162397005268,
+          "name": "Python 3.12.16",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T10:30:30Z"
+        },
+        {
+          "id": 162397005270,
+          "name": "Python 3.14.10",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T10:37:53Z"
+        },
+        {
+          "id": 162397005288,
+          "name": "Linux userspace · ubuntu",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T09:42:27Z"
+        },
+        {
+          "id": 162397005348,
+          "name": "Linux userspace · debian12",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T09:42:27Z"
+        },
+        {
+          "id": 162397005350,
+          "name": "Linux userspace · fedora",
+          "result": "success",
+          "started": "2026-12-29T09:43:45Z",
+          "completed": "2026-12-29T09:44:50Z"
+        },
+        {
+          "id": 162397005369,
+          "name": "Linux userspace · ubi8",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T09:42:22Z"
+        },
+        {
+          "id": 162397005391,
+          "name": "Linux userspace · ubi10",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T09:42:17Z"
+        },
+        {
+          "id": 162397005400,
+          "name": "Linux userspace · debian",
+          "result": "success",
+          "started": "2026-12-29T09:42:29Z",
+          "completed": "2026-12-29T09:43:24Z"
+        },
+        {
+          "id": 162397005415,
+          "name": "Linux userspace · rocky10",
+          "result": "success",
+          "started": "2026-12-29T09:42:29Z",
+          "completed": "2026-12-29T09:43:26Z"
+        },
+        {
+          "id": 162397005422,
+          "name": "Linux userspace · rocky",
+          "result": "success",
+          "started": "2026-12-29T09:42:24Z",
+          "completed": "2026-12-29T09:43:31Z"
+        },
+        {
+          "id": 162397005432,
+          "name": "Linux userspace · systemrescue",
+          "result": "success",
+          "started": "2026-12-29T09:41:29Z",
+          "completed": "2026-12-29T09:44:15Z"
+        },
+        {
+          "id": 162397005452,
+          "name": "Linux userspace · alpine",
+          "result": "success",
+          "started": "2026-12-29T09:43:28Z",
+          "completed": "2026-12-29T09:44:32Z"
+        },
+        {
+          "id": 162397005515,
+          "name": "Linux userspace · ubi9",
+          "result": "success",
+          "started": "2026-12-29T09:43:26Z",
+          "completed": "2026-12-29T09:44:15Z"
+        },
+        {
+          "id": 162397005578,
+          "name": "Linux userspace · arch",
+          "result": "success",
+          "started": "2026-12-29T09:43:33Z",
+          "completed": "2026-12-29T09:44:42Z"
+        },
+        {
+          "id": 162430656297,
+          "name": "Rebuild and reconcile offline application results",
+          "result": "success",
+          "started": "2026-12-29T10:42:23Z",
+          "completed": "2026-12-29T10:44:15Z"
+        },
+        {
+          "id": 162431699162,
+          "name": "Rebuild seven local files and exercise supplied downloads",
+          "result": "success",
+          "started": "2026-12-29T10:44:18Z",
+          "completed": "2026-12-29T10:48:39Z"
+        }
+      ]
+    },
+    "preflight": {
+      "id": 52493339680,
+      "name": "Publication preflight",
+      "event": "push",
+      "html_url": "https://github.com/Julesc013/disktest/actions/runs/52493339680",
+      "head_sha": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+      "head_branch": "dev",
+      "run_attempt": 1,
+      "conclusion": "success",
+      "run_started_at": "2026-12-29T09:41:00Z",
+      "updated_at": "2026-12-29T09:41:15Z"
+    }
+  },
+  "physical_qualification": false
+}

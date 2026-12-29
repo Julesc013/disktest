@@ -1,0 +1,130 @@
+{
+  "source_commit": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+  "runtime_tree_sha256": "ed5361898642cd6602663b86fc2bab75003dfe7a9cc14f7e8bcbf91cc49eb58a",
+  "fingerprint": {
+    "schema": 1,
+    "version": "0.9.0-rc.17",
+    "source": {
+      "algorithm": "sha256-tracked-inputs-v1",
+      "sha256": "a33321438c7c9d438e334cf6c8f5a7ea3716dd2ab1721f2128e4b8a925f8c135"
+    },
+    "tracked_input_count": 3775,
+    "excluded": [
+      "docs/0.9.0/rc5/RELEASE-READINESS.json"
+    ],
+    "status": "fingerprint_only"
+  },
+  "examiner": "/root/operator_review",
+  "kind": "subagent",
+  "independent": true,
+  "decisions": {
+    "R5-G1": "PASS",
+    "R5-G5": "PASS",
+    "R5-G8": "PASS"
+  },
+  "measurements": {
+    "early": {
+      "bytes": 1527,
+      "command": [
+        "python3",
+        "-B",
+        "attempts.py",
+        "normal",
+        "early"
+      ],
+      "cpu_s": 10.48,
+      "exit": 0,
+      "maxrss_kib": 33432,
+      "seconds": 17.379,
+      "log": "early.log",
+      "sha256": "fa596d39a19796d789c179b39eb7f860ce2eb37cefaeeca2f6f7915a53a86b63"
+    },
+    "entry": {
+      "bytes": 394,
+      "command": [
+        "python3",
+        "-B",
+        "entry.py"
+      ],
+      "cpu_s": 24.308,
+      "exit": 0,
+      "maxrss_kib": 30304,
+      "seconds": 33.111,
+      "log": "entry.log",
+      "sha256": "920151a2dfe4ff4f09b358cb652dd3593d9e6efad146eaa4ef3cc2d7eedaa508"
+    },
+    "integrity": {
+      "bytes": 807,
+      "command": [
+        "python3",
+        "-B",
+        "integrity.py"
+      ],
+      "cpu_s": 10.506,
+      "exit": 0,
+      "maxrss_kib": 30376,
+      "seconds": 11.156,
+      "log": "integrity.log",
+      "sha256": "33793a0c114063b8a6bbb5a55e06ca7483cb2571bfc1da0597913712f66af5cc"
+    },
+    "loose": {
+      "bytes": 470,
+      "command": [
+        "python3",
+        "-B",
+        "loose.py"
+      ],
+      "cpu_s": 3.171,
+      "exit": 0,
+      "maxrss_kib": 29484,
+      "seconds": 3.197,
+      "log": "loose.log",
+      "sha256": "e20816bb38fa8836bb0cf405701aae6c6dc1165b0e7edf6668f79025152cb0e9"
+    },
+    "metadata": {
+      "bytes": 845,
+      "command": [
+        "python3",
+        "-B",
+        "metadata.py"
+      ],
+      "cpu_s": 3.414,
+      "exit": 0,
+      "maxrss_kib": 32924,
+      "seconds": 7.428,
+      "log": "metadata.log",
+      "sha256": "f713a50efe956e0de9813da8e8ad2bdb9204befd75b82f9236386d29037b9507"
+    },
+    "regression": {
+      "bytes": 3619,
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "tests.engine.test_install_sources.InstallerSources.test_missing_multiple_modules_cannot_disguise_a_broken_workshop_as_a_legacy_install",
+        "tests.engine.test_install_sources.InstallerSources.test_changed_version_never_disables_integrity_or_missing_module_checks",
+        "tests.engine.test_install_sources.InstallerSources.test_missing_late_imports_or_data_never_reach_activation",
+        "tests.engine.test_install_sources.InstallerSources.test_extracted_installer_verifies_actual_runtime_bytes_and_metadata_pair",
+        "tests.engine.test_install_sources.InstallerSources.test_archived_workshop_custody_and_version_declaration_are_data_only",
+        "tests.engine.test_install_sources.InstallerSources.test_scope_options_and_archive_names_can_be_in_either_order",
+        "tests.engine.test_station_recovery.DriveChoice",
+        "tests.engine.test_station_recovery.TerminalPicker",
+        "tests.engine.test_approval_gate",
+        "tests.test_rc10_installer.RC10InstallerTests.test_local_zip_preview_accepts_no_pin_and_enforces_any_supplied_digest",
+        "tests.test_rc10_installer.RC10InstallerTests.test_exact_upgrade_still_works_and_keeps_prior_version"
+      ],
+      "cpu_s": 19.332,
+      "exit": 0,
+      "maxrss_kib": 40588,
+      "seconds": 30.929,
+      "methods": 19,
+      "log": "regression.log",
+      "sha256": "10a2bd20108b6bbfcd502860d673cec39f031b602594df2708106fc1a392c4b8"
+    }
+  },
+  "recorded_at": "2026-12-29T20:43:21+11:00",
+  "scope": "Fictional endpoints, private disposable direct I/O files and terminal processes only. Hardware, firmware and cgroup guard substituted. Includes user-prefix installer checks with a synthetic local source bundle. Physical devices, system prefix, released archives and production use are out of scope. Peak RSS is the largest child metric, not an aggregate.",
+  "python": "Python 3.12.16"
+}

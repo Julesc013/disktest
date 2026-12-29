@@ -6,6 +6,8 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+**RC17 application approved.** [Final review](receipts/8a116fe7/README.md) and [hosted checks](https://github.com/Julesc013/disktest/actions/runs/52493339634) refer to [8a116fe7](https://github.com/Julesc013/disktest/commit/8a116fe7917361de8ade708a0e851fd15ca50c78). Only the registry, review records and related documentation may differ at sealing. The publisher must use the exact authorised main revision. Preserve v0.8.5 as latest stable.
+
 **29 December · RC17 release input changed.** [First attempt](https://github.com/Julesc013/disktest/actions/runs/52480631866) stopped on close acknowledgement before any tag. The installer and field diagnostics have since changed. See the [integration record](../../WORK_0.9.0.md#29-december-2026-aedt--integration-before-the-rc17-tag) and [promotion procedure](../../../CONTRIBUTING.md#development-workflow). Do not rerun that earlier publisher. Retain its source and decisions as evidence for that input only.
 
 **29 December · RC17 software review.** All [nine independent decisions](receipts/8a039609/README.md) cover [8a039609](https://github.com/Julesc013/disktest/commit/8a0396090a5426e46d76c689e07a4929e44c2410). Use the exact publication tag, release job and public ZIP digest to identify an installation. A private rehearsal digest cannot identify a later release built after the review records are added.

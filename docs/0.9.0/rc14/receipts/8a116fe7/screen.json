@@ -1,0 +1,76 @@
+{
+  "application": "8a116fe7917361de8ade708a0e851fd15ca50c78",
+  "terminal": [
+    100,
+    30
+  ],
+  "fixture": "synthetic picker, independent pseudo-terminal",
+  "actions": {
+    "mixed": [
+      "open",
+      "Down",
+      "Right",
+      "nv Enter",
+      "sd Enter"
+    ],
+    "blocked": [
+      "open",
+      "r Enter",
+      "r Enter"
+    ]
+  },
+  "trials": {
+    "normal": {
+      "stdout_bytes": [
+        665,
+        47,
+        47
+      ],
+      "erase_full_rows": [
+        20,
+        0,
+        0
+      ]
+    },
+    "concise": {
+      "stdout_bytes": [
+        665,
+        47,
+        47
+      ],
+      "erase_full_rows": [
+        20,
+        0,
+        0
+      ]
+    },
+    "verbose": {
+      "stdout_bytes": [
+        665,
+        649,
+        649
+      ],
+      "erase_full_rows": [
+        20,
+        20,
+        20
+      ]
+    },
+    "mixed": {
+      "stdout_bytes": [
+        1188,
+        171,
+        171,
+        240,
+        101
+      ],
+      "erase_full_rows": [
+        19,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

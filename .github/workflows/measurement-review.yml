@@ -1,4 +1,4 @@
-name: RC15 interactive upgrade
+name: RC15 independent package and receipt replay
 on:
   push:
     branches: [work/rc15/measurement-review]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 23
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -31,64 +31,193 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
           python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
-          unset GH_TOKEN
-          python -B .github/check_qualification.py
-          python -IBS tools/test_qualification.py
-          python -B tools/check_public_markdown.py --version 0.9.0-rc.15
-          python -B -m unittest -v tests.engine.test_lineage tests.engine.test_delivery_links tests.engine.test_operator_guides
-          python -B tools/build_release.py --output-dir "$RUNNER_TEMP/current" --expect-version 0.9.0-rc.15
-          python -IBS - <<'PY'
-          import hashlib, json, os, pty, select, subprocess, sys, tempfile, time, urllib.request
+          R=52406537462
+          export R
+          folder="$RUNNER_TEMP/verification"
+          mkdir -p "$folder"
+          gh run download "$R" --dir "$folder/lanes" \
+              --pattern 'application-3.*' --pattern 'application-cli-3.*' --pattern 'workshop-linux-*' \
+              --pattern 'transfer-controls' --pattern 'delivery-controls'
+          gh run download "$R" --dir "$folder/inputs" --pattern 'guest-*' --pattern 'operator-journeys' \
+              --pattern 'offline-matrix' --pattern 'private-qualification'
+          python -B - <<'PY'
+          import subprocess,os,json,zipfile,io,hashlib
           from pathlib import Path
-          sys.path.insert(0,str(Path.cwd()))
-          from install import unpack_disktest
-          assert os.geteuid()!=0
-          sha=lambda data:hashlib.sha256(data).hexdigest()
-          previous='0.9.0-rc.14'
-          current='0.9.0-rc.15'
-          url='https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.14/DiskTest-0.9.0-rc.14-python.zip'
-          with urllib.request.urlopen(url,timeout=45) as src:
-              prior=src.read(6583709)
-          assert len(prior)==6583708 and sha(prior)=='7ad063b56d38d26edb7d429b3aa0fbd6a07e9e9e3fd7488e661f92fdf46d1bc2'
-          package=Path(os.environ['RUNNER_TEMP'])/'current'/'DiskTest-0.9.0-rc.15-python.zip'
-          with tempfile.TemporaryDirectory() as temp:
-              home=Path(temp)
-              root=home/'Test program'
-              source=unpack_disktest(prior,home,previous)
-              env=dict(HOME=temp,PATH=os.environ['PATH'],LC_ALL="C.UTF-8",TERM='dumb',TMPDIR=temp)
-              def run(*args,code=0):
-                  p=subprocess.run(args,env=env,cwd=home,capture_output=True,stdin=subprocess.DEVNULL,timeout=90)
-                  assert p.returncode==code,(p.returncode,p.stderr[-240:])
-                  return p.stdout
-              result=json.loads(run(sys.executable,'-IBS',source/'install.py','setup','--scope','user','--prefix',root,'--source',source,'--apply','--json'))
-              assert result['verified']
-              exe=root/'bin'/'disktest'
-              manager=root/'bin'/'disktest-manage'
-              assert run(exe,'--version').strip()==('disktest '+previous).encode()
-              command=[manager,'setup','--scope','user','--source',package,'--expected-sha256']
-              run(*command,'0'*64,code=2)
-              assert run(exe,'--version').strip()==('disktest '+previous).encode()
-              for reply,want in [(b'\n',previous),(b'APPLY\n',current)]:
-                  master,child=pty.openpty()
-                  with subprocess.Popen(command+[sha(package.read_bytes())],env=env,cwd=home,stdin=child,stdout=child,stderr=child) as p:
-                      os.close(child)
-                      data=b''
-                      deadline=time.monotonic()+60
-                      while b'Type APPLY' not in data:
-                          assert time.monotonic()<deadline and select.select([master],[],[],12)[0]
-                          data+=os.read(master,8192)
-                          assert len(data)<65536
-                      assert previous.encode() in data and current.encode() in data
-                      os.write(master,reply)
-                      assert p.wait(timeout=60)==0
-                      os.close(master)
-                  assert run(exe,'--version').strip()==('disktest '+want).encode()
-              assert b'OFFLINE' not in run(exe,code=2)
-              assert b'PASS' not in run(exe,'--workshop',code=125)
-              assert b'PASS' not in run(exe,'--display','normal',code=2)
-              assert b'PASS' not in run(exe,'--demo',code=2)
-              assert b'--demo' in run(exe,'--help') and b'sudo disktest' in run(exe,'--help')
-              assert json.loads(run(manager,'doctor','--smoke','--json'))['executables_launched']
-              print("UPGRADE",json.dumps(dict(source=os.environ['INPUT_COMMIT'],previous_sha256=sha(prior),current_sha256=sha(package.read_bytes()),cancelled=previous,accepted=want,scope='user',check='interactive shortcut and four refusals',smoke=True)))
+          root=Path(os.environ['RUNNER_TEMP'])/'verification'
+          api='repos/'+os.environ['GH_REPO']+'/actions/'
+          def call(path):
+              return subprocess.check_output(['gh','api',api+path],timeout=100)
+          run=os.environ['R']
+          src=os.environ['INPUT_COMMIT']
+          items=json.loads(call('runs/'+run+'/artifacts?per_page=100'))
+          assert items['total_count']==len(items['artifacts'])
+          proof=[]
+          for row in items['artifacts']:
+              name=row['name']
+              if name.startswith('candidate-pub'):continue
+              assert name and Path(name).name==name and not name.startswith('.') and not row['expired']
+              assert row['workflow_run']['head_sha']==src and str(row['workflow_run']['id'])==run
+              folders=[q for q in (root/'lanes'/name,root/'inputs'/name) if q.is_dir()]
+              assert len(folders)==1
+              folder=folders[0]
+              raw=call('artifacts/%d/zip'%row['id'])
+              assert len(raw)==row['size_in_bytes'] and row['digest']=='sha256:'+hashlib.sha256(raw).hexdigest()
+              members={}
+              with zipfile.ZipFile(io.BytesIO(raw)) as ar:
+                  for e in ar.infolist():
+                      if e.is_dir():continue
+                      p=Path(e.filename)
+                      assert not p.is_absolute() and '..' not in p.parts and e.filename not in members
+                      payload=ar.read(e)
+                      assert (folder/p).read_bytes()==payload
+                      members[e.filename]=hashlib.sha256(payload).hexdigest()
+              assert set(members)=={str(p.relative_to(folder)) for p in folder.rglob('*') if p.is_file()}
+              print('ARCHIVE',row['id'],name,len(raw),row['digest'],len(members))
+              proof.append(dict(id=row['id'],name=name,digest=row['digest'],size_in_bytes=len(raw),members=members))
+          assert len(proof)==38 and len(set(r['name'] for r in proof))==38
+          (root/'archives.json').write_text(json.dumps(proof,sort_keys=True))
           PY
+          unset GH_TOKEN
+          test "$(find "$folder/lanes" -maxdepth 1 -mindepth 1 -type d | wc -l)" -eq 32
+          python -B tools/check_application_matrix.py "$folder/lanes" > "$folder/matrix.json"
+          cmp "$folder/matrix.json" "$folder/inputs/offline-matrix/matrix.json"
+          mv "$folder/inputs/private-qualification" "$folder/original"
+          python -B tools/qualify_candidate.py --evidence-root "$folder/inputs" --commit "$INPUT_COMMIT" \
+              --workflow-url "https://github.com/Julesc013/disktest/actions/runs/$R" \
+              --output "$folder/formats" > "$folder/rebuilt.json"
+          cmp "$folder/formats/VALIDATION.json" "$folder/original/rehearsal/VALIDATION.json"
+          cmp "$folder/formats/SHA256SUMS" "$folder/original/rehearsal/SHA256SUMS"
+          (cd "$folder/formats" && sha256sum -c SHA256SUMS)
+          python -B - <<'PY'
+          import os,sys,json,hashlib,subprocess,copy,shutil
+          from pathlib import Path
+          from collections import Counter
+          sys.path.insert(0,'tools')
+          import guest_receipt as guests
+          import qualify_candidate as qc
+          import operator_gallery
+          from check_application_matrix import bind_matrix
+          from assemble_validation import validate_application_suite
+          root=Path.cwd()
+          folder=Path(os.environ['RUNNER_TEMP'])/'verification'
+          inputs=folder/'inputs'
+          lanes=folder/'lanes'
+          formats=folder/'formats'
+          src=os.environ['INPUT_COMMIT']
+          dig=os.environ['APP_DIGEST']
+          run=os.environ['R']
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          read=lambda p:json.loads(p.read_bytes())
+          matrix=read(folder/'matrix.json')
+          manifest=read(formats/'DELIVERY_MANIFEST.json')
+          rebuilt=read(folder/'rebuilt.json')
+          assert manifest['commit']==src==matrix['source_commit']==rebuilt['source']
+          assert dig==matrix['runtime_tree_sha256']==manifest['runtime_tree_sha256']==rebuilt['runtime_tree_sha256']
+          assert rebuilt==read(folder/'original/verified.json')
+          assert len(rebuilt['files'])==7 and rebuilt['files']=={p.name:sha(p) for p in formats.iterdir()}
+          assert rebuilt['guests']==38 and rebuilt['terminals']==73 and rebuilt['verified_entries']==6
+          assert matrix['verified_cli_reports']==63 and matrix['verified_reports']==144
+          assert len(matrix['linux'])==12 and len(matrix['python_methods'])==9
+          assert not matrix['physical_qualification_performed']
+          controls=[]
+          def refuse(label,op,*args):
+              try: op(*args)
+              except ValueError as e:
+                  print('NEGATIVE',label,str(e)[:180])
+                  controls.append(label)
+              else:raise AssertionError(label)
+          targets={'test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback','test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive','test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy','test_transient_scan_failure_allows_a_new_scan_without_selecting','test_setup_distinguishes_personal_copies_from_workshop_launchers','test_native_filesystem_round_trip_inside_exact_temporary_gpt','test_real_tools_check_one_private_image_without_mounting_it','test_native_ext4_order_at_both_units','test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic','test_every_current_guide_links_to_included_members'}
+          evidence={}
+          first=None
+          for p in sorted(lanes.glob('application-3.*/*.json')):
+              d=read(p)
+              v=d['python_version']
+              assert d['source_commit']==src and d['runtime_tree_sha256']==dig
+              assert d['status']=='passed' and d['suite_successful'] and d['source_tests_and_fixtures_unchanged'] and d['test_outcomes_complete_and_unique']
+              assert not any(d[n] for n in ('skips','expected_failures','unexpected_successes','error_entries','failure_entries','changed_files','physical_qualification_performed'))
+              outcomes=d['test_outcomes']
+              t={x['test_id'] for x in outcomes}
+              assert first==None or t==first
+              first=t
+              assert len(t)==len(outcomes)==d['test_methods_run']==matrix['python_methods'][v]==1327
+              assert all(x['status']=='passed' for x in outcomes)
+              selected=[x for x in outcomes if x['test_id'].split('.')[-1] in targets]
+              assert len(selected)==len(targets)
+              evidence[v]=dict(methods=len(t),skipped=0,duration_seconds=d['duration_seconds'],controls=selected,sha256=sha(p))
+              print('INTERPRETER',v,len(t),sha(p),len(selected))
+              if v=='3.8.20':
+                  bad=copy.deepcopy(d)
+                  bad['skips']=['full-stderr']
+                  refuse('synthetic skip on Python 3.8',validate_application_suite,bad,root,v)
+          assert len(evidence)==9 and '3.8.20' in evidence
+          import base64
+          from check_application_matrix import validate_cli_lane, replay_recording
+          reader=formats/manifest['formats']['pyz']
+          cli=matrix['python_cli']
+          assert set(cli)==set(evidence)
+          assert sum(len(x['refusals']) for x in cli.values())==54
+          lane=cli['3.8.20']
+          order=lane['orders'][0]
+          assert 'PASS' in order['report']
+          refs={}
+          for label in ('missing','reordered','changed grade','truncated journal'):
+              wrong=copy.deepcopy(lane)
+              first=wrong['orders'][0]
+              if label=='missing':wrong['orders'].pop()
+              if label=='reordered':wrong['orders'].reverse()
+              if label=='changed grade':
+                  body=first['report'].rsplit('Report SHA-256  ',1)[0].replace('Result  PASS\n','Result  FAIL\n',1)
+                  assert 'Result  FAIL\n' in body
+                  first['report_sha256']=hashlib.sha256(body.encode()).hexdigest()
+                  first['report']=body+'Report SHA-256  '+first['report_sha256']+'\n'
+                  refuse('changed grade on rebuilt reader',replay_recording,reader,first['fixture'],first['report'],first['evidence'])
+              if label=='truncated journal':
+                  body=first['evidence']
+                  raw=base64.b64decode(body['rc14-evidence.dtf'],validate=True)
+                  body['rc14-evidence.dtf']=base64.b64encode(raw[:-1]).decode()
+              seq=[src,dig,'3.8.20',wrong['orders'],wrong['refusals']]
+              wrong['invocations_sha256']=hashlib.sha256(json.dumps(seq,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+              refuse('rehash '+label,validate_cli_lane,wrong,'3.8.20',manifest,root,reader,{},refs)
+          print('CLI',sum(len(x['orders']) for x in cli.values()),sum(len(x['refusals']) for x in cli.values()))
+          
+          boots={}
+          for name in guests.BATCHES:
+              saved=guests.replay(root,inputs,src,run,name)
+              boots[name]=saved
+              raw=(inputs/('guest-'+name)/'console').read_bytes()
+              print('GUEST',name,len(raw),[a[0] for a in saved['boots']])
+              assert raw.count(b'DISKTEST BEGIN ')==len(saved['boots'])
+              refuse(name+' missing boot opening',guests.collect,root,src,run,name,raw.replace(b'DISKTEST BEGIN ',b'DISKTEST ALTERED ',1))
+              bad=copy.deepcopy(saved)
+              bad['boots'][0]=bad['boots'][1]
+              refuse(name+' duplicate boot',guests.check,root,src,run,name,bad)
+          assert {k:len(v['boots']) for k,v in boots.items()}=={'orders':10,'recovery':11,'transport':17}
+          terminal=read(inputs/'operator-journeys/terminal.json')
+          assert terminal['run']==run and terminal['commit']==src
+          assert operator_gallery.verify_gallery(terminal.pop('screens'))==terminal['gallery']
+          qc.check_journeys(terminal['rows'])
+          bad=copy.deepcopy(terminal['rows'])
+          bad[-1]['reports']=bad[-1]['pairs']
+          refuse('unwitnessed extra report',qc.check_journeys,bad)
+          bad=copy.deepcopy(matrix)
+          bad['python_methods']['3.8.20']-=1
+          refuse('shortened method set',bind_matrix,bad,manifest,root)
+          linux={}
+          for p in sorted(lanes.glob('workshop-linux-*/*.json')):
+              d=read(p)
+              assert len(d['checked'])==12 and all(x['verified'] and x['edited_rejected'] for x in d['checked'])
+              linux[p.stem]=dict(checked=len(d['checked']),edited_rejected=True,sha256=sha(p))
+          assert len(linux)==12
+          print('LINUX',len(linux),sorted(linux))
+          delivery=read(lanes/'delivery-controls/delivery.json')
+          assert len(delivery['entries'])==6 and set(delivery['rejected'])=={'installable','pyz','source_archive','wheel'}
+          print('DELIVERY',delivery['rejected'],rebuilt['files'])
+          print('TERMINALS',[(r['pairs'],r['adverse'],r['reports']) for r in terminal['rows']])
+          record=dict(archives=read(folder/"archives.json"),verified_refusals=54,verified_files=rebuilt,methods=evidence,linux=linux,guests=boots,terminal=terminal,alterations_rejected=controls,matrix_sha256=sha(folder/'matrix.json'),verified_cli_reports=matrix['verified_cli_reports'],verified_userspace_reports=matrix['verified_reports'],delivery_rejected=delivery['rejected'],source_encoder=manifest['source_encoder'],runtime_files=manifest['runtime_source_hashes'],tree=manifest['tree'])
+          import base64
+          encoded=base64.b64encode(json.dumps(record,ensure_ascii=True,separators=(',',':'),allow_nan=False).encode()).decode()
+          for i in range(0,len(encoded),1800):
+              print('RC15_PACKET_%05d %s'%(i//1800,encoded[i:i+1800]))
+          PY
+          git diff --exit-code
           test -z "$(git status --porcelain)"

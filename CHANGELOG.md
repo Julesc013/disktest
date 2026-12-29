@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Station work branch
+
+- Explain which mount coverage check failed on a zero-byte task table. Incomplete coverage still blocks target access.
+- Show eligible drives only, place SATA first and keep protected names out of the picker. Retain passive names in private diagnostics. Down from Refresh reaches the first eligible drive.
+- Keep the final picker panel in terminal history on Exit. Use the existing colour roles for the heading and focused row on capable terminals.
+
 ## DiskTest 0.9 RC20 · Run and install from one download
 
 - Start the same menu from a checkout, source tarball, installer ZIP or single portable file. Offer a temporary, verified system copy for supervised physical use.

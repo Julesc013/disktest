@@ -2,7 +2,7 @@
 
 ## DiskTest 0.9 RC19 · Interrupts and output recovery
 
-- Return a confirmed SSD failure for review after a skipped wear or setup check once closing observations are complete. Retain the skipped work in the result.
+- Return a confirmed failure for review after a skipped wear, setup or firmware check once closing observations are complete. Retain the skipped work in the result.
 - Accept a delayed reply when a direct comparison pauses after a read. Keep queued commands from skipping a later step.
 - Bind Skip to the operation offered when controls opened. Keep End available across a step change and refresh a stale Skip.
 - Explain a wait on the progress line and in the running controls. Distinguish a capability check from an exhausted write allowance.

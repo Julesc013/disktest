@@ -1,6 +1,6 @@
 A Skip entered as a comparison finishes can no longer skip the whole-drive pass that follows it. If the step changes while the controls are open, DiskTest asks you to choose again. End remains available. Ctrl+C during a settings edit discards the draft and returns to the plan for fresh approval.
 
-If DiskTest cannot open a requested log or report folder before approval, fix the folder and choose Retry, use Change to revise the settings, or Exit. Check the destination again on the plan. DiskTest never drops a requested copy on your behalf. A changed destination after approval or loss of the private evidence channel can still stop a run.
+If DiskTest cannot open a requested log or report folder before approval, fix the folder and choose Retry, use Change to revise the settings, or Exit. Check the destination again on the plan. Your home folder must permit access and file creation. DiskTest never drops a requested copy on your behalf. A changed destination after approval or loss of the private evidence channel can still stop a run.
 
 ## Upgrade and run
 
@@ -19,7 +19,7 @@ A pause during a direct sample comparison now accepts a delayed reply. If the st
 
 The progress line gives a reason and a Ctrl+C reminder. Open the controls to see which capability is missing or how many extra sample blocks would be required. Resume allows automatic capability checks. Waiting cannot extend a write allowance. End run requests a review after outstanding effects settle.
 
-When final health confirms a drive has exhausted its life or spare capacity, DiskTest can return the failure for review even if you skipped a wear or setup check. The omitted checks stay visible. Missing or conflicting health data can still prevent a grade.
+When a drive has a confirmed failure, DiskTest can return it for review after final health even if you skipped a wear, setup or firmware check. The omitted checks stay visible. Missing or conflicting health data can still prevent a grade.
 
 ## Read the result
 

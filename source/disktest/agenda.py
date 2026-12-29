@@ -252,8 +252,7 @@ def closing(session, *, manual=False, pending=False, alongside=None):
             remaining.discard("early-wear")
         # A later health page cannot supply a deliberately skipped step.
         # Keep those gaps in the assessment and allow review of the FAIL.
-        if "wear" in session.skipped:
-            remaining.discard("wear")
+        remaining.difference_update(session.skipped.intersection(FIRMWARE | {"wear"}))
         if "label" in session.skipped:
             remaining.discard("scratch layout")
         if session.skipped.intersection(("label","health")):

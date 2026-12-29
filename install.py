@@ -1561,7 +1561,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
     parser.add_argument("--transaction", help="Recorded identifier for explicit rollback")
     parser.add_argument("--confirm-purge", help="Exact selected rolled-back transaction ID; required together with --apply for purge")
     parser.add_argument("--apply", action="store_true", help="Apply the displayed changes; default is a read-only preview")
-    parser.add_argument("--allow-downgrade", action="store_true", help="Explicitly permit selecting an older version in upgrade/setup")
+    parser.add_argument("--allow-downgrade", action="store_true", help="Explicitly permit selecting an older version in install, upgrade or setup")
     parser.add_argument("--replace-modified", action="store_true",
                         help="Repair only: deliberately replace modified originally recorded files, retaining exact transaction before-images")
     parser.add_argument("--details", action="store_true", help="Show the full file/action list")
@@ -1827,7 +1827,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                 if maintaining and selected_version != previous_version:
                     raise InstallError(args.action.capitalize() + " requires the recorded version " + previous_version +
                                        "; use upgrade or select the exact matching release")
-                if args.action in ("setup", "upgrade") and previous_version and not args.allow_downgrade:
+                if args.action in ("setup", "upgrade", "install") and previous_version and not args.allow_downgrade:
                     def order(value):
                         numbers, _, rc = value.partition("-rc.")
                         return tuple(map(int, numbers.split("."))) + (int(rc) if rc else 10**9,)

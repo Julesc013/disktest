@@ -197,3 +197,28 @@ class PromptContract(TestCase):
         t.expect(b"[No]")
         t.send(b"\nexit\n")
         self.assertNotIn(b"Approved", t.expect(b"Rehearsal closed"))
+
+    def test_one_arrow_repaints_only_changed_rows_and_edit_preserves_text(self):
+        for width in (60, 80, 120):
+            with self.subTest(width=width):
+                t, _ = self.begin(width, colour=False)
+                t.expect(b"Quality Order")
+                t.send(b"123\x7f4\n")
+                typed = t.expect(b"Brand on order")
+                t.send(b"\n")
+                plan = t.expect(b"Start or change")
+                self.assertIn(b"124", plan)
+                t.send(b"change\n")
+                t.expect(b"Cancel")
+                t.send(b"\x1b[B")
+                moved = t.expect(b"[Off]")
+                self.assertIn(b"Workload", moved)
+                self.assertIn(b"Tail sample", moved)
+                self.assertNotIn(b"\x1b[2K", moved)
+                self.assertNotIn(b"\n", moved)
+                self.assertNotIn(b"Display", moved + t.pending)
+                self.assertNotIn(b"Quality Order", typed)
+                t.send(b"cancel\n")
+                self.assertNotIn(b"Approved", t.expect(b"Start or change"))
+                t.send(b"exit\n")
+                t.expect(b"Rehearsal closed")

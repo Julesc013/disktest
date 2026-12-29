@@ -137,6 +137,7 @@ def interact(account, mode, command):
             answer(b"Station settings saved",None)
         answer(b"Select drive",b"1\n")
         if mode in ("orderpeer","ordersatbad"):
+            answer(b"Select drive",b"exit\n")
             while read():
                 pass
             assert os.waitpid(pid,0)==(pid,3 << 8)
@@ -170,7 +171,8 @@ def interact(account, mode, command):
         assert os.waitpid(pid,0)==(pid,code << 8)
         assert (b"FAIL" if code else b"PASS") in transcript
         if mode in PUBLIC:
-            assert b"Dedicated station" in transcript and b"OFFLINE" not in transcript
+            assert b"Dedicated station" not in transcript and b"OFFLINE" not in transcript
+            assert transcript.index(b"Select drive") < transcript.index(b"Destructive") < transcript.index(b"Start or change")
             return
         rows = list(timing_lines(transcript))
         for route in ("scan", "held"):

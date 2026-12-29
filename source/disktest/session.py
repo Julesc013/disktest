@@ -1733,6 +1733,14 @@ class Session:
                 report = Report(report.target, "lost" if report.result == "lost" else "unknown")
             elif checking and data.actual != data.expected:
                 report = replace(report, result="mismatch")
+        # Preserve the original settlement. Only an acknowledged drain
+        # with a witnessed, never submitted suffix is a clean cancellation.
+        cancelled_write = (method in ("zero", "pattern") and report.result == "fault"
+                           and self.actor is Actor.DRAINING and report.captured_for is ticket
+                           and report.unsubmitted == "cancelled-before-next-request"
+                           and self._classify(ticket, report) is Effect.PARTIAL
+                           and report.hole[1] == ticket.action.span[1]
+                           and self.binding is not None and self.binding.direct_outcome(ticket, report))
         self.counter_link = None
         self._settle(ticket, report, now)
         if self.active is None:
@@ -1748,7 +1756,9 @@ class Session:
             settled = self.diagnostics.get(ticket.action.method)
             if settled is not None and settled.ticket is ticket:
                 result = settled.outcome.value
-            extent = report.hole if result == "interrupted-write" and not self.possible else ticket.action.span
+            if cancelled_write and not self.possible and not self.lost:
+                result = "cancelled-write"
+            extent = report.hole if result in ("interrupted-write","cancelled-write") and not self.possible else ticket.action.span
             self._review(ticket.action.method, result, span=extent, health=report.health,
                          counter=self.counter_link, content=report.content,
                          read_hole=report.hole if (method == "read" and result in ("fault", "medium")

@@ -180,7 +180,9 @@ def _preview(row, initial, commands):
     yield from plan_rows(row)
     if row.layout == "labelled" and row.verify_counter is not None:
         yield field("Existing layout", "Erase partitions and refresh this disk's kernel map", "warning")
-    yield field("Approval required", "Destructive   Samples + recovery included", "warning")
+    exposure = ("Overwrites the entire drive" if {"zero","pattern"} & set(row.required)
+                else "Overwrites sample blocks, including in Read and Extended SMART")
+    yield field("Approval required", "Destructive   "+exposure, "warning")
 
 
 def _assessment(decision):
@@ -208,6 +210,10 @@ def _step(row, span, logical, *, unchanged=False):
         elif row.method in ("write", "flush"):
             detail = NORMAL
     status = _OUTCOMES.get(row.result, row.result)
+    if row.result == "cancelled-write":
+        status = "Stopped before submission"
+    elif row.result == "cancelled-read":
+        status = "Stopped before next read"
     if span:
         bounds = "[%d, %d)" % span
         status = status.ljust(OUTCOME_WIDTH-1) + " LBA " + bounds

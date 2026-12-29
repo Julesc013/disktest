@@ -346,37 +346,52 @@ def foreground(defaults, trace, *, files=None, dedicated=False):
         from .version import VERSION
         say("  DiskTest "+VERSION, "",role="heading")
         trace.event("station", scope="dedicated-direct")
-    selection = _pick(Workshop(directory,dedicated=dedicated), trace, display=defaults.display)
-    if selection is None:
-        trace.event("cancelled",stage="picker")
-        return 0
-    row, station = selection
+    from contextlib import ExitStack
+    from secrets import token_hex
+    from .disposable import BindingChanged
+    host = Workshop(directory,dedicated=dedicated)
+    attempt, message = trace.identity, ""
+    while True:
+        selection = _pick(host, trace, display=defaults.display, message=message)
+        if selection is None:
+            trace.event("cancelled",stage="picker")
+            return 3 if message else 0
+        row, station = selection
 
-    mode = defaults.long_step
-    if not (dedicated and row.drive.transport == "SAS" and mode == "smart"):
-        mode = workflow.offered_workload(mode,station.profile.workloads,trace)
-    if mode == "exit":
-        return 0
-    leases = private(LEASES)
-    folder = _open_directory(directory)
-    try:
-        os.mkdir(trace.identity,0o700,dir_fd=folder)
-        records = Path(directory)/trace.identity
-        os.fsync(folder)
-    finally:
-        os.close(folder)
-    trace.event("selected",drive=vars(row.drive.target),evidence=str(records))
-    say(field("Selected",row.describe(),"strong"),field("Private evidence",records,"note"))
-    if station.profile.io_pi:
-        path_mode = station.exclusion.expected.protection_mode
-        trace.event("host-protection", mode=path_mode, pi=station.profile.io_pi)
-        say(field("Protection path", "Linux "+path_mode))
-    with sas_order.acquire_native(row,leases,records,station=station) as provider:
-        if provider.layout.state is LayoutState.LABELLED:
-            say(field("Existing layout", "%s   %d partition(s)   Full replacement required" %
-                      (provider.layout.kind.upper(), len(provider.layout.partitions)), "warning"))
-        mode = workflow.offered_workload(mode, provider.workloads, trace)
+        mode = defaults.long_step
+        if not (dedicated and row.drive.transport == "SAS" and mode == "smart"):
+            mode = workflow.offered_workload(mode,station.profile.workloads,trace)
         if mode == "exit":
             return 0
-        ui = provider.intake(long_step=mode)
-        return workflow.conduct(provider,ui,trace,defaults,files=files)
+        leases = private(LEASES)
+        folder = _open_directory(directory)
+        try:
+            os.mkdir(attempt,0o700,dir_fd=folder)
+            records = Path(directory)/attempt
+            os.fsync(folder)
+        finally:
+            os.close(folder)
+        trace.event("selected",drive=vars(row.drive.target),evidence=str(records))
+        say(field("Selected",row.describe(),"strong"),field("Private evidence",records,"note"))
+        if station.profile.io_pi:
+            path_mode = station.exclusion.expected.protection_mode
+            trace.event("host-protection", mode=path_mode, pi=station.profile.io_pi)
+            say(field("Protection path", "Linux "+path_mode))
+        with ExitStack() as held:
+            try:
+                provider = held.enter_context(sas_order.acquire_native(row,leases,records,station=station))
+                if provider.layout.state is LayoutState.LABELLED:
+                    say(field("Existing layout", "%s   %d partition(s)   Full replacement required" %
+                              (provider.layout.kind.upper(), len(provider.layout.partitions)), "warning"))
+                mode = workflow.offered_workload(mode, provider.workloads, trace)
+                if mode == "exit":
+                    return 0
+                ui = provider.intake(long_step=mode)
+            except (OSError, ValueError, BindingChanged) as exc:
+                # No order or approval exists yet. Close all handles before
+                # rediscovery. Never retry an effect or reuse partial evidence.
+                message = "%s unavailable. %s" % (row.drive.path, exc)
+                trace.event("inspection-refused", drive=row.drive.path, reason=str(exc))
+                attempt = token_hex(16)
+                continue
+            return workflow.conduct(provider,ui,trace,defaults,files=files)

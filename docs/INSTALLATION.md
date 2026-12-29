@@ -8,10 +8,10 @@ Download from the [release list](https://github.com/Julesc013/disktest/releases)
 
 | File | Entry point | Intended use |
 | --- | --- | --- |
-| `DiskTest-0.9.0-rc.17-python.zip` | Extract the entire folder and run `python3 -IBS run.py --version` as an ordinary account. | Source, guides, test tools and managed installation. The verified system setup below provides the workshop entry. |
-| `DiskTest-0.9.0-rc.17.pyz` | `python3 -IBS DiskTest-0.9.0-rc.17.pyz --help` | Portable rehearsal and inventory. |
-| `disktest-0.9.0rc17-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc17-py3-none-any.whl`. | Python environment with a `disktest` command. |
-| `disktest-0.9.0rc17.tar.zst` | Use the included dependency-free PEP 517 backend in an isolated packaging environment. | Source distribution for rebuilding the wheel. |
+| `DiskTest-0.9.0-rc.18-python.zip` | Extract the entire folder and run `python3 -IBS run.py --version` as an ordinary account. | Source, guides, test tools and managed installation. The verified system setup below provides the workshop entry. |
+| `DiskTest-0.9.0-rc.18.pyz` | `python3 -IBS DiskTest-0.9.0-rc.18.pyz --help` | Portable rehearsal and inventory. |
+| `disktest-0.9.0rc18-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc18-py3-none-any.whl`. | Python environment with a `disktest` command. |
+| `disktest-0.9.0rc18.tar.zst` | Use the included dependency-free PEP 517 backend in an isolated packaging environment. | Source distribution for rebuilding the wheel. |
 
 Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The application needs Python 3.8 or later. Check the [qualification matrix](PERFORMANCE.md#software-environments) for software coverage. Version and help perform no order. Ordinary runs and inventory can retain private diagnostics.
 
@@ -19,11 +19,11 @@ Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The a
 
 Finish any running orders first. Check `/usr/local/bin/disktest --version`. If it says RC15 or RC16, use the [release installer below](#first-workshop-system-installation) once. It can update the existing prefix without a separate checksum download. After upgrading, the installed `disktest` accepts maintenance actions itself. The existing `disktest-manage` shortcut still calls the same installer.
 
-Choose one input. The examples below use RC17 syntax. `setup` previews and asks for `APPLY` on a terminal. `upgrade` only previews unless you include `--apply`. Enter cancels at the confirmation.
+Choose one input. The examples below use RC18 syntax. `setup` previews and asks for `APPLY` on a terminal. `upgrade` only previews unless you include `--apply`. Enter cancels at the confirmation.
 
 ```sh
-sudo /usr/local/bin/disktest setup v0.9.0-rc.17
-sudo /usr/local/bin/disktest upgrade "$HOME/Downloads/DiskTest-0.9.0-rc.17-python.zip" --apply
+sudo /usr/local/bin/disktest setup v0.9.0-rc.18
+sudo /usr/local/bin/disktest upgrade "$HOME/Downloads/DiskTest-0.9.0-rc.18-python.zip" --apply
 ```
 
 | Selected input | How setup handles it |
@@ -38,14 +38,14 @@ You do not need to find or supply a checksum for these commands. Setup ignores o
 
 ## First workshop system installation
 
-This also upgrades RC15 and RC16 in `/usr/local`. Copy the whole block into a technician terminal on the Linux station. It fetches the RC17 installer from the tagged source, checks its identity before execution, then lets that installer obtain the matching release. It uses the system Python standard library. It does not run anything from your Downloads folder as root.
+This also upgrades RC15, RC16 and RC17 in `/usr/local`. Copy the whole block into a technician terminal on the Linux station. It fetches the RC18 installer from the tagged source, checks its identity before execution, then lets that installer obtain the matching release. It uses the system Python standard library. It does not run anything from your Downloads folder as root.
 
 ```sh
 sudo /usr/bin/python3 -IBS -c '
 from hashlib import sha256
 from pathlib import Path
 import subprocess, sys, tempfile, urllib.request
-url = "https://raw.githubusercontent.com/Julesc013/disktest/v0.9.0-rc.17/install.py"
+url = "https://raw.githubusercontent.com/Julesc013/disktest/v0.9.0-rc.18/install.py"
 with urllib.request.urlopen(url, timeout=45) as response:
     data = response.read(1048576)
 if sha256(data).hexdigest() != "4806c95e483909f49895310465c18e1c6f8a1e08c245c9fb0a2772c5f930aabd":
@@ -54,10 +54,10 @@ with tempfile.TemporaryDirectory(dir="/tmp") as directory:
     setup = Path(directory) / "install.py"
     setup.write_bytes(data)
     sys.exit(subprocess.call([sys.executable, "-IBS", str(setup), "setup", *sys.argv[1:], "--scope", "system"]))
-' v0.9.0-rc.17
+' v0.9.0-rc.18
 ```
 
-To use a downloaded release instead, replace only the final `v0.9.0-rc.17` argument with the quoted absolute ZIP path. Review `/usr/local`, system storage and the selected version. Type `APPLY`. Check the active version and status before opening the picker.
+To use a downloaded release instead, replace only the final `v0.9.0-rc.18` argument with the quoted absolute ZIP path. Review `/usr/local`, system storage and the selected version. Type `APPLY`. Check the active version and status before opening the picker.
 
 ```sh
 /usr/local/bin/disktest --version
@@ -224,8 +224,8 @@ Use `disktest` when installed or `python3 -IBS install.py` from a trusted extrac
 ```sh
 disktest status --json
 disktest doctor --smoke
-disktest upgrade ./DiskTest-0.9.0-rc.17-python.zip
-disktest upgrade ./DiskTest-0.9.0-rc.17-python.zip --apply
+disktest upgrade ./DiskTest-0.9.0-rc.18-python.zip
+disktest upgrade ./DiskTest-0.9.0-rc.18-python.zip --apply
 disktest rollback --transaction RECORDED-ID
 disktest repair
 disktest cleanup
@@ -293,7 +293,7 @@ The preview lists exact file paths, hashes and byte sizes in `--json`. Purge wit
 Select a product release directly. Normal tool startup never downloads an update.
 
 ```sh
-python3 -IBS install.py setup v0.9.0-rc.17 --scope user
+python3 -IBS install.py setup v0.9.0-rc.18 --scope user
 python3 -IBS install.py --product lsblk-auto --download-tag adaptive-lsblk-v2.0.0
 ```
 

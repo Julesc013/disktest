@@ -37,6 +37,8 @@ RC4_BASELINE = "v0.9.0-rc.4"
 RC4_COMMIT = "ab611498f3c0c3a3e660eca3ac373bc44a391170"
 RC7_COMMIT = "002ef53ffe07167a6334713125ac702bafb2b03f"
 RC8_COMMIT = "840b189a5555903ac989dfbb03f5909ce1127898"
+RC17_COMMIT = "3a31acfee1effd541d2c8e5c87ad5d3de356a325"
+RC17_RUNTIME_SHA256 = "ed5361898642cd6602663b86fc2bab75003dfe7a9cc14f7e8bcbf91cc49eb58a"
 RC16_COMMIT = "eb4113e052cbfa675e7c4a5b74278db59758f44d"
 RC16_RUNTIME_SHA256 = "a79cc1875430a45e85f4716eb8a4b1f02e461bf1975d2466598a0d43fce2db31"
 RC15_COMMIT = "9d52240cc18a4c16b79e86676a89d9a2988d95ba"
@@ -59,12 +61,14 @@ RC9_RUNTIME_SHA256 = "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676
 PREDECESSOR_RUNTIME = {"0.9.0-rc.10": RC9_RUNTIME_SHA256, "0.9.0-rc.11": RC10_RUNTIME_SHA256,
                        "0.9.0-rc.12": RC11_RUNTIME_SHA256, "0.9.0-rc.13": RC12_RUNTIME_SHA256,
                        "0.9.0-rc.14": RC13_RUNTIME_SHA256, "0.9.0-rc.15": RC14_RUNTIME_SHA256,
-                       "0.9.0-rc.16": RC15_RUNTIME_SHA256, "0.9.0-rc.17": RC16_RUNTIME_SHA256}
+                       "0.9.0-rc.16": RC15_RUNTIME_SHA256, "0.9.0-rc.17": RC16_RUNTIME_SHA256,
+                       "0.9.0-rc.18": RC17_RUNTIME_SHA256}
 # These reviewed producers use the RC10 source layout and schema-four verification.
 RC10_LAYOUT = frozenset(("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12", "0.9.0-rc.13"))
 MANAGED_UPGRADES = (("0.9.0-rc.4",RC4_COMMIT), ("0.9.0-rc.15",RC15_COMMIT),
-                    ("0.9.0-rc.16",RC16_COMMIT))
+                    ("0.9.0-rc.16",RC16_COMMIT), ("0.9.0-rc.17",RC17_COMMIT))
 WORKSHOP_PREDECESSORS = {
+    "0.9.0-rc.18": ("0.9.0-rc.17", RC17_COMMIT),
     "0.9.0-rc.17": ("0.9.0-rc.16", RC16_COMMIT),
     "0.9.0-rc.16": ("0.9.0-rc.15", RC15_COMMIT),
     "0.9.0-rc.15": ("0.9.0-rc.14", RC14_COMMIT),
@@ -80,18 +84,16 @@ WORKSHOP_PREDECESSORS = {
 
 def workshop_predecessor(version):
     previous = WORKSHOP_PREDECESSORS.get(version)
-    if version == "0.9.0-rc.17" and (previous != ("0.9.0-rc.16", RC16_COMMIT)
-                                      or PREDECESSOR_RUNTIME.get(version) != RC16_RUNTIME_SHA256):
-        raise ValueError("Candidate %s lacks its reviewed previous archive binding" % version)
-    if version == "0.9.0-rc.16" and (previous != ("0.9.0-rc.15", RC15_COMMIT)
-                                      or PREDECESSOR_RUNTIME.get(version) != RC15_RUNTIME_SHA256):
-        raise ValueError("Candidate %s lacks its reviewed previous archive binding" % version)
-    if version == "0.9.0-rc.15" and (previous != ("0.9.0-rc.14", RC14_COMMIT)
-                                      or PREDECESSOR_RUNTIME.get(version) != RC14_RUNTIME_SHA256):
-        raise ValueError("Candidate %s lacks its reviewed previous archive binding" % version)
-    if version == "0.9.0-rc.14" and (previous != ("0.9.0-rc.13", RC13_COMMIT)
-                                      or PREDECESSOR_RUNTIME.get(version) != RC13_RUNTIME_SHA256):
-        raise ValueError("Candidate %s lacks its reviewed previous archive binding" % version)
+    # Compare the two mutable lookup tables with independent release pins.
+    pins = {"0.9.0-rc.14": ("0.9.0-rc.13", RC13_COMMIT, RC13_RUNTIME_SHA256),
+            "0.9.0-rc.15": ("0.9.0-rc.14", RC14_COMMIT, RC14_RUNTIME_SHA256),
+            "0.9.0-rc.16": ("0.9.0-rc.15", RC15_COMMIT, RC15_RUNTIME_SHA256),
+            "0.9.0-rc.17": ("0.9.0-rc.16", RC16_COMMIT, RC16_RUNTIME_SHA256),
+            "0.9.0-rc.18": ("0.9.0-rc.17", RC17_COMMIT, RC17_RUNTIME_SHA256)}
+    if version in pins:
+        old, commit, digest = pins[version]
+        if previous != (old, commit) or PREDECESSOR_RUNTIME.get(version) != digest:
+            raise ValueError("Candidate %s lacks its reviewed previous archive binding" % version)
     numbered = re.fullmatch(r"0\.9\.0-rc\.(\d+)", version)
     if numbered and int(numbered.group(1)) >= 8 and previous is None:
         raise ValueError("Candidate %s has no reviewed previous-version source" % version)

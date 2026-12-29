@@ -1,4 +1,4 @@
-name: Verify RC17 application
+name: Verify RC18 application
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: rc17-application-${{ github.ref }}
+  group: rc18-application-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
       - name: Bind every tracked input before scheduling
         run: |
           python3 -B tools/release_readiness.py --fingerprint
-          python3 -B tools/check_public_markdown.py --version 0.9.0-rc.17
+          python3 -B tools/check_public_markdown.py --version 0.9.0-rc.18
           python3 -IBS tools/test_qualification.py
           python3 -B -c 'import sys; sys.path.insert(0,"tools"); from source_metadata import runtime_digest; from pathlib import Path; print("Application digest",runtime_digest(Path.cwd()))'
           if python3 -IBS -c 'import json; import sys; rows=json.load(open("docs/0.9.0/rc5/RELEASE-READINESS.json"))["gates"]; sys.exit(all(r["status"]=="open" for r in rows))'; then
@@ -156,7 +156,7 @@ jobs:
       - name: Install ISO readers for the verified rescue userspace
         if: matrix.lane == 'systemrescue'
         run: bash .github/ubuntu_packages.sh rescue
-      - name: Check the source, pyz and managed RC17 entry as a non-root user
+      - name: Check the source, pyz and managed RC18 entry as a non-root user
         env:
           LANE: ${{ matrix.lane }}
         run: bash tools/qualify_linux_image.sh "$LANE" dist "$RUNNER_TEMP/$LANE.json" --workshop
@@ -194,7 +194,7 @@ jobs:
           path: ${{ runner.temp }}/delivery.json
           if-no-files-found: error
           retention-days: 7
-      - name: Exercise actual RC16 upgrade, rollback, re-upgrade and uninstall
+      - name: Exercise actual RC17 upgrade, rollback, re-upgrade and uninstall
         if: ${{ !cancelled() && steps.delivery_tools.outcome == 'success' }}
         run: python -B -m tests.engine.measure_install
   matrix-check:

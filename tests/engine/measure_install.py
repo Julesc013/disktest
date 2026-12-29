@@ -24,7 +24,7 @@ def require(condition, detail):
         raise RuntimeError(str(detail))
 
 
-def measure(*, predecessor="0.9.0-rc.16", downloaded=None):
+def measure(*, predecessor="0.9.0-rc.17", downloaded=None):
     pins = dict(MANAGED_UPGRADES)
     old = pins[predecessor]
     scope = "user" if downloaded is not None else "custom"
@@ -197,7 +197,7 @@ def measure(*, predecessor="0.9.0-rc.16", downloaded=None):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--predecessor", default="0.9.0-rc.16")
+    parser.add_argument("--predecessor", default="0.9.0-rc.17")
     parser.add_argument("--downloaded", type=Path)
     args = parser.parse_args()
     print(json.dumps(measure(predecessor=args.predecessor, downloaded=args.downloaded),

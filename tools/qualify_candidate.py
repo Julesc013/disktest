@@ -1,4 +1,4 @@
-"""Rehearse the exact RC17 attachment, seven local assets and supplied-file checks.
+"""Rehearse the exact RC18 attachment, seven local assets and supplied-file checks.
 
 No release client or publication operation. The reviewed register is a separate
 requirement for publication. The former controller keeps its own receipt format.
@@ -20,7 +20,7 @@ import operator_gallery
 from source_metadata import runtime_binding, verify_runtime_binding
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.9.0-rc.17"
+VERSION = "0.9.0-rc.18"
 SCOPE = "Offline application, private files and disposable virtual drives"
 URL = re.compile(r"https://github\.com/Julesc013/disktest/actions/runs/([1-9][0-9]*)",re.I|re.ASCII)
 

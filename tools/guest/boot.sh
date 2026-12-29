@@ -234,7 +234,7 @@ for mode in "${modes[@]}"; do
     fi
     if [[ $mode == sas ]]; then
         test "$(grep -cx 'Interrupted removal recovered the exact system launcher' console)" = 1
-        test "$(grep -cx 'DISKTEST VERIFIED SYSTEM RC16 upgrade rollback reupgrade Bash dash Zsh fish' console)" = 1
+        test "$(grep -cx 'DISKTEST VERIFIED SYSTEM RC17 upgrade rollback reupgrade Bash dash Zsh fish' console)" = 1
     fi
     printf 'DISKTEST VERIFIED %s %s\n' "$mode" "$(sha256sum console | cut -d' ' -f1)"
 done

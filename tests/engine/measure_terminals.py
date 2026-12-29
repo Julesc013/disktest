@@ -90,7 +90,7 @@ class Terminal:
         self.expect(b"Review action")
         self.send(b"report\n")
         text = self.expect(b"Review action").replace(b"\r", b"")
-        raw = text[text.index(b"DiskTest 0.9 RC17   OFFLINE"):]
+        raw = text[text.index(b"DiskTest 0.9 RC18   OFFLINE"):]
         # Consume only the following prompt's opening colour, outside the report.
         raw = re.sub(rb"(?:\x1b\[\?2004h|\x1b\[2K|\x1b\[[0-9;]+m)* *$", b"", raw)
         report, sep, digest = raw.rpartition(b"Report SHA-256  ")

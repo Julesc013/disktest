@@ -86,7 +86,7 @@ class CurrentQualification(TestCase):
         from assemble_validation import digest
         root = Path(__file__).resolve().parents[1]
         commit = "f"*40
-        version = "0.9.0-rc.17"
+        version = "0.9.0-rc.18"
         package = {"commit":commit}
         record = dict(schema=4,version=version,commit=commit,runtime_sha256=digest(root/"run.py"),
                       physical_qualification_performed=False,package=package,**runtime_binding(root),

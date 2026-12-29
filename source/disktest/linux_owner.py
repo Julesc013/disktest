@@ -179,6 +179,23 @@ def _reaped_resources(task):
             and not os.listdir(task/"fd") and os.path.samestat(before, task.stat()))
 
 
+@contextmanager
+def _descriptors(folder):
+    """Resolve each stat against the open task directory for this walk only."""
+    fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        with os.scandir(fd) as entries:
+            yield entries
+    except OSError as exc:
+        # Restore the full name for _retired and the station diagnostic.
+        # A missing entry still invalidates this entire observation.
+        if isinstance(exc.filename, str) and exc.filename.isdecimal():
+            exc.filename = str(folder/exc.filename)
+        raise
+    finally:
+        os.close(fd)
+
+
 def _visible(proc, forbidden, owned, *, observed=None):
     """Check every visible thread, including distinct descriptor tables."""
     mounts = proc/"self"/"mountinfo"
@@ -221,7 +238,7 @@ def _visible(proc, forbidden, owned, *, observed=None):
             caller = (group, tid) == own or parked_helper(group, tid)
             # DirEntry.stat follows the actual procfs link. Never use its
             # cached type or infer identity from the text of a device name.
-            with os.scandir(task/"fd") as entries:
+            with _descriptors(task/"fd") as entries:
                 for entry in entries:
                     name = entry.name
                     if not name.isdecimal():

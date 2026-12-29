@@ -1366,13 +1366,19 @@ def _disk_tree(members):
 
 
 def _installation_files(files):
-    if not STATION_FILES.issubset(files) or "source/disktest/version.py" not in files:
+    required = STATION_FILES
+    if "source/disktest/inventory_custody.py" in files:
+        required = required - {"tools/inventory_custody.py"}
+    if not required.issubset(files) or "source/disktest/version.py" not in files:
         raise InstallError("Incomplete source archive. Select the full DiskTest Python ZIP or an exact release tag.")
     return {k: v for k, v in files.items() if _station_file(k)}
 
 
 def _declared_release(data):
     # Untrusted metadata may select only a literal public release, never code.
+    header = b'"""Authoritative DiskTest application version."""\n'
+    if data.startswith(header):
+        data = data[len(header):]
     match = re.fullmatch(rb'VERSION = "([0-9]+[.][0-9]+[.][0-9]+(?:-rc[.][0-9]+)?)"\n?',data[:96])
     if not match or len(data) > 96:
         raise InstallError("Missing release version. Select the official DiskTest Python ZIP or a version tag.")
@@ -1631,7 +1637,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
     parser.add_argument("--details", action="store_true", help="Show the full file/action list")
     parser.add_argument("--smoke", action="store_true", help="Doctor: also execute the verified installed version command")
     parser.add_argument("--json", action="store_true", help="Emit the preview/result as JSON")
-    args = parser.parse_args(argv)
+    args = parser.parse_intermixed_args(argv)
     try:
         def single(values, option):
             if values is None:
@@ -1639,8 +1645,12 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
             if len(values) != 1 or not values[0].strip():
                 raise InstallError("Provide one nonempty value for " + option)
             return values[0]
-        destination = single(args.prefix, "--prefix")
-        args.prefix = Path(destination) if destination else None
+        # Older management wrappers supply their prefix before the caller's
+        # options. Accept a repeated identical location, never a redirection.
+        destinations = {os.path.abspath(value) for value in args.prefix or () if value.strip()}
+        if args.prefix and (len(destinations) != 1 or any(not value.strip() for value in args.prefix)):
+            raise InstallError("Choose one installation destination with --prefix")
+        args.prefix = Path(args.prefix[0]) if args.prefix else None
         source_arg = single(args.source, "--source")
         args.source = Path(source_arg) if source_arg else None
         args.download_tag = single(args.download_tag, "--download-tag")

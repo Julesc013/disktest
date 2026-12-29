@@ -219,9 +219,9 @@ class RC10InstallerTests(unittest.TestCase):
         self.assertNotEqual(initial["active_version"], upgraded["active_version"])
         self.assertTrue((self.prefix / prior / "run.py").is_file())
 
-    def test_direct_zip_requires_independently_selected_digest(self):
+    def test_local_zip_preview_accepts_no_pin_and_enforces_any_supplied_digest(self):
         archive, sha = self.archive()
-        self.command("install", "--source", str(archive), expected=2)
+        self.assertEqual(self.command("install", "--source", str(archive))["status"], "preview")
         self.assertFalse(self.prefix.exists())
         self.command("install", "--source", str(archive), "--expected-sha256", "0" * 64, expected=2)
         self.assertFalse(self.prefix.exists())

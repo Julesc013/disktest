@@ -257,7 +257,7 @@ class InstallerSources(unittest.TestCase):
         def execute(command):
             self.assertEqual(command[1],"-IBS")
             self.assertEqual(Path(command[2]).read_bytes(),raw)
-            self.assertEqual(command[3:],["setup","--scope","system",TAG])
+            self.assertEqual(command[3:],["setup",TAG,"--scope","system"])
             return 0
         for data in (raw,raw+b"\n"):
             with patch.object(sys,"argv",["-c",version]), \

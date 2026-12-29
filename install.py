@@ -1540,7 +1540,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
     parser.add_argument("--scope", choices=STORAGE_SCOPES,
                         help="Interactive setup discovers standard copies; noninteractive ordinary accounts default to user")
     parser.add_argument("--prefix", type=Path, help="Explicit destination; custom Scripts directories are supported")
-    parser.add_argument("--source", type=Path, help="Local source, ZIP or portable PYZ. Portable and user-owned system inputs are matched online.")
+    parser.add_argument("--source", action="append", help="Local source, ZIP or portable PYZ. Portable and user-owned system inputs are matched online.")
     parser.add_argument("--lsblk-package", type=Path, help="Original unchanged lsblk-auto-2.0.zip")
     parser.add_argument("--interpreter", help="Explicit available Python 3.8+ interpreter (otherwise current Python, or recorded Python for repair/reinstall/reset)")
     providers = parser.add_mutually_exclusive_group()
@@ -1555,8 +1555,8 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
         parser.add_argument("--" + product + "-shell", choices=("none", "bash", "zsh", "both"), help="Explicit activation; omitted preserves prior product activation")
     parser.add_argument("--bashrc", default=str(Path.home() / ".bashrc"), help="Explicit Bash profile/startup file to edit")
     parser.add_argument("--zshrc", default=str(Path(os.environ.get("ZDOTDIR") or Path.home()) / ".zshrc"), help="Explicit Zsh profile/startup file; respects ZDOTDIR")
-    parser.add_argument("--download-tag", help="Exact product tag. Check the published digest automatically")
-    parser.add_argument("--expected-sha256", help="Optional additional SHA-256 pin for the selected file")
+    parser.add_argument("--download-tag", action="append", help="Exact product tag. Check the published digest automatically")
+    parser.add_argument("--expected-sha256", action="append", help="Optional additional SHA-256 pin for the selected file")
     parser.add_argument("--allow-prerelease", action="store_true", help="Permit an explicitly selected prerelease tag")
     parser.add_argument("--transaction", help="Recorded identifier for explicit rollback")
     parser.add_argument("--confirm-purge", help="Exact selected rolled-back transaction ID; required together with --apply for purge")
@@ -1569,11 +1569,23 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
     parser.add_argument("--json", action="store_true", help="Emit the preview/result as JSON")
     args = parser.parse_args(argv)
     try:
+        def single(values, option):
+            if values is None:
+                return None
+            if len(values) != 1 or not values[0].strip():
+                raise InstallError("Provide one nonempty value for " + option)
+            return values[0]
+        source_arg = single(args.source, "--source")
+        args.source = Path(source_arg) if source_arg else None
+        args.download_tag = single(args.download_tag, "--download-tag")
+        args.expected_sha256 = single(args.expected_sha256, "--expected-sha256")
         if args.selection is not None:
+            if not args.selection.strip():
+                raise InstallError("Empty installation source. Specify a version or a path.")
             if args.source is not None or args.download_tag or args.product != "disktest":
                 raise InstallError("Choose one DiskTest tag or path")
-            if re.fullmatch(r"v[0-9]+[.][0-9]+[.][0-9]+(?:-rc[.][0-9]+)?", args.selection):
-                args.download_tag = args.selection
+            if re.fullmatch(r"v?[0-9]+[.][0-9]+[.][0-9]+(?:-rc[.][0-9]+)?", args.selection):
+                args.download_tag = "v" + args.selection.lstrip("v")
                 args.allow_prerelease = "-rc." in args.selection
             else:
                 args.source = Path(args.selection)
@@ -1779,6 +1791,8 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                         check_release = True
                 source = stage_disktest(source, Path(temporary), args.expected_sha256, check_release=check_release)
             elif installing:
+                if not source.is_dir():
+                    raise InstallError("DiskTest source not found: " + str(source) + ". Select a version, directory or archive.")
                 if administrator:
                     checked_path(source)
                 if args.expected_sha256:

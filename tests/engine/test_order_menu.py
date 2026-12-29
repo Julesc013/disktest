@@ -246,6 +246,8 @@ class OrderMenu(TestCase):
                 self.assertNotIn(b"[", painted.replace(b"\x1b[", b""))
                 t.send(b"cancel\n")
                 t.expect(b"Exit")
+                t.resize(80)
+                time.sleep(.1)
                 t.send(b"exit\n")
                 self.assertNotIn(b"Approved", t.expect(b"Rehearsal closed"))
                 self.assertFalse(list(home.glob("*.log.txt")))

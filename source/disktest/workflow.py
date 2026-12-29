@@ -97,17 +97,26 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
                     ui.output.trace.event("change-refused", reason=str(exc))
                     raise
 
-        changes = change(rows, dict(asdict(ui.preview.order), **settings), validate=validate)
+        current = dict(asdict(ui.preview.order), **settings)
+        labels = {key: label for key, label, _ in rows}
+
+        def note(status, values, reason=""):
+            ui.output.choice(status, {labels[k]: v for k, v in values.items()}, reason)
+
+        changes = change(rows, current, validate=validate, note=note)
         procedure = {key: value for key, value in changes.items() if key not in settings}
         if procedure:
             try:
                 ui.edit(**procedure)
             except PermissionError as exc:
                 ui.output.trace.event("change-refused", reason=str(exc))
+                note("Refused", {k: (current[k], v) for k, v in changes.items()}, str(exc))
                 say(field("Change refused", str(exc), "warning"))
                 continue
         settings.update((key, value) for key, value in changes.items() if key in settings)
         ui.output.set_display(settings["display"])
+        if changes:
+            note("Applied", {k: (current[k], v) for k, v in changes.items()})
 
 
 def retry(s, command, *, channel=None):

@@ -1,13 +1,15 @@
 """Optional operator text sinks. Private evidence is owned by the session."""
 from contextlib import contextmanager
 from copy import deepcopy
+from collections import deque
+from time import monotonic
 from hashlib import sha256
 import os
 from pathlib import Path
 import re
 
 from .console import progress_row, render, safe_text
-from .echo import Echo, LEVELS, Line
+from .echo import Echo, LEVELS, Line, field, NORMAL, VERBOSE
 from .locations import open_output
 from .evidence import _check_file
 from .records import Preview
@@ -107,6 +109,29 @@ class Output:
         self.view = Echo()
         self.before_screen = None
         self.inspection = None
+        self._choices = deque(maxlen=64)
+        self._omitted = 0
+        self._opened = monotonic()
+
+    def choice(self, status, changes, reason=""):
+        """Keep order choices only until the elected log opens. Never store keystrokes."""
+        elapsed = int((monotonic()-self._opened)*1000)
+        details = ", ".join("%s %s -> %s" % (name, old, new)
+                            for name, (old, new) in changes.items())
+        text = "%d ms   %s %s" % (elapsed, status, details)
+        if reason:
+            text += "   "+reason
+        line = field("Settings", safe_text(text, True)[:512], "choice",
+                     NORMAL if status == "Applied" else VERBOSE)
+        if self.trace is not None:
+            self.trace.event("order-choice", status=status, changes=changes, reason=reason)
+        if len(self._choices) == self._choices.maxlen:
+            self._omitted += 1
+        self._choices.append(line)
+        # Editing owns the screen until Apply or Cancel. Its own selection
+        # and validation messages are already visible inside the menu.
+        if status in ("Applied", "Cancelled"):
+            self.publish((line,))
 
     def set_display(self, level):
         if level not in LEVELS[1:]:
@@ -119,7 +144,13 @@ class Output:
             raise ValueError("need a new operator recording")
         self.level = level
         self.sinks = (self.sinks[0], ("recording", level, stream))
-        self.publish(tuple(Echo().rows(header, self.inspection)), recording_only=True)
+        rows = list(Echo().rows(header, self.inspection))
+        if self._omitted:
+            rows.append(field("Settings", "%d earlier choice events omitted" % self._omitted,
+                              "warning", NORMAL))
+        rows.extend(self._choices)
+        self._choices.clear()
+        self.publish(rows, recording_only=True)
 
     def emit(self, row, sequence):
         commands = self.trace.commands if self.trace is not None else None

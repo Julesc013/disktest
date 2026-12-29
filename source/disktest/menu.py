@@ -269,7 +269,7 @@ def _option(label, value, selected):
         name = " " * len(name)
 
 
-def change(rows, current, *, validate=None, defaults=None, edit_text=None):
+def change(rows, current, *, validate=None, defaults=None, edit_text=None, note=None):
     """One draft for a pending order or persistent choices. Only Apply returns edits."""
     draft = dict(current)
     actions = ["apply", "cancel"]
@@ -291,7 +291,7 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
             if key == "long_step":
                 edits[str(value)] = key, value
     tokens.update(edits)
-    rich = capable(sys.stdout)
+    rich = False
     focus, warning = 0, ""
 
     def delta(changes):
@@ -302,11 +302,16 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
         try:
             if validate:
                 validate(delta(dict(draft, **{key: value})))
+            if note and value != draft[key]:
+                note("Selected", {key: (draft[key], value)})
             draft[key] = value
         except (OSError, ValueError) as exc:
             warning = str(exc)
+            if note:
+                note("Refused", {key: (draft[key], value)}, warning)
 
     def draw(previous=(), width=None):
+        nonlocal rich
         lines = []
         for i, (key, label, values) in enumerate(slots):
             if values == ():
@@ -318,20 +323,38 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
                 lines.extend(_option(label, value, i == focus))
         if warning:
             lines.extend(render(sys.stdout, warning, "warning", field_prefix("Unavailable")))
+        # A scrolled or reflowed panel has no trustworthy cursor origin.
+        # Use typed choices and never move up into previous terminal output.
+        size = os.get_terminal_size(sys.stdout.fileno())
+        columns, height = size.columns or 80, size.lines or 24
+        rich = capable(sys.stdout) and columns >= 40 and len(lines) < height
         if not rich:
-            lines.append("  Type a setting and value, Apply or Cancel")
+            labels = []
+            for key, label, values in rows:
+                value = _label(draft[key]) if values is not None else draft[key] or "(empty)"
+                labels.append(label+" "+str(value))
+            labels.extend([warning, "Type a setting and value, "+", ".join(x.title() for x in actions)])
+            print("\n"+"\n".join(part for label in labels for part in wrapped(label, max(1,columns-1),False)),
+                  flush=True)
+            return (), None
+        if previous and (width != columns or len(previous) >= height):
+            print()
+            previous = ()
         _redraw(previous, lines, width)
-        return lines, terminal_width(sys.stdout)
+        return lines, columns
 
     while True:
         with _input() as (fd, resized):
             panel, width = draw()
             for token in _commands(fd, tokens, resized, draft=True):
                 key, label, values = slots[focus]
-                if not token:
+                if not token and rich:
                     token = label.lower() if values is None else key if not values else ""
                 if token in ("apply", "cancel"):
-                    _clear(len(panel))
+                    if token == "cancel" and note:
+                        note("Cancelled", {})
+                    if panel:
+                        _clear(len(panel))
                     return delta(draft) if token == "apply" else {}
                 warning = ""
                 if token in ("up", "down") and rich:
@@ -348,7 +371,8 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
                 elif token and token in tokens:
                     focus = next(i for i, row in enumerate(rows) if row[1].lower() == token)
                     key, label, _ = rows[focus]
-                    _clear(len(panel))
+                    if panel:
+                        _clear(len(panel))
                     break
                 panel, width = draw(panel, width)
         # Leave cbreak while the normal, white line editor owns path entry.

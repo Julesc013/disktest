@@ -19,6 +19,26 @@ class Broken:
 
 
 class OperatorIO(TestCase):
+    def test_choice_history_is_bounded_and_level_filtered(self):
+        from disktest.operator_io import Output
+        from unittest.mock import patch
+        for level in LEVELS[1:]:
+            screen, log = StringIO(), StringIO()
+            output = Output("concise", screen, "none", None)
+            for n in range(70):
+                output.choice("Refused", {"Workload": ("auto", "case-%d" % n)}, "x"*700)
+            output.choice("Applied", {"Workload": ("auto", "read")})
+            self.assertEqual(screen.getvalue(), "")
+            with patch("disktest.operator_io.Echo.rows", return_value=()):
+                output.attach_recording(level, log, None)
+            body = log.getvalue()
+            self.assertFalse(output._choices)
+            self.assertNotIn("case-0 ", body)
+            self.assertEqual("7 earlier" in body, level != "concise")
+            self.assertEqual("auto -> read" in body, level != "concise")
+            self.assertEqual("case-69 " in body, level == "verbose")
+            self.assertLess(len(body), 35000)
+
     def test_missing_reference_and_observed_maker_survive_preview_and_replay(self):
         import json
         from dataclasses import replace

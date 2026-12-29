@@ -138,3 +138,39 @@ class LiveInterrupt(TestCase):
                     self.assertEqual(s.skipped, {"write"})
                 else:
                     self.assertEqual(s.stop.value, response.split()[0].lower())
+
+    def test_skip_entered_during_comparison_cannot_move_to_the_whole_drive(self):
+        from disktest import execution
+        from .bench import Bench
+
+        for first, second, skipped in (("s", "resume", set()), ("skip", "s", {"zero"}),
+                                       ("skip compare", "end", set()), ("end", None, set())):
+            with self.subTest(first=first, second=second):
+                b = Bench()
+                b.admit()
+                b.expect("baseline write flush")
+                s = b.session
+                seen, replies = [], []
+
+                def submit(ticket, now):
+                    self.assertEqual(ticket.action.method, "compare")
+                    signal.raise_signal(signal.SIGINT)
+                    return lambda at: s.settle(ticket, b.perform(ticket.action), at)
+
+                def answer(_):
+                    self.assertLess(len(replies), 2)
+                    replies.append(first if not replies else second)
+                    return replies[-1]
+
+                # No complete line until the comparison returns. The redraw
+                # cannot tell which of the two panels the technician answered.
+                with patch.object(execution, "_ready", return_value=False):
+                    execution.run_session(lambda: s, submit=submit, transfer=None,
+                        show=lambda session, now: seen.append(session.skippable()),
+                        prompt=answer, repaint=lambda *_: None, interactive=True,
+                        suspend=lambda session: bool(replies))
+                self.assertEqual(seen[:2], ["compare", "zero"])
+                self.assertEqual(replies, [first, second] if second else [first])
+                self.assertEqual(s.skipped, skipped)
+                self.assertFalse(b.spans("zero"))
+                self.assertEqual(bool(s.stop), "end" in replies)

@@ -91,7 +91,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
 
 def _order(trace, scripted, report_to, *, fixture, short_test, tail_sample, keep, display, record,
            log_directory, keep_native, save_report, defaults):
-    say("  DISKTEST   0.9 RC19     OFFLINE   /   Disposable file only", role="heading")
+    say("  DISKTEST   0.9 RC20     OFFLINE   /   Disposable file only", role="heading")
     say("  Fictional identity, health, topology and firmware.", role="note")
     if not trace.failed and not scripted:
         say(field("Private diagnostics", trace.path.parent, "note"))

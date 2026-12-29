@@ -35,9 +35,9 @@ def report_session(text, digest, fixture, mode, python):
             "Missing report or changed trailer")
     body = text[:text.rindex("Report SHA-256  ")]
     lines = body.splitlines()
-    sessions = re.findall(r"^Session  ([a-f0-9]{32})  DiskTest 0\.9 RC19 offline$",body,re.M)
+    sessions = re.findall(r"^Session  ([a-f0-9]{32})  DiskTest 0\.9 RC20 offline$",body,re.M)
     require(sha256(body.encode("utf-8")).hexdigest()==digest and len(sessions)==1
-            and lines[:2]==["DiskTest 0.9 RC19   OFFLINE   Private session report v2",
+            and lines[:2]==["DiskTest 0.9 RC20   OFFLINE   Private session report v2",
                             "Fictional target and injected provider evidence. No hardware qualification."]
             and re.findall(r"^Long step  (\S+)  Principal transfer  \d+ bytes$",body,re.M)==[mode]
             and lines.count("Approved  revision 1")==1 and lines.count("post  ok")==1

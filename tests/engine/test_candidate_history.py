@@ -64,6 +64,15 @@ with patch.object(check,"verify_candidate_baseline",side_effect=lambda *args:arg
     assert previous["main_commit"] == previous["commit"] == RC18_COMMIT
     assert previous["release_branch"] is None and len(previous["assets"]) == 7
     assert workshop_predecessor("0.9.0-rc.19") == ("0.9.0-rc.18", RC18_COMMIT)
+    from validation_lanes import RC19_COMMIT
+    with patch.object(check,"verify_promotion",return_value="f"*40), patch.object(check,"verify_candidate_baseline",side_effect=lambda *args,**kw:args[-1]) as verify:
+        selected = check.preserved_candidates(None,"unused",Path.cwd(),"0.9.0-rc.20","a"*40)
+        assert selected == dict(upcoming, preserved_rc19="docs/0.9.0/rc14/receipts/rc19-public-baseline.json")
+        assert len(verify.call_args_list)==13 and verify.call_args[1]==dict(promoted=("f"*40,"a"*40))
+    previous = json.loads(Path(selected["preserved_rc19"]).read_text())
+    assert previous["main_commit"] == previous["commit"] == RC19_COMMIT
+    assert previous["release_branch"] is None and len(previous["assets"]) == 7
+    assert workshop_predecessor("0.9.0-rc.20") == ("0.9.0-rc.19", RC19_COMMIT)
     old = check.preserved_candidates(None,"unused",Path.cwd(),"0.9.0-rc.13")
     assert len(old)==6 and "preserved_rc13" not in old
 baseline = json.loads(Path(paths["preserved_rc13"]).read_text())
@@ -117,7 +126,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0,"tools")
 import publish_release as publish
 import verify_published_release as verify
-version = "0.9.0-rc.19"
+version = "0.9.0-rc.20"
 local = dict(version=version, tag="v"+version, prerelease=True, make_latest=False, files={},
              title="fictional", notes={"path":"unused"}, commit="0"*40, root=str(Path.cwd()))
 for changed in (0,1,2,None):

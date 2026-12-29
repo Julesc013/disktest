@@ -34,7 +34,7 @@ def validate_receipt(root, record, version, commit, package, *, delivery=None):
 The assembler has already verified separate CLI buffers. Their digests remain
 in this attachment; publication does not pretend to recover those raw buffers.
 """
-    if version=="0.9.0-rc.19":
+    if version=="0.9.0-rc.20":
         from qualify_candidate import validate
         require(isinstance(delivery,dict),"Current release needs an independently rebuilt delivery manifest")
         return validate(root,record,version,commit,package,delivery)
@@ -265,7 +265,7 @@ def remote_release(client, repository, local):
 
 def release_branch(version):
     """Older prereleases retain their immutable branch contract."""
-    if version in ("0.9.0-rc.17", "0.9.0-rc.18", "0.9.0-rc.19") or "-" not in version.split("+", 1)[0]:
+    if version in ("0.9.0-rc.17", "0.9.0-rc.18", "0.9.0-rc.19", "0.9.0-rc.20") or "-" not in version.split("+", 1)[0]:
         return "main"
     return "release/disktest-" + version
 

@@ -14,7 +14,7 @@ from verify_published_release import PublicationError, smoke_entries
 def measure():
     with TemporaryDirectory() as home:
         folder = Path(home)/"download"
-        version = "0.9.0-rc.19"
+        version = "0.9.0-rc.20"
         manifest = build_formats(ROOT, folder, version)
         def hashes():
             return {path.name:sha256(path.read_bytes()).hexdigest() for path in folder.iterdir()}
@@ -25,7 +25,7 @@ def measure():
         formats = {"zip","pyz","source","wheel"}
         if {r["entry"] for r in entries if "entry" in r} != formats:
             raise ValueError("incomplete entry coverage")
-        if {r["predecessor"] for r in entries if "predecessor" in r} != {"0.9.0-rc.4","0.9.0-rc.15","0.9.0-rc.16","0.9.0-rc.17","0.9.0-rc.18"}:
+        if {r["predecessor"] for r in entries if "predecessor" in r} != {"0.9.0-rc.4","0.9.0-rc.15","0.9.0-rc.16","0.9.0-rc.17","0.9.0-rc.18","0.9.0-rc.19"}:
             raise ValueError("missing predecessor rehearsal")
         rejected = []
         for key in ("installable", "pyz", "source_archive", "wheel"):

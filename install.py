@@ -544,6 +544,40 @@ def _station_file(name):
     return name in STATION_FILES or name.startswith("source/disktest/")
 
 
+# A source checkout has no generated manifest. Include modules used only after
+# a target is selected, and resources loaded only by a particular workload.
+# The source inventory test compares this list with the authored package.
+WORKSHOP_FILES = frozenset("""
+__init__.py agenda.py archive.py assessment.py binding.py bootstrap.py collect.py console.py
+controls.py coverage.py device_access.py diagnostic_checkpoint.py diagnostics.py direct_io.py
+discovery.py disposable.py echo.py engine.py evidence.py execution.py ext4.py file_provider.py
+geometry.py hardware.json health_provider.py inflight.py intake.py inventory.py layout.py
+linux_owner.py linux_station.py linux_view.py locations.py menu.py model.py operator_files.py
+operator_io.py picker.py policy.py preferences.py procedure.py progress.py records.py report.py
+sas_activity.py sas_capture.py sas_link.py sas_logs.py sas_order.py sas_record.py sas_sense.py
+sas_spare.py sas_wire.py sat.py sat_capture.py scheduling.py scratch.py session.py settings.py
+simulation/__init__.py simulation/defaults.py simulation/direct_fixture.py simulation/drives.json
+simulation/host_fixture.py simulation/rehearse.py simulation/sas_trial.py simulation/trial.json
+site.py supervision.py surface.py terminal.py topology.py version.py workflow.py workshop.json
+workshop.py
+""".split())
+
+
+def _check_workshop(source, version, files):
+    for name in sorted(WORKSHOP_FILES):
+        if not files.get("source/disktest/"+name):
+            raise InstallError("Missing or empty DiskTest application file: "+name)
+    if not (source / "install.py").is_file():
+        raise InstallError("Missing DiskTest installer: install.py")
+    # Verify the exact selected bytes, even for an extracted ZIP. Never trust
+    # a path from a manifest to open another file outside this selection.
+    metadata = ("RELEASE_MANIFEST.json", "SHA256SUMS")
+    if any((source / key).exists() or (source / key).is_symlink() for key in metadata):
+        for key in metadata:
+            files[key] = read_file(checked_path(source / key), limit=MAX_RECORD)
+        _package_records(files, version, "run.py", station=True)
+
+
 def _snapshot_prefix(names):
     """Only a complete repository layout can exclude history from extraction."""
     roots = {name.split("/", 1)[0] for name in names}
@@ -886,6 +920,11 @@ class Planner:
             sidecar = source / "inventory_custody.py"  # Already managed version.
         custody_sidecar = (read_file(checked_path(sidecar))
                            if (package / "inventory_custody.py").relative_to(source).as_posix() not in modules and sidecar.is_file() else b"")
+        if "source/disktest/version.py" in modules and re.fullmatch(r"0[.]9[.]0-rc[.](14|15|16|17)", version):
+            if not custody_sidecar:
+                raise InstallError("The inventory custody module is missing")
+            _check_workshop(source, version, {entry: runtime, "tools/disktest_launcher.py": launcher,
+                "install.py": installer, "tools/inventory_custody.py": custody_sidecar, **modules})
         selected = None
         previous = self.load(product)
         # The old legacy-listing boolean did not distinguish default-off
@@ -1377,33 +1416,45 @@ def unpack_disktest(raw, destination, expected_version=None):
     return _unpack_package(*_disk_tree(safe_members(raw)), destination, expected_version)
 
 
+def _package_records(files, version, entry, *, station=False):
+    manifest = load_record(files["RELEASE_MANIFEST.json"])
+    if (not isinstance(manifest, dict) or type(manifest.get("schema")) is not int or manifest["schema"] != 1
+            or manifest.get("version") != version or not isinstance(manifest.get("files"), list)
+            or any(not isinstance(item, dict) or not isinstance(item.get("path"), str) for item in manifest["files"])):
+        raise InstallError("Invalid release manifest member inventory")
+    records = {item["path"]: item for item in manifest["files"]}
+    expected = {name for name in records if not station or _station_file(name)}
+    if len(records) != len(manifest["files"]) or set(files) != expected | {"RELEASE_MANIFEST.json", "SHA256SUMS"}:
+        raise InstallError("Package members do not exactly match its manifest")
+    hashes = {"RELEASE_MANIFEST.json": digest(files["RELEASE_MANIFEST.json"])}
+    for name, record in records.items():
+        checksum = record.get("sha256")
+        if (name in ("RELEASE_MANIFEST.json", "SHA256SUMS") or not isinstance(checksum, str)
+                or not re.fullmatch("[0-9a-f]{64}", checksum) or type(record.get("bytes")) is not int
+                or record.get("mode") not in ("100644", "100755")
+                or name in expected and (checksum != digest(files[name]) or record["bytes"] != len(files[name]))):
+            raise InstallError("Package member identity differs: " + name)
+        hashes[name] = checksum
+    if entry not in files or manifest.get("runtime_sha256") != digest(files[entry]):
+        raise InstallError("Runtime hash differs from release identity")
+    sums = "".join(hashes[name] + "  " + name + "\n" for name in sorted(hashes)).encode("utf-8")
+    if files["SHA256SUMS"] != sums:
+        raise InstallError("Package checksum manifest differs")
+    return records
+
+
 def _unpack_package(top, files, destination, expected_version):
     if "RELEASE_MANIFEST.json" not in files or "SHA256SUMS" not in files:
         raise InstallError("Incomplete release ZIP. Download the full DiskTest Python ZIP again.")
-    manifest = load_record(files["RELEASE_MANIFEST.json"])
     entries = {"run.py", "disktest.py"}.intersection(files)
-    if (not isinstance(manifest, dict) or type(manifest.get("schema")) is not int or manifest["schema"] != 1 or
-            not isinstance(manifest.get("files"), list) or len(entries) != 1 or "install.py" not in files):
+    if len(entries) != 1 or "install.py" not in files:
         raise InstallError("Unsupported DiskTest release manifest")
     entry = entries.pop()
     version = runtime_version(files.get("source/disktest/version.py", files.get("disktest_core/version.py", files[entry])))
-    if (manifest.get("version") != version or top != "DiskTest-" + version + "-python" or
+    if (top != "DiskTest-" + version + "-python" or
             expected_version is not None and version != expected_version):
         raise InstallError("Package and selected runtime versions disagree")
-    if any(not isinstance(item, dict) or not isinstance(item.get("path"), str) for item in manifest["files"]):
-        raise InstallError("Invalid release manifest member inventory")
-    records = {item["path"]: item for item in manifest["files"]}
-    if len(records) != len(manifest["files"]) or set(files) != set(records) | {"RELEASE_MANIFEST.json", "SHA256SUMS"}:
-        raise InstallError("Package members do not exactly match its manifest")
-    for name, record in records.items():
-        if (record.get("sha256") != digest(files[name]) or type(record.get("bytes")) is not int or record.get("bytes") != len(files[name]) or
-                record.get("mode") not in ("100644", "100755")):
-            raise InstallError("Package member identity differs: " + name)
-    if manifest.get("runtime_sha256") != digest(files[entry]):
-        raise InstallError("Runtime hash differs from release identity")
-    expected = "".join(digest(files[name]) + "  " + name + "\n" for name in sorted(files) if name != "SHA256SUMS").encode("utf-8")
-    if files["SHA256SUMS"] != expected:
-        raise InstallError("Package checksum manifest differs")
+    records = _package_records(files, version, entry)
     target = Path(destination) / top
     for name, data in files.items():
         atomic_write(target / name, data, int(records.get(name, {}).get("mode", "100644"), 8) & 0o777)

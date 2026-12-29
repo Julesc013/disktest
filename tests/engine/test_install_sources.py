@@ -129,6 +129,11 @@ class InstallerSources(unittest.TestCase):
         self.assertEqual(self.calls,[])
         self.assertFalse((self.prefix/"bin/disktest").exists())
 
+    def test_workshop_inventory_includes_all_authored_code_and_data(self):
+        files={k[len("source/disktest/"):] for k in self.files
+               if k.startswith("source/disktest/") and k.endswith((".py",".json"))}
+        self.assertEqual(files,setup.WORKSHOP_FILES)
+
     def test_missing_late_imports_or_data_never_reach_activation(self):
         for missing in ("workshop.py","simulation/rehearse.py","hardware.json","sas_wire.py"):
             with self.subTest(missing=missing):

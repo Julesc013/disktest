@@ -121,3 +121,62 @@ class DriveChoice(TestCase):
                 self.assertIn(word,str(show.call_args_list))
             select.assert_not_called()
             self.assertFalse(opens or any(image.read_bytes()))
+
+    def test_refused_selection_requires_new_choice(self):
+        with private_station() as (host,root,image,opens):
+            with patch.object(host,"select",side_effect=PermissionError("changed attachment")) as select, \
+                    patch.object(workshop,"say") as show, patch.object(workshop,"ask",side_effect=["1","exit"]):
+                self.assertIsNone(workshop._pick(host,Mock()))
+            self.assertIn("changed attachment",str(show.call_args_list))
+            select.assert_called_once()
+            self.assertFalse(opens or any(image.read_bytes()))
+
+
+def _terminal(level):
+    from dataclasses import replace
+    from disktest.picker import Inventory
+    with private_station() as (host,root,image,opens):
+        initial = host.refresh()
+        rows = []
+        for name in ("sda","sdc","nvme0n1"):
+            drive = replace(initial.rows[0].drive, path="/dev/"+name)
+            rows.append(replace(initial.rows[0], drive=drive, paths=(drive.path,)))
+        snap = Inventory(tuple(rows), initial.excluded)
+        host.refresh = Mock(side_effect=[OSError("broken host view"), OSError("broken host view"), snap])
+        host.select = lambda current, index: current.rows[index-1].drive.path
+        choice = workshop._pick(host,Mock(),display=level)
+        print("Selected",choice,flush=True)
+        assert not opens and not any(image.read_bytes())
+
+
+class TerminalPicker(TestCase):
+    def test_refresh_only_keeps_history_when_verbose_and_arrows_never_approve(self):
+        import os
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from . import measure_terminals
+        for level,keys,result in (("normal",b"\x1b[B\x1b[C\x1b[A","sdc"),
+                                  ("concise",b"\x1b[C\x1b[D","sda"),
+                                  ("verbose",b"DEV NV","nvme0n1")):
+            with self.subTest(level=level), TemporaryDirectory() as tmp:
+                script = Path(tmp,"picker.py")
+                script.write_text("import sys\nsys.path.insert(0,%r)\n"
+                    "from tests.engine.test_station_recovery import _terminal\n_terminal(%r)\n" %
+                    (str(Path(__file__).resolve().parents[2]),level))
+                with patch.object(measure_terminals,"SCRIPT",script), patch.dict(os.environ,TERM="xterm-256color"):
+                    term = measure_terminals.Terminal(tmp,1)
+                try:
+                    term.resize(80)
+                    self.assertIn(b"broken host view",term.expect(b"Select drive"))
+                    term.send(b"\n")
+                    self.assertEqual(b"broken host view" in term.expect(b"Select drive"),level=="verbose")
+                    term.send(b"r\n")
+                    term.expect(b"Select drive")
+                    term.send(b"sd\n")
+                    term.expect(b"Ambiguous")
+                    term.expect(b"Select drive")
+                    term.send(keys+b"\n")
+                    term.expect(("Selected /dev/"+result).encode())
+                    term.wait_for_exit()
+                finally:
+                    term.close()

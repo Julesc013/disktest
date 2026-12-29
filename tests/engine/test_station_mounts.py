@@ -56,13 +56,11 @@ class ServiceMounts(TestCase):
                 with self.assertRaisesRegex(PermissionError, "evidence directory"):
                     _uses((path,), root/"swaps", dev, {(253, 0)})
 
-    def test_scan_retry_uses_navigation_with_exit_as_the_safe_default(self):
-        host = Mock()
+    def test_scan_retry_defaults_to_refresh_and_does_not_select_without_evidence(self):
+        host = Mock(dedicated=True, adapters={}, names={})
         host.refresh.side_effect = OSError("missing mount data")
-        with patch.object(workshop.workflow, "choose", side_effect=["refresh", "exit"]) as choose, \
-                patch.object(workshop, "ask", return_value="exit") as plain, patch.object(workshop, "say"):
+        with patch.object(workshop, "ask", side_effect=["", "exit"]), patch.object(workshop, "say"), \
+                patch.object(workshop.workflow, "choose", return_value="exit"):
             self.assertIsNone(workshop._pick(host, Mock()))
-        plain.assert_not_called()
-        choose.assert_called_with("Drive scan", ("refresh", "exit"), "exit", stay=False)
         self.assertEqual(host.refresh.call_count, 2)
         host.select.assert_not_called()

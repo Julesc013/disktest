@@ -254,7 +254,7 @@ class StationScope(TestCase):
         host = Mock(dedicated=True,adapters={})
         host.refresh.side_effect = [OSError("scan interrupted"), SimpleNamespace(rows=(),excluded=())]
         with patch.object(workshop.workflow, "choose", return_value="refresh"), \
-                patch.object(workshop, "ask", return_value="exit"), \
+                patch.object(workshop, "ask", side_effect=["refresh","exit"]), \
                 patch.object(workshop, "say") as show, patch.object(workshop.workflow,"present_drives"):
             self.assertIsNone(workshop._pick(host, Mock()))
             self.assertIn("scan interrupted", str(show.call_args_list))

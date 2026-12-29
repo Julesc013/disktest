@@ -271,3 +271,14 @@ class OrderMenu(TestCase):
         self.assertIn("Workload auto -> verify", body)
         self.assertEqual(body.count("Test plan"), 1)
         self.assertNotIn("\x1b", body)
+
+    def test_review_keeps_identity_coverage_and_health_with_the_grade(self):
+        t, _ = self.guided(120)
+        t.send(b"yes\n")
+        t.expect(b"Assessment")
+        summary = t.expect(b"Review action")
+        for value in (b"PASS", b"Target", b"Approved work", b"Confirmed bytes", b"Health change"):
+            self.assertIn(value, summary)
+        self.assertNotIn(b"No grade", summary)
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")

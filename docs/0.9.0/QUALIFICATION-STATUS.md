@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC20 software review
+
+The [first review and recheck](rc14/receipts/69ef74f5/README.md) cover launch, installer ownership, changed predecessors, control delivery and partial failure. The [development workflow](https://github.com/Julesc013/disktest/actions/runs/52634201188) checks the frozen source before the sealed prerelease workflow repeats qualification. The temporary route was exercised with substituted administrator approval and a real pseudo-terminal. It has no physical qualification. The [existing station requirements](../INSTALLATION.md#workshop-station-checklist) still apply.
+
 ## RC19 software review
 
 The [RC19 test scope](rc14/HANDOFF.md#rc19-verification) covers selection through closing health, interrupted settings, running controls, package launch and upgrades. Local checks use simulated stations, pseudo-terminals and disposable files. Hosted tests include isolated Linux guests. The [work queue](../../TODO.md#next-action) tracks decisions and publication. No physical drive, station or controller has been qualified by this work.

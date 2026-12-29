@@ -1,0 +1,422 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.20",
+  "source_commit": "69ef74f586036d25b2f1d0777265aaf6cd32bd02",
+  "tree": "96d560be064d44d0b3deb58bf596e3cbdef1c055",
+  "runtime_tree_sha256": "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879",
+  "tracked_input_sha256": "8029882f0ea8f1b2ec65f5eb351f99a1e37f15c3c11bef3ed09837aed48addc1",
+  "tracked_inputs": 3843,
+  "recorded": "2026-12-30 10:17:36 AEDT",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/delivery_rc20",
+    "source_commit": "69ef74f586036d25b2f1d0777265aaf6cd32bd02",
+    "independent": true
+  },
+  "prior_decision": {
+    "source_commit": "24858fcbbc39cad23660f9b24b6a71d682235d35",
+    "result": "blocked",
+    "summary": "Three independent simulated temporary-station checks failed. The extra /dev/tty input has a different inode from stdout. A technician cannot traverse the root-only temporary ancestor to read storage-scope. Both waiting Python wrappers aborted a paused child on Ctrl+C.",
+    "additional": "The setup anchor was stale. The prior package rehearsal passed all four formats and six predecessor workflows, but did not cover the failed interactive route."
+  },
+  "decisions": {
+    "G6": {
+      "status": "passed",
+      "summary": "The temporary station handoff preserved the terminal and responded to an interrupt in two ordinary-account simulations. All 81 execution and setup files agreed across checkout, ZIP, PYZ and source archive. Four format journeys and six managed upgrade, rollback and re-upgrade sequences passed. Four altered payloads were refused. Upgrading an edited RC15 preserved all 84 files through a second upgrade, cleanup and uninstall. A rollback to that drifted tree correctly reported verification-attention."
+    },
+    "G7": {
+      "status": "passed",
+      "summary": "120 installer, history and receipt methods passed. Replayed 14 fictional reports across two interpreters, rejected 14 edited reports, 12 invalid CLI invocations, 12 altered CLI receipts and six altered delivery receipts. Full hosted qualification is still required before publication."
+    },
+    "G9": {
+      "status": "passed",
+      "summary": "Reviewed 248 local documentation links, four release links, two Quick Start blocks, the installer pin, the RC19 public baseline and the publication workflow. An edited report and the unsealed gate register were refused. All 918 relative file paths across nine packaged pages resolve. The guest fixture is linked to an exact source commit whose file matches the frozen checkout."
+    }
+  },
+  "evidence": {
+    "focused_methods": 120,
+    "published_rehearsal": {
+      "report_sha256": "860347f2a9e79327336b7c446614a38b8c020b36d74673302ca96df8cc32c715",
+      "formats": [
+        "zip",
+        "pyz",
+        "source",
+        "wheel"
+      ],
+      "predecessors": [
+        "0.9.0-rc.4",
+        "0.9.0-rc.15",
+        "0.9.0-rc.16",
+        "0.9.0-rc.17",
+        "0.9.0-rc.18",
+        "0.9.0-rc.19"
+      ],
+      "rejected_payloads": [
+        "installable",
+        "pyz",
+        "source_archive",
+        "wheel"
+      ],
+      "rejected_receipts": [
+        "missing_predecessor",
+        "wrong_commit",
+        "missing_rollback",
+        "changed_archive_sha256",
+        "reused_format",
+        "missing_rejection"
+      ],
+      "transitions_per_upgrade": 13,
+      "replayed_reports_per_upgrade": 8,
+      "assets_for_this_test_build": {
+        "DiskTest-0.9.0-rc.20-python.zip": {
+          "bytes": 7095357,
+          "sha256": "a66ce77b37fd7d3b0e0cad277451f2682e67edabacc01fadcc42791b882fd4c7"
+        },
+        "DiskTest-0.9.0-rc.20.pyz": {
+          "bytes": 544894,
+          "sha256": "b0f4d5b38e076bf9f3ed9fd7df4c0841a3a51452770591441b5815ca9b371ef1"
+        },
+        "disktest-0.9.0rc20-py3-none-any.whl": {
+          "bytes": 350574,
+          "sha256": "4d0cacb8aca1232c6590ab2e96d9edb9e8a4870c6cb4510f7b9216c6f1211779"
+        },
+        "disktest-0.9.0rc20.tar.zst": {
+          "bytes": 280990,
+          "sha256": "d9a393e243abc97ada925b8b3aaa7c4016f6864512c30abc351bd643ce7c0997"
+        }
+      }
+    },
+    "routes": {
+      "station_files_identical": 81,
+      "formats_compared": [
+        "checkout",
+        "zip",
+        "tar.zst",
+        "pyz"
+      ],
+      "quickstart_blocks": 2,
+      "edited_report_refusal": 3,
+      "pty_cancel": 4,
+      "pty_user_menu_install": true,
+      "pty_user_menu_cancel": true,
+      "repeat_setup": true,
+      "bad_pin_refused": true,
+      "bad_pyz_member_refused": true,
+      "unchanged_files_after_refusal": 176,
+      "python_previews": [
+        "Python 3.12.16",
+        "Python 3.13.5"
+      ]
+    },
+    "plan_parity": {
+      "inputs": [
+        "checkout",
+        "zip",
+        "pyz",
+        "source_archive"
+      ],
+      "action_count": [
+        87,
+        87,
+        87,
+        88
+      ],
+      "plan_matches": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "source_archive_extras": [
+        "source/disktest/_build.json"
+      ]
+    },
+    "modified_predecessor": {
+      "versions": [
+        "15",
+        "16",
+        "20"
+      ],
+      "edited_modules": 8,
+      "retained_files": 84,
+      "refused_wrapper": true,
+      "smoke_passed": true,
+      "rollback": "verification-attention",
+      "unchanged_after_uninstall": true,
+      "command_codes": [
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0
+      ]
+    },
+    "commands_per_interpreter": {
+      "3.12.16": {
+        "orders": 7,
+        "edited_report_refusals": 7,
+        "cli_refusals": 6,
+        "rejected": [
+          "source_commit",
+          "runtime_tree_sha256",
+          "order_exit",
+          "fixture_label",
+          "missing_refusal",
+          "false_success"
+        ],
+        "receipt_sha256": "433e643caa3c981e60112000b1ff90c1373f899abfee3b81b1b6a9fcf5c02485"
+      },
+      "3.13.5": {
+        "orders": 7,
+        "edited_report_refusals": 7,
+        "cli_refusals": 6,
+        "rejected": [
+          "source_commit",
+          "runtime_tree_sha256",
+          "order_exit",
+          "fixture_label",
+          "missing_refusal",
+          "false_success"
+        ],
+        "receipt_sha256": "66beaf0e5b5c7d90b9c84b418fdb92b62267f0469b2d0a2221a30ae95fb81f21"
+      }
+    },
+    "terminal_check": [
+      {
+        "interrupt": false,
+        "elapsed": 4.025,
+        "exit": 0,
+        "tty_and_access_ok": true,
+        "handled": false,
+        "completed": true
+      },
+      {
+        "interrupt": true,
+        "elapsed": 3.752,
+        "exit": 0,
+        "tty_and_access_ok": true,
+        "handled": true,
+        "completed": true
+      }
+    ],
+    "guide_and_history": {
+      "local_links": {
+        "README.md": 18,
+        "docs/INSTALLATION.md": 10,
+        "docs/QUICKSTART.md": 9,
+        "docs/RELEASE_0.9.0-rc.20.md": 0,
+        "TODO.md": 211
+      },
+      "release_links": {
+        "DiskTest-0.9.0-rc.20.pyz": true,
+        "DiskTest-0.9.0-rc.20-python.zip": true,
+        "docs/INSTALLATION.md#workshop-station-checklist": true,
+        "docs/INSTALLATION.md": true
+      },
+      "installer_pin": true,
+      "prior": {
+        "body": true,
+        "commit": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+        "release_zip": true,
+        "portable": true
+      },
+      "checks": [
+        {
+          "command": "python3 -B tools/check_public_markdown.py --version 0.9.0-rc.20",
+          "methods": 0,
+          "exit_code": 0
+        },
+        {
+          "command": "python3 -B .github/check_qualification.py",
+          "methods": 9,
+          "exit_code": 0
+        },
+        {
+          "command": "python3 -IBS tools/test_qualification.py",
+          "methods": 5,
+          "exit_code": 0
+        },
+        {
+          "command": "python3 -IBS tools/guest/test_receipt.py",
+          "methods": 3,
+          "exit_code": 0
+        },
+        {
+          "command": "python3 -B tools/verify_companion.py",
+          "methods": 0,
+          "exit_code": 0
+        }
+      ]
+    },
+    "public_archive_links": {
+      "hosted_fixture_commit": "882460358f681b897b8ae86f185a045b445a1718",
+      "fixture_matches": true,
+      "local_measure_exists": true,
+      "relative_paths": 918,
+      "missing": []
+    },
+    "unsealed_register_refusal": "Release readiness rejected: Release readiness register has a missing or stale input fingerprint"
+  },
+  "commands": {
+    "format": {
+      "command": [
+        "python3",
+        "-B",
+        "tools/build_formats.py",
+        "--output-dir",
+        "$REVIEW/packages",
+        "--expect-version",
+        "0.9.0-rc.20"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.355,
+      "max_child_rss_kib": 51668
+    },
+    "suite": {
+      "command": [
+        "python3",
+        "-IBS",
+        "-c",
+        "import sys,unittest;sys.path[:0]=[\".\",\"tests\"];unittest.main(module=None)",
+        "tests.engine.test_distribution_entry",
+        "tests.engine.test_install_sources",
+        "tests.engine.test_installer_closure",
+        "tests.engine.test_install_locations",
+        "tests.engine.test_candidate_promotion",
+        "tests.engine.test_candidate_history",
+        "tests.engine.test_application_receipt",
+        "tests.engine.test_operator_guides",
+        "tests.test_rc10_installer",
+        "tests.test_install_090",
+        "tests.integration.alsblk.test_install"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 259.564,
+      "max_child_rss_kib": 43872
+    },
+    "published": {
+      "command": [
+        "python3",
+        "-IB",
+        "tests/engine/measure_published.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 376.488,
+      "max_child_rss_kib": 60132
+    },
+    "static": {
+      "command": [
+        "python3",
+        "-IBS",
+        "$REVIEW/static.py",
+        "$REVIEW"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 5.049,
+      "max_child_rss_kib": 23920
+    },
+    "journeys": {
+      "command": [
+        "python3",
+        "-IBS",
+        "$REVIEW/journeys.py",
+        "$REVIEW"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 24.132,
+      "max_child_rss_kib": 30264
+    },
+    "parity": {
+      "command": [
+        "python3",
+        "-IBS",
+        "$REVIEW/parity.py",
+        "$REVIEW"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 22.911,
+      "max_child_rss_kib": 60156
+    },
+    "cli": {
+      "command": [
+        "python3",
+        "-IBS",
+        "$REVIEW/cli.py",
+        "$REVIEW"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 80.899,
+      "max_child_rss_kib": 28572
+    },
+    "validate": {
+      "command": [
+        "python3",
+        "-IBS",
+        "$REVIEW/validate.py",
+        "$REVIEW"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 38.844,
+      "max_child_rss_kib": 27684
+    },
+    "handoff2": {
+      "command": [
+        "python3",
+        "-IBS",
+        "$REVIEW/recheck.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 8.185,
+      "max_child_rss_kib": 27636
+    },
+    "modified": {
+      "command": [
+        "python3",
+        "-IBS",
+        "$REVIEW/modified.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.569,
+      "max_child_rss_kib": 27476
+    },
+    "guest_link": {
+      "command": [
+        "python3",
+        "-IBS",
+        "$REVIEW/guest_link.py",
+        "$REVIEW"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.072,
+      "max_child_rss_kib": 13416
+    },
+    "notsealed": {
+      "command": [
+        "python3",
+        "-B",
+        "tools/release_readiness.py",
+        "--check"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 3.113,
+      "max_child_rss_kib": 23484
+    }
+  },
+  "reproduction": [
+    "From the frozen checkout run the listed repository commands as a normal user with private HOME and TMPDIR. The public verifier reads local, independently built release bytes. Compare the resulting manifest to a second build and pass both through check_application_matrix.check_delivery. Repeat after one listed modification per delivery receipt.",
+    "From verified RC15 and RC16 ZIPs install RC15 into a temporary user prefix, substitute the eight changed RC16 modules, add a local note and challenge a changed shared launcher. Restore only the shared launcher. Use the RC20 PYZ update, doctor --smoke, rollback, update, cleanup and uninstall. Compare changed tree hashes and modes after refusal, smoke, rollback and final removal.",
+    "For each application entry compare the selected execution files to installation_hashes and the embedded station metadata to its full ZIP. Start the four directory and portable routes in a private PTY. Cancel each, then choose 5 and cancel or confirm the user installation. Compare the complete prefix before and after a wrong pin and a PYZ containing one changed installer member. Use setup --scope user --prefix TEMP --dry-run --json against each format.",
+    "Run the first two offline shell blocks under Quick Start from the extracted installer. Verify the saved report against its journal, then replace the PASS line by FAIL and require exit 3. Check Markdown links against local files and headings and the planned release filenames. Read and compare the previous tagged release body, ZIP and portable digests. Check packaged relative links as archive paths and compare git show of the linked guest fixture commit to tools/guest/installed.py.",
+    "For Python 3.12.16 and 3.13.5 run tools/qualify_application_cli.py with --expected-python and an independent output. Pass each through check_application_matrix.validate_cli_lane with the built portable reader. Change one field or entry per control and recompute the invocation digest before each rejection check.",
+    "In an ordinary private PTY replace sudo by a separate isolated interpreter running the selected handoff. Substitute local release metadata, the real installer with scope user under its temporary prefix and a harmless child in place of the picker. At umask 077 require workflow.require_terminal, traversal of the installed marker, private staged source and successful preferences.current. Send a terminal Ctrl+C after the fake child is ready. Require the child to handle it and complete 1.25 seconds later. The initial simulated signal handler used buffered printing and failed reentrantly. The corrected harness writes its indicator via os.write. No application edits occurred."
+  ],
+  "notes": [
+    "The source tarball contains generated _build.json provenance and can yield a separate retained installation identity. Checkout, installer ZIP and PYZ give the same user plan.",
+    "The temporary route requires an executable /tmp, online metadata, sudo and a designated terminal. Permanent system installation remains available.",
+    "Software prerelease review only. Hosted interpreter and guest checks, final sealing, publication and independent public download verification remain separate. No physical device, actual privilege change or live publisher was used.",
+    "The command table uses $REVIEW for temporary reviewer harnesses. Only the repository tools and tests are shipped. Commands involving harnesses are described in reproduction."
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.20",
+  "gate": "R5-G6",
+  "runtime_tree_sha256": "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/delivery_rc20",
+    "source_commit": "69ef74f586036d25b2f1d0777265aaf6cd32bd02",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/README.md",
+      "sha256": "ea61e772d8278709f1b423cb4dfa3fa5bb4db37f4ce1462075e280acf45d1c48"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/delivery-first.json",
+      "sha256": "3e342f5eebd89348b5eae74ac9af6631d58e90f7c6c862f79b127ffcb807e73e"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/delivery.json",
+      "sha256": "c8034bbdebdcdb16baaab453dfcd7ac5c90b884a052b22b942413ff18a8977fe"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/activation.json",
+      "sha256": "bf6a0c350b992a1a0318cf4d86475a1e79166735a0ca0447894b61d5df90b532"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/ordinary.json",
+      "sha256": "adcd0f860fbfc5a0e804e3dcf8d45e1cb635bdfe75ea5ca2cfd7202d0a4899fd"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/hosted.json",
+      "sha256": "726acaf6ec018764da4b33709b822e163a2d6be31024ef312fd5c6354977344a"
+    }
+  ],
+  "summary": "The temporary station handoff preserved the terminal and responded to an interrupt in two ordinary-account simulations. All 81 execution and setup files agreed across checkout, ZIP, PYZ and source archive. Four format journeys and six managed upgrade, rollback and re-upgrade sequences passed. Four altered payloads were refused. Upgrading an edited RC15 preserved all 84 files through a second upgrade, cleanup and uninstall. A rollback to that drifted tree correctly reported verification-attention."
+}

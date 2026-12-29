@@ -100,6 +100,29 @@ class CounterLinks(TestCase):
             self.assertIsNone(s.decision().grade)
             self.assertFalse(s.failures)
 
+    def test_counter_only_change_is_visible_in_the_final_assessment(self):
+        from disktest.echo import _summary
+        for remapped, pending, expected in ((5, 1, "Pending 0 -> 1"), (6, 0, "Remapped 5 -> 6"),
+                                             (5, 0, "No change in reported counters")):
+            live = scope()
+            with self.subTest(change=expected), TemporaryDirectory() as root, new_journal(root) as store, \
+                    guard(root, lambda: live) as held:
+                b = test_review_history.ReviewHistory().start(store, held)
+                s = b.session
+                b.inject("baseline", report(s, bind(s, counts(1, 0, remapped=5, uncorrected=0))))
+                b.expect("baseline write flush compare zero flush verify")
+                last = counts(2, 0, remapped=remapped, pending=pending, uncorrected=0)
+                b.inject("post", report(s, bind(s, last)))
+                b.expect("post")
+                row = replay(root, s.journal_witness).history.review
+                fields = {line.key.strip(): line.text for line in _summary(s, row)}
+                self.assertIn(expected, fields["Health change"])
+                if remapped == 6 or pending:
+                    self.assertNotIn("No change", fields["Health change"])
+                    self.assertIsNone(s.decision().grade)
+                else:
+                    self.assertEqual(s.decision().grade, "PASS")
+
     def test_private_review_links_the_native_source_even_with_operator_output_off(self):
         live = scope()
         with TemporaryDirectory() as root, new_journal(root) as store, guard(root, lambda: live) as held:

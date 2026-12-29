@@ -231,6 +231,32 @@ class OrderMenu(TestCase):
         t.send(b"no\nexit\n")
         self.assertNotIn(b"Approved", t.expect(b"Rehearsal closed"))
 
+    def test_declining_a_skipped_read_restores_the_verified_result_in_both_views(self):
+        t, home = self.guided(120, args=("--record", "verbose", "--save-report"))
+        t.send(b"change\n")
+        t.expect(b"Cancel")
+        t.send(b"read\napply\n")
+        t.expect(b"Start or change")
+        t.send(b"yes\n")
+        t.expect(b"Baseline health")
+        t.send(b"\x03")
+        t.expect(b"Skip read")
+        t.send(b"skip\n")
+        self.assertIn(b"PASS   Sample + health only", t.expect(b"Review action"))
+        t.send(b"retry read\n")
+        t.expect(b"Approve remaining")
+        t.send(b"no\n")
+        retained = t.expect(b"Review action")
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")
+        t.wait_for_exit(0)
+        log, = home.glob("*.log.txt")
+        for text in (retained, log.read_bytes()):
+            last = text.split(b"Decline")[-1]
+            self.assertIn(b"PASS   Sample + health only", last)
+            self.assertIn(b"Long pass left", last)
+            self.assertNotIn(b"Approved  revision 2", text)
+
     def test_cancel_is_visible_after_the_verbose_edit_panel_is_cleared(self):
         t, _ = self.guided(120, args=("--display", "verbose"))
         t.send(b"change\n")

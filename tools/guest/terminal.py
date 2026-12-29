@@ -156,6 +156,16 @@ def interact(account, mode, command):
         answer(b"Brand on order",b"\n")
         answer(b"Start or change",None)
         answer(b"Exit",b"c\n")
+        if mode=="orderpause":
+            # Discard a real pending edit before the separate running interrupt.
+            answer(b"Cancel",b"save log none\n")
+            answer(b"None",b"\x03")
+            answer(b"Draft cancelled.",None)
+            previous = start
+            answer(b"Start or change",None)
+            assert b"Save log  verbose" in transcript[previous:] and b"Approved" not in transcript
+            print("Managed interrupt discarded draft and required a new approval",flush=True)
+            answer(b"Exit",b"c\n")
         fields = 6 if PUBLIC.get(mode)=="smart" else 4
         answer(b"Apply",b"\x1b[B"*fields+b"\x1b[C\x1b[B\n")
         answer(b"Start or change",None)

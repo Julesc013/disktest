@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC19 software review
+
+The [RC19 test scope](rc14/HANDOFF.md#rc19-verification) covers selection through closing health, interrupted settings, running controls, package launch and upgrades. Local checks use simulated stations, pseudo-terminals and disposable files. Hosted tests include isolated Linux guests. The [work queue](../../TODO.md#next-action) tracks decisions and publication. No physical drive, station or controller has been qualified by this work.
+
 ## RC18 delivery verified
 
 [RC18](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18) passed the [33-job release workflow](https://github.com/Julesc013/disktest/actions/runs/52554606312) and [public verification](rc14/receipts/publication-afc33640/README.md) on `afc33640`. Reproduce the sealed readiness check at the published tag. G11 remains open.

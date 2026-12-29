@@ -2,6 +2,16 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 30 December 2026 AEDT · RC19 controls and recovery
+
+The [comparison witness](https://github.com/Julesc013/disktest/commit/c3eb782144d22686067b346511e351b23939ae3d) reached the next zero pass with an open control panel. Both short and full spellings of Skip affected the later pass. Keep the original ticket and method until a command is consumed. On a changed offer, reject Skip and refresh. End can still request closure. The active worker must settle before review.
+
+The [output and cancellation cases](https://github.com/Julesc013/disktest/commit/216c41d66bedc448b3acef376afe0a73268f8fb3) originally closed the terminal. A denied folder now offers explicit correction. Register all successful pins even when another folder failed. An early attempt to delay all pinning failed the direct SAS preview test. Keep the first pin set ahead of the preview witness and check all retained directories again after approval. Cancel the draft at the edit boundary only. The managed guest edits Save log, interrupts, checks the unchanged plan and then separately exercises live pause, competing access, Resume and a completed assessment.
+
+The [wait controls](https://github.com/Julesc013/disktest/commit/c6878590f1f01002e7994eb5db3de17ff3016fd6) compare automatic recovery after both setup health routes were unavailable with a sample plan one block beyond its remaining allowance. Explain the actual outstanding obligation. The displayed observation interval cannot authorise work, extend a write allowance or replace final evidence.
+
+The hosted application suite now distributes whole discovered modules across three isolated processes per interpreter. Each returns individual outcomes, including failed subtests. The parent rejects duplicate or missing methods against an independently parsed catalog, compares source bytes before and after and applies the same receipt checks. A worker exception fails the job. Serial execution remains the default. Public history checks cover RC7 through RC18, including the earlier RC17 branch and RC18’s direct promotion on main.
+
 ## 30 December 2026 AEDT · RC18 published
 
 The [sealed development check](https://github.com/Julesc013/disktest/actions/runs/52541651115) and [preflight](https://github.com/Julesc013/disktest/actions/runs/52541651265) passed on `afc33640` before main advanced. The [candidate workflow](https://github.com/Julesc013/disktest/actions/runs/52554606312) published [RC18](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18). The [delivery record](0.9.0/rc14/receipts/publication-afc33640/README.md) compares the fresh downloads with the rehearsed files. G10 passed. Stable remained at 0.8.5. The development register is open after recording these additional inputs. No runtime change followed the seal.

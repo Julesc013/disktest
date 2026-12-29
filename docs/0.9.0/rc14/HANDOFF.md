@@ -4,6 +4,12 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 **Review input, 29 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
+## RC19 verification
+
+Read [the current engineering record](../../WORK_0.9.0.md#30-december-2026-aedt--rc19-controls-and-recovery) and [the work queue](../../../TODO.md#next-action). Reproduce the live cases with `python3 -B -m unittest tests.engine.test_live_interrupt tests.engine.test_order_menu tests.engine.test_feasibility tests.engine.test_overnight_routes`. Run the full engine suite from a clean checkout. For the hosted equivalent, use `python3 -IB tests/run_suite_08.py --application --jobs 3 --report-json /tmp/disktest-rc19-results.json` with the test utilities installed. Confirm no missing methods, skips or failures. Check the guest orders console for both interrupted settings and Resume. Verify a system upgrade from RC18 and the five managed rollback paths.
+
+Require the three independent reviews on one application commit. Recheck any change to the application. Verify all fingerprints, workflow conclusions, tag targets and the previous stable release before moving main. Publication requires a marked commit and a successful rerun on main. Record public verification separately. Do not use the previous release as evidence for these changes.
+
 ## RC18 delivery complete
 
 [Public downloads](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18) and [delivery evidence](receipts/publication-afc33640/README.md) cover the [sealed commit](https://github.com/Julesc013/disktest/commit/afc3364070cf15d91c1fee1544459ab5254437a6). Reproduce readiness on the tag. The evidence added afterwards changes the tracked inputs on dev. Its development register is open. Keep the published revision intact and follow the [active queue](../../../TODO.md#next-action). The earlier instructions below refer to the named inputs only.

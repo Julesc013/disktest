@@ -1,5 +1,7 @@
 # DiskTest 0.9 work plan
 
+**RC19 is under review.** Use the [active plan](#next-action) and [operator changes](docs/RELEASE_0.9.0-rc.19.md). Until public verification completes, the last verified downloads are RC18.
+
 **[RC18 published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18).** The ten [RC18 software and delivery steps](#rc18-completed-plan) are complete. [Review and measurements](docs/0.9.0/rc14/receipts/9d1b20da/README.md) · [Public verification](docs/0.9.0/rc14/receipts/publication-afc33640/README.md) · [Installation](docs/INSTALLATION.md) · [Quick start](docs/QUICKSTART.md) · [Supported connections](docs/SUPPORT_MATRIX.md)
 
 **Use disposable targets. Read and Extended SMART can overwrite samples.** The original station that returned an incomplete observation on RC16 has not been retested. Release verification used disposable files and virtual machines.
@@ -15,6 +17,10 @@
 3. **W14-03/04/05 · Selection to final health (A01–A23).** Examine an unavailable capability, a busy host, an immature retry, exhausted sample allowance, missing final evidence, drive replacement, a failed writer and repeated interruptions. For each genuine wait, identify the outstanding work, next observation and safe control. Keep confirmed failures and distinguish pending effects from confirmed bytes. Require independent evidence before PASS.
 4. **W14-06/08 · Installed journey (A01–A31).** Exercise approved and refused changes, terminal loss, Skip or End and complete order replay. Check representative healthy and faulty drives, overlapping sessions, installation from RC18, rollback and a second launch. Record unexecuted paths and real costs. Never use an observation timeout as a successful device check.
 5. **W14-08 · Publish RC19 (A29–A31).** Commit adverse examples before changes. Update operator guidance, version, history checks, package metadata, tests and release notes. Freeze the source, obtain independent G1–G9 decisions, resolve blockers, seal and verify the exact revision. Publish a prerelease only through the existing main workflow. Verify seven anonymous downloads and stable 0.8.5. Retain G10 independently on dev. Stop at the authorised time limit and record remaining work if a gate is still open.
+
+### RC19 engineering checkpoint
+
+Steps 1 and 2 reproduced the late Skip, denied folder and discarded draft cases on RC18 and passed focused tests after correction. Step 3 now shows the outstanding wait reason. A missing health capability recovered in simulated time. An insufficient allowance stayed ungraded. Step 4 includes an interrupted draft followed by a separate live pause on the managed guest and five predecessor upgrades. Step 5 still requires frozen checks, independent decisions, a reviewed seal and publication evidence. Follow the [handoff](docs/0.9.0/rc14/HANDOFF.md#rc19-verification).
 
 ### RC18 delivery boundary
 

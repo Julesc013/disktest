@@ -128,6 +128,7 @@ for mode in "${modes[@]}"; do
             method=read
         fi
         if [[ $mode == orderpause ]]; then
+            test "$(grep -cx 'Managed interrupt discarded draft and required a new approval' console)" = 1
             test "$(grep -cx 'Managed pause kept competing writer out through Resume' console)" = 1
             method=read
         fi

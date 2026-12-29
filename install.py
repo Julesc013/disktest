@@ -564,9 +564,12 @@ workshop.py
 
 
 def _check_source(source, version, entry, files):
-    # Decide by layout. A changed version.py must never turn off validation.
-    if any("source/disktest/" + name in files for name in
-           ("workshop.py", "session.py", "linux_view.py", "simulation/__init__.py")):
+    # Only a complete legacy layout may take the older route. Missing
+    # workshop modules are never a reason to turn off their own checks.
+    legacy = (re.fullmatch(r"0[.]9[.]0-rc[.]1[0-3]", version) and
+              all(files.get("source/disktest/" + name) for name in
+                  ("inventory_custody.py", "cli_schema.py", "admission.py")))
+    if "source/disktest/version.py" in files and not legacy:
         for name in sorted(WORKSHOP_FILES):
             if not files.get("source/disktest/" + name):
                 raise InstallError("Missing or empty DiskTest application file: " + name)

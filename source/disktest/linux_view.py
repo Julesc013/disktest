@@ -72,6 +72,10 @@ def swap_device(name, kind):
     raise PermissionError("unresolved swap storage")
 
 
+class _Empty(ValueError):
+    """Only a genuine EOF at byte zero can describe a restricted root."""
+
+
 def _read(path, limit=4096):
     # The mount table limit is a rejection threshold, not the size of
     # every task's buffer. A short fragment can end at a valid newline.
@@ -80,13 +84,26 @@ def _read(path, limit=4096):
         while len(raw) <= limit:
             part = source.read(min(16 << 10, limit + 1 - len(raw)))
             if part is None:
-                raise BlockingIOError("host observation unavailable")
+                raise BlockingIOError("cannot read %s after %d bytes" % (path, len(raw)))
             if part == b"":
                 break
             raw.extend(part)
-    if len(raw) > limit or not raw.endswith(b"\n") or b"\x00" in raw:
-        raise ValueError("incomplete or oversized host observation")
-    return raw.decode("utf-8", "strict")
+    def diagnostic(reason):
+        count = ("at least " if len(raw) > limit else "") + str(len(raw))
+        return "%s — %s (%s bytes, limit %d)" % (path, reason, count, limit)
+
+    if not raw:
+        raise _Empty(diagnostic("empty file"))
+    if len(raw) > limit:
+        raise ValueError(diagnostic("byte limit exceeded"))
+    if b"\x00" in raw:
+        raise ValueError(diagnostic("NUL at byte %d" % raw.index(0)))
+    if not raw.endswith(b"\n"):
+        raise ValueError(diagnostic("missing final newline"))
+    try:
+        return raw.decode("utf-8", "strict")
+    except UnicodeDecodeError as exc:
+        raise ValueError(diagnostic("invalid UTF-8 at byte %d" % exc.start)) from None
 
 
 def _number(name):
@@ -110,6 +127,10 @@ def _wwid(node):
     for path in (node/"wwid", node/"device"/"wwid"):
         try:
             value = _read(path)[:-1].strip()
+        except _Empty:
+            # No identifier is no evidence. Keep the object and its edges.
+            # It cannot establish an evidence root or clear a SCSI peer.
+            return None
         except OSError as exc:
             # Linux scsi_vpd_lun_id returns ENXIO when page 83 is
             # unavailable. Keep the node in the topology without granting
@@ -233,17 +254,51 @@ _PSEUDO = frozenset(("rootfs", "proc", "sysfs", "tmpfs", "devtmpfs", "devpts", "
 _ANONYMOUS = frozenset(("nfs","nfs4","fuse.portal","fuse.gvfsd-fuse"))
 
 
+def _covered_root(proc, mount, full):
+    """A chroot can hide every mount from show_mountinfo (fs/proc_namespace.c).
+
+    A complete table for the same namespace at the host root already
+    covers this subtree. A different namespace, missing proof, or an
+    empty host table must never borrow that conclusion.
+    """
+    task = mount.parent
+    if (not full or mount.name != "mountinfo" or not task.name.isdecimal()
+            or task.parent.name != "task" or not task.parent.parent.name.isdecimal()
+            or task.parent.parent.parent != proc):
+        return False
+    try:
+        before = task.stat()
+        namespace = (proc/"self/ns/mnt").stat()
+        root = (proc/"self/root").stat()
+        other = (task/"root").stat()
+        return (os.path.samestat(namespace, (task/"ns/mnt").stat())
+                and os.path.samestat(root, (proc/"1/root").stat())
+                and other.st_dev == root.st_dev and not os.path.samestat(other, root)
+                and os.path.samestat(before, task.stat()))
+    except FileNotFoundError:
+        task.stat()  # A retired task invalidates this sweep. Start afresh.
+        return False
+
+
 def _uses(mounts, swaps, records, known):
     visible = set()
     previous = None
+    full = False
     for mount in mounts:
         # Read every task, even within a shared namespace. Only identical
         # adjacent text has already contributed all its uses to this sweep.
-        body = _read(mount, 8 << 20)
+        try:
+            body = _read(mount, 8 << 20)
+        except _Empty:
+            if _covered_root(swaps.parent, mount, full):
+                continue
+            raise
         if body == previous:
             continue
         previous = body
         mounted_objects(body)
+        if mount == swaps.parent/"self/mountinfo":
+            full = any(row.split()[4] == "/" for row in body.splitlines())
         for line in body.splitlines():
             fields = line.split()
             dev = _number(fields[2])

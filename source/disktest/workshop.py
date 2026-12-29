@@ -95,12 +95,16 @@ class Workshop:
         self.dedicated = dedicated
         self.picker = Picker()
         self.records = records
-        self.routes = {}
+        self._reset()
 
-    def refresh(self):
-        self.routes.clear()
+    def _reset(self):
+        self.picker.current = None
+        self.routes = {}
         self.benches = {}
         self.adapters = {}
+
+    def refresh(self):
+        self._reset()
         root = sas_order.SYSFS
         revision = json.loads(_TEMPLATE, object_pairs_hook=_unique)["revision"]
 
@@ -129,7 +133,12 @@ class Workshop:
             self.routes[number] = profile,link
             return (profile,)
 
-        return discovery.scan(self.picker,self.records,profiles,proc=sas_order.PROC,sysfs=root)
+        try:
+            return discovery.scan(self.picker, self.records, profiles, proc=sas_order.PROC,
+                                  sysfs=root, reset=self._reset)
+        finally:
+            if self.picker.current is None:
+                self._reset()
 
     def select(self, snapshot, number):
         row = self.picker.select(snapshot,number)

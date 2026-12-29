@@ -31,7 +31,9 @@ from .topology import admit
 
 # Bound one attempt to get a consistent process view. Never reuse an older
 # clearance when a busy host cannot supply one.
-TASK_SETTLE_SECONDS = 2.0
+# A 1024-task, 256-fd fixture took 3.08 s for one complete custody
+# observation. Allow two such observations with scheduling headroom.
+TASK_SETTLE_SECONDS = 8.0
 
 # Linux include/linux/proc_ns.h, PROC_PID_INIT_INO and PROC_USER_INIT_INO.
 # Checking self alone can miss a procfs mounted for a child PID namespace.
@@ -52,7 +54,9 @@ def _require_fresh_observation(now, deadline):
     # Even a matching pair can finish late. Never publish that view or
     # begin another pair under a new timeout.
     if not now < deadline:
-        raise PermissionError("cannot obtain a consistent task observation")
+        raise PermissionError("cannot obtain a consistent task observation within %g s (%.1f s elapsed). "
+                              "Refresh after other processes settle." %
+                              (TASK_SETTLE_SECONDS, now-deadline+TASK_SETTLE_SECONDS))
 
 
 def _retired(proc, exc):

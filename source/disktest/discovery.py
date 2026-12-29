@@ -167,13 +167,15 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
     return drive, profile, ports
 
 
-def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys"), backing=None):
+def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys"), backing=None, reset=None):
     """Use one visible file-table and mount scan across all picker candidates."""
     picker.current = None
     fd = _open_directory(records)
     try:
         deadline = monotonic() + TASK_SETTLE_SECONDS
         while True:
+            if reset is not None:
+                reset()
             try:
                 survey = _survey(fd, profiles, proc, sysfs, backing)
             except OSError as exc:

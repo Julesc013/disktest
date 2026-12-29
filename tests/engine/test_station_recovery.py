@@ -115,6 +115,39 @@ class Observation(TestCase):
 
 
 class DriveChoice(TestCase):
+    def test_successful_scans_reconcile_names_and_eligibility_and_time_each_attempt(self):
+        with private_station() as (host, root, image, opens):
+            trace = Mock()
+            attempts = iter(("refresh", "exit"))
+            def reply(*args, **kwargs):
+                if next(attempts) == "refresh":
+                    (root/"proc/101/task/101/mountinfo").write_text(ROOT+BUSY)
+                    return "refresh"
+                return "exit"
+            with patch.object(workshop, "ask", side_effect=reply), patch.object(workshop, "say"):
+                self.assertIsNone(workshop._pick(host, trace))
+            rows = [c.kwargs for c in trace.event.call_args_list if c.args == ("scan-complete",)]
+            self.assertEqual([r["attempt"] for r in rows], [1, 2])
+            self.assertEqual(rows[0]["eligible"], ["/dev/sda"])
+            self.assertIn("/dev/sda", rows[1]["unavailable"])
+            self.assertFalse(rows[1]["eligible"])
+            self.assertTrue(all(r["scan_ms"] >= 0 for r in rows))
+            self.assertFalse(opens or any(image.read_bytes()))
+
+    def test_bad_scalar_retains_exact_attribute_without_leaking_its_text(self):
+        with private_station() as (host, root, image, opens):
+            path = (root/"dev/block/8:0").resolve()/"size"
+            path.write_text("private-data\n")
+            try:
+                snapshot = host.refresh()
+            except ValueError as failure:
+                reason = str(failure)
+            else:
+                reason = str(snapshot.excluded)
+            self.assertIn(str(path), reason)
+            self.assertNotIn("private-data", reason)
+            self.assertFalse(opens or any(image.read_bytes()))
+
     def test_known_drive_only(self):
         with private_station() as (host, root, image, opens):
             for word in ("SDA","/dev/sda","dev SDA","1",""):

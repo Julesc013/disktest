@@ -17,9 +17,13 @@ from .report import DestinationError, exposure_lines, verified_review
 from .terminal import ask, ask_order, brand_response, edit_text, say, show_panel, review_input, warn
 
 
-def present_drives(inventory, trace):
+def record_drives(inventory, trace):
     trace.event("picker", candidates=len(inventory.rows), excluded=inventory.excluded,
                 drives=[asdict(row.drive) for row in inventory.rows])
+
+
+def present_drives(inventory, trace):
+    record_drives(inventory, trace)
     say("", "  Drive selection", role="heading")
     if inventory.rows:
         say(*("  "+line for line in inventory.lines()), role="field")

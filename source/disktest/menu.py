@@ -356,3 +356,38 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
             update(key, edit_text(key, label, draft[key]))
         except ValueError as exc:
             warning = str(exc)
+
+
+def drive_panel(lines, choices, count, *, previous=(), columns=None):
+    """One transient list. Editing and movement can only nominate a row."""
+    index, word = 0, ""
+    actions = ("refresh","exit")
+    with _input() as (fd, resized):
+        def draw(draft=""):
+            nonlocal previous, columns, word
+            word = draft
+            size = os.get_terminal_size(sys.stdout.fileno())
+            width, height = (size.columns or 80)-1, size.lines or 24
+            active = choices.get(word) if word else None
+            focus = active-1 if type(active) is int else index
+            page = lines(focus, width, height)
+            action = actions[index-count] if index >= count else str(index+1)
+            prompt = "  Select drive [%s] > %s" % (action.title(), word)
+            page.append(_paint("input", prompt[:max(1,width)]))
+            _redraw(previous, page, columns)
+            previous, columns = page, size.columns
+
+        draw()
+        for key in _commands(fd, choices, resized, draft=True, preview=draw):
+            if key in ARROWS.values():
+                index = _move(index, 1 if key in ("right","down") else -1, count+len(actions))
+                draw()
+                continue
+            if key == "cancel":
+                key = "exit"
+            if not key:
+                key = actions[index-count] if index >= count else str(index+1)
+            # Mark the prompt dirty after accepting input. Redraw only
+            # changed rows and the ready prompt on an identical rescan.
+            previous[-1] = None
+            return key, previous, columns

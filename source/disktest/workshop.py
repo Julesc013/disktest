@@ -95,6 +95,7 @@ class Workshop:
         self.dedicated = dedicated
         self.picker = Picker()
         self.records = records
+        self.names = {}
         self._reset()
 
     def _reset(self):
@@ -105,7 +106,9 @@ class Workshop:
 
     def refresh(self):
         self._reset()
+        from .inventory import drive_names
         root = sas_order.SYSFS
+        self.names = drive_names(root)
         revision = json.loads(_TEMPLATE, object_pairs_hook=_unique)["revision"]
 
         def profiles(node, number):
@@ -201,50 +204,125 @@ def _setup(host, trace):
     say("  Station settings saved for this boot. Checking drives again.")
 
 
-def _pick(host, trace):
+def _pick(host, trace, *, display="normal", message=""):
+    """Display what Linux sees. Only a new, admitted snapshot can select."""
+    from . import menu
+    from .console import capable, safe_text, wrapped
+    from .picker import Inventory, drive_choices
+    from .progress import amount
+    import sys
+
+    previous, columns = [], None
+    rich = capable(sys.stdout) and sys.stdin.isatty()
+
+    def finish():
+        nonlocal previous
+        if previous:
+            if display == "verbose":
+                print()
+            else:
+                menu._clear(len(previous))
+            previous = []
+
     while True:
+        failure = ""
         try:
             snapshot = host.refresh()
         except (OSError, ValueError) as exc:
-            say(field("Scan failed", str(exc) or "Station unavailable", "warning"))
-            trace.event("scan-failed", reason=str(exc))
-            if workflow.choose("Drive scan", ("refresh", "exit"), "exit", stay=False) == "refresh":
-                continue
-            return None
-        workflow.present_drives(snapshot,trace)
-        setup = host.dedicated and bool(host.adapters) and not os.path.lexists(LEASES/"initiators")
-        if not snapshot.rows:
-            if not snapshot.excluded:
-                say("  No supported SCSI disks found. Check connections and use --inventory for other devices.")
-            for name, reason in snapshot.excluded:
-                say(field(name, reason, "note"))
+            failure = str(exc) or "Station information unavailable"
+            trace.event("scan-failed", reason=failure)
+            snapshot = Inventory((),())
+        else:
+            workflow.record_drives(snapshot, trace)
+        names = host.names if isinstance(getattr(host,"names",None),dict) else {}
+        available = {path for row in snapshot.rows for path in row.paths}
+        unavailable = {path:("Scan incomplete" if failure else "No supported direct test path")
+                       for path in names if path not in available}
+        unavailable.update(snapshot.excluded)
+        setup = (not failure and host.dedicated and bool(host.adapters)
+                 and not os.path.lexists(LEASES/"initiators"))
+        choices = drive_choices(snapshot,unavailable)
+        choices.update({k:k for k in ("exit","e","refresh","r","hidden","h")})
+        if setup:
+            choices["setup"] = "setup"
+        count = len(snapshot.rows)
+        detail = False
+        brief = []
+        for i, row in enumerate(snapshot.rows,1):
+            disk = row.drive
+            size = amount(disk.target.logical*disk.target.blocks,"B").split(" (")[0]
+            brief.append("%2d  %-13s %-5s %9s  %s  %s" %
+                         (i,disk.path,disk.transport,size,disk.model,disk.serial))
+
+        def lines(focus, width, height):
+            header = ["  Drive selection" if count else "  No eligible drives"]
+            for text in (failure,message):
+                if text:
+                    header.extend(wrapped("  "+safe_text(text),max(1,width),False))
             if setup:
-                say("  Type setup to review the local initiators for this boot.",role="strong")
-        elif snapshot.excluded:
-            say("  %d excluded. Type hidden for details." % len(snapshot.excluded),role="note")
+                header.append("  Type setup to confirm dedicated initiators for this boot.")
+            rows = [("> " if focus == i else "  ")+safe_text(line) for i,line in enumerate(brief)]
+            for path,reason in sorted(unavailable.items()):
+                info = names.get(path,"")
+                if detail or not failure:
+                    info = reason if detail or not info else info+"  -  "+reason
+                rows.append("   -  %-13s %s" % (safe_text(path),safe_text(info)))
+            if not rows:
+                rows.append("  No whole disks detected. Check connections, then refresh.")
+            footer = ["  Number or device name  |  Arrows + Enter  |  Refresh  |  Exit" if count
+                      else "  Enter to refresh  |  Exit"]
+            if unavailable:
+                footer.insert(0,"  %d unavailable. Type a name or hidden for details." % len(unavailable))
+            space = max(1, height-len(header)-len(footer)-2)
+            if len(rows)>space:
+                start = min(max(0,focus-space//2),len(rows)-space)
+                footer.insert(0,"  Rows %d-%d of %d" % (start+1,start+space,len(rows)))
+                rows = rows[start:start+space]
+            return [line[:max(1,width)] for line in header+rows+footer]
+
         while True:
-            hint = "setup | refresh | exit" if setup else "number | hidden | refresh | exit"
-            reply = ask("Select drive", hint=hint).strip().lower()
-            if setup and reply == "setup":
-                try:
-                    _setup(host, trace)
-                except (OSError,ValueError) as exc:
-                    say(field("Setup failed",str(exc),"warning"))
-                break
+            if rich:
+                reply,previous,columns = menu.drive_panel(lines,choices,count,previous=previous,columns=columns)
+            else:
+                say(*lines(0,4096,1<<20))
+                reply = ask("Select drive",hint="Enter for "+("1" if count else "Refresh")).strip().lower()
+                reply = reply or ("1" if count else "refresh")
+            message = ""
             if reply in ("exit","e"):
+                finish()
                 return None
             if reply in ("refresh","r"):
+                if display=="verbose":
+                    finish()
+                break
+            if setup and reply=="setup":
+                finish()
+                try:
+                    _setup(host, trace)
+                except (OSError, ValueError) as exc:
+                    message = "Setup failed. "+str(exc)
                 break
             if reply in ("hidden","h"):
-                for name, reason in snapshot.excluded:
-                    say(field(name,reason,"note"))
+                detail = not detail
+                message = "Unavailable drives" if detail else ""
                 continue
-            if reply.isascii() and reply.isdecimal() and len(reply) <= len(str(len(snapshot.rows))):
-                index = int(reply)
-                if 1 <= index <= len(snapshot.rows):
-                    return host.select(snapshot,index)
-            if reply:
-                say("  Choose a listed drive number",role="warning")
+            if reply not in choices:
+                message = "Choose a listed name or number."
+                continue
+            choice = choices[reply]
+            if choice is None:
+                message = "Ambiguous name. Enter more of the device name."
+            elif type(choice) is str:
+                message = choice+"  "+unavailable[choice]
+            else:
+                try:
+                    selected = host.select(snapshot, choice)
+                except (OSError,ValueError) as exc:
+                    message = "Selection changed. "+str(exc)
+                    trace.event("selection-refused",reason=str(exc))
+                    break
+                finish()
+                return selected
 
 
 def supervised(*, dedicated=False):
@@ -266,11 +344,9 @@ def foreground(defaults, trace, *, files=None, dedicated=False):
     directory = private(HOST_RECORDS if files else defaults.directory("state"))
     if dedicated:
         from .version import VERSION
-        say("  DiskTest "+VERSION+"   PHYSICAL DRIVES", "",role="heading")
-        say("  Dedicated station only. One direct drive path per order.",
-            "  Even Read and Extended SMART can erase data. Review all changes before Start.", role="warning")
+        say("  DiskTest "+VERSION, "",role="heading")
         trace.event("station", scope="dedicated-direct")
-    selection = _pick(Workshop(directory,dedicated=dedicated), trace)
+    selection = _pick(Workshop(directory,dedicated=dedicated), trace, display=defaults.display)
     if selection is None:
         trace.event("cancelled",stage="picker")
         return 0

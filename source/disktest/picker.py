@@ -104,3 +104,24 @@ class Picker:
                 if value in row.paths:
                     return row
         raise PermissionError("absent, hidden or ambiguous selection")
+
+
+def drive_choices(snapshot, unavailable):
+    """Resolve text against this display only. No path normalisation or opens."""
+    exact, prefixes = {}, {}
+    for index, row in enumerate(snapshot.rows, 1):
+        for path in row.paths:
+            exact[path[5:].lower()] = index
+    for name in unavailable:
+        exact[name[5:].lower()] = name
+    for name, target in exact.items():
+        for n in range(1,len(name)):
+            prefix = name[:n]
+            if prefixes.setdefault(prefix, target) != target:
+                prefixes[prefix] = None
+    prefixes.update(exact)
+    choices = {str(i):i for i in range(1,len(snapshot.rows)+1)}
+    for spelling, result in prefixes.items():
+        for lead in ("", "/dev/", "dev/", "dev "):
+            choices[lead+spelling] = result
+    return choices

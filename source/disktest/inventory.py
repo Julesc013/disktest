@@ -351,3 +351,31 @@ def describe(facts):
     if facts.protection_mode:
         summary += "  Linux " + facts.protection_mode
     return summary + "  Metadata only  " + (", ".join(facts.issues) or "live checks still required")
+
+
+def drive_names(sysfs):
+    """Display only. Never open or authorise an object by one of these names."""
+    names = {}
+    try:
+        for row in inventory(sysfs):
+            if row.name.startswith(("loop","ram","zram","dm-","scsi/")):
+                continue
+            details = [row.transport or row.protocol, row.model]
+            if row.size:
+                details.append(amount(row.size,"B").split(" (")[0])
+            names["/dev/"+row.name] = "  ".join(value for value in details if value)
+    except (OSError,ValueError):
+        pass
+    # Either view may be incomplete during hotplug. Keep every whole disk
+    # name that we can still resolve, even after a failed attribute read.
+    try:
+        for entry in (sysfs/"dev/block").iterdir():
+            try:
+                node = entry.resolve(strict=True)
+                if not (node/"partition").exists() and not node.name.startswith(("loop","ram","zram","dm-")):
+                    names.setdefault("/dev/"+node.name,"")
+            except (OSError,RuntimeError):
+                continue
+    except OSError:
+        pass
+    return names

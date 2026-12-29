@@ -1601,6 +1601,12 @@ class Session:
                 (level == "unknown" and (reading.life_left is not None or reading.life_used is not None))):
             self._retain(reason, reading)
 
+    def _retain_growth(self, reading):
+        """Scalar growth needs a baseline from the same source, even on unsupported pages."""
+        if (self.baseline and isinstance(reading, Health) and reading.source == self.baseline.source
+                and _counter(reading.media_errors) and reading.media_errors > self.baseline.media_errors):
+            self._retain("media-growth", reading, self.baseline)
+
     def _health(self, method, reading, counters=None):
         if not isinstance(reading, Health):
             return False
@@ -1632,8 +1638,8 @@ class Session:
             if not complete:
                 return False
             self.baseline = reading
-        if counters is None and valid_medium and reading.media_errors > self.baseline.media_errors:
-            self._retain("media-growth", reading, self.baseline)
+        if counters is None:
+            self._retain_growth(reading)
         before = self.counter_change[1] if self.counter_change else self.baseline.non_medium
         if valid_other and reading.non_medium != before:
             # Backoff can allow another health observation before a path
@@ -1770,6 +1776,128 @@ class Session:
                 and self.concerns["comparison"].count == 1 and len(self.concerns) == 1
                 and "comparison" not in self.resolutions)
 
+    def _read_gap(self, ticket, report, now):
+        """Consume only a scoped cancellation, interruption or subrange mismatch."""
+        action = ticket.action
+        if report.captured_for is not ticket:
+            return False
+        cancelled = report.result == "cancelled-read"
+        if not cancelled:
+            if action.method == "readback":
+                if report.hole is None or report.result not in ("mismatch", "interrupted-read"):
+                    return False
+            elif (self.plan.surface != "read" or self.transfer_blocks is None
+                  or report.result not in ("unknown", "interrupted-read")):
+                return False
+        gap = report.hole or action.span
+        lo, end = action.span[0], gap[0]
+        if cancelled:
+            # A witnessed stop before submission earns only its completed prefix.
+            if lo < end:
+                self.surface.accept(replace(action, span=(lo, end)), Report(report.target, "ok"), now)
+        elif action.method == "read":
+            self.surface.defer_read(action.span, gap)
+        elif self._challenge_gap(action.span, gap, report):
+            return True
+        if lo < end:
+            self.surface.read_stall = None
+            self._invalidate_post()
+            self.backoff.pop(self._key(action), None)
+        elif not cancelled and report.result != "mismatch" and self.stop is None:
+            self.surface.read_stall = deferred(self.surface.read_stall, now)
+        if not cancelled:
+            self._defer(replace(action, span=gap), now,
+                        split_read=report.result == "interrupted-read" and self.stop is None)
+        return True
+
+    def _challenge_gap(self, span, gap, report):
+        """A failed read may rotate the cursor. Only disputed content can fund a rewrite."""
+        media = self.surface
+        media.defer_comparison(span, gap)
+        if report.result != "mismatch":
+            if (self.plan.retry_verify_mismatch and "comparison" in self.concerns
+                    and ("readback", gap[0]) not in self.backoff):
+                media.compare_cursor = gap[0]
+            return False
+        self._retain("comparison", report)
+        if not self.plan.retry_verify_mismatch:
+            return False
+        if media.disputed_readback is None:
+            media.disputed_readback = gap
+        if (media.retry_budget <= 0 or self.skipped or self.stop is not None
+                or not self._can_recheck(gap, report.content)
+                or not media.coverage.covers("persisted", *gap)):
+            return False
+        media.invalidate_sample(gap)
+        media.challenge = gap
+        media.compare_cursor = gap[0]
+        self.proofs.pop("readback", None)
+        self._invalidate_post()
+        return True
+
+    def _missing_barrier(self, action, now):
+        """A one-block investigation grants neither persistence nor comparison credit."""
+        if self.surface.coverage.covers("written", *action.span):
+            self.surface.dispute_writes()
+            self.proofs.pop("readback", None)
+        if action.method == "probe":
+            self.probe = None
+            self._invalidate_post()
+        else:
+            lo = action.span[0]
+            self.probe = Action("probe", "investigate missing barrier receipt", (lo, lo+1))
+            self._defer(action, now)
+
+    def _comparison_pending(self, ticket, report, now):
+        """Resolve a full comparison or keep the affected work pending."""
+        action = ticket.action
+        method = action.method
+        if report.content is not None:
+            disputed = self.concerns.get("comparison")
+            cause = self.comparison.compare(ticket, report.content, disputed)
+            if method == "compare" and action.span == self.surface.sample_challenge and report.result == "ok":
+                if not self.comparison.rechecked(ticket, report.content, disputed):
+                    self.surface.disputed_sample(action.span, False)
+                    return True
+                self.surface.sample_challenge = None
+                cause = "rechecked"
+            if method == "readback" and action.span == self.surface.challenge and report.result == "ok":
+                if (not self.comparison.rechecked(ticket, report.content, disputed)
+                        or not self.surface.coverage.covers("persisted", *action.span)):
+                    self._retain("comparison", report)
+                    self.surface.defer_comparison(action.span, action.span)
+                    self._defer(action, now)
+                    return True
+                self.surface.challenge = None
+                self.surface.disputed_readback = None
+                cause = "rechecked"
+            if cause in ("checker-disproved","rechecked") and report.result == "ok":
+                self.resolutions["comparison"] = disputed, self.comparison, ticket, report
+                del self.concerns["comparison"]
+            elif cause == "confirmed-content-loss":
+                self.attribution.setdefault(cause, (disputed, self.comparison, ticket, report))
+                self.failures.setdefault(cause, ticket.sequence)
+        if report.result == "mismatch":
+            self._retain("comparison", report)
+            if method == "readback":
+                # A full-ticket discrepancy still needs the independent
+                # adjudication above. It does not own the next turn.
+                self.surface.defer_comparison(action.span, action.span)
+            if (method == "compare" and report.content is not None
+                    and self.plan.retry_sample_mismatch and action.span in self.plan.procedure.samples
+                    and action.span not in self.surface.incidents):
+                self.surface.disputed_sample(action.span,
+                    self._can_recheck(action.span, report.content)
+                    and report.content.actual != report.content.expected
+                    and self.comparison.sampled(ticket, report.content))
+                return True
+            if method == "compare" and self.plan.surface == "zero" and report.content is None:
+                # The settled failed sample remains adverse. Allow the approved
+                # whole zero to run instead of re-reading the same bytes forever.
+                del self.surface.samples[action.span]
+                return True
+        return False
+
     def _settle(self, ticket, report, now):
         self._check_time(now)
         self._check_ticket(ticket)
@@ -1845,100 +1973,23 @@ class Session:
             # Retire only a settled route with positive evidence of no effect.
             self.unavailable.add((method, action.route))
             return
-        if method in HEALTH and report.result == "unsupported":
-            # Unsupported pages may report adverse fields, but cannot
-            # certify a wear threshold, advance the baseline or close work.
-            reading = report.health
-            self._uncertain(reading)
-            if (self.baseline and isinstance(reading, Health)
-                    and reading.source == self.baseline.source and _counter(reading.media_errors)
-                    and reading.media_errors > self.baseline.media_errors):
-                self._retain("media-growth", reading, self.baseline)
-            self.unavailable.add((method, action.route))
-            return
         if method in HEALTH and report.result != "ok":
             self._uncertain(report.health)
+            if report.result == "unsupported":
+                self._retain_growth(report.health)
+                self.unavailable.add((method, action.route))
+                return
         if method == "path" and report.result == "unattributed" and report.captured_for is ticket:
             # A new observation cannot reconstruct a missing earlier endpoint.
             # Keep the original concern. Finish other work and recheck health.
             self.path_exhausted = True
             self._invalidate_post()
             return
-        if report.result == "cancelled-read":
-            # The owner stopped *before* dispatch. A real access failure on
-            # this or a previous ticket must still block sample substitution.
-            lo, end = action.span[0], report.hole[0]
-            if lo < end:
-                self.surface.accept(replace(action, span=(lo, end)), Report(report.target, "ok"), now)
-                self.surface.read_stall = None
-                self._invalidate_post()
-                self.backoff.pop(self._key(action), None)
+        if method in ("read", "readback") and self._read_gap(ticket, report, now):
             return
-        if ((method == "read" == self.plan.surface and report.result in ("unknown", "interrupted-read")
-             or method == "readback" and report.hole is not None
-             and report.result in ("mismatch", "interrupted-read"))
-                and report.captured_for is ticket and (self.transfer_blocks is not None or method == "readback")):
-            # Host failures confer no authority to issue a repair write.
-            gap = report.hole or action.span
-            if method == "readback":
-                # These digests cover the disputed request only. Never
-                # compare them with the producer digest of a whole ticket.
-                self.surface.defer_comparison(action.span, gap)
-                if report.result == "mismatch":
-                    self._retain("comparison", report)
-                    if self.plan.retry_verify_mismatch and self.surface.disputed_readback is None:
-                        self.surface.disputed_readback = gap
-                    if (self.plan.retry_verify_mismatch and self.surface.retry_budget > 0
-                            and not self.skipped and self.stop is None
-                            and self._can_recheck(gap, report.content)
-                            and self.surface.coverage.covers("persisted", *gap)):
-                        # Reuse the exact funded corrective-write path. Its normal
-                        # barrier and another comparison still have to settle.
-                        self.surface.invalidate_sample(gap)
-                        self.surface.challenge = gap
-                        self.surface.compare_cursor = gap[0]
-                        self.proofs.pop("readback", None)
-                        self._invalidate_post()
-                        return
-                elif (self.plan.retry_verify_mismatch and "comparison" in self.concerns
-                      and ("readback", gap[0]) not in self.backoff):
-                    # A failed request can touch a disputed block's boundary.
-                    # Try the smaller read on its own deadline before wrapping
-                    # back to that dispute. A repeat still rotates away.
-                    self.surface.compare_cursor = gap[0]
-            else:
-                self.surface.defer_read(action.span, gap)
-            if action.span[0] < gap[0]:
-                self.surface.read_stall = None
-                self._invalidate_post()
-                self.backoff.pop(self._key(action), None)
-            elif report.result in ("unknown", "interrupted-read") and self.stop is None:
-                # A whole-ticket timeout has no trustworthy subrange. Pace
-                # the path without manufacturing a partial-read receipt.
-                self.surface.read_stall = deferred(self.surface.read_stall, now)
-            self._defer(replace(action, span=gap), now,
-                        split_read=report.result == "interrupted-read" and self.stop is None)
-            return
-        if method == "probe" and report.captured_for is ticket and report.result in ("unknown","mismatch"):
-            # This is a diagnostic after an unconfirmed barrier. No probe
-            # can establish persistence or substitute for a formal compare.
-            # A failed probe cannot stop End or monopolise the next flush.
-            if self.surface.coverage.covers("written", *action.span):
-                self.surface.dispute_writes()
-                self.proofs.pop("readback",None)
-            self.probe = None
-            self._invalidate_post()
-            return
-        if method == "flush" and report.result == "unknown":
-            # Never turn a missing barrier into an uninterruptible whole
-            # disk probe. This one logical block earns no comparison credit.
-            # The formal readback is checkpointed and needs a real barrier.
-            lo,hi = action.span
-            if self.surface.coverage.covers("written",lo,hi):
-                self.surface.dispute_writes()
-                self.proofs.pop("readback",None)
-            self.probe = Action("probe", "investigate missing barrier receipt", (lo,lo+1))
-            self._defer(action, now)
+        if ((method == "probe" and report.captured_for is ticket and report.result in ("unknown", "mismatch"))
+                or (method == "flush" and report.result == "unknown")):
+            self._missing_barrier(action, now)
             return
         if method == "read" and report.result == "medium" and self._valid_hole(action, report.hole):
             # A reported LBA can guide localisation. Only the separately
@@ -1947,50 +1998,8 @@ class Session:
                 self._retain("unconfirmed-medium", report)
             self.probe = Action("localise", "verify the reported fault extent", report.hole)
             report = replace(report, result="fault")
-        if report.content is not None and method in ("compare", "readback", "stability"):
-            disputed = self.concerns.get("comparison")
-            cause = self.comparison.compare(ticket, report.content, disputed)
-            if method == "compare" and action.span == self.surface.sample_challenge and report.result == "ok":
-                if not self.comparison.rechecked(ticket, report.content, disputed):
-                    self.surface.disputed_sample(action.span, False)
-                    return
-                self.surface.sample_challenge = None
-                cause = "rechecked"
-            if method == "readback" and action.span == self.surface.challenge and report.result == "ok":
-                if (not self.comparison.rechecked(ticket, report.content, disputed)
-                        or not self.surface.coverage.covers("persisted", *action.span)):
-                    self._retain("comparison", report)
-                    self.surface.defer_comparison(action.span, action.span)
-                    self._defer(action, now)
-                    return
-                self.surface.challenge = None
-                self.surface.disputed_readback = None
-                cause = "rechecked"
-            if cause in ("checker-disproved","rechecked") and report.result == "ok":
-                self.resolutions["comparison"] = disputed, self.comparison, ticket, report
-                del self.concerns["comparison"]
-            elif cause == "confirmed-content-loss":
-                self.attribution.setdefault(cause, (disputed, self.comparison, ticket, report))
-                self.failures.setdefault(cause, ticket.sequence)
-        if report.result == "mismatch" and method in ("compare", "readback", "stability"):
-            self._retain("comparison", report)
-            if method == "readback":
-                # A full-ticket discrepancy still needs the independent
-                # adjudication above. It does not own the next turn.
-                self.surface.defer_comparison(action.span, action.span)
-            if (method == "compare" and report.content is not None
-                    and self.plan.retry_sample_mismatch and action.span in self.plan.procedure.samples
-                    and action.span not in self.surface.incidents):
-                self.surface.disputed_sample(action.span,
-                    self._can_recheck(action.span, report.content)
-                    and report.content.actual != report.content.expected
-                    and self.comparison.sampled(ticket, report.content))
-                return
-            if method == "compare" and self.plan.surface == "zero" and report.content is None:
-                # The settled failed sample remains adverse. Allow the approved
-                # whole zero to run instead of re-reading the same bytes forever.
-                del self.surface.samples[action.span]
-                return
+        if method in ("compare", "readback", "stability") and self._comparison_pending(ticket, report, now):
+            return
         # Neither counter can locate writes inside an ambiguous completion.
         # Recheck prior output, including the prefix settling with this ticket.
         if effect is Effect.INTERRUPTED and (
@@ -2008,10 +2017,9 @@ class Session:
             # An explicitly skipped, unissued write needs no diagnostic read.
             self._defer(action, now, absent=effect is Effect.ABSENT and method in self.skipped)
             return
-        if method in HEALTH:
-            if not self._health(method, report.health, report.counters):
-                self._defer(action, now)
-                return
+        if method in HEALTH and not self._health(method, report.health, report.counters):
+            self._defer(action, now)
+            return
         if method in MUTATIONS and effect in (Effect.COMPLETE, Effect.PARTIAL, Effect.INTERRUPTED):
             # A previously observed label may now be gone. Non-submissions
             # and capability-only changes still retain their quiet periods.

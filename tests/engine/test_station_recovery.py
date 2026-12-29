@@ -207,7 +207,7 @@ class TerminalPicker(TestCase):
                         term.expect(b"Select drive [2]")
                         term.send(b"\x1b[A")
                         term.expect(b"Select drive [1]")
-                    term.send(keys+b"\\n")
+                    term.send(keys+b"\n")
                     term.expect(("Selected /dev/"+result).encode())
                     term.wait_for_exit()
                 finally:

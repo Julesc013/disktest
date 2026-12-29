@@ -868,7 +868,7 @@ class _Order:
                     result = "unattributed"
             except MissingTelemetry:
                 result = "unknown" if self._still_held() else "lost"
-            except OSError:
+            except (BindingChanged, OSError):
                 result = "lost"
             except ValueError:
                 s._retain("incomparable-path-evidence","invalid-counter")

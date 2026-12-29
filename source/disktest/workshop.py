@@ -247,6 +247,7 @@ def _pick(host, trace, *, display="normal", message=""):
             choices["setup"] = "setup"
         count = len(snapshot.rows)
         detail = False
+        blocked = sorted(unavailable)
         brief = []
         for i, row in enumerate(snapshot.rows,1):
             disk = row.drive
@@ -255,34 +256,42 @@ def _pick(host, trace, *, display="normal", message=""):
                          (i,disk.path,disk.transport,size,disk.model,disk.serial))
 
         def lines(focus, width, height):
+            width = max(1,width)
             header = ["  Drive selection" if count else "  No eligible drives"]
-            for text in (failure,message):
-                if text:
-                    header.extend(wrapped("  "+safe_text(text),max(1,width),False))
+            if failure:
+                header.extend(wrapped("  "+failure,width,False))
             if setup:
                 header.append("  Type setup to confirm dedicated initiators for this boot.")
             rows = [("> " if focus == i else "  ")+safe_text(line) for i,line in enumerate(brief)]
-            for path,reason in sorted(unavailable.items()):
+            for i,path in enumerate(blocked,count):
                 info = names.get(path,"")
                 if detail or not failure:
+                    reason = unavailable[path]
                     info = reason if detail or not info else info+"  -  "+reason
-                rows.append("   -  %-13s %s" % (safe_text(path),safe_text(info)))
+                marker = ">" if focus==i else " "
+                rows.append("%s  %s  %-13s %s" % (marker,"?" if detail else "-",safe_text(path),safe_text(info)))
             if not rows:
                 rows.append("  No whole disks detected. Check connections, then refresh.")
-            footer = ["  Number or device name  |  Arrows + Enter  |  Refresh  |  Exit" if count
-                      else "  Enter to refresh  |  Exit"]
-            if unavailable:
-                footer.insert(0,"  %d unavailable. Type a name or hidden for details." % len(unavailable))
+            hint = ("  Number/name or arrows + Enter | Refresh | Exit" if count else
+                    "  Enter to refresh | Up for details | Exit" if blocked else "  Enter to refresh | Exit")
+            if width < len(hint):
+                hint = "  Name / # | Arrows + Enter | R | Exit" if count else "  Enter to refresh | Up | Exit"
+            footer = [hint]
+            if blocked:
+                footer.insert(0,"  %d unavailable | Type a name or hidden" % len(blocked))
+            # A single-line clarification must never move or erase the list.
+            footer.extend(list(wrapped("  "+message,width,False)) or [""])
             space = max(1, height-len(header)-len(footer)-2)
             if len(rows)>space:
-                start = min(max(0,focus-space//2),len(rows)-space)
+                active = focus if focus<len(rows) else 0
+                start = min(max(0,active-space//2),len(rows)-space)
                 footer.insert(0,"  Rows %d-%d of %d" % (start+1,start+space,len(rows)))
                 rows = rows[start:start+space]
-            return [line[:max(1,width)] for line in header+rows+footer]
+            return [line[:width] for line in header+rows+footer]
 
         while True:
             if rich:
-                reply,previous,columns = menu.drive_panel(lines,choices,count,previous=previous,columns=columns)
+                reply,previous,columns = menu.drive_panel(lines,choices,count,blocked,previous=previous,columns=columns)
             else:
                 say(*lines(0,4096,1<<20))
                 reply = ask("Select drive",hint="Enter for "+("1" if count else "Refresh")).strip().lower()

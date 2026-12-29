@@ -93,7 +93,25 @@ def check_metadata(release, repository, version, commit):
     return sorted(({key: row.get(key) for key in keys} for row in rows), key=lambda row: row["name"])
 
 
-def preserve_previous(client, repository, receipt):
+def verify_promotion(client, repository, root, commit):
+    """A fast-forward can advance main without replacing the stable tag or its files."""
+    record = json.loads((Path(root)/"docs/0.9.0/rc14/receipts/stable-0.8.5.json").read_text())
+    base = record["main_at_rc17"]
+    require(isinstance(commit, str) and re.fullmatch("[0-9a-f]{40}", commit) and commit != base and
+            client.api("repos/" + repository + "/branches/main")["commit"]["sha"] == commit and
+            git(root, "merge-base", base, commit).decode("ascii").strip() == base,
+            "Candidate is not the reviewed descendant at main")
+    latest = client.api("repos/" + repository + "/releases/latest")
+    for key in ("id", "tag_name", "target_commitish", "draft", "prerelease", "published_at"):
+        require(latest.get(key) == record[key], "Stable release changed: " + key)
+    actual = [{k: a.get(k) for k in ("id", "name", "size", "digest", "state")} for a in latest["assets"]]
+    require(sorted(actual, key=lambda item: item["name"]) == record["assets"] and
+            tag_commit(client, repository, record["tag_name"]) == record["target_commitish"],
+            "Stable tag or published files changed")
+    return base
+
+
+def preserve_previous(client, repository, receipt, promotion=None, root=ROOT):
     """Preserve prior assets and stable code across reviewed documentation updates."""
     require(isinstance(receipt, dict) and receipt.get("status") == "passed", "Invalid preservation receipt")
     tag, commit = receipt["tag"], receipt["commit"]
@@ -116,9 +134,13 @@ def preserve_previous(client, repository, receipt):
     current = main.get("commit", {}).get("sha") if isinstance(main, dict) and isinstance(main.get("commit"), dict) else None
     require(isinstance(baseline, str) and re.fullmatch(r"[0-9a-f]{40}", baseline) and
             isinstance(current, str) and re.fullmatch(r"[0-9a-f]{40}", current), "Stable main identity is invalid")
+    reviewed = current
+    if promotion is not None:
+        require(current == promotion, "Main moved while verifying published releases")
+        reviewed = verify_promotion(client, repository, root, promotion)
     main_scope = "unchanged"
-    if current != baseline:
-        comparison = client.api("repos/" + repository + "/compare/" + baseline + "..." + current)
+    if reviewed != baseline:
+        comparison = client.api("repos/" + repository + "/compare/" + baseline + "..." + reviewed)
         require(isinstance(comparison, dict) and comparison.get("status") == "ahead" and
                 isinstance(comparison.get("base_commit"), dict) and comparison["base_commit"].get("sha") == baseline and
                 isinstance(comparison.get("merge_base_commit"), dict) and comparison["merge_base_commit"].get("sha") == baseline and
@@ -145,11 +167,13 @@ def preserve_previous(client, repository, receipt):
         main_scope = "README.md and pinned AGENTS.md" if pinned_agent_rules else "README.md-only"
     return {"tag": tag, "commit": commit, "release_id": release["id"], "assets_unchanged": True,
             "latest_stable": latest["tag_name"], "main_commit": current,
-            "main_baseline_commit": baseline, "main_diff_scope": main_scope, "main_stable_code_preserved": True,
+            "main_baseline_commit": baseline, "main_diff_scope": main_scope if not promotion else "reviewed prerelease",
+            "main_stable_code_preserved": promotion is None,
+            **({"prior_main": reviewed, "prior_main_scope": main_scope, "stable_release_unchanged": True} if promotion else {}),
             "github_immutable_flag": release["immutable"], "comparison": "recorded tag and public asset metadata SHA-256"}
 
 
-def verify_candidate_baseline(client, repository, root, snapshot_path):
+def verify_candidate_baseline(client, repository, root, snapshot_path, *, promoted=None):
     """Preserve exact observed release metadata, assets and candidate branch."""
     snapshot = json.loads((Path(root) / snapshot_path).read_text())
     release = client.api("repos/" + repository + "/releases/tags/" + snapshot["tag"])
@@ -169,66 +193,29 @@ def verify_candidate_baseline(client, repository, root, snapshot_path):
     require(tag_commit(client, repository, snapshot["tag"]) == snapshot["commit"], "Prior candidate tag changed")
     require(client.api("repos/" + repository + "/branches/release/disktest-" + snapshot["tag"][1:])["commit"]["sha"] == snapshot["commit"],
             "Prior candidate source branch changed")
-    require(client.api("repos/" + repository + "/branches/main")["commit"]["sha"] == snapshot["main_commit"] and
+    if promoted:
+        require(snapshot["main_commit"] == promoted[0], "Unexpected prior main baseline")
+    expected_main = promoted[1] if promoted else snapshot["main_commit"]
+    require(client.api("repos/" + repository + "/branches/main")["commit"]["sha"] == expected_main and
             client.api("repos/" + repository + "/releases/latest")["tag_name"] == snapshot["latest_stable"],
             "Stable publication changed during candidate release")
     return {"tag": snapshot["tag"], "commit": snapshot["commit"], "unchanged": True}
 
 
-def verify_rc7_baseline(client, repository, root):
-    """RC7 has six grandfathered assets; never retrofit current metadata."""
-    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc8/receipts/rc7-public-baseline.json")
-
-
-def verify_rc8_baseline(client, repository, root):
-    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc9/receipts/rc8-public-baseline.json")
-
-
-def verify_rc9_baseline(client, repository, root):
-    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc10/receipts/rc9-public-baseline.json")
-
-
-def verify_rc10_baseline(client, repository, root):
-    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc11/receipts/rc10-public-baseline.json")
-
-
-def verify_rc11_baseline(client, repository, root):
-    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc12/receipts/rc11-public-baseline.json")
-
-
-def verify_rc12_baseline(client, repository, root):
-    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc13/receipts/rc12-public-baseline.json")
-
-
-def verify_rc13_baseline(client, repository, root):
-    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc14/receipts/rc13-public-baseline.json")
-
-
-def verify_rc14_baseline(client, repository, root):
-    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc14/receipts/rc14-public-baseline.json")
-
-
-def verify_rc15_baseline(client, repository, root):
-    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc14/receipts/rc15-public-baseline.json")
-
-
-def verify_rc16_baseline(client, repository, root):
-    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc14/receipts/rc16-public-baseline.json")
-
-
-def preserved_candidates(client, repository, root, version):
-    """Recheck each already-published workshop candidate in its historical scope."""
-    required = {"0.9.0-rc.8": (7,), "0.9.0-rc.9": (7, 8), "0.9.0-rc.10": (7, 8, 9),
-                "0.9.0-rc.11": (7, 8, 9, 10), "0.9.0-rc.12": (7, 8, 9, 10, 11),
-                "0.9.0-rc.13": (7, 8, 9, 10, 11, 12),
-                "0.9.0-rc.14": (7, 8, 9, 10, 11, 12, 13),
-                "0.9.0-rc.15": (7, 8, 9, 10, 11, 12, 13, 14),
-                "0.9.0-rc.16": (7, 8, 9, 10, 11, 12, 13, 14, 15),
-                "0.9.0-rc.17": (7, 8, 9, 10, 11, 12, 13, 14, 15, 16)}.get(version, ())
-    functions = {7: verify_rc7_baseline, 8: verify_rc8_baseline, 9: verify_rc9_baseline, 10: verify_rc10_baseline,
-                 11: verify_rc11_baseline, 12: verify_rc12_baseline, 13: verify_rc13_baseline, 14: verify_rc14_baseline,
-                 15: verify_rc15_baseline, 16: verify_rc16_baseline}
-    return {"preserved_rc%d" % n: functions[n](client, repository, root) for n in required}
+def preserved_candidates(client, repository, root, version, commit=None):
+    """Keep the original sources, releases and branch tips for RC7 through RC17."""
+    match = re.fullmatch(r"0\.9\.0-rc\.(8|9|1[0-8])", version)
+    if not match:
+        return {}
+    number = int(match.group(1))
+    options = {}
+    if number == 18:
+        options["promoted"] = (verify_promotion(client, repository, root, commit), commit)
+    def baseline(prior):
+        generation = min(prior+1, 14)
+        path = "docs/0.9.0/rc%d/receipts/rc%d-public-baseline.json" % (generation, prior)
+        return verify_candidate_baseline(client, repository, root, path, **options)
+    return {"preserved_rc%d" % n: baseline(n) for n in range(7, number)}
 
 
 def predecessor_runtime(previous):
@@ -406,8 +393,9 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     release = client.api("repos/" + repository + "/releases/tags/" + tag)
     rows = check_metadata(release, repository, version, commit)
     require(tag_commit(client, repository, tag) == commit, "Published tag differs from the exact checkout")
-    preserved = preserve_previous(client, repository, preserve_receipt) if preserve_receipt else None
-    candidates = preserved_candidates(client, repository, root, version)
+    promotion = commit if version == "0.9.0-rc.18" else None
+    preserved = preserve_previous(client, repository, preserve_receipt, promotion, root) if preserve_receipt else None
+    candidates = preserved_candidates(client, repository, root, version, commit)
     require(not directory.exists(), "Use a new empty download destination")
     directory.mkdir(parents=True)
     download = download or download_public
@@ -443,9 +431,9 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     require(check_metadata(client.api("repos/" + repository + "/releases/tags/" + tag), repository, version, commit) == rows,
             "Public asset metadata changed during verification")
     require(tag_commit(client, repository, tag) == commit, "Published tag changed during verification")
-    require(preserve_receipt is None or preserve_previous(client, repository, preserve_receipt) == preserved,
+    require(preserve_receipt is None or preserve_previous(client, repository, preserve_receipt, promotion, root) == preserved,
             "Preserved release state changed during verification")
-    require(preserved_candidates(client, repository, root, version) == candidates,
+    require(preserved_candidates(client, repository, root, version, commit) == candidates,
             "Prior candidate preservation changed during verification")
     return {"schema": 1, "status": "passed", "preserved_rc7": candidates.get("preserved_rc7"),
             "preserved_rc8": candidates.get("preserved_rc8"), "preserved_rc9": candidates.get("preserved_rc9"),
@@ -455,6 +443,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
             **({"preserved_rc14": candidates["preserved_rc14"]} if "preserved_rc14" in candidates else {}),
             **({"preserved_rc15": candidates["preserved_rc15"]} if "preserved_rc15" in candidates else {}),
             **({"preserved_rc16": candidates["preserved_rc16"]} if "preserved_rc16" in candidates else {}),
+            **({"preserved_rc17": candidates["preserved_rc17"]} if "preserved_rc17" in candidates else {}),
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "repository": repository, "version": version, "tag": tag, "commit": commit,
             "tree": git(root, "rev-parse", "HEAD^{tree}").decode("ascii").strip(),

@@ -263,6 +263,13 @@ def remote_release(client, repository, local):
             "missing_assets": missing, "release_id": release["id"], "url": release.get("html_url")}
 
 
+def release_branch(version):
+    """Older prereleases retain their immutable branch contract."""
+    if version == "0.9.0-rc.18" or "-" not in version.split("+", 1)[0]:
+        return "main"
+    return "release/disktest-" + version
+
+
 def publish_current(repository, directory, commit, notes, publish=False, client=None, root=ROOT,
                     source_branch="main", prerelease=False):
     local = local_release(root, directory, commit, notes)
@@ -270,8 +277,7 @@ def publish_current(repository, directory, commit, notes, publish=False, client=
     is_candidate = "-" in version.split("+", 1)[0]
     require(type(prerelease) is bool and prerelease == is_candidate,
             "Prerelease publication must agree with the runtime semantic version")
-    require(source_branch == ("release/disktest-" + version if prerelease else "main"),
-            "Stable releases require main; candidates require their exact product release branch")
+    require(source_branch == release_branch(version), "Release source must be " + release_branch(version))
     local = dict(local, prerelease=prerelease, make_latest=not prerelease, product="disktest")
     return publish_preflighted(repository, local, source_branch, publish, client)
 
@@ -285,7 +291,7 @@ def publish_preflighted(repository, local, source_branch, publish=False, client=
         require(local["tag"] == "v" + local["version"] and
                 local.get("prerelease", False) is candidate and
                 local.get("make_latest", True) is (not candidate) and
-                source_branch == ("release/disktest-" + local["version"] if candidate else "main"),
+                source_branch == release_branch(local["version"]),
                 "DiskTest product/version/source/latest route is inconsistent")
     else:
         require(local.get("product") == "lsblk-auto" and local["version"] == "2.0.0" and
@@ -314,11 +320,11 @@ def publish_preflighted(repository, local, source_branch, publish=False, client=
         # Historical baselines follow the candidate series independently
         # of the producer's package layout. Use the verifier's single map.
         from verify_published_release import preserved_candidates
-        preserved = preserved_candidates(client, repository, Path(local["root"]), local["version"])
+        preserved = preserved_candidates(client, repository, Path(local["root"]), local["version"], commit)
 
     def check_prior_candidates():
         if preserved is not None:
-            require(preserved_candidates(client, repository, Path(local["root"]), local["version"]) == preserved,
+            require(preserved_candidates(client, repository, Path(local["root"]), local["version"], commit) == preserved,
                     "Prior candidate preservation changed after publication preflight")
 
     def ready():

@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   validate:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message, 'Publish DiskTest prerelease ')
     permissions:
       contents: read
       actions: read

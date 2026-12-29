@@ -25,7 +25,11 @@ concurrency:
 jobs:
   verify:
     name: Verify historical packaging and publication
-    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      !startsWith(github.event.head_commit.message, 'Publish DiskTest prerelease ') &&
+      (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_commit.message && !startsWith(github.event.workflow_run.head_commit.message, 'Publish DiskTest prerelease ')))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

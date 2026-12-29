@@ -2,7 +2,7 @@ name: DiskTest candidate
 
 on:
   push:
-    branches: ['release/disktest-*']
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   application:
-    if: startsWith(github.ref, 'refs/heads/release/disktest-')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Publish DiskTest prerelease '))
     uses: ./.github/workflows/workshop.yml
   publish:
     needs: application

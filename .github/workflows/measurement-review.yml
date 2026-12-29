@@ -1,4 +1,4 @@
-name: RC15 source fingerprint
+name: RC15 readiness
 on:
   push:
     branches: [work/rc15/measurement-review]
@@ -12,17 +12,18 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 75ad6407b092aec7a5d4de2687f53ef00d5a6f16
+          ref: 9d52240cc18a4c16b79e86676a89d9a2988d95ba
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
+      - run: bash .github/ubuntu_packages.sh delivery
       - name: Verify the exact checkout and its evidence
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          INPUT_COMMIT: 75ad6407b092aec7a5d4de2687f53ef00d5a6f16
+          INPUT_COMMIT: 9d52240cc18a4c16b79e86676a89d9a2988d95ba
           APP_DIGEST: 0e9420812665469f6fd2518c42acbdd0de2bbb15c64274f21d8d98c0cc438ac3
           PYTHONDONTWRITEBYTECODE: '1'
           LC_ALL: C.UTF-8
@@ -31,22 +32,28 @@ jobs:
           test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
           python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
           unset GH_TOKEN
-          test "$(git rev-parse HEAD^)" = 06dad1c00bc79643b98073f6e582929a589f03f2
+          test "$(git diff --name-only HEAD^ HEAD)" = 'docs/0.9.0/rc5/RELEASE-READINESS.json'
+          test "$(git rev-parse HEAD^^)" = 06dad1c00bc79643b98073f6e582929a589f03f2
+          python -B .github/check_qualification.py
+          python -IBS tools/test_qualification.py
           python -B tools/check_public_markdown.py --version 0.9.0-rc.15
-          python -B -m unittest tests.engine.test_delivery_links tests.engine.test_lineage
+          python -B tools/release_readiness.py --check
+          python -B tools/verify_companion.py
+          python -B -m unittest -v tests.engine.test_lineage tests.engine.test_delivery_links
+          python -B tools/build_formats.py --output-dir "$RUNNER_TEMP/release-dist" --expect-version 0.9.0-rc.15
           python -B - <<'PY'
-          import json,os,hashlib,subprocess
           from pathlib import Path
-          base=Path("docs/0.9.0/rc14/receipts/06dad1c0")
-          changed=subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines()
-          assert all(p.startswith(str(base)+"/") or p in {"TODO.md","docs/0.9.0/rc14/HANDOFF.md","docs/0.9.0/QUALIFICATION-STATUS.md"} for p in changed)
-          for n in range(1,10):
-              info=json.loads((base/f"G{n}.json").read_bytes())
-              assert info["gate"]==f"R5-G{n}" and info["status"]=="passed" and info["version"]=="0.9.0-rc.15"
-              assert info["independent_review"]["source_commit"]=="06dad1c00bc79643b98073f6e582929a589f03f2" and info["independent_review"]["independent"]
-              assert info["runtime_tree_sha256"]==os.environ["APP_DIGEST"]
-              for doc in info["evidence_refs"]:
-                  assert hashlib.sha256(Path(doc['reference']).read_bytes()).hexdigest()==doc['sha256']
-          print("RC15_FINGERPRINT",json.dumps(json.loads(subprocess.check_output(["python","-B","tools/release_readiness.py","--fingerprint"]))))
+          import os,json,subprocess,hashlib,sys
+          f=Path(os.environ['RUNNER_TEMP'])/'release-dist'
+          record=json.loads(subprocess.check_output(['python','-B','tools/release_readiness.py','--check']))
+          assert record['status']=='passed' and len(record['gates'])==9
+          record['payloads']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in f.iterdir() if p.name!='SHA256SUMS'}
+          assert len(record['payloads'])==5
+          record['commit']=os.environ['INPUT_COMMIT']
+          import base64
+          encoded=base64.b64encode(json.dumps(record,ensure_ascii=True,separators=(',',':'),allow_nan=False).encode()).decode()
+          for i in range(0,len(encoded),1800):
+              print('RC15_PACKET_%05d %s'%(i//1800,encoded[i:i+1800]))
           PY
+          git diff --exit-code
           test -z "$(git status --porcelain)"

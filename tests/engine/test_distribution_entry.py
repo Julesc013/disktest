@@ -2,6 +2,7 @@
 import contextlib
 import os
 import pty
+import signal
 import hashlib
 import io
 import json
@@ -10,7 +11,6 @@ import runpy
 import subprocess
 import sys
 import tempfile
-from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import urllib.request
@@ -69,10 +69,6 @@ def fake_sudo(args, **options):
     with patch.object(sys,"argv",args[args.index("-c")+1:]),patch.dict(os.environ,SUDO_UID=str(os.getuid())), \
             patch.object(urllib.request,"urlopen",return_value=io.BytesIO(json.dumps(record).encode())), \
             patch.object(subprocess,"call",side_effect=invoke):
-        if "input" in options:
-            class Input:
-                buffer=io.BytesIO(options["input"])
-            sys.stdin=Input()
         try: exec(args[args.index("-c")+1],{})
         except SystemExit as stop:
             assert stop.code==0, stop.code
@@ -116,13 +112,17 @@ with patch("builtins.input",return_value="yes"),patch.object(subprocess,"run",si
                                               (selected[:-1]+bytes([selected[-1]^1]), 0, 0)):
             commands = []
             def call(command, **options):
+                if "--prefix" in command:
+                    (Path(command[command.index("--prefix")+1])/"share/disktest/versions/test").mkdir(parents=True)
                 commands.append(list(map(str,command)))
                 return setup_exit if len(commands)==1 else 0
-            with patch.object(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(content))), \
-                    patch.object(sys,"argv",["-c",entry["VERSION"],"workshop"]), \
+            with tempfile.NamedTemporaryFile() as snapshot, \
+                    patch.dict(os.environ,SUDO_UID=str(os.getuid())), patch.object(signal, "signal"), \
+                    patch.object(sys,"argv",["-c",entry["VERSION"],"workshop",snapshot.name]), \
                     patch.object(urllib.request,"urlopen",return_value=io.BytesIO(json.dumps(manifest).encode())), \
-                    patch.object(subprocess,"call",side_effect=call), patch("builtins.open",return_value=io.BytesIO()), \
-                    self.assertRaises(SystemExit):
+                    patch.object(subprocess,"call",side_effect=call), self.assertRaises(SystemExit):
+                snapshot.write(content)
+                snapshot.flush()
                 exec(entry["_HANDOFF"], {})
             self.assertEqual(len(commands), expected)
             if commands:

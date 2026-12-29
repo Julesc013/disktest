@@ -21,7 +21,7 @@ Choose 2 for a fictional drive, 3 for inventory or 4 for settings. These choices
 
 For a physical order choose 1 on a [dedicated technician station](#workshop-station-checklist) or append `--workshop`. Confirm the temporary station request. The isolated system interpreter checks the selected application and setup files against the official release metadata over HTTPS. It creates and verifies a private copy under a temporary prefix, runs the usual supervised picker and removes the copy on normal exit. Private job state and diagnostics remain in their normal storage. A hard power loss can leave a temporary directory. No permanent installation, updater or PATH change is required.
 
-**Read and Extended SMART can erase data.** Administrator authority, target checks and explicit order approval are still required. Both temporary physical use and the menu's system setup require an interactive Linux terminal, sudo, /usr/bin/python3 and an online connection for release metadata. A modified checkout cannot enter that route. For offline station work use the administrator-controlled installation option below. Ordinary local installation from the new portable and installer ZIP works offline.
+**Read and Extended SMART can erase data.** Administrator authority, target checks and explicit order approval are still required. Both temporary physical use and the menu's system setup require an interactive Linux terminal, sudo, /usr/bin/python3 and an online connection for release metadata. A modified checkout cannot enter that route. The temporary prefix needs an executable /tmp filesystem. If local policy forbids that, choose permanent system setup. For offline station work use the administrator-controlled installation option below. Ordinary local installation from the new portable and installer ZIP works offline.
 
 ## Upgrade a workshop station
 
@@ -65,7 +65,7 @@ import subprocess, sys, tempfile, urllib.request
 url = "https://raw.githubusercontent.com/Julesc013/disktest/v0.9.0-rc.20/install.py"
 with urllib.request.urlopen(url, timeout=45) as response:
     data = response.read(1048576)
-if sha256(data).hexdigest() != "26862af887389837e954af6f92ef6bbc5fdb376eddd8a419c8878297e8f2341a":
+if sha256(data).hexdigest() != "601ec90aa122b834988cce4760d68791af769b5210977acdc7b3ee47252d8896":
     sys.exit("Installer download differs from the selected release.")
 with tempfile.TemporaryDirectory(dir="/tmp") as directory:
     setup = Path(directory) / "install.py"

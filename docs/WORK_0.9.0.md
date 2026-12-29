@@ -10,6 +10,10 @@ A local build from the [RC20 packaging tree](https://github.com/Julesc013/diskte
 
 The separate companion check passed all 142 methods. The administrative handoff test substituted public metadata and process launch. No station, actual elevation or physical device was used. The next steps are independent decisions on one frozen input, hosted checks, exact-source publication and verification of public bytes.
 
+### RC20 review corrections
+
+Independent operator, station and delivery reviewers rejected the first [input](https://github.com/Julesc013/disktest/commit/24858fcbbc39cad23660f9b24b6a71d682235d35). The temporary station lost terminal identity, its ordinary operator could not traverse the temporary root and Ctrl+C could stop the supervising process before the child had settled. The [PTY witness](https://github.com/Julesc013/disktest/commit/f4a585799e1eb5c733e06ece56593505ae20e16b) failed as expected. Keep the original terminal descriptors through sudo. Pin a private snapshot for the verified input. Permit traversal to the public application only and let the foreground child handle interruptions. Preserve the existing operator identity and terminal checks. The [first development run](https://github.com/Julesc013/disktest/actions/runs/52633352866) belongs to the rejected input and cannot approve publication.
+
 ## Setup audit on the RC19 source
 
 **30 December 2026 AEDT · W14-06/07/08 · A30/A31.** Audited [8d7a935f](https://github.com/Julesc013/disktest/commit/8d7a935f38259489ebce7d1e5975914ebbfec466) on Debian 13 as an ordinary user with Python 3.12.16. Compared ten published RC15–RC19 ZIPs and PYZ files with their GitHub asset digests. The [public RC19](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19) ZIP and PYZ were each byte-identical to a local rebuild of the named commit. The [reproduction](0.9.0/rc14/HANDOFF.md#reproduce-the-setup-refusal) uses temporary prefixes only. No live installation, real disk, privileged hardware session or stable acceptance was exercised. This is planning evidence.

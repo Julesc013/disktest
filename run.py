@@ -129,9 +129,9 @@ def _frame(files):
 # Python modules from a writable download enter its search path. Only exact
 # published station bytes may reach setup. Input never includes target choices.
 _HANDOFF = r"""
-import hashlib, json, re, subprocess, sys, tempfile, urllib.request
+import hashlib, json, os, re, signal, stat, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
-version, mode = sys.argv[1:]
+version, mode, payload = sys.argv[1:]
 if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?",version) or mode not in ("workshop","setup"):
     sys.exit("Expected a published DiskTest version and an explicit operation.")
 url = "https://github.com/Julesc013/disktest/releases/download/v"+version+"/DELIVERY_MANIFEST.json"
@@ -143,31 +143,57 @@ try:
         raise ValueError("Unexpected release identity")
     with tempfile.TemporaryDirectory(prefix="disktest-session-",dir="/tmp") as folder:
         target = Path(folder)/"source"
-        stream = sys.stdin.buffer
-        for key, expected in sorted(hashes.items()):
-            if (not re.fullmatch(r"[A-Za-z0-9_./-]+",key) or ".." in Path(key).parts or
-                    Path(key).is_absolute() or str(Path(key)) != key):
-                raise ValueError("Unexpected release path")
-            size = int.from_bytes(stream.read(8),"big")
-            if size > 8*1024*1024:
-                raise ValueError("Invalid input size")
-            data = stream.read(size)
-            if len(data)!=size or hashlib.sha256(data).hexdigest()!=expected:
-                raise ValueError("The selected copy differs from the official release")
-            path = target/key
-            path.parent.mkdir(parents=True,exist_ok=True)
-            path.write_bytes(data)
-        if stream.read(1):
-            raise ValueError("Unexpected additional input")
+        target.mkdir(mode=0o700)
+        # Pin an ordinary, privately held input before opening it for data.
+        # The original terminal descriptors must survive sudo unchanged.
+        fd = os.open(payload,os.O_PATH | os.O_NOFOLLOW)
+        try:
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != int(os.environ["SUDO_UID"]) or
+                    info.st_mode & 0o077 or info.st_size > 128*1024*1024):
+                raise ValueError("Expected a private release snapshot")
+            stream = Path("/proc/self/fd",str(fd)).open("rb")
+        finally:
+            os.close(fd)
+        with stream:
+            for key, expected in sorted(hashes.items()):
+                if (not re.fullmatch(r"[A-Za-z0-9_./-]+",key) or ".." in Path(key).parts or
+                        Path(key).is_absolute() or str(Path(key)) != key):
+                    raise ValueError("Unexpected release path")
+                size = int.from_bytes(stream.read(8),"big")
+                if size > 8*1024*1024:
+                    raise ValueError("Invalid input size")
+                data = stream.read(size)
+                if len(data)!=size or hashlib.sha256(data).hexdigest()!=expected:
+                    raise ValueError("The selected copy differs from the official release")
+                path = target/key
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_bytes(data)
+            if stream.read(1):
+                raise ValueError("Unexpected additional input")
         prefix = Path(folder)/"station"
         command = [sys.executable,"-IBS",str(target/"install.py"),"setup","--scope","system"]
         if mode=="workshop":
             command.extend(["--prefix",str(prefix),"--apply"])
-        with open("/dev/tty","rb") as terminal:
-            code = subprocess.call(command,stdin=terminal)
-            if code==0 and mode=="workshop":
-                code = subprocess.call([str(prefix/"bin/disktest"),"--workshop"],stdin=terminal)
-            sys.exit(code)
+        # Let the foreground child settle commands, interruptions and exit.
+        # Caught dispositions reset on exec, unlike inherited SIG_IGN.
+        for sig in (signal.SIGINT, signal.SIGHUP, signal.SIGTERM):
+            signal.signal(sig,lambda *_: None)
+        code = subprocess.call(command,stdout=subprocess.DEVNULL if mode=="workshop" else None)
+        if code and mode=="workshop":
+            print("Temporary setup failed. Check that /tmp permits execution or use system setup.",file=sys.stderr)
+        if code==0 and mode=="workshop":
+            # The operator child returns to the technician account before
+            # loading settings. Only the public application needs traversal.
+            versions = prefix/"share/disktest/versions"
+            active, = versions.iterdir()
+            for parent in (prefix,prefix/"share",versions.parent,versions,active):
+                parent.chmod(0o711)
+            for directory,_,_ in os.walk(active/"source"):
+                Path(directory).chmod(0o711)
+            Path(folder).chmod(0o711)
+            code = subprocess.call([str(prefix/"bin/disktest"),"--workshop"])
+        sys.exit(code)
 except (OSError, KeyError, ValueError, TypeError) as error:
     sys.exit("DiskTest could not verify or start this release. Check the connection and the official download. "+str(error))
 """
@@ -183,8 +209,20 @@ def _system(mode):
     print("DiskTest will verify "+VERSION+" online and use sudo to "+action+".")
     if input("Continue [y/N]? ").strip().lower() not in ("y","yes"):
         return 0
-    return subprocess.run(["/usr/bin/sudo","--","/usr/bin/python3","-IBS","-c",_HANDOFF,VERSION,mode],
-                          input=_frame(_station_files())).returncode
+    import signal
+    import tempfile
+    with tempfile.NamedTemporaryFile(prefix="disktest-input-",dir="/tmp") as snapshot:
+        snapshot.write(_frame(_station_files()))
+        snapshot.flush()
+        command = ["/usr/bin/sudo","--","/usr/bin/python3","-IBS","-c",_HANDOFF,VERSION,mode,snapshot.name]
+        previous = {}
+        try:
+            for sig in (signal.SIGINT, signal.SIGHUP, signal.SIGTERM):
+                previous[sig] = signal.signal(sig,lambda *_: None)
+            return subprocess.run(command).returncode
+        finally:
+            for sig, handler in previous.items():
+                signal.signal(sig,handler)
 
 
 def _setup(args):
@@ -192,16 +230,18 @@ def _setup(args):
     import runpy
     import tempfile
     import zipfile
+    # Never discard a selected source, destination or unattended option.
+    interactive = _system if args in (["setup"], ["update"]) else None
     if not _archive:
         script = os.path.join(_base, "install.py")
         if os.geteuid()==0 and not _trusted(script):
             raise ValueError("Use an administrator-controlled installer")
-        return runpy.run_path(script)["main"](args)
+        return runpy.run_path(script)["main"](args, system_setup=interactive)
     with tempfile.TemporaryDirectory(prefix="disktest-setup-") as folder:
         script = Path(folder)/"install.py"
         with zipfile.ZipFile(_base) as bundle:
             script.write_bytes(bundle.read("station/install.py"))
-        return runpy.run_path(str(script))["main"](args, default_source=Path(_base))
+        return runpy.run_path(str(script))["main"](args, default_source=Path(_base), system_setup=interactive)
 
 
 _managed = os.path.dirname(_base).endswith("/share/disktest/versions")

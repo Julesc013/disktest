@@ -195,7 +195,7 @@ Add the [forty fault families](FAULTS.md), [adjudication trials](ADJUDICATION.md
 
 ## Setup acceptance
 
-**W14-06/07/08 · A24–A31 · Proposed changes.** Record actual commands, release identities, input and output inventory, exit codes, elapsed time, memory and space. Test both success and refusal on isolated hosts. Every row describes future evidence, even where an older version already passes one side. See the [installation contract](ENGINE.md#installation-and-activation) for the behaviour and the [queue](../../../TODO.md#disktest-09-rc20-setup-proposal) for ownership.
+**W14-06/07/08 · A24–A31 · Proposed changes.** Record actual commands, release identities, input and output inventory, exit codes, elapsed time, memory and space. Test both success and refusal on isolated hosts. Every row describes future evidence, even where an older version already passes one side. See the [installation contract](ENGINE.md#installation-and-activation) for the behaviour and the [queue](../../../TODO.md#disktest-09-rc21-setup-plan) for ownership.
 
 | Case | Positive journey | Paired adverse control and required observation |
 | --- | --- | --- |

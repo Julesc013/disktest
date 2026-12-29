@@ -18,7 +18,7 @@ Require the three independent reviews on one application commit. Recheck any cha
 
 ## Reproduce the setup refusal
 
-**W14-08 · A30/A31 · Historical witness.** Read the [queue](../../../TODO.md#disktest-09-rc20-setup-proposal), [audit](../../WORK_0.9.0.md#setup-audit-on-the-rc19-source) and [proposed cases](ACCEPTANCE.md#setup-acceptance). Reconcile the current remote refs and preserve any ongoing release work. Use a clean disposable checkout of `8d7a935f38259489ebce7d1e5975914ebbfec466` for the observations below. The old result is expected only for the named commit. Keep the first failing and paired passing tests on a work branch before implementing changes.
+**W14-08 · A30/A31 · Historical witness.** Read the [queue](../../../TODO.md#disktest-09-rc21-setup-plan), [audit](../../WORK_0.9.0.md#setup-audit-on-the-rc19-source) and [proposed cases](ACCEPTANCE.md#setup-acceptance). Reconcile the current remote refs and preserve any ongoing release work. Use a clean disposable checkout of `8d7a935f38259489ebce7d1e5975914ebbfec466` for the observations below. The old result is expected only for the named commit. Keep the first failing and paired passing tests on a work branch before implementing changes.
 
 Run the focused suites from that checkout as an ordinary user with the release tools available. Store reports outside the source tree.
 

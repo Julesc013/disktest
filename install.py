@@ -1649,7 +1649,7 @@ def choose_setup_scope(products, prefixes=None):
     return answer
 
 
-def main(argv=None, *, default_source=None):
+def main(argv=None, *, default_source=None, system_setup=None):
     example = "0.9.0-rc.20"  # Help is available before any source is selected.
     parser = argparse.ArgumentParser(
         usage="%(prog)s [action] [TAG_OR_PATH] [options]",
@@ -1761,6 +1761,8 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
             elif args.action == "setup" and interactive:
                 selected = list(PRODUCTS) if args.product == "both" else [args.product]
                 args.scope = choose_setup_scope(selected)
+                if args.scope == "system" and system_setup is not None and os.geteuid() != 0:
+                    return system_setup("setup")
                 if args.scope is None:
                     print("Installation cancelled; no changes made.")
                     return 0
@@ -1779,7 +1781,8 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
             # the operator requested a different storage layout.
             args.scope = Planner(prefix).load("disktest").get("storage_scope") or args.scope
         if args.scope == "system" and os.geteuid() != 0 and args.action not in ("status", "doctor"):
-            raise InstallError("System installation requires an explicitly elevated invocation")
+            raise InstallError("System installation requires an explicitly elevated invocation. "
+                               "For the downloaded release choose 6 in its menu or use run.py setup --scope system.")
         products = list(PRODUCTS) if args.product == "both" else [args.product]
         if args.action in ("status", "doctor"):
             if (args.apply or args.transaction or args.download_tag or args.provider or args.native_inventory or
@@ -2082,13 +2085,18 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                     if "disktest" in products and args.action not in ("uninstall", "cleanup"):
                         print("Check installation: " + shlex.quote(str(prefix / "bin/disktest")) + " --version")
                         entry = shlex.quote(str(prefix / "bin/disktest"))
+                        current = any(row.get("storage_scope") for row in selected_products)
                         if any(row.get("storage_scope") == "system" for row in selected_products):
                             print("Physical drive selection on a dedicated station: sudo " + entry)
                             print("If prompted, type setup to review local adapters. Even Read can overwrite data.")
+                        elif current:
+                            print("For a temporary physical station use " + entry +
+                                  " --workshop (online verification and administrator approval required).")
                         else:
-                            print("Physical drive selection requires a managed system installation.")
+                            print("Check the selected release guide for physical station requirements.")
                         print("Fictional rehearsal only: " + entry + " --demo")
-                        print("Manage installation: " + shlex.quote(str(prefix / "bin/disktest-manage")) + " status")
+                        manager = entry if current else shlex.quote(str(prefix / "bin/disktest-manage"))
+                        print("Manage installation: " + manager + " status")
                         if any(row.get("storage_scope") for row in selected_products):
                             print("Review saved settings: " + shlex.quote(str(prefix / "bin/disktest")) + " --settings")
                         if args.scope == "portable":

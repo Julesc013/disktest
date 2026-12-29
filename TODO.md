@@ -6,7 +6,7 @@
 
 **Use disposable targets. Read and Extended SMART can overwrite samples.** The original station that returned an incomplete observation on RC16 has not been retested. Release verification used disposable files and virtual machines.
 
-[Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Setup proposal](#disktest-09-rc20-setup-proposal) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
+[Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Setup proposal](#disktest-09-rc21-setup-plan) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
 
 ## Next action
 

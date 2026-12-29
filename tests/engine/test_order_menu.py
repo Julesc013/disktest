@@ -231,6 +231,38 @@ class OrderMenu(TestCase):
         t.send(b"no\nexit\n")
         self.assertNotIn(b"Approved", t.expect(b"Rehearsal closed"))
 
+    def test_cancel_is_visible_after_the_verbose_edit_panel_is_cleared(self):
+        t, _ = self.guided(120, args=("--display", "verbose"))
+        t.send(b"change\n")
+        t.expect(b"Cancel")
+        t.send(b"read\ncancel\n")
+        result = t.expect(b"Start or change")
+        before, after = result.split(b"Cancelled", 1)
+        self.assertIn(b"\x1b[2K", before)
+        self.assertNotIn(b"\x1b[2K", after.split(b"Current plan")[0])
+        self.assertIn(b"Auto / Write", after)
+        self.assertIn(b"Overwrites the entire drive", after)
+        self.assertNotIn(b"Approved", after)
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")
+
+    def test_named_log_setting_and_older_spelling_select_the_same_draft(self):
+        t, home = self.guided(100)
+        self.assertIn("Bytes to test", self.preview_text)
+        self.assertIn("What can be overwritten", self.preview_text)
+        self.assertIn("Save log  none", self.preview_text)
+        for command, level in ((b"save log", b"verbose"), (b"recording", b"normal")):
+            t.send(b"change\n")
+            self.assertIn(b"Save log", t.expect(b"Cancel"))
+            t.send(command+b" "+level+b"\napply\n")
+            draft = t.expect(b"Start or change")
+            self.assertIn(b"Save log  "+level, draft)
+            self.assertIn(b"Approval required", draft)
+            self.assertNotIn(b"Approved", draft)
+        t.send(b"exit\n")
+        t.expect(b"Rehearsal closed")
+        self.assertFalse(list(home.glob("*.log.txt")))
+
     def test_settings_fall_back_when_the_panel_cannot_fit(self):
         for width, height in ((12, 48), (80, 6)):
             with self.subTest(size=(width, height)):

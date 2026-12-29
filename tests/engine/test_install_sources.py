@@ -85,6 +85,14 @@ class InstallerSources(unittest.TestCase):
             return err.getvalue()
         return json.loads(out.getvalue())
 
+    def test_bootstrap_help_tracks_the_authored_version_even_without_a_checkout(self):
+        script = self.home/"install.py"
+        script.write_bytes((ROOT/"install.py").read_bytes())
+        body = subprocess.check_output([sys.executable, "-IBS", script, "--help"],
+                                       text=True, cwd=self.home)
+        self.assertIn("disktest setup "+TAG, body)
+        self.assertIn("disktest upgrade ./"+NAME+"-python.zip --apply", body)
+
     def test_exact_tag_uses_verified_public_metadata_and_keeps_explicit_pins(self):
         preview=self.invoke("setup",TAG)
         self.assertEqual(preview["selected_products"][0]["selected_version"],VERSION)

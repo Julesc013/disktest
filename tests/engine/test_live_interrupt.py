@@ -174,3 +174,44 @@ class LiveInterrupt(TestCase):
                 self.assertEqual(s.skipped, skipped)
                 self.assertFalse(b.spans("zero"))
                 self.assertEqual(bool(s.stop), "end" in replies)
+
+    def test_queued_controls_before_settlement_cannot_skip_the_next_pass(self):
+        import pty
+        import select
+        import sys
+        from disktest import execution
+        from .bench import Bench
+
+        for queued, stop in ((b"s\ns\n",False),(b"d\nskip\n",False),(b"?\ns",False),(b"s\ne\n",True)):
+            with self.subTest(queued=queued):
+                b = Bench()
+                b.admit()
+                b.expect("baseline write flush")
+                s = b.session
+                master, slave = pty.openpty()
+                self.addCleanup(os.close, master)
+                answers = []
+
+                def submit(ticket, now):
+                    signal.raise_signal(signal.SIGINT)
+                    def observe(at):
+                        os.write(master,queued)
+                        self.assertTrue(select.select([slave],[],[],2)[0])
+                        s.settle(ticket,b.perform(ticket.action),at)
+                    return observe
+
+                def answer(_):
+                    if not execution._ready():
+                        # A delimiter completes any old partial line before a new Resume.
+                        os.write(master,b"\nr\n")
+                    self.assertTrue(select.select([slave],[],[],2)[0])
+                    answers.append(os.read(slave,4096).decode().strip())
+                    self.assertLessEqual(len(answers),5)
+                    return answers[-1]
+
+                with os.fdopen(slave,"r") as reader, patch.object(sys,"stdin",reader):
+                    execution.run_session(lambda:s,submit=submit,transfer=None,show=lambda *_:None,
+                        prompt=answer,repaint=lambda *_:None,interactive=True,suspend=lambda _:bool(answers))
+                self.assertFalse(s.skipped)
+                self.assertEqual(answers[-1],"e" if stop else "r")
+                self.assertEqual(bool(s.stop),stop)

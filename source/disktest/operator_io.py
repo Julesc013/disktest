@@ -158,13 +158,13 @@ class Output:
             self.inspection = deepcopy(commands)
         self.publish(tuple(self.view.rows(row, commands)), sequence)
 
-    def finish(self):
-        self.publish(tuple(self.view.finish()))
+    def finish(self, session=None):
+        self.publish(tuple(self.view.finish(session=session)))
 
     def incomplete(self, session, reason, pending):
         from .echo import field
         from .procedure import FIRMWARE
-        rows = list(self.view.finish(session.decision(), session.clock))
+        rows = list(self.view.finish(session.decision(), session.clock, session=session))
         rows.append(field("Reason", reason, "warning"))
         if pending is not None:
             if pending.method in FIRMWARE:

@@ -116,13 +116,14 @@ def health_text(health):
     return "   ".join(fields)
 
 
-def plan_rows(row):
-    step = row.long_step
+def _workload(step, required):
     if step == "auto":
-        step = "Auto / " + ("Verify" if "pattern" in row.required else "Write" if "zero" in row.required else "Read")
-    else:
-        step = "Extended SMART" if step == "smart" else step.title()
-    yield field("Long step", step, "strong")
+        return "Auto / " + ("Verify" if "pattern" in required else "Write" if "zero" in required else "Read")
+    return "Extended SMART" if step == "smart" else step.title()
+
+
+def plan_rows(row):
+    yield field("Long step", _workload(row.long_step, row.required), "strong")
     if row.rule_ids:
         yield field("Site rules", ", ".join(row.rule_ids))
     yield field("Principal transfer", amount(row.principal_bytes))
@@ -185,11 +186,35 @@ def _preview(row, initial, commands):
     yield field("Approval required", "Destructive   "+exposure, "warning")
 
 
-def _assessment(decision):
+def _summary(session, post):
+    plan = session.plan
+    target, coverage = plan.target, session.surface.coverage
+    yield field("Target", target.serial or target.identity, "strong")
+    yield field("Approved work", _workload(plan.order.long_step, plan.procedure.required))
+    # Unique current extents. Never add the samples to the principal count.
+    counts = "   ".join("%s %d" % (key, coverage.count(key)*target.logical)
+                        for key in ("read", "written", "persisted", "compared"))
+    yield field("Confirmed bytes", counts)
+    if post and session._current_post() and post.ticket == session.proofs["post"]:
+        after = health_text(post.health)
+        before = health_text(session.baseline) if session.baseline else "unknown"
+        yield field("Health change", "No change in reported counters" if before == after else before+" -> "+after)
+    else:
+        yield field("Final health", "Unconfirmed", "warning")
+
+
+def _assessment(decision, session=None, post=None):
     yield from heading("Assessment")
     role = {"PASS": "success", "FAIL": "error"}.get(decision.grade, "warning")
-    yield field("Result", decision.grade or "No grade", role)
+    result = decision.grade or "No grade"
+    if decision.sample_for:
+        result += "   Sample + health only"
+    yield field("Result", result, role)
+    if session is not None:
+        yield from _summary(session, post)
     yield field("Procedure", decision.work_status, "warning" if decision.missing else "field")
+    if not decision.grade:
+        yield field("Next", "Check outstanding work and private evidence before retrying", "warning")
     if decision.failures:
         yield field("Failures", ", ".join(decision.failures), "error")
     if decision.missing:
@@ -249,6 +274,7 @@ class Echo:
     """Group contiguous sweeps and repeated observations at the human boundary."""
     def __init__(self):
         self.initial = True
+        self.post = None
         self.window = CommandStats()
         self.logical = self.last_health = None
         self.pending = self.condition = self.last_review = self.warning = None
@@ -269,7 +295,7 @@ class Echo:
             yield from self.window.take()
             yield from _step(last, (start, last.span[1]), self.logical)
 
-    def finish(self, decision=None, clock=None):
+    def finish(self, decision=None, clock=None, *, session=None):
         """An outstanding intent can supersede the last settled review."""
         yield from self.flush()
         row, self.last_review = self.last_review, None
@@ -277,7 +303,7 @@ class Echo:
             if row is None:
                 return
             decision, clock = row.decision, row.clock
-        yield from _assessment(decision)
+        yield from _assessment(decision, session, self.post)
         yield field("Elapsed", duration(clock), "note", NORMAL)
 
     def rows(self, row, commands=None):
@@ -292,6 +318,8 @@ class Echo:
             return
         if not isinstance(row, Review):
             return
+        if row.method == "post" and row.health and row.result == "ok":
+            self.post = row
         # A pause and an End can restate one loss. Preserve the underlying
         # reviews and any new reason, command, evidence, ticket or decision.
         last = self.last_review

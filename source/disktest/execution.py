@@ -142,7 +142,7 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             action = s.choose(now)
             if action.method == "review":
                 if s.output is not None:
-                    s.output.finish()
+                    s.output.finish(s)
                 return
             if interactive and not disconnected:
                 terminal(repaint, s, now)

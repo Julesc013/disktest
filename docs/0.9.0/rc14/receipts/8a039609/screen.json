@@ -1,0 +1,202 @@
+{
+  "input": "8a0396090a5426e46d76c689e07a4929e44c2410",
+  "earlier": "eb4113e052cbfa675e7c4a5b74278db59758f44d",
+  "terminal": "100x30 xterm-256color",
+  "scope": "Shared Python picker on a fake Linux host. First panel includes the corresponding heading. No hardware or real job. File path prefix removed in transcripts. Sizes count the original terminal bytes, including control sequences.",
+  "runs": {
+    "normal": {
+      "actions": [
+        "open",
+        "r enter",
+        "r enter"
+      ],
+      "bytes": [
+        665,
+        47,
+        47
+      ],
+      "full_line_erases": [
+        20,
+        0,
+        0
+      ],
+      "first_screen": [
+        "  DiskTest 0.9.0-rc.17",
+        "",
+        "  No eligible drives",
+        "  /proc/512/task/512/mountinfo - empty file (0 bytes, limit 8388608)",
+        "   -  /dev/nbd0",
+        "   -  /dev/nvme0n1",
+        "   -  /dev/sda",
+        "   -  /dev/sdb",
+        "   -  /dev/sdc",
+        "   -  /dev/sdd",
+        "   -  /dev/sde",
+        "   -  /dev/sdf",
+        "   -  /dev/sdg",
+        "   -  /dev/sdh",
+        "   -  /dev/sdi",
+        "   -  /dev/sds",
+        "   -  /dev/sdt",
+        "   -  /dev/sdu",
+        "  14 unavailable | Type a name or hidden",
+        "  Enter to refresh | Up for details | Exit",
+        "",
+        "  Select drive [Refresh] >"
+      ]
+    },
+    "concise": {
+      "actions": [
+        "open",
+        "r enter",
+        "r enter"
+      ],
+      "bytes": [
+        665,
+        47,
+        47
+      ],
+      "full_line_erases": [
+        20,
+        0,
+        0
+      ],
+      "first_screen": [
+        "  DiskTest 0.9.0-rc.17",
+        "",
+        "  No eligible drives",
+        "  /proc/512/task/512/mountinfo - empty file (0 bytes, limit 8388608)",
+        "   -  /dev/nbd0",
+        "   -  /dev/nvme0n1",
+        "   -  /dev/sda",
+        "   -  /dev/sdb",
+        "   -  /dev/sdc",
+        "   -  /dev/sdd",
+        "   -  /dev/sde",
+        "   -  /dev/sdf",
+        "   -  /dev/sdg",
+        "   -  /dev/sdh",
+        "   -  /dev/sdi",
+        "   -  /dev/sds",
+        "   -  /dev/sdt",
+        "   -  /dev/sdu",
+        "  14 unavailable | Type a name or hidden",
+        "  Enter to refresh | Up for details | Exit",
+        "",
+        "  Select drive [Refresh] >"
+      ]
+    },
+    "verbose": {
+      "actions": [
+        "open",
+        "r enter",
+        "r enter"
+      ],
+      "bytes": [
+        665,
+        649,
+        649
+      ],
+      "full_line_erases": [
+        20,
+        20,
+        20
+      ],
+      "first_screen": [
+        "  DiskTest 0.9.0-rc.17",
+        "",
+        "  No eligible drives",
+        "  /proc/512/task/512/mountinfo - empty file (0 bytes, limit 8388608)",
+        "   -  /dev/nbd0",
+        "   -  /dev/nvme0n1",
+        "   -  /dev/sda",
+        "   -  /dev/sdb",
+        "   -  /dev/sdc",
+        "   -  /dev/sdd",
+        "   -  /dev/sde",
+        "   -  /dev/sdf",
+        "   -  /dev/sdg",
+        "   -  /dev/sdh",
+        "   -  /dev/sdi",
+        "   -  /dev/sds",
+        "   -  /dev/sdt",
+        "   -  /dev/sdu",
+        "  14 unavailable | Type a name or hidden",
+        "  Enter to refresh | Up for details | Exit",
+        "",
+        "  Select drive [Refresh] >"
+      ]
+    },
+    "mixed": {
+      "actions": [
+        "open",
+        "down",
+        "right",
+        "nv enter",
+        "sd enter"
+      ],
+      "bytes": [
+        1188,
+        171,
+        171,
+        240,
+        101
+      ],
+      "full_line_erases": [
+        19,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_screen": [
+        "  DiskTest 0.9.0-rc.17",
+        "",
+        "  Drive selection",
+        ">  1  /dev/sda      SAS     65536 B  Example HDD  FICTION-0001",
+        "   2  /dev/sdc      SAS    131072 B  Example HDD  FICTION-0002",
+        "   3  /dev/sdd      SAS    131072 B  Example HDD  FICTION-0003",
+        "   4  /dev/sde      SAS    131072 B  Example HDD  FICTION-0004",
+        "   5  /dev/sdf      SAS    131072 B  Example HDD  FICTION-0005",
+        "   6  /dev/sdg      SAS    131072 B  Example HDD  FICTION-0006",
+        "   7  /dev/sdh      SAS    131072 B  Example HDD  FICTION-0007",
+        "   8  /dev/sdi      SAS    131072 B  Example HDD  FICTION-0008",
+        "   -  /dev/nbd0     No supported direct test path",
+        "   -  /dev/nvme0n1  No supported direct test path",
+        "   -  /dev/sdb      selected scope is in use by holder, mount, records",
+        "   -  /dev/sds      selected object lacks a proved physical whole-device route",
+        "   -  /dev/sdt      selected object lacks a proved physical whole-device route",
+        "   -  /dev/sdu      selected object lacks a proved physical whole-device route",
+        "  6 unavailable | Type a name or hidden",
+        "  Number/name or arrows + Enter | Refresh | Exit",
+        "",
+        "  Select drive [1] >"
+      ]
+    },
+    "old": {
+      "actions": [
+        "open",
+        "r enter",
+        "r enter"
+      ],
+      "bytes": [
+        307,
+        135,
+        135
+      ],
+      "full_line_erases": [
+        1,
+        2,
+        2
+      ],
+      "first_screen": [
+        "  DiskTest 0.9.0-rc.16   PHYSICAL DRIVES",
+        "",
+        "  Dedicated station only. One direct drive path per order.",
+        "  Even Read and Extended SMART can erase data. Review all changes before Start.",
+        "  Scan failed           incomplete or oversized host observation",
+        "  Drive scan            Refresh  │ [Exit]"
+      ]
+    }
+  }
+}

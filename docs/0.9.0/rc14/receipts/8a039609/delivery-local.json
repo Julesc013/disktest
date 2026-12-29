@@ -1,0 +1,395 @@
+{
+  "additional_controls": [
+    "13 incorrect selections or downloads refused",
+    "six internally inconsistent packages refused before staging",
+    "Relocation, status, local edit retention and uninstall passed",
+    "altered packages refused 4"
+  ],
+  "deadline_subtests": {
+    "1.999": 8,
+    "2.0": 8,
+    "2.01": 7,
+    "7.999": 8,
+    "8.0": 8,
+    "8.01": 8
+  },
+  "decisions": {
+    "G6": "pass",
+    "G7": "local pass, hosted results pending on run 52469771836",
+    "G9": "pass"
+  },
+  "delta": {
+    "changed_files": [
+      "docs/0.9.0/rc14/receipts/publication-eb4113e0/README.md",
+      "docs/0.9.0/rc14/receipts/publication-eb4113e0/candidate-publication.json",
+      "docs/0.9.0/rc14/receipts/publication-eb4113e0/delivery.json",
+      "docs/0.9.0/rc14/receipts/publication-eb4113e0/postpublication-verification.json",
+      "docs/0.9.0/rc14/receipts/publication-eb4113e0/terminal-observations.json",
+      "tests/engine/test_closing_inventory.py",
+      "tests/engine/test_retired_group.py"
+    ],
+    "packages": {
+      "DiskTest-0.9.0-rc.17-python.zip": {
+        "differences": [
+          "DiskTest-0.9.0-rc.17-python/RELEASE_MANIFEST.json",
+          "DiskTest-0.9.0-rc.17-python/SHA256SUMS",
+          "DiskTest-0.9.0-rc.17-python/docs/0.9.0/rc14/receipts/publication-eb4113e0/README.md",
+          "DiskTest-0.9.0-rc.17-python/docs/0.9.0/rc14/receipts/publication-eb4113e0/candidate-publication.json",
+          "DiskTest-0.9.0-rc.17-python/docs/0.9.0/rc14/receipts/publication-eb4113e0/delivery.json",
+          "DiskTest-0.9.0-rc.17-python/docs/0.9.0/rc14/receipts/publication-eb4113e0/postpublication-verification.json",
+          "DiskTest-0.9.0-rc.17-python/docs/0.9.0/rc14/receipts/publication-eb4113e0/terminal-observations.json",
+          "DiskTest-0.9.0-rc.17-python/tests/engine/test_closing_inventory.py",
+          "DiskTest-0.9.0-rc.17-python/tests/engine/test_retired_group.py"
+        ],
+        "entries": 1407,
+        "identical_entries": 1398
+      },
+      "DiskTest-0.9.0-rc.17.pyz": {
+        "differences": [
+          "disktest/_build.json"
+        ],
+        "entries": 79,
+        "identical_entries": 78
+      },
+      "disktest-0.9.0rc17-py3-none-any.whl": {
+        "differences": [
+          "disktest-0.9.0rc17.dist-info/RECORD",
+          "disktest/_build.json"
+        ],
+        "entries": 82,
+        "identical_entries": 80
+      },
+      "disktest-0.9.0rc17.tar.zst": {
+        "differences": [
+          "disktest-0.9.0rc17/source/disktest/_build.json"
+        ],
+        "entries": 83,
+        "identical_entries": 82
+      }
+    },
+    "rc16_checked_assets": 7,
+    "source_hashes": 78
+  },
+  "guide_links": {
+    "anchors": 2,
+    "docs": 67,
+    "paths": 1645,
+    "tags": 3
+  },
+  "measurements": [
+    {
+      "bytes": 9615,
+      "cmd": [
+        "python3",
+        "-B",
+        "tools/build_formats.py",
+        "--output-dir",
+        "$D/dist",
+        "--expect-version",
+        "0.9.0-rc.17"
+      ],
+      "name": "build",
+      "rc": 0,
+      "rss_kib": 49064,
+      "s": 5.354,
+      "sys": 1.591178,
+      "u": 4.195786
+    },
+    {
+      "bytes": 925,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/compare.py"
+      ],
+      "name": "compare",
+      "rc": 0,
+      "rss_kib": 161828,
+      "s": 12.93,
+      "sys": 3.368038,
+      "u": 7.371635
+    },
+    {
+      "bytes": 9615,
+      "cmd": [
+        "python3",
+        "-B",
+        "tools/build_formats.py",
+        "--output-dir",
+        "$D/again",
+        "--expect-version",
+        "0.9.0-rc.17"
+      ],
+      "name": "second",
+      "rc": 0,
+      "rss_kib": 48952,
+      "s": 6.861,
+      "sys": 2.763284,
+      "u": 4.115928
+    },
+    {
+      "bytes": 27,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/tamper.py"
+      ],
+      "name": "tamper",
+      "rc": 0,
+      "rss_kib": 34316,
+      "s": 1.808,
+      "sys": 0.26119,
+      "u": 0.651388
+    },
+    {
+      "bytes": 31,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/portable.py"
+      ],
+      "name": "portable",
+      "rc": 0,
+      "rss_kib": 27608,
+      "s": 19.368,
+      "sys": 1.130287,
+      "u": 15.127927
+    },
+    {
+      "bytes": 314,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/draft.py"
+      ],
+      "name": "draft",
+      "rc": 0,
+      "rss_kib": 11392,
+      "s": 1.136,
+      "sys": 0.12542799999999998,
+      "u": 0.411987
+    },
+    {
+      "bytes": 161,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/pages_up.py"
+      ],
+      "name": "pages_up",
+      "rc": 0,
+      "rss_kib": 31908,
+      "s": 2.494,
+      "sys": 0.22565,
+      "u": 1.309755
+    },
+    {
+      "bytes": 141,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/upgrade16.py"
+      ],
+      "name": "upgrade16",
+      "rc": 0,
+      "rss_kib": 57660,
+      "s": 41.316,
+      "sys": 8.839627,
+      "u": 25.317878
+    },
+    {
+      "bytes": 167,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/source_check.py"
+      ],
+      "name": "source_check",
+      "rc": 0,
+      "rss_kib": 92940,
+      "s": 6.674,
+      "sys": 1.094759,
+      "u": 5.213367
+    },
+    {
+      "bytes": 8488,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/probe_boundaries.py"
+      ],
+      "name": "boundary",
+      "rc": 0,
+      "rss_kib": 32712,
+      "s": 3.6,
+      "sys": 0.507508,
+      "u": 3.069857
+    },
+    {
+      "bytes": 0,
+      "cmd": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "tests.engine.test_closing_inventory",
+        "tests.engine.test_retired_group"
+      ],
+      "name": "deadline",
+      "rc": 0,
+      "rss_kib": 43976,
+      "s": 95.971,
+      "sys": 16.714384,
+      "u": 72.955971
+    },
+    {
+      "bytes": 66,
+      "cmd": [
+        "python3",
+        "-B",
+        "tools/check_public_markdown.py",
+        "--version",
+        "0.9.0-rc.17"
+      ],
+      "name": "docs",
+      "rc": 0,
+      "rss_kib": 9716,
+      "s": 0.362,
+      "sys": 0.060974999999999994,
+      "u": 0.294599
+    },
+    {
+      "bytes": 1755,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/verify_delta.py",
+        "$PRIOR"
+      ],
+      "name": "verify_delta",
+      "rc": 0,
+      "rss_kib": 66652,
+      "s": 2.82,
+      "sys": 0.537359,
+      "u": 2.213425
+    },
+    {
+      "bytes": 0,
+      "cmd": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "tests.engine.test_operator_guides",
+        "tests.engine.test_delivery_links",
+        "tests.engine.test_candidate_history",
+        "tests.engine.test_lineage",
+        "tests.engine.test_installer_closure"
+      ],
+      "name": "guides",
+      "rc": 0,
+      "rss_kib": 28440,
+      "s": 4.593,
+      "sys": 0.7237089999999999,
+      "u": 3.852209
+    },
+    {
+      "bytes": 53,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/guide_paths.py"
+      ],
+      "name": "guide_paths",
+      "rc": 0,
+      "rss_kib": 22144,
+      "s": 0.446,
+      "sys": 0.054708,
+      "u": 0.389712
+    }
+  ],
+  "navigation": "Down followed by typed SDA visibly returned to index 1 before Enter. Hidden and Up reached all 30 blocked names without admission.",
+  "package_reconstruction": {
+    "expanded": 25734814,
+    "members": 1407,
+    "rev": "8a0396090a5426e46d76c689e07a4929e44c2410",
+    "size": 132820999,
+    "tracked": 3754,
+    "tree": "8efde5022801c94c5526528f7e120c61db89702e",
+    "version": "0.9.0-rc.17",
+    "zip_bytes": 6733710,
+    "zip_sha256": "1ad1fc334ceeffcfafefe849b5c092249fefc524bb61226229ca3d5471069040"
+  },
+  "portable": "Python 3.12.16 and 3.13.5 each verified one Read, rejected an edited report and refused an explicit target.",
+  "prior": {
+    "carry_forward": "All 78 runtime inputs, launcher and installer, current guides and gallery drivers match. Prior RC15 upgrade, first-install, shell, gallery, CLI fixture and delivery workloads apply to the identical code. Previous package digests and hosted outcomes have no gate credit for this source.",
+    "record_sha256": "481f84694791b578cdfdb955ca64f5c35311b4a21e41e373becca6003d5c7776",
+    "source_commit": "183fe5fe2a9e2c31303ab30e5970eb7b2167bfe7"
+  },
+  "private_build": {
+    "DiskTest-0.9.0-rc.17-python.zip": {
+      "bytes": 6733710,
+      "sha256": "1ad1fc334ceeffcfafefe849b5c092249fefc524bb61226229ca3d5471069040"
+    },
+    "DiskTest-0.9.0-rc.17.pyz": {
+      "bytes": 339127,
+      "sha256": "962b13e91c0556895bff43a2681e56ff2a48e73f7975d4a08af9ac84d901dca6"
+    },
+    "disktest-0.9.0rc17-py3-none-any.whl": {
+      "bytes": 345208,
+      "sha256": "b04d2cd94d2dc0e28e7d3b00228e2bf47aa727429835ca9e002e9ec1c87f7891"
+    },
+    "disktest-0.9.0rc17.tar.zst": {
+      "bytes": 242719,
+      "sha256": "da65d9ed4002c6fdbbfd97cda6828484566902ef5ce9c9bacbb4e41db7e363fd"
+    }
+  },
+  "reviewer": {
+    "id": "/root/delivery_review",
+    "independent": true,
+    "kind": "subagent",
+    "source_commit": "8a0396090a5426e46d76c689e07a4929e44c2410"
+  },
+  "runtime_tree_sha256": "28e6b9496ee45268d4a021252ef6c1ba16849b60a5a7e1142c066d59aa43cadc",
+  "scope": "Read-only frozen checkout. Simulated inputs, terminal sessions and disposable ordinary-account install paths. No physical devices, live system installations or public downloads tested.",
+  "tests": [
+    "test_closing_inventory_precedes_first_write_and_child_removal",
+    "test_confirming_mount_read_cannot_hide_a_new_user",
+    "test_departure_during_final_mount_read_discards_even_matching_walks",
+    "test_last_task_walk_cannot_hide_a_replacement_or_mount",
+    "test_late_change_revokes_the_inspection",
+    "test_discovery_never_numbers_an_expired_pair",
+    "test_held_check_withdraws_when_the_final_pair_takes_too_long",
+    "test_failed_observation_is_specific_to_the_departed_group",
+    "test_lost_observation_needs_confirmed_group_departure_and_a_new_pair",
+    "test_numbering_discards_stale_candidates_even_if_the_process_has_left",
+    "test_entry_pages_only_advertise_current_commands",
+    "test_policy_example_is_a_current_reference_copy",
+    "test_preference_example_loads_with_the_displayed_defaults",
+    "test_disposable_guest_boot_and_test_controller_stay_out_of_distributions",
+    "test_every_current_guide_links_to_included_members",
+    "test_package_omits_model_but_keeps_the_guide",
+    "test_publisher_checks_history_before_mutations_before_exposure_and_after_publication",
+    "test_rc14_must_check_every_retained_baseline_including_the_prior_branch_target",
+    "test_candidate_register_tracks_the_runtime_without_importing_an_earlier_pass",
+    "test_transitive_coverage_and_negative_mutations",
+    "test_missing_launcher_dependency_is_named_and_never_activated",
+    "test_setup_distinguishes_personal_copies_from_workshop_launchers"
+  ],
+  "tree": "8efde5022801c94c5526528f7e120c61db89702e",
+  "upgrade": {
+    "commit_cancel": true,
+    "finish": 17,
+    "reports": [
+      4849,
+      4849
+    ],
+    "start": 16,
+    "tampering_refused": true,
+    "unaltered": true,
+    "uninstall": true
+  },
+  "version": "0.9.0-rc.17"
+}

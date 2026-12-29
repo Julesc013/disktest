@@ -1,0 +1,311 @@
+{
+  "scope": "Independent probes with temporary path prefixes removed. Commands naming private scripts identify those specific probes. Public tests are listed in operator.md.",
+  "current": {
+    "source_commit": "8a0396090a5426e46d76c689e07a4929e44c2410",
+    "runtime_tree_sha256": "28e6b9496ee45268d4a021252ef6c1ba16849b60a5a7e1142c066d59aa43cadc",
+    "fingerprint": {
+      "schema": 1,
+      "version": "0.9.0-rc.17",
+      "source": {
+        "algorithm": "sha256-tracked-inputs-v1",
+        "sha256": "e851586336d8cebd79cc990fb5f44d42c48c222fe860b6900a1c73dfb9f9ac55"
+      },
+      "tracked_input_count": 3753,
+      "excluded": [
+        "docs/0.9.0/rc5/RELEASE-READINESS.json"
+      ],
+      "status": "fingerprint_only"
+    },
+    "examiner": "/root/operator_review",
+    "kind": "subagent",
+    "independent": true,
+    "decisions": {
+      "R5-G1": "PASS",
+      "R5-G5": "PASS",
+      "R5-G8": "PASS"
+    },
+    "measurements": {
+      "deadlines": {
+        "bytes": 630,
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "-v",
+          "tests.engine.test_retired_group.ObservationDeadline",
+          "tests.engine.test_closing_inventory.ClosingInventory.test_departure_during_final_mount_read_discards_even_matching_walks"
+        ],
+        "cpu_s": 6.973,
+        "exit": 0,
+        "maxrss_kib": 32928,
+        "seconds": 7.366,
+        "methods": 3,
+        "log": "deadlines.log",
+        "sha256": "f8a49623f301884e8bd3dd953b0c369a79cde3944494f8f20cb16fd0acc810e2"
+      },
+      "growth": {
+        "bytes": 2330,
+        "command": [
+          "python3",
+          "-B",
+          "changed.py",
+          "8"
+        ],
+        "cpu_s": 96.491,
+        "exit": 0,
+        "maxrss_kib": 39316,
+        "seconds": 31.531,
+        "log": "growth.log",
+        "sha256": "f465a81e0ae874f88ba1bafcef0d161e06e96487054782b960d899671c48ee6f"
+      },
+      "stock8": {
+        "bytes": 1940,
+        "command": [
+          "python3",
+          "-B",
+          "stock8.py",
+          "8"
+        ],
+        "cpu_s": 76.726,
+        "exit": 0,
+        "maxrss_kib": 39572,
+        "seconds": 26.659,
+        "log": "stock8.log",
+        "sha256": "f338a831c2f9911e54e99534791fd75cb80da2e46c2c88b08a211358faaa4642"
+      }
+    },
+    "recorded_at": "2026-12-29T18:07:55+11:00",
+    "scope": "Fictional endpoints, private disposable direct I/O files and terminal processes only. Hardware, firmware and cgroup guard substituted. No physical, installer, release asset or production qualification. Peak RSS is the largest child metric, not an aggregate.",
+    "python": "Python 3.12.16"
+  },
+  "previous": {
+    "source_commit": "183fe5fe2a9e2c31303ab30e5970eb7b2167bfe7",
+    "runtime_tree_sha256": "28e6b9496ee45268d4a021252ef6c1ba16849b60a5a7e1142c066d59aa43cadc",
+    "fingerprint": {
+      "schema": 1,
+      "version": "0.9.0-rc.17",
+      "source": {
+        "algorithm": "sha256-tracked-inputs-v1",
+        "sha256": "3d0b4b373639622013cb4ab78b315e74ac517da18ef528aa7bd4efddffe90a8c"
+      },
+      "tracked_input_count": 3748,
+      "excluded": [
+        "docs/0.9.0/rc5/RELEASE-READINESS.json"
+      ],
+      "status": "fingerprint_only"
+    },
+    "examiner": "/root/operator_review",
+    "kind": "subagent",
+    "independent": true,
+    "decisions": {
+      "R5-G1": "PASS",
+      "R5-G5": "PASS",
+      "R5-G8": "PASS"
+    },
+    "measurements": {
+      "cancel": {
+        "bytes": 724,
+        "command": [
+          "python3",
+          "-B",
+          "attempts.py",
+          "normal",
+          "cancel"
+        ],
+        "cpu_s": 5.216,
+        "exit": 0,
+        "maxrss_kib": 32520,
+        "seconds": 10.24,
+        "log": "cancel.log",
+        "sha256": "09e2de75599e3803f0699d4af8d5ae3ccfc8e743f307b81de164560e2f8b1f7c"
+      },
+      "clean": {
+        "bytes": 1389,
+        "command": [
+          "python3",
+          "-B",
+          "attempts.py",
+          "concise",
+          "clean"
+        ],
+        "cpu_s": 11.373,
+        "exit": 0,
+        "maxrss_kib": 33440,
+        "seconds": 21.45,
+        "log": "clean.log",
+        "sha256": "7c9a9683fcfb6bab76c50dc46fe8e9a104867c45e60e149baaef3311f4f0449d"
+      },
+      "cli_recheck": {
+        "bytes": 188,
+        "command": [
+          "python3",
+          "-B",
+          "cli_recheck.py"
+        ],
+        "cpu_s": 41.17,
+        "exit": 0,
+        "maxrss_kib": 26848,
+        "seconds": 75.044,
+        "log": "cli_recheck.log",
+        "sha256": "758ec39e525b31e4a988be180d8e1e1edb7dc00855a9ce95731a1ccb70c1de54"
+      },
+      "early": {
+        "bytes": 1531,
+        "command": [
+          "python3",
+          "-B",
+          "attempts.py",
+          "normal",
+          "early"
+        ],
+        "cpu_s": 6.838,
+        "exit": 0,
+        "maxrss_kib": 33960,
+        "seconds": 6.995,
+        "log": "early.log",
+        "sha256": "485053a7535711a5b420f852eafb226f36572bec10b9a1cf2253fc024c2a9d3b"
+      },
+      "fault": {
+        "bytes": 3152,
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "-v",
+          "tests.engine.test_skip_boundary",
+          "tests.engine.test_recorded_dispatch",
+          "tests.engine.test_condition",
+          "tests.engine.test_station_diagnostics.StationDiagnostics.test_failure_survives_final_health_and_independent_report",
+          "tests.engine.test_link_recovery.LinkRecovery.test_sat_guard_lost_during_idle_recheck_closes_the_path_ticket"
+        ],
+        "cpu_s": 106.868,
+        "exit": 0,
+        "maxrss_kib": 51352,
+        "seconds": 119.186,
+        "methods": 18,
+        "log": "fault.log",
+        "sha256": "6ad33ed049618bef4bc5d439b94e111bf8dcc10305f6967758fc1dc6fff775a9"
+      },
+      "growth": {
+        "bytes": 2329,
+        "command": [
+          "python3",
+          "-B",
+          "changed.py",
+          "8"
+        ],
+        "cpu_s": 85.126,
+        "exit": 0,
+        "maxrss_kib": 39312,
+        "seconds": 36.623,
+        "log": "growth.log",
+        "sha256": "d36defb20f67a6dcbfe8310cdb97d41e07f4519f9bbeed9ec7739384b6a68119"
+      },
+      "late": {
+        "bytes": 1539,
+        "command": [
+          "python3",
+          "-B",
+          "attempts.py",
+          "verbose",
+          "late"
+        ],
+        "cpu_s": 9.413,
+        "exit": 0,
+        "maxrss_kib": 33868,
+        "seconds": 13.319,
+        "log": "late.log",
+        "sha256": "0a398456f764fa418cb481eded6f476282c46ce08e276d6ae1a660ab99d17283"
+      },
+      "paging": {
+        "bytes": 213,
+        "command": [
+          "python3",
+          "-B",
+          "paging.py"
+        ],
+        "cpu_s": 2.158,
+        "exit": 0,
+        "maxrss_kib": 32080,
+        "seconds": 2.634,
+        "log": "paging.log",
+        "sha256": "54d7bda6b89b847351b2bbcbf87b9da118d731b012b02d12636ba9ffbf14c87d"
+      },
+      "picker": {
+        "bytes": 4472,
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "-v",
+          "tests.engine.test_station_recovery",
+          "tests.engine.test_station_mounts",
+          "tests.engine.test_terminal_width",
+          "tests.engine.test_approval_gate"
+        ],
+        "cpu_s": 17.734,
+        "exit": 0,
+        "maxrss_kib": 51352,
+        "seconds": 32.992,
+        "methods": 24,
+        "log": "picker.log",
+        "sha256": "bd44c65e569e5f71f31b162e78ff62b23bf15b68c213cb4c8d72ba5a639c5acc"
+      },
+      "read": {
+        "bytes": 879,
+        "command": [
+          "python3",
+          "-B",
+          "read.py",
+          "1"
+        ],
+        "cpu_s": 9.794,
+        "exit": 0,
+        "maxrss_kib": 96080,
+        "seconds": 18.72,
+        "log": "read.log",
+        "sha256": "460e386e5dccaf0756847fba4adbdd0a5758af5df4fcf1f02ecdbbc901feacad"
+      },
+      "stock8": {
+        "bytes": 1938,
+        "command": [
+          "python3",
+          "-B",
+          "stock8.py",
+          "8"
+        ],
+        "cpu_s": 100.395,
+        "exit": 0,
+        "maxrss_kib": 39432,
+        "seconds": 56.648,
+        "log": "stock8.log",
+        "sha256": "0c675d01ab97ddf681307bb275d38ff0a8c29f43a90218ade27f1b7660f3a264"
+      },
+      "verify": {
+        "bytes": 824,
+        "command": [
+          "python3",
+          "-B",
+          "verify.py",
+          "1"
+        ],
+        "cpu_s": 12.015,
+        "exit": 0,
+        "maxrss_kib": 97080,
+        "seconds": 19.233,
+        "log": "verify.log",
+        "sha256": "349068ca9862041217958fbc4fa4e443bcb2a92e6531faea22491336aa0e9c86"
+      }
+    },
+    "recorded_at": "2026-12-29T17:57:15+11:00",
+    "scope": "Fictional endpoints, private disposable direct I/O files and terminal processes only. Hardware, firmware and cgroup guard substituted. No physical, installer, release asset or production qualification. Peak RSS is the largest child metric, not an aggregate.",
+    "python": "Python 3.12.16"
+  },
+  "originals": [
+    "735a63cbe126d3966a66d7b45c76a44659fe70d30f71ea1845ef2e099f53dd3c",
+    "4947a3e77db41dedc05ed1efce6ea4aced25cc2d9214b90327f2cecd31fb03e5"
+  ]
+}

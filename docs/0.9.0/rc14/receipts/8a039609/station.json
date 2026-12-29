@@ -1,0 +1,251 @@
+{
+  "scope": "Private synthetic probes and stock Python tests. Temporary helper paths shortened to the filename and the checkout replaced with a dot.",
+  "source": "8a0396090a5426e46d76c689e07a4929e44c2410",
+  "observations": [
+    {
+      "name": "boundary",
+      "returncode": 0,
+      "cmd": "python3 -IBS boundary.py .",
+      "wall_s": 3.078,
+      "rss_kib": 32008,
+      "bytes": 368,
+      "sha256": "b2ed246b23024cbf1c0627157fbf1f43b2858b0d0f06780ffe62d7cf13e08d2c"
+    },
+    {
+      "name": "churn",
+      "returncode": 0,
+      "cmd": "python3 -IBS churn.py .",
+      "wall_s": 0.733,
+      "rss_kib": 32248,
+      "bytes": 298,
+      "sha256": "050becfa368202026a86361e3ef2bf20b7ad1cb436f708d31f2e8a35f5665d54"
+    },
+    {
+      "name": "custom",
+      "returncode": 0,
+      "cmd": "python3 -IBS custom.py .",
+      "wall_s": 26.213,
+      "rss_kib": 36620,
+      "bytes": 932,
+      "sha256": "9230ec50df678ae65e83cfa682134eab83f82461208b0a34f276f663639a9dc3"
+    },
+    {
+      "name": "delta",
+      "returncode": 0,
+      "cmd": "python3 -B -m unittest -v tests.engine.test_closing_inventory tests.engine.test_retired_group",
+      "wall_s": 107.184,
+      "rss_kib": 44140,
+      "bytes": 1851,
+      "sha256": "2105f8da0e71fe3d70f1ba8a170bdb3f333c7c4d3d322ed62a987ddb726b4795"
+    },
+    {
+      "name": "guest",
+      "returncode": 0,
+      "cmd": "python3 -IBS guest.py .",
+      "wall_s": 1.972,
+      "rss_kib": 31964,
+      "bytes": 100,
+      "sha256": "cfc0eb35c050d35e8e3afd2d5d3027387d158afcd3a0f6985626deb86fdeeefa"
+    },
+    {
+      "name": "retry",
+      "returncode": 0,
+      "cmd": "python3 -IBS retry.py .",
+      "wall_s": 5.384,
+      "rss_kib": 35196,
+      "bytes": 162,
+      "sha256": "e9e6e2a151a1237ac9c2d75a212a01fd5cf3df8188de8166e25188eeb4bc7b61"
+    }
+  ],
+  "same_runtime_source": "183fe5fe2a9e2c31303ab30e5970eb7b2167bfe7",
+  "prior": [
+    {
+      "name": "arrows",
+      "returncode": 0,
+      "cmd": "python3 -IBS arrows.py .",
+      "wall_s": 3.683,
+      "rss_kib": 32060,
+      "bytes": 274,
+      "sha256": "13a29d1f39c99b25a6daf183c82b7d572e6914f7c6cefbeaf1331d73640f57b1"
+    },
+    {
+      "name": "churn",
+      "returncode": 0,
+      "cmd": "python3 -IBS churn.py .",
+      "wall_s": 3.055,
+      "rss_kib": 32312,
+      "bytes": 298,
+      "sha256": "c39958f8c96ef43ae7c002021f29d6240208ea3e657ed38bcb5f4be489ce196b"
+    },
+    {
+      "name": "core",
+      "returncode": 0,
+      "cmd": "python3 -B -m unittest -v tests.engine.test_station_recovery tests.engine.test_station_mounts tests.engine.test_installed_orders tests.engine.test_discovery tests.engine.test_station_picker.Selection tests.engine.test_station_picker.Neighbours tests.engine.test_linux_owner tests.engine.test_linux_view tests.engine.test_device_access tests.engine.test_sas_link",
+      "wall_s": 59.456,
+      "rss_kib": 50384,
+      "bytes": 15992,
+      "sha256": "2d66bb73cd5f978b11682937173077b49d9f6f643125a9ffda74c8a97607c5d5"
+    },
+    {
+      "name": "custody",
+      "returncode": 0,
+      "cmd": "python3 -B -m unittest -v tests.engine.test_sas_activity tests.engine.test_sat tests.engine.test_transfer_receipts tests.engine.test_station_recheck.Recheck tests.engine.test_station_diagnostics.StationDiagnostics.test_changed_capability_cannot_start_the_selected_test tests.engine.test_station_diagnostics.StationDiagnostics.test_failure_survives_final_health_and_independent_report tests.engine.test_sat_order.HeldOrder.test_statistics_are_bracketed_in_issue_order_before_any_offer tests.engine.test_skip_boundary",
+      "wall_s": 103.746,
+      "rss_kib": 43928,
+      "bytes": 5006,
+      "sha256": "443bf2588c3dcee9cd5b6251eca02c93cee38d8c18f0fe4e64f4b6f10195b9c5"
+    },
+    {
+      "name": "custom",
+      "returncode": 0,
+      "cmd": "python3 -IBS custom.py .",
+      "wall_s": 45.512,
+      "rss_kib": 36624,
+      "bytes": 932,
+      "sha256": "9230ec50df678ae65e83cfa682134eab83f82461208b0a34f276f663639a9dc3"
+    },
+    {
+      "name": "guard",
+      "returncode": 0,
+      "cmd": "python3 -B -m unittest -v tests.engine.test_link_recovery.LinkRecovery.test_sat_guard_lost_during_idle_recheck_closes_the_path_ticket",
+      "wall_s": 7.216,
+      "rss_kib": 33568,
+      "bytes": 277,
+      "sha256": "beffc05a508e5351c20321b782376dfafc18438e4dc8c381c3a3163049a797cd"
+    },
+    {
+      "name": "guest",
+      "returncode": 0,
+      "cmd": "python3 -IBS guest.py .",
+      "wall_s": 1.658,
+      "rss_kib": 31984,
+      "bytes": 100,
+      "sha256": "cfc0eb35c050d35e8e3afd2d5d3027387d158afcd3a0f6985626deb86fdeeefa"
+    },
+    {
+      "name": "late",
+      "returncode": 0,
+      "cmd": "python3 -IBS late.py .",
+      "wall_s": 99.639,
+      "rss_kib": 46008,
+      "bytes": 2818,
+      "sha256": "b8721c76388cf2e14d59e6a3c80d7836e455d9c678c00a3b0aede84fecde9cd0"
+    },
+    {
+      "name": "launch",
+      "returncode": 0,
+      "cmd": "python3 -B -m unittest -v tests.engine.test_linux_station.LostAtLaunch tests.engine.test_station_picker.Operator.test_managed_sat_read_and_sas_protected_write",
+      "wall_s": 54.494,
+      "rss_kib": 36364,
+      "bytes": 618,
+      "sha256": "f0bc8abdf1d025153504d4f9f686994634bc5eb9c641c45d856fdb17804c50a4"
+    },
+    {
+      "name": "lost",
+      "returncode": 0,
+      "cmd": "python3 -IBS lost.py .",
+      "wall_s": 8.561,
+      "rss_kib": 33916,
+      "bytes": 620,
+      "sha256": "04fb83c46d20c2fa5b1da7cbeb33f99ba8076b40cf5388522228db319285c018"
+    },
+    {
+      "name": "operator",
+      "returncode": 0,
+      "cmd": "python3 -B -m unittest -v tests.engine.test_inventory tests.engine.test_operator_entry tests.engine.test_prompt_contract",
+      "wall_s": 126.182,
+      "rss_kib": 34084,
+      "bytes": 7916,
+      "sha256": "bc09023a7230822f38db8acd78d42ce5eb9d9b6d253d94bc5b181180eb686358"
+    },
+    {
+      "name": "parallel",
+      "returncode": 0,
+      "cmd": "python3 -B -m unittest -v tests.engine.test_writer_custody tests.engine.test_parallel_custody tests.engine.test_health_gaps.HealthGaps.test_sat_missing_telemetry_preserves_prior_contradictions",
+      "wall_s": 58.084,
+      "rss_kib": 46072,
+      "bytes": 1908,
+      "sha256": "187fa52500f6c9123ca62221d1a36f84a9a57e4881eebf71e7c1f1456b617703"
+    },
+    {
+      "name": "pathloss",
+      "returncode": 0,
+      "cmd": "python3 -IBS pathloss.py .",
+      "wall_s": 23.161,
+      "rss_kib": 34580,
+      "bytes": 401,
+      "sha256": "774ceb517816295542a0bfb682b8337bbe1bc768d2aa960800d643b0f171f6f5"
+    },
+    {
+      "name": "probe",
+      "returncode": 0,
+      "cmd": "python3 -IBS postscan.py .",
+      "wall_s": 67.504,
+      "rss_kib": 34708,
+      "bytes": 779,
+      "sha256": "0b7d3dc25eb601406a6d985e7b0a529e8862c7abaccb3210b104510b5170ed7c",
+      "load": [
+        "mixed selected 2.7272379829992133",
+        "mixed acquired 45.329460285000096 12 views 44.92171360400607 view-sec",
+        "busy failed 10.576460522999696 PermissionError cannot obtain a consistent task observation within 8 s (10.6 s elapsed). Refresh after other processes settle."
+      ]
+    },
+    {
+      "name": "repro",
+      "returncode": 0,
+      "cmd": "python3 -IBS repro.py .",
+      "wall_s": 4.836,
+      "rss_kib": 48432,
+      "bytes": 954,
+      "sha256": "9fce500e3ac7904d6f98e55a116409a95f2a6e877355a746fc69837cbc53f00e"
+    },
+    {
+      "name": "retry",
+      "returncode": 0,
+      "cmd": "python3 -IBS retry.py .",
+      "wall_s": 11.837,
+      "rss_kib": 35324,
+      "bytes": 162,
+      "sha256": "774844b892304e5ad469b378e47f0009f8c9ef9184a9250a6788d5860afdf71d"
+    },
+    {
+      "name": "settings",
+      "returncode": 0,
+      "cmd": "python3 -B -m unittest -v tests.engine.test_defaults tests.engine.test_site_rules tests.engine.test_settings_menu tests.engine.test_operator_account tests.engine.test_install_locations tests.engine.test_installer_closure tests.engine.test_class_limits tests.engine.test_capability_scope tests.engine.test_approval_gate",
+      "wall_s": 163.654,
+      "rss_kib": 32748,
+      "bytes": 8647,
+      "sha256": "0f69f5e1741e8f3353ee14c50626d07b1b7474530784baac71b43a6eddd1bb41"
+    }
+  ],
+  "load_rechecks": [
+    {
+      "name": "probe",
+      "returncode": 0,
+      "cmd": "python3 -IBS postscan.py .",
+      "wall_s": 52.615,
+      "rss_kib": 36380,
+      "bytes": 815,
+      "sha256": "e6a8ca96816ee4e46ace996fc25a2f29d110f41ea948f397ebf1df1013f79368",
+      "load": [
+        "mixed selected 1.3824523670009512",
+        "mixed acquired 28.483000979998906 12 views 28.271590938998997 view-sec",
+        "busy selected 4.643249929999001",
+        "busy failed 8.121540848998848 PermissionError cannot obtain a consistent task observation within 8 s (8.1 s elapsed). Refresh after other processes settle."
+      ]
+    },
+    {
+      "name": "probe",
+      "returncode": 0,
+      "cmd": "python3 -IBS postscan.py .",
+      "wall_s": 59.541,
+      "rss_kib": 36376,
+      "bytes": 129,
+      "sha256": "ef0a323b0bb32a371dacb61369888bcb6b1df01b8bb8005f2071ac29ef3307b7",
+      "load": [
+        "busy selected 3.9530459480010904",
+        "busy acquired 54.184202909000305 12 views 53.99598973499451 view-sec"
+      ]
+    }
+  ]
+}

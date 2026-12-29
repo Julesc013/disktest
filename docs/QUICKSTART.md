@@ -12,6 +12,8 @@ On a [configured system](INSTALLATION.md#workshop-station-checklist), run `sudo 
 
 An empty picker explains what it excluded. Use `hidden` for exclusions alongside eligible drives, `refresh` to rescan and `exit` to leave. If you see **OFFLINE** or a fictional drive, exit and check the installed version and command.
 
+**Scan failed** means DiskTest could not establish which drives are in use. The initial choice is Exit. Use the left arrow and Enter or type `r` and Enter to rescan after a change. Type `exit` or press Enter on Exit to leave. A scan failure gives no drive grade. For a persistent error keep the filesystem type, mountpoint and device number with the diagnostic record. Do not detach a service or unmount data to suppress a warning.
+
 ## Try a fictional drive
 
 Use an ordinary Linux account in the directory containing `run.py` from the verified, extracted installer ZIP. These examples use no target device. The first two commands identify the application and its available options.

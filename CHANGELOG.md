@@ -1,5 +1,11 @@
 # Changelog
 
+## DiskTest 0.9 RC16 · Linux station discovery
+
+- Allow drive selection when the Linux RPC pipe or NFS server control filesystem is present. Check the exact filesystem type and anonymous device number in every visible task. Continue to exclude mounted drives and reject unresolved storage.
+- Use the foreground menu for Refresh and Exit after a failed scan. Exit starts selected. The short commands `r` and `e` still work.
+- Update only changed menu rows during navigation and keep the text field label in place while typing. Recheck cancellation, paste, resize and approval separately.
+
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
 ## DiskTest 0.9 RC15 · physical drive selection

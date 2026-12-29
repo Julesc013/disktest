@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## DiskTest 0.9 RC16 · station compatibility review
+
+RC15 reached the physical selector but failed before adapter setup on an ordinary Linux service mount. The [reproduction](../../tests/engine/test_station_mounts.py) adds anonymous `rpc_pipefs` and `nfsd` to a private station and separately tests active storage, invalid service identities and record placement. The [Linux RPC implementation](https://codebrowser.dev/linux/linux/net/sunrpc/rpc_pipe.c.html), [NFS server implementation](https://codebrowser.dev/linux/linux/fs/nfsd/nfsctl.c.html) and [superblock helpers](https://codebrowser.dev/linux/linux/fs/super.c.html) show why these specific kernel interfaces have anonymous device numbers. The [display regression](../../tests/engine/test_prompt_contract.py) captures real foreground terminal output at three widths. These are software checks. Field operation still requires a dedicated station and a disposable test drive.
+
 ## DiskTest 0.9 RC15 · 29 December 2026 AEDT
 
 [v0.9.0-rc.15](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.15) passed [public delivery verification](rc14/receipts/publication-9d52240c/README.md). The [release run](https://github.com/Julesc013/disktest/actions/runs/52426715130) passed all 33 jobs. A [second anonymous download](https://github.com/Julesc013/disktest/actions/runs/52437300355) verified seven files and exercised the installed RC14 shortcut against the public RC15 ZIP. The managed physical entry has been exercised in isolated guests. Controller and firmware compatibility on a real station remain unverified.

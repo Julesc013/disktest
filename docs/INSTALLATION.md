@@ -8,10 +8,10 @@ Download from the [release list](https://github.com/Julesc013/disktest/releases)
 
 | File | Entry point | Intended use |
 | --- | --- | --- |
-| `DiskTest-0.9.0-rc.15-python.zip` | Extract the entire folder and run `python3 -IBS run.py --version` as an ordinary account. | Source, guides, test tools and managed installation. The verified system setup below provides the workshop entry. |
-| `DiskTest-0.9.0-rc.15.pyz` | `python3 -IBS DiskTest-0.9.0-rc.15.pyz --help` | Portable rehearsal and inventory. |
-| `disktest-0.9.0rc15-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc15-py3-none-any.whl`. | Python environment with a `disktest` command. |
-| `disktest-0.9.0rc15.tar.zst` | Use the included dependency-free PEP 517 backend in an isolated packaging environment. | Source distribution for rebuilding the wheel. |
+| `DiskTest-0.9.0-rc.16-python.zip` | Extract the entire folder and run `python3 -IBS run.py --version` as an ordinary account. | Source, guides, test tools and managed installation. The verified system setup below provides the workshop entry. |
+| `DiskTest-0.9.0-rc.16.pyz` | `python3 -IBS DiskTest-0.9.0-rc.16.pyz --help` | Portable rehearsal and inventory. |
+| `disktest-0.9.0rc16-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc16-py3-none-any.whl`. | Python environment with a `disktest` command. |
+| `disktest-0.9.0rc16.tar.zst` | Use the included dependency-free PEP 517 backend in an isolated packaging environment. | Source distribution for rebuilding the wheel. |
 
 Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The application needs Python 3.8 or later. Check the [qualification matrix](PERFORMANCE.md#software-environments) for software coverage. Version and help perform no order. Ordinary runs and inventory can retain private diagnostics.
 
@@ -20,10 +20,12 @@ Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The a
 If you already have a system installation in `/usr/local`, the installed `disktest-manage` shortcut runs its saved copy of `install.py`. No checkout or separate manager package is needed. Finish any running orders first. Replace the placeholder with the reviewed SHA-256 for the exact Python ZIP in this release.
 
 ```sh
-sudo /usr/local/bin/disktest-manage setup --scope system --download-tag v0.9.0-rc.15 --allow-prerelease --expected-sha256 REVIEWED_EXACT_ZIP_SHA256
+sudo /usr/local/bin/disktest-manage setup --scope system --download-tag v0.9.0-rc.16 --allow-prerelease --expected-sha256 REVIEWED_EXACT_ZIP_SHA256
 ```
 
-Check the destination, system storage scope and selected version. Type `APPLY` to install. Press Enter to cancel. For a local ZIP replace `--download-tag v0.9.0-rc.15 --allow-prerelease` with `--source "$HOME/Downloads/DiskTest-0.9.0-rc.15-python.zip"`. Keep the same digest. Check `/usr/local/bin/disktest --version` before opening the selector.
+Check the destination, system storage scope and selected version. Type `APPLY` to install. Press Enter to cancel. For a local ZIP replace `--download-tag v0.9.0-rc.16 --allow-prerelease` with `--source "$HOME/Downloads/DiskTest-0.9.0-rc.16-python.zip"`. Keep the same digest. Check `/usr/local/bin/disktest --version` before opening the selector.
+
+An RC15 station that stopped at `rpc_pipefs` can use this same upgrade. Leave the RPC service mounted. After installation verify `disktest 0.9.0-rc.16` at the absolute path above. If you used a local repair, finish all orders before upgrading and use the published RC16 checksum for the new download.
 
 ## First workshop system installation
 

@@ -48,7 +48,7 @@ import subprocess, sys, tempfile, urllib.request
 url = "https://raw.githubusercontent.com/Julesc013/disktest/v0.9.0-rc.17/install.py"
 with urllib.request.urlopen(url, timeout=45) as response:
     data = response.read(1048576)
-if sha256(data).hexdigest() != "dc237964f25e88a13229893c72e013bfe563e3f10cc0398e95dada88db748055":
+if sha256(data).hexdigest() != "dd08d146b3875bd0351234692d30b1b1376a74441e98710b979d81fbcb957267":
     sys.exit("Installer download differs from the selected release.")
 with tempfile.TemporaryDirectory(dir="/tmp") as directory:
     setup = Path(directory) / "install.py"

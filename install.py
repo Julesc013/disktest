@@ -563,19 +563,25 @@ workshop.py
 """.split())
 
 
-def _check_workshop(source, version, files):
-    for name in sorted(WORKSHOP_FILES):
-        if not files.get("source/disktest/"+name):
-            raise InstallError("Missing or empty DiskTest application file: "+name)
-    if not (source / "install.py").is_file():
-        raise InstallError("Missing DiskTest installer: install.py")
-    # Verify the exact selected bytes, even for an extracted ZIP. Never trust
-    # a path from a manifest to open another file outside this selection.
+def _check_source(source, version, entry, files):
+    # Decide by layout. A changed version.py must never turn off validation.
+    if any("source/disktest/" + name in files for name in
+           ("workshop.py", "session.py", "linux_view.py", "simulation/__init__.py")):
+        for name in sorted(WORKSHOP_FILES):
+            if not files.get("source/disktest/" + name):
+                raise InstallError("Missing or empty DiskTest application file: " + name)
+        if not files.get("tools/inventory_custody.py"):
+            raise InstallError("The inventory custody module is missing")
+        if not (source / "install.py").is_file():
+            raise InstallError("Missing DiskTest installer: install.py")
+    # Check the actual bytes entering the installation. A manifest cannot
+    # choose what files to read or name another path outside the selection.
     metadata = ("RELEASE_MANIFEST.json", "SHA256SUMS")
-    if any((source / key).exists() or (source / key).is_symlink() for key in metadata):
+    if (any((source / key).exists() or (source / key).is_symlink() for key in metadata)
+            or source.name.startswith("DiskTest-") and source.name.endswith("-python")):
         for key in metadata:
             files[key] = read_file(checked_path(source / key), limit=MAX_RECORD)
-        _package_records(files, version, "run.py", station=True)
+        _package_records(files, version, entry, station=True)
 
 
 def _snapshot_prefix(names):
@@ -920,11 +926,12 @@ class Planner:
             sidecar = source / "inventory_custody.py"  # Already managed version.
         custody_sidecar = (read_file(checked_path(sidecar))
                            if (package / "inventory_custody.py").relative_to(source).as_posix() not in modules and sidecar.is_file() else b"")
-        if "source/disktest/version.py" in modules and re.fullmatch(r"0[.]9[.]0-rc[.](14|15|16|17)", version):
-            if not custody_sidecar:
-                raise InstallError("The inventory custody module is missing")
-            _check_workshop(source, version, {entry: runtime, "tools/disktest_launcher.py": launcher,
-                "install.py": installer, "tools/inventory_custody.py": custody_sidecar, **modules})
+        selected_files = {entry: runtime, "tools/disktest_launcher.py": launcher, **modules}
+        if installer_path == source / "install.py":
+            selected_files["install.py"] = installer
+        if custody_sidecar:
+            selected_files["tools/inventory_custody.py"] = custody_sidecar
+        _check_source(source, version, entry, selected_files)
         selected = None
         previous = self.load(product)
         # The old legacy-listing boolean did not distinguish default-off
@@ -1423,7 +1430,8 @@ def _package_records(files, version, entry, *, station=False):
             or any(not isinstance(item, dict) or not isinstance(item.get("path"), str) for item in manifest["files"])):
         raise InstallError("Invalid release manifest member inventory")
     records = {item["path"]: item for item in manifest["files"]}
-    expected = {name for name in records if not station or _station_file(name)}
+    expected = {name for name in records if not station or _station_file(name)
+                or name == "disktest.py" or name.startswith("disktest_core/")}
     if len(records) != len(manifest["files"]) or set(files) != expected | {"RELEASE_MANIFEST.json", "SHA256SUMS"}:
         raise InstallError("Package members do not exactly match its manifest")
     hashes = {"RELEASE_MANIFEST.json": digest(files["RELEASE_MANIFEST.json"])}

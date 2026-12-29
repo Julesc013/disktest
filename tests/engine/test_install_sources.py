@@ -221,6 +221,21 @@ class InstallerSources(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d,self.assertRaises(setup.InstallError):
                 setup.stage_disktest(self.package,Path(d),None,check_release=True)
 
+    def test_stage_reads_each_distinct_archive_once_and_still_checks_the_published_index(self):
+        for selected, count in ((self.snapshot, 2), (self.upload, 1), (self.portable, 2)):
+            self.package.write_bytes(selected)
+            with tempfile.TemporaryDirectory() as folder, patch.object(
+                    setup, "safe_members", wraps=setup.safe_members) as reads:
+                staged = setup.stage_disktest(self.package, Path(folder), None, check_release=True)
+                self.assertEqual((staged/"install.py").read_bytes(), self.files["install.py"])
+                self.assertEqual(reads.call_count, count)
+        self.package.write_bytes(self.snapshot)
+        invalid = archive({"run.py": b"wrong"}, NAME+"-python/")
+        with tempfile.TemporaryDirectory() as folder, patch.object(setup, "release_asset", return_value=invalid):
+            with self.assertRaises(setup.InstallError):
+                setup.stage_disktest(self.package, Path(folder), None, check_release=True)
+            self.assertEqual(list(Path(folder).iterdir()), [])
+
     def test_portable_selects_only_its_matching_official_installer(self):
         self.package.write_bytes(self.portable)
         preview=self.invoke("setup",self.package)

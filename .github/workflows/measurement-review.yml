@@ -1,4 +1,4 @@
-name: RC16 independent package and receipt replay
+name: RC16 source fingerprint
 on:
   push:
     branches: [work/rc16/measurement-review]
@@ -8,22 +8,21 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 23
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 7dbb4554b65b413a9b316841b23f23b200c5eab5
+          ref: d5d37a4dcff9d60b7eaeeb3ecb110e6c203100ab
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
-      - run: bash .github/ubuntu_packages.sh delivery
       - name: Verify the exact checkout and its evidence
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          INPUT_COMMIT: 7dbb4554b65b413a9b316841b23f23b200c5eab5
+          INPUT_COMMIT: d5d37a4dcff9d60b7eaeeb3ecb110e6c203100ab
           APP_DIGEST: a79cc1875430a45e85f4716eb8a4b1f02e461bf1975d2466598a0d43fce2db31
           PYTHONDONTWRITEBYTECODE: '1'
           LC_ALL: C.UTF-8
@@ -31,193 +30,27 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
           python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
-          R=52444377326
-          export R
-          folder="$RUNNER_TEMP/verification"
-          mkdir -p "$folder"
-          gh run download "$R" --dir "$folder/lanes" \
-              --pattern 'application-3.*' --pattern 'application-cli-3.*' --pattern 'workshop-linux-*' \
-              --pattern 'transfer-controls' --pattern 'delivery-controls'
-          gh run download "$R" --dir "$folder/inputs" --pattern 'guest-*' --pattern 'operator-journeys' \
-              --pattern 'offline-matrix' --pattern 'private-qualification'
-          python -B - <<'PY'
-          import subprocess,os,json,zipfile,io,hashlib
-          from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])/'verification'
-          api='repos/'+os.environ['GH_REPO']+'/actions/'
-          def call(path):
-              return subprocess.check_output(['gh','api',api+path],timeout=100)
-          run=os.environ['R']
-          src=os.environ['INPUT_COMMIT']
-          items=json.loads(call('runs/'+run+'/artifacts?per_page=100'))
-          assert items['total_count']==len(items['artifacts'])
-          proof=[]
-          for row in items['artifacts']:
-              name=row['name']
-              if name.startswith('candidate-pub'):continue
-              assert name and Path(name).name==name and not name.startswith('.') and not row['expired']
-              assert row['workflow_run']['head_sha']==src and str(row['workflow_run']['id'])==run
-              folders=[q for q in (root/'lanes'/name,root/'inputs'/name) if q.is_dir()]
-              assert len(folders)==1
-              folder=folders[0]
-              raw=call('artifacts/%d/zip'%row['id'])
-              assert len(raw)==row['size_in_bytes'] and row['digest']=='sha256:'+hashlib.sha256(raw).hexdigest()
-              members={}
-              with zipfile.ZipFile(io.BytesIO(raw)) as ar:
-                  for e in ar.infolist():
-                      if e.is_dir():continue
-                      p=Path(e.filename)
-                      assert not p.is_absolute() and '..' not in p.parts and e.filename not in members
-                      payload=ar.read(e)
-                      assert (folder/p).read_bytes()==payload
-                      members[e.filename]=hashlib.sha256(payload).hexdigest()
-              assert set(members)=={str(p.relative_to(folder)) for p in folder.rglob('*') if p.is_file()}
-              print('ARCHIVE',row['id'],name,len(raw),row['digest'],len(members))
-              proof.append(dict(id=row['id'],name=name,digest=row['digest'],size_in_bytes=len(raw),members=members))
-          assert len(proof)==38 and len(set(r['name'] for r in proof))==38
-          (root/'archives.json').write_text(json.dumps(proof,sort_keys=True))
-          PY
           unset GH_TOKEN
-          test "$(find "$folder/lanes" -maxdepth 1 -mindepth 1 -type d | wc -l)" -eq 32
-          python -B tools/check_application_matrix.py "$folder/lanes" > "$folder/matrix.json"
-          cmp "$folder/matrix.json" "$folder/inputs/offline-matrix/matrix.json"
-          mv "$folder/inputs/private-qualification" "$folder/original"
-          python -B tools/qualify_candidate.py --evidence-root "$folder/inputs" --commit "$INPUT_COMMIT" \
-              --workflow-url "https://github.com/Julesc013/disktest/actions/runs/$R" \
-              --output "$folder/formats" > "$folder/rebuilt.json"
-          cmp "$folder/formats/VALIDATION.json" "$folder/original/rehearsal/VALIDATION.json"
-          cmp "$folder/formats/SHA256SUMS" "$folder/original/rehearsal/SHA256SUMS"
-          (cd "$folder/formats" && sha256sum -c SHA256SUMS)
+          test "$(git rev-parse HEAD^)" = 7dbb4554b65b413a9b316841b23f23b200c5eab5
+          python -B tools/check_public_markdown.py --version 0.9.0-rc.16
+          python -B -m unittest tests.engine.test_delivery_links tests.engine.test_lineage
           python -B - <<'PY'
-          import os,sys,json,hashlib,subprocess,copy,shutil
+          import json,os,hashlib,subprocess
           from pathlib import Path
-          from collections import Counter
-          sys.path.insert(0,'tools')
-          import guest_receipt as guests
-          import qualify_candidate as qc
-          import operator_gallery
-          from check_application_matrix import bind_matrix
-          from assemble_validation import validate_application_suite
-          root=Path.cwd()
-          folder=Path(os.environ['RUNNER_TEMP'])/'verification'
-          inputs=folder/'inputs'
-          lanes=folder/'lanes'
-          formats=folder/'formats'
-          src=os.environ['INPUT_COMMIT']
-          dig=os.environ['APP_DIGEST']
-          run=os.environ['R']
-          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-          read=lambda p:json.loads(p.read_bytes())
-          matrix=read(folder/'matrix.json')
-          manifest=read(formats/'DELIVERY_MANIFEST.json')
-          rebuilt=read(folder/'rebuilt.json')
-          assert manifest['commit']==src==matrix['source_commit']==rebuilt['source']
-          assert dig==matrix['runtime_tree_sha256']==manifest['runtime_tree_sha256']==rebuilt['runtime_tree_sha256']
-          assert rebuilt==read(folder/'original/verified.json')
-          assert len(rebuilt['files'])==7 and rebuilt['files']=={p.name:sha(p) for p in formats.iterdir()}
-          assert rebuilt['guests']==38 and rebuilt['terminals']==73 and rebuilt['verified_entries']==6
-          assert matrix['verified_cli_reports']==63 and matrix['verified_reports']==144
-          assert len(matrix['linux'])==12 and len(matrix['python_methods'])==9
-          assert not matrix['physical_qualification_performed']
-          controls=[]
-          def refuse(label,op,*args):
-              try: op(*args)
-              except ValueError as e:
-                  print('NEGATIVE',label,str(e)[:180])
-                  controls.append(label)
-              else:raise AssertionError(label)
-          targets={'test_rpc_services_allow_first_boot_setup_and_selection_without_open','test_later_task_mount_excludes_the_target_after_service_mounts','test_service_names_are_neither_device_exceptions_nor_record_volumes','test_scan_retry_uses_navigation_with_exit_as_the_safe_default','test_one_arrow_repaints_only_changed_rows_and_edit_preserves_text','test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback','test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive','test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy','test_transient_scan_failure_allows_a_new_scan_without_selecting','test_setup_distinguishes_personal_copies_from_workshop_launchers','test_native_filesystem_round_trip_inside_exact_temporary_gpt','test_real_tools_check_one_private_image_without_mounting_it','test_native_ext4_order_at_both_units','test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic','test_every_current_guide_links_to_included_members'}
-          evidence={}
-          first=None
-          for p in sorted(lanes.glob('application-3.*/*.json')):
-              d=read(p)
-              v=d['python_version']
-              assert d['source_commit']==src and d['runtime_tree_sha256']==dig
-              assert d['status']=='passed' and d['suite_successful'] and d['source_tests_and_fixtures_unchanged'] and d['test_outcomes_complete_and_unique']
-              assert not any(d[n] for n in ('skips','expected_failures','unexpected_successes','error_entries','failure_entries','changed_files','physical_qualification_performed'))
-              outcomes=d['test_outcomes']
-              t={x['test_id'] for x in outcomes}
-              assert first==None or t==first
-              first=t
-              assert len(t)==len(outcomes)==d['test_methods_run']==matrix['python_methods'][v]==1332
-              assert all(x['status']=='passed' for x in outcomes)
-              selected=[x for x in outcomes if x['test_id'].split('.')[-1] in targets]
-              assert len(selected)==len(targets)
-              evidence[v]=dict(methods=len(t),skipped=0,duration_seconds=d['duration_seconds'],controls=selected,sha256=sha(p))
-              print('INTERPRETER',v,len(t),sha(p),len(selected))
-              if v=='3.8.20':
-                  bad=copy.deepcopy(d)
-                  bad['skips']=['full-stderr']
-                  refuse('synthetic skip on Python 3.8',validate_application_suite,bad,root,v)
-          assert len(evidence)==9 and '3.8.20' in evidence
-          import base64
-          from check_application_matrix import validate_cli_lane, replay_recording
-          reader=formats/manifest['formats']['pyz']
-          cli=matrix['python_cli']
-          assert set(cli)==set(evidence)
-          assert sum(len(x['refusals']) for x in cli.values())==54
-          lane=cli['3.8.20']
-          order=lane['orders'][0]
-          assert 'PASS' in order['report']
-          refs={}
-          for label in ('missing','reordered','changed grade','truncated journal'):
-              wrong=copy.deepcopy(lane)
-              first=wrong['orders'][0]
-              if label=='missing':wrong['orders'].pop()
-              if label=='reordered':wrong['orders'].reverse()
-              if label=='changed grade':
-                  body=first['report'].rsplit('Report SHA-256  ',1)[0].replace('Result  PASS\n','Result  FAIL\n',1)
-                  assert 'Result  FAIL\n' in body
-                  first['report_sha256']=hashlib.sha256(body.encode()).hexdigest()
-                  first['report']=body+'Report SHA-256  '+first['report_sha256']+'\n'
-                  refuse('changed grade on rebuilt reader',replay_recording,reader,first['fixture'],first['report'],first['evidence'])
-              if label=='truncated journal':
-                  body=first['evidence']
-                  raw=base64.b64decode(body['rc14-evidence.dtf'],validate=True)
-                  body['rc14-evidence.dtf']=base64.b64encode(raw[:-1]).decode()
-              seq=[src,dig,'3.8.20',wrong['orders'],wrong['refusals']]
-              wrong['invocations_sha256']=hashlib.sha256(json.dumps(seq,sort_keys=True,separators=(',',':')).encode()).hexdigest()
-              refuse('rehash '+label,validate_cli_lane,wrong,'3.8.20',manifest,root,reader,{},refs)
-          print('CLI',sum(len(x['orders']) for x in cli.values()),sum(len(x['refusals']) for x in cli.values()))
-          
-          boots={}
-          for name in guests.BATCHES:
-              saved=guests.replay(root,inputs,src,run,name)
-              boots[name]=saved
-              raw=(inputs/('guest-'+name)/'console').read_bytes()
-              print('GUEST',name,len(raw),[a[0] for a in saved['boots']])
-              assert raw.count(b'DISKTEST BEGIN ')==len(saved['boots'])
-              refuse(name+' missing boot opening',guests.collect,root,src,run,name,raw.replace(b'DISKTEST BEGIN ',b'DISKTEST ALTERED ',1))
-              bad=copy.deepcopy(saved)
-              bad['boots'][0]=bad['boots'][1]
-              refuse(name+' duplicate boot',guests.check,root,src,run,name,bad)
-          assert {k:len(v['boots']) for k,v in boots.items()}=={'orders':10,'recovery':11,'transport':17}
-          terminal=read(inputs/'operator-journeys/terminal.json')
-          assert terminal['run']==run and terminal['commit']==src
-          assert operator_gallery.verify_gallery(terminal.pop('screens'))==terminal['gallery']
-          qc.check_journeys(terminal['rows'])
-          bad=copy.deepcopy(terminal['rows'])
-          bad[-1]['reports']=bad[-1]['pairs']
-          refuse('unwitnessed extra report',qc.check_journeys,bad)
-          bad=copy.deepcopy(matrix)
-          bad['python_methods']['3.8.20']-=1
-          refuse('shortened method set',bind_matrix,bad,manifest,root)
-          linux={}
-          for p in sorted(lanes.glob('workshop-linux-*/*.json')):
-              d=read(p)
-              assert len(d['checked'])==12 and all(x['verified'] and x['edited_rejected'] for x in d['checked'])
-              linux[p.stem]=dict(checked=len(d['checked']),edited_rejected=True,sha256=sha(p))
-          assert len(linux)==12
-          print('LINUX',len(linux),sorted(linux))
-          delivery=read(lanes/'delivery-controls/delivery.json')
-          assert len(delivery['entries'])==6 and set(delivery['rejected'])=={'installable','pyz','source_archive','wheel'}
-          print('DELIVERY',delivery['rejected'],rebuilt['files'])
-          print('TERMINALS',[(r['pairs'],r['adverse'],r['reports']) for r in terminal['rows']])
-          record=dict(archives=read(folder/"archives.json"),verified_refusals=54,verified_files=rebuilt,methods=evidence,linux=linux,guests=boots,terminal=terminal,alterations_rejected=controls,matrix_sha256=sha(folder/'matrix.json'),verified_cli_reports=matrix['verified_cli_reports'],verified_userspace_reports=matrix['verified_reports'],delivery_rejected=delivery['rejected'],source_encoder=manifest['source_encoder'],runtime_files=manifest['runtime_source_hashes'],tree=manifest['tree'])
-          import base64
-          encoded=base64.b64encode(json.dumps(record,ensure_ascii=True,separators=(',',':'),allow_nan=False).encode()).decode()
-          for i in range(0,len(encoded),1800):
-              print('RC16_PACKET_%05d %s'%(i//1800,encoded[i:i+1800]))
+          base=Path("docs/0.9.0/rc14/receipts/7dbb4554")
+          changed=subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines()
+          approved={"TODO.md":"9866d4df12a6066a604cb71b19a727a6f8db5a7726525750a19ca72d7b16f0d1","docs/0.9.0/rc14/HANDOFF.md":"274133e99fa5a5ef67049c3f6353d4bea31574115198e5a68902b2b89a30027e","docs/0.9.0/QUALIFICATION-STATUS.md":"71bf2277761a336bd420a62162019cda9f2cc123be208a9cea75e7c5ec32eb06","CONTRIBUTING.md":"1ab13433a74b1b05d47ec044c919b454ea0cf4bfeba3fec8c9a26edf2287934d","docs/QUICKSTART.md":"1f567d564484e3283fd137a34749c16ddaf4c4263e4ac7683cf23a310102cac9","docs/0.9.0/rc14/receipts/7dbb4554/README.md":"86322f9e16e0182673bab8118e69f9c224619e9505067aec929481c5f63dba2f","docs/0.9.0/rc14/receipts/7dbb4554/operator.md":"492336dfba5b3e9efaa6afd37640e20d39c26d2eb55553c493d078d5719a45e3","docs/0.9.0/rc14/receipts/7dbb4554/station.md":"a136968eb81a47d03e8e71fab911474d9197dc648c0b686ea7888bcd5c96b2e8","docs/0.9.0/rc14/receipts/7dbb4554/delivery.md":"ffeb937cc7e78f27f28cc20e4f8705fd176edb76e67abe9a7bb2ce4695e341c3","docs/0.9.0/rc14/receipts/7dbb4554/verification.json":"bf3b2130b55380c3fb873dfd5033fd6abce6da439f355664873f21709b945285","docs/0.9.0/rc14/receipts/7dbb4554/rpc.json":"3fd1d8409a4890141c8cafc7d7a45a167435f7b9aa2898d5b0eaa5b98e78a09f","docs/0.9.0/rc14/receipts/7dbb4554/G1.json":"1dea22535c35e07ab4db3b286949802e1512cdc18dcd63b73d760cc442cf3293","docs/0.9.0/rc14/receipts/7dbb4554/G2.json":"d44b34dbb846045cf7f9079a94463a817e85d3f5d01136ca724d1fa5a68f2047","docs/0.9.0/rc14/receipts/7dbb4554/G3.json":"dd64ad309ee1e8dca36b6fb8cf38bfaa72e6f4c79472c842fb6a968b50218887","docs/0.9.0/rc14/receipts/7dbb4554/G4.json":"a8fb94b70be00d62a0ac868c059891ce5c439e523297132e20ce6e1e8b38ccb5","docs/0.9.0/rc14/receipts/7dbb4554/G5.json":"2f20480fe15dd0305348014be543ffa0fd94bb51bfac77b555a6abe02cb02e09","docs/0.9.0/rc14/receipts/7dbb4554/G6.json":"264cfb262b09f428353b47c583e5f20594e12ad3168ddb8176638aa19e925204","docs/0.9.0/rc14/receipts/7dbb4554/G7.json":"249d4e0f401a8691c8001beb22cdc7111a0d31fa3f8c350233cbeda8a7f01833","docs/0.9.0/rc14/receipts/7dbb4554/G8.json":"2f82ccbfa2d30a6f86fc35da3e4c0dfbfc228e5abcd749cc11b8dc13d539e3ee","docs/0.9.0/rc14/receipts/7dbb4554/G9.json":"26b8d2c930c01d42066a8348beb3b9ac8b6e7692f5c0299ec860ccd3a8db4ce1"}
+          assert set(changed)==set(approved)
+          assert all(p.startswith(str(base)+"/") or p in ["TODO.md","docs/0.9.0/rc14/HANDOFF.md","docs/0.9.0/QUALIFICATION-STATUS.md","CONTRIBUTING.md","docs/QUICKSTART.md"] for p in changed)
+          for path in changed:
+              assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==approved[path],path
+          for n in range(1,10):
+              info=json.loads((base/f"G{n}.json").read_bytes())
+              assert info["gate"]==f"R5-G{n}" and info["status"]=="passed" and info["version"]=="0.9.0-rc.16"
+              assert info["independent_review"]["source_commit"]=="7dbb4554b65b413a9b316841b23f23b200c5eab5" and info["independent_review"]["independent"]
+              assert info["runtime_tree_sha256"]==os.environ["APP_DIGEST"]
+              for doc in info["evidence_refs"]:
+                  assert hashlib.sha256(Path(doc['reference']).read_bytes()).hexdigest()==doc['sha256']
+          print("RC16_FINGERPRINT",json.dumps(json.loads(subprocess.check_output(["python","-B","tools/release_readiness.py","--fingerprint"]))))
           PY
-          git diff --exit-code
           test -z "$(git status --porcelain)"

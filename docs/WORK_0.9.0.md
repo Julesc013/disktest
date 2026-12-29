@@ -2,6 +2,22 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 29 December 2026 AEDT · Workshop evidence from RC14 to RC16
+
+**Input integrity.** The technician supplied seven compressed session streams and two byte-identical copies of one installation transcript. The ZIP directory and member checks, decompression, versioned record parser, line sequence and CRC, final prefix hash, filename identity and zero dropped count all agreed for 61 records. These checks establish internal consistency. The original files, session identifiers and command history are private. The table counts attempts, including refresh, independently of sessions.
+
+| Build | Sessions | What actually happened |
+| --- | ---: | --- |
+| RC14 | 1 | Guided simulation with one fictional device and no workshop order. A successful exit cannot certify a physical drive. |
+| RC15 | 5 | Ten failed scans. Seven named the RPC pipe filesystem and three named the NFS control filesystem. Four sessions cancelled in the picker. One ended with a keyboard interrupt. |
+| RC16 | 1 | Four failures with the same undifferentiated host observation message. The first was recorded 345 ms after opening. No inspection, approval, submission, transfer or grade. The session later recorded a disconnected owner. |
+
+The first RC16 failure preceded the former two-second limit. An expired observation deadline does not explain that first event. Neither the file nor the failed condition was saved. An empty task mount table is one successful reproduction. A missing newline, NUL or a size failure still fit the recorded reason. The intervals between attempts include operator input and are not scan times. No trace identifies the physical controller, the devices present or their health.
+
+**Installer evidence.** The transcript combines proposed commands, earlier advice, output and installer help. It includes a GitHub branch archive paired with the checksum for a different file, the uploaded RC16 Python ZIP. The [RC16 release record](0.9.0/rc14/receipts/publication-eb4113e0/README.md#published-files) confirms the latter digest. Copying the former into an administrator directory cannot turn it into the latter. Recomputing the local hash cannot add missing package metadata. The earlier assertion that the published digest had gone stale was incorrect. A later RC16 workshop session proves that build launched. Its source, installation prefix, final successful installation command and outstanding retained versions cannot be established from that record.
+
+The [RC16 installer](https://github.com/Julesc013/disktest/blob/eb4113e052cbfa675e7c4a5b74278db59758f44d/install.py) can read a user-owned regular ZIP as bounded data when given the correct package and digest. The running installer, loose system source and destination have separate administrator ownership requirements. An older manager can supply an explicit prefix, which can display as custom when a stored scope is absent. Show storage, destination and active executable separately. Do not infer a second installation, remove old files or change a system location based on a label alone.
+
 ## 29 December 2026 AEDT · RC17 station intake and order continuity
 
 [Original plan](https://github.com/Julesc013/disktest/commit/d54e200a5a97254bf09760dcbe787999a2dcb408) · [Application](https://github.com/Julesc013/disktest/commit/8a0396090a5426e46d76c689e07a4929e44c2410) · [Controller map](ARCHITECTURE.md) · [RC16 field failure](0.9.0/rc14/receipts/publication-eb4113e0/README.md#additional-field-report)

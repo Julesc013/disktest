@@ -44,6 +44,38 @@ class ReadCustody(TestCase):
                 later.check()
                 self.assertIsNot(later, lease)
 
+    def test_each_peer_descriptor_uses_its_open_directory_and_reports_disappearance(self):
+        from disktest import linux_owner
+        with station() as (_, root, _, other, *rest):
+            proc = root/"proc"
+            link = other/"fd"/"90"
+            link.symlink_to(other/"mountinfo")
+            observed = []
+            original = linux_owner._raw_device
+            def check(entry):
+                observed.append((entry.name, entry.path))
+                return original(entry)
+
+            with patch.object(linux_owner, "_raw_device", check):
+                linux_owner._visible(proc, set(), ())
+            self.assertEqual(observed, [("90", "90")])
+
+            def retire(entry):
+                link.unlink()
+                return original(entry)
+
+            with patch.object(linux_owner, "_raw_device", retire), self.assertRaises(FileNotFoundError) as failed:
+                linux_owner._visible(proc, set(), ())
+            self.assertEqual(failed.exception.filename, str(link))
+            self.assertTrue(linux_owner._retired(proc, failed.exception))
+            # A reused number or an unreadable live entry cannot clear a peer.
+            link.symlink_to(other/"missing")
+            self.assertFalse(linux_owner._retired(proc, failed.exception))
+            with self.assertRaises(FileNotFoundError):
+                linux_owner._visible(proc, set(), ())
+            with patch.object(linux_owner, "_raw_device", return_value=("block", (8, 0))), self.assertRaises(PermissionError):
+                linux_owner._visible(proc, {("block", (8, 0))}, ())
+
     def test_peer_namespaces_and_raw_aliases_are_rechecked_even_on_other_threads(self):
         from disktest import linux_owner
         for kind in ("mount", "new-namespace", "hidden", "whole", "child", "sg", "bsg", "thread"):

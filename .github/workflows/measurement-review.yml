@@ -1,4 +1,4 @@
-name: RC15 readiness
+name: RC15 terminal behaviour
 on:
   push:
     branches: [work/rc15/measurement-review]
@@ -18,10 +18,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
-      - run: bash .github/ubuntu_packages.sh delivery
       - name: Verify the exact checkout and its evidence
         env:
-          GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           INPUT_COMMIT: 9d52240cc18a4c16b79e86676a89d9a2988d95ba
           APP_DIGEST: 0e9420812665469f6fd2518c42acbdd0de2bbb15c64274f21d8d98c0cc438ac3
@@ -31,29 +29,68 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
           python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
-          unset GH_TOKEN
-          test "$(git diff --name-only HEAD^ HEAD)" = 'docs/0.9.0/rc5/RELEASE-READINESS.json'
-          test "$(git rev-parse HEAD^^)" = 06dad1c00bc79643b98073f6e582929a589f03f2
-          python -B .github/check_qualification.py
-          python -IBS tools/test_qualification.py
-          python -B tools/check_public_markdown.py --version 0.9.0-rc.15
-          python -B tools/release_readiness.py --check
-          python -B tools/verify_companion.py
-          python -B -m unittest -v tests.engine.test_lineage tests.engine.test_delivery_links
-          python -B tools/build_formats.py --output-dir "$RUNNER_TEMP/release-dist" --expect-version 0.9.0-rc.15
           python -B - <<'PY'
+          import contextlib, itertools, json, os, re, resource, tempfile, time
           from pathlib import Path
-          import os,json,subprocess,hashlib,sys
-          f=Path(os.environ['RUNNER_TEMP'])/'release-dist'
-          record=json.loads(subprocess.check_output(['python','-B','tools/release_readiness.py','--check']))
-          assert record['status']=='passed' and len(record['gates'])==9
-          record['payloads']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in f.iterdir() if p.name!='SHA256SUMS'}
-          assert len(record['payloads'])==5
-          record['commit']=os.environ['INPUT_COMMIT']
-          import base64
-          encoded=base64.b64encode(json.dumps(record,ensure_ascii=True,separators=(',',':'),allow_nan=False).encode()).decode()
-          for i in range(0,len(encoded),1800):
-              print('RC15_PACKET_%05d %s'%(i//1800,encoded[i:i+1800]))
+          from unittest.mock import patch
+          from tests.engine.measure_terminals import Terminal
+          assert os.geteuid()!=0
+          started=time.monotonic()
+          screens=('concise','normal','verbose')
+          recordings=('none',)+screens
+          def plans(b):
+              return b.count(b'Test plan')+b.count(b'Revised plan')
+          def enter(t):
+              t.expect(b'Select drive')
+              t.send(b'1\n')
+              t.expect(b'Quality Order')
+              t.send(b'123\n')
+              prompt=t.expect(b'Brand on order')
+              t.send(b'HPE\n')
+              first=t.expect(b'Start or change')
+              assert b'Approved  revision' not in first
+              t.expect(b'Exit')
+              t.send(b'c\n')
+              t.expect(b'Cancel')
+              t.send(b'\x1b[B')
+              arrow=t.expect(b'Cancel')+b'Cancel'
+              return first,prompt,arrow
+          rows=[]
+          for width,screen,log in itertools.product((80,120),screens,recordings):
+              with contextlib.ExitStack() as closing:
+                  home=closing.enter_context(tempfile.TemporaryDirectory())
+                  with patch.dict(os.environ,HOME=home,TERM='xterm',NO_COLOR='1',XDG_STATE_HOME=home+'/state',XDG_CONFIG_HOME=home+'/cfg'):
+                      t=Terminal(home,len(rows),args=('--display',screen,'--record',log))
+                  closing.callback(t.close)
+                  t.resize(width,50)
+                  first,prompt,arrow=enter(t)
+                  draft=first
+                  for i,step in enumerate((b'read',b'write',b'verify')):
+                      if i:
+                          t.send(b'c\n')
+                          t.expect(b'Cancel')
+                      t.send(step+b'\napply\n')
+                      draft+=t.expect(b'Start or change')
+                      t.expect(b'Exit')
+                      assert b'Approved  revision' not in draft
+                  t.send(b'yes\n')
+                  approved=t.expect(b'Review action')
+                  t.send(b'exit\n')
+                  t.expect(b'Rehearsal closed')
+                  t.wait_for_exit(0)
+                  assert b'PASS' in approved and b'Approved  revision' in approved and b'Verify' in draft
+                  paths=list(Path(home).glob('*.log.txt'))
+                  assert len(paths)==int(log!='none')
+                  logged=paths[0].read_bytes() if paths else b''
+                  assert not logged or b'PASS' in logged and b'Verify' in logged
+                  rows.append(dict(width=width,screen=screen,record=log,arrow_bytes=len(arrow),arrow_erases=arrow.count(b'\x1b[2K'),
+                                   arrow_up=arrow.count(b'\x1b[1A'),prompt_erases=prompt.count(b'\x1b[2K'),screen_plans=plans(draft),
+                                   screen_approvals=approved.count(b'Approved  revision'),log_plans=plans(logged),
+                                   log_approvals=logged.count(b'Approved  revision'),escape_bytes=logged.count(b'\x1b'),log_bytes=len(logged),
+                                   logged_old_workloads=len(re.findall(rb'Long step\s+(?:Auto /|Read|Write)',logged))))
+          assert len(rows)==24
+          print('UI_OBSERVATIONS',json.dumps(rows,separators=(',',':')))
+          print('UI_COST',json.dumps(dict(seconds=round(time.monotonic()-started,3),max_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)))
           PY
           git diff --exit-code
           test -z "$(git status --porcelain)"

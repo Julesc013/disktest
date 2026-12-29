@@ -85,6 +85,17 @@ class InstallerSources(unittest.TestCase):
             return err.getvalue()
         return json.loads(out.getvalue())
 
+    def test_implicit_maintenance_preview_uses_the_recorded_scope(self):
+        result = self.invoke("setup", self.package, "--scope", "user", "--apply")
+        rollback = ("rollback", "--transaction", result["transaction"])
+        for request in (("status",), ("uninstall",), rollback):
+            with self.subTest(request=request):
+                preview = self.invoke(*request)
+                self.assertEqual(preview["scope"], "user")
+                self.assertEqual(Path(preview["prefix"]), self.prefix)
+                self.assertEqual(self.invoke(*request, "--scope", "custom")["scope"], "custom")
+        self.assertTrue((self.prefix/"bin/disktest").is_file())
+
     def test_bootstrap_help_tracks_the_authored_version_even_without_a_checkout(self):
         script = self.home/"install.py"
         script.write_bytes((ROOT/"install.py").read_bytes())

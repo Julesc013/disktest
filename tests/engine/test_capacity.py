@@ -341,7 +341,8 @@ class Capacity(TestCase):
                 fields = {line.key.strip():line.text for line in Echo().rows(record)}
                 self.assertIn(label+" ("+str(size)+" B)",row.describe())
                 self.assertEqual(fields["Capacity"],label+" ("+str(size)+" bytes)")
-                self.assertEqual(fields["Bytes to test"],work+" ("+str(2*size)+" bytes)")
+                self.assertEqual(fields["Bytes to test"], fields["Capacity"])
+                self.assertEqual(fields["Write and read back"], work+" ("+str(2*size)+" bytes)")
 
     def test_high_endpoint_is_checked_independently_and_logged_at_its_actual_offset(self):
         """Exercise native addressing and short review without a PB backing store."""

@@ -42,6 +42,26 @@ class PromptContract(TestCase):
         t.expect(b"Rehearsal closed")
         self.assertFalse(list(home.glob("*.log.txt")))
 
+    def test_narrow_entry_fields_keep_their_labels_and_approval_fits(self):
+        def plain(body):
+            return re.sub(rb"\x1b\[[?0-9;]*[A-Za-z]", b"", body).replace(b"\r", b"")
+        for width in (12, 24):
+            with self.subTest(width=width):
+                t, home = self.begin(width, colour=False)
+                order = plain(t.expect(b"QO"))
+                t.send(b"\n")
+                brand = plain(t.expect(b"HPE"))
+                t.send(b"\n")
+                preview = plain(t.expect(b"Exit")+b"Exit")
+                t.send(b"exit\n")
+                t.expect(b"closed")
+                self.assertIn(b"QualityOrder", b"".join(order.split()))
+                self.assertIn(b"Brandonorder", b"".join(brand.split()))
+                self.assertIn(b"Startorchange", b"".join(preview.split()))
+                self.assertIn(b"[No]", preview)
+                self.assertLessEqual(max(map(len, preview.splitlines())), width)
+                self.assertFalse(list(home.glob("*.log.txt")))
+
     def test_selected_values_are_aligned_in_both_directions(self):
         for width in (60, 80, 120):
             t, _ = self.begin(width, colour=False)

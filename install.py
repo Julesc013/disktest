@@ -1572,12 +1572,17 @@ def choose_setup_scope(products, prefixes=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        usage="%(prog)s [action] [options]",
+        usage="%(prog)s [action] [TAG_OR_PATH] [options]",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description="""Install or maintain DiskTest and Adaptive LSBLK on Linux.
 
 First install from the verified, extracted folder
   python3 -I -S install.py setup --scope user
+
+From a managed installation, use the same actions with disktest
+  disktest status
+  disktest setup v0.9.0-rc.17
+  disktest upgrade ./DiskTest-0.9.0-rc.17-python.zip --apply
 
 Review the preview. Type APPLY to confirm or Enter to cancel.
 Use status to see what is installed, or doctor --smoke to check it.
@@ -1590,7 +1595,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
     parser.add_argument("--scope", choices=STORAGE_SCOPES,
                         help="Interactive setup discovers standard copies; noninteractive ordinary accounts default to user")
-    parser.add_argument("--prefix", type=Path, help="Explicit destination; custom Scripts directories are supported")
+    parser.add_argument("--prefix", action="append", help="Explicit destination; custom Scripts directories are supported")
     parser.add_argument("--source", action="append", help="Local source, ZIP or portable PYZ. Portable and user-owned system inputs are matched online.")
     parser.add_argument("--lsblk-package", type=Path, help="Original unchanged lsblk-auto-2.0.zip")
     parser.add_argument("--interpreter", help="Explicit available Python 3.8+ interpreter (otherwise current Python, or recorded Python for repair/reinstall/reset)")
@@ -1626,6 +1631,8 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
             if len(values) != 1 or not values[0].strip():
                 raise InstallError("Provide one nonempty value for " + option)
             return values[0]
+        destination = single(args.prefix, "--prefix")
+        args.prefix = Path(destination) if destination else None
         source_arg = single(args.source, "--source")
         args.source = Path(source_arg) if source_arg else None
         args.download_tag = single(args.download_tag, "--download-tag")

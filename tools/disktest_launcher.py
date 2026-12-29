@@ -322,6 +322,17 @@ def engine_argv(config, arguments):
     return [interpreter, "-I", "-S", engine] + list(arguments)
 
 
+def run_installer(arguments):
+    """Use this installed version's installer, including on upgrades from older wrappers."""
+    version = Path(__file__).resolve().parent
+    if version.parent.parts[-3:] != ("share", "disktest", "versions"):
+        raise LaunchError("Use install.py for setup from a source checkout")
+    script = version / "install.py"
+    if not script.is_file() or script.is_symlink() or (os.geteuid() == 0 and not trusted_path(script)):
+        raise LaunchError("Installed setup is unavailable. Use the verified release installer.")
+    os.execv(sys.executable, [sys.executable, "-ISB", str(script), "--prefix", str(version.parents[3]), *arguments])
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     # The delimiter belongs to the launcher. Everything afterward is forwarded
@@ -349,6 +360,11 @@ def main(argv=None):
             custody.set_subreaper(False)
             return 0
         config = load_config(args.config)
+        if arguments and arguments[0] in ("setup", "install", "upgrade", "reinstall", "repair", "reset", "status",
+                                         "doctor", "cleanup", "uninstall", "remove", "recover", "rollback", "purge"):
+            if args.inventory or args.adopt_provider is not None or args.gate is not None:
+                raise LaunchError("Installation commands cannot run with an inventory provider")
+            run_installer(arguments)
         command = engine_argv(config, arguments)
         listing = interactive() and (args.inventory or (not arguments and config["inventory"]))
         if (args.adopt_provider is None) != (args.gate is None):

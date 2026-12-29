@@ -1,4 +1,4 @@
-name: RC16 source fingerprint
+name: RC16 readiness
 on:
   push:
     branches: [work/rc16/measurement-review]
@@ -12,17 +12,18 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: d5d37a4dcff9d60b7eaeeb3ecb110e6c203100ab
+          ref: eb4113e052cbfa675e7c4a5b74278db59758f44d
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
+      - run: bash .github/ubuntu_packages.sh delivery
       - name: Verify the exact checkout and its evidence
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          INPUT_COMMIT: d5d37a4dcff9d60b7eaeeb3ecb110e6c203100ab
+          INPUT_COMMIT: eb4113e052cbfa675e7c4a5b74278db59758f44d
           APP_DIGEST: a79cc1875430a45e85f4716eb8a4b1f02e461bf1975d2466598a0d43fce2db31
           PYTHONDONTWRITEBYTECODE: '1'
           LC_ALL: C.UTF-8
@@ -31,26 +32,27 @@ jobs:
           test "$(git rev-parse HEAD)" = "$INPUT_COMMIT"
           python -B -c 'import sys,os;sys.path.insert(0,"tools");from pathlib import Path;from source_metadata import runtime_digest;assert runtime_digest(Path.cwd())==os.environ["APP_DIGEST"]'
           unset GH_TOKEN
-          test "$(git rev-parse HEAD^)" = 7dbb4554b65b413a9b316841b23f23b200c5eab5
+          test "$(git diff --name-only HEAD^ HEAD)" = 'docs/0.9.0/rc5/RELEASE-READINESS.json'
+          test "$(git rev-parse HEAD^^)" = 7dbb4554b65b413a9b316841b23f23b200c5eab5
+          python -B .github/check_qualification.py
+          python -IBS tools/test_qualification.py
           python -B tools/check_public_markdown.py --version 0.9.0-rc.16
-          python -B -m unittest tests.engine.test_delivery_links tests.engine.test_lineage
+          python -B tools/release_readiness.py --check
+          python -B -m unittest -v tests.engine.test_lineage tests.engine.test_delivery_links
+          python -B tools/build_formats.py --output-dir "$RUNNER_TEMP/release-dist" --expect-version 0.9.0-rc.16
           python -B - <<'PY'
-          import json,os,hashlib,subprocess
           from pathlib import Path
-          base=Path("docs/0.9.0/rc14/receipts/7dbb4554")
-          changed=subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines()
-          approved={"TODO.md":"9866d4df12a6066a604cb71b19a727a6f8db5a7726525750a19ca72d7b16f0d1","docs/0.9.0/rc14/HANDOFF.md":"274133e99fa5a5ef67049c3f6353d4bea31574115198e5a68902b2b89a30027e","docs/0.9.0/QUALIFICATION-STATUS.md":"71bf2277761a336bd420a62162019cda9f2cc123be208a9cea75e7c5ec32eb06","CONTRIBUTING.md":"1ab13433a74b1b05d47ec044c919b454ea0cf4bfeba3fec8c9a26edf2287934d","docs/QUICKSTART.md":"1f567d564484e3283fd137a34749c16ddaf4c4263e4ac7683cf23a310102cac9","docs/0.9.0/rc14/receipts/7dbb4554/README.md":"86322f9e16e0182673bab8118e69f9c224619e9505067aec929481c5f63dba2f","docs/0.9.0/rc14/receipts/7dbb4554/operator.md":"492336dfba5b3e9efaa6afd37640e20d39c26d2eb55553c493d078d5719a45e3","docs/0.9.0/rc14/receipts/7dbb4554/station.md":"a136968eb81a47d03e8e71fab911474d9197dc648c0b686ea7888bcd5c96b2e8","docs/0.9.0/rc14/receipts/7dbb4554/delivery.md":"ffeb937cc7e78f27f28cc20e4f8705fd176edb76e67abe9a7bb2ce4695e341c3","docs/0.9.0/rc14/receipts/7dbb4554/verification.json":"bf3b2130b55380c3fb873dfd5033fd6abce6da439f355664873f21709b945285","docs/0.9.0/rc14/receipts/7dbb4554/rpc.json":"3fd1d8409a4890141c8cafc7d7a45a167435f7b9aa2898d5b0eaa5b98e78a09f","docs/0.9.0/rc14/receipts/7dbb4554/G1.json":"1dea22535c35e07ab4db3b286949802e1512cdc18dcd63b73d760cc442cf3293","docs/0.9.0/rc14/receipts/7dbb4554/G2.json":"d44b34dbb846045cf7f9079a94463a817e85d3f5d01136ca724d1fa5a68f2047","docs/0.9.0/rc14/receipts/7dbb4554/G3.json":"dd64ad309ee1e8dca36b6fb8cf38bfaa72e6f4c79472c842fb6a968b50218887","docs/0.9.0/rc14/receipts/7dbb4554/G4.json":"a8fb94b70be00d62a0ac868c059891ce5c439e523297132e20ce6e1e8b38ccb5","docs/0.9.0/rc14/receipts/7dbb4554/G5.json":"2f20480fe15dd0305348014be543ffa0fd94bb51bfac77b555a6abe02cb02e09","docs/0.9.0/rc14/receipts/7dbb4554/G6.json":"264cfb262b09f428353b47c583e5f20594e12ad3168ddb8176638aa19e925204","docs/0.9.0/rc14/receipts/7dbb4554/G7.json":"249d4e0f401a8691c8001beb22cdc7111a0d31fa3f8c350233cbeda8a7f01833","docs/0.9.0/rc14/receipts/7dbb4554/G8.json":"2f82ccbfa2d30a6f86fc35da3e4c0dfbfc228e5abcd749cc11b8dc13d539e3ee","docs/0.9.0/rc14/receipts/7dbb4554/G9.json":"26b8d2c930c01d42066a8348beb3b9ac8b6e7692f5c0299ec860ccd3a8db4ce1"}
-          assert set(changed)==set(approved)
-          assert all(p.startswith(str(base)+"/") or p in ["TODO.md","docs/0.9.0/rc14/HANDOFF.md","docs/0.9.0/QUALIFICATION-STATUS.md","CONTRIBUTING.md","docs/QUICKSTART.md"] for p in changed)
-          for path in changed:
-              assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==approved[path],path
-          for n in range(1,10):
-              info=json.loads((base/f"G{n}.json").read_bytes())
-              assert info["gate"]==f"R5-G{n}" and info["status"]=="passed" and info["version"]=="0.9.0-rc.16"
-              assert info["independent_review"]["source_commit"]=="7dbb4554b65b413a9b316841b23f23b200c5eab5" and info["independent_review"]["independent"]
-              assert info["runtime_tree_sha256"]==os.environ["APP_DIGEST"]
-              for doc in info["evidence_refs"]:
-                  assert hashlib.sha256(Path(doc['reference']).read_bytes()).hexdigest()==doc['sha256']
-          print("RC16_FINGERPRINT",json.dumps(json.loads(subprocess.check_output(["python","-B","tools/release_readiness.py","--fingerprint"]))))
+          import os,json,subprocess,hashlib,sys
+          f=Path(os.environ['RUNNER_TEMP'])/'release-dist'
+          record=json.loads(subprocess.check_output(['python','-B','tools/release_readiness.py','--check']))
+          assert record['status']=='passed' and len(record['gates'])==9
+          record['payloads']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in f.iterdir() if p.name!='SHA256SUMS'}
+          assert len(record['payloads'])==5
+          record['commit']=os.environ['INPUT_COMMIT']
+          import base64
+          encoded=base64.b64encode(json.dumps(record,ensure_ascii=True,separators=(',',':'),allow_nan=False).encode()).decode()
+          for i in range(0,len(encoded),1800):
+              print('RC16_PACKET_%05d %s'%(i//1800,encoded[i:i+1800]))
           PY
+          git diff --exit-code
           test -z "$(git status --porcelain)"

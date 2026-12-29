@@ -2,7 +2,7 @@
 
 [Latest stable download](https://github.com/Julesc013/disktest/releases/latest) · [Stable user guide](https://github.com/Julesc013/disktest/blob/367e59f98f16512a678aa194628821c87a4e5681/README.md) · [All releases](https://github.com/Julesc013/disktest/releases)
 
-**DiskTest 0.9 RC18 for Linux** · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported drives](docs/SUPPORT_MATRIX.md) · [Operator guides](docs/README.md) · [Downloads](https://github.com/Julesc013/disktest/releases)
+**DiskTest 0.9 RC19 for Linux** · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported drives](docs/SUPPORT_MATRIX.md) · [Operator guides](docs/README.md) · [Downloads](https://github.com/Julesc013/disktest/releases)
 
 DiskTest checks the condition of a drive and records exactly what the order proved. An ordinary HDD defaults to a full zero pass. An eligible SSD defaults to a full read. You can choose Read, Write, Verify or a supported firmware self-test in the preview.
 

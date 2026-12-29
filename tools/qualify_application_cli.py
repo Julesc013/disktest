@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_release import clean_snapshot
 from source_metadata import runtime_digest
 
-VERSION = "0.9.0-rc.18"
+VERSION = "0.9.0-rc.19"
 ORDERS = (("hdd","verify"), ("hpe-ssd","read"), ("hdd-segmented","write"),
           ("sas-direct","smart"), ("sas-direct-ssd","auto"),
           ("sas-direct-ssd-extended","verify"), ("sas-direct-pi2","verify"))

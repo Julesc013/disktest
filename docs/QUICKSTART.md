@@ -18,6 +18,12 @@ If station checks fail, the current names remain visible without selection numbe
 
 For independent orders use one terminal per eligible disk. Ctrl-C opens the controls. If Skip is available, use `s` and let the closing checks finish. A sample-based PASS explicitly leaves the full pass incomplete. Read and Extended SMART can overwrite samples. Verify needs its comparison. A submitted I/O error, missing final observation or incomplete layout can still prevent a pass.
 
+## Correct a plan before starting
+
+In Change, Ctrl+C discards uncommitted edits. Check the workload, drive and overwrite warning again before choosing Yes. If Save log or Report cannot open a folder, repair the folder and Retry. Change lets you deliberately turn that copy off. Exit leaves the order unapproved. An unavailable private diagnostic channel still prevents a new effect.
+
+While work is running, Ctrl+C opens the controls. An in-flight operation can finish while you type. If the step changes, DiskTest rejects a late Skip and shows the current choices. Read the new step before deciding again. End can still request a stop while earlier effects settle.
+
 ## Try a fictional drive
 
 Use an ordinary Linux account in the directory containing `run.py` from the verified, extracted installer ZIP. These examples use no target device. The first two commands identify the application and its available options.

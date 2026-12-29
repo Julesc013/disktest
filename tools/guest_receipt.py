@@ -6,10 +6,10 @@ from pathlib import Path
 import re
 import subprocess
 
-from validation_lanes import RC17_COMMIT
+from validation_lanes import RC18_COMMIT
 
 BATCHES = ("orders","recovery","transport")
-LIFECYCLE = "DISKTEST VERIFIED SYSTEM RC17 upgrade rollback reupgrade Bash dash Zsh fish"
+LIFECYCLE = "DISKTEST VERIFIED SYSTEM RC18 upgrade rollback reupgrade Bash dash Zsh fish"
 PREFIX = "DISKTEST VERIFIED "
 
 
@@ -22,7 +22,7 @@ def schedule(root, batch):
 
 def header(commit, run, batch):
     return dict(schema=1,scope="disposable Debian guest",commit=commit,run=run,batch=batch,
-                predecessor=RC17_COMMIT,admin=batch=="transport")
+                predecessor=RC18_COMMIT,admin=batch=="transport")
 
 
 def check(root, commit, run, batch, record):

@@ -253,7 +253,7 @@ def export(snapshot, stream):
     stream.flush()
 
 
-_REPORT = "DiskTest 0.9 RC18   OFFLINE   Private session report"
+_REPORT = "DiskTest 0.9 RC19   OFFLINE   Private session report"
 
 
 def _project(directory, witness, staged, native=None, *, legacy=False):

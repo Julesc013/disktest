@@ -1,5 +1,12 @@
 # Changelog
 
+## DiskTest 0.9 RC19 · Interrupts and output recovery
+
+- Bind Skip to the operation offered when controls opened. Keep End available across a step change and refresh a stale Skip.
+- Discard an unpublished settings draft on Ctrl+C. Repeat the overwrite warning and require a new approval.
+- Allow retry or an explicit settings change when a requested folder is unavailable before approval. Preserve destination checks and evidence requirements.
+- Verify RC18 installation, rollback and upgrade alongside four earlier versions. Run complete test modules in separate processes with one exact per-interpreter result.
+
 ## DiskTest 0.9 RC18 · Inspection, approval and results
 
 - Reduce the number of full host observations needed for a guarded initial inspection. Preserve the checks before each effect. Record successful scan counts and inspection time privately. Identify the affected file when a device attribute or mount table is invalid.

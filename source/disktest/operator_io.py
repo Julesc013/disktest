@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import re
 
-from .console import progress_row, render, safe_text
+from .console import capable, progress_row, render, safe_text
 from .echo import Echo, LEVELS, Line, field, NORMAL, VERBOSE
 from .locations import open_output
 from .evidence import _check_file
@@ -108,7 +108,7 @@ class Output:
         self.lost = set()
         self.view = Echo()
         self.before_screen = None
-        self.inspection = None
+        self.inspection = self.draft = None
         self._choices = deque(maxlen=64)
         self._omitted = 0
         self._opened = monotonic()
@@ -156,7 +156,26 @@ class Output:
         commands = self.trace.commands if self.trace is not None else None
         if isinstance(row, Preview) and self.view.initial:
             self.inspection = deepcopy(commands)
-        self.publish(tuple(self.view.rows(row, commands)), sequence)
+        self.publish(tuple(self.view.rows(row, commands, draft=self.draft)), sequence)
+
+    def review(self, details, choose):
+        """Present the latest journal plan again after every settings round trip."""
+        if not self.draft:
+            raise PermissionError("no current preview to approve")
+        _, display, screen = self.sinks[0]
+        live = display != "verbose" and capable(screen)
+        size = os.get_terminal_size(screen.fileno()) if live else None
+        rows = self.publish((*self.draft, *details))
+        if "screen" in self.lost:
+            raise PermissionError("cannot approve an incomplete or hidden preview")
+        answer = choose("Start or change")
+        if answer == "change" and live and size.columns >= 60 and rows+2 < size.lines:
+            # The choice menu has already restored the cursor. Never move it
+            # back through a reflowed panel or into earlier terminal history.
+            if size == os.get_terminal_size(screen.fileno()):
+                screen.write("\r\x1b[%dA\x1b[J" % rows)
+                screen.flush()
+        return answer
 
     def finish(self, session=None):
         self.publish(tuple(self.view.finish(session=session)))
@@ -187,7 +206,8 @@ class Output:
 
     def publish(self, rows, sequence=None, *, recording_only=False):
         if not rows:
-            return
+            return 0
+        screen_rows = 0
         for name, level, stream in self.sinks:
             if recording_only and name == "screen":
                 continue
@@ -206,6 +226,8 @@ class Output:
                     for part in parts:
                         if stream.write(part + "\n") != len(part)+1:
                             raise OSError("incomplete operator output")
+                        if name == "screen":
+                            screen_rows += 1
                 stream.flush()
             except (OSError, ValueError, UnicodeError):
                 self.lost.add(name)
@@ -221,3 +243,4 @@ class Output:
                             screen.flush()
                         except (OSError, ValueError, UnicodeError):
                             self.lost.add("screen")
+        return screen_rows

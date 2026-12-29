@@ -157,7 +157,7 @@ def plan_rows(row):
     yield field("Policy", row.policy, "note", VERBOSE)
 
 
-def _preview(row, initial, commands):
+def _preview(row, initial, commands, draft):
     if initial:
         yield Line("heading", "  Order and drive")
         yield field("Quality Order", row.reference, "strong")
@@ -177,6 +177,13 @@ def _preview(row, initial, commands):
             yield field("Advisory", row.health.advisory, "warning")
         yield field("Session", row.session, "note")
         yield field("Build", row.build, "note", VERBOSE)
+    if draft is None:
+        yield from _plan(row, initial)
+    else:
+        draft[:] = _plan(row, initial)
+
+
+def _plan(row, initial):
     yield from heading("Test plan" if initial else "Revised plan")
     yield from plan_rows(row)
     if row.layout == "labelled" and row.verify_counter is not None:
@@ -306,14 +313,14 @@ class Echo:
         yield from _assessment(decision, session, self.post)
         yield field("Elapsed", duration(clock), "note", NORMAL)
 
-    def rows(self, row, commands=None):
+    def rows(self, row, commands=None, *, draft=None):
         if commands is None:
             commands = CommandStats()
         if isinstance(row, Preview):
             yield from self.flush()
             self.logical = row.logical
             self.last_health = row.health
-            yield from _preview(row, self.initial, commands)
+            yield from _preview(row, self.initial, commands, draft)
             self.initial = False
             return
         if not isinstance(row, Review):

@@ -80,10 +80,7 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
             output.append(field("Log folder", logs, "note"))
         if settings["report"]:
             output.append(field("Report folder", reports, "note"))
-        ui.output.publish(output)
-        if "screen" in ui.output.lost:
-            raise PermissionError("cannot approve an incomplete or hidden preview")
-        answer = choose("Start or change")
+        answer = ui.output.review(output, choose)
         if answer in ("yes", "exit"):
             return answer == "yes"
         if answer != "change":
@@ -324,10 +321,12 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
         if not scripted:
             ui.output = Output(settings["display"], sys.stdout, "none", None, trace=trace)
             choices = ui.available_workloads(provider.workloads)
+            ui.output.draft = []
             ui.answer("none")
             if not review_order(ui, choices, settings, reserve, reports, logs):
                 trace.event("cancelled", stage="preview")
                 return 0
+            ui.output.draft = None
             display, level, save_report = settings["display"], settings["recording"], settings["report"]
         for key, path in (("log", logs), ("report", reports)):
             if key in pins:

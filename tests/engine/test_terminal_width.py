@@ -81,3 +81,28 @@ class TerminalWidth(TestCase):
                 self.assertIn("Remaining sample allowance", shown)
                 self.assertLessEqual(max(map(len, re.sub(r"\x1b\[[0-9;]*m", "", shown).splitlines())), n)
                 self.assertEqual(s.approval_revision, 1)
+
+    def test_current_plan_at_every_size_is_required_before_any_new_choice(self):
+        with exercise("read") as (session, *_), screen(80) as (tty, resize, collect):
+            header = session.journal.history.preview
+            for level in ("concise", "normal", "verbose"):
+                for width in (12, 24, 40, 56, 57, 58, 59, 79, 80, 118, 120, 160):
+                    with self.subTest(level=level, width=width):
+                        resize(width)
+                        out = Output(level, tty, "none", None)
+                        out.draft = []
+                        with self.assertRaises(PermissionError):
+                            out.review([], lambda _: self.fail("no plan"))
+                        out.emit(header, 1)
+                        collect()
+                        for answer in ("change", "yes"):
+                            self.assertEqual(out.review([], lambda _: answer), answer)
+                            body = re.sub(r"\x1b\[[0-9;]*[mAJ]", "", collect())
+                            text = "".join(body.split())
+                            self.assertIn("Approvalrequired", text)
+                            self.assertIn("Overwrites", text)
+                            self.assertLessEqual(max(map(len, body.splitlines())), width)
+                        out.lost.add("screen")
+                        with self.assertRaises(PermissionError):
+                            out.review([], lambda _: self.fail("lost display"))
+                        collect()

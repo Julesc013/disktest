@@ -13,6 +13,10 @@ Once installed, use `disktest status`, `disktest doctor --smoke` or `disktest up
 - **Use disposable drives only.** Check the model, serial, capacity and write scope before approving. The ordinary HDD Auto plan writes zeros across the drive. Read and Extended SMART can overwrite sample blocks.
 - Ctrl-C opens the running controls. When Skip is offered, check the step first. Type `s` to skip it. An eligible HDD can pass on a verified sample and final health with the full pass explicitly incomplete. Skipping cannot erase a fault or count untouched sectors.
 
+## Understand a wait
+
+The progress line gives a reason and a Ctrl+C reminder. Open the controls to see which capability is missing or how many extra sample blocks would be required. Resume allows automatic capability checks. Waiting cannot extend a write allowance. End run requests a review after outstanding effects settle.
+
 ## Read the result
 
 After Change, review the overwrite warning again. Cancel keeps the last accepted plan. Use Save log before approval if you need an operator copy. Verify shows the extent separately from the combined write and read volume.

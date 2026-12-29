@@ -135,6 +135,7 @@ def status_rows(session, now):
     if session.counter_change is not None:
         rows.append("Non-medium counter  %d to %d" % session.counter_change)
         rows.append("Path evidence  " + ("missing for this change" if session.unresolved_path else "matched"))
+    resumed = step
     if status.panel_open:
         resumed = session.on_resume(now)
         # The path investigation is tracked separately from retained concerns.
@@ -151,7 +152,19 @@ def status_rows(session, now):
         if wear and session.plan.wear_band(wear) == "warning":
             warnings.append("SSD wear %d%% used" % wear.used_percent())
         rows.append(("Warnings  %d  " % len(warnings) + ", ".join(warnings)).rstrip())
-    if step.wake is not None:
+    if resumed.method == "wait":
+        if resumed != step:
+            rows.append("Wait reason  " + resumed.reason)
+        if session.journal_failed:
+            rows.append("Private evidence unavailable. No new work can start.")
+        elif resumed.needs_input and session.blocked_routes():
+            rows.append("After resume  automatic checks of the missing capability" if status.panel_open else
+                        "Next  automatic checks of the missing capability")
+        elif resumed.needs_input and work.budget_short():
+            rows.append("Waiting cannot increase the approved allowance. End run to review incomplete work.")
+        elif resumed.wake is not None and not resumed.needs_input:
+            rows.append("Next check in  %ds" % max(0, resumed.wake - now))
+    elif step.wake is not None:
         rows.append("Wake  %ds from start" % step.wake)
     if session.active:
         active = session.active.action
@@ -204,11 +217,15 @@ REFRESH_SECONDS = 0.25
 TTY_MARGIN = len("^C") + 1
 
 
-def progress_row(stream, session, now, *, phase=None, term=None):
+def progress_row(stream, session, now, *, phase=None, term=None, wait=None):
     """Apply identical indentation, character set and interrupt margin at both sinks."""
     width = max(1, (terminal_width(stream) or 80) - TTY_MARGIN)
     indent = "  " if width >= 40 else ""
     utf = capable(stream, term) and (getattr(stream, "encoding", "") or "").lower().replace("-", "") == "utf8"
+    if wait is not None:
+        # Keep the control visible even when a narrow terminal clips the reason.
+        hint = "Wait  Ctrl+C  " + safe_text(wait.reason)
+        return (indent + hint)[:width].rstrip()
     return indent + progress(session, now, width-len(indent), unicode=utf, phase=phase)
 
 
@@ -237,8 +254,10 @@ class Display:
     def repaint(self, session, now):
         if self.tty and not self.lost:
             self.next_refresh = monotonic() + REFRESH_SECONDS
-            phase = None if session.active else session.choose(now).method
-            text = progress_row(self.stream, session, now, phase=phase, term=self.term)
+            step = None if session.active else session.choose(now)
+            phase = step.method if step else None
+            text = progress_row(self.stream, session, now, phase=phase, term=self.term,
+                                wait=step if phase == "wait" else None)
             self._send(CLEAR + colour(self.stream, "progress", text, term=self.term))
             self.painted = True
 

@@ -24,6 +24,8 @@ In Change, Ctrl+C discards uncommitted edits. Check the workload, drive and over
 
 While work is running, Ctrl+C opens the controls. An in-flight operation can finish while you type. If the step changes, DiskTest rejects a late Skip and shows the current choices. Read the new step before deciding again. End can still request a stop while earlier effects settle.
 
+During a wait, use Ctrl+C to see the reason. A missing capability can return on an automatic check after Resume. An exhausted sample write allowance cannot grow with time. End run lets you review incomplete work. A missing final health check prevents a pass.
+
 ## Try a fictional drive
 
 Use an ordinary Linux account in the directory containing `run.py` from the verified, extracted installer ZIP. These examples use no target device. The first two commands identify the application and its available options.

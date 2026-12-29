@@ -739,7 +739,8 @@ class Session:
         if missing:
             reason = "await a capability change for " + ", ".join(missing)
         elif self.surface.budget_short():
-            reason = "sample write budget short by %d blocks" % self.surface.sample_deficit()
+            missing_blocks = self.surface.sample_deficit()
+            reason = "sample write budget short by %d block%s" % (missing_blocks, "" if missing_blocks == 1 else "s")
         else:
             reason = "no authorised effect, await control or new evidence"
         # A fixed transcript cannot supply a new capability. Live owners

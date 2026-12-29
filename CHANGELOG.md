@@ -3,7 +3,8 @@
 ## DiskTest 0.9 RC19 · Interrupts and output recovery
 
 - Bind Skip to the operation offered when controls opened. Keep End available across a step change and refresh a stale Skip.
-- Discard an unpublished settings draft on Ctrl+C. Repeat the overwrite warning and require a new approval.
+- Explain a wait on the progress line and in the running controls. Distinguish a capability check from an exhausted write allowance.
+- Discard an unapplied settings draft on Ctrl+C. Repeat the overwrite warning and require a new approval.
 - Allow retry or an explicit settings change when a requested folder is unavailable before approval. Preserve destination checks and evidence requirements.
 - Verify RC18 installation, rollback and upgrade alongside four earlier versions. Run complete test modules in separate processes with one exact per-interpreter result.
 

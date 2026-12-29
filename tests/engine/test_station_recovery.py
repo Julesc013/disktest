@@ -207,3 +207,44 @@ class ReturnToPicker(TestCase):
             self.assertTrue(all(path.is_dir() for path in seen))
             conduct.assert_called_once()
             self.assertFalse(opens or any(image.read_bytes()))
+
+
+class HeldObservation(TestCase):
+    def test_guarded_inspection_batches_health_but_never_accepts_a_late_mount(self):
+        import errno
+        from disktest import linux_owner,linux_station,sas_order,sas_wire
+        from .test_sas_link import HBA
+        for conflict in (False,True):
+            with self.subTest(conflict=conflict), private_station() as (_,root,image,opens):
+                host = workshop.Workshop(root/"records",dedicated=True)
+                settings = root/"leases/initiators"
+                settings.write_text("naa."+HBA+"\n")
+                settings.chmod(0o600)
+                service(root)
+                row, station = host.select(host.refresh(),1)
+                original, view = sas_wire._observe, linux_owner._Custody._view
+                surveys, commands = [], []
+                def read(owner,name,*args,**kwargs):
+                    if name=="diagnostic-support":
+                        raise OSError(errno.EOPNOTSUPP,"optional")
+                    response = original(owner,name,*args,**kwargs)
+                    commands.append(name)
+                    if conflict and len(commands)==2:
+                        (root/"proc/101/task/101/mountinfo").write_text(ROOT+BUSY)
+                    return response
+                def count(owner):
+                    surveys.append(len(commands))
+                    return view(owner)
+                with patch.object(linux_station,"_protect_devices",return_value=Mock()), \
+                        patch.object(sas_wire,"_observe",read),patch.object(linux_owner._Custody,"_view",count):
+                    def inspect():
+                        with sas_order.acquire_native(row,root/"leases",host.records,station=station) as order:
+                            self.assertIsNotNone(order.initial)
+                    if conflict:
+                        with self.assertRaises((PermissionError,ValueError)):
+                            inspect()
+                    else:
+                        inspect()
+                        self.assertGreater(len(commands),10)
+                        self.assertLessEqual(len(surveys),20)
+                self.assertFalse(any(image.read_bytes()))

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.15",
+  "gate": "R5-G3",
+  "runtime_tree_sha256": "0e9420812665469f6fd2518c42acbdd0de2bbb15c64274f21d8d98c0cc438ac3",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/bench_review",
+    "source_commit": "06dad1c00bc79643b98073f6e582929a589f03f2",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/06dad1c0/station.md",
+      "sha256": "29bc5e106a80d3f2a02751228153e8c509f7fd48b4ab03a8aad828f3ae2a4566"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/06dad1c0/verification.json",
+      "sha256": "577412041679495e3950db4822e6653ba9a54848f4a96ba936f8ed8865535970"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/06dad1c0/README.md",
+      "sha256": "5a4c95e8ccbaa529258ea4c70a6b61378bbca00d4e850033b320f10ac3ae5750"
+    }
+  ],
+  "summary": "The managed sudo path opens physical selection. Explicit station designation, cancellation, invalid choices, conflicting policy and changed attachment were checked before any drive opened."
+}

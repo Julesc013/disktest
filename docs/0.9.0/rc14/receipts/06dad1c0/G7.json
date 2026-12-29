@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.15",
+  "gate": "R5-G7",
+  "runtime_tree_sha256": "0e9420812665469f6fd2518c42acbdd0de2bbb15c64274f21d8d98c0cc438ac3",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/publication_review",
+    "source_commit": "06dad1c00bc79643b98073f6e582929a589f03f2",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/06dad1c0/delivery.md",
+      "sha256": "aecb3ef3f22f93af45f1829af6b9ad8db6aaa71ddb45aa9fd3e86a610f0945db"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/06dad1c0/verification.json",
+      "sha256": "577412041679495e3950db4822e6653ba9a54848f4a96ba936f8ed8865535970"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/06dad1c0/README.md",
+      "sha256": "5a4c95e8ccbaa529258ea4c70a6b61378bbca00d4e850033b320f10ac3ae5750"
+    }
+  ],
+  "summary": "All nine interpreter lanes passed the same 1,327 methods. Twelve userspaces and 207 independently replayed reports matched the reviewed source. Python 3.16 remains experimental."
+}

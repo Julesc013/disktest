@@ -1,0 +1,1767 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.15",
+  "physical_qualification_performed": false,
+  "publication_performed": false,
+  "scope": "Software review of the unsealed application, isolated guests and disposable storage. Development package digests only.",
+  "application": {
+    "id": 52406537462,
+    "name": "Verify RC15 application",
+    "event": "push",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52406537462",
+    "head_sha": "06dad1c00bc79643b98073f6e582929a589f03f2",
+    "head_branch": "dev",
+    "run_attempt": 1,
+    "conclusion": "success",
+    "run_started_at": "2026-12-28T23:15:32Z",
+    "updated_at": "2026-12-29T00:22:01Z",
+    "jobs": [
+      {
+        "id": 162107802599,
+        "name": "Reviewed qualification matrix",
+        "result": "success",
+        "started": "2026-12-28T23:15:35Z",
+        "completed": "2026-12-28T23:15:48Z"
+      },
+      {
+        "id": 162107802765,
+        "name": "Concurrent operator terminals and failure isolation",
+        "result": "success",
+        "started": "2026-12-28T23:15:34Z",
+        "completed": "2026-12-28T23:18:59Z"
+      },
+      {
+        "id": 162107802825,
+        "name": "guest / Isolated kernel and installation (recovery)",
+        "result": "success",
+        "started": "2026-12-28T23:15:34Z",
+        "completed": "2026-12-28T23:40:35Z"
+      },
+      {
+        "id": 162107802854,
+        "name": "guest / Isolated kernel and installation (transport)",
+        "result": "success",
+        "started": "2026-12-28T23:15:35Z",
+        "completed": "2026-12-28T23:39:35Z"
+      },
+      {
+        "id": 162107802921,
+        "name": "Archived controller regression witnesses only",
+        "result": "success",
+        "started": "2026-12-28T23:15:35Z",
+        "completed": "2026-12-28T23:26:46Z"
+      },
+      {
+        "id": 162107802989,
+        "name": "guest / Isolated kernel and installation (orders)",
+        "result": "success",
+        "started": "2026-12-28T23:15:35Z",
+        "completed": "2026-12-28T23:44:42Z"
+      },
+      {
+        "id": 162107940700,
+        "name": "Verify packages, upgrades and rollback",
+        "result": "success",
+        "started": "2026-12-28T23:15:50Z",
+        "completed": "2026-12-28T23:18:16Z"
+      },
+      {
+        "id": 162107940762,
+        "name": "Whole-file dd, fio and direct provider",
+        "result": "success",
+        "started": "2026-12-28T23:15:50Z",
+        "completed": "2026-12-28T23:29:02Z"
+      },
+      {
+        "id": 162107940809,
+        "name": "Python 3.12.16",
+        "result": "success",
+        "started": "2026-12-28T23:15:51Z",
+        "completed": "2026-12-29T00:07:31Z"
+      },
+      {
+        "id": 162107940812,
+        "name": "Linux userspace · fedora",
+        "result": "success",
+        "started": "2026-12-28T23:15:51Z",
+        "completed": "2026-12-28T23:17:07Z"
+      },
+      {
+        "id": 162107940818,
+        "name": "Python 3.10.22",
+        "result": "success",
+        "started": "2026-12-28T23:15:51Z",
+        "completed": "2026-12-28T23:47:56Z"
+      },
+      {
+        "id": 162107940833,
+        "name": "Python 3.9.25",
+        "result": "success",
+        "started": "2026-12-28T23:15:55Z",
+        "completed": "2026-12-28T23:54:37Z"
+      },
+      {
+        "id": 162107940839,
+        "name": "Python 3.8.20",
+        "result": "success",
+        "started": "2026-12-28T23:15:51Z",
+        "completed": "2026-12-29T00:16:41Z"
+      },
+      {
+        "id": 162107940865,
+        "name": "Python 3.13.18",
+        "result": "success",
+        "started": "2026-12-28T23:15:51Z",
+        "completed": "2026-12-29T00:01:20Z"
+      },
+      {
+        "id": 162107940879,
+        "name": "Python 3.15.2",
+        "result": "success",
+        "started": "2026-12-28T23:15:51Z",
+        "completed": "2026-12-28T23:44:15Z"
+      },
+      {
+        "id": 162107940892,
+        "name": "Linux userspace · arch",
+        "result": "success",
+        "started": "2026-12-28T23:16:45Z",
+        "completed": "2026-12-28T23:17:53Z"
+      },
+      {
+        "id": 162107940899,
+        "name": "Linux userspace · ubi10",
+        "result": "success",
+        "started": "2026-12-28T23:17:26Z",
+        "completed": "2026-12-28T23:18:11Z"
+      },
+      {
+        "id": 162107940901,
+        "name": "Python 3.11.18",
+        "result": "success",
+        "started": "2026-12-28T23:15:50Z",
+        "completed": "2026-12-28T23:43:05Z"
+      },
+      {
+        "id": 162107940902,
+        "name": "Linux userspace · debian12",
+        "result": "success",
+        "started": "2026-12-28T23:15:50Z",
+        "completed": "2026-12-28T23:16:34Z"
+      },
+      {
+        "id": 162107940917,
+        "name": "Linux userspace · ubi8",
+        "result": "success",
+        "started": "2026-12-28T23:17:09Z",
+        "completed": "2026-12-28T23:17:56Z"
+      },
+      {
+        "id": 162107940922,
+        "name": "Linux userspace · systemrescue",
+        "result": "success",
+        "started": "2026-12-28T23:15:51Z",
+        "completed": "2026-12-28T23:24:30Z"
+      },
+      {
+        "id": 162107940927,
+        "name": "Python 3.16.0-alpha.2",
+        "result": "success",
+        "started": "2026-12-28T23:17:55Z",
+        "completed": "2026-12-29T00:06:30Z"
+      },
+      {
+        "id": 162107940945,
+        "name": "Linux userspace · alpine",
+        "result": "success",
+        "started": "2026-12-28T23:15:51Z",
+        "completed": "2026-12-28T23:16:42Z"
+      },
+      {
+        "id": 162107940946,
+        "name": "Linux userspace · rocky10",
+        "result": "success",
+        "started": "2026-12-28T23:16:48Z",
+        "completed": "2026-12-28T23:17:47Z"
+      },
+      {
+        "id": 162107940969,
+        "name": "Linux userspace · ubi9",
+        "result": "success",
+        "started": "2026-12-28T23:15:51Z",
+        "completed": "2026-12-28T23:16:46Z"
+      },
+      {
+        "id": 162107940980,
+        "name": "Python 3.14.10",
+        "result": "success",
+        "started": "2026-12-28T23:17:49Z",
+        "completed": "2026-12-28T23:47:24Z"
+      },
+      {
+        "id": 162107940988,
+        "name": "Linux userspace · rocky",
+        "result": "success",
+        "started": "2026-12-28T23:16:36Z",
+        "completed": "2026-12-28T23:17:24Z"
+      },
+      {
+        "id": 162107941010,
+        "name": "Linux userspace · ubuntu",
+        "result": "success",
+        "started": "2026-12-28T23:18:13Z",
+        "completed": "2026-12-28T23:19:16Z"
+      },
+      {
+        "id": 162107941496,
+        "name": "Linux userspace · debian",
+        "result": "success",
+        "started": "2026-12-28T23:17:58Z",
+        "completed": "2026-12-28T23:18:58Z"
+      },
+      {
+        "id": 162137813209,
+        "name": "Rebuild and reconcile offline application results",
+        "result": "success",
+        "started": "2026-12-29T00:16:44Z",
+        "completed": "2026-12-29T00:18:40Z"
+      },
+      {
+        "id": 162138752923,
+        "name": "Rebuild seven local files and exercise supplied downloads",
+        "result": "success",
+        "started": "2026-12-29T00:18:42Z",
+        "completed": "2026-12-29T00:22:01Z"
+      }
+    ]
+  },
+  "preflight": {
+    "id": 52406537523,
+    "name": "Publication preflight",
+    "event": "push",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52406537523",
+    "head_sha": "06dad1c00bc79643b98073f6e582929a589f03f2",
+    "head_branch": "dev",
+    "run_attempt": 1,
+    "conclusion": "success",
+    "run_started_at": "2026-12-28T23:15:32Z",
+    "updated_at": "2026-12-28T23:15:45Z",
+    "jobs": [
+      {
+        "id": 162107802648,
+        "name": "Verify Actions release access without publishing",
+        "result": "success",
+        "started": "2026-12-28T23:15:34Z",
+        "completed": "2026-12-28T23:15:45Z"
+      }
+    ]
+  },
+  "upgrade": {
+    "id": 52407275894,
+    "name": "RC15 interactive upgrade",
+    "event": "push",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52407275894",
+    "head_sha": "2241fb31ef8282dbb324d41df3ff139d4e134f42",
+    "head_branch": "work/rc15/measurement-review",
+    "run_attempt": 1,
+    "conclusion": "success",
+    "run_started_at": "2026-12-28T23:20:22Z",
+    "updated_at": "2026-12-28T23:24:10Z",
+    "jobs": [
+      {
+        "id": 162110299687,
+        "name": "check",
+        "result": "success",
+        "started": "2026-12-28T23:20:24Z",
+        "completed": "2026-12-28T23:24:10Z"
+      }
+    ]
+  },
+  "rebuild": {
+    "id": 52416250281,
+    "name": "RC15 independent package and receipt replay",
+    "event": "push",
+    "html_url": "https://github.com/Julesc013/disktest/actions/runs/52416250281",
+    "head_sha": "35cdb69bde76f590ea4f3f3e3753d12ba73bd300",
+    "head_branch": "work/rc15/measurement-review",
+    "run_attempt": 1,
+    "conclusion": "success",
+    "run_started_at": "2026-12-29T00:22:14Z",
+    "updated_at": "2026-12-29T00:28:26Z",
+    "jobs": [
+      {
+        "id": 162140460248,
+        "name": "check",
+        "result": "success",
+        "started": "2026-12-29T00:22:16Z",
+        "completed": "2026-12-29T00:28:26Z"
+      }
+    ]
+  },
+  "upgrade_check": {
+    "source": "06dad1c00bc79643b98073f6e582929a589f03f2",
+    "previous_sha256": "7ad063b56d38d26edb7d429b3aa0fbd6a07e9e9e3fd7488e661f92fdf46d1bc2",
+    "current_sha256": "144d9a790c38d6c9675ea2de0312e975e61903b417b6ac805aeca6c595d23fed",
+    "cancelled": "0.9.0-rc.14",
+    "accepted": "0.9.0-rc.15",
+    "scope": "user",
+    "check": "interactive shortcut and four refusals",
+    "smoke": true
+  },
+  "bench": {
+    "source": "06dad1c00bc79643b98073f6e582929a589f03f2",
+    "scope": "Synthetic task directories and a shared table of 128 private descriptor links per added task, 130 simulated mount lines, no real devices and no real processes inspected. A mount on the last task excluded the disk.",
+    "local_seconds_by_additional_task_count": {
+      "64": [
+        0.0787,
+        0.1242,
+        0.1329
+      ],
+      "256": [
+        0.2832,
+        0.2564,
+        0.3566
+      ],
+      "512": [
+        0.5639,
+        0.5428,
+        0.4758
+      ],
+      "1024": [
+        1.0752,
+        1.0574,
+        1.0335
+      ]
+    }
+  },
+  "original_rebuild_sha256": "1e92e5546b449ec272a42a85d239e7df02abc1136b537754b7d2039e22dbd203",
+  "replay": {
+    "archives": [
+      {
+        "digest": "sha256:63924ba5335cb1665c846a1a963a505b31b17a9f3008955484047854b498734d",
+        "id": 18101061231,
+        "members": {
+          "rehearsal/SHA256SUMS": "3615ce697fc564c317a0953ec9d11c7a07e8c558fdd0eaef7397aebac484e87d",
+          "rehearsal/VALIDATION.json": "6baf91ae14bdec15da83c583f512c7deaa1b3524220cf1c4c9d1d2947670a445",
+          "verified.json": "7aee4167870527f613c585a7d38d56d5d8a8513cb68a2106baedc0220ff97bb8"
+        },
+        "name": "private-qualification",
+        "size_in_bytes": 378816
+      },
+      {
+        "digest": "sha256:0af109b073e6f51c34c4ef6c14f930d2d635d6eccb9ec457bf0d69f8c5622fc6",
+        "id": 18100302030,
+        "members": {
+          "application-cli-3.8.json": "99bd3547873e035c0214f9e5fc6c8aa9826d442dce9cd0ff7e7e7db8e7a20498"
+        },
+        "name": "application-cli-3.8",
+        "size_in_bytes": 42038
+      },
+      {
+        "digest": "sha256:4c0e0614aa138f1516ccc3c13b546214bd5c36fbd8dab74f0910f619d319a369",
+        "id": 18100276519,
+        "members": {
+          "matrix.json": "33996a2e417ee46d9be38cda708efd67be17bab1e4980ec5522d39e56661178d"
+        },
+        "name": "offline-matrix",
+        "size_in_bytes": 374401
+      },
+      {
+        "digest": "sha256:7a80d425b85e94f1c74efa18f48e7587d73560960c35c5fb099b31e2737c9558",
+        "id": 18100196872,
+        "members": {
+          "application-3.12.json": "f733bb4131e24296a559f452adf1b6c3ef462239c7fae1423fa1ed79bfb242e5"
+        },
+        "name": "application-3.12",
+        "size_in_bytes": 84682
+      },
+      {
+        "digest": "sha256:512fda33d28c21c743a8e7c62bf77fe03a0c36c4c2539ff4fadbd1e23f91b2d9",
+        "id": 18100115343,
+        "members": {
+          "application-cli-3.13.json": "1015ed11875cfcbd370bfcf73081a9312e774efcbf8f83010d664ef17d800471"
+        },
+        "name": "application-cli-3.13",
+        "size_in_bytes": 42150
+      },
+      {
+        "digest": "sha256:1938d636858388d2e8e682c5be4ed83f0aa72c578f35de1b5a33919022e17118",
+        "id": 18100087018,
+        "members": {
+          "application-cli-3.16.json": "55760bec038364775db0d5857ab049265d31acf3f11c0606d712e6a6de28f9d0"
+        },
+        "name": "application-cli-3.16",
+        "size_in_bytes": 41909
+      },
+      {
+        "digest": "sha256:c01d0b6b22c7e7dbdb11cd463f074dfdc5a0b84e6d5f1dc649308a907b23cf1d",
+        "id": 18099839418,
+        "members": {
+          "application-3.8.json": "f0855f543116def9c37e98974a9854f18aa5c0d7b0d1ca4939167bcafc4d9672"
+        },
+        "name": "application-3.8",
+        "size_in_bytes": 84710
+      },
+      {
+        "digest": "sha256:621b5047266a45e51ae891ef4b1951e11b3c2e795a89b142e3ea0bc9da139cba",
+        "id": 18099663440,
+        "members": {
+          "application-3.16.json": "16e054bd04d9a6a5cbb0d18a6de09549b711796bf18af3a3e4fe5d64a0469e68"
+        },
+        "name": "application-3.16",
+        "size_in_bytes": 84659
+      },
+      {
+        "digest": "sha256:5821c14c44719c41cf107d6c7122f64b925cd9b8634e92da6af0b0b1321f6d0a",
+        "id": 18099616776,
+        "members": {
+          "application-3.13.json": "17787ebf5b646000e1d0789dd48b3ecb9090a6ecc71c3d380e65c0e378cb17a1"
+        },
+        "name": "application-3.13",
+        "size_in_bytes": 84614
+      },
+      {
+        "digest": "sha256:762eb0a5262e7b91eff0cb135c6e76a461fbbacbc8d46d3cc769413be9e71707",
+        "id": 18099418169,
+        "members": {
+          "application-cli-3.12.json": "ef80e6a6700c8de7bd14f5383f9a3e932aa449fd68d803e96fe91fd5352d934d"
+        },
+        "name": "application-cli-3.12",
+        "size_in_bytes": 42120
+      },
+      {
+        "digest": "sha256:e5a09185c9a6948f02202b2426fd193a56bfc9f0ad49ef52187b254160322524",
+        "id": 18099360062,
+        "members": {
+          "application-cli-3.11.json": "e8feebf478e5517b6e00821d298d407563d729775bec1421bdac5589b597e168"
+        },
+        "name": "application-cli-3.11",
+        "size_in_bytes": 42152
+      },
+      {
+        "digest": "sha256:14e325f08741aa6cd8d8139a803085971895c62bcc94bb516cb0edfb4b745f96",
+        "id": 18099275930,
+        "members": {
+          "application-cli-3.9.json": "f147d52cb633f29a02b689556292079d0d53dd844dc2e8d611a0fc27b086b625"
+        },
+        "name": "application-cli-3.9",
+        "size_in_bytes": 41988
+      },
+      {
+        "digest": "sha256:171faa6cbfed7e8e26144f77d07cfbfa5542e4ec7a994646b2b9f06e06ecf36a",
+        "id": 18099126248,
+        "members": {
+          "application-cli-3.15.json": "10cb0121490e631551e4a6f20e9a1187e1790144a35ee2e40e176a66534d3531"
+        },
+        "name": "application-cli-3.15",
+        "size_in_bytes": 42047
+      },
+      {
+        "digest": "sha256:c3fd4367452ed67e99d3e252a60f1c915265bbcf299857be13b6c05c94ee7fac",
+        "id": 18098856674,
+        "members": {
+          "application-3.11.json": "66641f32ad0b63c5384beeb4597b3263c0ab690feb9d263c2db7b73fdcf5a6c8"
+        },
+        "name": "application-3.11",
+        "size_in_bytes": 84479
+      },
+      {
+        "digest": "sha256:56938ceff794ba7f17c0aa8d1960c5e5ba98032e5278deceb3dc6fc375c1cc1f",
+        "id": 18098752521,
+        "members": {
+          "application-cli-3.14.json": "08d04006e850c6783813ae4976e1370a908eff9d748ec56c6d1c1a48fc83ee74"
+        },
+        "name": "application-cli-3.14",
+        "size_in_bytes": 42054
+      },
+      {
+        "digest": "sha256:fbe48b9b32d3e3a075cffa127637f74586ad3e7e5e64d24143b1167484aef3ad",
+        "id": 18098467565,
+        "members": {
+          "application-3.15.json": "7121f993fd6e0187112b4f34dd253c1dfc454d6329a91576922397987b086dde"
+        },
+        "name": "application-3.15",
+        "size_in_bytes": 84460
+      },
+      {
+        "digest": "sha256:3810057c4cf99a483a4f165049830316430decfb1923093114d18d75e8249018",
+        "id": 18098251287,
+        "members": {
+          "console": "82df8cb86982015cd90a1d39bed1d312388f900e6b93f6502f8b8dcc20bbe995",
+          "transport.json": "b07e18654d8e8ecbfaf34085915902f69d100748301c7e74acf226dcd801a833"
+        },
+        "name": "guest-transport",
+        "size_in_bytes": 5503
+      },
+      {
+        "digest": "sha256:413066dcbcfdf7ae1ab38924a45d9dfb83ff6e0256836dc3b4b9a561a2ba1d27",
+        "id": 18097932462,
+        "members": {
+          "console": "1f051662b9c975e1a68b175eadfa715fcb7744f2e03076fc8960f3fe0179686e",
+          "orders.json": "ed7eab7f2a0708cb041beab51defdb0d87f7e570866ad0c4a75e3262bfa4398d"
+        },
+        "name": "guest-orders",
+        "size_in_bytes": 2155
+      },
+      {
+        "digest": "sha256:4325121d2fe80399c30af98041f7f1d276d0fbc7f2ddd7b03e832f76d88afa64",
+        "id": 18097787795,
+        "members": {
+          "application-cli-3.10.json": "f8b755606bd4ab9a3d568b9d4174dba3d902cd6fb131dbf387d1f971b5e6e9fa"
+        },
+        "name": "application-cli-3.10",
+        "size_in_bytes": 42126
+      },
+      {
+        "digest": "sha256:071182e8960c8f576935dba2e1c4e514ca032e67f439e602988ed7e9cb9d7aca",
+        "id": 18097687898,
+        "members": {
+          "application-3.10.json": "f1ca692fa00a06a8af6e5df4c36e60962b913b42f70a0e0020e35af59123cbee"
+        },
+        "name": "application-3.10",
+        "size_in_bytes": 84566
+      },
+      {
+        "digest": "sha256:63a00ec84ada6c9c1c4c9c4f694abd2ad458b575ffcab5d8cd9747d730a05ed1",
+        "id": 18097404614,
+        "members": {
+          "console": "f7f72a3ac5922e85e2430b9298faa0cb499718a3ab49f9b997ad43f38274754c",
+          "recovery.json": "67a657e0908fa8d3168f1a06d69707c108e3d1f66cf40665d7d2df02a58bc2b1"
+        },
+        "name": "guest-recovery",
+        "size_in_bytes": 3663
+      },
+      {
+        "digest": "sha256:f30579b0390bea8b7d5fdee0badc5f28b30794657f5b9c10d500a18a0007df36",
+        "id": 18097335764,
+        "members": {
+          "ubuntu.json": "39d3c49b9cc1e84bbb995c609c72e7f730014d74da3836bd8cb7e16f33ce6135"
+        },
+        "name": "workshop-linux-ubuntu",
+        "size_in_bytes": 62012
+      },
+      {
+        "digest": "sha256:136816647f8799a5847399c58f6173c847964648a4ab793e527ecccd5c2e7638",
+        "id": 18097305556,
+        "members": {
+          "ubi10.json": "7da161cfbd2c69a8ca544472c0690b8cbfddab971c01ce677bcb09ed2f8df0ad"
+        },
+        "name": "workshop-linux-ubi10",
+        "size_in_bytes": 61651
+      },
+      {
+        "digest": "sha256:bd49c6ac4a9d3de3af4b5b7dd986b4ffdd8f0c94041a07a1c082c5c3d2d5d087",
+        "id": 18097199141,
+        "members": {
+          "application-3.14.json": "d67aeb29ab89c9cf9b1a0798e4c0fdac9aee26273970b5bc19356e6c0f4c93c8"
+        },
+        "name": "application-3.14",
+        "size_in_bytes": 84498
+      },
+      {
+        "digest": "sha256:163eebdfe6b82448a4b668a3340453cb977da1eecf7f98ebc3384f2f7fd5f32d",
+        "id": 18097001357,
+        "members": {
+          "terminal.json": "cd3107617f9f84805c253139200bdd3aa179c6d1ea00f87bb9616cae8925cc10"
+        },
+        "name": "operator-journeys",
+        "size_in_bytes": 5576
+      },
+      {
+        "digest": "sha256:f9798c383cd4328627309e6be76789e0fadbb561f90157bb361f3c1b3e02a47b",
+        "id": 18096824693,
+        "members": {
+          "application-3.9.json": "f5dea7e6af6035327648d9fc074e8f3edb8e6eb260aa82c25e4f7cdc36c52da5"
+        },
+        "name": "application-3.9",
+        "size_in_bytes": 84560
+      },
+      {
+        "digest": "sha256:eed7ca5c32fe10af6e02e30f1b8906bd1bf2a8275a2254adbc04152f599f87a1",
+        "id": 18096816269,
+        "members": {
+          "alpine.json": "ace31f0352162e4dd27040057bdaebbd7283b4f37a99352491507a544c34b914"
+        },
+        "name": "workshop-linux-alpine",
+        "size_in_bytes": 61688
+      },
+      {
+        "digest": "sha256:d4196cb4b310d43b29d837d8172612cde378b5090e2cf170a0b03eb0163472cb",
+        "id": 18096807480,
+        "members": {
+          "SHA256SUMS": "728b10fb80e5d7624a3b03eb3bb34114d7a28afcc6ec1040b45c00d641e7f122",
+          "capacity.jsonl": "54cde034db38dcd1aa9bf7d63c8920d20cdf8218cceb6d2d1464d1bd93766b82",
+          "commit": "70a4dd69370516eeb22077de4abe7c7770cb394c90a29f9d461cf9cf574935b6",
+          "filesystem": "c75271b9397639a9d9d1263796016b924b5a58759121894a893a565fa875b9e9",
+          "repair.jsonl": "004f41523eb79124fccf2536343c734303862283b6039dad3c0bcaab36b344b0",
+          "requests.jsonl": "761624127bdaf56a3a19c72e7579a01feb563790a72a2a221ced8179b5c9bb05",
+          "sparse.jsonl": "68d50b728ec71e904076dce5ead3bd27e5927a65386c8c96fca7f8c75de0220e",
+          "streams.json": "e1dc7262bab4b45ab4b27c0c34790a2286c70144fb47c010d14331d5af158a06"
+        },
+        "name": "transfer-controls",
+        "size_in_bytes": 8751
+      },
+      {
+        "digest": "sha256:cf63511df3aa1af46bc3b1b968dcd8e4b22a8c43b3c73e21cca4c70f6de980b6",
+        "id": 18096701394,
+        "members": {
+          "fedora.json": "ff6004932f47fa93cace9c22a9bffc420c830451132f0b75342fae51ddfc6ded"
+        },
+        "name": "workshop-linux-fedora",
+        "size_in_bytes": 61682
+      },
+      {
+        "digest": "sha256:97d32c85b9405070cdbf3625359ffb608482f8940993ba26c49b742d2a14d118",
+        "id": 18096683922,
+        "members": {
+          "systemrescue.json": "db548bb99320fea8bcc29fc210287cfe3abccb02f7a3f70e15ac3adbfa6b4424"
+        },
+        "name": "workshop-linux-systemrescue",
+        "size_in_bytes": 62033
+      },
+      {
+        "digest": "sha256:b01fa41d08cacc509fd82bfb4e893e3228ed179851088832bb0db72819fff1d0",
+        "id": 18096428562,
+        "members": {
+          "delivery.json": "c6d02538751d173e1eb596e7ea6296201d0b2b9086c88de742bb6b53d4446d6f"
+        },
+        "name": "delivery-controls",
+        "size_in_bytes": 1419
+      },
+      {
+        "digest": "sha256:e48058f10de383c2e1f16a624c96d1eb22ee18e03256f74f059b6cb4d367b6d8",
+        "id": 18096263831,
+        "members": {
+          "rocky.json": "de17283d68974becbd31bf2c8c2e437dbe5672121ee1f3a117c6e8a2b50a078f"
+        },
+        "name": "workshop-linux-rocky",
+        "size_in_bytes": 62014
+      },
+      {
+        "digest": "sha256:e36220d08dbbd59c59bc9abc4dad045376c2b665287db8d411e70d8ab248eb41",
+        "id": 18096192322,
+        "members": {
+          "rocky10.json": "54f4e04d247da0f0b3c6e1d90cf5868668d633487d3b7767a6b786ba86f91e8f"
+        },
+        "name": "workshop-linux-rocky10",
+        "size_in_bytes": 61514
+      },
+      {
+        "digest": "sha256:b86dd1a42f04c397728eafc24a25e12cc657c2086f32461a0923d41e39c347fa",
+        "id": 18096122421,
+        "members": {
+          "ubi9.json": "ecad0a89acea1c7012f6b994f9e23075e27f0ab0cb2b10992211ab5e54669197"
+        },
+        "name": "workshop-linux-ubi9",
+        "size_in_bytes": 62083
+      },
+      {
+        "digest": "sha256:7de38561bce006d3fd63094e0292922c430b49a81742da48d24cd73b6e0b7e63",
+        "id": 18096112728,
+        "members": {
+          "debian12.json": "517c818121c6db6e2ac1836904ba9ffe7100bd53be47b7c5af112b369e8c2c3c"
+        },
+        "name": "workshop-linux-debian12",
+        "size_in_bytes": 61999
+      },
+      {
+        "digest": "sha256:2ff0b53f6423590bd438bff5009b823f118e450cc13fef22c7cb316ccd4c9bca",
+        "id": 18095757842,
+        "members": {
+          "arch.json": "5958bfffd2373d7b41fd5b0d96dd22d82dcd8d4d54efffa72778435e75d82ce3"
+        },
+        "name": "workshop-linux-arch",
+        "size_in_bytes": 61577
+      },
+      {
+        "digest": "sha256:601f44a796afac20884e524301656c8aeb2568f954c50fceba080b70e1dcc73e",
+        "id": 18094969270,
+        "members": {
+          "ubi8.json": "9e4f064df51c47aa49499a62983e4fe21b1d8a1a243af71f2493dfc5458802b6"
+        },
+        "name": "workshop-linux-ubi8",
+        "size_in_bytes": 62057
+      },
+      {
+        "digest": "sha256:0dacbfc8715c2ec11dfdd35ede5cfe36ca3ee69a844c5d7d471ed1f246d7dd3c",
+        "id": 18094409927,
+        "members": {
+          "debian.json": "d8338d4c5893785093bcda28bc658fbfbbfb75d41891eea26ab239c572181f23"
+        },
+        "name": "workshop-linux-debian",
+        "size_in_bytes": 62015
+      }
+    ],
+    "verified_refusals": 54,
+    "verified_files": {
+      "files": {
+        "DELIVERY_MANIFEST.json": "1e5613b48636582bcbeff7310f3f519b7e265b006a88e05fb6cae969da500a56",
+        "DiskTest-0.9.0-rc.15-python.zip": "144d9a790c38d6c9675ea2de0312e975e61903b417b6ac805aeca6c595d23fed",
+        "DiskTest-0.9.0-rc.15.pyz": "99b3dc80480e3de56da969958f7dfa081a859511137013429b42f2e66b2ec235",
+        "SHA256SUMS": "3615ce697fc564c317a0953ec9d11c7a07e8c558fdd0eaef7397aebac484e87d",
+        "VALIDATION.json": "6baf91ae14bdec15da83c583f512c7deaa1b3524220cf1c4c9d1d2947670a445",
+        "disktest-0.9.0rc15-py3-none-any.whl": "fb575f4721db0c73156c3cf112ed8052fd5a7675e7c981b46c56d9ea0caae2b9",
+        "disktest-0.9.0rc15.tar.zst": "e60e1385cdcef5e93fcb6b7230f01361a83a432aee85c77cfa0807b2beb357a9"
+      },
+      "guests": 38,
+      "runtime_tree_sha256": "0e9420812665469f6fd2518c42acbdd0de2bbb15c64274f21d8d98c0cc438ac3",
+      "scope": "Offline application, private files and disposable virtual drives",
+      "source": "06dad1c00bc79643b98073f6e582929a589f03f2",
+      "terminals": 73,
+      "verified_entries": 6
+    },
+    "methods": {
+      "3.10.22": {
+        "methods": 1327,
+        "skipped": 0,
+        "duration_seconds": 1865.35,
+        "controls": [
+          {
+            "test_id": "tests.engine.test_delivery_links.DeliveryLinks.test_every_current_guide_links_to_included_members",
+            "status": "passed",
+            "duration_seconds": 0.033441
+          },
+          {
+            "test_id": "tests.engine.test_delivery_result.DeliveryResult.test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic",
+            "status": "passed",
+            "duration_seconds": 2.323282
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_native_filesystem_round_trip_inside_exact_temporary_gpt",
+            "status": "passed",
+            "duration_seconds": 0.160692
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_real_tools_check_one_private_image_without_mounting_it",
+            "status": "passed",
+            "duration_seconds": 0.034718
+          },
+          {
+            "test_id": "tests.engine.test_ext4_order.OrderedExt4.test_native_ext4_order_at_both_units",
+            "status": "passed",
+            "duration_seconds": 0.658987
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.InstalledOrders.test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback",
+            "status": "passed",
+            "duration_seconds": 0.004832
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive",
+            "status": "passed",
+            "duration_seconds": 0.02507
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy",
+            "status": "passed",
+            "duration_seconds": 0.014019
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_transient_scan_failure_allows_a_new_scan_without_selecting",
+            "status": "passed",
+            "duration_seconds": 0.001252
+          },
+          {
+            "test_id": "tests.engine.test_installer_closure.InstallerClosure.test_setup_distinguishes_personal_copies_from_workshop_launchers",
+            "status": "passed",
+            "duration_seconds": 0.552464
+          }
+        ],
+        "sha256": "f1ca692fa00a06a8af6e5df4c36e60962b913b42f70a0e0020e35af59123cbee"
+      },
+      "3.11.18": {
+        "methods": 1327,
+        "skipped": 0,
+        "duration_seconds": 1592.248,
+        "controls": [
+          {
+            "test_id": "tests.engine.test_delivery_links.DeliveryLinks.test_every_current_guide_links_to_included_members",
+            "status": "passed",
+            "duration_seconds": 0.027687
+          },
+          {
+            "test_id": "tests.engine.test_delivery_result.DeliveryResult.test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic",
+            "status": "passed",
+            "duration_seconds": 1.363535
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_native_filesystem_round_trip_inside_exact_temporary_gpt",
+            "status": "passed",
+            "duration_seconds": 0.311364
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_real_tools_check_one_private_image_without_mounting_it",
+            "status": "passed",
+            "duration_seconds": 0.037475
+          },
+          {
+            "test_id": "tests.engine.test_ext4_order.OrderedExt4.test_native_ext4_order_at_both_units",
+            "status": "passed",
+            "duration_seconds": 0.927549
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.InstalledOrders.test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback",
+            "status": "passed",
+            "duration_seconds": 0.003649
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive",
+            "status": "passed",
+            "duration_seconds": 0.020952
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy",
+            "status": "passed",
+            "duration_seconds": 0.012491
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_transient_scan_failure_allows_a_new_scan_without_selecting",
+            "status": "passed",
+            "duration_seconds": 0.001206
+          },
+          {
+            "test_id": "tests.engine.test_installer_closure.InstallerClosure.test_setup_distinguishes_personal_copies_from_workshop_launchers",
+            "status": "passed",
+            "duration_seconds": 0.508515
+          }
+        ],
+        "sha256": "66641f32ad0b63c5384beeb4597b3263c0ab690feb9d263c2db7b73fdcf5a6c8"
+      },
+      "3.12.16": {
+        "methods": 1327,
+        "skipped": 0,
+        "duration_seconds": 3042.05,
+        "controls": [
+          {
+            "test_id": "tests.engine.test_delivery_links.DeliveryLinks.test_every_current_guide_links_to_included_members",
+            "status": "passed",
+            "duration_seconds": 0.046956
+          },
+          {
+            "test_id": "tests.engine.test_delivery_result.DeliveryResult.test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic",
+            "status": "passed",
+            "duration_seconds": 2.106319
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_native_filesystem_round_trip_inside_exact_temporary_gpt",
+            "status": "passed",
+            "duration_seconds": 0.410411
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_real_tools_check_one_private_image_without_mounting_it",
+            "status": "passed",
+            "duration_seconds": 0.037055
+          },
+          {
+            "test_id": "tests.engine.test_ext4_order.OrderedExt4.test_native_ext4_order_at_both_units",
+            "status": "passed",
+            "duration_seconds": 0.916691
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.InstalledOrders.test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback",
+            "status": "passed",
+            "duration_seconds": 0.003961
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive",
+            "status": "passed",
+            "duration_seconds": 0.0393
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy",
+            "status": "passed",
+            "duration_seconds": 0.019852
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_transient_scan_failure_allows_a_new_scan_without_selecting",
+            "status": "passed",
+            "duration_seconds": 0.001029
+          },
+          {
+            "test_id": "tests.engine.test_installer_closure.InstallerClosure.test_setup_distinguishes_personal_copies_from_workshop_launchers",
+            "status": "passed",
+            "duration_seconds": 0.713796
+          }
+        ],
+        "sha256": "f733bb4131e24296a559f452adf1b6c3ef462239c7fae1423fa1ed79bfb242e5"
+      },
+      "3.13.18": {
+        "methods": 1327,
+        "skipped": 0,
+        "duration_seconds": 2678.08,
+        "controls": [
+          {
+            "test_id": "tests.engine.test_delivery_links.DeliveryLinks.test_every_current_guide_links_to_included_members",
+            "status": "passed",
+            "duration_seconds": 0.04463
+          },
+          {
+            "test_id": "tests.engine.test_delivery_result.DeliveryResult.test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic",
+            "status": "passed",
+            "duration_seconds": 1.584605
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_native_filesystem_round_trip_inside_exact_temporary_gpt",
+            "status": "passed",
+            "duration_seconds": 0.347524
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_real_tools_check_one_private_image_without_mounting_it",
+            "status": "passed",
+            "duration_seconds": 0.036924
+          },
+          {
+            "test_id": "tests.engine.test_ext4_order.OrderedExt4.test_native_ext4_order_at_both_units",
+            "status": "passed",
+            "duration_seconds": 1.000824
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.InstalledOrders.test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback",
+            "status": "passed",
+            "duration_seconds": 0.00372
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive",
+            "status": "passed",
+            "duration_seconds": 0.036259
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy",
+            "status": "passed",
+            "duration_seconds": 0.018873
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_transient_scan_failure_allows_a_new_scan_without_selecting",
+            "status": "passed",
+            "duration_seconds": 0.000775
+          },
+          {
+            "test_id": "tests.engine.test_installer_closure.InstallerClosure.test_setup_distinguishes_personal_copies_from_workshop_launchers",
+            "status": "passed",
+            "duration_seconds": 0.481055
+          }
+        ],
+        "sha256": "17787ebf5b646000e1d0789dd48b3ecb9090a6ecc71c3d380e65c0e378cb17a1"
+      },
+      "3.14.10": {
+        "methods": 1327,
+        "skipped": 0,
+        "duration_seconds": 1706.331,
+        "controls": [
+          {
+            "test_id": "tests.engine.test_delivery_links.DeliveryLinks.test_every_current_guide_links_to_included_members",
+            "status": "passed",
+            "duration_seconds": 0.030002
+          },
+          {
+            "test_id": "tests.engine.test_delivery_result.DeliveryResult.test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic",
+            "status": "passed",
+            "duration_seconds": 1.581712
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_native_filesystem_round_trip_inside_exact_temporary_gpt",
+            "status": "passed",
+            "duration_seconds": 0.158843
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_real_tools_check_one_private_image_without_mounting_it",
+            "status": "passed",
+            "duration_seconds": 0.034578
+          },
+          {
+            "test_id": "tests.engine.test_ext4_order.OrderedExt4.test_native_ext4_order_at_both_units",
+            "status": "passed",
+            "duration_seconds": 0.615055
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.InstalledOrders.test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback",
+            "status": "passed",
+            "duration_seconds": 0.003286
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive",
+            "status": "passed",
+            "duration_seconds": 0.022679
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy",
+            "status": "passed",
+            "duration_seconds": 0.011632
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_transient_scan_failure_allows_a_new_scan_without_selecting",
+            "status": "passed",
+            "duration_seconds": 0.001161
+          },
+          {
+            "test_id": "tests.engine.test_installer_closure.InstallerClosure.test_setup_distinguishes_personal_copies_from_workshop_launchers",
+            "status": "passed",
+            "duration_seconds": 0.359576
+          }
+        ],
+        "sha256": "d67aeb29ab89c9cf9b1a0798e4c0fdac9aee26273970b5bc19356e6c0f4c93c8"
+      },
+      "3.15.2": {
+        "methods": 1327,
+        "skipped": 0,
+        "duration_seconds": 1642.111,
+        "controls": [
+          {
+            "test_id": "tests.engine.test_delivery_links.DeliveryLinks.test_every_current_guide_links_to_included_members",
+            "status": "passed",
+            "duration_seconds": 0.029416
+          },
+          {
+            "test_id": "tests.engine.test_delivery_result.DeliveryResult.test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic",
+            "status": "passed",
+            "duration_seconds": 1.54955
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_native_filesystem_round_trip_inside_exact_temporary_gpt",
+            "status": "passed",
+            "duration_seconds": 0.1495
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_real_tools_check_one_private_image_without_mounting_it",
+            "status": "passed",
+            "duration_seconds": 0.03011
+          },
+          {
+            "test_id": "tests.engine.test_ext4_order.OrderedExt4.test_native_ext4_order_at_both_units",
+            "status": "passed",
+            "duration_seconds": 0.616356
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.InstalledOrders.test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback",
+            "status": "passed",
+            "duration_seconds": 0.002598
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive",
+            "status": "passed",
+            "duration_seconds": 0.022206
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy",
+            "status": "passed",
+            "duration_seconds": 0.041062
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_transient_scan_failure_allows_a_new_scan_without_selecting",
+            "status": "passed",
+            "duration_seconds": 0.000771
+          },
+          {
+            "test_id": "tests.engine.test_installer_closure.InstallerClosure.test_setup_distinguishes_personal_copies_from_workshop_launchers",
+            "status": "passed",
+            "duration_seconds": 0.314564
+          }
+        ],
+        "sha256": "7121f993fd6e0187112b4f34dd253c1dfc454d6329a91576922397987b086dde"
+      },
+      "3.16.0a2": {
+        "methods": 1327,
+        "skipped": 0,
+        "duration_seconds": 2846.2,
+        "controls": [
+          {
+            "test_id": "tests.engine.test_delivery_links.DeliveryLinks.test_every_current_guide_links_to_included_members",
+            "status": "passed",
+            "duration_seconds": 0.038758
+          },
+          {
+            "test_id": "tests.engine.test_delivery_result.DeliveryResult.test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic",
+            "status": "passed",
+            "duration_seconds": 2.871475
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_native_filesystem_round_trip_inside_exact_temporary_gpt",
+            "status": "passed",
+            "duration_seconds": 0.637628
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_real_tools_check_one_private_image_without_mounting_it",
+            "status": "passed",
+            "duration_seconds": 0.035119
+          },
+          {
+            "test_id": "tests.engine.test_ext4_order.OrderedExt4.test_native_ext4_order_at_both_units",
+            "status": "passed",
+            "duration_seconds": 1.533351
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.InstalledOrders.test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback",
+            "status": "passed",
+            "duration_seconds": 0.002555
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive",
+            "status": "passed",
+            "duration_seconds": 0.03319
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy",
+            "status": "passed",
+            "duration_seconds": 0.102351
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_transient_scan_failure_allows_a_new_scan_without_selecting",
+            "status": "passed",
+            "duration_seconds": 0.000847
+          },
+          {
+            "test_id": "tests.engine.test_installer_closure.InstallerClosure.test_setup_distinguishes_personal_copies_from_workshop_launchers",
+            "status": "passed",
+            "duration_seconds": 1.00478
+          }
+        ],
+        "sha256": "16e054bd04d9a6a5cbb0d18a6de09549b711796bf18af3a3e4fe5d64a0469e68"
+      },
+      "3.8.20": {
+        "methods": 1327,
+        "skipped": 0,
+        "duration_seconds": 3499.29,
+        "controls": [
+          {
+            "test_id": "tests.engine.test_delivery_links.DeliveryLinks.test_every_current_guide_links_to_included_members",
+            "status": "passed",
+            "duration_seconds": 0.062909
+          },
+          {
+            "test_id": "tests.engine.test_delivery_result.DeliveryResult.test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic",
+            "status": "passed",
+            "duration_seconds": 1.602966
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_native_filesystem_round_trip_inside_exact_temporary_gpt",
+            "status": "passed",
+            "duration_seconds": 0.220309
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_real_tools_check_one_private_image_without_mounting_it",
+            "status": "passed",
+            "duration_seconds": 0.05052
+          },
+          {
+            "test_id": "tests.engine.test_ext4_order.OrderedExt4.test_native_ext4_order_at_both_units",
+            "status": "passed",
+            "duration_seconds": 0.980389
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.InstalledOrders.test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback",
+            "status": "passed",
+            "duration_seconds": 0.00797
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive",
+            "status": "passed",
+            "duration_seconds": 0.053098
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy",
+            "status": "passed",
+            "duration_seconds": 0.027375
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_transient_scan_failure_allows_a_new_scan_without_selecting",
+            "status": "passed",
+            "duration_seconds": 0.002217
+          },
+          {
+            "test_id": "tests.engine.test_installer_closure.InstallerClosure.test_setup_distinguishes_personal_copies_from_workshop_launchers",
+            "status": "passed",
+            "duration_seconds": 0.623894
+          }
+        ],
+        "sha256": "f0855f543116def9c37e98974a9854f18aa5c0d7b0d1ca4939167bcafc4d9672"
+      },
+      "3.9.25": {
+        "methods": 1327,
+        "skipped": 0,
+        "duration_seconds": 2269.568,
+        "controls": [
+          {
+            "test_id": "tests.engine.test_delivery_links.DeliveryLinks.test_every_current_guide_links_to_included_members",
+            "status": "passed",
+            "duration_seconds": 0.03346
+          },
+          {
+            "test_id": "tests.engine.test_delivery_result.DeliveryResult.test_scripted_pipe_loss_and_warning_backpressure_match_the_sealed_diagnostic",
+            "status": "passed",
+            "duration_seconds": 2.478888
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_native_filesystem_round_trip_inside_exact_temporary_gpt",
+            "status": "passed",
+            "duration_seconds": 0.322485
+          },
+          {
+            "test_id": "tests.engine.test_ext4_file.Ext4File.test_real_tools_check_one_private_image_without_mounting_it",
+            "status": "passed",
+            "duration_seconds": 0.042075
+          },
+          {
+            "test_id": "tests.engine.test_ext4_order.OrderedExt4.test_native_ext4_order_at_both_units",
+            "status": "passed",
+            "duration_seconds": 0.89911
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.InstalledOrders.test_plain_sudo_enters_the_same_physical_picker_without_a_fictional_fallback",
+            "status": "passed",
+            "duration_seconds": 0.005277
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_first_run_setup_is_explicit_rechecked_and_never_opens_a_drive",
+            "status": "passed",
+            "duration_seconds": 0.035223
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_station_setup_rejects_bad_choices_changed_wiring_and_new_site_policy",
+            "status": "passed",
+            "duration_seconds": 0.019352
+          },
+          {
+            "test_id": "tests.engine.test_installed_orders.StationScope.test_transient_scan_failure_allows_a_new_scan_without_selecting",
+            "status": "passed",
+            "duration_seconds": 0.001096
+          },
+          {
+            "test_id": "tests.engine.test_installer_closure.InstallerClosure.test_setup_distinguishes_personal_copies_from_workshop_launchers",
+            "status": "passed",
+            "duration_seconds": 0.751649
+          }
+        ],
+        "sha256": "f5dea7e6af6035327648d9fc074e8f3edb8e6eb260aa82c25e4f7cdc36c52da5"
+      }
+    },
+    "linux": {
+      "alpine": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "ace31f0352162e4dd27040057bdaebbd7283b4f37a99352491507a544c34b914"
+      },
+      "arch": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "5958bfffd2373d7b41fd5b0d96dd22d82dcd8d4d54efffa72778435e75d82ce3"
+      },
+      "debian": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "d8338d4c5893785093bcda28bc658fbfbbfb75d41891eea26ab239c572181f23"
+      },
+      "debian12": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "517c818121c6db6e2ac1836904ba9ffe7100bd53be47b7c5af112b369e8c2c3c"
+      },
+      "fedora": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "ff6004932f47fa93cace9c22a9bffc420c830451132f0b75342fae51ddfc6ded"
+      },
+      "rocky": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "de17283d68974becbd31bf2c8c2e437dbe5672121ee1f3a117c6e8a2b50a078f"
+      },
+      "rocky10": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "54f4e04d247da0f0b3c6e1d90cf5868668d633487d3b7767a6b786ba86f91e8f"
+      },
+      "systemrescue": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "db548bb99320fea8bcc29fc210287cfe3abccb02f7a3f70e15ac3adbfa6b4424"
+      },
+      "ubi10": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "7da161cfbd2c69a8ca544472c0690b8cbfddab971c01ce677bcb09ed2f8df0ad"
+      },
+      "ubi8": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "9e4f064df51c47aa49499a62983e4fe21b1d8a1a243af71f2493dfc5458802b6"
+      },
+      "ubi9": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "ecad0a89acea1c7012f6b994f9e23075e27f0ab0cb2b10992211ab5e54669197"
+      },
+      "ubuntu": {
+        "checked": 12,
+        "edited_rejected": true,
+        "sha256": "39d3c49b9cc1e84bbb995c609c72e7f730014d74da3836bd8cb7e16f33ce6135"
+      }
+    },
+    "guests": {
+      "orders": {
+        "schema": 1,
+        "scope": "disposable Debian guest",
+        "commit": "06dad1c00bc79643b98073f6e582929a589f03f2",
+        "run": "52406537462",
+        "batch": "orders",
+        "predecessor": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+        "admin": false,
+        "log_sha256": "1f051662b9c975e1a68b175eadfa715fcb7744f2e03076fc8960f3fe0179686e",
+        "boots": [
+          [
+            "ordersatbad",
+            "55d7a517d4d05f4f7e979a7a0bbe79f902bf8b7bddc7af2d0140809353120d8a"
+          ],
+          [
+            "ordersat",
+            "b7c9cda0ca6ed96e0e034f225559a9cde89cb2bdc765e2d04fa551a282dbe70a"
+          ],
+          [
+            "orderssd",
+            "78beed650cba35b1244da7d4dbcc732996b209fa4b24d0c9052ab8308e34d489"
+          ],
+          [
+            "orderbusy",
+            "7c6756285b92a040c605bcb396be4480c1f8822050bba8e81a888cf3bbe2ece1"
+          ],
+          [
+            "orderpause",
+            "58ef92bcd6fb3ce72a8181bd238c44b8e637dbd69256333fdccc60463e56abbb"
+          ],
+          [
+            "ordersmart",
+            "0cd5d68cf5f418ba2db0ab2e7d416941300b8cb5e443df7a531ec25e6951d187"
+          ],
+          [
+            "orderfault",
+            "40f14e8fae7aaaff16a245946568fb968f868a1d4996bb9eb7fddafcff3f8068"
+          ],
+          [
+            "orderread",
+            "66129a2f14b158f3d072b7f61c0cccb8214020d25146deb33e71abdf2f7fa2fa"
+          ],
+          [
+            "orderwrite",
+            "87bf43648c252bc49604e40f049383d8632ffe47c0206598d4de2c2ec63d09a8"
+          ],
+          [
+            "orderpeer",
+            "5e3dcacf63faf70a0d6fafb70fc9011685a764d30e9d01fbf01d94269c02b74c"
+          ]
+        ]
+      },
+      "recovery": {
+        "schema": 1,
+        "scope": "disposable Debian guest",
+        "commit": "06dad1c00bc79643b98073f6e582929a589f03f2",
+        "run": "52406537462",
+        "batch": "recovery",
+        "predecessor": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+        "admin": false,
+        "log_sha256": "f7f72a3ac5922e85e2430b9298faa0cb499718a3ab49f9b997ad43f38274754c",
+        "boots": [
+          [
+            "traffic",
+            "9ce31e5ed0fb6b23a20d0140337928f5e8c1bc4828709bcfe1b5e63aa8dc0f9c"
+          ],
+          [
+            "metered",
+            "806ac048bc5889449042770d71e3c4d486c959b555fc55c24c96e9ed30e116f0"
+          ],
+          [
+            "media",
+            "31f2a0cbd2d3818066c78b97d1aad54094b5bbab17afa90c93e148a4026db699"
+          ],
+          [
+            "writer",
+            "9b591dbfc6a742fd400203683812a1990f7cc06bc939e1215b2af27803de3f38"
+          ],
+          [
+            "issuer",
+            "b5114f6fca06e04aeab1c4c01a0bd8c0df40ea45d3a8c708728179bd6206c8b7"
+          ],
+          [
+            "restored",
+            "e197f9875faece8e7223e0e337aedbba22277eea25b6dd0573aeaebd8b5513bb"
+          ],
+          [
+            "returned",
+            "73b556b4c4bb5f5d43885f8e1deffce395a5f6252ac576a8bdd52839bcbe1bee"
+          ],
+          [
+            "verify",
+            "3135221e90899e1e32f9aec842a3796d662d2b7f4ae039b16ce6014855864899"
+          ],
+          [
+            "scratchfs",
+            "6d3a8b0a6aef0f7398b9c898a1308fbe4c0f02734f141cb488c24bfaec446916"
+          ],
+          [
+            "scratch",
+            "f36595316e79f0e225a06ad207944f8782708a7a4ccc7b4f937fef6734cd30db"
+          ],
+          [
+            "namespaces",
+            "b82b30d85a1b57974f386f0ed700ea9aedfed611a26b13ef475f718db2e8c53f"
+          ]
+        ]
+      },
+      "transport": {
+        "schema": 1,
+        "scope": "disposable Debian guest",
+        "commit": "06dad1c00bc79643b98073f6e582929a589f03f2",
+        "run": "52406537462",
+        "batch": "transport",
+        "predecessor": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+        "admin": true,
+        "log_sha256": "82df8cb86982015cd90a1d39bed1d312388f900e6b93f6502f8b8dcc20bbe995",
+        "boots": [
+          [
+            "peer",
+            "541b8a6ac44ebc89b648a7042ecf247e4b8b44657e17494ca1b4295ef9913f5a"
+          ],
+          [
+            "delayed",
+            "dc317d4898d7f7e6b51b766c18d59b7bd8d53a23d41be6fbd6922d2e514ed502"
+          ],
+          [
+            "late",
+            "71de3ca63247088c67e6c95207c68b1a076c8c7fd7537e5fcc6780834e117e53"
+          ],
+          [
+            "drain",
+            "a215e719819a24a9366fdaacf74f1605aec4ad0c78d4a79701653a9893c48fc0"
+          ],
+          [
+            "missed",
+            "cb10c6f1d0877c2b88554703a83a2338055b1aace2139778b8af1b895cb7826d"
+          ],
+          [
+            "protection",
+            "5afd8389a3fcb6f61ef933f56010ef38cf008416a8dc7c1ce7c34c33a1acd26a"
+          ],
+          [
+            "transient",
+            "66cba057aa850b11a4e89b4c94898e6b54b955f08b47b440fbdb06e7cc74c6b1"
+          ],
+          [
+            "persistent",
+            "987c8045015ca9b94a81f049c3b7a2a9bfb45416f6c87fba712c825054c458fd"
+          ],
+          [
+            "interrupted",
+            "572b286ca0a19ce414999720a9e86ad67684086b217e248701d1b87f644f28cf"
+          ],
+          [
+            "alternate",
+            "b0a42a4e8216051bba248d3140ccf8a6d18e351496dc37111ffdad98313d8d75"
+          ],
+          [
+            "generation",
+            "65d53b1c8fdbcba89a4abd93d82c3f313c519c44570ae0dcfecb30d77d0e6a59"
+          ],
+          [
+            "history",
+            "541e7193d5b1c8076f8d822c0667f176cb540ec6d1957f0ffdedd8955d9b1762"
+          ],
+          [
+            "limits",
+            "ffb5defc9d82ea85d1eecaba5ae196cf0a20932921db3526da747432401af6ef"
+          ],
+          [
+            "alias",
+            "97057b6a57f55eb33a5d590b3c2c230b2d7f6e24049b36dad6824601cfbcbc38"
+          ],
+          [
+            "terminal",
+            "8f4595855a0c839365ea927d58e96293bc1d60cf8111d0d70d67ff8461536656"
+          ],
+          [
+            "virtio",
+            "45af5dcd3eae2dc0bc6dd8f7a103de1e41c7e62c7e7413c77ce96584e4c08788"
+          ],
+          [
+            "sas",
+            "3c900194665d4da8e05a649046c5bd55522237611259867dfc4326ce6e744134"
+          ]
+        ]
+      }
+    },
+    "terminal": {
+      "commit": "06dad1c00bc79643b98073f6e582929a589f03f2",
+      "gallery": [
+        {
+          "height": 50,
+          "report": "8d36c0258ba837376c9f5976b51f5bfc9c981d64a378fa8ea468636c07e43ecd",
+          "screen": "3780bb8d4ac3d5a308bb7b1f9defb9bacffccc840c9818a590e2167f0e0da001",
+          "step": "read",
+          "transport": "sas",
+          "width": 80
+        },
+        {
+          "height": 50,
+          "report": "0b4a7fd593fb15cb8f4f571c2af6730274a1a45e07cb41d07c7863798a93520f",
+          "screen": "a228f1cababd5d09c65ff71f8416b544735fe9ceaceb3b03d85aaf9a07b4e186",
+          "step": "read",
+          "transport": "sat",
+          "width": 120
+        },
+        {
+          "height": 25,
+          "report": "c7c177574f370dc15d0a08511c3da34d794e108f4fa8f07a9cce4a13a70fc906",
+          "screen": "09b09446a754e7344fe8a84db5617fd85ac6384921a088f6a9b9f21d3d900ba3",
+          "step": "write",
+          "transport": "sas",
+          "width": 80
+        },
+        {
+          "height": 50,
+          "report": "06f64cc8262a184fe06bbfde3a8646af9b915315940394b73f34e0025faf721d",
+          "screen": "672ac71a81eb308c56ac26ea32eb4a9d737357fcf306a969f02a34c2759069e8",
+          "step": "write",
+          "transport": "sat",
+          "width": 43
+        },
+        {
+          "height": 80,
+          "report": "da20303426c1e155d282efb1620a3f1f4ff762c0bd2b0f11fc140cd17b4ba7f1",
+          "screen": "c8d903dadc7569165218c41aa8b21deab6eda66ce379a5c6b102d7bcc3956bb0",
+          "step": "verify",
+          "transport": "sas",
+          "width": 160
+        },
+        {
+          "height": 25,
+          "report": "5b9711090b0f2004c922f44bbfb20a97061d77f8fc8b1b0eda39aa6dc4d70a54",
+          "screen": "913e3f66765f25f82cfcef73030ccd75cfb67750518e561c21ad7669d324e5d7",
+          "step": "verify",
+          "transport": "sat",
+          "width": 40
+        },
+        {
+          "height": 24,
+          "report": "dd96b79d63cd86d8c35de0afd08ea2bc44141b89558de9574dd8938079bd46ae",
+          "screen": "6b0f9b26a2a4d8eb239570b8ca938528fac454b622e3cc4bf9b5c5089d441e1c",
+          "step": "read",
+          "transport": "sas",
+          "width": 60
+        },
+        {
+          "height": 24,
+          "report": "26f9e7d37ad788403025f2219b39b466382f70eda091a5c874a29eb7e0fc7c0f",
+          "screen": "c41ba9c562465e87e4fb68b962f284fbe71d67e40ec6ded877d1404f6de48d1e",
+          "step": "write",
+          "transport": "sat",
+          "width": 100
+        }
+      ],
+      "rows": [
+        {
+          "adverse": false,
+          "close_s": 0.676,
+          "execute_s": 2.892,
+          "intake_s": 1.249,
+          "max_bytes": {
+            "archive": 4806,
+            "debug": 57909,
+            "log": 3821
+          },
+          "pairs": 1,
+          "pss_kib": 32744,
+          "reports": 1
+        },
+        {
+          "adverse": false,
+          "close_s": 2.284,
+          "execute_s": 8.183,
+          "intake_s": 6.939,
+          "max_bytes": {
+            "archive": 4859,
+            "debug": 112151,
+            "log": 4343
+          },
+          "pairs": 8,
+          "pss_kib": 275810,
+          "reports": 8
+        },
+        {
+          "adverse": true,
+          "close_s": 2.239,
+          "execute_s": 8.138,
+          "intake_s": 6.836,
+          "max_bytes": {
+            "archive": 4868,
+            "debug": 112278,
+            "log": 4343
+          },
+          "pairs": 8,
+          "pss_kib": 275789,
+          "reports": 7
+        },
+        {
+          "adverse": false,
+          "close_s": 3.435,
+          "execute_s": 12.31,
+          "intake_s": 10.31,
+          "max_bytes": {
+            "archive": 4866,
+            "debug": 112170,
+            "log": 4471
+          },
+          "pairs": 12,
+          "pss_kib": 411423,
+          "reports": 12
+        },
+        {
+          "adverse": true,
+          "close_s": 3.402,
+          "execute_s": 12.367,
+          "intake_s": 10.274,
+          "max_bytes": {
+            "archive": 4870,
+            "debug": 112299,
+            "log": 4471
+          },
+          "pairs": 12,
+          "pss_kib": 411235,
+          "reports": 11
+        },
+        {
+          "adverse": false,
+          "close_s": 4.513,
+          "execute_s": 16.488,
+          "intake_s": 13.709,
+          "max_bytes": {
+            "archive": 4889,
+            "debug": 112178,
+            "log": 4471
+          },
+          "pairs": 16,
+          "pss_kib": 546452,
+          "reports": 16
+        },
+        {
+          "adverse": true,
+          "close_s": 4.557,
+          "execute_s": 16.761,
+          "intake_s": 13.718,
+          "max_bytes": {
+            "archive": 4896,
+            "debug": 112307,
+            "log": 4471
+          },
+          "pairs": 16,
+          "pss_kib": 546432,
+          "reports": 15
+        }
+      ],
+      "run": "52406537462"
+    },
+    "alterations_rejected": [
+      "synthetic skip on Python 3.8",
+      "rehash missing",
+      "rehash reordered",
+      "changed grade on rebuilt reader",
+      "rehash changed grade",
+      "rehash truncated journal",
+      "orders missing boot opening",
+      "orders duplicate boot",
+      "recovery missing boot opening",
+      "recovery duplicate boot",
+      "transport missing boot opening",
+      "transport duplicate boot",
+      "unwitnessed extra report",
+      "shortened method set"
+    ],
+    "matrix_sha256": "33996a2e417ee46d9be38cda708efd67be17bab1e4980ec5522d39e56661178d",
+    "verified_cli_reports": 63,
+    "verified_userspace_reports": 144,
+    "delivery_rejected": [
+      "installable",
+      "pyz",
+      "source_archive",
+      "wheel"
+    ],
+    "source_encoder": "*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***",
+    "runtime_files": {
+      "run.py": "357d58ef72a3c4d1a55707657c793009d851ee5ffe5063468833081de87f9dba",
+      "source/disktest/README.md": "5c75efb02b31e8ffde7ea4cc9377c8cbe0b2bcc8583fb2177daa10db81e30940",
+      "source/disktest/__init__.py": "52088861de93d9daecc71cdcdfa7da9eab9c52c2e0c4eb31ec0ae33065d85c11",
+      "source/disktest/agenda.py": "9eda8f921db5d31d884d1797734a40bdc6716f14a4637cd8d70abe14affeaefa",
+      "source/disktest/archive.py": "168ac2d64b9a1be0d9957418a096d6bd02df9a9c6a2c451ea5195418e505272d",
+      "source/disktest/assessment.py": "914db69defe747aefe078fa5a13dc59fd8402f882807f8db7ad37c37af150079",
+      "source/disktest/binding.py": "d54484a5ea0186a5500a3eb8adbc0e81aa542d35c0a2b6737d551368b22cc8d2",
+      "source/disktest/bootstrap.py": "581a5dfa41d6ee5bbdf5a9c8c0a093966f27f35a8407cf66a4e2f0e1b5a9a90b",
+      "source/disktest/collect.py": "8f63118404f0f29c5584a22ac96ab31325775620c6962ab31408bd4414476c27",
+      "source/disktest/console.py": "8ae50b15a33e9cdcde1a1ca86767e0209fbda93add615db74dcff3677094fad5",
+      "source/disktest/controls.py": "08b910e9c0b68920fc99168b48c896a481fdbbc240c90aca0ec9ffe962cad5a2",
+      "source/disktest/coverage.py": "db0ece521c4942e000167c55d88eb4b4847bdceda0184eeff2b17a344cd4b25a",
+      "source/disktest/device_access.py": "f191a4dd26f6fee8912594d27bc114488793b57fb444ffec54b3a147275f899c",
+      "source/disktest/diagnostic_checkpoint.py": "428be5154bb8c87aaa5ea142196620411a28c437249d86f48913c6e2e67cdaa1",
+      "source/disktest/diagnostics.py": "b11fb8e180f2ea8272105afcc550adb56506273341e6745468c1403d26ba738e",
+      "source/disktest/direct_io.py": "dfd87afbc1c436757720f3153ddf599ae29e5222f24c007ca2dd2227e15cfff8",
+      "source/disktest/discovery.py": "bafc80c6fb76f6e469416df086a02bf4d58b638bac873e57eec95529558c9292",
+      "source/disktest/disposable.py": "dae3a6dba4790126115142a375b9295bc58a4c1ab4c55500cb044570b91357bc",
+      "source/disktest/echo.py": "61f03fab539a72b1e108c35eaa7c498cefaada7aadd54d62a6ffa01056b7ee84",
+      "source/disktest/engine.py": "cecfc15ac6071ff2f4ccd8f5134eafdfd04c5f63ce4c20fa367b27843b24a345",
+      "source/disktest/evidence.py": "c2cc6637c1bbc46a093ebabe5e8b851eac6e722aa15021a0af4eb62a83af6ed2",
+      "source/disktest/execution.py": "09f760f0d7ede80eb939eb8aabbfa67aa97717f9664b364976701563cca731de",
+      "source/disktest/ext4.py": "64e114751931277de9a59cab308dd83399845f0496235e3b72499936014a711b",
+      "source/disktest/file_provider.py": "d11d569289e6555721d2e9cc48a83d843b1a5ed008679ce94a52edb5ee734274",
+      "source/disktest/geometry.py": "0e423a8e54d3cfeffd695f2694678a73691fd11e525b267b518585553609422a",
+      "source/disktest/hardware.json": "f0fafeec1c4d286922d60370bafb04f047b8b974f393d8438cf1f1193fc94461",
+      "source/disktest/health_provider.py": "054ded7cd10a1d7deca99e065df5b37e34d8003c3f690508eb17168c80bb0edb",
+      "source/disktest/inflight.py": "d656b4515ff1424b827f4091bcc7d648e7a0fe1e8b7342abe249b642f2466d85",
+      "source/disktest/intake.py": "35cf030246f01132a45e503467e0adee47cb7a11c69a7069ba4a1d6d8167d865",
+      "source/disktest/inventory.py": "e355571b01d814997f3d400a9f871bb4f459deaeb3a5240ae48f41eb6716bb68",
+      "source/disktest/layout.py": "7397f07f7ad8fc2fb20c77e0fe766eeee246693ea10e16534a2e276b29ce82c7",
+      "source/disktest/linux_owner.py": "a60c731ccc6b117625ca32746112c9d79e92c6e65f3d9835dc13ffad43f098c8",
+      "source/disktest/linux_station.py": "6a050c5badf871a27f51e3527486e4803f1b9a7754bf6381349bf9556aef6517",
+      "source/disktest/linux_view.py": "32cb460205e3e2b54233b5ad38b7db8c027ccbef64f1132f1d42f7a825c901c4",
+      "source/disktest/locations.py": "cc8a7f7d18c40c71519303fe7f95547c5f42fa0bbf2ebe1d0037e402e5500568",
+      "source/disktest/menu.py": "d9a324fb228a5909c28faeb81d4d43ba538225d3b31ac4e1ee830a905e4fa02d",
+      "source/disktest/model.py": "7496a1606a9ba2417b91330d94ac4d9d42db9a8e705aa0fc48f0a4b7a85461f9",
+      "source/disktest/operator_files.py": "5354a3454e96a958545bec622128d1c2807830610f3ea271980808dbc45bb5e3",
+      "source/disktest/operator_io.py": "ff88bb5788264c2fde0af128d9e67f1cd0e7a291400d9be79adf56ace63b43fc",
+      "source/disktest/picker.py": "4f30b492541d9df3d1a233e9fea751c92504d3292a72084c873bfe1b47ac154c",
+      "source/disktest/policy.py": "b6c27443546b44c2aa202e6d54f5bd30fb844f1ae606d6808dbf40dd99dde35a",
+      "source/disktest/preferences.py": "315056605eba0c5eae57e5e94144521f4620d91572a1cdfce2ddbd1e033009f1",
+      "source/disktest/procedure.py": "0191f912bb440b304774ae8420f21defaf0e60061005a12e7ded1a821dedacdd",
+      "source/disktest/progress.py": "12c6df755330938b63d52f52c7ea6ec3b40ff3bfffbcfa2fd4cd3bd34b0beaaa",
+      "source/disktest/records.py": "7636880a0e8b99c41b183efa93fd7235f448d99471e33582fb102b0c23f9b5b4",
+      "source/disktest/report.py": "168104178ae616dacaee77ba71d781fd59659d00799fd5a7cca8f32e2c744dba",
+      "source/disktest/sas_activity.py": "1e3c18454a00964bfa37e0bbaa44e906dacb71b5956c4375a211bacba193b04b",
+      "source/disktest/sas_capture.py": "4111f5622cb272656cbf2f966f2a5c2032c1f48085a17f5a6a1d8b41f0dc3c9e",
+      "source/disktest/sas_link.py": "2530d6e715887d039b736c9f798c7a485bed46f92c65ae8ce1c750889f541274",
+      "source/disktest/sas_logs.py": "376921bfa8159a73ed628d8b61d842c7611ca13aa75aa37bd5f58752318b4f63",
+      "source/disktest/sas_order.py": "affd64e1ac4be18a86df113d733f006ab05b60b71b945c352896dbb168655d68",
+      "source/disktest/sas_record.py": "ae66c24480e726a21dfc0f2f025b440fcffd21cdb814d98f52e1fba87f054936",
+      "source/disktest/sas_sense.py": "21a16a6f02fe7c7f15ffa7436fe98665d9b85201ef846156b65bb6ab7155ba87",
+      "source/disktest/sas_spare.py": "b927406ce02fbfe940b72ebc2bec83d3aaecf712bcdf5866a47fdede0f18323b",
+      "source/disktest/sas_wire.py": "8061d7adf506f1be4a8edab4383df608c1b8f5d3c9ec0d5264d737105c7f7227",
+      "source/disktest/sat.py": "52801d18e57d1de5d3316872ac4a273663821bfcca5d49811f4da397fff43d23",
+      "source/disktest/sat_capture.py": "2ec0d374838ffbbaa132fbce3b7c95381303a17ee34b99f75b1a39aac2c54879",
+      "source/disktest/scheduling.py": "fd229b51b84485a76eae1bd23bc6e3caafe67dc7d18d522965312f457cf646cf",
+      "source/disktest/scratch.py": "cd18bc9901b17118c867dba781d60d72c8933d747815667beecf44c93e4e52b8",
+      "source/disktest/session.py": "b2b09fb80b45cec310d20f32bdf1f29db2be3d6a3fa38245b813ecb4ab38a331",
+      "source/disktest/settings.py": "18e4f1e9fcabb506291a712de021aa3ef561969e7eb04115e4b8db94a2364375",
+      "source/disktest/simulation/__init__.py": "56b385ccafaaf0e750d8e73ae8548cc747a32430620c3fc7567be90c98a88627",
+      "source/disktest/simulation/defaults.py": "6d732b5fd4324e7a1210a3eec00794964f7928bf6b711f63e5d5e69041ab0bff",
+      "source/disktest/simulation/direct_fixture.py": "35183b4f870df9f542698b5d47cc1e15a8665b9319515bc9c6fb42f78e3f212f",
+      "source/disktest/simulation/drives.json": "47186b833e1ba8aed1927f2b8169d341ce934c3d1b50ccd966a2abad002af7cf",
+      "source/disktest/simulation/host_fixture.py": "9ce9030a50d7e0e88e66fb0f7f096a752b3884d2a7fd205eeb569544cc42c161",
+      "source/disktest/simulation/rehearse.py": "01642512bc970c57ad2cf6413ce30e60f33adf707bab08485a1234bd529128d4",
+      "source/disktest/simulation/sas_trial.py": "d110d5c0ab8123bf200fd787504a42798ee7d63471e2015461b7ad11e4710b2e",
+      "source/disktest/simulation/trial.json": "6654bf4c3332daf07493afd94dede1442622b0f0615c736deb04dba921061211",
+      "source/disktest/site.py": "64d0da5f28eee74cced713755ceea1166be37bdd9eaa0c8bd968d157a2b7e3c4",
+      "source/disktest/supervision.py": "60114599fc827891ef4715f3ec6cdb50227f5b2adedda03be3686eee4314cbb3",
+      "source/disktest/surface.py": "154d2fc6240463bc54a280cad6b32f0d5247de6b98d4d5ee55a39ec0bbd04d58",
+      "source/disktest/terminal.py": "a4790e67c71b8b3c0319927dfc1899e6666988a838468d9a07a7b4cb1d9cd912",
+      "source/disktest/topology.py": "6d2a4e72c2b0170aa328b42ec3453c241aa1601776822fe8a1e98e2c2609d999",
+      "source/disktest/version.py": "7369ba7fa244e42dd4845323d05e4a8780131d14c8464733ee77aa3eea75d006",
+      "source/disktest/workflow.py": "130b32b2e54230a7d6d4278e8663f47aea4781e1ca5138a0c90d611f2d779af7",
+      "source/disktest/workshop.json": "8e6d92cd4f66c4ed191e4b3f834adfb9411873b29db458369acf078547c183ac",
+      "source/disktest/workshop.py": "6d929686344dfe9fe28d43361b59f1b018037305fa108b26c163eb8b826d876a"
+    },
+    "tree": "2dd7f411dee2056b416cb96f5471499d451d1bba"
+  }
+}

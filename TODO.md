@@ -6,7 +6,7 @@
 
 ## Next action
 
-**29 December 2026 AEDT · RC15 qualification.** W14-01/04/06/07/08, A04/A05/A09/A11/A24/A28/A30. The [failing entry tests](https://github.com/Julesc013/disktest/commit/cb2f9cbe2da92d2227c65f0374e8989c4a60cfe5) reproduce the fictional default and missing first-boot setup. Verify a managed upgrade from RC14, bare sudo, initial station setup, approval and a real transfer on emulated disks. Check cancellation, changed wiring, competing policy, an existing writer and a failed scan. Review the frozen source independently, seal and verify before candidate publication. After publication check the seven public files and prior releases. Physical compatibility remains open.
+**29 December 2026 AEDT · RC15 publication checks.** [All nine software reviews](docs/0.9.0/rc14/receipts/06dad1c0/README.md) passed for the [frozen source](https://github.com/Julesc013/disktest/commit/06dad1c00bc79643b98073f6e582929a589f03f2). The [application run](https://github.com/Julesc013/disktest/actions/runs/52406537462) covered 38 isolated boots, including the bare sudo command, first-boot adapter setup and actual sector coverage. Check the register in the sealed checkout, verify that revision and confirm preflight before creating the release branch. Verify all seven public files at G10. Keep physical tests and stable acceptance separate.
 
 **Field feedback.** Use the [station checklist](docs/INSTALLATION.md#workshop-station-checklist). Record the connection, requested procedure, first unexpected observation and final report. Keep job directories and device identifiers private. Reproduce discrepancies with fictional orders and paired controls before changing a verdict or issuing a correction.
 

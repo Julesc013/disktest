@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## DiskTest 0.9 RC15 · 29 December 2026 AEDT
+
+The [independent software review](rc14/receipts/06dad1c0/README.md) covers [06dad1c0](https://github.com/Julesc013/disktest/commit/06dad1c00bc79643b98073f6e582929a589f03f2), the [full application run](https://github.com/Julesc013/disktest/actions/runs/52406537462) and a [separate rebuild](https://github.com/Julesc013/disktest/actions/runs/52416250281). The bare system command under sudo opened the physical selector in an isolated guest. The Read boot confirmed all 65,536 virtual sectors after initial setup. These results cover the tested software and emulated attachments. Release verification and physical field trials have distinct evidence.
+
 ## DiskTest 0.9 RC14 · 29 December 2026 AEDT
 
 [v0.9.0-rc.14](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.14) passed [public delivery verification](rc14/receipts/publication-e7d6543e/README.md). The [candidate run](https://github.com/Julesc013/disktest/actions/runs/52355460041) verified the sealed source and seven downloads. This prerelease is ready for supervised field evaluation. Physical compatibility and stable acceptance remain open.

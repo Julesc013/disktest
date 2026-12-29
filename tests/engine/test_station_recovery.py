@@ -123,6 +123,43 @@ class DriveChoice(TestCase):
             select.assert_not_called()
             self.assertFalse(opens or any(image.read_bytes()))
 
+    def test_failed_attempts_report_current_names_and_scan_time_without_prior_authority(self):
+        with private_station() as (host,root,image,opens):
+            previous = host.refresh()
+            table = root/"proc/101/task/101/mountinfo"
+            table.write_bytes(b"private payload")
+            trace = Mock()
+            views = [{"/dev/sda": "private model"}, {"/dev/sdb": "private serial"},
+                     OSError("metadata disappeared"), {"/dev/sdd": ""}]
+            with patch("disktest.inventory.drive_names", side_effect=views), \
+                    patch.object(workshop,"ask",side_effect=["", "refresh", "r", "exit"]), \
+                    patch.object(workshop,"say"), patch.object(host,"select",wraps=host.select) as select:
+                self.assertIsNone(workshop._pick(host,trace))
+            failures = [c.kwargs for c in trace.event.call_args_list if c.args==("scan-failed",)]
+            self.assertEqual([e["attempt"] for e in failures],[1,2,3,4])
+            self.assertEqual([e["stage"] for e in failures],["admission","admission","inventory","admission"])
+            self.assertEqual([e["names"] for e in failures],[["/dev/sda"],["/dev/sdb"],[],["/dev/sdd"]])
+            self.assertTrue(all(type(e["scan_ms"]) is int and e["scan_ms"]>=0 for e in failures))
+            self.assertIn("mountinfo",failures[0]["reason"])
+            self.assertIn("missing final newline",failures[0]["reason"])
+            self.assertNotIn("private ",str(failures))
+            select.assert_not_called()
+            with self.assertRaises(PermissionError):
+                host.select(previous,1)
+            self.assertFalse(opens or any(image.read_bytes()))
+
+    def test_keyboard_interrupt_in_picker_is_a_cancellation_before_any_order(self):
+        from disktest.preferences import Preferences
+        with private_station() as (host,root,image,opens):
+            trace = Mock()
+            with patch.object(workshop.workflow,"require_terminal"), patch.object(workshop,"HOST_RECORDS",host.records), \
+                    patch.object(workshop,"_pick",side_effect=KeyboardInterrupt), \
+                    patch.object(workshop.sas_order,"acquire_native") as acquire:
+                self.assertEqual(workshop.foreground(Preferences(),trace,files=Mock()),130)
+            trace.event.assert_called_once_with("cancelled",stage="picker",cause="interrupt")
+            acquire.assert_not_called()
+            self.assertFalse(opens or any(image.read_bytes()))
+
     def test_hidden_tail_and_refresh_are_reachable_by_arrow(self):
         from disktest import menu
         from contextlib import contextmanager

@@ -76,6 +76,10 @@ class SkipBoundary(TestCase):
                                 job.poll(s.clock)
                     actions,report = finish(self,order,s,limit=24)
                 self.assertIsNotNone(report,(actions,s.decision()))
+                if method=="zero" and cut=="after":
+                    self.assertIn("cancelled-write",report)
+                if cut in ("error","retry"):
+                    self.assertNotIn("cancelled-write",report)
                 self.assertEqual(calls,[] if cut in ("idle","before") else
                                  [0] if cut=="after" else [0,4096])
                 if cut in ("idle","before"):

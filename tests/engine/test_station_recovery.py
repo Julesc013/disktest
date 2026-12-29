@@ -180,3 +180,30 @@ class TerminalPicker(TestCase):
                     term.wait_for_exit()
                 finally:
                     term.close()
+
+
+class ReturnToPicker(TestCase):
+    def test_declined_acquisition_does_not_exit_or_reuse_the_session(self):
+        from types import SimpleNamespace
+        from contextlib import contextmanager
+        from disktest.preferences import Preferences
+        with private_station() as (host,root,image,opens):
+            seen = []
+            @contextmanager
+            def acquire(row, leases, records, *, station):
+                seen.append(records)
+                if len(seen)==1:
+                    raise PermissionError("port changed")
+                yield SimpleNamespace(layout=SimpleNamespace(state=None), workloads=("auto",),
+                                      intake=lambda **kw: Mock())
+            with patch.object(workshop.workflow,"require_terminal"), patch.object(workshop,"HOST_RECORDS",host.records), \
+                    patch.object(workshop,"ask",side_effect=["1","SDA"]), patch.object(workshop,"say") as output, \
+                    patch.object(workshop.workflow,"conduct",return_value=0) as conduct, \
+                    patch.object(workshop.sas_order,"acquire_native",acquire):
+                code = workshop.foreground(Preferences(),Mock(identity="a"*32),files=Mock())
+            self.assertEqual(code,0)
+            self.assertIn("port changed",str(output.call_args_list))
+            self.assertEqual(len(set(seen)),2)
+            self.assertTrue(all(path.is_dir() for path in seen))
+            conduct.assert_called_once()
+            self.assertFalse(opens or any(image.read_bytes()))

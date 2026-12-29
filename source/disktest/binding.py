@@ -593,8 +593,10 @@ class _Guard:
     def check(self, target):
         if self.closed or os.getpid() != self.owner:
             raise PermissionError("lease owner no longer active")
-        self._check_view(target, self.observe())
+        current = self.observe()
+        self._check_view(target, current)
         self._check_lease()
+        return current
 
     def _check_view(self, target, current):
         if (_scope(current) != self.scope or current.handle is not self.opened.handle

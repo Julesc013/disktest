@@ -208,13 +208,13 @@ class _Owned(_Custody, DirectOwner):
                 trace.commands.observe(replies)
                 trace.event("diagnostic-support", replies=tuple(map(encode_reply,replies)))
 
-    def discover_diagnostics(self):
-        """Bind optional capabilities on the held path before creating an order."""
+    def isolate(self):
+        """Arm the lease and check it before the first read-only command."""
         lease = self.station.exclusion
-        if (type(lease) is not LinuxLease or not lease.dedicated
-                or self.selected.transport != "SAS" or self.selected.target.media != "hdd"):
+        lease.isolate(self)
+        if (not lease.dedicated or self.selected.transport != "SAS"
+                or self.selected.target.media != "hdd"):
             return
-        self.check()
         try:
             offer = self._probe_diagnostics()
         except OSError as exc:
@@ -223,8 +223,8 @@ class _Owned(_Custody, DirectOwner):
             if exc.errno not in (errno.EOPNOTSUPP, errno.ENOTTY):
                 raise
             offer = None
-        self.check()
         if offer is None:
+            self.check()
             return
         profile = self.station.profile
         rules, _ = _read(self.station.rules)
@@ -718,8 +718,8 @@ class _Order:
                 or (owner.destinations is not None and len(directories) <= len(before))
                 or (owner.destinations is None and self.prepared and self.prepared.preview_witness)):
             raise PermissionError("output destinations must extend the pre-approval set")
-        owner.check()
-        snapshot = owner._view()
+        # Use exactly the graph that passed both the target and lease checks.
+        snapshot = owner.check()
         owner.destinations = before + tuple(
             (fd, linux_view.output_backing(snapshot, fd, owner.host.backing_device))
             for fd in directories[len(before):])
@@ -1177,8 +1177,7 @@ def _order(row, leases, records, proc, sysfs, station, opener, transport):
         return _Owned(station,ports,transport,*args)
     with _hold(row,leases,records,proc,sysfs,opener,factory) as owner:
         if type(station.exclusion) is LinuxLease:
-            station.exclusion.isolate(owner)
-            owner.discover_diagnostics()
+            owner.isolate()
             if owner.station is not station:
                 station = owner.station
                 polls = station.diagnostic_polls * len(station.profile.diagnostics)

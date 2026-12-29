@@ -63,8 +63,8 @@ def physical_key(identity):
     return identity
 
 
-def mounted_objects(source):
-    """Return filesystem device numbers for one supplied mount namespace."""
+def mounted_objects(source, *, visit=None):
+    """Validate each row once. A visitor must discard its work on any error."""
     if type(source) is not str or not source or not source.endswith("\n"):
         raise ValueError("need complete mountinfo text")
     devices, mount_ids = set(), set()
@@ -82,6 +82,8 @@ def mounted_objects(source):
         number = tuple(map(int, fields[2].split(":")))
         if not _devnum(number):
             raise ValueError("device number out of bounds")
+        if visit is not None:
+            visit(number, fields[sep+1], fields[4])
         devices.add(number)
     return frozenset(devices)
 

@@ -347,7 +347,7 @@ class _Custody:
     def check(self):
         try:
             self._verify()
-            self.binding.check(self.row.drive.target)
+            return self.binding.check(self.row.drive.target)
         except BaseException:
             self._active = False
             raise

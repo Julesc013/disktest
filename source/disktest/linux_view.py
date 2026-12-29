@@ -284,6 +284,18 @@ def _uses(mounts, swaps, records, known):
     visible = set()
     previous = None
     full = False
+
+    def record(dev, fs, path):
+        nonlocal full
+        if path == "/" and mount == swaps.parent/"self/mountinfo":
+            full = True
+        if dev[0] == 0 and (fs in _PSEUDO or fs in _ANONYMOUS):
+            return
+        if fs not in _SINGLE or dev not in known:
+            raise PermissionError("unresolved mounted filesystem backing %r at %r (%d:%d)" %
+                                  (fs, path, *dev))
+        visible.add(dev)
+
     for mount in mounts:
         # Read every task, even within a shared namespace. Only identical
         # adjacent text has already contributed all its uses to this sweep.
@@ -296,19 +308,10 @@ def _uses(mounts, swaps, records, known):
         if body == previous:
             continue
         previous = body
-        mounted_objects(body)
-        if mount == swaps.parent/"self/mountinfo":
-            full = any(row.split()[4] == "/" for row in body.splitlines())
-        for line in body.splitlines():
-            fields = line.split()
-            dev = _number(fields[2])
-            fs = fields[fields.index("-")+1]
-            if dev[0] == 0 and (fs in _PSEUDO or fs in _ANONYMOUS):
-                continue
-            if fs not in _SINGLE or dev not in known:
-                raise PermissionError("unresolved mounted filesystem backing %r at %r (%s)" %
-                                      (fs, fields[4], fields[2]))
-            visible.add(dev)
+        try:
+            mounted_objects(body, visit=record)
+        except (ValueError, PermissionError) as exc:
+            raise type(exc)("%s - %s" % (mount, exc)) from None
     if records not in visible:
         raise PermissionError("evidence directory needs a known mounted volume")
     used = {Use(dev, "mount") for dev in visible}

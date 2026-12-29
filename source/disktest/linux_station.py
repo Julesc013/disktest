@@ -509,7 +509,8 @@ class LinuxLease:
         """
         if owner is not self.owner or self.access is not _NOT_ARMED:
             raise PermissionError("different station owner")
-        owner.check()
+        # Called synchronously on entry to _hold. Its guard has just checked
+        # the acquired scope and all locks. Check again after arming below.
         self.access = self._original_access = _protect_devices(
             self.stack,owner.disk_fd,self.fd,owner._scope[1])
         if self.dedicated and self.access is None:

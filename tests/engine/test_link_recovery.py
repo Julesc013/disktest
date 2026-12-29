@@ -37,6 +37,44 @@ class LinkRecovery(TestCase):
                 scope.chmod(0o600)
                 self.exercise(workshop.Workshop(root/"records",dedicated=True),root,event,data)
 
+    def test_sat_guard_lost_during_idle_recheck_closes_the_path_ticket(self):
+        import io
+        from disktest.report import export_prefix, verify_saved_report
+        with disk() as (_,root,_,_,data,_), patch.object(linux_station,"_protect_devices") as protect:
+            settings = root/"leases/initiators"
+            settings.write_text("naa."+HBA+"\n")
+            settings.chmod(0o600)
+            phy = root/"class/sas_phy/phy-0:3"
+            for name,value in zip(NAMES,(4,0,0,0)):
+                (phy/name).write_text("%d\n" % value)
+            with open_order(workshop.Workshop(root/"records",dedicated=True),root) as order:
+                ui = prepare(order,"read")
+                session = order.start(ui,ui.preview)
+                self.assertEqual(step(order,session),"baseline")
+                data["log-6"] = pages(crc=1)[-1]
+                (phy/NAMES[0]).write_text("5\n")
+                for _ in range(14):
+                    if session.choose(session.clock).method=="path":
+                        break
+                    step(order,session)
+                self.assertTrue(session.unresolved_path)
+                submit = sas_wire._submit
+                calls = []
+                def withdraw(fd,header):
+                    answer = submit(fd,header)
+                    calls.append(1)
+                    if len(calls)==9:
+                        protect.return_value.check.side_effect = PermissionError("guard lost")
+                    return answer
+                with patch.object(sas_wire,"_submit",withdraw):
+                    self.assertEqual(step(order,session),"path")
+                self.assertTrue(session.lost)
+                self.assertIsNone(session.active)
+                self.assertIsNone(session.decision().grade)
+                out = io.StringIO()
+                export_prefix(root/"records",session.journal_witness,out,native=order.recorder)
+                verify_saved_report(root/"records",io.BytesIO(out.getvalue().encode()),incomplete=True)
+
     def test_keep_the_link_proof_through_an_incomplete_post_and_review(self):
         for event in ("exit-reset","exit-target","exit-disk","cut-reset","cut-target",
                       "short-only","short-reset","short-target","short-closing","older-link","new-link"):

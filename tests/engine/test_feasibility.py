@@ -45,6 +45,15 @@ class Feasibility(unittest.TestCase):
                 self.assertIsNone(b.session.decision().grade)
                 self.assertEqual(b.session.surface.write_budget, 1)
                 self.assertIn("budget", b.session.choose(b.now).reason)
+                from disktest.console import status_rows
+                from disktest.execution import control
+                self.assertTrue(control(b.session,Command.INTERRUPT))
+                view = "\n".join(status_rows(b.session,b.now))
+                self.assertIn("sample write budget short by 1 block",view)
+                self.assertIn("End run",view)
+                self.assertIn("cannot increase",view)
+                self.assertNotIn("automatic",view)
+                self.assertIsNone(b.session.decision().grade)
                 self.assertTrue(b.spans("post"))
 
     def test_new_smart_revision_does_not_reuse_a_spent_attempt(self):

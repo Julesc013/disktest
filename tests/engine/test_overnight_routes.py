@@ -34,6 +34,28 @@ class Overnight(TestCase):
         b.expect("baseline label activity health health read clear write flush compare wear verify post")
         return b
 
+    def test_wait_names_missing_health_and_actual_revisit_without_resetting_it(self):
+        from io import StringIO
+        from disktest.console import Display, status_rows
+        from disktest.controls import Command
+        b = self.unresolved()
+        s, stream = b.session, StringIO()
+        screen = Display(stream)
+        screen.tty = True
+        with patch("disktest.console.terminal_width",return_value=100):
+            screen.repaint(s, 13)
+        self.assertIn("health", stream.getvalue())
+        self.assertIn("Ctrl+C", stream.getvalue())
+        self.assertTrue(execution.control(s,Command.INTERRUPT))
+        view = "\n".join(status_rows(s,13))
+        self.assertIn("await a capability change for health",view)
+        self.assertIn("automatic",view)
+        self.assertNotIn("73s from start",view)
+        self.assertTrue(execution.control(s,Command.RESUME))
+        self.assertEqual([(t,m) for t,m,_ in self.resume(b,60)], [(60,"health"),(60,"post")])
+        self.assertEqual(s.decision().grade,"PASS")
+        self.assertEqual(len(b.spans("read")),1)
+
     def test_late_telemetry_resumes_without_repeating_settled_work(self):
         b = self.unresolved()
         b.inject("health", "unsupported", "unsupported")

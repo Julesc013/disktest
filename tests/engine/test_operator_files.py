@@ -127,19 +127,22 @@ class Files(TestCase):
         from disktest import operator_files as files
         reply = files._reply
         serve = files._serve
-        for phase in ("intake","reader","ack","close","normal"):
+        for phase in ("intake","reader","ack","finish","close","normal"):
             def delayed(channel,value,fd=None):
                 hello = isinstance(value,dict) and "debug_directory" in value
                 if ((phase=="ack" and type(value) is int and value==2) or
                         (phase=="intake" and hello)):
                     time.sleep(2)
+                if isinstance(value,str) and phase in ("close","finish"):
+                    # Slow acknowledgement and slow exit are separate faults.
+                    time.sleep(0.4 if phase=="close" else 4)
                 reply(channel,value,fd)
                 if phase=="reader" and hello:
                     time.sleep(2)
             def slow(*args):
                 serve(*args)
                 if phase=="close":
-                    time.sleep(2)
+                    time.sleep(4)
 
             with self.subTest(phase=phase),TemporaryDirectory() as folder, \
                     patch.object(files,"_TIMEOUT",0.25,create=True), \
@@ -160,9 +163,11 @@ class Files(TestCase):
                             os.close(channel.pin("log"))
                     with self.assertRaises(ChildProcessError):
                         os.waitpid(channel.pid,os.WNOHANG)
-                    if stalled:
+                    if stalled or phase=="finish":
+                        self.assertTrue(trace.failed)
                         self.assertIsNone(trace.path)
                     else:
+                        self.assertIsNotNone(trace.path, "confirmed finish must retain the diagnostic path")
                         self.assertEqual(entries(trace.path)[-1]["event"],"close")
                 self.assertLess(time.monotonic()-start,1.65)
 

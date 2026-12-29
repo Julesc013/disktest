@@ -228,6 +228,25 @@ class InstallerSources(unittest.TestCase):
         self.assertEqual(plan["selected_products"][0]["selected_version"],"0.9.0-rc.9")
         self.assertEqual(plan["selected_products"][0]["recorded_version"],VERSION)
 
+    def test_scope_options_and_archive_names_can_be_in_either_order(self):
+        for selection in (TAG,self.package):
+            self.assertEqual(self.invoke("setup","--scope","custom",selection)["plan_sha256"],
+                             self.invoke("setup",selection,"--scope","custom")["plan_sha256"])
+
+    def test_archived_workshop_custody_and_version_declaration_are_data_only(self):
+        files=dict(self.files)
+        files["source/disktest/inventory_custody.py"]=files.pop("tools/inventory_custody.py")
+        declared=b'"""Authoritative DiskTest application version."""\nVERSION = "0.9.0-rc.13"\n'
+        files["source/disktest/version.py"]=declared
+        self.assertEqual(setup._installation_files(files)["source/disktest/version.py"],declared)
+        self.assertEqual(setup._declared_release(declared),"0.9.0-rc.13")
+        for value in (declared+b"pass", b"import sys\n"+declared, declared+declared):
+            with self.assertRaises(setup.InstallError):
+                setup._declared_release(value)
+        del files["source/disktest/inventory_custody.py"]
+        with self.assertRaises(setup.InstallError):
+            setup._installation_files(files)
+
     def test_documented_bootstrap_checks_the_installer_before_running_it(self):
         body=(ROOT/"docs/INSTALLATION.md").read_text(encoding="utf-8")
         sample=body.split("## First workshop system installation",1)[1].split("```sh\n",1)[1].split("\n```",1)[0]

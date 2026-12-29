@@ -2,6 +2,12 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 29 December 2026 AEDT · Screen and recording measurements
+
+The [read-only terminal run](https://github.com/Julesc013/disktest/actions/runs/52427909271) reproduced the reported redraw problem in [24 fictional sessions](0.9.0/rc14/receipts/publication-9d52240c/terminal-observations.json). Each session moved focus once, applied Read, Write and Verify in turn, then approved one order. Down sent 348–352 bytes through the final menu label, with 18 line erases and eight cursor-up sequences. All three display levels retained four plan headings. The 18 enabled logs contained one approved plan apiece and no terminal controls or earlier workloads. The exercise took 51.822 seconds with maximum child RSS of 32,592 KiB. The terminal counted output bytes and control sequences. The operator’s display latency remains unmeasured.
+
+[The menu](../source/disktest/menu.py) clears the panel before drawing every row again. [Text entry](../source/disktest/terminal.py) erases the line for each edit. [Order review](../source/disktest/workflow.py) presents applied revisions before [the operator log](../source/disktest/operator_io.py) attaches using the current preview. The log therefore cannot reconstruct earlier choices from its initial plan. The [RC16 queue](../TODO.md#rc16-operator-experience) defines the display and recording rules and the installation trials.
+
 ## 29 December 2026 AEDT · RC15 physical entry and public delivery
 
 The installed sudo command previously entered a fictional order. The earlier station test explicitly requested workshop mode and provided an adapter designation. Both missed the default first run. The [regressions](https://github.com/Julesc013/disktest/commit/cb2f9cbe2da92d2227c65f0374e8989c4a60cfe5) failed before the change. The [software review](0.9.0/rc14/receipts/06dad1c0/README.md) covers station setup, exclusions, independent byte coverage, the prior installer and adverse controls. The physical selector is now the default on a managed station under sudo. A demonstration requires an explicit choice.

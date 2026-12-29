@@ -1,0 +1,191 @@
+{
+"schema":1,
+"version":"0.9.0-rc.19",
+"source_commit":"6dc68bc00d176d2384b4b9783220cfd639a79d7b",
+"tree":"e22336623bb7d74f020f238fce97c19652521e95",
+"runtime_tree_sha256":"f1df2541035fb3a3cafec424ea3b77c3b8af6d9a4500a37dc92a1988c06d6e62",
+"tracked_input_sha256":"2f814111b0b7d174704367f55c783fddf5e4aebe47ea6a1c213c87f7836bc101",
+"tracked_inputs":3821,
+"recorded":"2026-12-30T08:21:12+11:00",
+"independent_review":{
+"kind":"subagent",
+"id":"/root/operator_rc19",
+"independent":true,
+"source_commit":"6dc68bc00d176d2384b4b9783220cfd639a79d7b"
+},
+"python":"3.12.16",
+"scope":"Real PTYs, direct file I/O and ordinary-account child processes with fictional drives, firmware and orders.",
+"reproduce":"Run from the frozen project root in Bash as an ordinary Linux user on a filesystem with direct file I/O. Save probe_sources by filename outside the checkout. Use absolute script paths and private disposable HOME, XDG_STATE_HOME, XDG_CONFIG_HOME and TMPDIR.",
+"costs":"Wall seconds include launch. Peak Linux child RSS excludes concurrent summation. Managed PSS sums review processes. Output bytes combine stdout and stderr.",
+"checks":{
+"operator_io":{
+"command":"python3 -B -m unittest -v tests.engine.test_{delivery_result,operator_io,output_contract,output_storage,operator_files,live_interrupt,review_controls,order_menu}",
+"seconds":117.003,
+"max_rss_kib":40300,
+"output_bytes":16248,
+"code":0,
+"observed":"Ran 75 tests in 115.597s OK"
+},
+"parallel_custody":{
+"command":"python3 -B -m unittest -v tests.engine.test_{parallel_custody,held_terminals,parallel_sessions}",
+"seconds":31.89,
+"max_rss_kib":34868,
+"output_bytes":1932,
+"code":0,
+"observed":"Ran 10 tests in 31.091s OK"
+},
+"loss":{
+"command":"python3 -B -m unittest -v tests.engine.test_held_terminals.TerminalLoss.test_lost_terminal_settles_once_without_new_consent_or_exit_120",
+"seconds":25.031,
+"max_rss_kib":34996,
+"output_bytes":281,
+"code":0,
+"observed":"Ran 1 test in 24.830s OK"
+},
+"paused":{
+"command":"python3 -IBS paused.py",
+"seconds":6.198,
+"max_rss_kib":32988,
+"output_bytes":160,
+"code":0,
+"observed":"resume [('pause-requested', 'compare'), ('paused', 'compare')] ['resume'] PASS 65536\nend [('pause-requested', 'compare'), ('paused', 'compare')] ['end'] None 0"
+},
+"queue":{
+"command":"python3 -IBS queue.py",
+"seconds":2.289,
+"max_rss_kib":20200,
+"output_bytes":401,
+"code":0,
+"observed":"Six stale or partial cases left zero intact. Two End cases stopped. A fresh Skip skipped zero."
+},
+"sweep":{
+"command":"python3 -IBS sweep.py",
+"seconds":1.762,
+"max_rss_kib":21492,
+"output_bytes":50,
+"code":0,
+"observed":"{'PASS': 122, 'incomplete': 98, 'FAIL': 112} 0 []"
+},
+"cross":{
+"command":"python3 -IBS cross.py",
+"seconds":14.868,
+"max_rss_kib":22608,
+"output_bytes":52,
+"code":0,
+"observed":"Counter({'FAIL': 4848, None: 3411, 'PASS': 26}) 0 0"
+},
+"home":{
+"command":"python3 -IBS home.py",
+"seconds":5.797,
+"max_rss_kib":26504,
+"output_bytes":33,
+"code":0,
+"observed":"--save-report 5452\n--record 2064"
+},
+"refusal":{
+"command":"python3 -IBS refusal.py",
+"seconds":15.223,
+"max_rss_kib":27304,
+"output_bytes":50,
+"code":0,
+"observed":"exit 0 12 2065\noptout 1 61 4772\nrestore 1 60 4767"
+},
+"managed":{
+"command":"python3 -IBS managed.py",
+"seconds":25.006,
+"max_rss_kib":34996,
+"output_bytes":60,
+"code":0,
+"observed":"{\"sessions\": 8, \"bytes_on_disk\": 346455, \"pss_KiB\": 281051}"
+},
+"modes":{
+"command":"python3 -IBS modes.py",
+"seconds":14.633,
+"max_rss_kib":26744,
+"output_bytes":40,
+"code":0,
+"observed":"{\"sessions\": 12, \"total_bytes\": 140109}"
+},
+"projection":{
+"command":"python3 -IBS projection.py",
+"seconds":109.62,
+"max_rss_kib":26500,
+"output_bytes":137,
+"code":0,
+"observed":"{\"native_rows\": 48, \"report_bytes\": 114112, \"private_bytes\": 330768, \"verified\": 20, \"rejected\": 55, \"log_bytes\": 30504, \"sessions\": 16}"
+},
+"grade":{
+"command":"python3 -IBS grade.py",
+"seconds":10.543,
+"max_rss_kib":32612,
+"output_bytes":34,
+"code":0,
+"observed":"PASS 8809\nFAIL 9570\nNo grade 9319"
+},
+"scripted":{
+"command":"python3 -IBS scripted.py",
+"seconds":4.204,
+"max_rss_kib":26232,
+"output_bytes":30,
+"code":0,
+"observed":"0o500 3 0 True\n0o700 0 1 True"
+}
+},
+"prior":[
+{
+"source_commit":"730aff1abf2bb79203fc9947cdf55b3661957597",
+"blockers":[
+"A direct sample comparison can acknowledge Pause after returning from preadv and then poll without servicing new input. A three-second watchdog found the paused comparison after readiness was true, with no reply consumed.",
+"Two already buffered commands crossed the change from compare to zero. The first was handled, then the buffered Skip affected zero.",
+"Idle Skip wear repeated wait/post on both life and spare failure evidence."
+],
+"recheck":"paused.py, queue.py, sweep.py"
+},
+{
+"source_commit":"cc8381693c4657a7d4bee061a70291d17a7bc9f2",
+"blockers":[
+"All three previous failures resolved, but 504 of 8,285 extended runs with firmware steps reached no review in 36 steps. All had skipped firmware. HDD and SSD both affected."
+],
+"recheck":"cross.py"
+},
+{
+"source_commit":"95f84bc910ff073047805ca24548238c74dddf1f",
+"blockers":[
+"263 targeted tests and ten probes passed. Scripted --save-report on 0500 HOME returned 3 but lost the PASS on stdout."
+],
+"recheck":"scripted.py, home.py, test_delivery_result"
+}
+],
+"excluded":"One harness stopped before launch on a Path argument. A first comparison withheld input and was stopped. The reproducer enabled replies once paused.",
+"limits":[
+"The 12-hour jump is simulated. Runs include repeated baselines and requests where one Skip suppresses another offer.",
+"Report mode suppresses screen rendering. Twelve visible pairs ran separately. No real station, human usability trial or overnight endurance test."
+],
+"probe_sources":{
+"paused.py":"import os,signal,sys,threading,json\nfrom unittest.mock import patch\nfrom pathlib import Path\nsys.path.insert(0,str(Path.cwd()))\nfrom tests.engine.test_direct_order import prepare\nfrom disktest import execution as exe\nfrom disktest.controls import Actor\nfrom disktest.simulation.direct_fixture import trial\nfrom disktest.evidence import replay\nclass Timeout(Exception):pass\nfor response in ['resume','end']:\n with trial(unit=512,blocks=128,request_bytes=8192) as (order,img,root,*_):\n  ui=prepare(order)\n  offers=[];drawn=threading.Event();replies=[];trigger=[]\n  orig=os.preadv\n  def hold(fd,*args):\n   s=ui.session\n   if s and s.active and s.active.action.method=='compare' and fd==order.owner.disk_fd and not trigger:\n    trigger.append(s.active.sequence)\n    os.kill(os.getpid(),signal.SIGINT)\n    assert drawn.wait(4)\n    signal.setitimer(signal.ITIMER_REAL,3)\n   return orig(fd,*args)\n  def show(s,now):\n   offers.append((s.actor.value,s.skippable()))\n   drawn.set()\n  def answer(_):\n   signal.setitimer(signal.ITIMER_REAL,0)\n   replies.append(response)\n   return response\n  def deadline(*_):\n   s=ui.session\n   print('TIMEOUT',s.actor.value,s.active.action.method,offers,replies,flush=True)\n   raise Timeout\n  signal.signal(signal.SIGALRM,deadline)\n  with patch.object(os,'preadv',hold),patch.object(exe,'_ready',side_effect=lambda:ui.session.actor!=Actor.PAUSE_REQUESTED):\n   exe.run_session(lambda:order.start(ui,ui.preview),submit=order.submit,transfer=order.transfer,show=show,prompt=answer,repaint=lambda *_:None,interactive=True,suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>64)\n  s=ui.session\n  r=replay(root,s.journal_witness)\n  print(response,offers,replies,s.decision().grade,r.history.principal_bytes,flush=True)\n  assert len(trigger)==1 and replies==[response] and offers[0][1]=='compare'\n  assert r.verified and r.history.review.decision==s.decision()\n  assert (r.history.principal_bytes==65536)==(response=='resume')\n  assert (s.decision().grade=='PASS')==(response=='resume')\n  assert (img.read_bytes()==bytes(65536))==(response=='resume')\n",
+"queue.py":"import os,sys,signal,pty,select,time\nfrom pathlib import Path\nsys.path.insert(0,str(Path.cwd()))\nfrom tests.engine.bench import Bench\nfrom disktest import execution\nfrom disktest.terminal import ask\nfor keys in (b's\\n', b's\\ns\\n', b'd\\ns\\n', b'x\\nskip zero\\n', b'e\\n', b'd\\nend\\n', b'?\\ns', b'd\\nsk', b'skip compare\\n'):\n pid,master=pty.fork()\n if pid==0:\n  signal.alarm(9)\n  b=Bench()\n  b.admit()\n  b.expect('baseline write flush')\n  s=b.session\n  answers=[]\n  def submit(ticket,now):\n   signal.raise_signal(signal.SIGINT)\n   def observe(at):\n    print('PENDING',flush=True)\n    assert select.select([0],[],[],4)[0]\n    s.settle(ticket,b.perform(ticket.action),at)\n   return observe\n  def answer(label):\n   r=ask(label,transient=True)\n   answers.append(r)\n   return r\n  execution.run_session(lambda:s,submit=submit,transfer=None,show=lambda s,at:print('OFFER',s.skippable(),flush=True),prompt=answer,repaint=lambda *_:None,notice=lambda t:print('NOTICE',flush=True),interactive=True,suspend=lambda s:bool(answers))\n  print('DONE',sorted(s.skipped),bool(s.stop),answers,flush=True)\n  os._exit(0)\n data=b'';sent=False;resumed=False\n try:\n  while select.select([master],[],[],4)[0]:\n   try:chunk=os.read(master,4096)\n   except OSError:break\n   if not chunk:break\n   data+=chunk\n   if not sent and b'PENDING' in data:\n    os.write(master,keys)\n    sent=True\n   if sent and not resumed and data.count(b'OFFER zero')>=2:\n    time.sleep(.15)\n    fresh={b'?\\ns':b'\\nr\\n',b'd\\nsk':b'ip\\nr\\n',b'skip compare\\n':b's\\n'}\n    os.write(master,fresh.get(keys,b'r\\n'))\n    resumed=True\n   if b'DONE' in data:break\n  status=os.waitpid(pid,0)[1]\n  print(keys,data.split(b'DONE')[-1][:99],flush=True)\n  expected=b\"DONE ['zero']\" if keys==b'skip compare\\n' else b'DONE []'\n  assert status==0 and expected in data and b'OFFER compare' in data and b'OFFER zero' in data\n  if keys in (b'e\\n',b'd\\nend\\n'):assert b'DONE [] True' in data\n finally:os.close(master)\n",
+"sweep.py":"from pathlib import Path\nfrom collections import Counter\nfrom dataclasses import replace\nimport sys\nsys.path.insert(0,str(Path.cwd()))\nfrom tests.engine.bench import HDD,SSD,Bench,ORDER,GOOD\nfrom disktest.controls import Command as C\nfrom disktest.execution import control\nfrom disktest.console import status_rows\ntotals=Counter()\nbad=[]\nfor target,mode,condition in [(HDD,'write','ok'),(HDD,'verify','ok'),(HDD,'read','ok')]+[(SSD,'read',v) for v in ('life','spare','ok')]:\n def trial():\n  b=Bench(target)\n  b.layout=False\n  b.health={'life':replace(GOOD,life_left=0),'spare':replace(GOOD,spare=9),'ok':GOOD}[condition]\n  b.admit(replace(ORDER,long_step=mode))\n  return b\n ref=trial()\n phases=[]\n while len(phases)<25:\n  a=ref.step()\n  if a=='review':break\n  phases.append(a)\n expected='PASS' if condition=='ok' else 'FAIL'\n assert ref.session.decision().grade==expected\n for idx,op in enumerate(phases):\n  for active in [False,True]:\n   for cmd in [C.RESUME,C.END,C.FINISH,C.SKIP]:\n    b=trial()\n    for prev in phases[:idx]:assert b.step()==prev\n    s=b.session\n    if active:ticket=s.launch(s.choose(b.now),target,b.now)\n    inputs=[]\n    for _ in range(2):\n     assert control(s,C.INTERRUPT)\n     inputs.append(status_rows(s,b.now))\n    assert inputs[0]==inputs[1]\n    if cmd==C.SKIP and s.skippable() is None:continue\n    assert control(s,cmd,op if cmd==C.SKIP else None)\n    if active:\n     s.settle(ticket,b.perform(ticket.action),b.now)\n    b.now+=43200\n    for _ in range(32):\n     if b.step()=='review':break\n    else:\n     bad.append((mode,condition,op,idx,active,cmd.value,b.events[-4:]))\n     continue\n    decision=s.decision()\n    totals[decision.grade or 'incomplete']+=1\n    assert decision.grade!='PASS' or (b.spans('post') and not decision.failures and condition=='ok'),(op,cmd,condition)\n    assert decision.grade!='FAIL' or (decision.failures and condition!='ok')\n    if cmd==C.RESUME:assert decision.grade==expected\n    assert not s.active and not s.possible\nprint(dict(totals),len(bad),bad[:8],flush=True)\nassert not bad\n",
+"cross.py":"from pathlib import Path\nfrom collections import Counter\nfrom dataclasses import replace\nfrom itertools import combinations,product\nimport sys\nsys.path.insert(0,str(Path.cwd()))\nfrom tests.engine.test_decisions import profile\nfrom tests.engine.bench import SSD,GOOD,ORDER,HDD,Bench,Report\nfrom disktest.model import SelfTestReceipt as Receipt,SelfTestOutcome as O\nfrom disktest.execution import control\nfrom disktest.controls import Command as C\nfrom disktest.procedure import FIRMWARE\nbad=Counter(); ok=Counter();snaps={}\ndef drive(target,mode,scratch,discard,fault,skip):\n b=Bench(replace(target,short_self_test_supported=True,extended_self_test_supported=True))\n b.health={'life':replace(GOOD,life_left=0),'spare':replace(GOOD,spare=0)}.get(fault,GOOD)\n b.layout=False\n b.admit(replace(ORDER,long_step=mode,scratch=scratch,discard=discard,short_self_test=True,extended_self_test=True),profile(target.media,allow_firmware_long_step=True))\n if not hasattr(b,'session'):return []\n s=b.session; available=[]\n for _ in range(36):\n  method=s.skippable()\n  if method:\n   available.append(method)\n   if method in skip:\n    assert control(s,C.INTERRUPT) and control(s,C.SKIP,method)\n    continue\n  a=s.choose(b.now)\n  if a.method in FIRMWARE:\n   t=s.launch(a,b.target,b.now)\n   outcome=O.MEDIA_FAILURE if a.method==fault else O.PASSED\n   s.settle(t,Report(b.target,'ok',self_test=Receipt(t,outcome)),b.now)\n  elif b.step()=='review':\n   result=s.decision()\n   assert not s.active and not s.possible\n   assert result.grade!='PASS' or not result.failures and b.spans('post')\n   assert result.grade!='FAIL' or result.failures\n   assert not result.failures or result.grade=='FAIL'\n   ok[result.grade]+=1\n   break\n else:\n  key=(s.decision().grade,tuple(s.decision().missing),tuple(s.failures),tuple(sorted(s.skipped)),a.method)\n  bad[key]+=1\n  snaps.setdefault(key,(target.media,mode,scratch,discard,fault,skip,b.events[-4:]))\n return sorted(set(available))\nfor target,mode,scratch,discard in [(HDD,m,0,0) for m in ('write','verify','read','smart')]+[(SSD,mode,a,b) for mode,a,b in product(('read','verify','smart'),(False,True),(False,True))]:\n args=(target,mode,bool(scratch),bool(discard))\n methods=drive(*args,None,())\n\n for fault in [None,*sorted(FIRMWARE)]+(['life','spare'] if target==SSD else []):\n  for n in range(len(methods)+1):\n   for subset in combinations(methods,n):drive(*args,fault,subset)\nprint(ok,sum(bad.values()),sum(v for k,v in bad.items() if set(k[3]).intersection(FIRMWARE)),flush=True)\nfor k,count in bad.items():\n if not set(k[3]).intersection(FIRMWARE):print(k,count,snaps[k])\nassert not bad\n",
+"home.py":"from pathlib import Path\nimport os,sys,tempfile\nsys.path.insert(0,str(Path.cwd()))\nfrom tests.engine.measure_terminals import Terminal\nfor key in ('--save-report','--record'):\n with tempfile.TemporaryDirectory() as base:\n  home=Path(base,'home')\n  home.mkdir(mode=0o500)\n  os.environ.update(HOME=str(home),XDG_STATE_HOME=base+'/s',XDG_CONFIG_HOME=base+'/c',NO_COLOR='1')\n  t=Terminal(base,1,args=(key,) if key=='--save-report' else (key,'normal'))\n  try:\n   t.resize(100)\n   for marker in (b'Select drive',b'Quality Order',b'Brand on order'):\n    t.expect(marker)\n    t.send(b'\\n')\n   assert b'Cannot open' in t.expect(b'Output unavailable')\n   t.expect(b'Exit')\n   home.chmod(0o700)\n   t.send(b'retry\\n')\n   assert b'Approved' not in t.expect(b'Start or change')\n   t.send(b'yes\\n')\n   assert b'PASS' in t.expect(b'Review action')\n   t.send(b'exit\\n')\n   t.expect(b'Rehearsal closed')\n   t.wait_for_exit()\n   f,=home.glob('*.txt')\n   assert b'PASS' in f.read_bytes()\n   print(key,f.stat().st_size)\n  finally:\n   t.close()\n   home.chmod(0o700)\n",
+"refusal.py":"from pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport os,sys,subprocess as sp,json\nsys.path.insert(0,str(Path.cwd()))\nfrom tests.engine.measure_terminals import Terminal\nfrom tests.engine.test_diagnostics import entries\nfor recovery in ('exit','optout','restore'):\n with TemporaryDirectory() as folder:\n  p=Path(folder)\n  os.environ.update(HOME=folder,XDG_CONFIG_HOME=folder+'/config',XDG_STATE_HOME=folder+'/state',NO_COLOR='1',TERM='xterm')\n  f=p/'reported'\n  f.mkdir(mode=0o700)\n  sp.run([sys.executable,'-IBS','run.py','--settings','--json','--report-directory',str(f)],check=True,capture_output=True)\n  f.rmdir()\n  f.write_bytes(b'sentinel')\n  t=Terminal(folder,1,args=('--save-report','--fixture','sas-direct','--record','verbose'))\n  try:\n   t.resize(100,50)\n   for prompt,keys in [(b'Select drive',b'1'),(b'Quality Order',b'700701'),(b'Brand on order',b'HPE')]:\n    t.expect(prompt)\n    t.send(keys+b'\\n')\n   intro=t.expect(b'Output unavailable')\n   assert b'Report' in intro and b'Approved' not in intro\n   t.expect(b'Exit')\n   t.send(b'yes\\n')\n   assert b'Approved' not in t.expect(b'Output unavailable')\n   t.expect(b'Exit')\n   t.send(b'change\\n')\n   t.expect(b'Cancel')\n   t.send(b'report off\\n')\n   t.expect(b'Off')\n   t.send(b'\\x03')\n   t.expect(b'Draft cancelled')\n   assert b'Approved' not in t.expect(b'Output unavailable')\n   t.expect(b'Exit')\n   if recovery=='exit':\n    t.send(b'exit\\n')\n   else:\n    if recovery=='restore':\n     f.unlink()\n     f.mkdir(mode=0o700)\n     t.send(b'retry\\n')\n    else:\n     t.send(b'change\\n')\n     t.expect(b'Cancel')\n     t.send(b'report off\\napply\\n')\n    preview=t.expect(b'Start or change')\n    assert (b'Report  on' if recovery=='restore' else b'Report  off') in preview and b'Approved' not in preview and b'Overwrites' in preview\n    t.expect(b'Exit')\n    t.send(b'yes\\n')\n    result=t.expect(b'Review action')\n    assert result.count(b'Approved  revision')==1 and b'PASS' in result\n    t.send(b'exit\\n')\n   t.expect(b'Rehearsal closed')\n   t.wait_for_exit(0)\n   logs=list(p.glob('*.log.txt'))\n   assert len(logs)==int(recovery!='exit')\n   if logs:\n    data=logs[0].read_bytes()\n    assert b'PASS' in data and b'Cancelled' in data\n   if recovery=='restore':\n    report,=f.glob('*.report.txt')\n    assert b'Result  PASS' in report.read_bytes()\n   else:\n    assert f.read_bytes()==b'sentinel' and not list(p.rglob('*.report.txt'))\n   trace,=p.rglob('*.debug.jsonl*')\n   events=entries(trace)\n   assert any(e['event']=='intent' for e in events)==(recovery!='exit')\n   print(recovery,len(logs),len(events),trace.stat().st_size,flush=True)\n  except Exception:\n   print(t.pending[-180:])\n   raise\n  finally:t.close()\n",
+"managed.py":"from contextlib import ExitStack\nfrom tempfile import TemporaryDirectory\nfrom pathlib import Path\nimport os,sys,json\nsys.path.insert(0,str(Path.cwd()))\nfrom tests.engine.test_held_terminals import terminal,verify\nfrom tests.engine.test_diagnostics import entries\nfrom tests.engine.measure_sessions import counters\nos.environ['NO_COLOR']='1'\nids=set()\nsize=0\nwith ExitStack() as stack:\n jobs=[]\n for i in range(8):\n  root=Path(stack.enter_context(TemporaryDirectory()))\n  fault=[None,'logs','reports','logs'][i//2]\n  if fault:(root/fault).write_bytes(b'not a folder')\n  t=stack.enter_context(terminal(str(root),i,'sat' if i%2 else 'sas'))\n  t.resize((80,100,120,160)[i//2],50)\n  jobs.append((i,root,fault,t))\n for i,root,fault,t in jobs:\n  for marker,cmd in [(b'Select drive',b'1'),(b'Quality Order',t.order.encode()),(b'Brand on order',b'')]:\n   try:t.expect(marker)\n   except Exception:\n    print(i,marker,t.pending[-480:])\n    raise\n   t.send(cmd+b'\\n')\n  def repair():\n   msg=t.expect(b'Output unavailable')\n   assert b'Approved' not in msg and b'Cannot open' in msg\n   t.expect(b'Exit')\n   assert (root/fault).read_bytes()==b'not a folder'\n   (root/fault).unlink()\n   t.send(b'retry\\n')\n  if fault=='logs':repair()\n  t.expect(b'Start or change')\n  t.expect(b'Exit')\n  t.send(b'change\\n')\n  t.expect(b'Cancel')\n  t.send(b'save log none\\n')\n  t.expect(b'None')\n  t.send(b'\\x03')\n  t.expect(b'Draft cancelled.')\n  preview=t.expect(b'Start or change')\n  assert b'Save log  verbose' in preview and b'Approved' not in preview\n  t.expect(b'Exit')\n  t.send(b'change\\n')\n  t.expect(b'Cancel')\n  t.send(b'report on\\napply\\n')\n  if fault=='reports':repair()\n  assert b'Report  on' in t.expect(b'Start or change')\n  t.expect(b'Exit')\n for _,_,_,t in jobs:t.send(b'yes\\n')\n for _,_,_,t in jobs:\n  outcome=t.expect(b'Review action')\n  assert outcome.count(b'Approved  revision')==1 and b'PASS' in outcome\n pss=sum(counters('smaps_rollup',pid)['Pss'] for _,root,_,t in jobs for pid in (t.pid,int((root/'writer.pid').read_text())))\n for _,_,_,t in jobs:t.send(b'exit\\n')\n for i,root,fault,t in jobs:\n  t.wait_for_exit()\n  session=verify(root,0)\n  assert session not in ids\n  ids.add(session)\n  log,=(root/'logs').glob('*.log.txt')\n  data=log.read_bytes()\n  assert session in log.name and b'Cancelled' in data and b'PASS' in data\n  trace,=(root/'debug').glob('session-*')\n  assert sum(e['event']=='output-unavailable' for e in entries(trace))==int(bool(fault))\n  size+=sum(f.stat().st_size for f in root.rglob('*') if f.is_file())\nprint(json.dumps(dict(sessions=len(ids),bytes_on_disk=size,pss_KiB=pss)))\n",
+"modes.py":"from pathlib import Path\nimport sys,os,itertools,json\nfrom contextlib import ExitStack\nfrom tempfile import TemporaryDirectory\nsys.path.insert(0,str(Path.cwd()))\nfrom tests.engine.measure_terminals import Terminal\nfrom tests.engine.test_diagnostics import entries\nlevels=['concise','normal','verbose']\nwith TemporaryDirectory() as folder,ExitStack() as stack:\n os.environ.update(HOME=folder,TERM='xterm-256color',NO_COLOR='1',XDG_CONFIG_HOME=folder+'/config',XDG_STATE_HOME=folder+'/state')\n p=Path(folder)\n sessions=set()\n batch=[]\n for i,(display,record) in enumerate(itertools.product(levels,['none']+levels)):\n  t=Terminal(folder,i,args=('--save-report','--display',display,'--record',record))\n  stack.callback(t.close)\n  batch.append((t,record))\n for t,_ in batch:t.prepare()\n for t,_ in batch[:6]:\n  t.pause()\n  t.expect(b'End run')\n  t.send(b'\\x03')\n  t.expect(b'Resume')\n  t.expect(b'End run')\n for t,_ in batch[6:]:t.send(b'yes\\n')\n for i in [*range(6,12),*range(6)]:\n  t,rec=batch[i]\n  command='none' if i>=6 else 'resume' if i%2 else 'end'\n  if i<6:\n   t.resize((40,43,60,80,120,160)[i],25 if i%2 else 50)\n   t.send(command.encode()+b'\\n')\n  r=t.finish(command)\n  sid=r['session']\n  assert sid not in sessions\n  sessions.add(sid)\n  report,=p.glob('*'+sid+'*.report.txt')\n  result=r['result'].encode()\n  data=report.read_bytes()\n  assert b'Result  '+result+b'\\n' in data and b'post  ok\\n' in data\n  logs=list(p.glob('*'+sid+'*.log.txt'))\n  assert len(logs)==int(rec!='none')\n  if logs:\n   log=logs[0].read_bytes()\n   assert result in log and b'\\x1b' not in log\n  diag,=p.rglob('*'+sid+'*.debug.jsonl*')\n  roll=entries(diag)\n  assert roll[-1]['event']=='close' and roll[-1]['code']==r['exit'] and not roll[-1]['dropped']\n print(json.dumps(dict(sessions=len(sessions),total_bytes=sum(f.stat().st_size for f in p.rglob('*') if f.is_file()))))\n",
+"projection.py":"from pathlib import Path\nimport os,re,sys,subprocess as sp,hashlib,json,tempfile,itertools,collections\nfrom hashlib import sha256\ncli=[sys.executable,'-IBS',str(Path('run.py').resolve())]\nlevels=['none','concise','normal','verbose']\ntotals=collections.Counter()\nsessions=set()\ndef rehash(body):\n return body+b'Report SHA-256  '+sha256(body).hexdigest().encode()+b'\\n'\nwith tempfile.TemporaryDirectory() as space:\n for n,(disp,rec) in enumerate(itertools.product(levels,levels)):\n  p=Path(space,str(n))\n  p.mkdir(mode=0o700)\n  env=dict(os.environ,HOME=str(p),XDG_STATE_HOME=str(p/'state'),XDG_CONFIG_HOME=str(p/'config'))\n  ev=p/'raw'\n  def run(*cmd,stdin=b''):\n   return sp.run(cli+list(cmd),cwd=p,env=env,input=stdin,capture_output=True,timeout=35)\n  r=run('--scripted','verify','--fixture','sas-direct-pi2','--report','--save-report','--keep-evidence','raw','--keep-native','--display',disp,'--record',rec)\n  assert not r.returncode and not r.stderr,(r.returncode,r.stderr)\n  report,=p.glob('*.report.txt')\n  assert report.read_bytes()==r.stdout\n  body=r.stdout.rsplit(b'Report SHA-256  ',1)[0]\n  assert rehash(body)==r.stdout and body.endswith(b'Procedure  complete\\nResult  PASS\\n')\n  tag=re.search(br'^Session  ([a-f0-9]{32})  DiskTest 0.9 RC19 offline$',body,re.M).group(1)\n  assert tag not in sessions and tag.decode() in report.name\n  sessions.add(tag)\n  logs=list(p.glob('*.log.txt'))\n  assert len(logs)==int(rec!='none')\n  if logs:\n   data=logs[0].read_bytes()\n   assert tag.decode() in logs[0].name and b'PASS' in data and b'\\x1b' not in data\n   data.decode('utf8')\n   totals['log_bytes']+=len(data)\n  assert body.count(b'Approved  revision 1\\n')==1 and b'post  ok\\n' in body\n  assert b'Written principal  65536 bytes' in body and b'Successful readback  65536 bytes' in body and b'Charged samples  512 bytes' in body\n  native=ev/'sas.jsonl'\n  journal,=ev.glob('*.dtf')\n  assert sha256(journal.read_bytes()).hexdigest().encode() in body\n  assert sha256(native.read_bytes()).hexdigest().encode() in body\n  for f in [report,journal,native]+logs:\n   assert f.stat().st_mode&0o777==0o600\n  assert ev.stat().st_mode&0o777==0o700\n  for line in native.read_bytes().splitlines():\n   assert isinstance(json.loads(line),dict)\n   totals['native_rows']+=1\n  totals['report_bytes']+=len(r.stdout)\n  totals['private_bytes']+=native.stat().st_size+journal.stat().st_size\n  def check(good,text):\n   out=run('--verify-report',ev.name,stdin=text)\n   assert (out.returncode==0)==good and (b'matches' in out.stdout)==good and b'Traceback' not in out.stderr,(good,out)\n   totals['verified' if good else 'rejected']+=1\n  check(True,r.stdout)\n  if n%5==0:\n   for a,b in [(b'PASS',b'FAIL'),(b'revision 1',b'revision 2'),(b'65536',b'65535'),(b'post  ok',b'post  failed')]:\n    alt=body.replace(a,b,1)\n    assert alt!=body\n    check(False,rehash(alt))\n   for f in [native,journal]:\n    old=f.read_bytes()\n    for bad in [old[:-1],old+b'\\n',old[:64]+bytes([old[64]^1])+old[65:]]:\n     f.write_bytes(bad)\n     check(False,r.stdout)\n     assert f.read_bytes()==bad\n    f.write_bytes(old)\n   check(True,r.stdout)\n  if n:check(False,prev)\n  prev=r.stdout\nprint(json.dumps(dict(totals,sessions=len(sessions))))\n",
+"grade.py":"from pathlib import Path\nfrom io import StringIO,BytesIO\nfrom unittest.mock import patch\nimport sys\nsys.path.insert(0,str(Path.cwd()))\nfrom tests.engine.test_direct_order import prepare,launch\nfrom disktest.simulation import direct_fixture as f\nfrom disktest.controls import Command as C\nfrom disktest.execution import control\nfrom disktest.operator_io import Output\nfrom disktest.report import export_prefix,verify_saved_report\nfor fail,skip in [(0,0),(1,1),(0,1)]:\n fw=f.Station()\n with f.trial(firmware=fw) as (order,img,root,*_):\n  ui=prepare(order,'verify')\n  out,log=StringIO(),StringIO()\n  ui.output=Output('normal',out,'normal',log)\n  ui.edit(short_self_test=True,extended_self_test=True)\n  fw.s=s=order.start(ui,ui.preview)\n  entry=f.entry\n  def reply(r,**kw):\n   return entry(7,address=127,sense=(3,17,0),**kw) if r==0 and fail else entry(r,**kw)\n  with patch.object(f,'entry',reply):\n   for _ in range(20):\n    a=s.choose(s.clock)\n    if a.method=='review':break\n    if skip and a.method=='short-self-test':\n     assert control(s,C.INTERRUPT) and control(s,C.SKIP,a.method)\n     continue\n    poll=order.submit(launch(s),s.clock)\n    if poll:\n     poll(s.clock+1)\n     poll(s.clock+1)\n   else:raise AssertionError(s.decision())\n  s.output.finish(s)\n  assert control(s,C.EXIT)\n  file=StringIO()\n  export_prefix(root,s.journal_witness,file,native=order.recorder)\n  verify_saved_report(root,BytesIO(file.getvalue().encode()))\n  grade='FAIL' if fail else 'No grade' if skip else 'PASS'\n  for z in (file,out,log):\n   assert 'Result '+grade in ' '.join(z.getvalue().split()),z.getvalue()[-320:]\n  assert s.attempts['post']==1 and len(fw.commands)==2-skip\n  print(grade,len(file.getvalue()))\n",
+"scripted.py":"from pathlib import Path\nimport tempfile,subprocess as sp,os,sys\nfor mode in (0o500,0o700):\n with tempfile.TemporaryDirectory() as root:\n  home=Path(root,'out')\n  home.mkdir(mode=mode)\n  os.environ.update(HOME=str(home))\n  run=lambda *args,**kw:sp.run([sys.executable,'-IBS','run.py',*args],capture_output=True,**kw)\n  ev=root+'/raw'\n  r=run('--scripted','read','--report','--save-report','--keep-evidence',ev)\n  saved=list(home.glob('*.report.txt'))\n  print(oct(mode),r.returncode,len(saved),b'Result  PASS' in r.stdout)\n  assert r.returncode==(3 if mode==0o500 else 0) and len(saved)==int(mode!=0o500)\n  assert (b'Report unavailable' in r.stderr)==(mode==0o500)\n  assert b'Result  PASS' in r.stdout and not run('--verify-report',ev,input=r.stdout).returncode\n  if saved:assert saved[0].read_bytes()==r.stdout\n"
+},
+"decisions":{
+"G1":{
+"status":"passed",
+"summary":"All 16 PI2 reports matched stdout. Verification accepted 20 intact or restored copies and rejected 55 edits or mismatches. PASS, FAIL and No grade agreed across screen, log and report. A scripted report write failure preserved verified stdout."
+},
+"G5":{
+"status":"passed",
+"summary":"Nine PTY cases distinguished stale and fresh Skip and preserved End. Resume after paused comparison wrote 65,536 principal bytes and End wrote zero. Refused outputs and cancelled edits required explicit recovery, including 0500 HOME."
+},
+"G8":{
+"status":"passed",
+"summary":"All 332 interrupt and 8,285 firmware trials reached review. The earlier 504 loops became FAIL. Eight concurrent managed sessions and twelve overlapping rehearsals kept separate files and outcomes. All five terminal-loss stages passed twice."
+}
+}
+}

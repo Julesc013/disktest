@@ -1,0 +1,212 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.19",
+  "source_commit": "f97a7cae0b1f10314fcb7cec4103aeb6bddd8dbf",
+  "tree": "0c8bf4f3504f020ae1579bff1261540939049b27",
+  "runtime_tree_sha256": "f1df2541035fb3a3cafec424ea3b77c3b8af6d9a4500a37dc92a1988c06d6e62",
+  "tracked_input_sha256": "81e0bfff0f38a8278395d35b2b1a0f0af5e2837d8c90aedc0e612df027cf40a9",
+  "tracked_inputs": 3821,
+  "recorded": "2026-12-30T08:50:20+11:00",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/operator_rc19",
+    "independent": true,
+    "source_commit": "f97a7cae0b1f10314fcb7cec4103aeb6bddd8dbf"
+  },
+  "python": "3.12.16",
+  "scope": "Real PTYs, direct file I/O and ordinary-account child processes with fictional drives, firmware and orders.",
+  "costs": "Wall seconds include launch. Peak Linux child RSS excludes concurrent summation. Managed PSS sums review processes. Output bytes combine stdout and stderr.",
+  "previous_review": {
+    "source_commit": "6dc68bc00d176d2384b4b9783220cfd639a79d7b",
+    "tree": "e22336623bb7d74f020f238fce97c19652521e95",
+    "runtime_tree_sha256": "f1df2541035fb3a3cafec424ea3b77c3b8af6d9a4500a37dc92a1988c06d6e62",
+    "tracked_input_sha256": "2f814111b0b7d174704367f55c783fddf5e4aebe47ea6a1c213c87f7836bc101",
+    "recorded": "2026-12-30T08:21:12+11:00",
+    "decisions": {
+      "G1": {
+        "status": "passed",
+        "summary": "All 16 PI2 reports matched stdout. Verification accepted 20 intact or restored copies and rejected 55 edits or mismatches. PASS, FAIL and No grade agreed across screen, log and report. A scripted report write failure preserved verified stdout."
+      },
+      "G5": {
+        "status": "passed",
+        "summary": "Nine PTY cases distinguished stale and fresh Skip and preserved End. Resume after paused comparison wrote 65,536 principal bytes and End wrote zero. Refused outputs and cancelled edits required explicit recovery, including 0500 HOME."
+      },
+      "G8": {
+        "status": "passed",
+        "summary": "All 332 interrupt and 8,285 firmware trials reached review. The earlier 504 loops became FAIL. Eight concurrent managed sessions and twelve overlapping rehearsals kept separate files and outcomes. All five terminal-loss stages passed twice."
+      }
+    },
+    "file": "operator.json",
+    "sha256": "bfc349815333e6dc6fc49f887a3f17bd1d624a8f4182b6c9cceb362d41ca486b",
+    "note": "Previous findings, corrections and probe sources remain bound to this original commit. The old isolated terminal loss rerun belongs to that review only."
+  },
+  "changed_files": [
+    ".github/workflows/guest.yml",
+    "tools/guest/boot.sh",
+    "tools/guest/installed.py",
+    "tools/guest/test_receipt.py"
+  ],
+  "change_assessment": "Only guest checks changed. The system fixture now expects pinned RC18 before upgrade and after rollback, and the staged application version after setup and re-upgrade. The development transport job runs the SAS smoke check before the full batch in a separate container and stores a separate console. The normal 10, 11 and 17 case lists are byte-identical to the prior lists.",
+  "reproduce": "Run from the frozen project root in Bash as an ordinary Linux user on a filesystem with direct file I/O. Save probe_sources by filename outside the checkout. Use absolute script paths and private disposable HOME, XDG_STATE_HOME, XDG_CONFIG_HOME and TMPDIR. Use the eleven scripts from operator.json under probe_sources without modification, plus upgrade.py in this record. Include the complete Git history and RC18 tag. Timing and diagnostic sizes can vary.",
+  "probe_sources": {
+    "upgrade.py": "from pathlib import Path\nfrom tempfile import TemporaryDirectory\nfrom unittest.mock import patch\nimport subprocess as sp,sys,json,tarfile,io\nroot=Path.cwd()\nsys.path.insert(0,str(root/'tools'))\nfrom validation_lanes import RC18_COMMIT\nfrom guest import installed as g\nbase='6dc68bc00d176d2384b4b9783220cfd639a79d7b'\ndef read(*cmd,**kwargs):\n return sp.check_output(cmd,**kwargs)\nchanged=read('git','diff','--name-only',base,'HEAD').decode().splitlines()\nassert changed==['.github/workflows/guest.yml','tools/guest/boot.sh','tools/guest/installed.py','tools/guest/test_receipt.py']\nassert read('git','rev-parse','v0.9.0-rc.18^{commit}').decode().strip()==RC18_COMMIT\nold,new='0.9.0-rc.18','0.9.0-rc.19'\nstaged=0\nwith TemporaryDirectory() as tmp:\n for ref,ver in [(RC18_COMMIT,old),('HEAD',new)]:\n  src=Path(tmp,ver)\n  raw=read('git','-c','tar.umask=0022','archive',ref,'source/disktest','run.py','install.py','tools/disktest_launcher.py','tools/inventory_custody.py')\n  with tarfile.open(fileobj=io.BytesIO(raw)) as f:f.extractall(src,filter='data')\n  staged+=sum(p.stat().st_size for p in src.rglob('*') if p.is_file())\n  assert read(sys.executable,'-IBS',str(src/'run.py'),'--version').decode().strip()=='disktest '+ver\nprint('staged',staged,old,new,flush=True)\nboot='tools/guest/boot.sh'\nread('bash','-n',boot)\nfor group,n in [('orders',10),('recovery',11),('transport',17),('all',38)]:\n prior=read('bash','-s','--','--list',group,input=read('git','show',base+':'+boot))\n seen=read('bash',boot,'--list',group)\n assert seen==prior and len(seen.splitlines())==n\nassert read('bash',boot,'--list','system')==b'sas\\n'\nfor args in [('system','sas'),('systemx',)]:\n assert sp.run(['bash',boot,'--list',*args],capture_output=True).returncode==2\nworkflow=Path('.github/workflows/guest.yml').read_text()\nassert workflow.count(\"if: github.ref == 'refs/heads/dev' && matrix.batch == 'transport'\")==2\nassert workflow.index('disktest-guest system')<workflow.index('disktest-guest \"$BATCH\"')\nprint('schedule unchanged, 1 smoke, 2 rejected')\nsys.path.insert(0,str(root/'source'))\ndef run(fault):\n state=None\n seen=[]\n shells=[]\n def manage(action,expected,*args,installer='/bench/install.py'):\n  nonlocal state\n  if action=='install':\n   assert installer=='/bench/rc18/install.py' and args[:2]==('--source','/bench/rc18')\n   state=old\n  elif action=='rollback':\n   assert 'token' in args\n   if '--apply' in args:state=old\n  elif action=='upgrade' and '--apply' in args:state=new\n  elif action=='uninstall' and '--apply' in args:state=None\n def invoke(*args):\n  nonlocal state\n  if args[-1]=='--version':\n   seen.append(state)\n   return 'disktest '+('0.9.0-rc.17' if fault==len(seen) else state)\n  if 'setup' in args and args[-1]=='--json':\n   assert state==old\n   state=new\n   return json.dumps(dict(status='committed',verified=True,transaction='token',selected_products=[dict(storage_scope='system')]))\n  if 'status' in args:return json.dumps(dict(scope='system',products=[dict(version=old if fault=='status' else state)]))\n  if 'upgrade' in args:return json.dumps(dict(status='preview',writes_performed=fault=='write'))\n  if 'setup' in args:return 'Status: unchanged sudo '+g.ENTRY+' --demo'\n  sh=next(s for s in ('bash','dash','zsh','fish') if s in args)\n  shells.append(sh)\n  return g.ENTRY+'\\ndisktest '+(old if fault==sh else state)\n with patch.object(g,'manage',manage),patch.object(g,'invoke',invoke),patch.object(g,'recover_entry'),patch.object(Path,'exists',return_value=False),patch('builtins.print'):\n  g.system_upgrade()\n assert seen==[old,old,new,new,old,new,new,new] and state is None\n assert shells==['bash','dash','zsh','fish']\nrun(None)\nbad=[*range(1,9),'status','write','bash','dash','zsh','fish']\nfor fault in bad:\n try:run(fault)\n except AssertionError:continue\n raise RuntimeError(fault)\nprint('1 upgrade lifecycle accepted,',len(bad),'wrong replies refused')\nimport types\nprior=types.ModuleType('prior_guest')\nexec(compile(read('git','show',base+':tools/guest/installed.py'),'prior_guest','exec'),prior.__dict__)\ng=prior\ntry:run(None)\nexcept AssertionError as exc:\n import traceback\n where=traceback.extract_tb(exc.__traceback__)[-1]\n assert where.name=='version' and where.filename=='prior_guest'\n print('prior checker rejected correct RC18 at its version assertion')\nelse:raise AssertionError('prior checker unexpectedly passed')\n"
+  },
+  "checks": {
+    "operator_io": {
+      "command": "python3 -B -m unittest -v tests.engine.test_{delivery_result,operator_io,output_contract,output_storage,operator_files,live_interrupt,review_controls,order_menu}",
+      "seconds": 112.08,
+      "max_rss_kib": 40020,
+      "output_bytes": 16248,
+      "code": 0,
+      "observed": "Ran 75 tests in 111.255s OK"
+    },
+    "parallel_custody": {
+      "command": "python3 -B -m unittest -v tests.engine.test_{parallel_custody,held_terminals,parallel_sessions}",
+      "seconds": 27.533,
+      "max_rss_kib": 34992,
+      "output_bytes": 1932,
+      "code": 0,
+      "observed": "Ran 10 tests in 27.149s OK"
+    },
+    "guest_receipt": {
+      "command": "python3 -IBS tools/guest/test_receipt.py",
+      "seconds": 0.388,
+      "max_rss_kib": 24100,
+      "output_bytes": 101,
+      "code": 0,
+      "observed": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.293s\n\nOK"
+    },
+    "guest_check": {
+      "command": "python3 -IBS tools/guest/test_check.py",
+      "seconds": 0.994,
+      "max_rss_kib": 32472,
+      "output_bytes": 102,
+      "code": 0,
+      "observed": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.838s\n\nOK"
+    },
+    "guest_terminal": {
+      "command": "python3 -IBS tools/guest/test_terminal.py",
+      "seconds": 0.56,
+      "max_rss_kib": 32624,
+      "output_bytes": 101,
+      "code": 0,
+      "observed": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.378s\n\nOK"
+    },
+    "upgrade_prior": {
+      "command": "python3 -IBS upgrade.py",
+      "seconds": 1.309,
+      "max_rss_kib": 23256,
+      "output_bytes": 195,
+      "code": 0,
+      "observed": "staged 2524256 0.9.0-rc.18 0.9.0-rc.19\nschedule unchanged, 1 smoke, 2 rejected\n1 upgrade lifecycle accepted, 14 wrong replies refused\nprior checker rejected correct RC18 at its version assertion"
+    },
+    "paused": {
+      "command": "python3 -IBS paused.py",
+      "seconds": 3.258,
+      "max_rss_kib": 32988,
+      "output_bytes": 160,
+      "code": 0,
+      "observed": "resume [('pause-requested', 'compare'), ('paused', 'compare')] ['resume'] PASS 65536\nend [('pause-requested', 'compare'), ('paused', 'compare')] ['end'] None 0"
+    },
+    "queue": {
+      "command": "python3 -IBS queue.py",
+      "seconds": 2.23,
+      "max_rss_kib": 20112,
+      "output_bytes": 401,
+      "code": 0,
+      "observed": "b's\\n' b\" [] False ['s', 'r']\\r\\n\"\nb's\\ns\\n' b\" [] False ['s', 's', 'r']\\r\\n\"\nb'd\\ns\\n' b\" [] False ['d', 's', 'r']\\r\\n\"\nb'x\\nskip zero\\n' b\" [] False ['x', 'skip zero', 'r']\\r\\n\"\nb'e\\n' b\" [] True ['e']\\r\\n\"\nb'd\\nend\\n' b\" [] True ['d', 'end']\\r\\nr\\r\\n\"\nb'?\\ns' b\" [] False ['?', '', 'r']\\r\\n\"\nb'd\\nsk' b\" [] False ['d', 'ip', 'r']\\r\\n\"\nb'skip compare\\n' b\" ['zero'] False ['skip compare', 's']\\r\\n\""
+    },
+    "sweep": {
+      "command": "python3 -IBS sweep.py",
+      "seconds": 0.58,
+      "max_rss_kib": 21492,
+      "output_bytes": 50,
+      "code": 0,
+      "observed": "{'PASS': 122, 'incomplete': 98, 'FAIL': 112} 0 []"
+    },
+    "cross": {
+      "command": "python3 -IBS cross.py",
+      "seconds": 11.358,
+      "max_rss_kib": 22612,
+      "output_bytes": 52,
+      "code": 0,
+      "observed": "Counter({'FAIL': 4848, None: 3411, 'PASS': 26}) 0 0"
+    },
+    "home": {
+      "command": "python3 -IBS home.py",
+      "seconds": 5.322,
+      "max_rss_kib": 26448,
+      "output_bytes": 33,
+      "code": 0,
+      "observed": "--save-report 5452\n--record 2064"
+    },
+    "refusal": {
+      "command": "python3 -IBS refusal.py",
+      "seconds": 13.514,
+      "max_rss_kib": 27300,
+      "output_bytes": 50,
+      "code": 0,
+      "observed": "exit 0 12 2070\noptout 1 61 4776\nrestore 1 60 4747"
+    },
+    "managed": {
+      "command": "python3 -IBS managed.py",
+      "seconds": 28.171,
+      "max_rss_kib": 34868,
+      "output_bytes": 60,
+      "code": 0,
+      "observed": "{\"sessions\": 8, \"bytes_on_disk\": 346367, \"pss_KiB\": 281137}"
+    },
+    "modes": {
+      "command": "python3 -IBS modes.py",
+      "seconds": 17.441,
+      "max_rss_kib": 26744,
+      "output_bytes": 40,
+      "code": 0,
+      "observed": "{\"sessions\": 12, \"total_bytes\": 140173}"
+    },
+    "projection": {
+      "command": "python3 -IBS projection.py",
+      "seconds": 106.668,
+      "max_rss_kib": 26500,
+      "output_bytes": 137,
+      "code": 0,
+      "observed": "{\"native_rows\": 48, \"report_bytes\": 114112, \"private_bytes\": 330768, \"verified\": 20, \"rejected\": 55, \"log_bytes\": 30504, \"sessions\": 16}"
+    },
+    "grade": {
+      "command": "python3 -IBS grade.py",
+      "seconds": 11.149,
+      "max_rss_kib": 32740,
+      "output_bytes": 34,
+      "code": 0,
+      "observed": "PASS 8809\nFAIL 9570\nNo grade 9319"
+    },
+    "scripted": {
+      "command": "python3 -IBS scripted.py",
+      "seconds": 1.877,
+      "max_rss_kib": 26232,
+      "output_bytes": 30,
+      "code": 0,
+      "observed": "0o500 3 0 True\n0o700 0 1 True"
+    }
+  },
+  "limits": [
+    "The 12-hour jump is simulated. Runs include repeated baselines and requests where one Skip suppresses another offer.",
+    "Report mode suppresses screen rendering. Twelve visible pairs ran separately. No real station, human usability trial or overnight endurance test.",
+    "The staged launchers ran --version only. System install, rollback and shell responses were simulated. This review did not execute Docker, a full guest boot or a hosted workflow. These remain distinct publication checks."
+  ],
+  "decisions": {
+    "G1": {
+      "status": "passed",
+      "summary": "Sixteen scripted reports matched stdout. Replay accepted 20 valid inputs and refused 55 edits or mismatches. Screen, log and verified report agreed on PASS, FAIL and No grade. Failed file creation preserved verified scripted stdout."
+    },
+    "G5": {
+      "status": "passed",
+      "summary": "Nine command timing cases preserved End, fresh Skip and the next step after stale input. Resume wrote 65,536 principal bytes after paused comparison and End wrote zero. Read-only home, denied output, interrupted edits and retry kept the approval boundary."
+    },
+    "G8": {
+      "status": "passed",
+      "summary": "All 332 interruption and 8,285 firmware matrix trials reached review. Eight concurrent workshop simulations and twelve overlapping rehearsal terminals kept distinct evidence. The guest checker rejected fourteen incorrect lifecycle replies and the old checker rejected the correct RC18 response."
+    }
+  },
+  "failures": "No unexpected failure in these rechecks. The predecessor version assertion failed as expected."
+}

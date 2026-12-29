@@ -1,0 +1,1186 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.19",
+  "source_commit": "f97a7cae0b1f10314fcb7cec4103aeb6bddd8dbf",
+  "tree": "0c8bf4f3504f020ae1579bff1261540939049b27",
+  "runtime_tree_sha256": "f1df2541035fb3a3cafec424ea3b77c3b8af6d9a4500a37dc92a1988c06d6e62",
+  "tracked_input_sha256": "81e0bfff0f38a8278395d35b2b1a0f0af5e2837d8c90aedc0e612df027cf40a9",
+  "preflight": {
+    "name": "Publication preflight",
+    "commit": "f97a7cae0b1f10314fcb7cec4103aeb6bddd8dbf",
+    "ref": "dev",
+    "event": "push",
+    "id": 52620714976,
+    "url": "https://github.com/Julesc013/disktest/actions/runs/52620714976",
+    "status": "success",
+    "attempt": 1,
+    "created": "2026-12-29T21:46:46Z",
+    "updated": "2026-12-29T21:47:00Z",
+    "jobs": [
+      {
+        "id": 162834233089,
+        "name": "Verify Actions release access without publishing",
+        "status": "success",
+        "start": "2026-12-29T21:46:49Z",
+        "finish": "2026-12-29T21:46:59Z"
+      }
+    ]
+  },
+  "corrected_run_at_review": {
+    "name": "Verify RC19 application",
+    "commit": "f97a7cae0b1f10314fcb7cec4103aeb6bddd8dbf",
+    "ref": "dev",
+    "event": "push",
+    "id": 52620714927,
+    "url": "https://github.com/Julesc013/disktest/actions/runs/52620714927",
+    "status": "in_progress",
+    "attempt": 1,
+    "created": "2026-12-29T21:46:46Z",
+    "updated": "2026-12-29T21:52:13Z",
+    "jobs": [
+      {
+        "id": 162834377608,
+        "name": "Reviewed qualification matrix",
+        "status": "success",
+        "start": "2026-12-29T21:47:04Z",
+        "finish": "2026-12-29T21:47:12Z"
+      },
+      {
+        "id": 162834378202,
+        "name": "guest / Isolated kernel and installation (transport)",
+        "status": "in_progress",
+        "start": "2026-12-29T21:47:04Z",
+        "finish": null,
+        "steps": [
+          [
+            "Set up job",
+            "success"
+          ],
+          [
+            "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+            "success"
+          ],
+          [
+            "Check the complete schedule and terminal harness",
+            "success"
+          ],
+          [
+            "Build the guest from a tracked source subset",
+            "success"
+          ],
+          [
+            "Check the system upgrade early on development builds",
+            "success"
+          ],
+          [
+            "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+            "success"
+          ],
+          [
+            "Exercise only file-backed virtual drives",
+            "in_progress"
+          ],
+          [
+            "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+            "pending"
+          ],
+          [
+            "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+            "pending"
+          ]
+        ]
+      },
+      {
+        "id": 162834378231,
+        "name": "Concurrent operator terminals and failure isolation",
+        "status": "success",
+        "start": "2026-12-29T21:47:04Z",
+        "finish": "2026-12-29T21:50:19Z"
+      },
+      {
+        "id": 162834378269,
+        "name": "Archived controller regression witnesses only",
+        "status": "in_progress",
+        "start": "2026-12-29T21:47:04Z",
+        "finish": null
+      },
+      {
+        "id": 162834378272,
+        "name": "guest / Isolated kernel and installation (orders)",
+        "status": "in_progress",
+        "start": "2026-12-29T21:47:05Z",
+        "finish": null
+      },
+      {
+        "id": 162834378491,
+        "name": "guest / Isolated kernel and installation (recovery)",
+        "status": "in_progress",
+        "start": "2026-12-29T21:47:04Z",
+        "finish": null
+      },
+      {
+        "id": 162834476689,
+        "name": "Verify packages, upgrades and rollback",
+        "status": "success",
+        "start": "2026-12-29T21:47:14Z",
+        "finish": "2026-12-29T21:52:10Z"
+      },
+      {
+        "id": 162834476839,
+        "name": "Python 3.9.25",
+        "status": "in_progress",
+        "start": "2026-12-29T21:47:14Z",
+        "finish": null
+      },
+      {
+        "id": 162834476899,
+        "name": "Python 3.11.18",
+        "status": "in_progress",
+        "start": "2026-12-29T21:47:15Z",
+        "finish": null
+      },
+      {
+        "id": 162834476925,
+        "name": "Python 3.12.16",
+        "status": "in_progress",
+        "start": "2026-12-29T21:47:15Z",
+        "finish": null
+      },
+      {
+        "id": 162834476938,
+        "name": "Python 3.13.18",
+        "status": "in_progress",
+        "start": "2026-12-29T21:47:14Z",
+        "finish": null
+      },
+      {
+        "id": 162834476948,
+        "name": "Python 3.15.2",
+        "status": "in_progress",
+        "start": "2026-12-29T21:48:07Z",
+        "finish": null
+      },
+      {
+        "id": 162834476963,
+        "name": "Python 3.16.0-alpha.2",
+        "status": "in_progress",
+        "start": "2026-12-29T21:47:15Z",
+        "finish": null
+      },
+      {
+        "id": 162834476987,
+        "name": "Python 3.14.10",
+        "status": "in_progress",
+        "start": "2026-12-29T21:47:18Z",
+        "finish": null
+      },
+      {
+        "id": 162834476988,
+        "name": "Python 3.8.20",
+        "status": "in_progress",
+        "start": "2026-12-29T21:48:13Z",
+        "finish": null
+      },
+      {
+        "id": 162834477029,
+        "name": "Linux userspace · ubuntu",
+        "status": "success",
+        "start": "2026-12-29T21:47:15Z",
+        "finish": "2026-12-29T21:48:19Z"
+      },
+      {
+        "id": 162834477050,
+        "name": "Linux userspace · systemrescue",
+        "status": "success",
+        "start": "2026-12-29T21:48:20Z",
+        "finish": "2026-12-29T21:50:33Z"
+      },
+      {
+        "id": 162834477056,
+        "name": "Linux userspace · fedora",
+        "status": "success",
+        "start": "2026-12-29T21:47:15Z",
+        "finish": "2026-12-29T21:48:11Z"
+      },
+      {
+        "id": 162834477072,
+        "name": "Linux userspace · debian",
+        "status": "success",
+        "start": "2026-12-29T21:47:14Z",
+        "finish": "2026-12-29T21:48:06Z"
+      },
+      {
+        "id": 162834477117,
+        "name": "Linux userspace · rocky",
+        "status": "success",
+        "start": "2026-12-29T21:49:38Z",
+        "finish": "2026-12-29T21:50:36Z"
+      },
+      {
+        "id": 162834477120,
+        "name": "Whole-file dd, fio and direct provider",
+        "status": "in_progress",
+        "start": "2026-12-29T21:47:15Z",
+        "finish": null
+      },
+      {
+        "id": 162834477123,
+        "name": "Linux userspace · alpine",
+        "status": "success",
+        "start": "2026-12-29T21:48:23Z",
+        "finish": "2026-12-29T21:49:35Z"
+      },
+      {
+        "id": 162834477187,
+        "name": "Linux userspace · arch",
+        "status": "success",
+        "start": "2026-12-29T21:51:10Z",
+        "finish": "2026-12-29T21:52:13Z"
+      },
+      {
+        "id": 162834477199,
+        "name": "Linux userspace · rocky10",
+        "status": "success",
+        "start": "2026-12-29T21:47:15Z",
+        "finish": "2026-12-29T21:48:21Z"
+      },
+      {
+        "id": 162834477206,
+        "name": "Linux userspace · debian12",
+        "status": "success",
+        "start": "2026-12-29T21:50:35Z",
+        "finish": "2026-12-29T21:51:30Z"
+      },
+      {
+        "id": 162834477208,
+        "name": "Linux userspace · ubi10",
+        "status": "success",
+        "start": "2026-12-29T21:50:21Z",
+        "finish": "2026-12-29T21:51:08Z"
+      },
+      {
+        "id": 162834477219,
+        "name": "Linux userspace · ubi8",
+        "status": "success",
+        "start": "2026-12-29T21:51:32Z",
+        "finish": "2026-12-29T21:52:31Z"
+      },
+      {
+        "id": 162834477224,
+        "name": "Python 3.10.22",
+        "status": "in_progress",
+        "start": "2026-12-29T21:50:37Z",
+        "finish": null
+      },
+      {
+        "id": 162834477269,
+        "name": "Linux userspace · ubi9",
+        "status": "success",
+        "start": "2026-12-29T21:52:12Z",
+        "finish": "2026-12-29T21:52:57Z"
+      }
+    ]
+  },
+  "corrected_system_lifecycle": {
+    "commit": "f97a7cae0b1f10314fcb7cec4103aeb6bddd8dbf",
+    "run_id": 52620714927,
+    "archive": {
+      "name": "system-upgrade",
+      "id": 18186918711,
+      "digest": "sha256:bab2c50351dbf28246168796f7a18fdb77d597d59c4eef53f33ef26f2ec73697",
+      "size_in_bytes": 1402
+    },
+    "console_sha256": "2730698f8123eaa8b6394a82cf808748882a93ace61117bf7589a394db71d66b",
+    "boot_sha256": "c754524313e76207bb9f60723584907af7938bca3a95475692c688f4e8b9cb55",
+    "markers": [
+      "DISKTEST BEGIN sas",
+      "DISKTEST direct status and upgrade preview verified after RC18 manager",
+      "Interrupted removal recovered the exact system launcher",
+      "DISKTEST VERIFIED SYSTEM RC18 upgrade rollback reupgrade Bash dash Zsh fish",
+      "DISKTEST GUEST PASS",
+      "DISKTEST END sas"
+    ],
+    "scope": "Additional disposable stock SAS system boot. The original 38 boots are still required by the release workflow."
+  },
+  "prior_run": {
+    "name": "Verify RC19 application",
+    "commit": "6dc68bc00d176d2384b4b9783220cfd639a79d7b",
+    "ref": "dev",
+    "event": "push",
+    "id": 52615747754,
+    "url": "https://github.com/Julesc013/disktest/actions/runs/52615747754",
+    "status": "cancelled",
+    "attempt": 1,
+    "created": "2026-12-29T21:17:25Z",
+    "updated": "2026-12-29T21:47:02Z",
+    "jobs": [
+      {
+        "id": 162817381497,
+        "name": "guest / Isolated kernel and installation (recovery)",
+        "status": "success",
+        "start": "2026-12-29T21:17:45Z",
+        "finish": "2026-12-29T21:35:46Z"
+      },
+      {
+        "id": 162817381954,
+        "name": "guest / Isolated kernel and installation (transport)",
+        "status": "failure",
+        "start": "2026-12-29T21:17:45Z",
+        "finish": "2026-12-29T21:44:27Z",
+        "steps": [
+          [
+            "Set up job",
+            "success"
+          ],
+          [
+            "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+            "success"
+          ],
+          [
+            "Check the complete schedule and terminal harness",
+            "success"
+          ],
+          [
+            "Build the guest from a tracked source subset",
+            "success"
+          ],
+          [
+            "Exercise only file-backed virtual drives",
+            "failure"
+          ],
+          [
+            "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+            "skipped"
+          ],
+          [
+            "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+            "success"
+          ],
+          [
+            "Complete job",
+            "success"
+          ]
+        ]
+      },
+      {
+        "id": 162817381960,
+        "name": "Archived controller regression witnesses only",
+        "status": "success",
+        "start": "2026-12-29T21:17:45Z",
+        "finish": "2026-12-29T21:32:47Z"
+      },
+      {
+        "id": 162817382045,
+        "name": "Concurrent operator terminals and failure isolation",
+        "status": "success",
+        "start": "2026-12-29T21:17:46Z",
+        "finish": "2026-12-29T21:20:57Z"
+      },
+      {
+        "id": 162817382088,
+        "name": "Reviewed qualification matrix",
+        "status": "success",
+        "start": "2026-12-29T21:17:45Z",
+        "finish": "2026-12-29T21:17:53Z"
+      },
+      {
+        "id": 162817382218,
+        "name": "guest / Isolated kernel and installation (orders)",
+        "status": "success",
+        "start": "2026-12-29T21:17:45Z",
+        "finish": "2026-12-29T21:41:11Z"
+      },
+      {
+        "id": 162817485636,
+        "name": "Whole-file dd, fio and direct provider",
+        "status": "success",
+        "start": "2026-12-29T21:17:55Z",
+        "finish": "2026-12-29T21:28:09Z"
+      },
+      {
+        "id": 162817485639,
+        "name": "Verify packages, upgrades and rollback",
+        "status": "success",
+        "start": "2026-12-29T21:17:56Z",
+        "finish": "2026-12-29T21:23:30Z"
+      },
+      {
+        "id": 162817485939,
+        "name": "Python 3.9.25",
+        "status": "success",
+        "start": "2026-12-29T21:17:56Z",
+        "finish": "2026-12-29T21:36:42Z"
+      },
+      {
+        "id": 162817485952,
+        "name": "Python 3.11.18",
+        "status": "success",
+        "start": "2026-12-29T21:17:56Z",
+        "finish": "2026-12-29T21:35:35Z"
+      },
+      {
+        "id": 162817485959,
+        "name": "Python 3.13.18",
+        "status": "success",
+        "start": "2026-12-29T21:17:55Z",
+        "finish": "2026-12-29T21:39:13Z"
+      },
+      {
+        "id": 162817485964,
+        "name": "Python 3.10.22",
+        "status": "success",
+        "start": "2026-12-29T21:17:55Z",
+        "finish": "2026-12-29T21:46:04Z"
+      },
+      {
+        "id": 162817485977,
+        "name": "Python 3.12.16",
+        "status": "success",
+        "start": "2026-12-29T21:17:56Z",
+        "finish": "2026-12-29T21:33:03Z"
+      },
+      {
+        "id": 162817486000,
+        "name": "Python 3.15.2",
+        "status": "success",
+        "start": "2026-12-29T21:17:56Z",
+        "finish": "2026-12-29T21:30:59Z"
+      },
+      {
+        "id": 162817486016,
+        "name": "Python 3.8.20",
+        "status": "success",
+        "start": "2026-12-29T21:17:56Z",
+        "finish": "2026-12-29T21:32:57Z"
+      },
+      {
+        "id": 162817486032,
+        "name": "Python 3.14.10",
+        "status": "success",
+        "start": "2026-12-29T21:17:55Z",
+        "finish": "2026-12-29T21:39:28Z"
+      },
+      {
+        "id": 162817486069,
+        "name": "Linux userspace · debian",
+        "status": "success",
+        "start": "2026-12-29T21:17:55Z",
+        "finish": "2026-12-29T21:18:40Z"
+      },
+      {
+        "id": 162817486099,
+        "name": "Linux userspace · rocky10",
+        "status": "success",
+        "start": "2026-12-29T21:17:56Z",
+        "finish": "2026-12-29T21:18:52Z"
+      },
+      {
+        "id": 162817486107,
+        "name": "Linux userspace · rocky",
+        "status": "success",
+        "start": "2026-12-29T21:18:42Z",
+        "finish": "2026-12-29T21:19:36Z"
+      },
+      {
+        "id": 162817486114,
+        "name": "Linux userspace · arch",
+        "status": "success",
+        "start": "2026-12-29T21:19:37Z",
+        "finish": "2026-12-29T21:20:30Z"
+      },
+      {
+        "id": 162817486117,
+        "name": "Linux userspace · alpine",
+        "status": "success",
+        "start": "2026-12-29T21:18:42Z",
+        "finish": "2026-12-29T21:19:35Z"
+      },
+      {
+        "id": 162817486118,
+        "name": "Linux userspace · ubi9",
+        "status": "success",
+        "start": "2026-12-29T21:20:59Z",
+        "finish": "2026-12-29T21:22:01Z"
+      },
+      {
+        "id": 162817486159,
+        "name": "Linux userspace · systemrescue",
+        "status": "success",
+        "start": "2026-12-29T21:20:32Z",
+        "finish": "2026-12-29T21:22:56Z"
+      },
+      {
+        "id": 162817486161,
+        "name": "Linux userspace · ubuntu",
+        "status": "success",
+        "start": "2026-12-29T21:19:38Z",
+        "finish": "2026-12-29T21:20:46Z"
+      },
+      {
+        "id": 162817486207,
+        "name": "Linux userspace · debian12",
+        "status": "success",
+        "start": "2026-12-29T21:17:55Z",
+        "finish": "2026-12-29T21:18:40Z"
+      },
+      {
+        "id": 162817486222,
+        "name": "Python 3.16.0-alpha.2",
+        "status": "success",
+        "start": "2026-12-29T21:18:53Z",
+        "finish": "2026-12-29T21:45:12Z"
+      },
+      {
+        "id": 162817486240,
+        "name": "Linux userspace · fedora",
+        "status": "success",
+        "start": "2026-12-29T21:21:48Z",
+        "finish": "2026-12-29T21:23:02Z"
+      },
+      {
+        "id": 162817486263,
+        "name": "Linux userspace · ubi8",
+        "status": "success",
+        "start": "2026-12-29T21:20:48Z",
+        "finish": "2026-12-29T21:21:49Z"
+      },
+      {
+        "id": 162817486311,
+        "name": "Linux userspace · ubi10",
+        "status": "success",
+        "start": "2026-12-29T21:20:47Z",
+        "finish": "2026-12-29T21:21:45Z"
+      },
+      {
+        "id": 162833831421,
+        "name": "Rebuild and reconcile offline application results",
+        "status": "cancelled",
+        "start": "2026-12-29T21:46:06Z",
+        "finish": "2026-12-29T21:47:01Z"
+      },
+      {
+        "id": 162834375425,
+        "name": "Rebuild seven local files and exercise supplied downloads",
+        "status": "cancelled",
+        "start": "2026-12-29T21:47:02Z",
+        "finish": "2026-12-29T21:47:02Z"
+      }
+    ]
+  },
+  "prior_application_replay": {
+    "source_commit": "6dc68bc00d176d2384b4b9783220cfd639a79d7b",
+    "run_id": 52615747754,
+    "methods": {
+      "3.10.22": 1398,
+      "3.11.18": 1398,
+      "3.12.16": 1398,
+      "3.13.18": 1398,
+      "3.14.10": 1398,
+      "3.15.2": 1398,
+      "3.16.0a2": 1398,
+      "3.8.20": 1398,
+      "3.9.25": 1398
+    },
+    "linux": [
+      "alpine",
+      "arch",
+      "debian",
+      "debian12",
+      "fedora",
+      "rocky",
+      "rocky10",
+      "systemrescue",
+      "ubi10",
+      "ubi8",
+      "ubi9",
+      "ubuntu"
+    ],
+    "python_reports": 63,
+    "linux_reports": 144,
+    "assembly": "Local tools/check_application_matrix.py against the original 32 hosted lanes at their exact source revision. No whole-workflow or rehearsal success is claimed for this run.",
+    "local_matrix_sha256": "6d8dec7d450e652a5a626a66d6461483d316b350839304eb5b57ef5100e6e789",
+    "archives": [
+      {
+        "name": "application-3.10",
+        "id": 18185603710,
+        "digest": "sha256:b4bad0969c326138fab347707b1f87b474e1d16eaf18948ca5e3885c5bc08671",
+        "size_in_bytes": 92505
+      },
+      {
+        "name": "application-3.11",
+        "id": 18185454166,
+        "digest": "sha256:69ec652b5c75a6c5befedf3f36eda43055f1f9ee5a433821474fc0df8769cbca",
+        "size_in_bytes": 92109
+      },
+      {
+        "name": "application-3.12",
+        "id": 18186365650,
+        "digest": "sha256:4b171da61d7787beeff8ece4861b206f1e3e7171a8244650a95cd3f0e18a30e4",
+        "size_in_bytes": 92031
+      },
+      {
+        "name": "application-3.13",
+        "id": 18184414942,
+        "digest": "sha256:b62c1bdd7ef664bfa519362f6731c09f7477b4752b6eaa250b0918e85bbb2d5b",
+        "size_in_bytes": 92248
+      },
+      {
+        "name": "application-3.14",
+        "id": 18187345247,
+        "digest": "sha256:89ed44c093b9f1929ef1363d6cda373c458093a60da6ade66bbd142435e06a5d",
+        "size_in_bytes": 92279
+      },
+      {
+        "name": "application-3.15",
+        "id": 18184503704,
+        "digest": "sha256:18269bf0c025463c5c5fba75786b0908aa1ee9885e309a571b3ec142306b398a",
+        "size_in_bytes": 92023
+      },
+      {
+        "name": "application-3.16",
+        "id": 18185108785,
+        "digest": "sha256:a112e6687c5855d1fcce510317ecadc11d0086333d3e3ce341fcae5b36f2feff",
+        "size_in_bytes": 92492
+      },
+      {
+        "name": "application-3.8",
+        "id": 18185907930,
+        "digest": "sha256:802cbd88bbb58162dba1aec1e4c7bd71d038de9055cd30bdaf042cf48262c831",
+        "size_in_bytes": 92062
+      },
+      {
+        "name": "application-3.9",
+        "id": 18186835682,
+        "digest": "sha256:3a0dc38cc2b5b667a68a298ea6da10cb5e620e5f6a56fd3854eed13debf8dfc2",
+        "size_in_bytes": 92331
+      },
+      {
+        "name": "application-cli-3.10",
+        "id": 18186307606,
+        "digest": "sha256:53d3bcaa61328f8c516b03b70023a10f44238275afb6b712691e76aa0d3165e3",
+        "size_in_bytes": 42151
+      },
+      {
+        "name": "application-cli-3.11",
+        "id": 18185652476,
+        "digest": "sha256:97b5f1669002fae3ad90b2894011b6b81fabee871b16f64a2673868ace51391e",
+        "size_in_bytes": 42080
+      },
+      {
+        "name": "application-cli-3.12",
+        "id": 18185132539,
+        "digest": "sha256:038360ee1e6481d6dc875c07be80b8d07676f2e450d33d9589e58231c9f18c40",
+        "size_in_bytes": 41474
+      },
+      {
+        "name": "application-cli-3.13",
+        "id": 18187190767,
+        "digest": "sha256:b839414e34ee805c78999058997f9b2c537e691c345667773c0c621c758e1b8a",
+        "size_in_bytes": 42036
+      },
+      {
+        "name": "application-cli-3.14",
+        "id": 18186532479,
+        "digest": "sha256:fd46d9329002ea51626bb3a73ad13c422d113847ec6b99316df2d9cc5e759f0f",
+        "size_in_bytes": 42094
+      },
+      {
+        "name": "application-cli-3.15",
+        "id": 18184678519,
+        "digest": "sha256:d6f696577014e70a2bcecc237ad23d8cbecdb0912fa60c1aef66ef8c23b34ed2",
+        "size_in_bytes": 41967
+      },
+      {
+        "name": "application-cli-3.16",
+        "id": 18186117280,
+        "digest": "sha256:c16a3ce5201d4e733b28603344cae506325b55cef40183b04db9f6c0b064953d",
+        "size_in_bytes": 41932
+      },
+      {
+        "name": "application-cli-3.8",
+        "id": 18186855182,
+        "digest": "sha256:ac91763bd2e1e14d61971412cdf3b5d0d708759cd17eb5d7432fdda2586f8f45",
+        "size_in_bytes": 41987
+      },
+      {
+        "name": "application-cli-3.9",
+        "id": 18184913727,
+        "digest": "sha256:1e1a2530767a665254ea6dcf767301bfa34a71651dff284845aaa7824f560cb9",
+        "size_in_bytes": 41994
+      },
+      {
+        "name": "delivery-controls",
+        "id": 18183239196,
+        "digest": "sha256:3479bac03d3c7eadd88d66ede5987ad13d1064ca46711d8e7f5c5537bc61971e",
+        "size_in_bytes": 1726
+      },
+      {
+        "name": "guest-orders",
+        "id": 18185729844,
+        "digest": "sha256:ba03b2a1927219990fe3bc76e8fe4fe2768a285cccca1863a38c60984277ba19",
+        "size_in_bytes": 2294
+      },
+      {
+        "name": "guest-recovery",
+        "id": 18184519214,
+        "digest": "sha256:f856444839d61a706149b865de6d4e2b69a8163ccded894dab637a8baea199d5",
+        "size_in_bytes": 3664
+      },
+      {
+        "name": "operator-journeys",
+        "id": 18184472539,
+        "digest": "sha256:a629a49fec3e76375a0aa95b9a67203e3fc2f42160825ee68c5496cf080b96e6",
+        "size_in_bytes": 5971
+      },
+      {
+        "name": "transfer-controls",
+        "id": 18184243480,
+        "digest": "sha256:e778c2199e3f9b3ed30bc95a31c26f03313be58da1d53a64e838100aa3ac6832",
+        "size_in_bytes": 8820
+      },
+      {
+        "name": "workshop-linux-alpine",
+        "id": 18185027701,
+        "digest": "sha256:478cf7666104dd6d5f623bc9c58a2ddd14c1e6717c027fbe74d83641ea0f45d3",
+        "size_in_bytes": 61593
+      },
+      {
+        "name": "workshop-linux-arch",
+        "id": 18185221095,
+        "digest": "sha256:a5217b5557f186b1f0ea76272795e7deeecbc350fd8facec8e854fdfaef204f9",
+        "size_in_bytes": 61746
+      },
+      {
+        "name": "workshop-linux-debian",
+        "id": 18183119853,
+        "digest": "sha256:a206695df0e1c74b4081bdcef8625a01f0ab51fd198dbbe65ec2dff0c5816a52",
+        "size_in_bytes": 62038
+      },
+      {
+        "name": "workshop-linux-debian12",
+        "id": 18185435400,
+        "digest": "sha256:fe8c7f95759137c1a636385530a2cce3f460b9816db9a89031a73b724ae8371d",
+        "size_in_bytes": 62037
+      },
+      {
+        "name": "workshop-linux-fedora",
+        "id": 18185751485,
+        "digest": "sha256:e2d2344735d3a00d79f5ba60f9eb61d487e80c2175d94ab727b97944bdde3ed1",
+        "size_in_bytes": 61541
+      },
+      {
+        "name": "workshop-linux-rocky",
+        "id": 18183244532,
+        "digest": "sha256:2ad64653858a63d50e3250e4a5984e5538414595421607ddd7b769d1fe486508",
+        "size_in_bytes": 62013
+      },
+      {
+        "name": "workshop-linux-rocky10",
+        "id": 18184254581,
+        "digest": "sha256:06f2d40516d76d322ce5b9c5fad1ab12c435fcddf275a572aa8d3fad83e86f89",
+        "size_in_bytes": 61631
+      },
+      {
+        "name": "workshop-linux-systemrescue",
+        "id": 18184997137,
+        "digest": "sha256:569c1dc628a5c3ce784ff2a0c725bd2b2db46e4254b7d3d4e3f0cd01cbcd8187",
+        "size_in_bytes": 62036
+      },
+      {
+        "name": "workshop-linux-ubi10",
+        "id": 18186035162,
+        "digest": "sha256:dd42bac128f14b937fb548468cdd22a67511cab30ee56f90885988f7c602cd91",
+        "size_in_bytes": 61752
+      },
+      {
+        "name": "workshop-linux-ubi8",
+        "id": 18183624451,
+        "digest": "sha256:c7c96ed5d331c6b8ff3dace8adf5b46d71d4e225c31e22143476cce8c0d0ba9e",
+        "size_in_bytes": 62073
+      },
+      {
+        "name": "workshop-linux-ubi9",
+        "id": 18183978877,
+        "digest": "sha256:ce230dac5660edaf24f7bdd0661c2eef14e5184eae089799e0e2bcabf6e9346e",
+        "size_in_bytes": 62085
+      },
+      {
+        "name": "workshop-linux-ubuntu",
+        "id": 18183893169,
+        "digest": "sha256:ffdd338a27772d0eddc079f838c6131b62418547e77d504c5a42c86bf1914eee",
+        "size_in_bytes": 61988
+      }
+    ],
+    "transfer": {
+      "stream_cases": 14,
+      "successful_commands": 29,
+      "expected_errors": [
+        "No such file",
+        "allow_file_create",
+        "bad pattern"
+      ],
+      "request_orders": 39,
+      "simulated_capacity_cases": 18,
+      "independently_checked_repair_bytes": [
+        1140854784,
+        1140854784,
+        1140854784
+      ],
+      "sparse_reads": [
+        {
+          "capacity": 24000000,
+          "unit": 512,
+          "read": 24000000,
+          "requests": 1,
+          "last": 24000000,
+          "samples": [
+            [
+              0,
+              512
+            ],
+            [
+              23999488,
+              512
+            ]
+          ],
+          "allocated_bytes": 16384,
+          "peak_kib": 59192,
+          "cpu_seconds": 4.040072723,
+          "seconds": 4.056372861999989,
+          "verified": true,
+          "grade": "PASS"
+        },
+        {
+          "capacity": 48000000000,
+          "unit": 1024,
+          "read": 48000000000,
+          "requests": 716,
+          "last": 17162240,
+          "samples": [
+            [
+              0,
+              1024
+            ],
+            [
+              47999998976,
+              1024
+            ]
+          ],
+          "allocated_bytes": 28672,
+          "peak_kib": 121032,
+          "cpu_seconds": 81.63109195,
+          "seconds": 81.691832309,
+          "verified": true,
+          "grade": "PASS"
+        }
+      ],
+      "file_hashes": {
+        "commit": "fc0f1cce4cb46657b81e529fa52d530126ed5eedc988b7d43800fdbcbd08d6ac",
+        "filesystem": "c75271b9397639a9d9d1263796016b924b5a58759121894a893a565fa875b9e9",
+        "streams.json": "ba1b9b54ea2cb679f284c61d8a5de83caa98b06eb4c8dbdaa7e77606751966a8",
+        "requests.jsonl": "8bbe0fc34b0e37663ceb78107b8f039a5855b423a70d6dbbab4503a2319fe5dc",
+        "repair.jsonl": "004f41523eb79124fccf2536343c734303862283b6039dad3c0bcaab36b344b0",
+        "capacity.jsonl": "98e7cd4e96896afaa6716f7e8943f5cc08b329664021c6c3eb5aabf65a57d831",
+        "sparse.jsonl": "688c79a7d6ab433cf9e665654f3d30592acb7d607b1dd9b4589fdc1d4ded094c"
+      },
+      "verification_source": "from pathlib import Path\nimport json,hashlib\ndef verify(folder,commit):\n    t=folder/'lanes'/'transfer-controls'\n    table={n:h for h,n in (r.split() for r in (t/'SHA256SUMS').read_text().splitlines())}\n    assert {f.name for f in t.iterdir()}==set(table)|{'SHA256SUMS'}\n    assert (t/'commit').read_text().strip()==commit\n    for f,h in table.items(): assert hashlib.sha256((t/f).read_bytes()).hexdigest()==h\n    streams=json.loads((t/'streams.json').read_text())['runs']\n    commands=[c for s in streams for c in s['commands']]\n    expected=[c['expect_error'] for c in commands if c['expect_error']]\n    assert len(streams)==14 and len(commands)==32 and set(expected)=={'No such file','allow_file_create','bad pattern'} and len(expected)==3\n    assert all(c['result']==int(bool(c['expect_error'])) for c in commands)\n    request,capacity,repair,sparse=([json.loads(r) for r in (t/(group+'.jsonl')).read_text().splitlines()] for group in ('requests','capacity','repair','sparse'))\n    assert list(map(len,[request,capacity,repair,sparse]))==[39,18,3,2]\n    assert all(row['result']=='PASS' for row in capacity)\n    assert all(row['principal_bytes']==(0 if row['workload']=='read' else 1048576*row['mib']) for row in request)\n    for key in ('read','write','verify'):\n        assert sum(r['workload']==key for r in request)==13\n    assert all(r['verified'] and r['grade']=='PASS' for r in repair+sparse)\n    assert all(r['independent_check_bytes']==r['length'] for r in repair)\n    assert all(r['read']==r['capacity'] and r['samples']==[[0,r['unit']],[r['capacity']-r['unit'],r['unit']]] for r in sparse)\n    return dict(stream_cases=len(streams),successful_commands=len(commands)-len(expected),expected_errors=expected,request_orders=len(request),simulated_capacity_cases=len(capacity),independently_checked_repair_bytes=[r['independent_check_bytes'] for r in repair],sparse_reads=sparse,file_hashes=table)\nif __name__=='__main__':\n    import sys\n    print(str(verify(Path(sys.argv[1]),sys.argv[2]))[:240])\n"
+    },
+    "guests": {
+      "orders": {
+        "schema": 1,
+        "scope": "disposable Debian guest",
+        "commit": "6dc68bc00d176d2384b4b9783220cfd639a79d7b",
+        "run": "52615747754",
+        "batch": "orders",
+        "predecessor": "afc3364070cf15d91c1fee1544459ab5254437a6",
+        "admin": false,
+        "log_sha256": "95bd0fcb72086eaa992b50b5ea12f8dad1b8811e1597d35af796135996161d6c",
+        "boots": [
+          [
+            "ordersatbad",
+            "5d4768bb32d8f8e4613fb2fde6ce5c5d97a28d902753b30554663a3da42c012a"
+          ],
+          [
+            "ordersat",
+            "a41b4515c76bde891fba2eea0dc5f5d5dbc5f37fa2324688497e012dd1d4bc5a"
+          ],
+          [
+            "orderssd",
+            "e048a534060464e6a1194f655792819b290fba816792f6256acb37bdcff1ef76"
+          ],
+          [
+            "orderbusy",
+            "ab3355609ffd946d754eecaa59cbdfb5e40732e0e26d7dbc0adcf6dc6eff1152"
+          ],
+          [
+            "orderpause",
+            "ad8b7e43b00a338f47f12a130ce43d770209a5dfad778e5f2c32c8ddbe1a851a"
+          ],
+          [
+            "ordersmart",
+            "8f7dabaffab33d9fc732bc8a54c37ae7d5d40c48ac24df249d4b68a15a8a0e52"
+          ],
+          [
+            "orderfault",
+            "60711fb0e15d6e288f5544b35c7e2bccb24a995163737f18063ca0e74a2395a8"
+          ],
+          [
+            "orderread",
+            "04e447a8a60aeda490a52cd2b6791df3cc1f308921cbe5597c951014867bff6f"
+          ],
+          [
+            "orderwrite",
+            "64b942be219122b9d2de2c5cbbf1c4f3d147bd645ef8114be12deec799fbb562"
+          ],
+          [
+            "orderpeer",
+            "8ac2e6740668937d526e5827944033d520db9741b12e4a88f14ce71a76610a27"
+          ]
+        ]
+      },
+      "recovery": {
+        "schema": 1,
+        "scope": "disposable Debian guest",
+        "commit": "6dc68bc00d176d2384b4b9783220cfd639a79d7b",
+        "run": "52615747754",
+        "batch": "recovery",
+        "predecessor": "afc3364070cf15d91c1fee1544459ab5254437a6",
+        "admin": false,
+        "log_sha256": "6d061215a22ed03e16ec92204da2ff0ca152fcd7412c34a1ebe029120716c370",
+        "boots": [
+          [
+            "traffic",
+            "8670f11d7b87c1afca4c098353a171a5cfc3727ed40a95143e641ac25951fee1"
+          ],
+          [
+            "metered",
+            "e9f822b88ccf5a57da783b609cb27fcdfddcf5c871af6204e6457f4e09c73607"
+          ],
+          [
+            "media",
+            "22a94f16bf741e49fdd5e549508a3a1ff5d7cd1079fb424bbccd7cbfce95c9eb"
+          ],
+          [
+            "writer",
+            "babb5e4d7468d6d32a316af1364d255df537fb95b3fbbd4b8bf638ec470e4699"
+          ],
+          [
+            "issuer",
+            "30b7224b92de8adff1625f6d6ea73de6387427d8ce2f670803d5c96848dec185"
+          ],
+          [
+            "restored",
+            "a5e378d67132f0ffd6ec6888ea2dbabaa24c128e0bb9b0e27d077e3aaca99fe1"
+          ],
+          [
+            "returned",
+            "01d0f92fc677ab219886b291de5523d6ef63c25aaa8f1298fcb34eb658bbe6d2"
+          ],
+          [
+            "verify",
+            "fc61f5f0a0e87d3b651d97196a0670293638a1e72192b685d495dfa25d739c51"
+          ],
+          [
+            "scratchfs",
+            "4d3d30db8a5f06e2c6ea300f80d42d736a9bfdc504d51b36e38355f203275b97"
+          ],
+          [
+            "scratch",
+            "81d95476834fb025eedd69aacfa868bb2bcfbfb7099830a34225926122e0a0b2"
+          ],
+          [
+            "namespaces",
+            "4af8108f90da1b47bf830f28a508777f3fbfb92ad4888bb0f7c7e0c4e73f6eef"
+          ]
+        ]
+      }
+    },
+    "foreground": {
+      "commit": "6dc68bc00d176d2384b4b9783220cfd639a79d7b",
+      "gallery": [
+        {
+          "height": 50,
+          "report": "00080d8b5f22949eb79b5a6b1712c5bde1028a380f34e1349384ad15b89b4907",
+          "screen": "663bdf0cdb461f00b5bb3d90302a4fbb5b2ae1f8576b7662935b62d3788fde7b",
+          "step": "read",
+          "transport": "sas",
+          "width": 80
+        },
+        {
+          "height": 50,
+          "report": "5d23343a7602efc78e97f3d01ba2928a02de4929065969fe7bea57279571d90a",
+          "screen": "82649cab64aad615680f547e1b326dec3d51a7b9f99fed0135e85b9f791577bc",
+          "step": "read",
+          "transport": "sat",
+          "width": 120
+        },
+        {
+          "height": 25,
+          "report": "6f0bd9ca1948c95102189e1f1a2fbc8127c437c63cf211015a7484b31650e8ee",
+          "screen": "35ddfbff409f2decaffc1adcf59cde17ebbbfda2dd11365f4a071c6b94444cb0",
+          "step": "write",
+          "transport": "sas",
+          "width": 80
+        },
+        {
+          "height": 50,
+          "report": "a2422b26a10df06f31ed8921c3e0560a83ad46fd72f5901971cd6733df02bdcc",
+          "screen": "000e38a13936421046a52f37d4896b9a3bd35da0719b1ca91fa0adc4d95e4a50",
+          "step": "write",
+          "transport": "sat",
+          "width": 43
+        },
+        {
+          "height": 80,
+          "report": "dcb6c2142c02b5cb91f634282b4efe79b0cf99b359beda874d68df5b055c61d3",
+          "screen": "a59e0a8a3cba179289669122ccbd904516dfb224b82075e7a0af2200d4370fc4",
+          "step": "verify",
+          "transport": "sas",
+          "width": 160
+        },
+        {
+          "height": 25,
+          "report": "f2b6bd5579db0e82464d5cf2e700a57e28bc7e317b9bedc544ef7c97aaf1b7b2",
+          "screen": "bfd52dcece3b705609362bcbbd6a2adca7c4465a7fb1a58a42aaa9e53f448c43",
+          "step": "verify",
+          "transport": "sat",
+          "width": 40
+        },
+        {
+          "height": 24,
+          "report": "e0bed58363506887190139f7a337e875174b714a3ec35adc436c132e32b46e59",
+          "screen": "c6de21e2bd7af89d84469e61053b7343eba2391f01317f2eb16d5f7105d77cd5",
+          "step": "read",
+          "transport": "sas",
+          "width": 60
+        },
+        {
+          "height": 24,
+          "report": "0d648c5a3205217aece23df00f5238aa3b5bee73144364a8414496f138e00f7a",
+          "screen": "84cdfdd7ec3afc7557e28f0bbfb4402b043d5db6e613adf6b962313808724781",
+          "step": "write",
+          "transport": "sat",
+          "width": 100
+        }
+      ],
+      "rows": [
+        {
+          "adverse": false,
+          "close_s": 0.632,
+          "execute_s": 2.718,
+          "intake_s": 1.154,
+          "max_bytes": {
+            "archive": 4989,
+            "debug": 58608,
+            "log": 4268
+          },
+          "pairs": 1,
+          "pss_kib": 32640,
+          "reports": 1
+        },
+        {
+          "adverse": false,
+          "close_s": 2.082,
+          "execute_s": 7.937,
+          "intake_s": 6.156,
+          "max_bytes": {
+            "archive": 5050,
+            "debug": 112834,
+            "log": 4790
+          },
+          "pairs": 8,
+          "pss_kib": 275677,
+          "reports": 8
+        },
+        {
+          "adverse": true,
+          "close_s": 2.073,
+          "execute_s": 7.705,
+          "intake_s": 6.195,
+          "max_bytes": {
+            "archive": 5045,
+            "debug": 112960,
+            "log": 4790
+          },
+          "pairs": 8,
+          "pss_kib": 275668,
+          "reports": 7
+        },
+        {
+          "adverse": false,
+          "close_s": 3.166,
+          "execute_s": 11.74,
+          "intake_s": 9.425,
+          "max_bytes": {
+            "archive": 5060,
+            "debug": 112856,
+            "log": 4918
+          },
+          "pairs": 12,
+          "pss_kib": 410765,
+          "reports": 12
+        },
+        {
+          "adverse": true,
+          "close_s": 3.19,
+          "execute_s": 11.58,
+          "intake_s": 9.347,
+          "max_bytes": {
+            "archive": 5073,
+            "debug": 112991,
+            "log": 4918
+          },
+          "pairs": 12,
+          "pss_kib": 410860,
+          "reports": 11
+        },
+        {
+          "adverse": false,
+          "close_s": 4.226,
+          "execute_s": 15.39,
+          "intake_s": 12.529,
+          "max_bytes": {
+            "archive": 5077,
+            "debug": 112872,
+            "log": 4918
+          },
+          "pairs": 16,
+          "pss_kib": 545790,
+          "reports": 16
+        },
+        {
+          "adverse": true,
+          "close_s": 4.396,
+          "execute_s": 15.668,
+          "intake_s": 12.506,
+          "max_bytes": {
+            "archive": 5093,
+            "debug": 112999,
+            "log": 4918
+          },
+          "pairs": 16,
+          "pss_kib": 545914,
+          "reports": 15
+        }
+      ],
+      "run": "52615747754"
+    }
+  },
+  "local_engine_suite": {
+    "command": "python3 -IB -m unittest discover -s tests/engine -t . -v",
+    "commit": "6dc68bc00d176d2384b4b9783220cfd639a79d7b",
+    "status": "still running at review cut",
+    "note": "Local e2fsprogs unavailable. Full method counts come from the nine complete hosted receipts."
+  },
+  "companion": {
+    "commit": "6dc68bc00d176d2384b4b9783220cfd639a79d7b",
+    "test_methods_run": 142,
+    "source_unchanged": true,
+    "duration_seconds": 35.714,
+    "failure_entries": 0,
+    "error_entries": 0,
+    "skips": []
+  },
+  "physical_qualification": false,
+  "stable_qualification": false
+}

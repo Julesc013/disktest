@@ -1,0 +1,875 @@
+{
+ "schema":1,
+ "version":"0.9.0-rc.19",
+ "source_commit":"f97a7cae0b1f10314fcb7cec4103aeb6bddd8dbf",
+ "tree":"0c8bf4f3504f020ae1579bff1261540939049b27",
+ "runtime_tree_sha256":"f1df2541035fb3a3cafec424ea3b77c3b8af6d9a4500a37dc92a1988c06d6e62",
+ "recorded":"2026-12-30 08:53:37 AEDT",
+ "tracked_input_sha256":"81e0bfff0f38a8278395d35b2b1a0f0af5e2837d8c90aedc0e612df027cf40a9",
+ "tracked_inputs":3821,
+ "independent_review":{
+  "kind":"subagent",
+  "id":"/root/delivery_rc19",
+  "independent":true,
+  "source_commit":"f97a7cae0b1f10314fcb7cec4103aeb6bddd8dbf"
+ },
+ "decisions":{
+  "G6":{
+   "status":"passed",
+   "summary":"Two builds and four formats agreed. Rechecked five user upgrades, rollback, re-upgrade, custom RC18 prefix, edited payload refusals and settings. Fresh stock SAS boot verified the corrected RC18 system upgrade, recovery and four shells. Independent fake detected the old failure and all twelve wrong-version controls."
+  },
+  "G7":{
+   "status":"passed",
+   "summary":"Reviewed the unchanged application on f97a7cae. Reconciled all 32 original lanes at 6dc68bc0, including 12,582 method outcomes on nine interpreters. Verified executable bytes and the catalog, replayed 207 original journals with the new build, examined all 12 fresh Linux lanes, rejected cross-source receipts, and checked the corrected system lifecycle. The publication workflow must complete its own exact-source qualification."
+  },
+  "G9":{
+   "status":"passed",
+   "summary":"Quick Start, transfer excerpts, local links and installer pin checks passed. An altered installer failed before execution. The eight terminal examples and actual final health assessments matched on the current reviewed source."
+  }
+ },
+ "evidence":{
+  "mocked_system_versions":{
+   "ordered":[
+    "0.9.0-rc.18",
+    "0.9.0-rc.18",
+    "0.9.0-rc.19",
+    "0.9.0-rc.19",
+    "0.9.0-rc.18",
+    "0.9.0-rc.19",
+    "0.9.0-rc.19",
+    "0.9.0-rc.19",
+    "0.9.0-rc.19",
+    "0.9.0-rc.19",
+    "0.9.0-rc.19",
+    "0.9.0-rc.19"
+   ],
+   "wrong_versions_rejected":12
+  },
+  "scripted_home_modes":[
+   {
+    "mode":"0o700",
+    "exit":0,
+    "stdout_pass":true,
+    "warning":false,
+    "final_code":0,
+    "unavailable":0,
+    "files":1
+   },
+   {
+    "mode":"0o500",
+    "exit":3,
+    "stdout_pass":true,
+    "warning":true,
+    "final_code":3,
+    "unavailable":1,
+    "files":0
+   }
+  ],
+  "owner_access":[
+   {
+    "disable":false,
+    "logs":1,
+    "reports":1,
+    "saved_bytes":7580
+   },
+   {
+    "disable":true,
+    "logs":0,
+    "reports":1,
+    "saved_bytes":5452
+   }
+  ],
+  "draft_interrupt_inherited_or_default_signal":2,
+  "content":{
+   "runtime_digest":"f1df2541035fb3a3cafec424ea3b77c3b8af6d9a4500a37dc92a1988c06d6e62",
+   "runtime_inputs":78,
+   "runtime_bytes":1105444,
+   "manifest":"0b9b3ade25618413a571f3b9c0135a64f6d08e8e13bfb3e36d79a46e5a36570d",
+   "payloads":{
+    "DiskTest-0.9.0-rc.19-python.zip":{
+     "bytes":6977063,
+     "sha256":"8953c7cec0336f74d1183e5a896583ef105dbc192022e567a23a7bb04a6e9f17"
+    },
+    "DiskTest-0.9.0-rc.19.pyz":{
+     "bytes":343921,
+     "sha256":"498ccd252cdfee7c742b79085aab635cfb0ad87729d9971fb2b7345aea9a791e"
+    },
+    "disktest-0.9.0rc19-py3-none-any.whl":{
+     "bytes":350340,
+     "sha256":"551e6e3bfc10f1dc626d1b780207f12a2144358f0057edb7d3aa7bfe7c3c6289"
+    },
+    "disktest-0.9.0rc19.tar.zst":{
+     "bytes":246455,
+     "sha256":"bde97b0a37525697cd5b2a76eea476249a4a73cf8c3d6927aca110865af51240"
+    }
+   },
+   "installable":{
+    "members":1475,
+    "expanded":26474857,
+    "bound":78,
+    "adverse_controls":2
+   },
+   "pyz":{
+    "members":79,
+    "expanded":1113954,
+    "bound":77,
+    "adverse_controls":2
+   },
+   "source_archive":{
+    "members":83,
+    "expanded":1135231,
+    "bound":78,
+    "adverse_controls":2
+   },
+   "wheel":{
+    "members":82,
+    "expanded":1124152,
+    "bound":77,
+    "adverse_controls":2
+   }
+  },
+  "identical_second_build":true,
+  "format_entries":[
+   "zip",
+   "pyz",
+   "source",
+   "wheel"
+  ],
+  "changed_payloads_refused":[
+   "installable",
+   "pyz",
+   "source_archive",
+   "wheel"
+  ],
+  "managed_upgrades":{
+   "0.9.0-rc.4":"ab611498f3c0c3a3e660eca3ac373bc44a391170",
+   "0.9.0-rc.15":"9d52240cc18a4c16b79e86676a89d9a2988d95ba",
+   "0.9.0-rc.16":"eb4113e052cbfa675e7c4a5b74278db59758f44d",
+   "0.9.0-rc.17":"3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+   "0.9.0-rc.18":"afc3364070cf15d91c1fee1544459ab5254437a6"
+  },
+  "user_managed_reports":40,
+  "managed_steps":[
+   [
+    "install",
+    "preview"
+   ],
+   [
+    "install",
+    "committed"
+   ],
+   [
+    "upgrade",
+    "preview"
+   ],
+   [
+    "upgrade",
+    "committed"
+   ],
+   [
+    "upgrade",
+    "unchanged"
+   ],
+   [
+    "rollback",
+    "preview"
+   ],
+   [
+    "rollback",
+    "rolled-back"
+   ],
+   [
+    "upgrade",
+    "committed"
+   ],
+   [
+    "recover",
+    "unchanged"
+   ],
+   [
+    "doctor",
+    "observed"
+   ],
+   [
+    "uninstall",
+    "preview"
+   ],
+   [
+    "uninstall",
+    "committed"
+   ],
+   [
+    "uninstall",
+    "unchanged"
+   ]
+  ],
+  "shells":[
+   "bash",
+   "zsh",
+   "dash"
+  ],
+  "custom_rc18":8,
+  "tests":{
+   "installers":63,
+   "legacy":17,
+   "guard":5,
+   "workflow":9,
+   "revisions":5,
+   "focused":5,
+   "guestcontrols":3
+  },
+  "runner_probe":{
+   "serial":[
+    14
+   ],
+   "pair":[
+    6,
+    8
+   ],
+   "triple":[
+    4,
+    6,
+    4
+   ],
+   "fail":[
+    4,
+    6,
+    4
+   ],
+   "error":[
+    4,
+    6,
+    4
+   ],
+   "skip":[
+    4,
+    6,
+    4
+   ],
+   "exit":"worker loss propagated"
+  },
+  "package_terminals":[
+   {
+    "mode":"zip",
+    "setting":"normal",
+    "body_bytes":1801,
+    "log_bytes":2158
+   },
+   {
+    "mode":"pyz",
+    "setting":"none",
+    "body_bytes":1761,
+    "log_bytes":0
+   }
+  ],
+  "gallery":{
+   "cases":[
+    [
+     "sas",
+     "read",
+     80,
+     50
+    ],
+    [
+     "sat",
+     "read",
+     120,
+     50
+    ],
+    [
+     "sas",
+     "write",
+     80,
+     25
+    ],
+    [
+     "sat",
+     "write",
+     43,
+     50
+    ],
+    [
+     "sas",
+     "verify",
+     160,
+     80
+    ],
+    [
+     "sat",
+     "verify",
+     40,
+     25
+    ],
+    [
+     "sas",
+     "read",
+     60,
+     24
+    ],
+    [
+     "sat",
+     "write",
+     100,
+     24
+    ]
+   ],
+   "rejected":12,
+   "screen_bytes":60358
+  },
+  "guides":{
+   "bootstrap_digest":"7d32453fff4579ae72d7d0e8a5c2bdab020e61ee2d70781c6b410b8bc705c235",
+   "installer_bytes":120712,
+   "version":"0.9.0-rc.19",
+   "mutated_bootstrap_rejected":true,
+   "documented_replay_confirmed":true,
+   "mutated_report_exit":3,
+   "guide_excerpts":2,
+   "report_bytes":4850
+  },
+  "links":{
+   "checks":[
+    679,
+    257
+   ],
+   "findings":[]
+  },
+  "application_replay":{
+   "verified":14,
+   "rejected":[
+    [
+     "312",
+     "new-origin",
+     "Wrong CLI input, interpreter or scope for 3.12.16"
+    ],
+    [
+     "312",
+     "bad-refusal",
+     "Wrong CLI refusal for 3.12.16"
+    ],
+    [
+     "312",
+     "drop-order",
+     "Wrong CLI input, interpreter or scope for 3.12.16"
+    ],
+    [
+     "312",
+     "wrong-journal",
+     "Rebuilt verifier rejected the retained fictional order"
+    ],
+    [
+     "312",
+     "bad-report",
+     "Inconsistent synthetic report"
+    ],
+    [
+     "312",
+     "reuse",
+     "Reused CLI transcript for 3.12.16"
+    ],
+    [
+     "313",
+     "new-origin",
+     "Wrong CLI input, interpreter or scope for 3.13.5"
+    ],
+    [
+     "313",
+     "bad-refusal",
+     "Wrong CLI refusal for 3.13.5"
+    ],
+    [
+     "313",
+     "drop-order",
+     "Wrong CLI input, interpreter or scope for 3.13.5"
+    ],
+    [
+     "313",
+     "wrong-journal",
+     "Rebuilt verifier rejected the retained fictional order"
+    ],
+    [
+     "313",
+     "bad-report",
+     "Inconsistent synthetic report"
+    ],
+    [
+     "313",
+     "reuse",
+     "Reused CLI transcript for 3.13.5"
+    ]
+   ]
+  },
+  "candidate_history":{
+   "verified":[
+    "preserved_rc7",
+    "preserved_rc8",
+    "preserved_rc9",
+    "preserved_rc10",
+    "preserved_rc11",
+    "preserved_rc12",
+    "preserved_rc13",
+    "preserved_rc14",
+    "preserved_rc15",
+    "preserved_rc16",
+    "preserved_rc17",
+    "preserved_rc18"
+   ],
+   "rejections":[
+    [
+     "moved-main",
+     "Candidate is not the reviewed descendant at main"
+    ],
+    [
+     "rc18-body",
+     "Prior candidate release notes changed"
+    ],
+    [
+     "rc18-tag",
+     "Prior candidate tag changed"
+    ],
+    [
+     "rc18-asset-size",
+     "Prior candidate assets or labels changed"
+    ],
+    [
+     "rc18-label",
+     "Prior candidate assets or labels changed"
+    ],
+    [
+     "rc18-digest",
+     "Prior candidate assets or labels changed"
+    ],
+    [
+     "rc18-target",
+     "v0.9.0-rc.18 publication field changed: target_commitish"
+    ],
+    [
+     "rc17-branch",
+     "Prior candidate source branch changed"
+    ],
+    [
+     "stable-artifact",
+     "Stable tag or published files changed"
+    ],
+    [
+     "stable-tag",
+     "Stable tag or published files changed"
+    ]
+   ],
+   "prior_main":"afc3364070cf15d91c1fee1544459ab5254437a6",
+   "stable":"v0.8.5",
+   "api_responses":38
+  },
+  "open_register_rejected":true,
+  "companion":"passed"
+ },
+ "local_measurements":{
+  "wall_s_sum":712.296,
+  "peak_child_rss_kib":59376,
+  "captured_bytes":68784,
+  "method":"Elapsed time per command. Some ran concurrently. Peak child RSS uses RUSAGE_CHILDREN. Bytes and SHA-256 cover combined stdout then stderr before filtering."
+ },
+ "commands":[
+  {
+   "name":"guestcontrols",
+   "started":"2026-12-30 08:47:23 AEDT",
+   "command":"python3 -IBS tools/guest/test_receipt.py -v",
+   "wall_s":0.269,
+   "max_rss_KiB":23968,
+   "exit":0,
+   "sha256":"529df2868302d4c868d158b0e952b8a4f1d2413d3e7df03a5c7782f933b9ae29",
+   "bytes":530
+  },
+  {
+   "name":"mockguest",
+   "started":"2026-12-30 08:47:23 AEDT",
+   "command":"python3 -IBS $D/mockguest.py",
+   "wall_s":0.116,
+   "max_rss_KiB":20660,
+   "exit":0,
+   "sha256":"c8ca0c33af59b30b6e74665fc2749b784fff87b029d502a49205321cb33363a4",
+   "bytes":225
+  },
+  {
+   "name":"revisions",
+   "started":"2026-12-30 08:47:31 AEDT",
+   "command":"python3 -B -m unittest -v tests.engine.test_inflight.PausedComparison tests.engine.test_live_interrupt.LiveInterrupt.test_queued_controls_before_settlement_cannot_skip_the_next_pass tests.engine.test_overnight_routes.SkippedFailure tests.engine.test_order_menu.OrderMenu.test_owner_read_only_home_is_not_offered_as_a_writable_destination",
+   "wall_s":3.713,
+   "max_rss_KiB":33856,
+   "exit":0,
+   "sha256":"170048fcb9985138409c0f34d207bbacff9c4bcba2fb36d11757b6185c346ffa",
+   "bytes":1013
+  },
+  {
+   "name":"ctrl",
+   "started":"2026-12-30 08:47:35 AEDT",
+   "command":"python3 -IBS $D/ctrl.py",
+   "wall_s":0.994,
+   "max_rss_KiB":25584,
+   "exit":0,
+   "sha256":"0bb608db6fc4aa923d4bd6cadd1353937ff8bdabfe53067df43fcb15f5e835fa",
+   "bytes":339
+  },
+  {
+   "name":"owner",
+   "started":"2026-12-30 08:47:37 AEDT",
+   "command":"python3 -IBS $D/output_both.py",
+   "wall_s":5.451,
+   "max_rss_KiB":26376,
+   "exit":0,
+   "sha256":"9034f1370b5e9d86c2301f53c70457056e6ec415f768077ee47fa33da510348e",
+   "bytes":132
+  },
+  {
+   "name":"report_failure",
+   "started":"2026-12-30 08:47:36 AEDT",
+   "command":"python3 -IBS $D/report_failure.py",
+   "wall_s":1.563,
+   "max_rss_KiB":26524,
+   "exit":0,
+   "sha256":"d91ddf6949ebff5c41f970e9a7f15796028051c018a28f8c39d493ea8cf40459",
+   "bytes":232
+  },
+  {
+   "name":"focused",
+   "started":"2026-12-30 08:47:24 AEDT",
+   "command":"python3 -B -m unittest -v tests.engine.test_delivery_result",
+   "wall_s":6.598,
+   "max_rss_KiB":33580,
+   "exit":0,
+   "sha256":"0044b5a114f3f05940977f5b4f8fad8fc95d8814d26a95bb0b9d453c19249c76",
+   "bytes":1052
+  },
+  {
+   "name":"build",
+   "started":"2026-12-30 08:47:18 AEDT",
+   "command":"python3 -B tools/build_formats.py --output-dir $D/dist --expect-version 0.9.0-rc.19",
+   "wall_s":1.98,
+   "max_rss_KiB":51240,
+   "exit":0,
+   "sha256":"0b9b3ade25618413a571f3b9c0135a64f6d08e8e13bfb3e36d79a46e5a36570d",
+   "bytes":9615
+  },
+  {
+   "name":"cli312",
+   "started":"2026-12-30 08:49:59 AEDT",
+   "command":"python3 -IB tools/qualify_application_cli.py --expected-python 3.12.16 --output $D/cli312.json",
+   "wall_s":21.773,
+   "max_rss_KiB":26716,
+   "exit":0,
+   "sha256":"d98506bd6a0a36348908465adc867f79d24861be46a909c0b0e55dfd4ae77e6c",
+   "bytes":81
+  },
+  {
+   "name":"cli313",
+   "started":"2026-12-30 08:50:21 AEDT",
+   "command":"/usr/bin/python3 -IB tools/qualify_application_cli.py --expected-python 3.13.5 --output $D/cli313.json",
+   "wall_s":28.223,
+   "max_rss_KiB":28232,
+   "exit":0,
+   "sha256":"d98506bd6a0a36348908465adc867f79d24861be46a909c0b0e55dfd4ae77e6c",
+   "bytes":81
+  },
+  {
+   "name":"companion",
+   "started":"2026-12-30 08:53:01 AEDT",
+   "command":"python3 -B tools/qualify_companion.py --output $D/companion.json",
+   "wall_s":23.706,
+   "max_rss_KiB":32756,
+   "exit":0,
+   "sha256":"ee519bb8c989a10887ed39c9b82ad6339f237cd90a28c01f1625084bd5e5ca43",
+   "bytes":814
+  },
+  {
+   "name":"content",
+   "started":"2026-12-30 08:47:22 AEDT",
+   "command":"python3 -IBS $D/content.py",
+   "wall_s":0.748,
+   "max_rss_KiB":42532,
+   "exit":0,
+   "sha256":"8b9ab5d0268fa4fba8e04be94c857793280e61655d76964c25ff113a1fb5d0c8",
+   "bytes":1290
+  },
+  {
+   "name":"custom",
+   "started":"2026-12-30 08:47:29 AEDT",
+   "command":"python3 -IB tests/engine/measure_install.py",
+   "wall_s":42.871,
+   "max_rss_KiB":59252,
+   "exit":0,
+   "sha256":"cb10cb1f216db12a23821eaedd23e96a21ec1b480ab99ffe0451e096f9b17196",
+   "bytes":1537
+  },
+  {
+   "name":"fingerprint",
+   "started":"2026-12-30 08:47:27 AEDT",
+   "command":"python3 -B tools/release_readiness.py --fingerprint",
+   "wall_s":0.703,
+   "max_rss_KiB":21904,
+   "exit":0,
+   "sha256":"8b8d8469298e44ee92aa0b39e72b394897bbb3a1fffcb62db340a9e4811db0d8",
+   "bytes":319
+  },
+  {
+   "name":"frozen",
+   "started":"2026-12-30 08:52:28 AEDT",
+   "command":"python3 -B tools/verify_companion.py",
+   "wall_s":0.055,
+   "max_rss_KiB":13752,
+   "exit":0,
+   "sha256":"9de7ae584c30e491fe7e0f850cc0e09a71029d7c8c83c78da928252c175a25ba",
+   "bytes":82
+  },
+  {
+   "name":"gallery",
+   "started":"2026-12-30 08:48:35 AEDT",
+   "command":"python3 -IBS $D/gallery.py",
+   "wall_s":50.218,
+   "max_rss_KiB":34992,
+   "exit":0,
+   "sha256":"54112ada6827218aaf0ed211d9f4064d44a6977084525e06bcedcbadb941d4df",
+   "bytes":261
+  },
+  {
+   "name":"groups",
+   "started":"2026-12-30 08:48:30 AEDT",
+   "command":"python3 -IBS $D/groups.py",
+   "wall_s":4.125,
+   "max_rss_KiB":18560,
+   "exit":0,
+   "sha256":"0c5618a09009df325775ae15d2c68d827636a672c4ab70051a3e5eaf5de86eb1",
+   "bytes":2551
+  },
+  {
+   "name":"guard",
+   "started":"2026-12-30 08:47:24 AEDT",
+   "command":"python3 -IBS tools/test_qualification.py -v",
+   "wall_s":0.208,
+   "max_rss_KiB":17920,
+   "exit":0,
+   "sha256":"48f8d93179ac38efa926f5c20af28230515f25d6f0dce3d36ec84190fc55751d",
+   "bytes":887
+  },
+  {
+   "name":"guides",
+   "started":"2026-12-30 08:48:18 AEDT",
+   "command":"python3 -IBS $D/guides.py",
+   "wall_s":8.933,
+   "max_rss_KiB":26608,
+   "exit":0,
+   "sha256":"fd74bb8447aae203aeaa261e9ea1ae732ee600daad09990c5730259fba32a6a2",
+   "bytes":284
+  },
+  {
+   "name":"history",
+   "started":"2026-12-30 08:48:28 AEDT",
+   "command":"python3 -IBS $D/history.py",
+   "wall_s":2.017,
+   "max_rss_KiB":20096,
+   "exit":0,
+   "sha256":"cee216d912b3cd427090f2c0048a3c67b99d6118dcd06f48f3f639ed239e8979",
+   "bytes":952
+  },
+  {
+   "name":"installers",
+   "started":"2026-12-30 08:47:18 AEDT",
+   "command":"python3 -B -m unittest -v tests.engine.test_install_sources tests.engine.test_installer_closure tests.engine.test_install_locations tests.engine.test_installed_orders tests.engine.test_candidate_history tests.engine.test_candidate_promotion tests.engine.test_delivery_links tests.engine.test_delivery_result tests.engine.test_application_receipt tests.engine.test_application_cli",
+   "wall_s":145.526,
+   "max_rss_KiB":38536,
+   "exit":0,
+   "sha256":"1ef2a1a49ab00745a9a3a8c3ee9b1f63c19989315979a6026ce7495f382aa261",
+   "bytes":12348
+  },
+  {
+   "name":"legacy",
+   "started":"2026-12-30 08:49:44 AEDT",
+   "command":"python3 -IB -m unittest discover -s tests -p test_rc10_installer.py -v",
+   "wall_s":14.949,
+   "max_rss_KiB":29704,
+   "exit":0,
+   "sha256":"139e6111ea87ab710e4095ee7c7bb5366ba6614a67ff192d3efcbde1830bc57a",
+   "bytes":2886
+  },
+  {
+   "name":"links",
+   "started":"2026-12-30 08:48:27 AEDT",
+   "command":"python3 -IBS $D/linkaudit.py",
+   "wall_s":0.865,
+   "max_rss_KiB":11212,
+   "exit":0,
+   "sha256":"8489922c9591fcf4d782c2aa80bf231ec77cc393d59fbfba9e5c4933a9e00b8b",
+   "bytes":39
+  },
+  {
+   "name":"packagePTY",
+   "started":"2026-12-30 08:48:12 AEDT",
+   "command":"python3 -IBS $D/distribution_pty.py",
+   "wall_s":5.909,
+   "max_rss_KiB":26316,
+   "exit":0,
+   "sha256":"0ea37b993bdccbb2f50987d006099e25fab7cb195010ce5fc2c1c143f80381e9",
+   "bytes":150
+  },
+  {
+   "name":"preseal",
+   "started":"2026-12-30 08:47:25 AEDT",
+   "command":"python3 -B tools/release_readiness.py --check",
+   "wall_s":1.918,
+   "max_rss_KiB":23988,
+   "exit":1,
+   "sha256":"eb47be22ea412279be0dc9856eaf47844055690459c3cfe0ca566bf4714371d8",
+   "bytes":96
+  },
+  {
+   "name":"published",
+   "started":"2026-12-30 08:47:23 AEDT",
+   "command":"python3 -IB tests/engine/measure_published.py",
+   "wall_s":305.176,
+   "max_rss_KiB":59376,
+   "exit":0,
+   "sha256":"69c53c535c634f98407d91df233576626ef817d8d984fd243c3fb0870ac3dede",
+   "bytes":14702
+  },
+  {
+   "name":"read",
+   "started":"2026-12-30 08:47:28 AEDT",
+   "command":"python3 -IBS run.py --fixture hdd --scripted read --record none --display concise",
+   "wall_s":0.623,
+   "max_rss_KiB":26116,
+   "exit":0,
+   "sha256":"997c26231328aa2ab8ba5118a4465bd333b4ff2dead47b9e6b284376e13e05b8",
+   "bytes":1986
+  },
+  {
+   "name":"repeat",
+   "started":"2026-12-30 08:47:20 AEDT",
+   "command":"python3 -B tools/build_formats.py --output-dir $D/repeat --expect-version 0.9.0-rc.19",
+   "wall_s":1.904,
+   "max_rss_KiB":51224,
+   "exit":0,
+   "sha256":"0b9b3ade25618413a571f3b9c0135a64f6d08e8e13bfb3e36d79a46e5a36570d",
+   "bytes":9615
+  },
+  {
+   "name":"replay",
+   "started":"2026-12-30 08:50:49 AEDT",
+   "command":"python3 -IBS $D/replay.py",
+   "wall_s":30.391,
+   "max_rss_KiB":27764,
+   "exit":0,
+   "sha256":"f752d49cf44c2abc4a23abf73b81026e7bfdd1c59363b3cfba66105bf7520dc3",
+   "bytes":835
+  },
+  {
+   "name":"verify",
+   "started":"2026-12-30 08:47:28 AEDT",
+   "command":"python3 -IBS run.py --fixture hdd --scripted verify --record none --display concise",
+   "wall_s":0.548,
+   "max_rss_KiB":26496,
+   "exit":0,
+   "sha256":"40fa943d54eaad0f5692dbfef4698d5e02a2c40227e93acd7a50bc2d4b42d97d",
+   "bytes":2079
+  },
+  {
+   "name":"workflow",
+   "started":"2026-12-30 08:47:25 AEDT",
+   "command":"python3 -B .github/check_qualification.py -v",
+   "wall_s":0.158,
+   "max_rss_KiB":13056,
+   "exit":0,
+   "sha256":"5c1a5ba891d5bf31c093cb3aa3ad12e842e49d038a9757ac79d91efb978f5140",
+   "bytes":1705
+  },
+  {
+   "name":"wrapping",
+   "started":"2026-12-30 08:47:25 AEDT",
+   "command":"python3 -B tools/check_public_markdown.py --version 0.9.0-rc.19",
+   "wall_s":0.065,
+   "max_rss_KiB":11008,
+   "exit":0,
+   "sha256":"2453417494aaa67b54515774961e67a1c971bc20648139ce16272e326e3f140b",
+   "bytes":66
+  }
+ ],
+ "reproduction":[
+  "mockguest.py mocks only the subprocess, manage and interrupted entry helpers of tools/guest/installed.py system_upgrade. Supply versions from HEAD and v0.9.0-rc.18 during the observed install, upgrade, rollback and re-upgrade transitions. Replay with an incorrect version at each of the eight direct and four shell checks. The earlier frozen version failed its first direct check.",
+  "Run the named repository commands from a clean detached checkout with the recorded tags, a new private HOME per command, isolated XDG state and configuration, C.UTF-8, TERM=dumb and TMPDIR=/tmp. D is an empty evidence directory outside the source. Script names under D identify independent reviewer probes.",
+  "content.py compares every build byte and SHA256SUMS, computes the schema-one runtime digest directly from git ls-files run.py source/disktest, checks every runtime member in ZIP and source tar, all 77 package members in pyz and wheel, and the complete wheel RECORD. Drop or append one byte to execution.py in each in-memory map. All eight controls must fail.",
+  "report_failure.py invokes the extracted ZIP with --scripted read --report --save-report --keep-evidence in a private directory. Change HOME mode from 0700 to 0500 with independent state and config. The stdout report must survive. The failed copy must be reflected in the exit code and the sealed diagnostic. Repeat the delivery_result suite with closed or full pipes.",
+  "output_both.py starts an extracted installer rehearsal with --record normal --save-report, HOME set to a temporary owner-readable mode 0500 directory and separate XDG directories. Retry after chmod 0700 must create both requested copies. Disabling only the log must leave the report blocked until repaired. Both must show fresh approval, final health and PASS.",
+  "ctrl.py runs the same initial Change in two terminals with default and inherited ignored SIGINT. Select verbose logging, then send Ctrl+C. Require the cancelled draft, no pending change and a renewed start prompt in both.",
+  "distribution_pty.py uses tests.engine.measure_terminals.Terminal with SCRIPT set to the extracted run.py and then the pyz with --demo. Request normal recording to an absent folder. Refuse Yes, request Save log none, interrupt before Apply, require the same error. Create the directory and Retry on ZIP. Change and Apply none on pyz. Require a new Start, final health, PASS and exactly the selected log count.",
+  "gallery.py captures the eight operator_gallery cases, calls verify_gallery and corrupts each of cases 0, 5 and 6 by deleting Controls, deleting Approved, adding Result FAIL and replacing the report digest.",
+  "groups.py spawns tests.run_suite_08.run_group over a temporary seven-module suite with two tests per module. Run one, two and three slots with module and class sentinels. Inject failed subtest, error, skip and worker exit into module 5. Check failures survive merging, incomplete or duplicate groups fail catalog checks and worker death raises BrokenProcessPool.",
+  "guides.py unpacks the reviewed installer and runs the two fictional Quick Start shell blocks in a private directory. Feed the same journal a report with PASS changed to FAIL. Parse the first installation shell block, run only its Python expression with mocked urlopen and subprocess.call. Require the pinned installer bytes and the expected setup argv. Append one byte and require rejection before launch. Check the two published text excerpts against the read and verify commands. linkaudit.py checks local files and heading fragments in the unpacked README, CONTRIBUTING, Installation, Quick Start, Support Matrix, Terminal Gallery, Work, Handoff and Qualification Status.",
+  "history.py records GitHub release, tag and historical branch metadata for RC7 through RC18 plus current main and stable 0.8.5. Only the in-memory main pointer moves to the source under review. Execute preserved_candidates against these fixtures with the real Git ancestry. Reject the ten mutations listed under candidate_history.",
+  "replay.py runs validate_cli_lane for both local command receipts using the rebuilt portable. Rehash the invocation array after each mutation, including exchanging the order-0 journal with order-1 and changing PASS to FAIL with a new report trailer. Require all twelve rejections."
+ ],
+ "probe_sha256":{
+  "content.py":"3a4e49f15d0702cdfb3ee2cf82783f7106fbd97a054076baa154ce25775ee4b0",
+  "ctrl.py":"cc517f31fdfaf962a75407ac6e506a6483db28874a83fc032702d4770e1be1fa",
+  "distribution_pty.py":"f3677bb895a76549f6b1d18570b3d8e2b05aebeb41e9ae7afc98c28bdb5944b9",
+  "gallery.py":"9c7580f936ff823bc766c7768073ef73968484fda09f5d154d0f5b32b5f29151",
+  "groups.py":"f41ee2bbd4f2f04b526739b396f5054bf92af29791c14e04db0350a94fdfb335",
+  "guides.py":"37cd6c1a804e24d26d7563129807851e649d1c9de96cf847aa45583909110e58",
+  "history.py":"67b95914d799f39148c912eab4af2647899596c0c6e7e62b19e12cb2c0a526e8",
+  "linkaudit.py":"237bbb7c0a0266c79e9dff14139d059b7cb63b3a39bafb574ae25dd83b867edf",
+  "mockguest.py":"a772c1ce5dbd19d8665b5018b9821d591d345b7dcaf881ceb6bb3c34cea86e67",
+  "output_both.py":"85ad221d858365e7774decf5c54cb86ebea8530084fb105abc1e8010ff20eaa8",
+  "replay.py":"a77226ed5bd24ee19cb181343a242446711dfb4abadaa6308ad5a8f6b4ce0f77",
+  "report_failure.py":"868a1f3caf094c7aae88506215806b2ec4cc792b608db6dc5529473c839bd8c7",
+  "run.py":"8bd6e8d764e51112df545bbaa562293db05d6709702c2cd99f2f48d310bc1d04"
+ },
+ "limitations":[
+  "No claim of physical qualification, production station support, release publication, G10 or stable acceptance. All drive examples were fictional or used temporary regular files.",
+  "The workshop bootstrap was mocked. Local commands ran as an ordinary user. No elevated installation, hardware access, live upgrade URL, fish command, non-Linux host or system mutation ran locally.",
+  "Python 3.13.5 is extra coverage. The required interpreter matrix and actual isolated system installation are separate hosted checks."
+ ],
+ "decision_evidence":"G7-hosted-e.json",
+ "superseded":[
+  {
+   "source_commit":"6dc68bc00d176d2384b4b9783220cfd639a79d7b",
+   "record":"delivery.json",
+   "sha256":"d887e77bc694b70a10d8426c166a9012e2c25b630071ae7fe405c6f6995e4b1a",
+   "reason":"Failed guest transport installation fixture. The replacement was independently rechecked."
+  },
+  {
+   "source_commit":"95f84bc910ff073047805ca24548238c74dddf1f",
+   "reason":"Independent rejection of a scripted report regression with an unwritable HOME. The paired cases under scripted_home_modes pass here."
+  },
+  {
+   "source_commit":"cc8381693c4657a7d4bee061a70291d17a7bc9f2",
+   "reason":"Self-test and owner access corrections. Two unfinished local jobs were stopped."
+  },
+  {
+   "source_commit":"730aff1abf2bb79203fc9947cdf55b3661957597",
+   "reason":"Earlier interrupt and wear issue. No decision carried forward."
+  }
+ ],
+ "review_harness":"The first independent mock invocation lacked the guest source import path. It was rerun with source added to sys.path. The separate SAS witness required its own verification because guest_receipt.collect correctly rejects it as an unregistered batch. All recorded mock cases then completed.",
+ "companion_recheck":{
+  "initial":{
+   "name":"companion",
+   "started":"2026-12-30 08:52:28 AEDT",
+   "command":"python3 -B tools/qualify_companion.py --output $D/companion.json",
+   "wall_s":26.591,
+   "max_rss_KiB":37372,
+   "exit":1,
+   "stdout_bytes":45,
+   "stderr_bytes":1499,
+   "sha256":"d3f1767826212ff6e32b44ec5b3cda8754a8399b702f6afc01d528539eaff6b8"
+  },
+  "failure":"Bash foreground readiness was absent at the three-second test deadline before the fixture could send Ctrl+C. Cause undetermined. This occurred in test_shell_adoption_090.ShellAdoptionTests.test_cancelling_custody_preflight_does_not_start_provider_or_engine.",
+  "retry":"A complete fresh 142-method run passed. Eight focused repeats on both shells passed without changing the deadline, tests or product.",
+  "focused":{
+   "name":"companion_focus",
+   "started":"2026-12-30 08:53:13 AEDT",
+   "command":"python3 -IBS -c 'import sys,unittest; sys.path.insert(0,\"tests\"); from test_shell_adoption_090 import ShellAdoptionTests as T; result=unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(T(\"test_cancelling_custody_preflight_does_not_start_provider_or_engine\") for n in range(8))); sys.exit(not result.wasSuccessful())'",
+   "wall_s":0.923,
+   "max_rss_KiB":22196,
+   "exit":0,
+   "stdout_bytes":0,
+   "stderr_bytes":1602,
+   "sha256":"e25903744ae82e1c74a61bd97a1aa2a36f90c73a3405126902f3ec10b4e50e2b"
+  }
+ }
+}

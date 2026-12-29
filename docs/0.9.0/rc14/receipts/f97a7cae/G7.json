@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.19",
+  "gate": "R5-G7",
+  "runtime_tree_sha256": "f1df2541035fb3a3cafec424ea3b77c3b8af6d9a4500a37dc92a1988c06d6e62",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/delivery_rc19",
+    "source_commit": "f97a7cae0b1f10314fcb7cec4103aeb6bddd8dbf",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/f97a7cae/README.md",
+      "sha256": "165bdea8b35dba650126cfc6308caa380b9819543a9b3cb3db3b77434c390c18"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/f97a7cae/verification.json",
+      "sha256": "dde760239baab7743c7f56d5cc9f5daa2fb54398cd969563a6c48675661e58a0"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/f97a7cae/control-sweep.json",
+      "sha256": "40ede4927908b4be77fa1ca601efd4d918de24e8549ed0ba6ded9039b0b054fe"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/f97a7cae/delivery.json",
+      "sha256": "d887e77bc694b70a10d8426c166a9012e2c25b630071ae7fe405c6f6995e4b1a"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/f97a7cae/delivery-e.json",
+      "sha256": "9bf2c1b17fbf3a719d3e81e28c4f593bcebd7a2c7117ef66c6439fdd9198521e"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/f97a7cae/G7-hosted-e.json",
+      "sha256": "f4ee2ec9624f2f329142b581ef532415ffd4cd835947d6eb0febaec36526ca89"
+    }
+  ],
+  "summary": "Reviewed the unchanged application on f97a7cae. Reconciled all 32 original lanes at 6dc68bc0, including 12,582 method outcomes on nine interpreters. Verified executable bytes and the catalog, replayed 207 original journals with the new build, examined all 12 fresh Linux lanes, rejected cross-source receipts, and checked the corrected system lifecycle. The publication workflow must complete its own exact-source qualification."
+}

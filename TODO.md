@@ -8,6 +8,16 @@
 
 ## Next action
 
+**RC19 · Finish the intended order.** Work from [RC18](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18) and [its completed checks](docs/0.9.0/rc14/receipts/publication-afc33640/README.md). Preserve published files. Use fictional hosts, disposable files and isolated guests. Physical work and stable acceptance remain separate.
+
+1. **W14-06 · Controls (A24–A28).** Reproduce an interrupt at a step boundary. When the displayed step settles while input is pending, reject an ambiguous Skip and show the new choice. Exercise an unchanged step, additional interrupts, stale named commands, Resume, Finish, End and Retry. Preserve precise coverage and settlement.
+2. **W14-06/07 · Settings and delivery (A24–A31).** Exercise inaccessible and replaced output folders, Cancel, Apply, interrupted input, narrow screens and restore. Before approval, allow a deliberate correction to an optional destination. Never silently drop a requested copy, relax private evidence requirements or reuse an approval. Check saved content and delivery warnings separately from the grade.
+3. **W14-03/04/05 · Selection to final health (A01–A23).** Examine an unavailable capability, a busy host, an immature retry, exhausted sample allowance, missing final evidence, drive replacement, a failed writer and repeated interruptions. For each genuine wait, identify the outstanding work, next observation and safe control. Keep confirmed failures and distinguish pending effects from confirmed bytes. Require independent evidence before PASS.
+4. **W14-06/08 · Installed journey (A01–A31).** Exercise approved and refused changes, terminal loss, Skip or End and complete order replay. Check representative healthy and faulty drives, overlapping sessions, installation from RC18, rollback and a second launch. Record unexecuted paths and real costs. Never use an observation timeout as a successful device check.
+5. **W14-08 · Publish RC19 (A29–A31).** Commit adverse examples before changes. Update operator guidance, version, history checks, package metadata, tests and release notes. Freeze the source, obtain independent G1–G9 decisions, resolve blockers, seal and verify the exact revision. Publish a prerelease only through the existing main workflow. Verify seven anonymous downloads and stable 0.8.5. Retain G10 independently on dev. Stop at the authorised time limit and record remaining work if a gate is still open.
+
+### RC18 delivery boundary
+
 **Preserve the [RC18 tag](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.18) and downloads.** All nine software decisions and [G10](docs/0.9.0/rc14/receipts/publication-afc33640/README.md) passed. The next evidence needed for stable 0.9 is [field calibration](#field-evidence-and-stable-09) under separate authorisation. Keep real logs private. If a host refuses inspection, capture the named input, stage, duration and affected devices. Reproduce the first divergence on a disposable fixture before changing a check.
 
 ### RC18 completed plan

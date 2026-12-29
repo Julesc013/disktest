@@ -2,6 +2,16 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 29 December 2026 AEDT · Integration before the RC17 tag
+
+[The first publication attempt](https://github.com/Julesc013/disktest/actions/runs/52480631866/job/162354281330) reached a Python 3.10 test with no confirmed diagnostic path in its close phase. It stopped before creating a public tag. The test shortened all replies to 250 ms, including a real file close that was meant to succeed. A [400 ms delayed reply](https://github.com/Julesc013/disktest/commit/7c404d93114ce721a5be3e895963cbebefa7d288) reproduced the missing path. The original runner’s exact delay was not measured. The [revised test](https://github.com/Julesc013/disktest/commit/af5f691f058d5f940ee2c29d5a034651decf6fcb) requires the close receipt and timely process termination independently. Missing replies still have a short test deadline. Production timeouts did not change.
+
+**W14-03/06 · A04–A06/A24–A29.** The private scan record now identifies each attempt, stage, names, elapsed observation time and cause. A failed inventory cannot reuse previously seen names. Ctrl-C in the picker records a cancellation. The missing RC16 path cannot be recovered retrospectively.
+
+**W14-07 · A24–A31.** The [installer](../install.py) and [installed entry](../tools/disktest_launcher.py) use one setup implementation. [Tests](../tests/engine/test_install_sources.py) cover ambiguity, missing late imports, modified resources, downgrades, old shortcut compatibility and changing destinations. The earlier smoke test verified a version string even when workshop and scripted test code were absent. Source installations now check the required code and data before activation. Extracted releases also check the bytes selected for installation against package metadata. Keep the older management shortcut available for repair if the primary command is damaged.
+
+**W14-08 · A30/A31.** The [main integration](https://github.com/Julesc013/disktest/commit/b849ccd3c4239e550e47d415582e5dd6639b2d17) includes the three documentation commits absent from the earlier application line. The existing installation work branch was named for a possible RC18 while RC17 was running. The first release stopped, so these changes now belong to RC17. Use one [explicit promotion](../CONTRIBUTING.md#development-workflow). Bind [stable identity](0.9.0/rc14/receipts/stable-0.8.5.json) separately from the changing main tip. The earlier engineering evidence remains attached to its actual inputs.
+
 ## 29 December 2026 AEDT · Workshop evidence from RC14 to RC16
 
 **Input integrity.** The technician supplied seven compressed session streams and two byte-identical copies of one installation transcript. The ZIP directory and member checks, decompression, versioned record parser, line sequence and CRC, final prefix hash, filename identity and zero dropped count all agreed for 61 records. These checks establish internal consistency. The original files, session identifiers and command history are private. The table counts attempts, including refresh, independently of sessions.

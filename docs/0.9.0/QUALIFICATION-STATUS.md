@@ -2,6 +2,8 @@
 
 ## DiskTest 0.9 RC17 · 29 December 2026 AEDT
 
+[The first RC17 publication](https://github.com/Julesc013/disktest/actions/runs/52480631866) stopped at a diagnostic close test without tagging. The [additional installer and diagnostic changes](../WORK_0.9.0.md#29-december-2026-aedt--integration-before-the-rc17-tag) require a new review and an exact promotion from main. The following results describe the initial input only.
+
 [Independent review](rc14/receipts/8a039609/README.md) passed for the [application](https://github.com/Julesc013/disktest/commit/8a0396090a5426e46d76c689e07a4929e44c2410). The [31 hosted jobs](https://github.com/Julesc013/disktest/actions/runs/52469771836) passed. The installed orders now run with RPC mounts and a service with an empty restricted mount table. Two separate eight-terminal batches verified full work, sample-based grades with partial coverage and an adverse media trend. The [measurements](rc14/receipts/8a039609/verification.json) explain the local encoder difference and three locally skipped ext4 tests.
 
 The original station input is unknown. A new scan preserves available names when an unresolved host check blocks work. The [connection limits](../SUPPORT_MATRIX.md) and [load measurements](rc14/receipts/8a039609/station.md#what-can-still-be-slow) matter. Physical, operator and company qualification remain open.

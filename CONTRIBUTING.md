@@ -20,7 +20,7 @@ Before handoff check the root links, run the recovery commands and compare open 
 
 ## Development workflow
 
-Work on dev with focused commits. Publish an RC from its exact release/disktest-VERSION branch after candidate validation. Main is the stable publication route. Preserve published tags and asset bytes.
+Integrate focused commits on `dev`. For RC17, fast-forward `main` to the exact sealed and authorised prerelease commit. Keep the latest stable release, tags, earlier candidate branches and published asset bytes unchanged.
 
 [The current application](source/disktest/README.md) lives in `source/disktest/`. Run `run.py` from the root. The [archived RC13 source](https://github.com/Julesc013/disktest/tree/96324e1034fe9fab13fee9b3ad503ff78c84dd06) and [failed verification](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md) supply historical comparisons. Preserve those records and the separate Adaptive LSBLK product. Follow the [engine contract](docs/0.9.0/rc14/ENGINE.md) when changing behaviour.
 
@@ -151,7 +151,7 @@ python3 -B tools/build_formats.py --output-dir dist
 
 The [nonpublishing assembly](tools/qualify_candidate.py) checks the commit, run, source, delivery manifest, predecessor and expected jobs. It replays the guest consoles and terminal evidence, builds the four distributions and checks the supplied files locally. Keep the two JSON summaries and the checksum file with their workflow run. The seven release assets are the installer ZIP, portable pyz, wheel, source tar.zst, `DELIVERY_MANIFEST.json`, `VALIDATION.json` and `SHA256SUMS`. Files from another checkout or workflow cannot be substituted. The [access check](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/publication-preflight.yml) on dev is separate from release verification.
 
-**A candidate branch can publish automatically.** Creating or advancing `release/disktest-VERSION` triggers the [candidate workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/candidate.yml). Use it only after a separate publication decision for the exact reviewed commit. That workflow reruns application verification, checks the [readiness register](docs/0.9.0/rc5/RELEASE-READINESS.json) and compares the independently rebuilt checksums before publication. Never use that branch for a rehearsal. Keep prereleases off main and leave the latest stable release unchanged.
+**A marked commit on main can publish automatically.** The [candidate workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/candidate.yml) accepts a main push whose final commit message begins with `Publish DiskTest prerelease ` or a deliberate dispatch on main. Use it only for the reviewed RC17 seal. It reruns the application matrix, checks the [readiness register](docs/0.9.0/rc5/RELEASE-READINESS.json), compares rebuilt checksums and publishes the exact main commit as a prerelease. The stable and historical workflows skip the marked push. Verify the previous main tip is an ancestor, the stable 0.8.5 tag and downloads still match and the earlier candidates are intact. Leave old release branches untouched, including the unpublished first RC17 attempt. Old branch revisions can still run their own workflows. Never use them for rehearsals.
 
 For guarded prereleases, record independent G1–G9 decisions for the frozen source. Commit the evidence before sealing the register in its own commit. `python3 -B tools/release_readiness.py --fingerprint` includes every tracked file except the register. Run `python3 -B tools/release_readiness.py --check` and verify the sealed revision. A matching interrupted draft may receive missing assets. Never replace existing assets or infer that a release is absent from an authentication or network failure. After publication, verify the seven fresh downloads and retain G10 separately. Hardware, operator and company acceptance belong to [G11](docs/0.9.0/STABLE-ACCEPTANCE.md).
 
@@ -163,6 +163,7 @@ DiskTest and Adaptive LSBLK share a repository and installer. Each product has i
 
 | Product | Source and release identity | Publication boundary |
 | --- | --- | --- |
+| DiskTest 0.9 RC17 | `source/disktest/`, `v0.9.0-rc.17` | Authorised marked commit on main. Prerelease only. Keep 0.8.5 latest. |
 | DiskTest 0.9 RC16 | `source/disktest/`, `v0.9.0-rc.16` | Exact authorised candidate branch only. Prerelease, never latest. No companion release. |
 | DiskTest 0.9 stable | `source/disktest/version.py`, `v0.9.0` | [Stable workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/release.yml) on reviewed `main` after G11. A version-path push can publish. Only DiskTest stable may advance latest. |
 | Adaptive LSBLK 2.0 | Runtime 2.0, package 2.0.0, `adaptive-lsblk-v2.0.0` | Preserve the [frozen original](https://github.com/Julesc013/disktest/tree/dev/releases/alsblk/2.0.0), member catalogue, hashes, old installer route and historical tag. No republication. |

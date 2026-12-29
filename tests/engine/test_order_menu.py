@@ -401,3 +401,19 @@ class OrderMenu(TestCase):
         t.expect(b"Exit")
         t.send(b"exit\n")
         t.expect(b"Rehearsal closed")
+
+    def test_owner_read_only_home_is_not_offered_as_a_writable_destination(self):
+        from disktest.locations import open_output
+        with TemporaryDirectory() as name, patch("disktest.locations.account_home",return_value=Path(name)):
+            home = Path(name)
+            try:
+                for mode in (0o500,0o600,0o722):
+                    home.chmod(mode)
+                    with self.subTest(mode=oct(mode)), self.assertRaises(PermissionError):
+                        fd = open_output(home)
+                        os.close(fd)
+                home.chmod(0o755)
+                os.close(open_output(home))
+                self.assertEqual(list(home.iterdir()),[])
+            finally:
+                home.chmod(0o700)

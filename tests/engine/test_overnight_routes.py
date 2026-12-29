@@ -240,3 +240,31 @@ class SkippedFailure(TestCase):
                     self.assertFalse(b.spans("discard"))
                     self.assertEqual(s.decision().grade, "FAIL" if life==0 or spare==2 else None)
                     self.assertFalse(s.decision().complete)
+
+    def test_skipped_firmware_is_still_missing_when_health_rejects_the_drive(self):
+        from .bench import GOOD
+        from disktest.controls import Command
+        target = replace(SSD,short_self_test_supported=True,extended_self_test_supported=True)
+        for phase in ("short","extended"):
+            for life,spare in ((0,93),(90,2),(90,93)):
+                with self.subTest(phase=phase,life=life,spare=spare):
+                    b = Bench(target)
+                    b.health = replace(GOOD,life_left=life,spare=spare)
+                    b.admit(replace(ORDER,long_step="read",short_self_test=phase=="short",
+                                    extended_self_test=phase=="extended"))
+                    s = b.session
+                    skip = phase+"-self-test"
+                    for _ in range(24):
+                        if s.skippable()==skip:
+                            self.assertTrue(execution.control(s,Command.INTERRUPT))
+                            self.assertTrue(execution.control(s,Command.SKIP,skip))
+                        if b.step()=="review":
+                            break
+                    self.assertEqual(s.skipped,{skip})
+                    self.assertIn(skip,s.decision().missing)
+                    self.assertEqual(s.choose(b.now).method,"review")
+                    self.assertFalse(b.spans(skip))
+                    self.assertTrue(b.spans("compare"))
+                    self.assertTrue(b.spans("verify"))
+                    self.assertEqual(len(b.spans("post")),1)
+                    self.assertEqual(s.decision().grade,"FAIL" if life==0 or spare==2 else None)

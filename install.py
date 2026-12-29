@@ -1594,18 +1594,19 @@ def choose_setup_scope(products, prefixes=None):
 
 
 def main(argv=None):
+    example = "0.9.0-rc.18"  # Help is available before any source is selected.
     parser = argparse.ArgumentParser(
         usage="%(prog)s [action] [TAG_OR_PATH] [options]",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        description="""Install or maintain DiskTest and Adaptive LSBLK on Linux.
+        description=f"""Install or maintain DiskTest and Adaptive LSBLK on Linux.
 
 First install from the verified, extracted folder
   python3 -I -S install.py setup --scope user
 
 From a managed installation, use the same actions with disktest
   disktest status
-  disktest setup v0.9.0-rc.17
-  disktest upgrade ./DiskTest-0.9.0-rc.17-python.zip --apply
+  disktest setup v{example}
+  disktest upgrade ./DiskTest-{example}-python.zip --apply
 
 Review the preview. Type APPLY to confirm or Enter to cancel.
 Use status to see what is installed, or doctor --smoke to check it.

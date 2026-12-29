@@ -10,6 +10,8 @@
 
 ## Next action
 
+**Station recovery follows the distribution fix.** The [RC19 field evidence](docs/WORK_0.9.0.md#rc19-station-admission) shows that enumeration succeeded and station admission failed before any target inspection. Keep the distribution work on its existing branch. Use the first available candidate for [station recovery](#physical-station-recovery). Do not infer bench readiness from package tests.
+
 **RC20 · W14-06/07/08, A24–A31.** A technician with a locally edited RC15 version must be able to install the new release from one download. The first divergence is the old ownership scan. Retain its files, select fresh code, reject changed shared wrappers and run smoke checks without devices. Make source, extracted installer and portable directly runnable and able to invoke setup. Preserve isolated elevated startup, foreground consent and device safeguards. Keep the larger activation, independent installer and companion changes for RC21.
 
 1. Reproduce active and inactive drift, changed launcher, missing setup and alternate archive paths in disposable prefixes.
@@ -183,6 +185,15 @@ Checked rows refer to the [review of e14f5096](docs/0.9.0/rc14/receipts/e14f5096
 - [ ] **Field calibration** — Validate the shipped class settings, correction exposure, protocol-specific health evidence and throughput against the delivered RC. Keep drive qualification after the candidate and before stable. No operator-supplied drive catalogue or prior physical qualification is a prerequisite for implementing the software. Keep private report destinations configurable and preserve compatible preferences.
 - [ ] **A32 / G11** — After G10 and separate hardware authorisation, qualify the delivered bytes on the named bench. Include good, faulty and recovered targets, interrupted work, operator pilots, actual 12-hour and 63-hour observations, intended deployment and company acceptance. Record exclusions, failures and retests. Follow [stable acceptance](docs/0.9.0/STABLE-ACCEPTANCE.md).
 - [ ] **Stable release** — Freeze the public contract, rehearse 1.0 and verify the distinct `0.9.0` build, migration boundaries and rollback. Reconcile `main` and `dev`, review publication triggers and verify the exact merged revision and public assets. Stable approval is separate.
+
+## Physical station recovery
+
+**W14-01/03/04/05/06/08 · A04–A06, A09–A31.** The release following RC20 must prioritise a safe path through admission, inspection and a complete order over the remaining setup redesign. Coordinate numbering with the setup owner. RC21 is the preferred station slot. Use RC22 if RC21 is already committed. Do not renumber an in-flight build.
+
+- [ ] Reproduce the recurring zero-byte task mount view with a fictional mixed station. Distinguish a restricted view from missing safety evidence. Prove that a mounted sibling, a reused identity or a held endpoint remains protected. Identify which precondition failed without dumping the station.
+- [ ] Close the first reproducible coverage gap. Use the same proof at discovery and while holding the target. Reject incomplete observations, retire stale permission and keep private diagnostics. No global ignore, timeout override or assumed healthy device.
+- [ ] Run from an actual distributed entry through selection, health, approval, coverage, final health and independently verified closeout on disposable media. Include damaged drives, controller faults, setup, refusals, Skip, interruption and retry.
+- [ ] Restore a usable picker and retained evidence first. Schedule the complete visual and human-log review after a full order works. Rendering changes must leave the execution sequence and grade invariant.
 
 ## DiskTest 0.9 RC21 setup plan
 

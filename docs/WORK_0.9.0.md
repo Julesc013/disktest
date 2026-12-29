@@ -2,6 +2,12 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## RC19 station admission
+
+**30 December 2026 AEDT · W14-01/03/06/08 · A04–A06, A24–A28.** Two private schema 5 workshop traces and a terminal photograph showed the same failure. Both compressed streams decoded and the application reader verified all ten frames, including sequence, record CRCs and each closing prefix digest. Each run reported ten names and a zero-byte task mount table in admission on attempt one, after 355 and 337 ms. Both ended in the picker, one by interrupt and one by exit, with zero dropped events. Neither reached selection, acquisition, health, approval or an order. A matching version string cannot attest local modifications. These traces contain no proof of the task's mount namespace, root relationship, mount backing, process lifetime or the identity of the operating system disk.
+
+The [RC19 release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19) and [successful workflow](https://github.com/Julesc013/disktest/actions/runs/52621974413) establish software delivery. They do not establish a usable station. The [RC20 setup snapshot](https://github.com/Julesc013/disktest/commit/69ef74f586036d25b2f1d0777265aaf6cd32bd02) leaves the RC19 host mount resolver, picker and station admission code unchanged. Keep identifiers, raw traces and the photograph outside the repository. See the [queue](../TODO.md#physical-station-recovery).
+
 ## 30 December 2026 AEDT · RC20 distribution
 
 [Failing cases](https://github.com/Julesc013/disktest/commit/13312740cc437186654081a9b3d5d7d7592405be) isolated three failures. The [installer](https://github.com/Julesc013/disktest/commit/e87bd045ccc3fb25691ec0ac4b5fa98cecf73598) preserves whole changed predecessor directories and strictly checks shared files. [Entry controls](https://github.com/Julesc013/disktest/commit/ae90c2b8d6071bd762da842851935c4ee3e44341) precede the [portable menu and administrative handoff](https://github.com/Julesc013/disktest/commit/e02d59f0337cf5d3a67a2601f93ff3cdd24e96ab). Do not apply the remaining RC21 design to this release.

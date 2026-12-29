@@ -34,6 +34,17 @@ def _ready():
         return False
 
 
+def _fresh_input():
+    # Preserve complete commands (especially End) and read them against the
+    # original offer. Once drained, discard any unfinished canonical line
+    # before showing a new offer that may authorise a different Skip.
+    if _ready():
+        return False
+    if sys.stdin is not None and sys.stdin.isatty():
+        termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
+    return True
+
+
 def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive, suspend=None,
                 fixed_input=False, pulse=None, settled=None, notice=None):
     """Keep selection, active custody and UI requests on the owning thread."""
@@ -132,9 +143,11 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
         if reply in ("resume", "finish", "end") and control(s, Command(reply)):
             skip_offer = None
             return True
-        skip_offer = skip_target()
         if not disconnected:
-            terminal(show, s, current())
+            if skip_target() != skip_offer and terminal(_fresh_input):
+                skip_offer = skip_target()
+            if not disconnected:
+                terminal(show, s, current())
         return True
 
     def run():

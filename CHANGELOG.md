@@ -1,5 +1,12 @@
 # Changelog
 
+## DiskTest 0.9 RC20 · Run and install from one download
+
+- Start the same menu from a checkout, source tarball, installer ZIP or single portable file. Offer a temporary, verified system copy for supervised physical use.
+- Include setup inside the portable and source packages. Accept `update` and `setup` through the same installer, with `--dry-run` and `--non-interactive` options.
+- Retain and report locally changed older versions without blocking a separate clean installation. Refuse changed common launchers and keep preserved versions out of cleanup.
+- Check RC19 upgrade and rollback alongside five earlier versions. Preserve RC19 order and grade rules and the separate Adaptive LSBLK distribution.
+
 ## DiskTest 0.9 RC19 · Interrupts and output recovery
 
 - Return a confirmed failure for review after a skipped wear, setup or firmware check once closing observations are complete. Retain the skipped work in the result.

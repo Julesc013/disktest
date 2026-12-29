@@ -8,7 +8,11 @@ DiskTest checks the condition of a drive and records exactly what the order prov
 
 **Approving a physical order can erase data, including during Read or Extended SMART.** Every qualification needs a verified write sample. For metadata only, use inventory. Use `--demo` for a fictional rehearsal.
 
-[Install or update a Linux workshop station](docs/INSTALLATION.md#first-workshop-system-installation) with the same command. The installed command supports `disktest status`, `disktest setup VERSION` and `disktest upgrade PATH`. No separate checksum download is needed.
+## Start from one download
+
+In a Linux terminal run `python3 -IBS DiskTest-0.9.0-rc.20.pyz` from the download directory. For the installer ZIP or source archive, extract it and run `python3 -IBS run.py` inside the folder. The same command works from a checkout. Choose a fictional drive, inventory, settings, physical selection or setup. Only system installation and physical selection require administrator approval.
+
+To [install or update](docs/INSTALLATION.md) use the new download's menu or append `setup --scope user` or `setup --scope system`. Use the new copy first when an older installer refuses the update. An installed RC20 accepts `disktest setup PATH` and `disktest update PATH`. No separate checksum download is needed.
 
 On the approval screen, Change lets you revise the plan. Cancel discards those edits. Recheck the overwrite warning each time. At review, compare the approved work with the confirmed byte counts. A **Sample + health only** result leaves the long operation unfinished. See [how to read a result](docs/QUICKSTART.md#decide-what-you-can-sign-off).
 
@@ -16,7 +20,7 @@ On the approval screen, Change lets you revise the plan. Cancel discards those e
 
 Run `sudo /usr/local/bin/disktest` from a technician terminal. Choose a numbered drive with the arrows, a number, a short name or a listed path and Enter. Check the model, serial and capacity against the label. If prompted on a dedicated station, type `setup` to review the local adapters for this boot. Confirm only the approved connections. Setup rescans without starting an order. Check [exclusions](docs/SUPPORT_MATRIX.md) if the drive is absent. [Upgrade an existing system installation](docs/INSTALLATION.md#upgrade-a-workshop-station).
 
-Only a managed system installation on a [designated station](docs/INSTALLATION.md#workshop-station-checklist) can offer a physical order. The software checks use synthetic observations, private files and virtual controllers. Actual drive, firmware and controller combinations still require qualification.
+The temporary physical route verifies the local program online and starts a private system copy for the session. Both routes require a [designated station](docs/INSTALLATION.md#workshop-station-checklist). Software checks use synthetic observations, disposable files and virtual hardware. Physical compatibility remains unverified.
 
 Choose literal [order and brand defaults](source/disktest/README.md#order-and-brand-defaults) with `--settings --edit`. The order starts with editable `QO`. The default reference format accepts free text.
 

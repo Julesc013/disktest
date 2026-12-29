@@ -16,6 +16,8 @@
 2. Deliver one setup/update command, portable installation and direct entry. Verify source, ZIP, PYZ and installed versions and their recorded installers.
 3. Review frozen code independently, run candidate checks, publish seven assets, verify the public bytes and record untested paths.
 
+**Checkpoint.** [RC20 distribution tests](docs/WORK_0.9.0.md#30-december-2026-aedt--rc20-distribution) cover the new routes and the RC15/16 witness. Review the [release notes](docs/RELEASE_0.9.0-rc.20.md), run independent checks and verify publication. No hardware result follows from these software checks.
+
 ### RC19 plan (delivered)
 
 **RC19 · Finish the intended order.** Work from [RC18](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18) and [its completed checks](docs/0.9.0/rc14/receipts/publication-afc33640/README.md). Preserve published files. Use fictional hosts, disposable files and isolated guests. Physical work and stable acceptance remain separate.

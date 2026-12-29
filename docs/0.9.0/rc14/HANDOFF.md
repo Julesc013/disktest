@@ -4,6 +4,12 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 **Review input, 29 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
+## RC20 verification
+
+Use [the active plan](../../../TODO.md#next-action) and [operator journey](../../INSTALLATION.md#use-the-menu-or-a-command). Source changes cover setup, formats and entry only. Run `python3 -IB -m unittest discover -s tests/engine -t .` in a clean checkout. Build all formats with `python3 -B tools/build_formats.py --expect-version 0.9.0-rc.20 --output-dir ../candidate`. Verify each version, installation and fictional order in disposable prefixes. Verify the published [RC19](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19) predecessor and earlier baselines before promotion.
+
+The reproduction below documents the earlier failure. Use the new downloaded entry on the same synthetic edited prefix to check that the new installation succeeds, the old bytes survive cleanup and the new smoke result agrees. Never exercise the station hardware to test setup.
+
 ## RC19 verification
 
 Read [the current engineering record](../../WORK_0.9.0.md#30-december-2026-aedt--rc19-controls-and-recovery) and [the work queue](../../../TODO.md#next-action). Reproduce the live cases with `python3 -B -m unittest tests.engine.test_live_interrupt tests.engine.test_order_menu tests.engine.test_feasibility tests.engine.test_overnight_routes`. Run the full engine suite from a clean checkout. For the hosted equivalent, use `python3 -IB tests/run_suite_08.py --application --jobs 3 --report-json /tmp/disktest-rc19-results.json` with the test utilities installed. Confirm no missing methods, skips or failures. Check the guest orders console for both interrupted settings and Resume. Verify a system upgrade from RC18 and the five managed rollback paths.

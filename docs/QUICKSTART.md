@@ -6,11 +6,15 @@ DiskTest checks the condition of an eligible drive and records which work it com
 
 **Every qualification order can overwrite data, including Read and Extended SMART.** Both can include a separate functional write. For a disk whose data must survive, use metadata inventory only and leave the order screen. Do not approve an alternative workload to get past a refusal.
 
+## Open DiskTest
+
+From an ordinary Linux terminal use `python3 -IBS DiskTest-0.9.0-rc.20.pyz` or run `python3 -IBS run.py` inside a checkout, extracted installer or source folder. Use 2 for a fictional drive, 3 for inventory, 4 for settings, 5 for user setup or 6 for system setup. System setup and temporary physical selection verify the local program online and ask for sudo. See [installation](INSTALLATION.md) for offline use.
+
 ## Choose a real drive
 
 A terminal at least 60 columns wide and 24 rows high makes the plan easier to read. Below 40 columns, when the settings panel is too tall or when cursor control is unavailable, type the setting and value, for example `save log verbose`, then `apply` or `cancel`. After a resize, follow the visible prompt. Enlarge the window if you cannot identify the drive and the full overwrite scope.
 
-On a [configured system](INSTALLATION.md#workshop-station-checklist), run `sudo /usr/local/bin/disktest` from your normal account. A number marks each eligible drive. Use the arrows, a list number, `SDA`, `/dev/sda` or a unique prefix and press Enter. Empty input selects the highlighted drive or refreshes if none is available. If offered, the `setup` choice lists the local adapters detected for this boot. Confirm only dedicated, authorised connections by number. Press Enter to cancel. Setup never approves a test. Check the drive label and the [workshop steps](#before-the-workshop) before selecting a disk.
+On a [configured system](INSTALLATION.md#workshop-station-checklist), choose 1 for a temporary session or run `sudo /usr/local/bin/disktest` from your normal account for a system installation. A number marks each eligible drive. Use the arrows, a list number, `SDA`, `/dev/sda` or a unique prefix and press Enter. Empty input selects the highlighted drive or refreshes if none is available. If offered, the `setup` choice lists the local adapters detected for this boot. Confirm only dedicated, authorised connections by number. Press Enter to cancel. Setup never approves a test. Check the drive label and the [workshop steps](#before-the-workshop) before selecting a disk.
 
 An empty picker explains what it excluded. Use `hidden` for exclusions alongside eligible drives, `refresh` to rescan and `exit` to leave. If you see **OFFLINE** or a fictional drive, exit and check the installed version and command.
 
@@ -65,7 +69,7 @@ Expect a message confirming that the report matches the closed offline journal. 
 
 ## Before the workshop
 
-1. Ask the station administrator to confirm a managed **system** installation from the reviewed installer ZIP, the active launcher, private off-target storage and the station designation for this boot. Use the installer's `doctor` action with the matching scope and `--smoke` for an installation check. A successful installation check says nothing about an attached drive.
+1. Ask the station administrator to confirm the verified temporary or permanent **system** installation, the active launcher, private off-target storage and the station designation for this boot. Use the installer's `doctor` action with the matching scope and `--smoke` for an installation check. A successful installation check says nothing about an attached drive.
 2. Use the [station checklist](INSTALLATION.md#workshop-station-checklist). Check for the required host device controls, including the full cgroup v2 hierarchy and `libbpf.so.1`, and a current private `/run/disktest/initiators` designation. The installer cannot establish exclusive physical access. Another initiator or management writer must not be able to change the disk during the order.
 3. The managed route targets single-path SAS hard disks, specific SATA hard disks presented through a direct SAS adapter and SAS SSDs with the required wear and spare information. Inventory can show other devices. Never infer write support from a model name, Linux node or sector size.
 4. Only an ordinary technician in a foreground terminal can use the installed system launcher through sudo without arguments or with the equivalent `--workshop` option alone. Use the approved launcher path. The source, portable program, wheel and ordinary custom installation are for other tasks. There is no raw target argument.

@@ -2,6 +2,14 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 30 December 2026 AEDT · RC20 distribution
+
+[Failing cases](https://github.com/Julesc013/disktest/commit/13312740cc437186654081a9b3d5d7d7592405be) isolated three failures. The [installer](https://github.com/Julesc013/disktest/commit/e87bd045ccc3fb25691ec0ac4b5fa98cecf73598) preserves whole changed predecessor directories and strictly checks shared files. [Entry controls](https://github.com/Julesc013/disktest/commit/ae90c2b8d6071bd762da842851935c4ee3e44341) precede the [portable menu and administrative handoff](https://github.com/Julesc013/disktest/commit/e02d59f0337cf5d3a67a2601f93ff3cdd24e96ab). Do not apply the remaining RC21 design to this release.
+
+A local build from the [RC20 packaging tree](https://github.com/Julesc013/disktest/commit/32cee909e305fc46b080f0d44ef363b5f26017bf) passed 71 subprocess checks in 34.888 seconds with maximum child RSS 60,032 KiB. Compared the 81 station files with the new delivery metadata. Used `python3 -IBS ENTRY --scripted verify --report`, `setup --scope user --prefix TEMP --apply`, both update formats, smoke and compatibility status. Replayed one and eight changed RC15 modules from RC16 and a change to an inactive RC15. Original paths, bytes and modes survived upgrade, cleanup and uninstall. RC19 rollback and re-upgrade passed. The portable was 543,886 bytes in this build. Hashes and sizes will change with the final review records.
+
+The separate companion check passed all 142 methods. The administrative handoff test substituted public metadata and process launch. No station, actual elevation or physical device was used. The next steps are independent decisions on one frozen input, hosted checks, exact-source publication and verification of public bytes.
+
 ## Setup audit on the RC19 source
 
 **30 December 2026 AEDT · W14-06/07/08 · A30/A31.** Audited [8d7a935f](https://github.com/Julesc013/disktest/commit/8d7a935f38259489ebce7d1e5975914ebbfec466) on Debian 13 as an ordinary user with Python 3.12.16. Compared ten published RC15–RC19 ZIPs and PYZ files with their GitHub asset digests. The [public RC19](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19) ZIP and PYZ were each byte-identical to a local rebuild of the named commit. The [reproduction](0.9.0/rc14/HANDOFF.md#reproduce-the-setup-refusal) uses temporary prefixes only. No live installation, real disk, privileged hardware session or stable acceptance was exercised. This is planning evidence.

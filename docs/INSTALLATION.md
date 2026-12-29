@@ -4,25 +4,42 @@
 
 ## Choose a distribution
 
-Download from the [release list](https://github.com/Julesc013/disktest/releases). Match the version and exact asset name to its SHA-256 in the release checksums. Verify the trusted release source separately. The system installer uses the full Python ZIP.
+Download **one** file from the [official release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20). Start it as your ordinary account. For a repository checkout or an extracted download use `python3 -IBS run.py`. For the single portable file use `python3 -IBS DiskTest-0.9.0-rc.20.pyz`. No separate checksum is required. Only run code from a source you trust. Embedded checks detect damage but cannot identify the publisher on their own.
 
 | File | Entry point | Intended use |
 | --- | --- | --- |
-| `DiskTest-0.9.0-rc.20-python.zip` | Extract the entire folder and run `python3 -IBS run.py --version` as an ordinary account. | Source, guides, test tools and managed installation. The verified system setup below provides the workshop entry. |
-| `DiskTest-0.9.0-rc.20.pyz` | `python3 -IBS DiskTest-0.9.0-rc.20.pyz --help` | Portable rehearsal and inventory. |
+| `DiskTest-0.9.0-rc.20-python.zip` | Extract the folder and run `python3 -IBS run.py`. | Program, setup, guides and test tools. |
+| `DiskTest-0.9.0-rc.20.pyz` | `python3 -IBS DiskTest-0.9.0-rc.20.pyz` | Single-file program with setup included. |
 | `disktest-0.9.0rc20-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc20-py3-none-any.whl`. | Python environment with a `disktest` command. |
-| `disktest-0.9.0rc20.tar.zst` | Use the included dependency-free PEP 517 backend in an isolated packaging environment. | Source distribution for rebuilding the wheel. |
+| `disktest-0.9.0rc20.tar.zst` | Extract the folder and run `python3 -IBS run.py`. | Source, setup and wheel build backend. |
 
 Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The application needs Python 3.8 or later. Check the [qualification matrix](PERFORMANCE.md#software-environments) for software coverage. Version and help perform no order. Ordinary runs and inventory can retain private diagnostics.
 
+## Use the menu or a command
+
+Choose 2 for a fictional drive, 3 for inventory or 4 for settings. These choices work without installation or sudo. Use 5 to install or update the user copy or 6 for the system copy. Setup shows the scope and versions. Type `APPLY` to commit or press Enter to cancel. For a preview without prompts use `--dry-run`. For scripts use `--non-interactive` and add `--apply` only when ready to commit.
+
+For a physical order choose 1 on a [dedicated technician station](#workshop-station-checklist) or append `--workshop`. Confirm the temporary station request. The isolated system interpreter checks the selected application and setup files against the official release metadata over HTTPS. It creates and verifies a private copy under a temporary prefix, runs the usual supervised picker and removes the copy on normal exit. Private job state and diagnostics remain in their normal storage. A hard power loss can leave a temporary directory. No permanent installation, updater or PATH change is required.
+
+**Read and Extended SMART can erase data.** Administrator authority, target checks and explicit order approval are still required. Both temporary physical use and the menu's system setup require an interactive Linux terminal, sudo, /usr/bin/python3 and an online connection for release metadata. A modified checkout cannot enter that route. For offline station work use the administrator-controlled installation option below. Ordinary local installation from the new portable and installer ZIP works offline.
+
 ## Upgrade a workshop station
 
-Finish any running orders first. Check `/usr/local/bin/disktest --version`. If it says RC15 or RC16, use the [release installer below](#first-workshop-system-installation) once. It can update the existing prefix without a separate checksum download. After upgrading, the installed `disktest` accepts maintenance actions itself. The existing `disktest-manage` shortcut still calls the same installer.
+Finish any running orders first. If an older installer refuses your update, run the **new** release from the download directory, even when the old command still works. Use the same command for a first installation. This checks published metadata, shows the system plan and asks before changing the installed prefix.
 
-Choose one input. The examples below use RC20 syntax. `setup` previews and asks for `APPLY` on a terminal. `upgrade` only previews unless you include `--apply`. Enter cancels at the confirmation.
+```sh
+python3 -IBS DiskTest-0.9.0-rc.20.pyz setup --scope system
+```
+
+For source or the extracted installer, substitute `run.py` for the file name. Choose `--scope user` for your own account. Setup installs both the launcher and installer supplied by the selected release. The compatibility command `disktest-manage` still uses the same installer.
+
+If files have changed inside an older version, the new installer reports the paths, leaves that directory untouched and marks it `modified-preserved`. This works even if the old version declaration is inconsistent. The new installation checks its own files and launchers. A changed shared wrapper, a modified destination with the same identity or an unresolved transaction still needs attention. Do not run cleanup or repair just to upgrade. Rolling back to an edited tree brings back the old inconsistency.
+
+From an installed RC20 choose one input. `setup` and `update` share the same preview and confirmation. `upgrade` retains its existing preview default and requires a prior installation.
 
 ```sh
 sudo /usr/local/bin/disktest setup v0.9.0-rc.20
+sudo /usr/local/bin/disktest update "$HOME/Downloads/DiskTest-0.9.0-rc.20.pyz"
 sudo /usr/local/bin/disktest upgrade "$HOME/Downloads/DiskTest-0.9.0-rc.20-python.zip" --apply
 ```
 
@@ -32,13 +49,13 @@ sudo /usr/local/bin/disktest upgrade "$HOME/Downloads/DiskTest-0.9.0-rc.20-pytho
 | Full `-python.zip` | Reads the embedded manifest and checks the files. A system install from an ordinary account’s download verifies the selected ZIP against the published asset online. |
 | Repository ZIP | Reads only installation inputs. For a user-owned download on a system install, the installed files must match the named published release. A moving branch may differ. |
 | Extracted folder | Uses the local installer inputs. System sources must be under administrator control. A release folder retains its package metadata. |
-| Portable `.pyz` | Checks the entire portable against the release, then downloads the corresponding installer ZIP. This needs a network connection. |
+| Portable `.pyz` | RC20 includes its setup inputs and integrity records. A system install from an ordinary account's download verifies the file online. Earlier portable files need the matching release ZIP fetched automatically. |
 
 You do not need to find or supply a checksum for these commands. Setup ignores old checksum files next to a download. An explicit `--expected-sha256` always has to match the selected archive. A repository snapshot and a release ZIP have different bytes, even at the same source revision. Refusal leaves the current version active. For a deliberate downgrade, use `upgrade` with the exact older version and `--allow-downgrade`. Preview first. Older versions restore their own installer and command syntax.
 
 ## First workshop system installation
 
-This also upgrades RC15, RC16, RC17 and RC18 in `/usr/local`. Copy the whole block into a technician terminal on the Linux station. It fetches the RC20 installer from the tagged source, checks its identity before execution, then lets that installer obtain the matching release. It uses the system Python standard library. It does not run anything from your Downloads folder as root.
+The menu or the preceding one-line command is the usual route. This alternative for administrators fetches the tagged installer, checks its identity, then obtains the selected official release. It also upgrades existing system copies in `/usr/local`.
 
 ```sh
 sudo /usr/bin/python3 -IBS -c '
@@ -70,7 +87,7 @@ Leave the RPC service mounted. In the drive list, `setup` designates adapters fo
 <details>
 <summary>Offline option with an independently verified release ZIP</summary>
 
-Use this route to turn a downloaded source ZIP into an administrator-owned `/usr/local/bin/disktest` command. First obtain the full source ZIP and `SHA256SUMS` from the selected release, verify the ZIP's exact published SHA-256, and establish that you trust that release source. Do not elevate `install.py` from a user-writable Downloads folder.
+For this optional offline administrator route, use the full installer ZIP and an independently trusted SHA-256 value. You can copy the value from the published asset metadata. Do not elevate code directly in a user-writable download folder.
 
 Set the first two variables to your actual ZIP path and independently reviewed exact SHA-256, then copy the complete command below. It uses the system Python standard library to verify the selected archive bytes before reading the package's installer, stages only those selected bytes in a private temporary directory, and runs the installer with the verified archive. No internal archive path or retained extraction directory is required. System use assumes an administrator trusts the reviewed command below, the installed interpreter and the selected release source. The digest establishes byte identity, not publisher authentication by itself.
 
@@ -248,7 +265,7 @@ python3 -I -S install.py status --prefix /chosen/disktools --product both --json
 
 It reports the selected scope, recorded version, entry paths, current PATH resolution, configured interpreter/provider/advisory setting, actual file hashes and modes, managed shell block observations, and any pending transaction record. Install previews list the recorded and selected versions of each product before displaying individual file changes. An absent product is reported separately from an unmanaged or changed entry; drift or incomplete observation returns status 2. It does not create a prefix or lock, launch programs, repair files, or authorize storage operations. Because this is an unlocked snapshot, revalidate before applying changes. An ordinary account may observe readable system-scope records; inaccessible records are reported, not assumed clean. `status` refuses `--apply`.
 
-The version inventory distinguishes the active and retained recorded version directories from unrecorded remnants. Cleanup never adopts unrecorded contents. Process observations examine normalized absolute argument paths in visible managed command lines; they cannot establish complete exclusive-use custody. Maintenance, cleanup, uninstall and transaction recovery recheck affected version references at apply under the installer lock. Finish managed work and prevent other launches during these actions; runtime launchers outside that installer lock may still start later. The installer also reports PATH discrepancies. Run `type -a disktest` in your own Bash/Zsh shell to check aliases and functions, which are not discoverable from the installer subprocess. During diagnosis use the exact displayed active entry path to avoid invoking a different installation.
+The version inventory distinguishes active, retained, modified-preserved and unrecorded directories. Modified-preserved records are informational and excluded from cleanup and uninstall. Cleanup never adopts unrecorded contents. Process observations examine normalized absolute argument paths in visible managed command lines; they cannot establish complete exclusive-use custody. Maintenance, cleanup, uninstall and transaction recovery recheck affected version references at apply under the installer lock. Finish managed work and prevent other launches during these actions; runtime launchers outside that installer lock may still start later. The installer also reports PATH discrepancies. Run `type -a disktest` in your own Bash/Zsh shell to check aliases and functions, which are not discoverable from the installer subprocess. During diagnosis use the exact displayed active entry path to avoid invoking a different installation.
 
 ### Reinstall, repair and reset
 

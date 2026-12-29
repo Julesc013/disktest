@@ -412,6 +412,13 @@ class OrderMenu(TestCase):
                     with self.subTest(mode=oct(mode)), self.assertRaises(PermissionError):
                         fd = open_output(home)
                         os.close(fd)
+                # A scripted report can still be delivered on stdout. Pin
+                # its directory for identity checks and try the copy at exit.
+                home.chmod(0o500)
+                os.close(open_output(home,require_write=False))
+                home.chmod(0o722)
+                with self.assertRaises(PermissionError):
+                    os.close(open_output(home,require_write=False))
                 home.chmod(0o755)
                 os.close(open_output(home))
                 self.assertEqual(list(home.iterdir()),[])

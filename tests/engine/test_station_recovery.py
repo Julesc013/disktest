@@ -137,7 +137,7 @@ class DriveChoice(TestCase):
             frames = []
             with patch.object(menu,"_input",keys), patch.object(menu,"_commands",side_effect=[["up","up","up","exit"]]), \
                     patch.object(menu,"_clear"), patch.object(menu,"_redraw",side_effect=lambda a,b,c:frames.append(b[:])), \
-                    patch.object(menu,"capable",return_value=True), patch.object(menu.sys.stdin,"isatty",return_value=True), \
+                    patch("disktest.console.capable",return_value=True), patch.object(menu.sys.stdin,"isatty",return_value=True), \
                     patch.object(menu.os,"get_terminal_size",return_value=SimpleNamespace(columns=90,lines=12)):
                 self.assertIsNone(workshop._pick(host,Mock()))
             self.assertIn("Refresh",frames[0][-1])

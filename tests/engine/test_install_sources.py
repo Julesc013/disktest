@@ -42,7 +42,7 @@ def packaged(files):
     records = [dict(path=k,sha256=setup.digest(v),bytes=len(v),mode="100644") for k,v in files.items()]
     files["RELEASE_MANIFEST.json"] = setup.json_bytes(dict(schema=1,version=VERSION,files=records,
                                                          runtime_sha256=setup.digest(files["run.py"])))
-    files["SHA256SUMS"] = "".join(setup.digest(v)+"  "+k+"\\n" for k,v in sorted(files.items())).encode()
+    files["SHA256SUMS"] = "".join(setup.digest(v)+"  "+k+"\n" for k,v in sorted(files.items())).encode()
     return archive(files,NAME+"-python/")
 
 

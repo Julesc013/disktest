@@ -1224,7 +1224,7 @@ def shell_block(product, prefix, base, interpreter, inventory=True):
             "    }\n    ;;\n  esac\nfi\n" + end).encode("utf-8")
 
 
-def release_asset(product, tag, expected_sha256, allow_prerelease=False, opener=None):
+def release_asset(product, tag, expected_sha256=None, allow_prerelease=False, opener=None, *, portable=None):
     """Acquire one exact product asset; never consult repository-wide latest."""
     opener = opener or urllib.request.urlopen
     if product == "disktest":
@@ -1236,8 +1236,8 @@ def release_asset(product, tag, expected_sha256, allow_prerelease=False, opener=
         expected_sha256 = expected_sha256 or COMPANION_SHA256
     else:
         raise InstallError("Unsupported product tag")
-    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
-        raise InstallError("Exact download requires a separately selected expected SHA-256")
+    if expected_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise InstallError("Expected a 64-character SHA-256 for the selected archive")
     def fetch(url, limit):
         request = urllib.request.Request(url, headers={"User-Agent": "DiskTools-explicit-installer/1",
                                                        "Accept": "application/vnd.github+json"})
@@ -1247,32 +1247,112 @@ def release_asset(product, tag, expected_sha256, allow_prerelease=False, opener=
             raise InstallError("Download exceeds supported bounds")
         return data
     base = "https://api.github.com/repos/Julesc013/disktest/releases/tags/"
-    release = json.loads(fetch(base + tag, 1024 * 1024))
-    if (release.get("tag_name") != tag or release.get("draft") or
-            release.get("prerelease") and not allow_prerelease):
+    release = load_record(fetch(base + tag, 1024 * 1024))
+    if (not isinstance(release, dict) or release.get("tag_name") != tag or release.get("draft") is not False or
+            type(release.get("prerelease")) is not bool or release["prerelease"] and not allow_prerelease or
+            not isinstance(release.get("assets"), list)):
         raise InstallError("Selected release is mismatched, draft or unapproved prerelease")
-    assets = [asset for asset in release.get("assets", []) if asset.get("name") == asset_name]
-    expected_url = "https://github.com/Julesc013/disktest/releases/download/" + tag + "/" + asset_name
-    if len(assets) != 1 or assets[0].get("browser_download_url") != expected_url:
-        raise InstallError("Exact product asset is missing or ambiguous")
-    raw = fetch(expected_url, MAX_SOURCE_ARCHIVE if product == "disktest" else MAX_FILE)
-    if digest(raw) != expected_sha256 or len(raw) != assets[0].get("size"):
+
+    def asset(name, pin=None):
+        matches = [a for a in release["assets"] if isinstance(a, dict) and a.get("name") == name]
+        url = "https://github.com/Julesc013/disktest/releases/download/" + tag + "/" + name
+        if len(matches) != 1 or matches[0].get("browser_download_url") != url:
+            raise InstallError("Exact product asset is missing or ambiguous")
+        row = matches[0]
+        size, reported = row.get("size"), row.get("digest")
+        if type(size) is not int or not 0 < size <= MAX_SOURCE_ARCHIVE or row.get("state", "uploaded") != "uploaded":
+            raise InstallError("Published asset is incomplete or too large")
+        if pin is None:
+            if row.get("state") != "uploaded" or not isinstance(reported, str) or not re.fullmatch("sha256:[a-f0-9]{64}", reported):
+                raise InstallError("GitHub did not supply a usable digest for " + name + ". Supply --expected-sha256 or retry.")
+            pin = reported[7:]
+        if reported is not None and reported != "sha256:" + pin:
+            raise InstallError("Published asset differs from the selected identity")
+        return url, pin, size
+
+    if portable is not None:
+        _, expected, size = asset("DiskTest-" + tag[1:] + ".pyz")
+        if len(portable) != size or digest(portable) != expected:
+            raise InstallError("Portable application differs from the published release")
+    url, expected, size = asset(asset_name, expected_sha256)
+    raw = fetch(url, size)
+    if digest(raw) != expected or len(raw) != size:
         raise InstallError("Downloaded asset differs from the selected identity")
     return raw
 
 
-def unpack_disktest(raw, destination, expected_version=None):
-    if len(raw) > MAX_SOURCE_ARCHIVE:
-        raise InstallError("DiskTest source archive exceeds its bounded acquisition size")
-    members = safe_members(raw)
+def _disk_tree(members):
     roots = {PurePosixPath(name).parts[0] for name in members}
     if len(roots) != 1:
         raise InstallError("DiskTest package must contain one product root")
     top = roots.pop()
     prefix = top + "/"
     files = {name[len(prefix):]: data for name, data in members.items() if name.startswith(prefix)}
+    return top, files
+
+
+def _installation_files(files):
+    required = {"run.py", "install.py", "tools/disktest_launcher.py", "tools/inventory_custody.py"}
+    if not required.issubset(files) or "source/disktest/version.py" not in files:
+        raise InstallError("Incomplete source archive. Select the full DiskTest Python ZIP or an exact release tag.")
+    return {k: v for k, v in files.items() if k in required or k.startswith("source/disktest/")}
+
+
+def _declared_release(data):
+    # Untrusted metadata may select only a literal public release, never code.
+    match = re.fullmatch(rb'VERSION = "([0-9]+[.][0-9]+[.][0-9]+(?:-rc[.][0-9]+)?)"\n?',data[:96])
+    if not match or len(data) > 96:
+        raise InstallError("Missing release version. Select the official DiskTest Python ZIP or a version tag.")
+    return match.group(1).decode("ascii")
+
+
+def stage_disktest(path, destination, pin, *, check_release=False):
+    """Read the selected file once. Only explicitly selected inputs enter the planner."""
+    raw = read_file(path, limit=MAX_SOURCE_ARCHIVE)
+    if pin is not None and digest(raw) != pin:
+        raise InstallError("Local archive differs from expected SHA-256")
+    members = safe_members(raw)
+    if "__main__.py" in members and "disktest/version.py" in members:
+        # A portable has no installer. Match the entire portable to the release
+        # before fetching its installation package. Never run the selected PYZ.
+        version = _declared_release(members["disktest/version.py"])
+        uploaded = release_asset("disktest", "v"+version, allow_prerelease=True, portable=raw)
+        return unpack_disktest(uploaded, destination, version)
+    top, files = _disk_tree(members)
+    packaged = bool({"RELEASE_MANIFEST.json", "SHA256SUMS"}.intersection(files)) or top.endswith("-python")
+    if not packaged and (not top.startswith("disktest-") or "pyproject.toml" not in files):
+        raise InstallError("Select a DiskTest source ZIP, Python ZIP, portable PYZ or exact version tag")
+    if check_release:
+        # Neither an end user's ZIP nor a digest embedded in it can establish
+        # authority to install a system command. Always stage the verified copy.
+        version_data = files.get("source/disktest/version.py")
+        if not version_data:
+            raise InstallError("This older archive requires an independently selected --expected-sha256")
+        version = _declared_release(version_data)
+        uploaded = release_asset("disktest", "v"+version, allow_prerelease=True)
+        if packaged:
+            if raw != uploaded:
+                raise InstallError("The selected installer ZIP differs from its published release")
+        elif _installation_files(files) != _installation_files(_disk_tree(safe_members(uploaded))[1]):
+            raise InstallError("Source installation files differ from the published release")
+        return unpack_disktest(uploaded, destination, version)
+    if packaged:
+        return _unpack_package(top, files, destination, None)
+    target = destination / "source"
+    for name, data in _installation_files(files).items():
+        atomic_write(target/name, data, 0o644)
+    return target
+
+
+def unpack_disktest(raw, destination, expected_version=None):
+    if len(raw) > MAX_SOURCE_ARCHIVE:
+        raise InstallError("DiskTest source archive exceeds its bounded acquisition size")
+    return _unpack_package(*_disk_tree(safe_members(raw)), destination, expected_version)
+
+
+def _unpack_package(top, files, destination, expected_version):
     if "RELEASE_MANIFEST.json" not in files or "SHA256SUMS" not in files:
-        raise InstallError("DiskTest package has no release identity manifest")
+        raise InstallError("Incomplete release ZIP. Download the full DiskTest Python ZIP again.")
     manifest = load_record(files["RELEASE_MANIFEST.json"])
     entries = {"run.py", "disktest.py"}.intersection(files)
     if (not isinstance(manifest, dict) or type(manifest.get("schema")) is not int or manifest["schema"] != 1 or
@@ -1427,11 +1507,13 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
         epilog="For a movable installation use setup --scope portable --prefix PATH.")
     parser.add_argument("action", nargs="?", default="setup" if argv is None and len(sys.argv) == 1 and sys.stdin.isatty() else "install",
                         choices=("setup", "install", "upgrade", "reinstall", "repair", "reset", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback", "purge"))
+    parser.add_argument("selection", nargs="?", metavar="TAG_OR_PATH",
+                        help="Exact release tag, Python ZIP, repository ZIP, portable PYZ or source directory")
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
     parser.add_argument("--scope", choices=STORAGE_SCOPES,
                         help="Interactive setup discovers standard copies; noninteractive ordinary accounts default to user")
     parser.add_argument("--prefix", type=Path, help="Explicit destination; custom Scripts directories are supported")
-    parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parent, help="Local DiskTest source directory or verified release ZIP")
+    parser.add_argument("--source", type=Path, help="Local source, ZIP or portable PYZ. Portable and user-owned system inputs are matched online.")
     parser.add_argument("--lsblk-package", type=Path, help="Original unchanged lsblk-auto-2.0.zip")
     parser.add_argument("--interpreter", help="Explicit available Python 3.8+ interpreter (otherwise current Python, or recorded Python for repair/reinstall/reset)")
     providers = parser.add_mutually_exclusive_group()
@@ -1446,8 +1528,8 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
         parser.add_argument("--" + product + "-shell", choices=("none", "bash", "zsh", "both"), help="Explicit activation; omitted preserves prior product activation")
     parser.add_argument("--bashrc", default=str(Path.home() / ".bashrc"), help="Explicit Bash profile/startup file to edit")
     parser.add_argument("--zshrc", default=str(Path(os.environ.get("ZDOTDIR") or Path.home()) / ".zshrc"), help="Explicit Zsh profile/startup file; respects ZDOTDIR")
-    parser.add_argument("--download-tag", help="Optional exact product release tag; requires expected SHA-256 for DiskTest")
-    parser.add_argument("--expected-sha256", help="Selected archive identity; corruption check, not signature authentication")
+    parser.add_argument("--download-tag", help="Exact product tag. Check the published digest automatically")
+    parser.add_argument("--expected-sha256", help="Optional additional SHA-256 pin for the selected file")
     parser.add_argument("--allow-prerelease", action="store_true", help="Permit an explicitly selected prerelease tag")
     parser.add_argument("--transaction", help="Recorded identifier for explicit rollback")
     parser.add_argument("--confirm-purge", help="Exact selected rolled-back transaction ID; required together with --apply for purge")
@@ -1460,6 +1542,22 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
     parser.add_argument("--json", action="store_true", help="Emit the preview/result as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.selection is not None:
+            if args.source is not None or args.download_tag or args.product != "disktest":
+                raise InstallError("Choose one DiskTest tag or path")
+            if re.fullmatch(r"v[0-9]+[.][0-9]+[.][0-9]+(?:-rc[.][0-9]+)?", args.selection):
+                args.download_tag = args.selection
+                args.allow_prerelease = "-rc." in args.selection
+            else:
+                args.source = Path(args.selection)
+        if args.source is not None and args.download_tag:
+            raise InstallError("Choose one local source or one release tag")
+        # Old callers supply --source even during removal. Removal must never open it.
+        if (args.selection is not None or args.download_tag or args.expected_sha256 is not None) and args.action not in (
+                "setup", "install", "upgrade", "reinstall", "repair", "reset"):
+            raise InstallError(args.action + " uses the recorded installation. Omit the source selection.")
+        if args.expected_sha256 is not None and not re.fullmatch(r"[a-f0-9]{64}", args.expected_sha256):
+            raise InstallError("Expected a 64-character SHA-256 for the selected archive")
         if args.action == "remove":
             args.action = "uninstall"
         if args.confirm_purge and args.action != "purge":
@@ -1637,7 +1735,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
         if administrator:
             checked_path(Path(__file__))
         with tempfile.TemporaryDirectory(prefix="disktools-source-") as temporary:
-            source, package = args.source, args.lsblk_package
+            source, package = args.source or Path(__file__).resolve().parent, args.lsblk_package
             if args.download_tag:
                 raw = release_asset(args.product, args.download_tag, args.expected_sha256, args.allow_prerelease)
                 if args.product == "disktest":
@@ -1646,14 +1744,13 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                     package = Path(temporary) / "lsblk-auto-2.0.zip"
                     package.write_bytes(raw)
             elif installing and source.is_file():
-                # The trusted running installer reads the download as data.
-                # Only the verified bytes enter its private staging directory.
-                if not isinstance(args.expected_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", args.expected_sha256):
-                    raise InstallError("Local source ZIP requires the independently selected --expected-sha256 digest")
-                raw = read_file(source, limit=MAX_SOURCE_ARCHIVE)
-                if digest(raw) != args.expected_sha256:
-                    raise InstallError("Local archive differs from expected SHA-256")
-                source = unpack_disktest(raw, Path(temporary))
+                check_release = False
+                if administrator and args.expected_sha256 is None:
+                    try:
+                        checked_path(source)
+                    except InstallError:
+                        check_release = True
+                source = stage_disktest(source, Path(temporary), args.expected_sha256, check_release=check_release)
             elif installing:
                 if administrator:
                     checked_path(source)

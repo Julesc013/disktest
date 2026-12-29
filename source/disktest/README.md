@@ -177,8 +177,8 @@ Normal is the default screen. Run `python3 -IBS run.py --demo --display normal -
 | --- | --- |
 | `Yes │ [No] │ Change │ Exit` | Enter, `n` or `no` on the default stays put. Arrow keys move focus one position. Left or Up followed by Enter approves this plan. Right or Down followed by Enter opens the editor. |
 | Typed input | Type `yes`, `no`, `change` or `exit`, or their first letters, then Enter. Numeric choices and `start` cannot approve. An interrupted line or redraw cannot supply fresh approval. |
-| Change | Up and Down select a row. Left and Right change a value. Use Apply to review changes or Cancel to discard them. On a plain terminal type `workload verify` or `recording verbose`, then `apply`. Review returns to No. |
-| Output | Recording opens for the accepted session. The file begins with the intake and reviewed order. Navigation and discarded drafts stay out of the human log. The log and optional report share the full session suffix. `ORDER` in the filename denotes a missing reference. |
+| Change | Up and Down select a row. Left and Right change a value. Use Apply to review changes or Cancel to discard them. On a plain or small terminal type `workload verify` or `save log verbose`, then `apply`. The previous spelling `recording verbose` still works. Review returns to No. |
+| Output | Save log opens the selected file only after approval. The file begins with the intake and reviewed order. Normal includes applied changes. Verbose adds the selection history, including refusals and cancellations. Normal and Verbose flag omissions beyond 64 choice events. Individual keystrokes are excluded. The log and optional report share the full session suffix. `ORDER` in the filename denotes a missing reference. |
 | Review | Reopen and retry are separate from the first approval. Type `approve` only at the fresh continuation prompt. |
 
 | In the terminal | Meaning |

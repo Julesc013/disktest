@@ -8,7 +8,7 @@ DiskTest checks the condition of an eligible drive and records which work it com
 
 ## Choose a real drive
 
-A terminal at least 60 columns wide and 24 rows high makes the plan easier to read. Below 40 columns, when the settings panel is too tall or when cursor control is unavailable, type the setting and value, for example `recording verbose`, then `apply` or `cancel`. After a resize, follow the visible prompt. Enlarge the window if you cannot identify the drive and the full overwrite scope.
+A terminal at least 60 columns wide and 24 rows high makes the plan easier to read. Below 40 columns, when the settings panel is too tall or when cursor control is unavailable, type the setting and value, for example `save log verbose`, then `apply` or `cancel`. After a resize, follow the visible prompt. Enlarge the window if you cannot identify the drive and the full overwrite scope.
 
 On a [configured system](INSTALLATION.md#workshop-station-checklist), run `sudo /usr/local/bin/disktest` from your normal account. A number marks each eligible drive. Use the arrows, a list number, `SDA`, `/dev/sda` or a unique prefix and press Enter. Empty input selects the highlighted drive or refreshes if none is available. If offered, the `setup` choice lists the local adapters detected for this boot. Confirm only dedicated, authorised connections by number. Press Enter to cancel. Setup never approves a test. Check the drive label and the [workshop steps](#before-the-workshop) before selecting a disk.
 
@@ -74,7 +74,11 @@ Change edits a draft. Apply returns to approval with the new settings. Cancel ke
 
 ## Decide what you can sign off
 
-Compare **Approved work** with **Confirmed bytes**. Each figure counts distinct current bytes for that operation. A block can appear under written, persisted and compared, so never add those columns together. A sample can overlap the long pass. **Sample + health only** leaves the long pass unfinished. **Final health unconfirmed** means the current evidence cannot establish the final health change.
+Check **Bytes to test** for the extent of the long pass. Verify writes that extent and reads it back. **Write and read back** includes both transfers. Compare **Approved work** with **Confirmed bytes** at review. The four counters apply to the long pass alone. A block can appear under written, persisted and compared, so never add those columns together.
+
+**Samples verified** counts the approved sample locations that passed comparison and gives their size. They can overlap a long pass. The report also lists charged writes, which can include an unsuccessful attempt. A Read result with 512 verified sample bytes and zero long-pass bytes written still involved a write. See the [recorded example](TERMINAL_GALLERY.md#rc18-read-and-verify).
+
+**Sample + health only** leaves the long pass unfinished. Check **Long pass left** for each outstanding operation. After declining Retry, read the restored result. If you see **Final health** marked **Unconfirmed**, the current evidence cannot establish the final health change.
 
 | Question | Evidence to check |
 | --- | --- |

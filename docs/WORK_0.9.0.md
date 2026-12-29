@@ -2,6 +2,12 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 30 December 2026 AEDT · RC18 independent review corrections
+
+Review of [17c268e3](https://github.com/Julesc013/disktest/commit/17c268e3868003e5ea107b996bedea698848cb83) identified several ways to misread a correct decision. The [new controls](../tests/engine/test_order_menu.py) check that a cancelled edit cannot survive as a highlighted selection and declining a retry cannot leave its temporary grade as the final result. The [linked counter examples](../tests/engine/test_counter_links.py) include pending and remapped changes with a constant media error count. The [terminal examples](TERMINAL_GALLERY.md#rc18-read-and-verify) separate sample evidence, surface extent and both legs of Verify. A narrow prompt retains its label even when the value must be on a new line.
+
+The installed-order test now substitutes only the optional [capability observation](../tests/engine/test_installed_orders.py). The [bootstrap checks](../tests/engine/test_install_sources.py) cover the help text in an empty directory and the scope shown during maintenance. Both executable and documentation changes require fresh review.
+
 ## 29 December 2026 AEDT · RC18 engineering
 
 The [RC17 publication](https://github.com/Julesc013/disktest/actions/runs/52507361982) completed at [3a31acfe](https://github.com/Julesc013/disktest/commit/3a31acfee1effd541d2c8e5c87ad5d3de356a325). The public verifier downloaded the seven assets. The earlier RC17 release branch has its own preserved history. The [RC18 plan](../TODO.md#next-action) covers the changes through [85b91519](https://github.com/Julesc013/disktest/commit/85b915192d403abc75ce931fd0161f8eeb2c18fa).

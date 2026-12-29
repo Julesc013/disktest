@@ -1,5 +1,28 @@
 # Terminal text evidence
 
+## RC18 Read and Verify
+
+Run `python3 -IBS run.py --fixture hdd --scripted read --record none --display concise` in the checkout. This excerpt uses a disposable 16,384-byte image. The first block was overwritten and verified. The long pass was a read.
+
+```text
+  Assessment
+  Result                PASS
+  Target                EXAMPLE
+  Approved work         Read
+  Samples verified      1/1   512 bytes
+  Confirmed bytes       Long pass only   read 16384   written 0   persisted 0   compared 0
+  Health change         No change in reported counters
+  Procedure             complete
+```
+
+With the same fixture and `--scripted verify`, the plan distinguishes the size of the image from the combined transfer.
+
+```text
+  Long step             Verify
+  Bytes to test         16384 bytes
+  Write and read back   32768 bytes
+```
+
 ## RC14 operator gallery
 
 The [capture driver](../tools/operator_gallery.py) follows the managed foreground application on disposable file providers with simulated SAS and SAT responses. Each technician selects a drive, enters a fictional order, checks the plan, enables a report, approves once, interrupts twice, reads Details, resumes and exits at review. An independent reader checks the retained report against the private journal. These are software tests. No physical drive is involved.

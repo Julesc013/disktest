@@ -13,10 +13,14 @@ Once installed, use `disktest status`, `disktest doctor --smoke` or `disktest up
 
 ## Read the result
 
-After Change, review the overwrite warning again. Cancel keeps the last accepted plan. At closeout, compare the target and approved work with the confirmed bytes for each operation. The same bytes may have been written, persisted and compared. A sample-based result leaves the long pass unfinished. Check any missing final health observation before relying on a result.
+After Change, review the overwrite warning again. Cancel keeps the last accepted plan. Use Save log before approval if you need an operator copy. Verify shows the extent separately from the combined write and read volume.
+
+At closeout, compare the verified sample size with the separate long-pass counts. Read can report zero bytes written in the long pass even after writing and verifying a sample. Check any outstanding ranges and final health. Pending or remapped sector changes appear even if the media error total is unchanged. Declining a retry restores the previous verified assessment when the attachment remains valid.
 
 ## Scope
 
 A complete host mount table can account for an empty view under a restricted service root. Unresolved use still blocks access. On an isolated station, DiskTest checks the full host around a group of read-only health queries and checks the device guard and pinned handles for each command.
+
+A busy host can still exceed the eight-second limit for a single consistent task observation. DiskTest discards the late view. Let the host settle before refreshing. The whole inspection can take longer than eight seconds.
 
 Physical testing still requires a [supported direct connection](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.18/docs/SUPPORT_MATRIX.md). NVMe, network, Fibre Channel and multipath visibility does not imply permission to test them. Software checks use simulated hosts, disposable images and virtual controllers. Physical compatibility remains unverified.

@@ -223,7 +223,7 @@ def run(ui, interactive, provider, *, practice=None):
     try:
         return run_session(begin, submit=provider.submit, transfer=provider.transfer, show=show, prompt=navigation,
                     repaint=repaint, pulse=display.pulse, interactive=interactive, suspend=suspend,
-                    fixed_input=not interactive, settled=settled)
+                    fixed_input=not interactive, settled=settled, notice=warn)
     finally:
         display.finish()
         if output is not None:

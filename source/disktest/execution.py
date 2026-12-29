@@ -35,10 +35,10 @@ def _ready():
 
 
 def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive, suspend=None,
-                fixed_input=False, pulse=None, settled=None):
+                fixed_input=False, pulse=None, settled=None, notice=None):
     """Keep selection, active custody and UI requests on the owning thread."""
     interrupted = waiting_at_menu = disconnected = terminating = False
-    announced = None
+    announced = skip_offer = None
 
     def request(signum, frame):
         nonlocal interrupted, terminating, waiting_at_menu
@@ -68,8 +68,11 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             control(s, Command.END)
             return None
 
+    def skip_target():
+        return (s.active.sequence if s.active else None, s.skippable())
+
     def service(*, live=False):
-        nonlocal interrupted, waiting_at_menu, announced, disconnected
+        nonlocal interrupted, waiting_at_menu, announced, disconnected, skip_offer
         if disconnected:
             interrupted = False
             return False
@@ -82,12 +85,16 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             control(s, Command.INTERRUPT)
             announced = None
         if not s.panel_open:
-            announced = None
+            announced = skip_offer = None
             if live and pulse is not None:
                 terminal(pulse, s, current())
             return False
         # An interrupt requests a state change. A worker may acknowledge the
         # pause or settle normally. Refresh once per transition before input.
+        # A canonical line may still be in the terminal when a worker
+        # settles. A redraw cannot transfer that line to another ticket.
+        if skip_offer is None:
+            skip_offer = skip_target()
         if s.actor != announced:
             terminal(show, s, current())
             if disconnected:
@@ -114,12 +121,20 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             waiting_at_menu = False
         reply = PANEL_REPLIES.get(reply, reply)
         if reply == "skip" or reply.startswith("skip "):
-            method = s.skippable() if reply == "skip" else reply[5:].strip()
-            if method and control(s, Command.SKIP, method):
+            current_offer = skip_target()
+            method = current_offer[1] if reply == "skip" else reply[5:].strip()
+            if current_offer != skip_offer:
+                if notice is not None:
+                    terminal(notice, "Step changed. Nothing skipped. Check the current controls.")
+            elif method and control(s, Command.SKIP, method):
+                skip_offer = None
                 return True
         if reply in ("resume", "finish", "end") and control(s, Command(reply)):
+            skip_offer = None
             return True
-        terminal(show, s, current())
+        skip_offer = skip_target()
+        if not disconnected:
+            terminal(show, s, current())
         return True
 
     def run():

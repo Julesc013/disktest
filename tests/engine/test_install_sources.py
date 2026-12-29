@@ -117,6 +117,21 @@ class InstallerSources(unittest.TestCase):
         self.assertEqual(self.calls,[])
         self.assertFalse((self.prefix/"bin/disktest").exists())
 
+    def test_repository_history_is_never_expanded_and_cannot_mask_a_second_root(self):
+        root="disktest-release-disktest-"+VERSION+"/"
+        files={root+k:v for k,v in self.files.items()}
+        size=sum(map(len,files.values()))+1024
+        files[root+"docs/not-installed.bin"]=b"x"*size
+        with patch.object(setup,"MAX_EXPANDED_ARCHIVE",size):
+            self.package.write_bytes(archive(files))
+            self.assertEqual(self.invoke("setup",self.package)["status"],"preview")
+            for key in ("second-root/readme","../elsewhere","source/disktest/extra.py"):
+                with self.subTest(key=key):
+                    name=key if key.startswith("second") else root+key
+                    self.package.write_bytes(archive({**files,name:b"x"*size}))
+                    self.invoke("setup",self.package,"--apply",fails=True)
+            self.assertFalse((self.prefix/"bin/disktest").exists())
+
     def test_user_download_for_administration_checks_installed_inputs(self):
         for data in (self.upload,self.snapshot):
             self.package.write_bytes(data)

@@ -28,10 +28,10 @@ class IntakeViews(TestCase):
         picker = Picker()
         first = picker.refresh(graph, tuple(reversed(drives)))
         self.assertEqual(len(first.rows), 13)
-        self.assertEqual(first.rows[0].drive.target, drives[6].target)
-        self.assertEqual(first.rows[0].paths, ("/dev/by-id/six", "/dev/mock6"))
-        self.assertTrue(first.rows[3].drive.transport == "SATA" and first.rows[3].drive.controller == "SAS")
-        self.assertEqual(picker.select(first, 1), picker.select(first, "/dev/mock6"))
+        self.assertEqual([r.drive.transport for r in first.rows],["SATA"]*7+["SAS"]*3+["USB"]*3)
+        self.assertEqual(first.rows[7].drive.target, drives[6].target)
+        self.assertEqual(first.rows[7].paths, ("/dev/by-id/six", "/dev/mock6"))
+        self.assertEqual(picker.select(first, 8), picker.select(first, "/dev/mock6"))
         for value in (0, -1, True, 14, "/dev/mock0", "/dev/mock1", "/dev/mock2"):
             with self.assertRaises(PermissionError):
                 picker.select(first, value)
@@ -39,10 +39,10 @@ class IntakeViews(TestCase):
         busy = replace(graph, uses=uses+(Use(blocks[6].device, "mount"),))
         newer = picker.refresh(busy, tuple(drives))
         with self.assertRaises(PermissionError):
-            picker.select(first, 1)
+            picker.select(first, 8)
         with self.assertRaises(PermissionError):
             picker.select(newer, "/dev/by-id/six")
-        self.assertNotEqual(picker.select(newer, 1).drive.target, drives[6].target)
+        self.assertNotEqual(picker.select(newer, 8).drive.target, drives[6].target)
         with self.assertRaises(ValueError):
             picker.refresh(graph, tuple(drives)+(replace(drives[7], path="/dev/mock6"),))
         with self.assertRaises(PermissionError):

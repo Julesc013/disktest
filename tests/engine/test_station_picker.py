@@ -154,7 +154,7 @@ def private_station(blocks=32, unit=512, *, image_blocks=None, wire_pi=0, physic
             yield host,root,image,opened
 
 
-_MANAGED = ("managed-sat-read","managed-pi2-write")
+_MANAGED = ("managed-sat-read","managed-pi2-write","recovery-verify")
 _SEPARATE = ("separate-verify","sat-verify","lost-report","lost-log",*_MANAGED)
 _FINISHED = ("verify","replace-verify","site-read","pi2-verify","replace-pi2-verify",*_SEPARATE)
 
@@ -196,6 +196,10 @@ def _operator(branch):
                 from disktest import linux_station, sas_wire
                 from .test_sas_link import HBA
                 from .test_sas_protection import kernel_mode
+                if branch == "recovery-verify":
+                    from .test_station_recovery import service
+                    peer = service(root,"ns2")
+                    (folder/"peer-table").symlink_to(peer/"mountinfo")
                 if "pi2" in branch:
                     kernel_mode(root,2,"dif2")
                 workshop.LEASES.mkdir(mode=0o700,exist_ok=True)
@@ -211,13 +215,18 @@ def _operator(branch):
                         patch.object(sas_wire,"_observe",probe):
                     assert workshop.supervised(dedicated=True) == 0
                     guard.assert_called_once()
-                assert image.read_bytes() == (b"\xa5"*512+bytes(31*512) if mode=="read" else bytes(32*512))
+                if mode == "verify":
+                    locator = image.read_bytes()[512:540]
+                else:
+                    assert image.read_bytes() == (b"\xa5"*512+bytes(31*512) if mode=="read" else bytes(32*512))
             else:
                 assert workshop.supervised() == 0
                 assert any(image.read_bytes())
         assert not (folder/"user-state").exists()
         job, = (folder/"host").iterdir()
         assert (job/"sas.jsonl").is_file()
+        if branch=="recovery-verify":
+            assert locator == b"DiskTest-v2\0"+bytes.fromhex(job.name)
         log, = (folder/"logs").glob("*.log.txt")
         if branch == "lost-log":
             assert log.read_text() == "unrelated"
@@ -238,6 +247,9 @@ def _operator(branch):
         debug, = (folder/"debug").glob("session-*")
         rows = entries(debug)
         events = [r["event"] for r in rows]
+        if branch == "recovery-verify":
+            milestones = ("scan-failed","scan-complete","selected","acquired","saved-report","close")
+            assert [event for event in events if event in milestones] == list(milestones), events
         assert ("recording-unavailable" in events) == (branch == "lost-log")
         assert ("saved-report" in events) == (branch != "lost-report")
         assert ("report-unavailable" in events) == (branch == "lost-report")
@@ -297,10 +309,19 @@ class Operator(TestCase):
                     t = measure_terminals.Terminal(tmp,1)
                 try:
                     t.resize(80)
-                    t.expect(b"Select drive")
-                    t.send(b"hidden\n")
-                    t.expect(b"/dev/sdb")
-                    t.expect(b"Select drive")
+                    before = t.expect(b"Select drive")
+                    if branch == "recovery-verify":
+                        from disktest.simulation.host_fixture import ROOT
+                        self.assertIn(b"empty file",before)
+                        t.send(b"sda\n")
+                        t.expect(b"Select drive")
+                        Path(tmp,"peer-table").write_text(ROOT)
+                    else:
+                        t.send(b"hidden\n")
+                        self.assertNotIn(b"/dev/sdb",before)
+                        details = t.expect(b"Select drive")
+                        self.assertIn(b"Unavailable drives",details)
+                        self.assertNotIn(b"/dev/sdb",details)
                     t.send(b"refresh\n")
                     t.expect(b"Select drive")
                     t.send(b"exit\n" if branch=="exit" else b"1\n")

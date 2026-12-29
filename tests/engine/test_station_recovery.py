@@ -64,9 +64,44 @@ class Observation(TestCase):
                 if kind=="other-root":
                     (root/"proc/1/root").unlink()
                     (root/"proc/1/root").symlink_to(root/"empty")
-                with self.assertRaisesRegex(ValueError,"mountinfo.*empty"):
+                expected = {"foreign":"different mount namespace", "same":"same root",
+                            "self":"empty file", "other-root":"PID 1 root differs"}
+                with self.assertRaisesRegex(ValueError,"mountinfo.*"+expected[kind]):
                     host.refresh()
                 self.assertFalse(opens or any(image.read_bytes()))
+
+    def test_failed_inventory_with_ten_names_retires_selection_until_coverage_returns(self):
+        with private_station() as (host,root,image,opens):
+            previous = host.refresh()
+            peer = service(root,"ns2")
+            table = peer/"mountinfo"
+            names = {"/dev/sd"+letter:"example" for letter in "abcdefghi"}
+            names["/dev/nvme0n1"] = "example"
+            trace = Mock()
+            answers = iter(("1","SDA","hidden","r","sda","r","1"))
+            scans = []
+            def answer(*args,**kwargs):
+                word = next(answers)
+                if word=="r":
+                    with self.assertRaises(PermissionError):
+                        host.select(previous,1)
+                    table.write_text(ROOT if scans else ROOT+BUSY)
+                    scans.append(word)
+                return word
+            with patch("disktest.inventory.drive_names",return_value=names), \
+                    patch.object(workshop,"ask",side_effect=answer), patch.object(workshop,"say") as shown, \
+                    patch.object(host,"select",wraps=host.select) as select:
+                row, station = workshop._pick(host,trace)
+            self.assertEqual(row.drive.path,"/dev/sda")
+            self.assertEqual(select.call_count,3)  # Two explicit stale attempts and one fresh choice.
+            events = [c for c in trace.event.call_args_list if c.args[0].startswith("scan-")]
+            self.assertEqual([e.args[0] for e in events],["scan-failed","scan-complete","scan-complete"])
+            self.assertEqual(events[0].kwargs["names"],sorted(names))
+            self.assertEqual(events[1].kwargs["eligible"],[])
+            self.assertEqual(events[2].kwargs["eligible"],["/dev/sda"])
+            self.assertNotIn("/dev/nvme0n1",str(shown.call_args_list))
+            self.assertNotIn("/dev/sdb",str(shown.call_args_list))
+            self.assertFalse(opens or any(image.read_bytes()))
 
     def test_show_source_size_and_specific_error_without_disclosing_input(self):
         with private_station() as (host, root, image, opens):
@@ -160,14 +195,16 @@ class DriveChoice(TestCase):
                     self.assertIsNone(workshop._pick(host,Mock()))
             self.assertFalse(opens or any(image.read_bytes()))
 
-    def test_failed_scan_preserves_names_and_enter_retries_without_selecting(self):
+    def test_failed_scan_keeps_names_private_and_enter_retries_without_selecting(self):
         with private_station() as (host,root,image,opens):
             node(root,"nvme0n1","259:0",None,77)
             (root/"proc/101/task/101/mountinfo").write_bytes(b"")
             with patch.object(workshop,"ask",side_effect=["NV","","exit"]), patch.object(workshop,"say") as show, \
                     patch.object(workshop.workflow,"choose",return_value="exit"), patch.object(host,"select") as select:
                 self.assertIsNone(workshop._pick(host,Mock()))
-            for word in ("/dev/sda","/dev/nvme0n1","mountinfo","empty"):
+            for word in ("/dev/sda","/dev/nvme0n1","No whole disks detected"):
+                self.assertNotIn(word,str(show.call_args_list))
+            for word in ("mountinfo","empty","Refresh"):
                 self.assertIn(word,str(show.call_args_list))
             select.assert_not_called()
             self.assertFalse(opens or any(image.read_bytes()))
@@ -209,7 +246,7 @@ class DriveChoice(TestCase):
             acquire.assert_not_called()
             self.assertFalse(opens or any(image.read_bytes()))
 
-    def test_hidden_tail_and_refresh_are_reachable_by_arrow(self):
+    def test_arrows_never_focus_unknown_names_and_exit_keeps_the_panel(self):
         from disktest import menu
         from contextlib import contextmanager
         from types import SimpleNamespace
@@ -222,14 +259,26 @@ class DriveChoice(TestCase):
                 node(root,"nvme%02dn1"%i,"259:%d"%i,None,501+i)
             frames = []
             with patch.object(menu,"_input",keys), patch.object(menu,"_commands",side_effect=[["up","up","up","exit"]]), \
-                    patch.object(menu,"_clear"), patch.object(menu,"_redraw",side_effect=lambda a,b,c:frames.append(b[:])), \
+                    patch.object(menu,"_clear") as erase, patch.object(menu,"_redraw",side_effect=lambda a,b,c:frames.append(b[:])), \
                     patch("disktest.console.capable",return_value=True), patch.object(menu.sys.stdin,"isatty",return_value=True), \
                     patch.object(menu.os,"get_terminal_size",return_value=SimpleNamespace(columns=90,lines=12)):
                 self.assertIsNone(workshop._pick(host,Mock()))
             self.assertIn("Refresh",frames[0][-1])
             self.assertNotIn("/dev/nvme29n1"," ".join(frames[0]))
-            self.assertIn("/dev/nvme29n1"," ".join(frames[-1]))
+            self.assertNotIn("/dev/",str(frames))
+            erase.assert_not_called()
             self.assertFalse(opens)
+
+    def test_exit_retains_the_last_panel_even_without_a_human_log(self):
+        from disktest import menu
+        for level in ("concise","normal","verbose"):
+            with self.subTest(level=level), private_station() as (host,root,image,opens), \
+                    patch.object(menu,"drive_panel",return_value=("exit",["panel"],80)), \
+                    patch.object(menu,"_clear") as erase, patch("disktest.console.capable",return_value=True), \
+                    patch.object(menu.sys.stdin,"isatty",return_value=True), patch("builtins.print"):
+                self.assertIsNone(workshop._pick(host,Mock(),display=level))
+                erase.assert_not_called()
+                self.assertFalse(opens or any(image.read_bytes()))
 
     def test_refused_selection_requires_new_choice(self):
         with private_station() as (host,root,image,opens):
@@ -285,6 +334,10 @@ class TerminalPicker(TestCase):
                     self.assertNotIn(b"\x1b[2K",term.expect(b"Ambiguous"))
                     term.expect(b"Select drive")
                     if level=="normal":
+                        term.send(b"\x1b[A")
+                        term.expect(b"Select drive [Refresh]")
+                        term.send(b"\x1b[B")
+                        term.expect(b"Select drive [1]")
                         term.send(b"\x1b[B")
                         term.expect(b"Select drive [2]")
                         term.send(b"3")

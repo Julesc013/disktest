@@ -255,30 +255,40 @@ _PSEUDO = frozenset(("rootfs", "proc", "sysfs", "tmpfs", "devtmpfs", "devpts", "
 _ANONYMOUS = frozenset(("nfs","nfs4","fuse.portal","fuse.gvfsd-fuse"))
 
 
-def _covered_root(proc, mount, full):
+def _coverage_gap(proc, mount, full):
     """A chroot can hide every mount from show_mountinfo (fs/proc_namespace.c).
 
     A complete table for the same namespace at the host root already
     covers this subtree. A different namespace, missing proof, or an
-    empty host table must never borrow that conclusion.
+    empty host table must never borrow that conclusion. Only None means
+    covered. Describe the first missing proof without logging root paths.
     """
     task = mount.parent
-    if (not full or mount.name != "mountinfo" or not task.name.isdecimal()
+    if not full:
+        return "no complete host mount table"
+    if (mount.name != "mountinfo" or not task.name.isdecimal()
             or task.parent.name != "task" or not task.parent.parent.name.isdecimal()
             or task.parent.parent.parent != proc):
-        return False
+        return "unrecognised task mount table"
     try:
         before = task.stat()
         namespace = (proc/"self/ns/mnt").stat()
         root = (proc/"self/root").stat()
         other = (task/"root").stat()
-        return (os.path.samestat(namespace, (task/"ns/mnt").stat())
-                and os.path.samestat(root, (proc/"1/root").stat())
-                and other.st_dev == root.st_dev and not os.path.samestat(other, root)
-                and os.path.samestat(before, task.stat()))
+        if not os.path.samestat(namespace, (task/"ns/mnt").stat()):
+            return "different mount namespace"
+        if not os.path.samestat(root, (proc/"1/root").stat()):
+            return "PID 1 root differs from the station root"
+        if other.st_dev != root.st_dev:
+            return "task root on another filesystem"
+        if os.path.samestat(other,root):
+            return "empty task view at the same root"
+        if not os.path.samestat(before,task.stat()):
+            return "task changed during observation"
+        return None
     except FileNotFoundError:
         task.stat()  # A retired task invalidates this sweep. Start afresh.
-        return False
+        return "task root or namespace evidence missing"
 
 
 def _uses(mounts, swaps, records, known):
@@ -302,10 +312,11 @@ def _uses(mounts, swaps, records, known):
         # adjacent text has already contributed all its uses to this sweep.
         try:
             body = _read(mount, 8 << 20)
-        except _Empty:
-            if _covered_root(swaps.parent, mount, full):
+        except _Empty as exc:
+            gap = _coverage_gap(swaps.parent,mount,full)
+            if gap is None:
                 continue
-            raise
+            raise _Empty("%s - %s" % (exc,gap)) from None
         if body == previous:
             continue
         previous = body

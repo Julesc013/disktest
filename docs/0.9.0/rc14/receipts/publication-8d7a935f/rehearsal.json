@@ -1,0 +1,504 @@
+{
+  "schema": 1,
+  "scope": "Prepublication checks only. Separate public delivery review is still required.",
+  "workflow": "https://github.com/Julesc013/disktest/actions/runs/52621974413",
+  "version": "0.9.0-rc.19",
+  "release_commit": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+  "matrix_local_sha256": "6cb439b473f8025f37dfc18f1e4bdc8667a89641888eeeb0e5d3d36645fda838",
+  "matrix_hosted_sha256": "6cb439b473f8025f37dfc18f1e4bdc8667a89641888eeeb0e5d3d36645fda838",
+  "independent_local_replay_matched": true,
+  "release_rehearsal": {
+    "verified": {
+      "files": {
+        "DELIVERY_MANIFEST.json": "7e6c4a572bf0a9c0f0fd3b3156f51d276266bf7c3bfe195d2a2690a060be28ba",
+        "DiskTest-0.9.0-rc.19-python.zip": "804f01f9717a2df6b30a0c6192b699862639763bef65164e76439af59c6a7064",
+        "DiskTest-0.9.0-rc.19.pyz": "3c92588cdf51471d3934e9405c654d86835d602b0bbba4b7da888ea43ba88224",
+        "SHA256SUMS": "fbe99ea7785654e3aabccf79bba0eef6f63a6c485ecad3f765b339ebe2d8d8c2",
+        "VALIDATION.json": "eb6525efbd41547b6b779a2e212597713c03b401183d9d942d748a7e1789c803",
+        "disktest-0.9.0rc19-py3-none-any.whl": "0e73ddac464e787ea44048f03d0350d10b1034ad607c551d3afae0c3cdb34bd4",
+        "disktest-0.9.0rc19.tar.zst": "b5b68ab63565dbbe74d13d4b4249ca7531c759156910a0f02800fbb0b1c0d9c3"
+      },
+      "guests": 38,
+      "runtime_tree_sha256": "f1df2541035fb3a3cafec424ea3b77c3b8af6d9a4500a37dc92a1988c06d6e62",
+      "scope": "Offline application, private files and disposable virtual drives",
+      "source": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+      "terminals": 73,
+      "verified_entries": 9
+    },
+    "commit": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+    "package": {
+      "bytes": 7065773,
+      "commit": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+      "file": "DiskTest-0.9.0-rc.19-python.zip",
+      "sha256": "804f01f9717a2df6b30a0c6192b699862639763bef65164e76439af59c6a7064",
+      "tree": "17b47ad3ffc3f8583583eeef4bb7e4a68cb43d3d"
+    },
+    "guests": {
+      "orders": 10,
+      "recovery": 11,
+      "transport": 17
+    },
+    "foreground": [
+      {
+        "adverse": false,
+        "close_s": 0.355,
+        "execute_s": 1.361,
+        "intake_s": 0.737,
+        "max_bytes": {
+          "archive": 4957,
+          "debug": 58601,
+          "log": 4268
+        },
+        "pairs": 1,
+        "pss_kib": 33573,
+        "reports": 1
+      },
+      {
+        "adverse": false,
+        "close_s": 1.155,
+        "execute_s": 4.04,
+        "intake_s": 3.302,
+        "max_bytes": {
+          "archive": 5035,
+          "debug": 112832,
+          "log": 4790
+        },
+        "pairs": 8,
+        "pss_kib": 276274,
+        "reports": 8
+      },
+      {
+        "adverse": true,
+        "close_s": 1.108,
+        "execute_s": 4.021,
+        "intake_s": 3.266,
+        "max_bytes": {
+          "archive": 5035,
+          "debug": 112960,
+          "log": 4790
+        },
+        "pairs": 8,
+        "pss_kib": 276033,
+        "reports": 7
+      },
+      {
+        "adverse": false,
+        "close_s": 1.713,
+        "execute_s": 6.015,
+        "intake_s": 5.017,
+        "max_bytes": {
+          "archive": 5058,
+          "debug": 112839,
+          "log": 4918
+        },
+        "pairs": 12,
+        "pss_kib": 411515,
+        "reports": 12
+      },
+      {
+        "adverse": true,
+        "close_s": 1.711,
+        "execute_s": 5.993,
+        "intake_s": 4.988,
+        "max_bytes": {
+          "archive": 5055,
+          "debug": 112967,
+          "log": 4918
+        },
+        "pairs": 12,
+        "pss_kib": 411629,
+        "reports": 11
+      },
+      {
+        "adverse": false,
+        "close_s": 2.248,
+        "execute_s": 8.015,
+        "intake_s": 6.646,
+        "max_bytes": {
+          "archive": 5045,
+          "debug": 112850,
+          "log": 4918
+        },
+        "pairs": 16,
+        "pss_kib": 546699,
+        "reports": 16
+      },
+      {
+        "adverse": true,
+        "close_s": 2.242,
+        "execute_s": 8.026,
+        "intake_s": 6.663,
+        "max_bytes": {
+          "archive": 5059,
+          "debug": 112974,
+          "log": 4918
+        },
+        "pairs": 16,
+        "pss_kib": 546689,
+        "reports": 15
+      }
+    ],
+    "methods": {
+      "3.10.22": 1398,
+      "3.11.18": 1398,
+      "3.12.16": 1398,
+      "3.13.18": 1398,
+      "3.14.10": 1398,
+      "3.15.2": 1398,
+      "3.16.0a2": 1398,
+      "3.8.20": 1398,
+      "3.9.25": 1398
+    },
+    "linux": [
+      "alpine",
+      "arch",
+      "debian",
+      "debian12",
+      "fedora",
+      "rocky",
+      "rocky10",
+      "systemrescue",
+      "ubi10",
+      "ubi8",
+      "ubi9",
+      "ubuntu"
+    ],
+    "python_reports": 63,
+    "linux_reports": 144,
+    "physical": false,
+    "archives": [
+      {
+        "name": "private-qualification",
+        "id": 18190027067,
+        "digest": "sha256:12895386a12d52a06d163645333e00edfad4d85c892db7a3259bd600a1ef018c",
+        "size_in_bytes": 379039
+      },
+      {
+        "name": "application-3.14",
+        "id": 18189950485,
+        "digest": "sha256:8ce734d5f04a1c89d160fe4d59627af601ac447b1906e69db6b8c97bb2c96267",
+        "size_in_bytes": 93243
+      },
+      {
+        "name": "application-cli-3.8",
+        "id": 18189920726,
+        "digest": "sha256:63a12490c181b9a688f6ebe9f03e492d33eda605cec8cebc08d141f251946c1e",
+        "size_in_bytes": 42022
+      },
+      {
+        "name": "application-3.15",
+        "id": 18189810559,
+        "digest": "sha256:dc180d71c1064c63ad29e8a02045e8466dbaa469fda484b5e733683390864309",
+        "size_in_bytes": 93026
+      },
+      {
+        "name": "application-3.8",
+        "id": 18189721022,
+        "digest": "sha256:b9597ff68dc1b700bdcdb5ecc46324e91e6b523b51f7081c420ec940ed9ed1e6",
+        "size_in_bytes": 93262
+      },
+      {
+        "name": "application-3.9",
+        "id": 18189691418,
+        "digest": "sha256:a258a3250f3109088df7ce4523cb99cacec70599ef070c34aaaaf4e2d3b54125",
+        "size_in_bytes": 93239
+      },
+      {
+        "name": "application-cli-3.13",
+        "id": 18189401884,
+        "digest": "sha256:12beaf4cb009a5a7d8bb86106fec59fedc09b54dafc845808f4f29628cbcab97",
+        "size_in_bytes": 42027
+      },
+      {
+        "name": "application-3.13",
+        "id": 18189357958,
+        "digest": "sha256:ae91c0ef17ae6bafead029c577e37cb3ce63f05e91383562cd1df52c56c9951e",
+        "size_in_bytes": 93035
+      },
+      {
+        "name": "application-cli-3.9",
+        "id": 18189286158,
+        "digest": "sha256:0fedeaac5d2f00d0814eee887d2fbff31f3b80ac55146a5e3b6b7b067961c17a",
+        "size_in_bytes": 42039
+      },
+      {
+        "name": "guest-transport",
+        "id": 18189276302,
+        "digest": "sha256:77aa0f4a8c57839351f7bb8ecfa2ee6cf8993928284cc4bd898f226ebb4b572d",
+        "size_in_bytes": 5610
+      },
+      {
+        "name": "application-cli-3.10",
+        "id": 18189077963,
+        "digest": "sha256:4009b3111be8cb51485894b1f66c7e2d25d69ef351af374027c4403140ee4fcf",
+        "size_in_bytes": 42106
+      },
+      {
+        "name": "guest-orders",
+        "id": 18189021281,
+        "digest": "sha256:28e3ed40623ee4f3119156c3da42f9e56974b91dd7570d39c27ff43fce3e6422",
+        "size_in_bytes": 2300
+      },
+      {
+        "name": "transfer-controls",
+        "id": 18188990571,
+        "digest": "sha256:f8504576dfe4a3bcfdc9addaa3b040c89a181e1f27bda8e651ab18dbfaff6c14",
+        "size_in_bytes": 8728
+      },
+      {
+        "name": "application-3.10",
+        "id": 18188972790,
+        "digest": "sha256:9cb46414387c68f84bcad3c967374c888fd6610dd9d3ef3565b8311a480b679b",
+        "size_in_bytes": 93285
+      },
+      {
+        "name": "application-3.16",
+        "id": 18188900689,
+        "digest": "sha256:a0cbc7a15d7c2705517988b5020e560aa89bd7f4b6fa5869140e96ec7bcd1379",
+        "size_in_bytes": 92849
+      },
+      {
+        "name": "offline-matrix",
+        "id": 18188798307,
+        "digest": "sha256:f242426be810128d5398fd00f903f59eaf8236ebbcc6e351f1a6ab218fbf39a8",
+        "size_in_bytes": 374761
+      },
+      {
+        "name": "workshop-linux-systemrescue",
+        "id": 18188471970,
+        "digest": "sha256:4e9ddeeb68f754e6f8a0cb4c64041855eeea82ea00a975409af7d5d0fa353dc4",
+        "size_in_bytes": 62069
+      },
+      {
+        "name": "workshop-linux-arch",
+        "id": 18188400247,
+        "digest": "sha256:57d6a077835a36d365537f31cbf1668c4b93cf63073b69d495adde87f99bdeac",
+        "size_in_bytes": 61693
+      },
+      {
+        "name": "workshop-linux-rocky",
+        "id": 18188280207,
+        "digest": "sha256:ab378c228ffe9952dc212fce8991e480b870c5d810b442cb87a38949364c4c92",
+        "size_in_bytes": 61983
+      },
+      {
+        "name": "application-cli-3.11",
+        "id": 18188231714,
+        "digest": "sha256:8177ab302de6140704edb7e924353506b75cf8ac5ade4154f09252bfc439c2ee",
+        "size_in_bytes": 42184
+      },
+      {
+        "name": "workshop-linux-fedora",
+        "id": 18188185334,
+        "digest": "sha256:58bb1318f8fd9b67daf8a4e163c3bbde99670228baeef22b8b7ff5c6713a2e85",
+        "size_in_bytes": 61629
+      },
+      {
+        "name": "application-3.12",
+        "id": 18188142431,
+        "digest": "sha256:ef020973b5ade8292cd00ed80a1d8623c3eff9e2868b8a476313b0e9c6c54e60",
+        "size_in_bytes": 93105
+      },
+      {
+        "name": "application-3.11",
+        "id": 18188131865,
+        "digest": "sha256:f6e24dd125fabb38a605a0c42327063c15862b5f5c622cbe5e1c4265f65f270e",
+        "size_in_bytes": 92888
+      },
+      {
+        "name": "operator-journeys",
+        "id": 18188070613,
+        "digest": "sha256:3a4aa5e83182400d39e9aba260663d268106c48ea4038782015113a5702cedb7",
+        "size_in_bytes": 5935
+      },
+      {
+        "name": "guest-recovery",
+        "id": 18188057486,
+        "digest": "sha256:bac9da32660ae06a2d7151c52bd25593828cbb38843635927e26ab2be2ed6d51",
+        "size_in_bytes": 3656
+      },
+      {
+        "name": "application-cli-3.16",
+        "id": 18187971937,
+        "digest": "sha256:a8cdccc291a1806420e9d5a685b4a13ddf3e795c1af8d55a53f4c3fa93777323",
+        "size_in_bytes": 41908
+      },
+      {
+        "name": "application-cli-3.12",
+        "id": 18187857947,
+        "digest": "sha256:6a3392a93a81373a8b4b9519aa5e263a4903e10e6c19797f6d20377207152dc4",
+        "size_in_bytes": 42054
+      },
+      {
+        "name": "application-cli-3.14",
+        "id": 18187768813,
+        "digest": "sha256:6bbb7a544891a68596b40f8cee66502532ea9fc1108a468afc74d502fb62b4de",
+        "size_in_bytes": 42145
+      },
+      {
+        "name": "workshop-linux-ubuntu",
+        "id": 18187757021,
+        "digest": "sha256:09f67b8ad0971316e18830cc6991b34c892fc382f46ab50dfd5d82fe77fb1d21",
+        "size_in_bytes": 61966
+      },
+      {
+        "name": "application-cli-3.15",
+        "id": 18187484045,
+        "digest": "sha256:83cd4e224cc66b0b9868c51be388afdb5ca792ba67a214c7b0258ec7eb48ed34",
+        "size_in_bytes": 42089
+      },
+      {
+        "name": "workshop-linux-rocky10",
+        "id": 18187464804,
+        "digest": "sha256:015ed3055163ecf7643fe61a9872398c412f99b440e640843f4720c7e4ad233d",
+        "size_in_bytes": 61685
+      },
+      {
+        "name": "workshop-linux-debian12",
+        "id": 18187343480,
+        "digest": "sha256:6cb9fa5c599325da8af8af18c9fec9cfe72d247a02af3097bf4ff8c70f755a73",
+        "size_in_bytes": 62016
+      },
+      {
+        "name": "workshop-linux-ubi10",
+        "id": 18187332950,
+        "digest": "sha256:4e8776ab7a1625cbe7cdadb6ff6265be042dce0db01ede9c6f69d8b3c1541d0b",
+        "size_in_bytes": 61558
+      },
+      {
+        "name": "workshop-linux-alpine",
+        "id": 18187307181,
+        "digest": "sha256:171e44c172d4c7ccea6be40d15c79cac50158294a483fb61dd6a1c0eebcf1e20",
+        "size_in_bytes": 61607
+      },
+      {
+        "name": "workshop-linux-ubi9",
+        "id": 18187276902,
+        "digest": "sha256:b381c553d36ab72ec285b06c5f46c7cf3cc1b0374f9c80c760ddd3cacc00c112",
+        "size_in_bytes": 61982
+      },
+      {
+        "name": "workshop-linux-ubi8",
+        "id": 18187227169,
+        "digest": "sha256:304cb51e5b02b38a56584838e333ea17abd2eca58d60b476c036a72121ae23cb",
+        "size_in_bytes": 62020
+      },
+      {
+        "name": "delivery-controls",
+        "id": 18187077557,
+        "digest": "sha256:e430c37701a516540cd48cdc0676478f0cad4c209aa59bdd4f4741684647ee4d",
+        "size_in_bytes": 1732
+      },
+      {
+        "name": "workshop-linux-debian",
+        "id": 18186324033,
+        "digest": "sha256:404846497131d7b6c545587e26554a9cb1b78ad4bf7a7dff4bddcdf0e82e39cf",
+        "size_in_bytes": 62101
+      }
+    ],
+    "transfer": {
+      "stream_cases": 14,
+      "successful_commands": 29,
+      "expected_errors": [
+        "No such file",
+        "allow_file_create",
+        "bad pattern"
+      ],
+      "request_orders": 39,
+      "simulated_capacity_cases": 18,
+      "independently_checked_repair_bytes": [
+        1140854784,
+        1140854784,
+        1140854784
+      ],
+      "sparse_reads": [
+        {
+          "capacity": 24000000,
+          "unit": 512,
+          "read": 24000000,
+          "requests": 1,
+          "last": 24000000,
+          "samples": [
+            [
+              0,
+              512
+            ],
+            [
+              23999488,
+              512
+            ]
+          ],
+          "allocated_bytes": 16384,
+          "peak_kib": 59348,
+          "cpu_seconds": 2.579878361,
+          "seconds": 2.599245656999983,
+          "verified": true,
+          "grade": "PASS"
+        },
+        {
+          "capacity": 48000000000,
+          "unit": 1024,
+          "read": 48000000000,
+          "requests": 716,
+          "last": 17162240,
+          "samples": [
+            [
+              0,
+              1024
+            ],
+            [
+              47999998976,
+              1024
+            ]
+          ],
+          "allocated_bytes": 28672,
+          "peak_kib": 121116,
+          "cpu_seconds": 49.571063386,
+          "seconds": 49.64281336900001,
+          "verified": true,
+          "grade": "PASS"
+        }
+      ],
+      "file_hashes": {
+        "commit": "95f779b608d1615322c3a9940943697428f72912dc976b21088eaddeeb01ea14",
+        "filesystem": "c75271b9397639a9d9d1263796016b924b5a58759121894a893a565fa875b9e9",
+        "streams.json": "0ea55baee9ded1a8fd3555d711f48afffe39bc8c927929b1967761ff94a42dc2",
+        "requests.jsonl": "43c83bb2d52f83b00b3986578a678566180b23adad838cbade9477bd4de27289",
+        "repair.jsonl": "004f41523eb79124fccf2536343c734303862283b6039dad3c0bcaab36b344b0",
+        "capacity.jsonl": "3ccd08766df6ebc1660cbe4c4de5a8341c73697dcd8ecb7be511e23dca206045",
+        "sparse.jsonl": "156810b1aafe9283de25a06ee4e0e6c9a03b62f162e7a3a1950c8e3434dbf51a"
+      }
+    }
+  },
+  "preflight": {
+    "name": "Publication preflight",
+    "commit": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+    "ref": "dev",
+    "event": "push",
+    "id": 52622178532,
+    "url": "https://github.com/Julesc013/disktest/actions/runs/52622178532",
+    "status": "success",
+    "attempt": 1,
+    "created": "2026-12-29T21:55:38Z",
+    "updated": "2026-12-29T21:56:08Z",
+    "jobs": [
+      {
+        "id": 162839201960,
+        "name": "Verify Actions release access without publishing",
+        "status": "success",
+        "start": "2026-12-29T21:55:55Z",
+        "finish": "2026-12-29T21:56:07Z"
+      }
+    ]
+  },
+  "physical_qualification_performed": false,
+  "earlier_local_suite": {
+    "command": "python3 -IB -m unittest discover -s tests/engine -t . -v",
+    "commit": "6dc68bc00d176d2384b4b9783220cfd639a79d7b",
+    "seconds": 2887.57,
+    "max_rss_kib": 177472,
+    "exit": 0,
+    "log_bytes": 253960
+  },
+  "earlier_skipped": 3
+}

@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.19",
+  "scope": "Independent checks of the sealed application and four Actions artifacts before release. G10 remains open until publication and fresh public download verification.",
+  "g10": "pending",
+  "source_commit": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+  "tree": "17b47ad3ffc3f8583583eeef4bb7e4a68cb43d3d",
+  "runtime_tree_sha256": "f1df2541035fb3a3cafec424ea3b77c3b8af6d9a4500a37dc92a1988c06d6e62",
+  "workflow": "https://github.com/Julesc013/disktest/actions/runs/52621974413",
+  "observed_at": "2026-12-30T09:22:30+11:00",
+  "reviewer": "/root/public_rc19",
+  "local_payloads": {
+    "DiskTest-0.9.0-rc.19-python.zip": {
+      "bytes": 7065773,
+      "sha256": "804f01f9717a2df6b30a0c6192b699862639763bef65164e76439af59c6a7064"
+    },
+    "DiskTest-0.9.0-rc.19.pyz": {
+      "bytes": 343921,
+      "sha256": "3c92588cdf51471d3934e9405c654d86835d602b0bbba4b7da888ea43ba88224"
+    },
+    "disktest-0.9.0rc19-py3-none-any.whl": {
+      "bytes": 350341,
+      "sha256": "0e73ddac464e787ea44048f03d0350d10b1034ad607c551d3afae0c3cdb34bd4"
+    },
+    "disktest-0.9.0rc19.tar.zst": {
+      "bytes": 246438,
+      "sha256": "b5b68ab63565dbbe74d13d4b4249ca7531c759156910a0f02800fbb0b1c0d9c3"
+    }
+  },
+  "encoder": "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+  "managed_upgrades": {
+    "0.9.0-rc.4": "ab611498f3c0c3a3e660eca3ac373bc44a391170",
+    "0.9.0-rc.15": "9d52240cc18a4c16b79e86676a89d9a2988d95ba",
+    "0.9.0-rc.16": "eb4113e052cbfa675e7c4a5b74278db59758f44d",
+    "0.9.0-rc.17": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+    "0.9.0-rc.18": "afc3364070cf15d91c1fee1544459ab5254437a6"
+  },
+  "managed_reports": 40,
+  "checks": "The four locally rebuilt payloads match all four hosted payload identities. Each local and hosted format produced PASS, PASS, STOP on the prescribed cases. All five managed predecessors passed their installed transitions and retained preferences. All four altered formats were rejected by the hosted checks. All 38 guest consoles replayed, including the RC18 system upgrade, rollback, repeat upgrade and interrupted removal.",
+  "adverse_history_and_guest_controls": [
+    "stable file",
+    "RC18 label",
+    "RC18 release notes",
+    "RC5 tag",
+    "RC17 branch",
+    "edited guest-orders result",
+    "edited guest-recovery result",
+    "edited guest-transport result"
+  ],
+  "observed_archive_hashes": [
+    {
+      "id": 18187077557,
+      "name": "delivery-controls",
+      "size_in_bytes": 1732,
+      "digest": "sha256:e430c37701a516540cd48cdc0676478f0cad4c209aa59bdd4f4741684647ee4d",
+      "expired": false,
+      "run": 52621974413,
+      "source": "8d7a935f38259489ebce7d1e5975914ebbfec466"
+    },
+    {
+      "id": 18189021281,
+      "name": "guest-orders",
+      "size_in_bytes": 2300,
+      "digest": "sha256:28e3ed40623ee4f3119156c3da42f9e56974b91dd7570d39c27ff43fce3e6422",
+      "expired": false,
+      "run": 52621974413,
+      "source": "8d7a935f38259489ebce7d1e5975914ebbfec466"
+    },
+    {
+      "id": 18188057486,
+      "name": "guest-recovery",
+      "size_in_bytes": 3656,
+      "digest": "sha256:bac9da32660ae06a2d7151c52bd25593828cbb38843635927e26ab2be2ed6d51",
+      "expired": false,
+      "run": 52621974413,
+      "source": "8d7a935f38259489ebce7d1e5975914ebbfec466"
+    },
+    {
+      "id": 18189276302,
+      "name": "guest-transport",
+      "size_in_bytes": 5610,
+      "digest": "sha256:77aa0f4a8c57839351f7bb8ecfa2ee6cf8993928284cc4bd898f226ebb4b572d",
+      "expired": false,
+      "run": 52621974413,
+      "source": "8d7a935f38259489ebce7d1e5975914ebbfec466"
+    }
+  ],
+  "guest_log_sha256": {
+    "orders": "7befbaf78e35aeff71195aa41e3afd14e7b7afb9c061867f60c7c6da9063f588",
+    "recovery": "6b7d1093be0da7e89811d9911561b9b14b23e15e4641042cdd5b0f614a0fad4a",
+    "transport": "dcac43cf24d451e4804cd66ec3532d871a28384f79ad80f39bc0f765b7cb07b2"
+  },
+  "commands": [
+    "python3 -B tools/release_readiness.py --check",
+    "python3 -B tools/build_formats.py --output-dir OUT --expect-version 0.9.0-rc.19",
+    "python3 -IB tests/engine/measure_delivery.py --downloads OUT",
+    "python3 -IB tests/engine/measure_install.py --predecessor OLD --downloaded OUT/DiskTest-0.9.0-rc.19-python.zip"
+  ],
+  "reproduce": "Use an ordinary account, empty output directory and isolated temporary home. Run each listed predecessor in the final command. Compare the files with delivery-controls. Recompute each console using tools/guest_receipt.py and the named batch, workflow ID and sealed revision. Change a single guest pass marker to failure in each batch. Confirm refusal. Compare stable 0.8.5, RC5 and RC7 to RC18 with the recorded baselines. Alter each named field on a copy and require refusal.",
+  "local_costs": {
+    "readiness": {
+      "exit": 0,
+      "seconds": 2.374,
+      "cumulative_child_rss_kib": 25612,
+      "stdout_bytes": 523,
+      "stderr_bytes": 0,
+      "stdout_sha256": "407103b33c00022b17921f10181b477f76c9e2bbdc8de8c44f23b9fc04cdacf4"
+    },
+    "build": {
+      "exit": 0,
+      "seconds": 2.392,
+      "cumulative_child_rss_kib": 51604,
+      "stdout_bytes": 9615,
+      "stderr_bytes": 0,
+      "stdout_sha256": "fc645bafa06c87724b0301aa510624067e9af69e1df3dad7174fbc2fb4b91836"
+    },
+    "delivery": {
+      "exit": 0,
+      "seconds": 83.449,
+      "cumulative_child_rss_kib": 56612,
+      "stdout_bytes": 2346,
+      "stderr_bytes": 0,
+      "stdout_sha256": "0430536846031e75065a52de74f6bd54824cc53bc6553e31cd93b10b2f827958"
+    },
+    "rc18": {
+      "exit": 0,
+      "seconds": 54.193,
+      "cumulative_child_rss_kib": 59764,
+      "stdout_bytes": 1535,
+      "stderr_bytes": 0,
+      "stdout_sha256": "a446d0bed4ec738d14f334bf5ab0f9eeb93b6bcc22ccafd35443237404ea49bc"
+    },
+    "rc4": {
+      "exit": 0,
+      "seconds": 50.357,
+      "cumulative_child_rss_kib": 59764,
+      "stdout_bytes": 1534,
+      "stderr_bytes": 0,
+      "stdout_sha256": "f05305d68ac2045340dd09c177288598abc2e1c03eb75efa8196d5e72cda6be8"
+    },
+    "rc15": {
+      "exit": 0,
+      "seconds": 56.992,
+      "cumulative_child_rss_kib": 59764,
+      "stdout_bytes": 1535,
+      "stderr_bytes": 0,
+      "stdout_sha256": "76e3e4588ee22fba3b0fdd812b043fbb2f6f1b8f7f008572beafe297bf881ab7"
+    },
+    "rc16": {
+      "exit": 0,
+      "seconds": 61.46,
+      "cumulative_child_rss_kib": 59764,
+      "stdout_bytes": 1535,
+      "stderr_bytes": 0,
+      "stdout_sha256": "e47a20690b7255c2a758755b4a9636045b46aec88637290705722732ef16130e"
+    },
+    "rc17": {
+      "exit": 0,
+      "seconds": 55.426,
+      "cumulative_child_rss_kib": 59764,
+      "stdout_bytes": 1535,
+      "stderr_bytes": 0,
+      "stdout_sha256": "8f164ead8968a8cb6f9fef53aaf0bd81c7b10fa158973cabc31115d2ee564d2c"
+    }
+  },
+  "measurements": "Subprocess wall time in seconds, captured output in bytes and cumulative maximum child RSS in KiB. The API snapshot and waiting time are excluded.",
+  "physical": false,
+  "stable_qualification": false,
+  "anonymous_downloads_reviewed": false
+}

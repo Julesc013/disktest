@@ -1,6 +1,6 @@
 # DiskTest 0.9 work plan
 
-**RC19 is under review.** Use the [active plan](#next-action) and [operator changes](docs/RELEASE_0.9.0-rc.19.md). Until public verification completes, the last verified downloads are RC18.
+**RC19 · publication in progress at 2026-12-30 09:38:24 AEDT.** The [release job](https://github.com/Julesc013/disktest/actions/runs/52621974413) owns publication from [8d7a935f](https://github.com/Julesc013/disktest/tree/8d7a935f38259489ebce7d1e5975914ebbfec466). Check its live status before taking another action. [Software evidence](docs/0.9.0/rc14/receipts/f97a7cae/README.md) · [Operator changes](docs/RELEASE_0.9.0-rc.19.md)
 
 **[RC18 published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18).** The ten [RC18 software and delivery steps](#rc18-completed-plan) are complete. [Review and measurements](docs/0.9.0/rc14/receipts/9d1b20da/README.md) · [Public verification](docs/0.9.0/rc14/receipts/publication-afc33640/README.md) · [Installation](docs/INSTALLATION.md) · [Quick start](docs/QUICKSTART.md) · [Supported connections](docs/SUPPORT_MATRIX.md)
 
@@ -9,6 +9,14 @@
 [Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
 
 ## Next action
+
+**Complete the existing RC19 delivery record.** The sealed source has nine [independent software decisions](docs/0.9.0/rc14/receipts/f97a7cae/README.md). At 2026-12-30 09:38:24 AEDT, 31 of the 33 release jobs had passed. The publish job began at 09:37:54 AEDT. RC19 was not yet listed as a public prerelease. GitHub Actions runs the anonymous download checks after publication. The [parallel dev checks](https://github.com/Julesc013/disktest/actions/runs/52622177990) use the same commit. Preserve the existing runs, candidate and all published assets. Check the live release before considering any retry.
+
+1. Check the [release workflow](https://github.com/Julesc013/disktest/actions/runs/52621974413) on `8d7a935f38259489ebce7d1e5975914ebbfec466`, its rehearsal and the outcome of both publication jobs. Inspect any first failed step before taking further action. The sealed tag and main must remain unchanged.
+2. Get independent G10 review of the live release, all seven anonymous downloads, the nine launch and managed installation results, historical releases and stable 0.8.5. Compare the original rehearsal, published files and post-publication verification. Keep the actual evidence and hashes on dev. Reopen the register on dev only once delivery is verified.
+3. Update this queue and handoff from the verified outcome. The remaining physical trial and stable acceptance require separate authorisation. Never treat the software checks as a physical result.
+
+### RC19 implementation plan
 
 **RC19 · Finish the intended order.** Work from [RC18](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18) and [its completed checks](docs/0.9.0/rc14/receipts/publication-afc33640/README.md). Preserve published files. Use fictional hosts, disposable files and isolated guests. Physical work and stable acceptance remain separate.
 
@@ -20,9 +28,7 @@
 
 ### RC19 engineering checkpoint
 
-The [first independent review](docs/WORK_0.9.0.md#30-december-2026-aedt--rc19-recheck) found additional cases involving paused direct comparison, queued commands and final health after Skip. The second review extended the check to skipped firmware tests and read-only homes. A third review caught a scripted output regression. Recheck the full set, including stdout when a report copy fails, on the replacement input.
-
-Steps 1 and 2 reproduced the late Skip, denied folder and discarded draft cases on RC18 and passed focused tests after correction. Step 3 now shows the outstanding wait reason. A missing health capability recovered in simulated time. An insufficient allowance stayed ungraded. Step 4 includes an interrupted draft followed by a separate live pause on the managed guest and five predecessor upgrades. Step 5 still requires frozen checks, independent decisions, a reviewed seal and publication evidence. Follow the [handoff](docs/0.9.0/rc14/HANDOFF.md#rc19-verification).
+The [reviewed corrections](docs/0.9.0/rc14/receipts/f97a7cae/README.md) cover steps 1–4. The final fixture correction replaced stale RC17 expectations after installing RC18. The extra stock SAS boot verified rollback, recovery and four shells. The previous failed transport and cancelled development runs remain identified in the [engineering log](docs/WORK_0.9.0.md#rc19-publication-checkpoint). Step 5 requires the release and independent public verification identified above.
 
 ### RC18 delivery boundary
 

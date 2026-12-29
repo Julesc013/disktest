@@ -35,7 +35,12 @@ with patch.object(check,"verify_candidate_baseline",side_effect=lambda *args:arg
     previous = json.loads(Path(upcoming["preserved_rc15"]).read_text())
     assert previous["commit"] == RC15_COMMIT and len(previous["assets"]) == 7
     assert workshop_predecessor("0.9.0-rc.16") == ("0.9.0-rc.15", RC15_COMMIT)
-    latest = check.preserved_candidates(None,"unused",Path.cwd(),"0.9.0-rc.17")
+    with patch.object(check,"verify_promotion",return_value="f"*40) as promotion, \
+            patch.object(check,"verify_candidate_baseline",side_effect=lambda *args,**kw:args[-1]) as verify:
+        latest = check.preserved_candidates(None,"unused",Path.cwd(),"0.9.0-rc.17","a"*40)
+        promotion.assert_called_once_with(None,"unused",Path.cwd(),"a"*40)
+        assert len(verify.call_args_list)==10
+        assert all(call[1]==dict(promoted=("f"*40,"a"*40)) for call in verify.call_args_list)
     assert latest == dict(upcoming, preserved_rc16="docs/0.9.0/rc14/receipts/rc16-public-baseline.json")
     from validation_lanes import RC16_COMMIT
     published = json.loads(Path(latest["preserved_rc16"]).read_text())
@@ -106,7 +111,7 @@ for changed in (0,1,2,None):
             patch.object(publish,"latest_release"), patch.object(publish,"remote_release",remote), \
             patch.object(publish,"tag_commit",return_value=local["commit"]), patch.object(publish,"current_branch"):
         try:
-            publish.publish_preflighted("example/local",local,"release/disktest-"+version,True,client)
+            publish.publish_preflighted("example/local",local,"main",True,client)
         except publish.PublicationError as exc:
             assert changed is not None and str(exc) == "prior metadata mismatch", (trace,exc)
         else:

@@ -17,8 +17,8 @@ sys.path.insert(0,'tools')
 import publish_release as publish
 import verify_published_release as verify
 from publish_historical import PublicationError
-version = '0.9.0-rc.18'
-old = '0.9.0-rc.17'
+version = '0.9.0-rc.17'
+old = '0.9.0-rc.16'
 assert publish.release_branch(version)=='main'
 assert publish.release_branch('0.9.0')=='main'
 assert publish.release_branch(old)=='release/disktest-'+old
@@ -54,7 +54,7 @@ with patch.object(verify,'git',git):
     assert inspect()==prior
     latest['assets'].reverse()
     assert inspect()==prior
-    for key,bad in [('tag_name','v0.9.0-rc.18'),('draft',True),('prerelease',True),('id',0),('target_commitish',head)]:
+    for key,bad in [('tag_name','v0.9.0-rc.17'),('draft',True),('prerelease',True),('id',0),('target_commitish',head)]:
         with patch.dict(latest,{key:bad}):fails(inspect)
     for field,value in [('name','changed'),('size',10),('id',0),('state','new'),('digest','sha256:'+'0'*64)]:
         with patch.dict(latest['assets'][0],{field:value}):fails(inspect)

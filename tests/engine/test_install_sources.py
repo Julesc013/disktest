@@ -129,6 +129,36 @@ class InstallerSources(unittest.TestCase):
         self.assertEqual(self.calls,[])
         self.assertFalse((self.prefix/"bin/disktest").exists())
 
+    def test_missing_late_imports_or_data_never_reach_activation(self):
+        for missing in ("workshop.py","simulation/rehearse.py","hardware.json","sas_wire.py"):
+            with self.subTest(missing=missing):
+                files=dict(self.files)
+                del files["source/disktest/"+missing]
+                self.package.write_bytes(archive(files,"disktest-main/"))
+                self.assertIn(missing,self.invoke("setup",self.package,"--apply",fails=True))
+        self.assertFalse(self.prefix.exists())
+
+    def test_extracted_installer_verifies_actual_runtime_bytes_and_metadata_pair(self):
+        source=self.home/(NAME+"-python")
+        for name,content in (("source/disktest/workshop.py",None),
+                             ("source/disktest/simulation/rehearse.py",b"# empty"),
+                             ("source/disktest/workshop.json",b"{}"),
+                             ("install.py",b"# changed"),
+                             ("tools/disktest_launcher.py",b"# changed"),
+                             ("SHA256SUMS",None),("RELEASE_MANIFEST.json",None)):
+            with self.subTest(name=name):
+                with zipfile.ZipFile(self.package) as stream:
+                    stream.extractall(self.home)
+                if content is None:
+                    (source/name).unlink()
+                else:
+                    (source/name).write_bytes(content)
+                self.invoke("setup",source,"--apply",fails=True)
+                self.assertFalse(self.prefix.exists())
+        with zipfile.ZipFile(self.package) as stream:
+            stream.extractall(self.home)
+        self.assertEqual(self.invoke("setup",source)["plan_sha256"],self.invoke("setup",self.package)["plan_sha256"])
+
     def test_repository_history_is_never_expanded_and_cannot_mask_a_second_root(self):
         root="disktest-release-disktest-"+VERSION+"/"
         files={root+k:v for k,v in self.files.items()}

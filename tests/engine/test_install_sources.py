@@ -164,6 +164,21 @@ class InstallerSources(unittest.TestCase):
             stream.extractall(self.home)
         self.assertEqual(self.invoke("setup",source)["plan_sha256"],self.invoke("setup",self.package)["plan_sha256"])
 
+    def test_changed_version_never_disables_integrity_or_missing_module_checks(self):
+        folder=self.home/(NAME+"-python")
+        with zipfile.ZipFile(self.package) as stream:
+            stream.extractall(self.home)
+        for version in ("0.9.0-rc.13","0.9.0-rc.18","0.9.0"):
+            with self.subTest(version=version):
+                files=dict(self.files)
+                files["source/disktest/version.py"]=('VERSION = "' + version + '"\n').encode()
+                (folder/"source/disktest/version.py").write_bytes(files["source/disktest/version.py"])
+                self.invoke("setup",folder,fails=True)
+                del files["source/disktest/workshop.py"]
+                self.package.write_bytes(archive(files,"disktest-main/"))
+                self.invoke("setup",self.package,fails=True)
+        self.assertFalse(self.prefix.exists())
+
     def test_repository_history_is_never_expanded_and_cannot_mask_a_second_root(self):
         root="disktest-release-disktest-"+VERSION+"/"
         files={root+k:v for k,v in self.files.items()}

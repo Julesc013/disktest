@@ -170,16 +170,16 @@ sys.path.insert(0,'tools')
 from check_application_matrix import validate_userspace, ReceiptError, unique_lane
 from pathlib import Path
 from tempfile import TemporaryDirectory
-manifest = dict(commit="a"*40, runtime_tree_sha256="b"*64, version="0.9.0-rc.18",
-    files={"DiskTest-0.9.0-rc.18-python.zip":{"sha256":"c"*64},
-           "DiskTest-0.9.0-rc.18.pyz":{"sha256":"d"*64}})
+manifest = dict(commit="a"*40, runtime_tree_sha256="b"*64, version="0.9.0-rc.19",
+    files={"DiskTest-0.9.0-rc.19-python.zip":{"sha256":"c"*64},
+           "DiskTest-0.9.0-rc.19.pyz":{"sha256":"d"*64}})
 checks = []
 for kind in ("source","pyz","installed"):
     for fixture,mode in (("hdd","verify"), ("hpe-ssd","read"), ("sas-direct","smart"),
                          ("sas-direct-ssd","auto")):
-        text = ("DiskTest 0.9 RC18   OFFLINE   Private session report v2\n"
+        text = ("DiskTest 0.9 RC19   OFFLINE   Private session report v2\n"
                 "Fictional target and injected provider evidence. No hardware qualification.\n"
-                f"Session  {len(checks)+1:032x}  DiskTest 0.9 RC18 offline\n"
+                f"Session  {len(checks)+1:032x}  DiskTest 0.9 RC19 offline\n"
                 "Interpreter  cpython 3.13.5\n"
                 f"Long step  {mode}  Principal transfer  0 bytes\n"
                 "Approved  revision 1\npost  ok\n")
@@ -375,9 +375,9 @@ from copy import deepcopy
 import sys
 sys.path.insert(0,"tools")
 from check_application_matrix import check_delivery, ReceiptError
-from validation_lanes import RC4_COMMIT, RC15_COMMIT, RC16_COMMIT, RC17_COMMIT
+from validation_lanes import RC4_COMMIT, RC15_COMMIT, RC16_COMMIT, RC17_COMMIT, RC18_COMMIT
 from delivery_formats import payload_names
-version = "0.9.0-rc.18"
+version = "0.9.0-rc.19"
 formats = payload_names(version)
 files = {name:dict(bytes=9,sha256=str(n)*64) for n,name in enumerate(formats.values(),1)}
 manifest = dict(commit="a"*40,version=version,runtime_tree_sha256="b"*64,formats=formats,files=files)
@@ -388,7 +388,7 @@ moves = [["install","preview"],["install","committed"],["upgrade","preview"],["u
          ["upgrade","unchanged"],["rollback","preview"],["rollback","rolled-back"],["upgrade","committed"],
          ["recover","unchanged"],["doctor","observed"],["uninstall","preview"],["uninstall","committed"],
          ["uninstall","unchanged"]]
-for prev,pin in (("0.9.0-rc.4",RC4_COMMIT),("0.9.0-rc.15",RC15_COMMIT),("0.9.0-rc.16",RC16_COMMIT),("0.9.0-rc.17",RC17_COMMIT)):
+for prev,pin in (("0.9.0-rc.4",RC4_COMMIT),("0.9.0-rc.15",RC15_COMMIT),("0.9.0-rc.16",RC16_COMMIT),("0.9.0-rc.17",RC17_COMMIT),("0.9.0-rc.18",RC18_COMMIT)):
     life = dict(source=manifest["commit"],predecessor=prev,predecessor_commit=pin,install_scope="user",
                 matched_reports=8,archive_sha256=files[formats["installable"]]["sha256"],transitions=moves,
                 results=["PASS"]*8,shells=["bash","zsh","dash"],preferences_preserved=True,

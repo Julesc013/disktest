@@ -55,6 +55,15 @@ with patch.object(check,"verify_candidate_baseline",side_effect=lambda *args:arg
     assert previous["main_commit"] == previous["commit"] == RC17_COMMIT
     assert previous["release_branch"] != RC17_COMMIT and len(previous["assets"]) == 7
     assert workshop_predecessor("0.9.0-rc.18") == ("0.9.0-rc.17", RC17_COMMIT)
+    from validation_lanes import RC18_COMMIT
+    with patch.object(check,"verify_promotion",return_value="f"*40), patch.object(check,"verify_candidate_baseline",side_effect=lambda *args,**kw:args[-1]) as verify:
+        upcoming = check.preserved_candidates(None,"unused",Path.cwd(),"0.9.0-rc.19","a"*40)
+        assert upcoming == dict(next_release, preserved_rc18="docs/0.9.0/rc14/receipts/rc18-public-baseline.json")
+        assert len(verify.call_args_list)==12 and verify.call_args[1]==dict(promoted=("f"*40,"a"*40))
+    previous = json.loads(Path(upcoming["preserved_rc18"]).read_text())
+    assert previous["main_commit"] == previous["commit"] == RC18_COMMIT
+    assert previous["release_branch"] is None and len(previous["assets"]) == 7
+    assert workshop_predecessor("0.9.0-rc.19") == ("0.9.0-rc.18", RC18_COMMIT)
     old = check.preserved_candidates(None,"unused",Path.cwd(),"0.9.0-rc.13")
     assert len(old)==6 and "preserved_rc13" not in old
 baseline = json.loads(Path(paths["preserved_rc13"]).read_text())
@@ -85,6 +94,17 @@ with TemporaryDirectory() as folder:
             assert (target,tag,head)!=(branch,RC13_COMMIT,RC13_COMMIT)
         else:
             assert (target,tag,head)==(branch,RC13_COMMIT,RC13_COMMIT)
+    # RC18 was published directly from main. There was no parallel branch.
+    snapshot = dict(previous,body_sha256=hashlib.sha256(b"example").hexdigest())
+    (Path(folder)/"snapshot").write_text(json.dumps(snapshot))
+    target = tag = RC18_COMMIT
+    for ancestor in (RC18_COMMIT, "f"*40):
+        with patch.object(check,"git",return_value=ancestor.encode()):
+            try: check.verify_candidate_baseline(Recorded(),"org/repo",Path(folder),"snapshot",promoted=("f"*40,RC18_COMMIT))
+            except check.PublicationError:
+                assert ancestor != RC18_COMMIT
+            else:
+                assert ancestor == RC18_COMMIT
 """
         p = subprocess.run([sys.executable, "-IB", "-c", script], cwd=ROOT, capture_output=True)
         self.assertEqual(p.returncode, 0, p.stderr)
@@ -97,7 +117,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0,"tools")
 import publish_release as publish
 import verify_published_release as verify
-version = "0.9.0-rc.18"
+version = "0.9.0-rc.19"
 local = dict(version=version, tag="v"+version, prerelease=True, make_latest=False, files={},
              title="fictional", notes={"path":"unused"}, commit="0"*40, root=str(Path.cwd()))
 for changed in (0,1,2,None):

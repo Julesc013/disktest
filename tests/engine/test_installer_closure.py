@@ -41,5 +41,6 @@ class InstallerClosure(TestCase):
                                     cwd=d,env={"HOME":d,"PATH":os.defpath},capture_output=True,timeout=60)
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertIn(b"--demo",result.stdout)
-            self.assertIn(b"system installation",result.stdout)
+            self.assertIn(b"--workshop",result.stdout)
+            self.assertIn(b"/bin/disktest status",result.stdout)
             self.assertNotIn(b"sudo ",result.stdout)

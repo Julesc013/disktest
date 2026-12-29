@@ -118,7 +118,7 @@ def closing_sweep(module, root, retirement, finish, sweeps=2):
         try:
             result = visible(*args, **kwargs)
         except OSError:
-            time[0] = 1.99
+            time[0] = 7.99 if finish > 7.99 else 1.99
             raise
         if len(calls) == retirement+sweeps:
             time[0] = finish
@@ -131,15 +131,19 @@ def closing_sweep(module, root, retirement, finish, sweeps=2):
 
 
 class ObservationDeadline(TestCase):
+    # Preserve the former two-second boundary as ordinary successful work.
+    # Pin the station limit independently of the implementation under test.
+    finishes = (1.999, 2.0, 2.01, 7.999, 8.0, 8.01)
+
     def test_discovery_never_numbers_an_expired_pair(self):
         from disktest import discovery
         for retirement in (0, 1, 2):
-            for finish in (1.999, 2.0, 2.01):
+            for finish in self.finishes:
                 with self.subTest(retirement=retirement, finish=finish), rig() as (scan, picker, _, root, *_):
                     old = scan()
                     with closing_sweep(discovery, root, retirement, finish), \
                             patch.object(picker, "refresh", wraps=picker.refresh) as publish:
-                        if finish < 2.0:
+                        if finish < 8.0:
                             self.assertEqual(len(scan().rows), 1)
                             publish.assert_called_once()
                         else:
@@ -153,15 +157,15 @@ class ObservationDeadline(TestCase):
     def test_held_check_withdraws_when_the_final_pair_takes_too_long(self):
         from disktest import linux_owner
         for retirement in (0, 1, 2, 3):
-            for finish in (1.999, 2.0, 2.01):
+            for finish in self.finishes:
                 with self.subTest(retirement=retirement, finish=finish), station() as (acquire, root, *_), acquire() as lease:
                     with closing_sweep(linux_owner, root, retirement, finish, sweeps=3):
-                        if finish < 2.0:
+                        if finish < 8.0:
                             lease.check()
                         else:
                             with self.assertRaisesRegex(PermissionError, "consistent task"):
                                 lease.check()
-                    if finish < 2.0:
+                    if finish < 8.0:
                         lease.check()
                     else:
                         with self.assertRaises(PermissionError):

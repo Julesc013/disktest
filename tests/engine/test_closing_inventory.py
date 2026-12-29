@@ -89,7 +89,7 @@ class ClosingInventory(TestCase):
                     self.order(when, fault)
 
     def test_departure_during_final_mount_read_discards_even_matching_walks(self):
-        for finish in (1.999, 2.0):
+        for finish in (1.999, 2.0, 7.999, 8.0, 8.01):
             with self.subTest(finish=finish), station() as (acquire, root, *_), acquire() as lease:
                 read, calls = linux_view._uses, []
                 def retire(*args):
@@ -98,8 +98,8 @@ class ClosingInventory(TestCase):
                         (root/"proc/101").rename(root/"departed")
                     return read(*args)
                 with patch.object(linux_view, "_uses", retire), \
-                        patch.object(linux_owner, "monotonic", side_effect=[0.0, 1.9, finish]):
-                    if finish < 2.0:
+                        patch.object(linux_owner, "monotonic", side_effect=[0.0, min(7.9, finish-0.01), finish]):
+                    if finish < 8.0:
                         lease.check()
                     else:
                         with self.assertRaisesRegex(PermissionError, "consistent task"):

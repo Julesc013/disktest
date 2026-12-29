@@ -1,0 +1,154 @@
+"""W14-07. Ask for the program or a release, never a separate checksum file."""
+import contextlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("station_install",ROOT/"install.py")
+setup = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(setup)
+VERSION = setup.runtime_version((ROOT/"source/disktest/version.py").read_bytes())
+TAG = "v"+VERSION
+NAME = "DiskTest-"+VERSION
+URL = "https://github.com/Julesc013/disktest/releases/download/"+TAG+"/"
+
+
+def archive(entries,root=""):
+    output = io.BytesIO()
+    with zipfile.ZipFile(output,"w",zipfile.ZIP_DEFLATED) as stream:
+        for name,data in entries.items():
+            stream.writestr(root+name,data)
+    return output.getvalue()
+
+
+def contents():
+    paths = [ROOT/p for p in ("install.py","run.py","tools/disktest_launcher.py",
+                              "tools/inventory_custody.py","pyproject.toml")]
+    paths += [p for p in (ROOT/"source/disktest").rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+    return {p.relative_to(ROOT).as_posix():p.read_bytes() for p in paths}
+
+
+def packaged(files):
+    files = dict(files)
+    records = [dict(path=k,sha256=setup.digest(v),bytes=len(v),mode="100644") for k,v in files.items()]
+    files["RELEASE_MANIFEST.json"] = setup.json_bytes(dict(schema=1,version=VERSION,files=records,
+                                                         runtime_sha256=setup.digest(files["run.py"])))
+    files["SHA256SUMS"] = "".join(setup.digest(v)+"  "+k+"\\n" for k,v in sorted(files.items())).encode()
+    return archive(files,NAME+"-python/")
+
+
+class InstallerSources(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.files = contents()
+        cls.upload = packaged(cls.files)
+        cls.snapshot = archive(cls.files,"disktest-release-disktest-"+VERSION+"/")
+        cls.portable = archive({"__main__.py":b"raise AssertionError", "disktest/version.py":cls.files["source/disktest/version.py"]})
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.home = Path(directory.name)
+        self.prefix = self.home/"managed"
+        self.package = self.home/"download with spaces.zip"
+        self.package.write_bytes(self.upload)
+        self.calls = []
+        self.release = dict(tag_name=TAG,prerelease=True,draft=False,assets=[
+            dict(name=n,size=len(v),browser_download_url=URL+n,state="uploaded",digest="sha256:"+setup.digest(v))
+            for n,v in ((NAME+"-python.zip",self.upload),(NAME+".pyz",self.portable))])
+        def get(req,timeout):
+            self.calls.append(req.full_url)
+            if req.full_url=="https://api.github.com/repos/Julesc013/disktest/releases/tags/"+TAG:
+                return io.BytesIO(json.dumps(self.release).encode())
+            self.assertEqual(req.full_url,URL+NAME+"-python.zip")
+            return io.BytesIO(self.upload)
+        fake = patch.object(setup.urllib.request,"urlopen",side_effect=get)
+        fake.start()
+        self.addCleanup(fake.stop)
+
+    def invoke(self,*argv,fails=False):
+        out,err = io.StringIO(),io.StringIO()
+        args = [*(str(a) for a in argv),"--json","--prefix",str(self.prefix)]
+        with contextlib.redirect_stdout(out),contextlib.redirect_stderr(err):
+            code=setup.main(args)
+        self.assertEqual(code,2 if fails else 0,(err.getvalue(),out.getvalue()[:160]))
+        if fails:
+            return err.getvalue()
+        return json.loads(out.getvalue())
+
+    def test_exact_tag_uses_verified_public_metadata_and_keeps_explicit_pins(self):
+        preview=self.invoke("setup",TAG)
+        self.assertEqual(preview["selected_products"][0]["selected_version"],VERSION)
+        self.assertEqual(preview["status"],"preview")
+        self.assertEqual(len(self.calls),2)
+        self.assertIn("unapproved prerelease",self.invoke("setup","--download-tag",TAG,fails=True))
+        self.invoke("setup",TAG,"--expected-sha256","0"*64,fails=True)
+        self.invoke("setup","--source",self.package,"--download-tag",TAG,"--allow-prerelease",fails=True)
+        self.assertFalse((self.prefix/"bin/disktest").exists())
+
+    def test_metadata_must_identify_the_exact_uploaded_bytes(self):
+        for change in (dict(digest=None),dict(digest="sha256:"+"1"*64),dict(digest="other"),dict(state="new"),
+                       dict(browser_download_url=URL+"other"),dict(size=0),dict(size=len(self.upload)+1)):
+            with self.subTest(change=change), patch.dict(self.release["assets"][0],change):
+                self.invoke("setup",TAG,"--apply",fails=True)
+        self.assertFalse((self.prefix/"bin/disktest").exists())
+
+    def test_folder_and_both_zip_types_converge_and_corruption_never_falls_back(self):
+        personal=self.invoke("setup",ROOT)
+        uploaded=self.invoke("setup","--source",self.package)
+        self.package.write_bytes(self.snapshot)
+        source=self.invoke("setup",self.package)
+        self.assertEqual(personal["plan_sha256"],uploaded["plan_sha256"])
+        self.assertEqual(source["plan_sha256"],uploaded["plan_sha256"])
+        for bad in (archive(self.files,NAME+"-python/"),
+                    archive(dict(self.files, SHA256SUMS=b"broken"),"disktest-main/"),
+                    archive({"run.py":b"no installer"},"disktest-main/")):
+            self.package.write_bytes(bad)
+            self.invoke("setup",self.package,"--apply",fails=True)
+        self.assertEqual(self.calls,[])
+        self.assertFalse((self.prefix/"bin/disktest").exists())
+
+    def test_user_download_for_administration_checks_installed_inputs(self):
+        for data in (self.upload,self.snapshot):
+            self.package.write_bytes(data)
+            with tempfile.TemporaryDirectory() as d:
+                setup.stage_disktest(self.package,Path(d),None,check_release=True)
+        self.assertTrue(self.calls)
+        for bad in (packaged(dict(self.files,**{"install.py":b"changed"})),
+                    archive(dict(self.files,**{"source/disktest/extra.py":b"extra"}),"disktest-main/")):
+            self.package.write_bytes(bad)
+            with tempfile.TemporaryDirectory() as d,self.assertRaises(setup.InstallError):
+                setup.stage_disktest(self.package,Path(d),None,check_release=True)
+
+    def test_portable_selects_only_its_matching_official_installer(self):
+        self.package.write_bytes(self.portable)
+        preview=self.invoke("setup",self.package)
+        self.assertIn(NAME+"-python.zip",self.calls[-1])
+        self.assertEqual(preview["status"],"preview")
+        self.package.write_bytes(self.portable+b"changed")
+        self.invoke("setup",self.package,"--apply",fails=True)
+        self.assertFalse((self.prefix/"bin/disktest").exists())
+
+    def test_installed_command_with_spaces_and_no_manual_digest(self):
+        code=self.invoke("setup",self.package,"--apply")
+        self.assertTrue(code["verified"])
+        command=self.prefix/"bin/disktest-manage"
+        env=dict(HOME=str(self.home),PATH=os.defpath)
+        preview=subprocess.run([command,"upgrade",self.package,"--json"],env=env,cwd=self.home,
+                               capture_output=True,timeout=30)
+        self.assertEqual(preview.returncode,0,preview.stderr)
+        self.assertEqual(json.loads(preview.stdout)["status"],"preview")
+        self.assertTrue(self.invoke("doctor","--smoke")["executables_launched"])
+        self.invoke("uninstall",self.package,"--apply",fails=True)
+        self.assertTrue(command.is_file())
+        self.assertEqual(self.invoke("uninstall","--apply")["status"],"committed")
+        self.assertFalse(command.exists())

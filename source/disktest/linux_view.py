@@ -118,7 +118,8 @@ def _number(name):
 def _scalar(node, name):
     value = _read(node/name)[:-1]
     if not re.fullmatch("[0-9]{1,20}", value) or int(value) >= 2**64:
-        raise ValueError("invalid block attribute")
+        raise ValueError("%s - invalid block attribute (%d bytes)" %
+                         (node/name, len(value.encode("utf-8"))+1))
     return int(value)
 
 
@@ -317,14 +318,14 @@ def _uses(mounts, swaps, records, known):
     used = {Use(dev, "mount") for dev in visible}
     lines = _read(swaps, 1 << 20).splitlines()
     if not lines or lines[0].split() != ["Filename", "Type", "Size", "Used", "Priority"]:
-        raise ValueError("invalid swap inventory")
-    for row in lines[1:]:
+        raise ValueError("%s - invalid swap inventory" % swaps)
+    for line, row in enumerate(lines[1:], 2):
         fields = row.split()
         if (len(fields) != 5 or not fields[0].startswith("/") or fields[1] not in ("partition", "file")
                 or not all(re.fullmatch("[0-9]{1,20}", n) for n in fields[2:4])
                 or not re.fullmatch("-?[0-9]{1,10}", fields[4])
                 or re.search(r"\\(?!040|011|012|134)", fields[0])):
-            raise ValueError("incomplete swap inventory")
+            raise ValueError("%s - incomplete swap inventory at line %d" % (swaps, line))
         name = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), fields[0])
         dev = swap_device(name, fields[1])
         if dev not in known:

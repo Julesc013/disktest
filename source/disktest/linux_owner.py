@@ -132,9 +132,12 @@ def _open_node(drive, flags):
 
 def _raw_device(path):
     item = path.stat()
-    for kind, test in (("block", stat.S_ISBLK), ("char", stat.S_ISCHR)):
-        if test(item.st_mode):
-            return kind, _dev(item.st_rdev)
+    # One stat per descriptor even on a busy host. Most are ordinary files.
+    kind = stat.S_IFMT(item.st_mode)
+    if kind == stat.S_IFBLK:
+        return "block", _dev(item.st_rdev)
+    if kind == stat.S_IFCHR:
+        return "char", _dev(item.st_rdev)
     return None
 
 
@@ -231,7 +234,9 @@ def _visible(proc, forbidden, owned, *, observed=None):
                         if caller:
                             continue
                         raise
-                    if observed is not None and device is not None:
+                    if device is None:
+                        continue
+                    if observed is not None:
                         observed.add(device)
                     if device in forbidden:
                         raise PermissionError("selected disk or command endpoint is already open")

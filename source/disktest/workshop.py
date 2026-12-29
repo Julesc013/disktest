@@ -250,6 +250,9 @@ def _pick(host, trace, *, display="normal", message=""):
         unavailable = {path:("Scan incomplete" if failure else "No supported direct test path")
                        for path in names if path not in available}
         unavailable.update(snapshot.excluded)
+        if not failure:
+            trace.event("scan-complete", attempt=attempt, scan_ms=(monotonic_ns()-started)//1_000_000,
+                        names=sorted(names), eligible=sorted(available), unavailable=sorted(unavailable))
         setup = (not failure and host.dedicated and bool(host.adapters)
                  and not os.path.lexists(LEASES/"initiators"))
         choices = drive_choices(snapshot,unavailable)
@@ -411,9 +414,12 @@ def foreground(defaults, trace, *, files=None, dedicated=False, message=""):
         path_mode = station.exclusion.expected.protection_mode
         trace.event("host-protection", mode=path_mode, pi=station.profile.io_pi)
         say(field("Protection path", "Linux "+path_mode))
+    say(field("Inspecting", "Checking ownership, firmware and layout before approval", "note"))
+    started = monotonic_ns()
     with ExitStack() as held:
         try:
             provider = held.enter_context(sas_order.acquire_native(row,leases,records,station=station))
+            trace.event("acquired", drive=row.drive.path, acquisition_ms=(monotonic_ns()-started)//1_000_000)
             if provider.layout.state is LayoutState.LABELLED:
                 say(field("Existing layout", "%s   %d partition(s)   Full replacement required" %
                           (provider.layout.kind.upper(), len(provider.layout.partitions)), "warning"))
@@ -425,6 +431,7 @@ def foreground(defaults, trace, *, files=None, dedicated=False, message=""):
             # No order or approval exists yet. Close all handles before
             # rediscovery. Never retry an effect or reuse partial evidence.
             message = "%s unavailable. %s" % (row.drive.path, exc)
-            trace.event("inspection-refused", drive=row.drive.path, reason=str(exc))
+            trace.event("inspection-refused", drive=row.drive.path, reason=str(exc),
+                        inspection_ms=(monotonic_ns()-started)//1_000_000)
             raise _InspectionRefused(message) from exc
         return workflow.conduct(provider,ui,trace,defaults,files=files)

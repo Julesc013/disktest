@@ -95,6 +95,18 @@ class InstallerSources(unittest.TestCase):
         self.invoke("setup","--source",self.package,"--download-tag",TAG,"--allow-prerelease",fails=True)
         self.assertFalse((self.prefix/"bin/disktest").exists())
 
+    def test_blank_or_duplicate_selection_never_substitutes_a_local_copy(self):
+        pin=setup.digest(self.upload)
+        for choice in (("",), ("--download-tag",""), ("--source",""), ("--source"," ",),
+                       ("--source",self.package,"--source",self.package),
+                       ("--download-tag",TAG,"--download-tag",TAG,"--allow-prerelease"),
+                       (self.package,"--expected-sha256","0"*64,"--expected-sha256",pin)):
+            with self.subTest(choice=choice):
+                self.invoke("setup",*choice,fails=True)
+        self.assertFalse(self.calls)
+        self.assertIn("not found",self.invoke("setup",self.home/"missing.zip",fails=True))
+        self.assertEqual(self.invoke("setup",VERSION)["status"],"preview")
+
     def test_metadata_must_identify_the_exact_uploaded_bytes(self):
         for change in (dict(digest=None),dict(digest="sha256:"+"1"*64),dict(digest="other"),dict(state="new"),
                        dict(browser_download_url=URL+"other"),dict(size=0),dict(size=len(self.upload)+1)):

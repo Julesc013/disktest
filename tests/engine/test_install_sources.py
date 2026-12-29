@@ -213,6 +213,27 @@ class InstallerSources(unittest.TestCase):
         self.assertEqual(plan["selected_products"][0]["selected_version"],"0.9.0-rc.9")
         self.assertEqual(plan["selected_products"][0]["recorded_version"],VERSION)
 
+    def test_documented_bootstrap_checks_the_installer_before_running_it(self):
+        body=(ROOT/"docs/INSTALLATION.md").read_text(encoding="utf-8")
+        sample=body.split("## First workshop system installation",1)[1].split("```sh\n",1)[1].split("\n```",1)[0]
+        import shlex
+        sudo,python,flags,option,script,version=shlex.split(sample)
+        self.assertEqual((sudo,python,flags,option,version),("sudo","/usr/bin/python3","-IBS","-c",TAG))
+        raw=(ROOT/"install.py").read_bytes()
+        def execute(command):
+            self.assertEqual(command[1],"-IBS")
+            self.assertEqual(Path(command[2]).read_bytes(),raw)
+            self.assertEqual(command[3:],["setup","--scope","system",TAG])
+            return 0
+        for data in (raw,raw+b"\n"):
+            with patch.object(sys,"argv",["-c",version]), \
+                    patch.object(setup.urllib.request,"urlopen",return_value=io.BytesIO(data)) as download, \
+                    patch.object(subprocess,"call",side_effect=execute) as launch, self.assertRaises(SystemExit) as stop:
+                exec(script,{})
+            download.assert_called_once_with("https://raw.githubusercontent.com/Julesc013/disktest/"+TAG+"/install.py",timeout=45)
+            self.assertEqual(stop.exception.code==0,data==raw)
+            self.assertEqual(launch.call_count,int(data==raw))
+
     def test_one_installed_entry_can_manage_its_own_prefix_without_opening_the_picker(self):
         self.assertTrue(self.invoke("setup",self.package,"--apply")["verified"])
         command=self.prefix/"bin/disktest"

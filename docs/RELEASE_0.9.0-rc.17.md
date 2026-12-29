@@ -2,7 +2,9 @@ The drive list now stays visible when DiskTest cannot verify the station. RC16 c
 
 ## Upgrade and run
 
-Use the [installed system command](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.17/docs/INSTALLATION.md#upgrade-a-workshop-station) and the SHA-256 for `DiskTest-0.9.0-rc.17-python.zip`. For a [first installation](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.17/docs/INSTALLATION.md#first-workshop-system-installation) verify the same ZIP. Run `sudo /usr/local/bin/disktest` in your technician terminal.
+For RC15, RC16 or a new station, use the [RC17 installer](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.17/docs/INSTALLATION.md#first-workshop-system-installation). The same block handles a fresh installation and an upgrade. No separate checksum file is needed. Check the destination before typing `APPLY`. Then run `sudo /usr/local/bin/disktest` in a technician terminal.
+
+Once installed, use `disktest status`, `disktest doctor --smoke` or `disktest upgrade PATH`. A specific release, Python ZIP, source ZIP, trusted directory or matching portable can select the input. The [installation guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.17/docs/INSTALLATION.md#upgrade-a-workshop-station) explains online checks and offline use. The previous command still works.
 
 - Use the arrows, a list number, a name such as `sda`, a listed path such as `/dev/sda` or an unambiguous prefix. Press Enter to select. With no eligible drive, Enter refreshes. Normal and Concise replace the previous list on a capable terminal. Verbose retains each scan.
 - If offered, use `setup` to designate dedicated local adapters for this boot. Use `hidden` to inspect exclusions or type the device name. A refusal during inspection returns to a fresh selection.

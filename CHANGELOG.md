@@ -6,6 +6,8 @@
 - Choose a drive with arrows, number, listed path, name or unambiguous prefix. Default to a drive or Refresh. Keep only the current panel in Normal and Concise on capable terminals.
 - Show destructive scope during approval. Return to the list on an inspection refusal. Label a confirmed cancellation separately from a submitted write error.
 - Group read-only health queries on a guarded attachment. Retain checks around each command, complete before-and-after host surveys and separate checks before every effect.
+- Record the failed scan stage, elapsed time, attempt and current names privately. Cancel keyboard interruption cleanly.
+- Accept an exact version, ZIP, portable or verified source folder in setup. Expose the same installer through `disktest` and the existing shortcut. Refuse incomplete runtime files, ambiguous inputs and implicit downgrades before activation.
 
 ## DiskTest 0.9 RC16 · Linux station discovery
 

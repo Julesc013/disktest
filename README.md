@@ -8,6 +8,8 @@ DiskTest checks the condition of a drive and records exactly what the order prov
 
 **Approving a physical order can erase data, including during Read or Extended SMART.** Every qualification needs a verified write sample. For metadata only, use inventory. Use `--demo` for a fictional rehearsal.
 
+[Install or update a Linux workshop station](docs/INSTALLATION.md#first-workshop-system-installation) with the same command. RC17 adds `disktest status`, `disktest setup VERSION` and `disktest upgrade PATH` to the installed entry. No separate checksum download is needed.
+
 ## Select a physical drive
 
 Run `sudo /usr/local/bin/disktest` from a technician terminal. Choose a numbered drive with the arrows, a number, a short name or a listed path and Enter. Check the model, serial and capacity against the label. If prompted on a dedicated station, type `setup` to review the local adapters for this boot. Confirm only the approved connections. Setup rescans without starting an order. Check [exclusions](docs/SUPPORT_MATRIX.md) if the drive is absent. [Upgrade an existing system installation](docs/INSTALLATION.md#upgrade-a-workshop-station).

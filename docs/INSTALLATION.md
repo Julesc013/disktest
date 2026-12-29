@@ -17,17 +17,58 @@ Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The a
 
 ## Upgrade a workshop station
 
-If you already have a system installation in `/usr/local`, the installed `disktest-manage` shortcut runs its saved copy of `install.py`. No checkout or separate manager package is needed. Finish any running orders first. Replace the placeholder with the reviewed SHA-256 for the exact Python ZIP in this release.
+Finish any running orders first. Check `/usr/local/bin/disktest --version`. If it says RC15 or RC16, use the [release installer below](#first-workshop-system-installation) once. It can update the existing prefix without a separate checksum download. After upgrading, the installed `disktest` accepts maintenance actions itself. The existing `disktest-manage` shortcut still calls the same installer.
+
+Choose one input. The examples below use RC17 syntax. `setup` previews and asks for `APPLY` on a terminal. `upgrade` only previews unless you include `--apply`. Enter cancels at the confirmation.
 
 ```sh
-sudo /usr/local/bin/disktest-manage setup --scope system --download-tag v0.9.0-rc.17 --allow-prerelease --expected-sha256 REVIEWED_EXACT_ZIP_SHA256
+sudo /usr/local/bin/disktest setup v0.9.0-rc.17
+sudo /usr/local/bin/disktest upgrade "$HOME/Downloads/DiskTest-0.9.0-rc.17-python.zip" --apply
 ```
 
-Check the destination, system storage scope and selected version. Type `APPLY` to install. Press Enter to cancel. For a local ZIP replace `--download-tag v0.9.0-rc.17 --allow-prerelease` with `--source "$HOME/Downloads/DiskTest-0.9.0-rc.17-python.zip"`. Keep the same digest. Check `/usr/local/bin/disktest --version` before opening the selector.
+| Selected input | How setup handles it |
+| --- | --- |
+| Exact version, with or without `v` | Fetches that release and checks the installer ZIP against the published size and digest. Naming an RC explicitly selects a prerelease. |
+| Full `-python.zip` | Reads the embedded manifest and checks the files. A system install from an ordinary account’s download verifies the selected ZIP against the published asset online. |
+| Repository ZIP | Reads only installation inputs. For a user-owned download on a system install, the installed files must match the named published release. A moving branch may differ. |
+| Extracted folder | Uses the local installer inputs. System sources must be under administrator control. A release folder retains its package metadata. |
+| Portable `.pyz` | Checks the entire portable against the release, then downloads the corresponding installer ZIP. This needs a network connection. |
 
-Both RC15 and RC16 can use this upgrade. Leave the RPC service mounted. Verify `disktest 0.9.0-rc.17` at the absolute path above, then run `sudo /usr/local/bin/disktest`. Use the published ZIP digest even if a previous repair was installed.
+You do not need to find or supply a checksum for these commands. Setup ignores old checksum files next to a download. An explicit `--expected-sha256` always has to match the selected archive. A repository snapshot and a release ZIP have different bytes, even at the same source revision. Refusal leaves the current version active. For a deliberate downgrade, use `upgrade` with the exact older version and `--allow-downgrade`. Preview first. Older versions restore their own installer and command syntax.
 
 ## First workshop system installation
+
+This also upgrades RC15 and RC16 in `/usr/local`. Copy the whole block into a technician terminal on the Linux station. It fetches the RC17 installer from the tagged source, checks its identity before execution, then lets that installer obtain the matching release. It uses the system Python standard library. It does not run anything from your Downloads folder as root.
+
+```sh
+sudo /usr/bin/python3 -IBS -c '
+from hashlib import sha256
+from pathlib import Path
+import subprocess, sys, tempfile, urllib.request
+url = "https://raw.githubusercontent.com/Julesc013/disktest/v0.9.0-rc.17/install.py"
+with urllib.request.urlopen(url, timeout=45) as response:
+    data = response.read(1048576)
+if sha256(data).hexdigest() != "dc237964f25e88a13229893c72e013bfe563e3f10cc0398e95dada88db748055":
+    sys.exit("Installer download differs from the selected release.")
+with tempfile.TemporaryDirectory(dir="/tmp") as directory:
+    setup = Path(directory) / "install.py"
+    setup.write_bytes(data)
+    sys.exit(subprocess.call([sys.executable, "-IBS", str(setup), "setup", "--scope", "system", *sys.argv[1:]]))
+' v0.9.0-rc.17
+```
+
+To use a downloaded release instead, replace only the final `v0.9.0-rc.17` argument with the quoted absolute ZIP path. Review `/usr/local`, system storage and the selected version. Type `APPLY`. Check the active version and status before opening the picker.
+
+```sh
+/usr/local/bin/disktest --version
+sudo /usr/local/bin/disktest status
+sudo /usr/local/bin/disktest
+```
+
+Leave the RPC service mounted. In the drive list, `setup` designates adapters for the current boot. The shell command `disktest setup` manages the installed software.
+
+<details>
+<summary>Offline option with an independently verified release ZIP</summary>
 
 Use this route to turn a downloaded source ZIP into an administrator-owned `/usr/local/bin/disktest` command. First obtain the full source ZIP and `SHA256SUMS` from the selected release, verify the ZIP's exact published SHA-256, and establish that you trust that release source. Do not elevate `install.py` from a user-writable Downloads folder.
 
@@ -95,14 +136,16 @@ except (OSError, ValueError, KeyError, IndexError, TypeError, zipfile.BadZipFile
 
 Interactive setup displays a preview and asks for `APPLY`. In noninteractive use, preview is the default. An explicit `--apply` commits the installation. To use the same verified bytes for a system upgrade or repair, substitute the appropriate installer action, inspect its preview and then repeat with `--apply`. Setup leaves the original download in place. It does not install host packages, enrol hardware, change a drive or install the independent companion.
 
+</details>
+
 ## Workshop station checklist
 
 The default system prefix is `/usr/local`. Check the installed version and selected scope. A status or smoke check cannot qualify the hardware.
 
 ```sh
 /usr/local/bin/disktest --version
-sudo /usr/local/bin/disktest-manage status --json
-sudo /usr/local/bin/disktest-manage doctor --smoke --json
+sudo /usr/local/bin/disktest status --json
+sudo /usr/local/bin/disktest doctor --smoke --json
 ```
 
 - Use a dedicated Linux station with a verified managed system installation and isolated system interpreter. The device guard requires a supported little-endian 64-bit host, the initial PID, user and cgroup namespaces, host procfs, a complete cgroup v2 hierarchy and `libbpf.so.1`. The virtual station uses the `libbpf1` package. Missing prerequisites prevent approval.
@@ -176,19 +219,20 @@ The unchanged companion README retains its original standalone manual alias exam
 
 In an extracted, verified source folder, `python3 -I -S -B install.py setup --scope user` shows the plan and offers an explicit APPLY confirmation on a terminal. Without terminal input or with `--json`, setup remains a preview unless you provide `--apply`. Choose the administrator-owned system scope or an explicit prefix where appropriate. A successful preview is not an installed version.
 
-The installed `disktest-manage` command uses the same installer and its own prefix, so no working copy of the repository or shell alias is required for local maintenance. Use the absolute path for a manager that is not on PATH. For system administration use only the verified administrator-owned command, not a user-writable copy. Examples below assume ordinary-user management; an upgrade requires the selected verified local ZIP.
-
-An administrator-owned system manager that supports local archive staging can upgrade directly from an ordinary user's downloaded ZIP. Pass the archive path using `--source` and the independently reviewed release hash using `--expected-sha256`. The running manager verifies and stages the exact archive bytes before planning changes. Review the selected version and prefix first, then repeat with `--apply`. For a first system install or an older manager that requires a protected source path, use the [verified ZIP entry](#first-workshop-system-installation).
+Use `disktest` when installed or `python3 -IBS install.py` from a trusted extracted release. Both use the same actions. The installed command fixes the destination to its own prefix. For a different destination use the standalone installer with `--prefix`. The examples below assume an ordinary personal installation. For the workshop use `sudo /usr/local/bin/disktest`.
 
 ```sh
-disktest-manage status --json
-disktest-manage doctor
-disktest-manage doctor --smoke --json
-disktest-manage upgrade --source ./DiskTest-RELEASE-python.zip --expected-sha256 "$disktest_sha256"
-disktest-manage upgrade --source ./DiskTest-RELEASE-python.zip --expected-sha256 "$disktest_sha256" --apply
-disktest-manage cleanup
-disktest-manage cleanup --apply
+disktest status --json
+disktest doctor --smoke
+disktest upgrade ./DiskTest-0.9.0-rc.17-python.zip
+disktest upgrade ./DiskTest-0.9.0-rc.17-python.zip --apply
+disktest rollback --transaction RECORDED-ID
+disktest repair
+disktest cleanup
+disktest uninstall
 ```
+
+Only the line with `--apply` makes changes. Inspect the preview before repeating a maintenance action with `--apply`. Keep the transaction identifier for rollback. If the main command is missing, use `disktest-manage` or a verified standalone installer. A damaged installation can require the original source.
 
 Doctor reports recorded ownership, interpreter, PATH shadows, pending recovery and native utility availability. `--smoke` checks the actual managed version after file validation; it never runs a disk qualification. An absent utility is reported with its name, not automatically installed. To deliberately select an older version with upgrade or setup, review the exact source and use `--allow-downgrade`. A successfully applied result includes the observed active version and transaction identifier. Preserve that identifier for rollback. The JSON result distinguishes preview, committed and unchanged results, whether changes were applied, and verified active version. The durable recovery journal remains in the selected prefix. Use `--details` for every planned file action.
 
@@ -246,14 +290,14 @@ The preview lists exact file paths, hashes and byte sizes in `--json`. Purge wit
 
 ## Exact optional download
 
-Offline/local input is the default. Explicit acquisition uses a product tag and exact asset, never the repository-wide latest endpoint:
+Select a product release directly. Normal tool startup never downloads an update.
 
 ```sh
-python3 -I -S install.py --download-tag EXACT-DISKTEST-TAG --allow-prerelease --expected-sha256 SELECTED-ARCHIVE-SHA256
-python3 -I -S install.py --product lsblk-auto --download-tag adaptive-lsblk-v2.0.0
+python3 -IBS install.py setup v0.9.0-rc.17 --scope user
+python3 -IBS install.py --product lsblk-auto --download-tag adaptive-lsblk-v2.0.0
 ```
 
-Replace EXACT-DISKTEST-TAG and SELECTED-ARCHIVE-SHA256 with the actual reviewed tag and archive digest. The companion example identifies its independent release. Verify the exact asset before acquisition. A prerelease tag also needs explicit `--allow-prerelease`. Drafts, missing/ambiguous assets, wrong versions and hash mismatches are refused. Network acquisition completes before destination changes. An unavailable release/network leaves the working installation intact. SHA-256 verifies bytes against the selected expected identity; an unsigned checksum is not signature authentication. Nothing is downloaded or updated at normal tool startup.
+The longer `--download-tag` spelling requires `--allow-prerelease` for an RC. Drafts, missing or ambiguous assets, wrong versions, explicit pin mismatches and missing or invalid published digests are refused before installation. An unsigned digest checks byte identity. Publisher authentication still depends on the selected repository and delivery channel.
 
 ## Customize without adding an alternate runtime
 

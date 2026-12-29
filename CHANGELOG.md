@@ -1,5 +1,12 @@
 # Changelog
 
+## DiskTest 0.9 RC17 · Station recovery and drive selection
+
+- Keep detected drives visible after an incomplete station inspection. Report file, cause and size. Recognise an empty service view only when the full host view covers it.
+- Choose a drive with arrows, number, listed path, name or unambiguous prefix. Default to a drive or Refresh. Keep only the current panel in Normal and Concise on capable terminals.
+- Show destructive scope during approval. Return to the list on an inspection refusal. Label a confirmed cancellation separately from a submitted write error.
+- Group read-only health queries on a guarded attachment. Retain checks around each command, complete before-and-after host surveys and separate checks before every effect.
+
 ## DiskTest 0.9 RC16 · Linux station discovery
 
 - Allow drive selection when the Linux RPC pipe or NFS server control filesystem is present. Check the exact filesystem type and anonymous device number in every visible task. Continue to exclude mounted drives and reject unresolved storage.

@@ -212,6 +212,10 @@ def verify_rc15_baseline(client, repository, root):
     return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc14/receipts/rc15-public-baseline.json")
 
 
+def verify_rc16_baseline(client, repository, root):
+    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc14/receipts/rc16-public-baseline.json")
+
+
 def preserved_candidates(client, repository, root, version):
     """Recheck each already-published workshop candidate in its historical scope."""
     required = {"0.9.0-rc.8": (7,), "0.9.0-rc.9": (7, 8), "0.9.0-rc.10": (7, 8, 9),
@@ -219,10 +223,11 @@ def preserved_candidates(client, repository, root, version):
                 "0.9.0-rc.13": (7, 8, 9, 10, 11, 12),
                 "0.9.0-rc.14": (7, 8, 9, 10, 11, 12, 13),
                 "0.9.0-rc.15": (7, 8, 9, 10, 11, 12, 13, 14),
-                "0.9.0-rc.16": (7, 8, 9, 10, 11, 12, 13, 14, 15)}.get(version, ())
+                "0.9.0-rc.16": (7, 8, 9, 10, 11, 12, 13, 14, 15),
+                "0.9.0-rc.17": (7, 8, 9, 10, 11, 12, 13, 14, 15, 16)}.get(version, ())
     functions = {7: verify_rc7_baseline, 8: verify_rc8_baseline, 9: verify_rc9_baseline, 10: verify_rc10_baseline,
                  11: verify_rc11_baseline, 12: verify_rc12_baseline, 13: verify_rc13_baseline, 14: verify_rc14_baseline,
-                 15: verify_rc15_baseline}
+                 15: verify_rc15_baseline, 16: verify_rc16_baseline}
     return {"preserved_rc%d" % n: functions[n](client, repository, root) for n in required}
 
 
@@ -234,10 +239,10 @@ def predecessor_runtime(previous):
 
 
 def application_entries(directory, manifest, root):
-    """Check the supplied RC16 files with the same offline journeys used before publication."""
-    from validation_lanes import RC4_COMMIT, RC15_COMMIT
+    """Check the supplied RC17 files with the same offline journeys used before publication."""
+    from validation_lanes import MANAGED_UPGRADES
     current = clean_snapshot(root)
-    names = payload_names("0.9.0-rc.16")
+    names = payload_names("0.9.0-rc.17")
     directory = Path(directory).resolve(strict=True)
     require(manifest.get("commit")==current and manifest.get("formats")==names,
             "Wrong application revision or formats")
@@ -270,7 +275,7 @@ def application_entries(directory, manifest, root):
         results.append(dict(check="Downloaded application", entry=kind, exit=0, stdout_sha256=proof,
                             cases=delivery["cases"][kind], direct=direct))
     archive = directory/names["installable"]
-    for previous, pin in (("0.9.0-rc.4",RC4_COMMIT), ("0.9.0-rc.15",RC15_COMMIT)):
+    for previous, pin in MANAGED_UPGRADES:
         life, proof = run("measure_install.py","--predecessor",previous,"--downloaded",archive)
         require(life["archive_sha256"]==file_hash(archive) and life["predecessor"]==previous
                 and life["predecessor_commit"]==pin and life["install_scope"]=="user"
@@ -287,7 +292,7 @@ def application_entries(directory, manifest, root):
 
 def smoke_entries(directory, manifest, version, root=ROOT):
     require(os.geteuid() != 0, "Public wheel verification must use an ordinary account")
-    if version=="0.9.0-rc.16":
+    if version=="0.9.0-rc.17":
         return application_entries(directory, manifest, root)
     results = []
     with tempfile.TemporaryDirectory(prefix="disktest-public-smoke-") as temporary:
@@ -422,7 +427,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     require(remote_release(client, repository, local)["state"] == "published", "Release changed during download")
     readiness = check_readiness(root, version)
     from validation_lanes import text_transcripts
-    if version=="0.9.0-rc.16":
+    if version=="0.9.0-rc.17":
         # local_release checked all terminal groups and CLI replay receipts.
         record = json.loads((directory/"VALIDATION.json").read_text(encoding="utf-8"))
         screen = dict(foreground=record["foreground"],
@@ -449,13 +454,14 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
             **({"preserved_rc13": candidates["preserved_rc13"]} if "preserved_rc13" in candidates else {}),
             **({"preserved_rc14": candidates["preserved_rc14"]} if "preserved_rc14" in candidates else {}),
             **({"preserved_rc15": candidates["preserved_rc15"]} if "preserved_rc15" in candidates else {}),
+            **({"preserved_rc16": candidates["preserved_rc16"]} if "preserved_rc16" in candidates else {}),
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "repository": repository, "version": version, "tag": tag, "commit": commit,
             "tree": git(root, "rev-parse", "HEAD^{tree}").decode("ascii").strip(),
             "release_id": release["id"], "release_url": release["html_url"], "published_at": release["published_at"],
             "prerelease": release["prerelease"], "draft": False, "github_immutable_flag": release["immutable"],
             "assets": assets, "anonymous_public_downloads": True, "readiness": readiness,
-            **({"application_journeys":screen} if version=="0.9.0-rc.16" else
+            **({"application_journeys":screen} if version=="0.9.0-rc.17" else
                {"screen_contracts":screen["closed_screen_contracts"]}),
             "preserved_release": preserved,
             "independent_exact_rebuild_and_validation": True, "check_results": results,

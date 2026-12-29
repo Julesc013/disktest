@@ -35,6 +35,12 @@ with patch.object(check,"verify_candidate_baseline",side_effect=lambda *args:arg
     previous = json.loads(Path(upcoming["preserved_rc15"]).read_text())
     assert previous["commit"] == RC15_COMMIT and len(previous["assets"]) == 7
     assert workshop_predecessor("0.9.0-rc.16") == ("0.9.0-rc.15", RC15_COMMIT)
+    latest = check.preserved_candidates(None,"unused",Path.cwd(),"0.9.0-rc.17")
+    assert latest == dict(upcoming, preserved_rc16="docs/0.9.0/rc14/receipts/rc16-public-baseline.json")
+    from validation_lanes import RC16_COMMIT
+    published = json.loads(Path(latest["preserved_rc16"]).read_text())
+    assert published["commit"] == RC16_COMMIT and len(published["assets"]) == 7
+    assert workshop_predecessor("0.9.0-rc.17") == ("0.9.0-rc.16", RC16_COMMIT)
     old = check.preserved_candidates(None,"unused",Path.cwd(),"0.9.0-rc.13")
     assert len(old)==6 and "preserved_rc13" not in old
 baseline = json.loads(Path(paths["preserved_rc13"]).read_text())
@@ -77,7 +83,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0,"tools")
 import publish_release as publish
 import verify_published_release as verify
-version = "0.9.0-rc.16"
+version = "0.9.0-rc.17"
 local = dict(version=version, tag="v"+version, prerelease=True, make_latest=False, files={},
              title="fictional", notes={"path":"unused"}, commit="0"*40, root=str(Path.cwd()))
 for changed in (0,1,2,None):

@@ -1,6 +1,6 @@
 # DiskTest
 
-**DiskTest 0.9 RC16 for Linux** · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported drives](docs/SUPPORT_MATRIX.md) · [Operator guides](docs/README.md) · [Downloads](https://github.com/Julesc013/disktest/releases)
+**DiskTest 0.9 RC17 for Linux** · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported drives](docs/SUPPORT_MATRIX.md) · [Operator guides](docs/README.md) · [Downloads](https://github.com/Julesc013/disktest/releases)
 
 DiskTest checks the condition of a drive and records exactly what the order proved. An ordinary HDD defaults to a full zero pass. An eligible SSD defaults to a full read. You can choose Read, Write, Verify or a supported firmware self-test in the preview.
 
@@ -8,7 +8,7 @@ DiskTest checks the condition of a drive and records exactly what the order prov
 
 ## Select a physical drive
 
-Run `sudo /usr/local/bin/disktest` from a technician terminal. Look for **PHYSICAL DRIVES**, then check the model, serial and capacity against the label. If prompted on a dedicated station, type `setup` to review the local adapters for this boot. Confirm only the approved connections. Setup rescans without starting an order. Check [exclusions](docs/SUPPORT_MATRIX.md) if the drive is absent. [Upgrade an existing system installation](docs/INSTALLATION.md#upgrade-a-workshop-station).
+Run `sudo /usr/local/bin/disktest` from a technician terminal. Choose a numbered drive with the arrows, a number, a short name or a listed path and Enter. Check the model, serial and capacity against the label. If prompted on a dedicated station, type `setup` to review the local adapters for this boot. Confirm only the approved connections. Setup rescans without starting an order. Check [exclusions](docs/SUPPORT_MATRIX.md) if the drive is absent. [Upgrade an existing system installation](docs/INSTALLATION.md#upgrade-a-workshop-station).
 
 Only a managed system installation on a [designated station](docs/INSTALLATION.md#workshop-station-checklist) can offer a physical order. The software checks use synthetic observations, private files and virtual controllers. Actual drive, firmware and controller combinations still require qualification.
 

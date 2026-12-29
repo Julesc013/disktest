@@ -52,7 +52,7 @@ class Entry(TestCase):
             for i, out in enumerate(runs):
                 self.assertEqual(out.returncode, 0, out.stderr)
                 self.assertFalse(out.stderr)
-                self.assertTrue(out.stdout.startswith(b"DiskTest 0.9 RC16   OFFLINE"))
+                self.assertTrue(out.stdout.startswith(b"DiskTest 0.9 RC17   OFFLINE"))
                 check = invoke(root, "--verify-report", "case%d" % i, data=out.stdout)
                 self.assertEqual(check.returncode, 0, check.stderr)
             files = list(root.glob("QO000007_HPE_Fixture_EXAMPLE*.log.txt"))

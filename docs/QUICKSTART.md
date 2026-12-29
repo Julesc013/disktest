@@ -10,11 +10,13 @@ DiskTest checks the condition of an eligible drive and records which work it com
 
 Use a terminal at least 60 columns wide and 24 rows high. In a very narrow or short window, labels can wrap or the highlight can appear on the wrong row. If the selection or the full plan is unclear, cancel and reopen in a larger window before approving anything.
 
-On a [configured system](INSTALLATION.md#workshop-station-checklist), run `sudo /usr/local/bin/disktest` from your normal account. Look for **PHYSICAL DRIVES**. If offered, the `setup` choice lists the local adapters detected for this boot. Confirm only dedicated, authorised connections by number. Press Enter to cancel. Setup never approves a test. Check the drive label and the [workshop steps](#before-the-workshop) before selecting a disk.
+On a [configured system](INSTALLATION.md#workshop-station-checklist), run `sudo /usr/local/bin/disktest` from your normal account. A number marks each eligible drive. Use the arrows, a list number, `SDA`, `/dev/sda` or a unique prefix and press Enter. Empty input selects the highlighted drive or refreshes if none is available. If offered, the `setup` choice lists the local adapters detected for this boot. Confirm only dedicated, authorised connections by number. Press Enter to cancel. Setup never approves a test. Check the drive label and the [workshop steps](#before-the-workshop) before selecting a disk.
 
 An empty picker explains what it excluded. Use `hidden` for exclusions alongside eligible drives, `refresh` to rescan and `exit` to leave. If you see **OFFLINE** or a fictional drive, exit and check the installed version and command.
 
-**Scan failed** means DiskTest could not establish which drives are in use. The initial choice is Exit. Use the left arrow and Enter or type `r` and Enter to rescan after a change. Type `exit` or press Enter on Exit to leave. A scan failure gives no drive grade. For a persistent error keep the filesystem type, mountpoint and device number with the diagnostic record. Do not detach a service or unmount data to suppress a warning.
+If station checks fail, the current names remain visible without selection numbers. The reason and relevant input appear above the drives. Enter refreshes. Normal and Concise replace the current panel on capable terminals. Verbose keeps scan history. Type a name to see its exclusion, or `exit` to leave. Preserve the first error with the diagnostic record. Leave service mounts and live data in place.
+
+For independent orders use one terminal per eligible disk. Ctrl-C opens the controls. If Skip is available, use `s` and let the closing checks finish. A sample-based PASS explicitly leaves the full pass incomplete. Read and Extended SMART can overwrite samples. Verify needs its comparison. A submitted I/O error, missing final observation or incomplete layout can still prevent a pass.
 
 ## Try a fictional drive
 

@@ -1,0 +1,16 @@
+The drive list now stays visible when DiskTest cannot verify the station. RC16 could replace every disk with the same message for four different read failures. RC17 gives the affected path, reason, observed byte count or lower bound and limit. A disk without a number is available for identification only.
+
+## Upgrade and run
+
+Use the [installed system command](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.17/docs/INSTALLATION.md#upgrade-a-workshop-station) and the SHA-256 for `DiskTest-0.9.0-rc.17-python.zip`. For a [first installation](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.17/docs/INSTALLATION.md#first-workshop-system-installation) verify the same ZIP. Run `sudo /usr/local/bin/disktest` in your technician terminal.
+
+- Use the arrows, a list number, a name such as `sda`, a listed path such as `/dev/sda` or an unambiguous prefix. Press Enter to select. With no eligible drive, Enter refreshes. Normal and Concise replace the previous list on a capable terminal. Verbose retains each scan.
+- If offered, use `setup` to designate dedicated local adapters for this boot. Use `hidden` to inspect exclusions or type the device name. A refusal during inspection returns to a fresh selection.
+- **Use disposable drives only.** Check the model, serial, capacity and write scope before approving. The ordinary HDD Auto plan writes zeros across the drive. Read and Extended SMART can overwrite sample blocks.
+- Ctrl-C opens the running controls. When Skip is offered, `s` skips the current step. An eligible HDD can pass on a verified sample and final health with the full pass explicitly incomplete. Skipping cannot erase a fault or count untouched sectors.
+
+## Scope
+
+A complete host mount table can account for an empty view under a restricted service root. Unresolved use still blocks access. On an isolated station, DiskTest checks the full host around a group of read-only health queries and checks the device guard and pinned handles for each command.
+
+Physical testing still requires a [supported direct connection](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.17/docs/SUPPORT_MATRIX.md). NVMe, network, Fibre Channel and multipath visibility does not imply permission to test them. Software checks use simulated hosts, disposable images and virtual controllers. Physical compatibility remains unverified.

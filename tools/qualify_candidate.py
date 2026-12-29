@@ -1,4 +1,4 @@
-"""Rehearse the exact RC16 attachment, seven local assets and supplied-file checks.
+"""Rehearse the exact RC17 attachment, seven local assets and supplied-file checks.
 
 No release client or publication operation. The reviewed register is a separate
 requirement for publication. The former controller keeps its own receipt format.
@@ -20,7 +20,7 @@ import operator_gallery
 from source_metadata import runtime_binding, verify_runtime_binding
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.9.0-rc.16"
+VERSION = "0.9.0-rc.17"
 SCOPE = "Offline application, private files and disposable virtual drives"
 URL = re.compile(r"https://github\.com/Julesc013/disktest/actions/runs/([1-9][0-9]*)",re.I|re.ASCII)
 
@@ -104,7 +104,8 @@ def rehearse(evidence, directory, commit, url):
     local = local_release(ROOT,directory,commit,ROOT/"docs"/("RELEASE_"+VERSION+".md"))
     require(set(local["files"])==names,"Asset membership changed in publisher")
     checks = application_entries(directory,manifest,ROOT)
-    require(len(checks)==6,"Missing supplied-file checks")
+    from validation_lanes import MANAGED_UPGRADES
+    require(len(checks)==4+len(MANAGED_UPGRADES),"Missing supplied-file checks")
     return dict(source=commit,scope=SCOPE,files={n:digest(directory/n) for n in sorted(names)},
                 runtime_tree_sha256=manifest["runtime_tree_sha256"],verified_entries=len(checks),
                 guests=sum(len(r["boots"]) for r in receipt["guests"].values()),

@@ -35,9 +35,9 @@ def report_session(text, digest, fixture, mode, python):
             "Missing report or changed trailer")
     body = text[:text.rindex("Report SHA-256  ")]
     lines = body.splitlines()
-    sessions = re.findall(r"^Session  ([a-f0-9]{32})  DiskTest 0\.9 RC16 offline$",body,re.M)
+    sessions = re.findall(r"^Session  ([a-f0-9]{32})  DiskTest 0\.9 RC17 offline$",body,re.M)
     require(sha256(body.encode("utf-8")).hexdigest()==digest and len(sessions)==1
-            and lines[:2]==["DiskTest 0.9 RC16   OFFLINE   Private session report v2",
+            and lines[:2]==["DiskTest 0.9 RC17   OFFLINE   Private session report v2",
                             "Fictional target and injected provider evidence. No hardware qualification."]
             and re.findall(r"^Long step  (\S+)  Principal transfer  \d+ bytes$",body,re.M)==[mode]
             and lines.count("Approved  revision 1")==1 and lines.count("post  ok")==1
@@ -234,7 +234,7 @@ def exact_counts(row, **expected):
 
 def check_delivery(row, manifest):
     """Cross-check the retained application and upgrade rehearsal against this rebuild."""
-    from validation_lanes import RC4_COMMIT, RC15_COMMIT
+    from validation_lanes import MANAGED_UPGRADES
     names = payload_names(manifest["version"])
     entries = row.get("entries")
     require(row.get("scope")=="Private build. No downloads or physical testing."
@@ -243,7 +243,7 @@ def check_delivery(row, manifest):
             and row.get("files")==manifest["files"] and set(row["files"])==set(names.values())
             and all(type(f.get("bytes")) is int for f in row["files"].values())
             and row.get("rejected")==["installable","pyz","source_archive","wheel"]
-            and type(entries) is list and len(entries)==6, "Missing or foreign distribution evidence")
+            and type(entries) is list and len(entries)==4+len(MANAGED_UPGRADES), "Missing or foreign distribution evidence")
     moves = [["install","preview"],["install","committed"],["upgrade","preview"],["upgrade","committed"],
              ["upgrade","unchanged"],["rollback","preview"],["rollback","rolled-back"],["upgrade","committed"],
              ["recover","unchanged"],["doctor","observed"],["uninstall","preview"],["uninstall","committed"],
@@ -259,7 +259,7 @@ def check_delivery(row, manifest):
         require(case.get("check")=="Downloaded application" and case.get("entry")==kind
                 and "workshop_transition" not in case and case.get("cases")==["PASS","PASS","STOP"]
                 and case["stdout_sha256"]==entries[0]["stdout_sha256"], "Wrong distribution journey")
-    for case,(prev,pin) in zip(entries[4:],(("0.9.0-rc.4",RC4_COMMIT),("0.9.0-rc.15",RC15_COMMIT))):
+    for case,(prev,pin) in zip(entries[4:],MANAGED_UPGRADES):
         life = case.get("workshop_transition",{})
         require(case.get("check")=="Downloaded managed lifecycle" and case.get("predecessor")==prev
                 and life.get("predecessor")==prev and life.get("predecessor_commit")==pin

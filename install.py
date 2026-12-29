@@ -760,6 +760,16 @@ class Planner:
                     re.fullmatch(r"[0-9a-f]{64}", record["sha256"]) is None or
                     type(record.get("mode")) is not int or not 0 <= record["mode"] <= 0o7777):
                 raise InstallError("Invalid product-owned path in manifest")
+        preserved = value.get("preserved_versions", {})
+        if (not isinstance(preserved, dict) or len(preserved) > 8192 or
+                set(preserved).intersection(owned_version_directories(value, product))):
+            raise InstallError("Invalid preserved version inventory")
+        for directory, changes in preserved.items():
+            if (not re.fullmatch("share/" + product + "/versions/[0-9A-Za-z][0-9A-Za-z._-]*", directory)
+                    or not isinstance(changes, list) or not changes or
+                    any(not isinstance(name, str) or not name.startswith(directory + "/")
+                        or ".." in PurePosixPath(name).parts for name in changes)):
+                raise InstallError("Invalid preserved version record")
         self.manifests[product] = value
         return value
 
@@ -831,12 +841,24 @@ class Planner:
             result.update(state="manifest-unavailable", reason=str(exc))
         return result
 
-    def verify_owned(self, product, repair=False, replace_modified=False):
+    def verify_owned(self, product, repair=False, replace_modified=False, *, preserve=None, target=None):
         drift = set()
         for name, record in self.load(product)["files"].items():
-            path = checked_path(self.prefix / name)
-            observed, mode = read_file_snapshot(path, missing=True)
-            actual = None if observed is None else digest(observed)
+            parts = PurePosixPath(name).parts
+            old = "/".join(parts[:4])
+            separate = (preserve is not None and len(parts) >= 5 and
+                        parts[:3] == ("share", product, "versions") and old != target)
+            try:
+                path = checked_path(self.prefix / name)
+                observed, mode = read_file_snapshot(path, missing=True)
+                actual = None if observed is None else digest(observed)
+            except (InstallError, OSError):
+                if not separate:
+                    raise
+                actual, mode = None, None
+            if separate and (actual != record["sha256"] or mode != record["mode"]):
+                preserve.setdefault(old, []).append(name)
+                continue
             if repair and (actual is None or (actual == record["sha256"] and mode != record["mode"]) or
                            (replace_modified and actual != record["sha256"])):
                 drift.add(name)
@@ -871,7 +893,6 @@ class Planner:
     def install_disktest(self, source, interpreter, provider=None, inventory=None, shell_files=(), core_inventory=None,
                          repair=False, replace_modified=False, storage_scope=None):
         product = "disktest"
-        drift = self.verify_owned(product, repair=repair, replace_modified=replace_modified)
         source = Path(source)
         if os.geteuid() == 0:
             checked_path(source)
@@ -977,7 +998,16 @@ class Planner:
         base = "share/disktest/versions/" + version + "-" + identity
         if repair and base != previous.get("active_version_directory"):
             raise InstallError("Repair source or launcher selections differ from the recorded active version; choose its exact verified source")
-        files = dict(self.load(product)["files"])
+        # A distinct release never writes into an old version. Disown the
+        # whole changed tree together, including any surviving original files.
+        # Keep its old records in the transaction before-image for rollback.
+        preserved = dict(previous.get("preserved_versions", {}))
+        if base in preserved:
+            raise InstallError("Destination was locally modified and preserved. Choose a separate prefix.")
+        drift = self.verify_owned(product, repair, replace_modified,
+                                  preserve=None if repair else preserved, target=base)
+        files = {name: record for name, record in previous["files"].items()
+                 if "/".join(PurePosixPath(name).parts[:4]) not in preserved}
         for name, data, mode in ((entry, runtime, 0o644), ("launcher.py", launcher, 0o644),
                                  ("launcher.json", config, 0o644), ("install.py", installer, 0o644)):
             self.add(product, base + "/" + name, data, mode, "staged complete version", files, repair, replace_modified)
@@ -999,6 +1029,7 @@ class Planner:
             raise InstallError("Repair cannot reconstruct a missing/permission-changed retained version from the active source; preserved")
         self.finish_manifest(product, version, files, blocks,
                              {"active_version_directory": base, "interpreter": interpreter,
+                              **({"preserved_versions": preserved} if preserved else {}),
                               "provider": selected, "configuration_sources": [base + "/launcher.json"],
                               "runtime_sha256": digest(runtime), "runtime_module_hashes": module_hashes,
                               "inventory": bool(inventory), "inventory_policy": "explicit-only",
@@ -1144,6 +1175,9 @@ def observe_versions(prefix, product, manifest):
     active = (manifest or {}).get("active_version_directory")
     rows = {name: {"directory": str(prefix / name), "state": "active" if name == active else "retained",
                    "present": False} for name in recorded}
+    for name, changes in (manifest or {}).get("preserved_versions", {}).items():
+        rows[name] = {"directory": str(prefix / name), "state": "modified-preserved",
+                      "changed_files": changes, "present": False}
     reason = None
     try:
         with os.scandir(directory) as children:
@@ -1301,7 +1335,7 @@ def shell_block(product, prefix, base, interpreter, inventory=True):
             "    }\n    ;;\n  esac\nfi\n" + end).encode("utf-8")
 
 
-def release_asset(product, tag, expected_sha256=None, allow_prerelease=False, opener=None, *, portable=None):
+def release_asset(product, tag, expected_sha256=None, allow_prerelease=False, opener=None, *, portable=None, local=None):
     """Acquire one exact product asset; never consult repository-wide latest."""
     opener = opener or urllib.request.urlopen
     if product == "disktest":
@@ -1351,8 +1385,10 @@ def release_asset(product, tag, expected_sha256=None, allow_prerelease=False, op
         _, expected, size = asset("DiskTest-" + tag[1:] + ".pyz")
         if len(portable) != size or digest(portable) != expected:
             raise InstallError("Portable application differs from the published release")
+        if local is not None:
+            return portable
     url, expected, size = asset(asset_name, expected_sha256)
-    raw = fetch(url, size)
+    raw = fetch(url, size) if local is None else local
     if digest(raw) != expected or len(raw) != size:
         raise InstallError("Downloaded asset differs from the selected identity")
     return raw
@@ -1395,9 +1431,31 @@ def stage_disktest(path, destination, pin, *, check_release=False):
         raise InstallError("Local archive differs from expected SHA-256")
     members = safe_members(raw, local_source=True)
     if "__main__.py" in members and "disktest/version.py" in members:
-        # A portable has no installer. Match the entire portable to the release
-        # before fetching its installation package. Never run the selected PYZ.
         version = _declared_release(members["disktest/version.py"])
+        if any(name.startswith("station/") for name in members):
+            if check_release:
+                release_asset("disktest", "v"+version, allow_prerelease=True, portable=raw, local=raw)
+            files = {"run.py": members["__main__.py"]}
+            for name, data in members.items():
+                if name in ("__main__.py", "disktest/_build.json"):
+                    continue
+                if name.startswith("disktest/"):
+                    files["source/" + name] = data
+                elif name in {"station/" + key for key in
+                              ("install.py", "tools/disktest_launcher.py", "tools/inventory_custody.py",
+                               "RELEASE_MANIFEST.json", "SHA256SUMS")}:
+                    files[name[8:]] = data
+                else:
+                    raise InstallError("Unexpected portable member: " + name)
+            if not (STATION_FILES | {"RELEASE_MANIFEST.json", "SHA256SUMS"}).issubset(files):
+                raise InstallError("Incomplete portable installer")
+            _package_records(files, version, "run.py", station=True)
+            target = destination / "portable"
+            for name, data in files.items():
+                atomic_write(target / name, data, 0o644)
+            return target
+        # Legacy portable archives did not include setup. Authenticate those
+        # against the published release before acquiring the matching ZIP.
         uploaded = release_asset("disktest", "v"+version, allow_prerelease=True, portable=raw)
         return unpack_disktest(uploaded, destination, version)
     top, files = _disk_tree(members)
@@ -1410,12 +1468,10 @@ def stage_disktest(path, destination, pin, *, check_release=False):
         if not version_data:
             raise InstallError("This older archive requires an independently selected --expected-sha256")
         version = _declared_release(version_data)
-        uploaded = release_asset("disktest", "v"+version, allow_prerelease=True)
         if packaged:
-            # Reuse the parsed files only after exact equality with the published ZIP.
-            if raw != uploaded:
-                raise InstallError("The selected installer ZIP differs from its published release")
+            release_asset("disktest", "v"+version, allow_prerelease=True, local=raw)
         else:
+            uploaded = release_asset("disktest", "v"+version, allow_prerelease=True)
             selected = _installation_files(files)
             top, files = _package_tree(uploaded)
             if selected != _installation_files(files):
@@ -1593,7 +1649,7 @@ def choose_setup_scope(products, prefixes=None):
     return answer
 
 
-def main(argv=None):
+def main(argv=None, *, default_source=None):
     example = "0.9.0-rc.19"  # Help is available before any source is selected.
     parser = argparse.ArgumentParser(
         usage="%(prog)s [action] [TAG_OR_PATH] [options]",
@@ -1606,6 +1662,7 @@ First install from the verified, extracted folder
 From a managed installation, use the same actions with disktest
   disktest status
   disktest setup v{example}
+  disktest update ./DiskTest-{example}.pyz
   disktest upgrade ./DiskTest-{example}-python.zip --apply
 
 Review the preview. Type APPLY to confirm or Enter to cancel.
@@ -1613,14 +1670,14 @@ Use status to see what is installed, or doctor --smoke to check it.
 For workshop use, follow the system guide in docs/INSTALLATION.md.""",
         epilog="For a movable installation use setup --scope portable --prefix PATH.")
     parser.add_argument("action", nargs="?", default="setup" if argv is None and len(sys.argv) == 1 and sys.stdin.isatty() else "install",
-                        choices=("setup", "install", "upgrade", "reinstall", "repair", "reset", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback", "purge"))
+                        choices=("setup", "update", "install", "upgrade", "reinstall", "repair", "reset", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback", "purge"))
     parser.add_argument("selection", nargs="?", metavar="TAG_OR_PATH",
                         help="Exact release tag, Python ZIP, repository ZIP, portable PYZ or source directory")
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
     parser.add_argument("--scope", choices=STORAGE_SCOPES,
                         help="Interactive setup discovers standard copies; noninteractive ordinary accounts default to user")
     parser.add_argument("--prefix", action="append", help="Explicit destination; custom Scripts directories are supported")
-    parser.add_argument("--source", action="append", help="Local source, ZIP or portable PYZ. Portable and user-owned system inputs are matched online.")
+    parser.add_argument("--source", action="append", help="Local source, ZIP or portable PYZ. Untrusted system archives are matched online.")
     parser.add_argument("--lsblk-package", type=Path, help="Original unchanged lsblk-auto-2.0.zip")
     parser.add_argument("--interpreter", help="Explicit available Python 3.8+ interpreter (otherwise current Python, or recorded Python for repair/reinstall/reset)")
     providers = parser.add_mutually_exclusive_group()
@@ -1640,7 +1697,10 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
     parser.add_argument("--allow-prerelease", action="store_true", help="Permit an explicitly selected prerelease tag")
     parser.add_argument("--transaction", help="Recorded identifier for explicit rollback")
     parser.add_argument("--confirm-purge", help="Exact selected rolled-back transaction ID; required together with --apply for purge")
-    parser.add_argument("--apply", action="store_true", help="Apply the displayed changes; default is a read-only preview")
+    parser.add_argument("--non-interactive", action="store_true", help="Never ask questions. Use --apply to commit.")
+    consent = parser.add_mutually_exclusive_group()
+    consent.add_argument("--dry-run", action="store_true", help="Preview only, without prompting")
+    consent.add_argument("--apply", action="store_true", help="Apply the displayed changes; default is a read-only preview")
     parser.add_argument("--allow-downgrade", action="store_true", help="Explicitly permit selecting an older version in install, upgrade or setup")
     parser.add_argument("--replace-modified", action="store_true",
                         help="Repair only: deliberately replace modified originally recorded files, retaining exact transaction before-images")
@@ -1648,6 +1708,9 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
     parser.add_argument("--smoke", action="store_true", help="Doctor: also execute the verified installed version command")
     parser.add_argument("--json", action="store_true", help="Emit the preview/result as JSON")
     args = parser.parse_intermixed_args(argv)
+    if args.action == "update":
+        args.action = "setup"
+    interactive = not (args.non_interactive or args.dry_run or args.apply or args.json) and sys.stdin.isatty()
     try:
         def single(values, option):
             if values is None:
@@ -1695,7 +1758,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
         if args.scope is None:
             if args.prefix is not None:
                 args.scope = "custom"
-            elif args.action == "setup" and not args.apply and not args.json and sys.stdin.isatty():
+            elif args.action == "setup" and interactive:
                 selected = list(PRODUCTS) if args.product == "both" else [args.product]
                 args.scope = choose_setup_scope(selected)
                 if args.scope is None:
@@ -1872,7 +1935,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
         if administrator:
             checked_path(Path(__file__))
         with tempfile.TemporaryDirectory(prefix="disktools-source-") as temporary:
-            source, package = args.source or Path(__file__).resolve().parent, args.lsblk_package
+            source, package = args.source or default_source or Path(__file__).resolve().parent, args.lsblk_package
             if args.download_tag:
                 raw = release_asset(args.product, args.download_tag, args.expected_sha256, args.allow_prerelease)
                 if args.product == "disktest":
@@ -1947,6 +2010,8 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                         raise InstallError("Selected release is older; review and specify --allow-downgrade")
                 selected_products.append({"product": product, "recorded_version": previous_version,
                                           "selected_version": selected_version})
+                if manifest.get("preserved_versions"):
+                    selected_products[-1]["preserved_versions"] = manifest["preserved_versions"]
                 if manifest.get("storage_scope"):
                     selected_products[-1]["storage_scope"] = manifest["storage_scope"]
             result = {"schema": SCHEMA, "status": "preview", "action": args.action, "prefix": str(prefix),
@@ -1966,6 +2031,10 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                 for selection in selected_products:
                     print("Product: %s | recorded version: %s | selected version: %s" % (selection["product"],
                           selection["recorded_version"] or "none", selection["selected_version"] or "remove recorded product"))
+                    for directory, changes in selection.get("preserved_versions", {}).items():
+                        print("Preserve modified version " + json.dumps(directory) + " (excluded from cleanup)")
+                        for change in changes:
+                            print("  Changed or unavailable " + json.dumps(change))
                     if selection.get("storage_scope"):
                         print("DiskTest storage scope: " + selection["storage_scope"] +
                               " (preferences and output files retained)")
@@ -1978,7 +2047,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                         print("  %-7s %-13s %s" % (action["action"], action["product"], action["path"]))
                 print("Files: " + (", ".join("%s %d" % pair for pair in sorted(counts.items())) or "unchanged"))
                 print("User data and external products retained. --details shows each action.")
-            if args.action == "setup" and not args.apply and not args.json and sys.stdin.isatty():
+            if args.action == "setup" and interactive:
                 try:
                     args.apply = input("Type APPLY to commit this plan [cancel]: ").strip() == "APPLY"
                 except (EOFError, KeyboardInterrupt):

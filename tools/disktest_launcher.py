@@ -359,12 +359,12 @@ def main(argv=None):
             custody.set_subreaper(True)
             custody.set_subreaper(False)
             return 0
-        config = load_config(args.config)
-        if arguments and arguments[0] in ("setup", "install", "upgrade", "reinstall", "repair", "reset", "status",
+        if arguments and arguments[0] in ("setup", "update", "install", "upgrade", "reinstall", "repair", "reset", "status",
                                          "doctor", "cleanup", "uninstall", "remove", "recover", "rollback", "purge"):
             if args.inventory or args.adopt_provider is not None or args.gate is not None:
                 raise LaunchError("Installation commands cannot run with an inventory provider")
             run_installer(arguments)
+        config = load_config(args.config)
         command = engine_argv(config, arguments)
         listing = interactive() and (args.inventory or (not arguments and config["inventory"]))
         if (args.adopt_provider is None) != (args.gate is None):

@@ -44,6 +44,9 @@ def build_formats(root, output, expected_version=None):
     prefix = "DiskTest-" + source["version"] + "-python/"
     required = ("run.py", BACKEND, "pyproject.toml", "README.md")
     with zipfile.ZipFile(archive) as bundle:
+        station = {"station/"+name: bundle.read(prefix+name) for name in
+                   ("install.py", "tools/disktest_launcher.py", "tools/inventory_custody.py",
+                    "RELEASE_MANIFEST.json", "SHA256SUMS")}
         # Installable source retains guides, tests, harnesses and review receipts.
         # Runtime formats need only authored modules and their build inputs;
         # avoid reading the entire evidence archive back into another dict.
@@ -84,12 +87,15 @@ def build_formats(root, output, expected_version=None):
         portable = output / ("DiskTest-" + source["version"] + ".pyz")
         pyz = {name[len("source/"):]: data for name, data in modules.items()}
         pyz["__main__.py"] = payload["run.py"]
+        pyz.update(station)
         atomic_write(portable, b"#!/usr/bin/env python3\n" + backend.zip_bytes(pyz))
     files = {path.name: {"sha256": digest(path.read_bytes()), "bytes": path.stat().st_size}
              for path in (archive, portable, wheel, sdist)}
     manifest = {"schema": schema, "version": source["version"], "commit": source["commit"],
                 "tree": source["tree"], "runtime_tree_sha256": provenance["runtime_tree_sha256"],
                 "runtime_source_hashes": inputs, "files": files,
+                "installation_hashes": {**inputs, **{
+                    name[8:]: digest(data) for name, data in station.items() if name.endswith(".py")}},
                 "formats": formats,
                 "privileged_routes": ["administrator-owned source or pyz with initial Python -I -S",
                                       "administrator-owned managed system installation"],

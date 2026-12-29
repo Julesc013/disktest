@@ -1820,6 +1820,18 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                 if not args.apply:
                     print("Irreversible apply requires the matching --confirm-purge ID and --apply. No history removed.")
             return 0
+        # A managed command supplies its prefix. Report the recorded layout
+        # without letting a missing or damaged record prevent recovery, or
+        # using the display value to choose a destination or grant permission.
+        reported_scope = args.scope
+        if (args.action in ("recover", "rollback", "uninstall") and explicit_scope is None
+                and products == ["disktest"]):
+            try:
+                recorded = Planner(prefix).load("disktest").get("storage_scope")
+                if recorded in STORAGE_SCOPES:
+                    reported_scope = recorded
+            except (InstallError, OSError, ValueError, TypeError):
+                pass
         if args.action in ("recover", "rollback"):
             if args.action == "rollback" and not args.transaction:
                 raise InstallError("Rollback requires an explicit --transaction identifier")
@@ -1831,7 +1843,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                     if journal and visible_version_users(prefix, transaction_version_directories(prefix, journal)):
                         raise InstallError("Managed runtime may still be in use; finish work before transaction recovery")
                     result = transaction.recover(args.transaction, rollback=args.action == "rollback")
-            result["scope"] = args.scope
+            result["scope"] = reported_scope
             if args.apply and result.get("status") in ("rolled-back", "committed", "unchanged"):
                 observed = observe_status(prefix, args.scope, products)
                 if observed["status"] != "observed":
@@ -1938,7 +1950,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                 if manifest.get("storage_scope"):
                     selected_products[-1]["storage_scope"] = manifest["storage_scope"]
             result = {"schema": SCHEMA, "status": "preview", "action": args.action, "prefix": str(prefix),
-                      "scope": args.scope, "products": products, "interpreter": interpreter,
+                      "scope": reported_scope, "products": products, "interpreter": interpreter,
                       "selected_products": selected_products,
                       "external_references": planner.external,
                       "actions": [action.preview() for action in planner.actions],
@@ -1947,7 +1959,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                       "transaction_semantics": "Staged and recoverable; replacements are individually atomic"}
             if not args.json:
                 print("DiskTest %s %s — %s" % (args.action, "apply" if args.apply else "preview", prefix))
-                print("Scope: " + args.scope)
+                print("Scope: " + reported_scope)
                 print("Python: " + (interpreter or "not required to remove recorded files"))
                 if args.replace_modified:
                     print("Explicit repair may replace changed bytes at exact originally recorded paths. Local before-images remain in the transaction.")

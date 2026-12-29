@@ -54,7 +54,7 @@ class PromptContract(TestCase):
             rows = t.expect(b"Cancel").replace(b"\x1b[2K", b"").splitlines()
             self.assertTrue(any(b"Auto" in l for l in rows))
             for line in rows:
-                for name, val in ((b"Workload", b"Auto"), (b"Display", b"Normal"), (b"Recording", b"None")):
+                for name, val in ((b"Workload", b"Auto"), (b"Display", b"Normal"), (b"Save log", b"None")):
                     if name in line and val in line:
                         self.assertEqual(line.index(name), 2, line)
                         self.assertEqual(line.index(val), COLUMN, line)
@@ -77,7 +77,7 @@ class PromptContract(TestCase):
         t.send(b"apply\nyes\n")
         draft = t.expect(b"Start or change")
         self.assertIn(b"Compare surface", draft)
-        self.assertIn(b"Recording  verbose", draft)
+        self.assertIn(b"Save log  verbose", draft)
         self.assertNotIn(b"Approved", draft)
         t.expect(b"[No]")
         t.send(b"\x1b[C\n")
@@ -88,7 +88,7 @@ class PromptContract(TestCase):
         self.assertIn(b"Current plan", kept)
         self.assertIn(b"Compare surface", kept)
         self.assertIn(b"Overwrites", kept)
-        self.assertIn(b"Recording  verbose", kept)
+        self.assertIn(b"Save log  verbose", kept)
         self.assertNotIn(b"Approved", kept)
         t.send(b"exit\n")
         t.expect(b"Rehearsal closed")

@@ -286,6 +286,8 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None, note=
         for value in values or ():
             token = label.lower()+" "+_label(value).lower()
             edits[token] = key, value
+            if key == "recording":
+                edits["recording "+_label(value).lower()] = key, value
             if value == "":
                 edits[label.lower()+" empty"] = key, value
             if key == "long_step":
@@ -351,10 +353,10 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None, note=
                 if not token and rich:
                     token = label.lower() if values is None else key if not values else ""
                 if token in ("apply", "cancel"):
-                    if token == "cancel" and note:
-                        note("Cancelled", {})
                     if panel:
                         _clear(len(panel))
+                    if token == "cancel" and note:
+                        note("Cancelled", {})
                     return delta(draft) if token == "apply" else {}
                 warning = ""
                 if token in ("up", "down") and rich:

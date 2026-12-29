@@ -28,7 +28,7 @@ def present_drives(inventory, trace):
     if inventory.rows:
         say(*("  "+line for line in inventory.lines()), role="field")
     else:
-        say("  No eligible drives", role="warning")
+        say("  No drives available for testing", role="warning")
 
 
 def require_terminal():
@@ -64,12 +64,12 @@ def review_order(ui, workloads, settings, reserve, reports, logs):
         rows.append(("extended_self_test", "Extended SMART", (False, True)))
     if ui.target.discard_supported:
         rows.append(("discard", "Discard", (False, True)))
-    rows.extend((("display", "Display", LEVELS[1:]), ("recording", "Recording", LEVELS),
+    rows.extend((("display", "Display", LEVELS[1:]), ("recording", "Save log", LEVELS),
                  ("report", "Report", (False, True))))
     title = "Test plan"
     while True:
         reserve(settings)
-        summary = "Display  %s   Recording  %s   Report  %s" % (
+        summary = "Display  %s   Save log  %s   Report  %s" % (
             settings["display"], settings["recording"], "on" if settings["report"] else "off")
         output = [field("Output", summary)]
         if (ui.preview.retry_sample_mismatch and ui.preview.write_limit_blocks >
@@ -353,9 +353,9 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                 try:
                     recording.close()
                 except OSError as exc:
-                    unavailable("recording-unavailable","Recording incomplete. Check private evidence.",exc)
+                    unavailable("recording-unavailable","Log incomplete. Check private evidence.",exc)
 
-            say(field("Recording", path, "note"))
+            say(field("Saved log", path, "note"))
         trace.event("recording", level=level)
         if scripted:
             ui.output = Output(display or defaults.display, sys.stdout, level, stream, trace=trace)
@@ -436,7 +436,7 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
                     except (OSError,termios.error):
                         trace.event("terminal-lost",stage="confirmation")
         if "recording" in ui.output.lost and (report_to or display == "none" or "screen" in ui.output.lost):
-            warn("Recording incomplete. Check the private evidence.")
+            warn("Log incomplete. Check the private evidence.")
         if scripted and not delivered:
             return 3
         return 0 if not reason and s.decision().grade == "PASS" else 3

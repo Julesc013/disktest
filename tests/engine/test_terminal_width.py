@@ -60,7 +60,7 @@ class TerminalWidth(TestCase):
                 self.assertIn("Quality Order", text)
                 self.assertIn("Approved", text)
                 self.assertIn(s.plan.scope_digest, recording.getvalue())
-                self.assertIn("Principal transfer    4608 bytes", recording.getvalue())
+                self.assertIn("Bytes to test         4608 bytes", recording.getvalue())
                 self.assertEqual(out.lost, set())
 
     def test_reopen_panel_and_remaining_credits_follow_a_resized_tty(self):

@@ -124,5 +124,5 @@ class Foreground(TestCase):
                     patch("builtins.input", side_effect=inputs), patch.object(workflow, "choose", return_value="yes"), redirect_stdout(screen):
                 self.assertEqual(rehearse.exercise(None, record="verbose"), 0)
             self.assertIn("Result                PASS", screen.getvalue())
-            self.assertEqual(screen.getvalue().count("Recording incomplete"), 1)
+            self.assertEqual(screen.getvalue().count("Log incomplete"), 1)
             self.assertEqual(len(writes), 1)

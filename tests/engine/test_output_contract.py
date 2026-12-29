@@ -286,7 +286,7 @@ class Contract(TestCase):
                 expected = {"Order":"Approved  revision 1", "Result":"PASS", "Procedure":"complete",
                             "Baseline health":"OK", "Final health":"OK"}
                 if screen:
-                    expected.update({"Recording":home+"/activity/", "Saved report":home+"/reports/",
+                    expected.update({"Saved log":home+"/activity/", "Saved report":home+"/reports/",
                                      "Diagnostic file":home+"/debug/"})
                 for key, value in expected.items():
                     with self.subTest(screen=screen, field=key):

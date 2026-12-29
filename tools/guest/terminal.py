@@ -122,7 +122,7 @@ def interact(account, mode, command):
 
     try:
         if mode=="orderbusy":
-            answer(b"No eligible drives",None)
+            answer(b"No drives available for testing",None)
             answer(b"Select drive",b"hidden\n")
             answer(b"open disk, partition or command endpoint",None)
             answer(b"Select drive",b"exit\n")

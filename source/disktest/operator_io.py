@@ -237,7 +237,7 @@ class Output:
                     screen = self.sinks[0][2]
                     if screen is not None and self.sinks[0][1] != "none":
                         try:
-                            for line in render(screen, "Recording incomplete. Check the private evidence.", "warning"):
+                            for line in render(screen, "Log incomplete. Check the private evidence.", "warning"):
                                 if screen.write(line+"\n") != len(line)+1:
                                     raise OSError("short warning")
                             screen.flush()

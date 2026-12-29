@@ -271,7 +271,7 @@ def _pick(host, trace, *, display="normal", message=""):
 
         def lines(focus, width, height):
             width = max(1,width)
-            header = ["  Drive selection" if count else "  No eligible drives"]
+            header = ["  Drive selection" if count else "  No drives available for testing"]
             if failure:
                 header.extend(wrapped("  "+failure,width,False))
             if setup:

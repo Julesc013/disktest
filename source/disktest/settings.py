@@ -13,7 +13,7 @@ from .preferences import ENTRY_CHOICES, Preferences, current, private, save, sel
 
 _OPTIONS = {
     "display": ("Display", LEVELS),
-    "record": ("Recording", LEVELS),
+    "record": ("Save log", LEVELS),
     "prefix": ("Order prefix", None),
     "long-step": ("Long step", LONG_STEPS),
     **{name.replace("_","-"): (name.replace("_"," ").capitalize(), choices)

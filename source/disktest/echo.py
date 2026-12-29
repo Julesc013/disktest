@@ -118,7 +118,8 @@ def health_text(health):
 
 def _workload(step, required):
     if step == "auto":
-        return "Auto / " + ("Verify" if "pattern" in required else "Write" if "zero" in required else "Read")
+        return "Auto / " + ("Verify" if "pattern" in required else
+                            "Write zeros to the entire drive" if "zero" in required else "Read the entire drive")
     return "Extended SMART" if step == "smart" else step.title()
 
 
@@ -126,9 +127,10 @@ def plan_rows(row):
     yield field("Long step", _workload(row.long_step, row.required), "strong")
     if row.rule_ids:
         yield field("Site rules", ", ".join(row.rule_ids))
-    yield field("Principal transfer", amount(row.principal_bytes))
+    yield field("Bytes to test", amount(row.principal_bytes))
+    yield from heading("What can be overwritten")
     yield field("Samples", "First and last blocks" if row.tail_sample else "First block")
-    yield field("Write allowances", "Sample %d B   Retry %d B" % (row.sample_limit, row.retry_limit))
+    yield field("Sample limit", "%d B   Retry limit %d B" % (row.sample_limit, row.retry_limit))
     for line in exposure_lines(row):
         key, _, value = line.partition("  ")
         yield field(key, value)
@@ -175,7 +177,7 @@ def _preview(row, initial, commands, draft):
         yield field("Health", health_text(row.health), "warning" if row.health.media_errors else "field")
         if row.health.advisory:
             yield field("Advisory", row.health.advisory, "warning")
-        yield field("Session", row.session, "note")
+        yield field("Session", row.session, "note", VERBOSE if draft is not None else CONCISE)
         yield field("Build", row.build, "note", VERBOSE)
     if draft is None:
         yield from heading("Test plan" if initial else "Revised plan")

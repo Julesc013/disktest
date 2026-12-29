@@ -371,16 +371,25 @@ def edit_text(label, initial="", *, suggest=False, accept=None, replace_on=None)
     rich = capable(sys.stdout)
     encoding = sys.stdin.encoding or "utf-8"
     decoder = codecs.getincrementaldecoder(encoding)()
-    with _input() as (fd, _):
+    previous = None
+    with _input() as (fd, resized):
         while True:
             room = max(1, (terminal_width(sys.stdout) or 80)-1)
             title = name if len(name)+1 < room else ""
             visible, back = _viewport(value, cursor, room-len(title))
-            text = colour(sys.stdout, "field", title) + colour(sys.stdout, "input", visible)
-            if rich:
-                print(CLEAR+text+"\b"*back, end="", flush=True)
+            text = colour(sys.stdout, "input", visible)
+            frame = (room, title, visible, back)
+            if resized():
+                previous = None
+            if rich and frame == previous:
+                pass
+            elif rich and previous and previous[:2] == frame[:2]:
+                start = "\r" + ("\x1b[%dC" % len(title) if title else "")
+                print(start+text+"\x1b[K"+"\b"*back, end="", flush=True)
             else:
-                print("\r"+" "*room+"\r"+text+"\b"*back, end="", flush=True)
+                start = CLEAR if rich else "\r"+" "*room+"\r"
+                print(start+colour(sys.stdout, "field", title)+text+"\b"*back, end="", flush=True)
+            previous = frame
             key = _key(fd, os.read(fd, 1), editing=True)
             if not key or key == b"\x04":
                 raise EOFError
@@ -392,6 +401,7 @@ def edit_text(label, initial="", *, suggest=False, accept=None, replace_on=None)
                     return commit(value, entered or value != initial)
                 except ValueError as exc:
                     say(field("Input", str(exc), "warning"))
+                    previous = None
                     rejected = False
                     decoder.reset()
                     continue

@@ -156,6 +156,28 @@ def _draw(lines):
     print("\n".join((CLEAR if rich else "") + line for line in lines), end="", flush=True)
 
 
+def _redraw(previous, lines, width):
+    """Update an existing panel from its bottom row without blanking it first."""
+    if not previous or not capable(sys.stdout) or len(lines) != len(previous) or width != terminal_width(sys.stdout):
+        if previous:
+            _clear(len(previous))
+        _draw(lines)
+        return
+    bottom = index = len(lines) - 1
+    parts = []
+    for row, (before, after) in enumerate(zip(previous, lines)):
+        if before == after:
+            continue
+        if row != index:
+            parts.append("\x1b[%d%s" % (abs(row-index), "A" if row < index else "B"))
+        parts.extend(("\r", after, "\x1b[K"))
+        index = row
+    if index < bottom:
+        parts.append("\x1b[%dB" % (bottom-index))
+    if parts:
+        print("".join(parts), end="", flush=True)
+
+
 def choose(label, choices=START, default="no", *, stay=True, aliases=None):
     """Consent starts neutral. A redraw can change focus, never commit it."""
     index = choices.index(default)
@@ -167,10 +189,10 @@ def choose(label, choices=START, default="no", *, stay=True, aliases=None):
         if sum(item.startswith(value[0]) for item in choices) == 1:
             names[value[0]] = value
     names.update(aliases or {})
-    height, shown = 0, index
+    previous, columns, shown = [], None, index
 
     def draw(active):
-        nonlocal height, shown
+        nonlocal previous, columns, shown
         width = (terminal_width(sys.stdout) or 80)-1
         prefix = field_prefix(label)[:-1] if width >= 47 else " "
         lines = [] if len(prefix) > 1 else [_paint("field", INDENT+label)]
@@ -189,11 +211,10 @@ def choose(label, choices=START, default="no", *, stay=True, aliases=None):
                     used += 3
             line += _paint("strong" if n == active else "choice", part)
             used += len(part)
-        if height:
-            _clear(height)
         lines.append(line)
-        _draw(lines)
-        height, shown = len(lines), active
+        # A refused command must visibly restore the safe choice.
+        _redraw(previous, lines, None if previous == lines else columns)
+        previous, columns, shown = lines, width+1, active
 
     def typed(word):
         target = choices.index(names.get(word, choices[index]))
@@ -217,7 +238,7 @@ def choose(label, choices=START, default="no", *, stay=True, aliases=None):
                 if value is None or shown != index:
                     draw(index)
                 continue
-            _clear(height)
+            _clear(len(previous))
             return value
     return default
 
@@ -285,7 +306,7 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
         except (OSError, ValueError) as exc:
             warning = str(exc)
 
-    def draw():
+    def draw(previous=(), width=None):
         lines = []
         for i, (key, label, values) in enumerate(slots):
             if values == ():
@@ -299,18 +320,18 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
             lines.extend(render(sys.stdout, warning, "warning", field_prefix("Unavailable")))
         if not rich:
             lines.append("  Type a setting and value, Apply or Cancel")
-        _draw(lines)
-        return len(lines)
+        _redraw(previous, lines, width)
+        return lines, terminal_width(sys.stdout)
 
     while True:
         with _input() as (fd, resized):
-            height = draw()
+            panel, width = draw()
             for token in _commands(fd, tokens, resized, draft=True):
                 key, label, values = slots[focus]
                 if not token:
                     token = label.lower() if values is None else key if not values else ""
-                _clear(height)
                 if token in ("apply", "cancel"):
+                    _clear(len(panel))
                     return delta(draft) if token == "apply" else {}
                 warning = ""
                 if token in ("up", "down") and rich:
@@ -327,8 +348,9 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None):
                 elif token and token in tokens:
                     focus = next(i for i, row in enumerate(rows) if row[1].lower() == token)
                     key, label, _ = rows[focus]
+                    _clear(len(panel))
                     break
-                height = draw()
+                panel, width = draw(panel, width)
         # Leave cbreak while the normal, white line editor owns path entry.
         try:
             update(key, edit_text(key, label, draft[key]))

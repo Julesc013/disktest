@@ -747,3 +747,56 @@ class QueuedObservation(TestCase):
                     else:
                         self.assertEqual(received, [])
                         self.assertIsNone(ui.session.decision().grade)
+
+
+class PausedComparison(TestCase):
+    def test_direct_read_returns_before_the_operator_finishes_answering(self):
+        from disktest import direct_io
+        from disktest.evidence import replay
+        for reply in ("resume","end"):
+            with self.subTest(reply=reply), trial(unit=512,blocks=128,request_bytes=8192) as (order,image,root,*_):
+                ui = prepare(order)
+                opened = threading.Event()
+                preadv, poll = os.preadv, direct_io._Progress.poll
+                triggers, panels, replies = [], [], []
+                paused_polls = 0
+
+                def read(fd,*args):
+                    s = ui.session
+                    if (s and s.active and s.active.action.method=="compare"
+                            and fd==order.owner.disk_fd and not triggers):
+                        triggers.append(s.active.sequence)
+                        os.kill(os.getpid(),signal.SIGINT)
+                        self.assertTrue(opened.wait(5))
+                    return preadv(fd,*args)
+
+                def bounded(worker,*args,**options):
+                    nonlocal paused_polls
+                    if ui.session.actor is Actor.PAUSED:
+                        paused_polls += 1
+                        self.assertLess(paused_polls,16,"paused actor no longer reads the terminal")
+                    return poll(worker,*args,**options)
+
+                def show(s,now):
+                    panels.append((s.actor,s.skippable()))
+                    opened.set()
+
+                def answer(_):
+                    replies.append(reply)
+                    return reply
+
+                with patch.object(os,"preadv",read), patch.object(direct_io._Progress,"poll",bounded), \
+                        patch.object(execution,"_ready",side_effect=lambda:ui.session.actor is not Actor.PAUSE_REQUESTED):
+                    execution.run_session(lambda:order.start(ui,ui.preview),submit=order.submit,
+                        transfer=order.transfer,show=show,prompt=answer,repaint=lambda *_:None,interactive=True,
+                        suspend=lambda s:s.lost or s.possible or s.concerns or s.sequence>64)
+                s = ui.session
+                self.assertEqual(len(triggers),1)
+                self.assertEqual(panels[:2],[(Actor.PAUSE_REQUESTED,"compare"),(Actor.PAUSED,"compare")])
+                self.assertEqual(replies,[reply])
+                verified = replay(root,s.journal_witness)
+                self.assertTrue(verified.verified)
+                self.assertEqual(verified.history.review.decision,s.decision())
+                self.assertEqual(s.decision().grade,"PASS" if reply=="resume" else None)
+                self.assertEqual(verified.history.principal_bytes,65536 if reply=="resume" else 0)
+                self.assertEqual(image.read_bytes()==bytes(65536),reply=="resume")

@@ -213,3 +213,30 @@ class ClosingRoutes(TestCase):
         self.assertNotIn("setup health", b.session.decision().missing)
         self.assertEqual(b.session.decision().grade, "FAIL")
         self.assertEqual(len(b.spans("read")), 1)
+
+
+class SkippedFailure(TestCase):
+    def test_final_rejection_after_a_skip_does_not_require_end(self):
+        from .bench import GOOD
+        from disktest.controls import Command
+        for skip in ("wear","label","health"):
+            for life,spare in ((0,93),(90,2),(90,93)):
+                with self.subTest(skip=skip, life=life, spare=spare):
+                    b = Bench(SSD)
+                    b.health = replace(GOOD,life_left=life,spare=spare)
+                    b.admit(replace(ORDER,scratch=skip!="wear",discard=True))
+                    s = b.session
+                    for _ in range(24):
+                        if s.skippable()==skip:
+                            self.assertTrue(execution.control(s,Command.INTERRUPT))
+                            self.assertTrue(execution.control(s,Command.SKIP,skip))
+                        if b.step()=="review":
+                            break
+                    self.assertEqual(s.skipped,{skip})
+                    self.assertEqual(s.choose(b.now).method,"review")
+                    self.assertEqual(len(b.spans("post")),1)
+                    self.assertTrue(s._current_post())
+                    self.assertTrue(b.spans("verify"))
+                    self.assertFalse(b.spans("discard"))
+                    self.assertEqual(s.decision().grade, "FAIL" if life==0 or spare==2 else None)
+                    self.assertFalse(s.decision().complete)

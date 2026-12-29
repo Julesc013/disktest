@@ -153,6 +153,19 @@ class InstallerSources(unittest.TestCase):
         self.invoke("setup",self.package,"--apply",fails=True)
         self.assertFalse((self.prefix/"bin/disktest").exists())
 
+    def test_only_explicit_consent_can_select_an_older_release_on_a_managed_prefix(self):
+        self.assertTrue(self.invoke("setup",self.package,"--apply")["verified"])
+        earlier=dict(self.files)
+        earlier["source/disktest/version.py"]=b'VERSION = "0.9.0-rc.9"\n'
+        self.package.write_bytes(archive(earlier,"disktest-old/"))
+        for action in ("setup","upgrade","install"):
+            with self.subTest(action=action):
+                self.assertIn("--allow-downgrade",self.invoke(action,self.package,fails=True))
+        self.assertIn("--allow-downgrade",self.invoke("--source",self.package,fails=True))
+        plan=self.invoke("install",self.package,"--allow-downgrade")
+        self.assertEqual(plan["selected_products"][0]["selected_version"],"0.9.0-rc.9")
+        self.assertEqual(plan["selected_products"][0]["recorded_version"],VERSION)
+
     def test_installed_command_with_spaces_and_no_manual_digest(self):
         code=self.invoke("setup",self.package,"--apply")
         self.assertTrue(code["verified"])

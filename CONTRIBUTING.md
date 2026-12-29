@@ -85,7 +85,7 @@ Write down what the operator should see, which launches must occur, which effect
 
 Use the smallest complete journey that crosses the failing boundary. Keep a paired example that must still refuse work. For a renderer change include the raw event, visible output and retained transcript. For a recovery change inspect launches and resulting data separately from the decision. Challenge the verifier with one damaged witness at a time. Exercise the built package in isolation and report skipped environments and unexecuted paths alongside passes.
 
-The [engineering review](docs/ARCHITECTURE.md#rc12-review-and-rc13-priorities) gives concrete examples. The [continuation and concurrency controls](docs/0.9.0/rc12/ACCEPTANCE.md#repeat-the-extended-synthetic-controls) and [native receipt challenge](docs/0.9.0/rc12/ACCEPTANCE.md#native-receipt-challenge) are reusable across changes.
+The [engineering review](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.13/docs/ARCHITECTURE.md#rc12-review-and-rc13-priorities) gives concrete examples. The [continuation and concurrency controls](docs/0.9.0/rc12/ACCEPTANCE.md#repeat-the-extended-synthetic-controls) and [native receipt challenge](docs/0.9.0/rc12/ACCEPTANCE.md#native-receipt-challenge) are reusable across changes.
 
 ## Review boundaries
 

@@ -13,9 +13,13 @@ Once installed, use `disktest status`, `disktest doctor --smoke` or `disktest up
 - **Use disposable drives only.** Check the model, serial, capacity and write scope before approving. The ordinary HDD Auto plan writes zeros across the drive. Read and Extended SMART can overwrite sample blocks.
 - Ctrl-C opens the running controls. When Skip is offered, check the step first. Type `s` to skip it. An eligible HDD can pass on a verified sample and final health with the full pass explicitly incomplete. Skipping cannot erase a fault or count untouched sectors.
 
+A pause during a direct sample comparison now accepts a delayed reply. If the step changes, finish reading the new controls before typing again. Queued Skip commands cannot act on the new pass. DiskTest discards unfinished text when it renews the offer.
+
 ## Understand a wait
 
 The progress line gives a reason and a Ctrl+C reminder. Open the controls to see which capability is missing or how many extra sample blocks would be required. Resume allows automatic capability checks. Waiting cannot extend a write allowance. End run requests a review after outstanding effects settle.
+
+When final health confirms a drive has exhausted its life or spare capacity, DiskTest can return the failure for review even if you skipped a wear or setup check. The omitted checks stay visible. Missing or conflicting health data can still prevent a grade.
 
 ## Read the result
 

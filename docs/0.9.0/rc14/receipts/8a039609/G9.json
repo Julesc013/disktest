@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.17",
+  "gate": "R5-G9",
+  "runtime_tree_sha256": "28e6b9496ee45268d4a021252ef6c1ba16849b60a5a7e1142c066d59aa43cadc",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/delivery_review",
+    "source_commit": "8a0396090a5426e46d76c689e07a4929e44c2410",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a039609/README.md",
+      "sha256": "cbb40c5ed57aa64108795375dd413db113ef043e455f94dcb6f7f7ac42c84448"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a039609/verification.json",
+      "sha256": "df25900702677b504bd6fe16beb2f3908e8ea50cd02c43be19af1f322a9dd292"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a039609/delivery.md",
+      "sha256": "5db9c623d85afdd913bb2560418fec587650b021abd4ca57727b44f4fe97b124"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a039609/delivery-local.json",
+      "sha256": "ce46eefcd685a9a406df0f9fef9b85ae4a77edc7cd4f6532bcd9048e014f80a9"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a039609/G7-hosted.json",
+      "sha256": "0eb2b10f73f6ba40b8d342e01855f574bf4edc7060ae4ec5c538241b6d3bf918"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a039609/screen.json",
+      "sha256": "86039a696c02a45f81d27068a039276e201bffb668d328a6354dedb80607445d"
+    }
+  ],
+  "summary": "Launch, guide, package paths, arrow followed by typed input and access to all thirty blocked rows passed."
+}

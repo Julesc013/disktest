@@ -1,5 +1,13 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## DiskTest 0.9 RC17 · 29 December 2026 AEDT
+
+[Independent review](rc14/receipts/8a039609/README.md) passed for the [application](https://github.com/Julesc013/disktest/commit/8a0396090a5426e46d76c689e07a4929e44c2410). The [31 hosted jobs](https://github.com/Julesc013/disktest/actions/runs/52469771836) passed. The installed orders now run with RPC mounts and a service with an empty restricted mount table. Two separate eight-terminal batches verified full work, sample-based grades with partial coverage and an adverse media trend. The [measurements](rc14/receipts/8a039609/verification.json) explain the local encoder difference and three locally skipped ext4 tests.
+
+The original station input is unknown. A new scan preserves available names when an unresolved host check blocks work. The [connection limits](../SUPPORT_MATRIX.md) and [load measurements](rc14/receipts/8a039609/station.md#what-can-still-be-slow) matter. Physical, operator and company qualification remain open.
+
+[RC16 public delivery](rc14/receipts/publication-eb4113e0/README.md) passed its own release checks. The later workshop failure remains a separate field observation.
+
 ## DiskTest 0.9 RC16 · 29 December 2026 AEDT
 
 [Independent software review](rc14/receipts/7dbb4554/README.md) passed for [7dbb4554](https://github.com/Julesc013/disktest/commit/7dbb4554b65b413a9b316841b23f23b200c5eab5). The [application suite](https://github.com/Julesc013/disktest/actions/runs/52444377326) and [archive replay](https://github.com/Julesc013/disktest/actions/runs/52453062550) cover nine interpreters, twelve Linux environments and 38 isolated boots. In [ten additional boots](https://github.com/Julesc013/disktest/actions/runs/52445059985) with both RPC services present, RC15 stopped all ten scans. RC16 kept the separate evidence device visible and reached all ten expected order or exclusion outcomes. Field compatibility and public delivery require their own checks.

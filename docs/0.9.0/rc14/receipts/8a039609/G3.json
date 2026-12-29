@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.17",
+  "gate": "R5-G3",
+  "runtime_tree_sha256": "28e6b9496ee45268d4a021252ef6c1ba16849b60a5a7e1142c066d59aa43cadc",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/station_review",
+    "source_commit": "8a0396090a5426e46d76c689e07a4929e44c2410",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a039609/README.md",
+      "sha256": "cbb40c5ed57aa64108795375dd413db113ef043e455f94dcb6f7f7ac42c84448"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a039609/verification.json",
+      "sha256": "df25900702677b504bd6fe16beb2f3908e8ea50cd02c43be19af1f322a9dd292"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a039609/station.md",
+      "sha256": "21694b86fcca7ea2e4649736bd525abb5375e9787c0e146e2ea29005650023d0"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a039609/station.json",
+      "sha256": "f6d4f20cc8ba70f5537e72648da8b9afd18960bbe356c1dd95cc2560a05d674b"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/8a039609/screen.json",
+      "sha256": "86039a696c02a45f81d27068a039276e201bffb668d328a6354dedb80607445d"
+    }
+  ],
+  "summary": "Display inventory survived an incomplete station scan. New mounts, missing proof and expired observations prevented stale selection."
+}

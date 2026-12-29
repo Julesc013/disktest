@@ -1,0 +1,616 @@
+{
+  "adverse": {
+    "aggregate": 14,
+    "delivery": 21,
+    "delivery_package": 4,
+    "guest_record": 6,
+    "linux_record": 12,
+    "missing_method": 9,
+    "screen": 12
+  },
+  "archives": [
+    {
+      "digest": "sha256:30bbb9618a0db1ba132181e694c501f0ead41986d8ee76bee6f6f99ef7615b69",
+      "id": 18124453298,
+      "name": "application-3.10",
+      "size": 87063,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:fab9865b144c9a7fbccf2389c83505eb9ca4a4cf905d57d3f3975965c1ef95fb",
+      "id": 18123609387,
+      "name": "application-3.11",
+      "size": 86985,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:2e7bad37d7dd3095f6d8e802aa6aa1cff555426a04799447d43ee2eca83f1edc",
+      "id": 18124718820,
+      "name": "application-3.12",
+      "size": 87009,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:2027d1063045c5222f65c19b96efa382554cdc032f27ca7376065a9a45f8af25",
+      "id": 18125037029,
+      "name": "application-3.13",
+      "size": 87088,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:ad5af646137e76ddf478e688ca1277a0477436d070d35709e39482a2e3839d09",
+      "id": 18126323112,
+      "name": "application-3.14",
+      "size": 87226,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:06e549a85efbd664f70d4bb8fb61b0b07c0121a9c7b55d9bef0952ef137f49d5",
+      "id": 18125228759,
+      "name": "application-3.15",
+      "size": 87246,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:1c2ee7b5433b7705efe728f14dd71e27f9260dc9fec04617a5ba30f6ec6948c5",
+      "id": 18126395031,
+      "name": "application-3.16",
+      "size": 87154,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:f31ccdb360c7fc515b13658a36543b8e848067a78284882dcd156a7c89741310",
+      "id": 18123699142,
+      "name": "application-3.8",
+      "size": 87058,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:2d3b373fd98fa533065277a6d320b149e79ffae69de4a01201190b13d1460620",
+      "id": 18126131270,
+      "name": "application-3.9",
+      "size": 87220,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:8383038aa11686ba0d45159d68add89c25b58b23b941f9cdef17d2e93f73b859",
+      "id": 18124068315,
+      "name": "application-cli-3.10",
+      "size": 42056,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:c59f570eb4b250a3831db8b567efe990114a7db228fa09cd7e2b47260cab07af",
+      "id": 18124912187,
+      "name": "application-cli-3.11",
+      "size": 42095,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:7cd373a81129acd646379e52eb8c759a7c7cf484d8a2548266cedd5c7353e4a0",
+      "id": 18123619681,
+      "name": "application-cli-3.12",
+      "size": 42104,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:3d3c01b46822ba585d0c0c189cff4e4aa35e597d76d2c6fed086d31f39d0e6ce",
+      "id": 18125252434,
+      "name": "application-cli-3.13",
+      "size": 42056,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:d6c1ff476799cf1e838b31633dde4b5c00c4213750c408529dc4aba68d07e553",
+      "id": 18126227263,
+      "name": "application-cli-3.14",
+      "size": 42066,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:c1ad268946b3bc0de4d9494198e2f0c86bd426a6f9b14ad5c1cacfa5d25f314b",
+      "id": 18124899648,
+      "name": "application-cli-3.15",
+      "size": 41979,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:91cb2fba6a065acd7723f242b689e43a5b74a3929dc5482d147a95440cb0968a",
+      "id": 18125970761,
+      "name": "application-cli-3.16",
+      "size": 41878,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:0f66bdb3a5cd43a03cd6478e55c3d0a0e167168c68ab9e1ca263cb7ac1d7e75d",
+      "id": 18125725150,
+      "name": "application-cli-3.8",
+      "size": 41979,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:7871d7ea439e8c68534835fc20764587729ebbee4c025e152a1e0db4e187baaa",
+      "id": 18124359732,
+      "name": "application-cli-3.9",
+      "size": 42003,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:454e767c3a3a1310c0c1bd22d3267b60c235a39f2e54b6002227e0044c218a83",
+      "id": 18123780408,
+      "name": "delivery-controls",
+      "size": 1527,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:d65927ed7ca51cbdbec99e3868d2bce31479e3a9b29f454084ea794399dc231d",
+      "id": 18123208476,
+      "name": "guest-orders",
+      "size": 2263,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:4a36521ba0f67fd834a383e0a7642c9f676ea464219e1b073c72c11de447b6d7",
+      "id": 18123917298,
+      "name": "guest-recovery",
+      "size": 3659,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:24c4810a2a1729f86d793604bf45e8366a8f61863f292a58c0fa890689475481",
+      "id": 18122914206,
+      "name": "guest-transport",
+      "size": 5596,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:f9f6c6695266ac28e566740f140df76ef91fc3d718775f5804cec83bf00b7952",
+      "id": 18126536565,
+      "name": "offline-matrix",
+      "size": 374188,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:56681ceda4c5c413182a38689e1be5a33f44684e0bb5c7e0ac2126be9c92e6b2",
+      "id": 18122722395,
+      "name": "operator-journeys",
+      "size": 5483,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:e0c4b583f4e5582c5e61171bc587bcf40e84e8c733f419b2bf53468fed4a6a89",
+      "id": 18125674912,
+      "name": "private-qualification",
+      "size": 378625,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:28685e22b2219c194b4546c06b0f1319d1ae8cd3be509f307ac92daab74f5528",
+      "id": 18124061716,
+      "name": "transfer-controls",
+      "size": 8771,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:5fa96c4074fe2856ff15e444b3c164c998276ed1d84ab8d87ab7f2834cb6789e",
+      "id": 18123276918,
+      "name": "workshop-linux-alpine",
+      "size": 61710,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:75c6096ee7557091ecef505075d0a1293407e9ba3b0f2226eee3244c1ac0c897",
+      "id": 18124160504,
+      "name": "workshop-linux-arch",
+      "size": 61517,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:bbe40d91b1b625bf91d85d61a6bcd6569baface9399037c3feed97c336b7772b",
+      "id": 18122458141,
+      "name": "workshop-linux-debian",
+      "size": 62048,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:97943075f85293a47b83e820894977ece5a54b99a6b2be7897b5429ee5ede14f",
+      "id": 18123580934,
+      "name": "workshop-linux-debian12",
+      "size": 61931,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:7e93d35a432f4e87e3f70bd8012fd38a30ce11929530046ff3fd03303ac00ce7",
+      "id": 18124060130,
+      "name": "workshop-linux-fedora",
+      "size": 61542,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:4d96e5a09e378b5bdf23e7ff2f4367f029d27a49a6ec10d492ec840378d88b1d",
+      "id": 18123741047,
+      "name": "workshop-linux-rocky",
+      "size": 61976,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:f3d6e45fd1d6e0ef53fc5f945edb5283583128049ea9cfe9663b312c8442ec23",
+      "id": 18121629630,
+      "name": "workshop-linux-rocky10",
+      "size": 61705,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:bf7162827d8bbeaf715f5e3c572f11282bf713d7abf549bba0551c8c76bd88e7",
+      "id": 18124101118,
+      "name": "workshop-linux-systemrescue",
+      "size": 62039,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:504343cfe73487f428c5ce1753f6b5267b61739541146366790889ede085becf",
+      "id": 18121879411,
+      "name": "workshop-linux-ubi10",
+      "size": 61700,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:82fd88e9a6e10865379b76b4bbbd78cdb75de3a7fa7d0e75191f1ce2e2af342b",
+      "id": 18122224832,
+      "name": "workshop-linux-ubi8",
+      "size": 62031,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:c574f844001bd3d0f64296dbc08b41c976dd0784b5eeca7c674c885c056fb48d",
+      "id": 18123815682,
+      "name": "workshop-linux-ubi9",
+      "size": 62060,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    },
+    {
+      "digest": "sha256:e73e03c34cf3daac363816cb2a2ad6a09a3f1bb12d634989fbd005c1c939467e",
+      "id": 18122318639,
+      "name": "workshop-linux-ubuntu",
+      "size": 62096,
+      "source": "8a0396090a5426e46d76c689e07a4929e44c2410"
+    }
+  ],
+  "artifact_listing_sha256_definition": "Sorted UTF-8 lines of SHA-256 in hexadecimal, two spaces, name.zip, LF",
+  "artifacts": {
+    "expanded": 14075393,
+    "files": 38,
+    "members": 50,
+    "sha256": "0e0ffeef2a03f3a419dcea5dd6a247e9cee6baa5fccbfb4f25af2392e4fd5f52",
+    "zip_size": 2684732
+  },
+  "cli_reports": 63,
+  "decision": "R5-G7 passed",
+  "gallery": {
+    "batches": 7,
+    "pairs": 73,
+    "rejections": 12,
+    "reports": 70,
+    "screen_bytes": 51479,
+    "screens": 8
+  },
+  "guest_boot_counts": {
+    "orders": 10,
+    "recovery": 11,
+    "transport": 17
+  },
+  "job_numbers": {
+    "Archived controller regression witnesses only": 162318473008,
+    "Concurrent operator terminals and failure isolation": 162318473098,
+    "Linux userspace \u00b7 alpine": 162318551501,
+    "Linux userspace \u00b7 arch": 162318551497,
+    "Linux userspace \u00b7 debian": 162318551426,
+    "Linux userspace \u00b7 debian12": 162318551437,
+    "Linux userspace \u00b7 fedora": 162318551470,
+    "Linux userspace \u00b7 rocky": 162318551514,
+    "Linux userspace \u00b7 rocky10": 162318551519,
+    "Linux userspace \u00b7 systemrescue": 162318551537,
+    "Linux userspace \u00b7 ubi10": 162318551474,
+    "Linux userspace \u00b7 ubi8": 162318551435,
+    "Linux userspace \u00b7 ubi9": 162318551493,
+    "Linux userspace \u00b7 ubuntu": 162318551460,
+    "Python 3.10.22": 162318551358,
+    "Python 3.11.18": 162318551381,
+    "Python 3.12.16": 162318551327,
+    "Python 3.13.18": 162318551471,
+    "Python 3.14.10": 162318551427,
+    "Python 3.15.2": 162318551502,
+    "Python 3.16.0-alpha.2": 162318551511,
+    "Python 3.8.20": 162318551275,
+    "Python 3.9.25": 162318551555,
+    "Rebuild and reconcile offline application results": 162344938279,
+    "Rebuild seven local files and exercise supplied downloads": 162345908664,
+    "Reviewed qualification matrix": 162318472650,
+    "Verify packages, upgrades and rollback": 162318551143,
+    "Whole-file dd, fio and direct provider": 162318551172,
+    "guest / Isolated kernel and installation (orders)": 162318472919,
+    "guest / Isolated kernel and installation (recovery)": 162318473227,
+    "guest / Isolated kernel and installation (transport)": 162318473318
+  },
+  "jobs_passed": 31,
+  "journals": {
+    "cli_refusals": 54,
+    "digests": 207,
+    "edited_cli": 63,
+    "edited_linux": 144,
+    "evidence_bytes": 3654577,
+    "reports_bytes": 1336357,
+    "sessions": 207,
+    "unique_journals": 207
+  },
+  "limits": [
+    "CPython 3.16.0a2 is experimental.",
+    "Enabled UBI 8, 9 and 10 repositories lacked fio and e2fsprogs.",
+    "SystemRescue ran in the extracted ISO userspace.",
+    "The local encoder was Zstandard 1.5.7 and the hosted encoder was 1.6.0. The four format hashes matched exactly. Only the encoder declaration differed in the manifest. The exact hosted manifest was recovered from job 162318551435."
+  ],
+  "linux": {
+    "alpine": {
+      "identity": "sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2",
+      "image": "alpine:3.23",
+      "python": "3.12.16"
+    },
+    "arch": {
+      "identity": "sha256:2ae190ae22928877ca9c8c3b6f4843db3462597fea2c376958402e05715f731c",
+      "image": "archlinux:base",
+      "python": "3.14.10"
+    },
+    "debian": {
+      "identity": "sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979",
+      "image": "debian:13-slim",
+      "python": "3.13.5"
+    },
+    "debian12": {
+      "identity": "sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c",
+      "image": "debian:12-slim",
+      "python": "3.11.2"
+    },
+    "fedora": {
+      "identity": "sha256:ec3e1c1d904bd7493182ad0467cc017c1108a4c97f254c3cd8a88eeff9526057",
+      "image": "registry.fedoraproject.org/fedora:44",
+      "python": "3.14.11"
+    },
+    "rocky": {
+      "identity": "sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4",
+      "image": "rockylinux/rockylinux:9",
+      "python": "3.9.25"
+    },
+    "rocky10": {
+      "identity": "sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8",
+      "image": "rockylinux/rockylinux:10",
+      "python": "3.12.16"
+    },
+    "systemrescue": {
+      "identity": "sha256:b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891",
+      "image": "systemrescue-13.03-amd64.iso",
+      "python": "3.14.9"
+    },
+    "ubi10": {
+      "identity": "sha256:ed981255cbea5a1bab30f599846805f28e16c15eb56a8c3d780978cf2fa0c552",
+      "image": "registry.access.redhat.com/ubi10/ubi:latest",
+      "python": "3.12.16"
+    },
+    "ubi8": {
+      "identity": "sha256:4d3ec8c2caa9f3ae0fb31926c6d8791158ffb2ff80adb953ab558d6e1405bf0d",
+      "image": "registry.access.redhat.com/ubi8/ubi:8.10",
+      "python": "3.9.25"
+    },
+    "ubi9": {
+      "identity": "sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096",
+      "image": "registry.access.redhat.com/ubi9/ubi:latest",
+      "python": "3.9.25"
+    },
+    "ubuntu": {
+      "identity": "sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
+      "image": "ubuntu:24.04",
+      "python": "3.12.3"
+    }
+  },
+  "linux_reports": 144,
+  "matrix": {
+    "bytes": 2157352,
+    "methods": {
+      "3.10.22": 1346,
+      "3.11.18": 1346,
+      "3.12.16": 1346,
+      "3.13.18": 1346,
+      "3.14.10": 1346,
+      "3.15.2": 1346,
+      "3.16.0a2": 1346,
+      "3.8.20": 1346,
+      "3.9.25": 1346
+    },
+    "pyz": "962b13e91c0556895bff43a2681e56ff2a48e73f7975d4a08af9ac84d901dca6",
+    "sha256": "7b576ac86b90048658a91fbadc056f1b031d36a8fa2f771f9624e0352ee498b5",
+    "transfer": {
+      "capacity": 18,
+      "manifest_sha256": "d6eb70add635646812b9abfb6952b169b3f42bdf06659aad57a78a57cbc0d664",
+      "repair": 3,
+      "requests": 39,
+      "sparse": 2,
+      "stream": 14
+    }
+  },
+  "measurements": [
+    {
+      "bytes": 150,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/unpack_evidence.py"
+      ],
+      "name": "unpack_ci",
+      "rc": 0,
+      "rss_kib": 16884,
+      "s": 0.31,
+      "sys": 0.123484,
+      "u": 0.186354
+    },
+    {
+      "bytes": 354,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/summary.py",
+        "52469771836"
+      ],
+      "name": "summary_ci",
+      "rc": 0,
+      "rss_kib": 27044,
+      "s": 35.206,
+      "sys": 1.695382,
+      "u": 32.0309
+    },
+    {
+      "bytes": 5245,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/guide.py",
+        "52469771836"
+      ],
+      "name": "screens_ci",
+      "rc": 0,
+      "rss_kib": 22544,
+      "s": 0.213,
+      "sys": 0.015295,
+      "u": 0.19941399999999998
+    },
+    {
+      "bytes": 354,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/check_delivery.py"
+      ],
+      "name": "delivery_ci",
+      "rc": 0,
+      "rss_kib": 34500,
+      "s": 0.306,
+      "sys": 0.09641899999999999,
+      "u": 0.22173199999999998
+    },
+    {
+      "bytes": 655,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/altered_ci.py"
+      ],
+      "name": "altered_ci",
+      "rc": 0,
+      "rss_kib": 27144,
+      "s": 5.016,
+      "sys": 0.069719,
+      "u": 4.31105
+    },
+    {
+      "bytes": 769,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/hosted.py"
+      ],
+      "name": "replay_ci",
+      "rc": 0,
+      "rss_kib": 41160,
+      "s": 68.643,
+      "sys": 22.816481,
+      "u": 290.840033
+    },
+    {
+      "bytes": 150,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/unpack_evidence.py"
+      ],
+      "name": "unpack_all",
+      "rc": 0,
+      "rss_kib": 16892,
+      "s": 0.193,
+      "sys": 0.07454999999999999,
+      "u": 0.11144
+    },
+    {
+      "bytes": 920,
+      "cmd": [
+        "python3",
+        "-IBS",
+        "$D/seven_ci.py"
+      ],
+      "name": "seven_ci",
+      "rc": 0,
+      "rss_kib": 52116,
+      "s": 3.012,
+      "sys": 0.915281,
+      "u": 2.184444
+    }
+  ],
+  "previous_local_record_sha256": "ce46eefcd685a9a406df0f9fef9b85ae4a77edc7cd4f6532bcd9048e014f80a9",
+  "private_assembly": {
+    "checksum_bytes": 555,
+    "entries": 7,
+    "file_digests": {
+      "DELIVERY_MANIFEST.json": "fcc1535613c926f44ecb7b37be424bceac70693abda102ff2dc2550663fc89de",
+      "DiskTest-0.9.0-rc.17-python.zip": "1ad1fc334ceeffcfafefe849b5c092249fefc524bb61226229ca3d5471069040",
+      "DiskTest-0.9.0-rc.17.pyz": "962b13e91c0556895bff43a2681e56ff2a48e73f7975d4a08af9ac84d901dca6",
+      "SHA256SUMS": "cb1fdc2fdf7e4ba6b06df43302b4c349ffcfce5f188e6c9b4ced75e8a53ddd60",
+      "VALIDATION.json": "d0babe99d5271547d10289652f1f2ff7e1e3c66aff42f1146328043adce419b9",
+      "disktest-0.9.0rc17-py3-none-any.whl": "b04d2cd94d2dc0e28e7d3b00228e2bf47aa727429835ca9e002e9ec1c87f7891",
+      "disktest-0.9.0rc17.tar.zst": "da65d9ed4002c6fdbbfd97cda6828484566902ef5ce9c9bacbb4e41db7e363fd"
+    },
+    "guests": 38,
+    "terminals": 73,
+    "validation_bytes": 2142303
+  },
+  "python": {
+    "count": 12114,
+    "input_counts": {
+      "document_hashes": 160,
+      "fixture_and_config_hashes": 30,
+      "runtime_source_hashes": 78,
+      "support_source_hashes": 1,
+      "test_source_hashes": 529,
+      "tool_source_hashes": 89
+    },
+    "methods": 1346,
+    "omitted_method_controls": 9,
+    "ordered_methods_bytes": 143332,
+    "ordered_methods_sha256": "8107620a33907d0b1ca631a793cdc350ca133ae1ed487a1e71ba332cfe3eb626",
+    "outcomes": {
+      "errors": 0,
+      "expected_failures": 0,
+      "failures": 0,
+      "skips": 0,
+      "unexpected_successes": 0
+    },
+    "pythons": [
+      "3.8.20",
+      "3.9.25",
+      "3.10.22",
+      "3.11.18",
+      "3.12.16",
+      "3.13.18",
+      "3.14.10",
+      "3.15.2",
+      "3.16.0a2"
+    ]
+  },
+  "reviewer": {
+    "id": "/root/delivery_review",
+    "independent": true,
+    "kind": "subagent",
+    "source_commit": "8a0396090a5426e46d76c689e07a4929e44c2410"
+  },
+  "runtime_tree_sha256": "28e6b9496ee45268d4a021252ef6c1ba16849b60a5a7e1142c066d59aa43cadc",
+  "scope": "Independent software compatibility and hosted replay. No physical confirmation or public release check.",
+  "tree": "8efde5022801c94c5526528f7e120c61db89702e",
+  "version": "0.9.0-rc.17",
+  "workflow": "https://github.com/Julesc013/disktest/actions/runs/52469771836"
+}

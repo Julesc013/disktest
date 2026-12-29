@@ -144,8 +144,12 @@ class Files(TestCase):
                 if phase=="close":
                     time.sleep(4)
 
+            # Only shorten the request limit when testing a missing reply.
+            # In "close", the production exit deadline must reap the child
+            # after a valid, slow acknowledgement without losing the path.
+            timeout = files._TIMEOUT if phase in ("normal","close") else 0.25
             with self.subTest(phase=phase),TemporaryDirectory() as folder, \
-                    patch.object(files,"_TIMEOUT",0.25,create=True), \
+                    patch.object(files,"_TIMEOUT",timeout), \
                     patch.object(files,"_reply",delayed),patch.object(files,"_serve",slow):
                 start = time.monotonic()
                 if phase=="intake":
@@ -169,7 +173,7 @@ class Files(TestCase):
                     else:
                         self.assertIsNotNone(trace.path, "confirmed finish must retain the diagnostic path")
                         self.assertEqual(entries(trace.path)[-1]["event"],"close")
-                self.assertLess(time.monotonic()-start,1.65)
+                self.assertLess(time.monotonic()-start,3.0 if phase=="close" else 1.65)
 
     def test_only_the_owner_decides_how_to_close_after_terminal_signals(self):
         import signal

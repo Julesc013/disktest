@@ -245,13 +245,21 @@ def closing(session, *, manual=False, pending=False, alongside=None):
     # A fresh health summary cannot disprove an attributed rejection.
     # Discard is deliberately withheld on failure. Preserve earlier SSD
     # warnings in the report even after a conclusive wear or spare rejection.
-    if (not manual and not pending and not checks and session.failures
+    if (not manual and not pending and not checks and not confirm and session.failures
             and session._current_post() and not session.blocked_routes()):
         remaining = set(session.decision().missing) - {"discard"}
         if "life" in session.failures or "spare" in session.failures:
             remaining.discard("early-wear")
+        # A later health page cannot supply a deliberately skipped step.
+        # Keep those gaps in the assessment and allow review of the FAIL.
+        if "wear" in session.skipped:
+            remaining.discard("wear")
+        if "label" in session.skipped:
+            remaining.discard("scratch layout")
+        if session.skipped.intersection(("label","health")):
+            remaining.discard("setup health")
         if not remaining:
-            yield Action("review", "review confirmed failure and completed checks")
+            yield Action("review", "review confirmed failure and outstanding work")
             return
     if not closing_gap and (confirm or not session._current_post()
                             or (not (manual or pending) and (session.failures or session.concerns))):

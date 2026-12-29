@@ -1120,8 +1120,13 @@ class _Order:
                 self._link_health(mark,opening,report)
             self._settle_observation(ticket,now,attempts,measurement,report,event)
             return
+        # An interrupt during a sample read can outlive the blocking call.
+        # At the next boundary the helper is idle and the owner can safely
+        # wait for the command before advancing this same ticket.
+        from .inflight import pause_preparation
         with self.transfer(ticket,lambda:False) as job:
             while not job.settled:
+                pause_preparation(s,ticket)
                 job.poll(now)
 
 

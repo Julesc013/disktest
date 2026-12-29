@@ -1,6 +1,8 @@
 A Skip entered as a comparison finishes can no longer skip the whole-drive pass that follows it. If the step changes while the controls are open, DiskTest asks you to choose again. End remains available. Ctrl+C during a settings edit discards the draft and returns to the plan for fresh approval.
 
-If DiskTest cannot open a requested log or report folder before approval, fix the folder and choose Retry, use Change to revise the settings, or Exit. Check the destination again on the plan. Your home folder must permit access and file creation. DiskTest never drops a requested copy on your behalf. A changed destination after approval or loss of the private evidence channel can still stop a run.
+During interactive setup, if DiskTest cannot open a requested log or report folder before approval, fix the folder and choose Retry, use Change to revise the settings, or Exit. Check the destination again on the plan. Your home folder must permit access and file creation. DiskTest never drops a requested copy on your behalf. A changed destination after approval or loss of the private evidence channel can still stop a run.
+
+Scripted reports retain their stdout result if the optional file copy fails. Check the exit status and delivery warning separately from the drive grade.
 
 ## Upgrade and run
 

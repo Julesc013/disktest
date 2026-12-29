@@ -20,7 +20,7 @@
 
 ### RC19 engineering checkpoint
 
-The [first independent review](docs/WORK_0.9.0.md#30-december-2026-aedt--rc19-recheck) found additional cases involving paused direct comparison, queued commands and final health after Skip. The second review extended the check to skipped firmware tests and read-only homes. Recheck the full set on the replacement input.
+The [first independent review](docs/WORK_0.9.0.md#30-december-2026-aedt--rc19-recheck) found additional cases involving paused direct comparison, queued commands and final health after Skip. The second review extended the check to skipped firmware tests and read-only homes. A third review caught a scripted output regression. Recheck the full set, including stdout when a report copy fails, on the replacement input.
 
 Steps 1 and 2 reproduced the late Skip, denied folder and discarded draft cases on RC18 and passed focused tests after correction. Step 3 now shows the outstanding wait reason. A missing health capability recovered in simulated time. An insufficient allowance stayed ungraded. Step 4 includes an interrupted draft followed by a separate live pause on the managed guest and five predecessor upgrades. Step 5 still requires frozen checks, independent decisions, a reviewed seal and publication evidence. Follow the [handoff](docs/0.9.0/rc14/HANDOFF.md#rc19-verification).
 

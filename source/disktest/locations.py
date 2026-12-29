@@ -73,7 +73,7 @@ def locations():
     return Locations(scope, config, home, state/"logs", home, state/"jobs")
 
 
-def open_output(directory, *, create=False):
+def open_output(directory, *, create=False, require_write=True):
     """Allow owner-controlled home for elective text files only, never private state."""
     path = Path(directory).absolute()
     if path != account_home():
@@ -85,7 +85,7 @@ def open_output(directory, *, create=False):
         info = os.fstat(fd)
         if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o022:
             raise PermissionError("Home must belong to this user and forbid group and other writes")
-        if stat.S_IMODE(info.st_mode) & 0o700 != 0o700:
+        if require_write and stat.S_IMODE(info.st_mode) & 0o700 != 0o700:
             raise PermissionError("Home must allow owner access and file creation")
         return fd
     except BaseException:

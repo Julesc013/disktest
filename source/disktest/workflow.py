@@ -312,7 +312,11 @@ def conduct(provider, ui, trace, defaults, *, scripted=None, display=None, recor
         pinned = None
 
         def pin(role, directory, *, create=False):
-            return files.pin(role) if files else open_output(directory,create=create)
+            if files:
+                return files.pin(role)
+            # A scripted report also has stdout. Retain the same identity
+            # checks and account for a failed file copy at delivery.
+            return open_output(directory,create=create,require_write=not (scripted and role=="report"))
 
         def output(role):
             parts = (ui.number,ui.preview.order.brand,drive.target.model or drive.model,drive.serial,session_id)

@@ -385,25 +385,19 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None, note=
             warning = str(exc)
 
 
-def drive_panel(lines, choices, count, blocked, *, previous=(), columns=None):
-    """The visible cursor can nominate a row or request its reason, never approve."""
-    items = [str(i) for i in range(1,count+1)] + blocked
-    actions = items + ["refresh","exit"]
-    index = 0 if count else len(items)
+def drive_panel(lines, choices, count, *, previous=(), columns=None):
+    """Only admitted drives have a cursor position. Selection never approves."""
+    actions = ["refresh", *(str(i) for i in range(1,count+1)), "exit"]
+    index = 1 if count else 0
     with _input() as (fd, resized):
         def draw(word=""):
             nonlocal previous, columns
             size = os.get_terminal_size(sys.stdout.fileno())
             width, height = (size.columns or 80)-1, size.lines or 24
             typed = choices.get(word)
-            focus = index
-            if type(typed) is int:
-                focus = typed-1
-            elif typed in blocked:
-                focus = count + blocked.index(typed)
-            page = lines(focus, width, height)
-            action = actions[focus]
-            label = "Info "+action[5:] if count <= focus < len(items) else action.title()
+            focus = typed if type(typed) is int else index
+            page = lines(focus-1, width, height)
+            label = actions[focus].title() if not word or type(typed) is int else "Type"
             prompt = "  Select drive [%s] > %s" % (label, word)
             page.append(_paint("input", prompt[:max(1,width)]))
             _redraw(previous, page, columns)

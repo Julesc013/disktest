@@ -223,10 +223,8 @@ def _pick(host, trace, *, display="normal", message=""):
     def finish():
         nonlocal previous
         if previous:
-            if display == "verbose":
-                print()
-            else:
-                menu._clear(len(previous))
+            # The last panel may be the only printable operator record.
+            print(flush=True)
             previous = []
 
     attempt = 0
@@ -261,7 +259,8 @@ def _pick(host, trace, *, display="normal", message=""):
             choices["setup"] = "setup"
         count = len(snapshot.rows)
         detail = False
-        blocked = sorted(unavailable)
+        reasons = sorted({reason if "/dev/" not in reason else "Protected or unsupported device"
+                          for reason in unavailable.values()})
         brief = []
         for i, row in enumerate(snapshot.rows,1):
             disk = row.drive
@@ -273,39 +272,39 @@ def _pick(host, trace, *, display="normal", message=""):
             width = max(1,width)
             header = ["  Drive selection" if count else "  No drives available for testing"]
             if failure:
+                header.extend(wrapped("  Station check incomplete. %d detected. Selection disabled." % len(names),width,False))
                 header.extend(wrapped("  "+failure,width,False))
             if setup:
                 header.append("  Type setup to confirm dedicated initiators for this boot.")
             rows = [("> " if focus == i else "  ")+safe_text(line) for i,line in enumerate(brief)]
-            for i,path in enumerate(blocked,count):
-                info = names.get(path,"")
-                if detail or not failure:
-                    reason = unavailable[path]
-                    info = reason if detail or not info else info+"  -  "+reason
-                marker = ">" if focus==i else " "
-                rows.append("%s  %s  %-13s %s" % (marker,"?" if detail else "-",safe_text(path),safe_text(info)))
-            if not rows:
+            if not rows and not failure and not unavailable:
                 rows.append("  No whole disks detected. Check connections, then refresh.")
-            hint = ("  Number/name or arrows + Enter | Refresh | Exit" if count else
-                    "  Enter to refresh | Up for details | Exit" if blocked else "  Enter to refresh | Exit")
+            hint = ("  Number/name or arrows + Enter | Refresh | Exit" if count else "  Enter to refresh | Exit")
             if width < len(hint):
-                hint = "  Name / # | Arrows + Enter | R | Exit" if count else "  Enter to refresh | Up | Exit"
+                hint = "  Name / # | Arrows + Enter | R | Exit" if count else "  Refresh | Exit"
             footer = [hint]
-            if blocked:
-                footer.insert(0,"  %d unavailable | Type a name or hidden" % len(blocked))
+            if unavailable and not failure:
+                footer.insert(0,"  %d unavailable | Type hidden for reasons" % len(unavailable))
             # A single-line clarification must never move or erase the list.
             footer.extend(list(wrapped("  "+message,width,False)) or [""])
             space = max(1, height-len(header)-len(footer)-2)
             if len(rows)>space:
-                active = focus if focus<len(rows) else 0
+                active = max(0,min(focus,len(rows)-1))
                 start = min(max(0,active-space//2),len(rows)-space)
                 footer.insert(0,"  Rows %d-%d of %d" % (start+1,start+space,len(rows)))
                 rows = rows[start:start+space]
-            return [line[:width] for line in header+rows+footer]
+            page = [line[:width] for line in header+rows+footer]
+            if rich:
+                from .console import colour
+                page[0] = colour(sys.stdout,"warning" if failure else "heading",page[0])
+                for i,line in enumerate(page):
+                    if line.startswith("> "):
+                        page[i] = colour(sys.stdout,"choice",line)
+            return page
 
         while True:
             if rich:
-                reply,previous,columns = menu.drive_panel(lines,choices,count,blocked,previous=previous,columns=columns)
+                reply,previous,columns = menu.drive_panel(lines,choices,count,previous=previous,columns=columns)
             else:
                 say(*lines(0,4096,1<<20))
                 reply = ask("Select drive",hint="Enter for "+("1" if count else "Refresh")).strip().lower()
@@ -327,7 +326,7 @@ def _pick(host, trace, *, display="normal", message=""):
                 break
             if reply in ("hidden","h"):
                 detail = not detail
-                message = "Unavailable drives" if detail else ""
+                message = ("Unavailable drives - "+" | ".join(reasons or ["None"])) if detail else ""
                 continue
             if reply not in choices:
                 message = "Choose a listed name or number."
@@ -336,7 +335,7 @@ def _pick(host, trace, *, display="normal", message=""):
             if choice is None:
                 message = "Ambiguous name. Enter more of the device name."
             elif type(choice) is str:
-                message = choice+"  "+unavailable[choice]
+                message = "Station check incomplete. Refresh to check again." if failure else "Drive unavailable. Type hidden for reasons."
             else:
                 try:
                     selected = host.select(snapshot, choice)

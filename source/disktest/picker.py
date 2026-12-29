@@ -46,10 +46,14 @@ class Inventory:
 
 def _key(row):
     d = row.drive
-    if d.transport == "SAS":
+    if "USB" in (d.transport, d.controller):
+        rank = 4
+    elif d.transport in ("ATA", "SATA"):
         rank = 0
-    elif d.transport == "SATA":
-        rank = 1 if d.controller == "SAS" else 2
+    elif d.transport == "SAS":
+        rank = 1
+    elif d.transport in ("SCSI","IDE","PATA"):
+        rank = 2
     else:
         rank = 3
     return rank, d.controller, d.target.identity, d.namespace, d.path

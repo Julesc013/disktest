@@ -198,7 +198,7 @@ class Commands:
             label += " (output truncated)"
         self.log.say("    " + label, "warn" if code or expired or overflow else "")
         lines = stderr_text.strip().splitlines()
-        if code or expired or overflow:
+        if code or expired or overflow or not progress:
             detail = [line for line in lines[:-1]
                       if line and not (progress and re.match(r"^\s*\d+ bytes? ", line))]
             if len(detail) > 20:

@@ -140,7 +140,13 @@ class Output:
     def ask(self, prompt):
         prompt = visible(prompt)
         self._print(prompt, end="")
-        answer = sys.stdin.readline()
+        try:
+            answer = sys.stdin.readline()
+        except (KeyboardInterrupt, OSError) as exc:
+            marker = "Interrupted" if isinstance(exc, KeyboardInterrupt) else "Input error"
+            self._print(marker)
+            self._save(prompt + marker)
+            raise
         if not answer:
             self._print("Input closed")
             self._save(prompt + "Input closed")

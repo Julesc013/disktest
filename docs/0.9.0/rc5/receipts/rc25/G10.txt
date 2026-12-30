@@ -1,0 +1,43 @@
+DiskTest 0.9.0-rc.25 independent public delivery review
+31 December 2026 AEDT
+Reviewer /root/post25 (independent subagent)
+Repository Julesc013/disktest
+Released source ecbe45493d3aac892c8764345a51524c28f0d44c
+Reviewed software input a6121f1be7c33b232af54088de86ad7dfa97c818
+https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.25
+https://github.com/Julesc013/disktest/actions/runs/52821720537/job/163511144155
+
+G10 PASS for the RC25 release, fresh public downloads and preservation of prior published identities
+
+GitHub release 504410101 was public at 06:22:27 AEDT, titled DiskTest 0.9 RC25. The prerelease flag was true and draft was false. The release target, GitHub main and the tag v0.9.0-rc.25 all resolved to the released commit. Its release body matched docs/RELEASE_0.9.0-rc.25.md byte for byte. The public metadata listed exactly three uploaded assets under the expected download URLs with the intended filenames and labels. GitHub reported immutable=false. These observations apply at review time.
+
+Public asset ID, SHA-256, bytes and filename
+
+973606911  fd7cf4e78d6ec67261d2610c1e13fc2d010def1f7fa9d0e1b84e3ca28477573c  103170  DiskTest-0.9.0-rc.25-source.zip
+973607509  18353c6da92b63bf306485867e11074c0884e8159d6f23a4afeba2b5f827bdd4   96606  DiskTest-0.9.0-rc.25.pyz
+973608069  3c76c164e0766548779156dfc0ab54afdacd819eacfe82428326a34e8fbbe468     189  SHA256SUMS
+
+Independent source and archive checks
+
+I verified git rev-parse HEAD and a clean git status --porcelain in the detached checkout. git diff --name-only against the reviewed input listed exactly 13 paths. I matched these to the register, nine decisions and three cited reports. For each gate I verified the reviewer ID, explicit independence, approved commit, matching PASS line and the SHA-256 of the decision and report. python3 -B tools/release_readiness.py --check passed G1 through G9.
+
+Tracked inputs SHA-256 e27359dfa1f8de173fded822abea6db914b8cecb80b5ef69547139f1f58e02cd
+Readiness register SHA-256 6fcc04603713a95dc91ab2529dcb8757f5ade9e08e054f2b07bcfdbf5c88b32a
+
+I ran python3 -IBS tools/direct_archive.py DIR with separate empty destinations under Python 3.12.16 and 3.13.5, followed by python3 -B tools/direct_publish.py --prepare EXPECTED in a third new destination. Both pairs matched the corresponding files in EXPECTED exactly. sha256sum -c SHA256SUMS succeeded. The three independently built files matched the sizes and digests from GitHub. Both archives passed ZIP integrity and exact member checks. I compared all 14 Python runtime modules to the corresponding Git blobs in each format, plus the two source entry files and the PYZ launcher. On both formats and interpreters, isolated -IBS startup with an empty environment passed --version and --help and rejected simultaneous positional and named targets and an invalid mode. All 16 launch checks passed without a device.
+
+GitHub download and guest evidence
+
+The first attempt of main push run 52821720537 succeeded at the released SHA. All seven jobs passed. Job 163508877862 logged the matching archive digests. From job 163508878675 I extracted the guest's two delivery digests, independent checks, controller, interruption and contention outcomes, SAS receipts, 27-order assessment marker and completion marker. I stripped CI timestamps and replayed those 28 lines with python3 -B tools/direct_publish.py --prepare REPLAY --compare EXPECTED --console LOG. The two hashes, all required outcomes, eight distinct full SAS receipts and resulting files agreed.
+
+I checked the publication workflow, the byte comparator and the logs of job 163511144155. Its publication result was published_verified with make_latest=false. The next step used gh release download v0.9.0-rc.25 in a new public directory. It rebuilt in a separate directory and checked the exact three-file set, rejecting symlinks and comparing every byte including SHA256SUMS. Both checksums reported OK. The downloaded PYZ and the extracted source run.py each printed DiskTest 0.9.0-rc.25 under -IBS. GitHub's clean runner performed those post-publication downloads. I independently inspected its evidence and rebuilt the packages locally. I did not repeat the binary download on a second network.
+
+Eight adverse controls
+
+On separate temporary copies, direct_publish.compare rejected a missing source ZIP, an extra file, emptied SHA256SUMS, an extra byte in the PYZ and a PYZ symlink to unchanged bytes. direct_publish.prepare rejected a changed guest digest, missing completion marker and a SAS receipt shortened by one byte. All eight refusals used the expected publication exception. The checkout remained clean.
+
+Preservation and scope
+
+I paginated the GitHub releases API in groups of ten and compared all previous published entries to the supplied prepublication inventory with SHA-256 59bc728574fa6f630df3ad856472d92dee0f7c0e592255b9bb79410ae5232b61. The only new public release was RC25. The 41 previous release tags, IDs and prerelease flags and all 207 prior asset names, IDs, reported digest fields and sizes were unchanged. The latest stable endpoint still returned v0.8.5, ID 468526072. This checks the historical metadata without re-downloading prior releases.
+
+This decision concerns delivery. It gives no physical HBA, firmware, unattended-use, workshop, operator, company or stable approval. G11, A32 and the future B15 menu remain separate.

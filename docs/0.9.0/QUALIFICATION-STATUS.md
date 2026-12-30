@@ -14,6 +14,24 @@
 
 B15, G11 and A32 remain open. There is no numbered picker, managed installation, migration, physical validation or stable approval in this candidate. The [first bench protocol](../PHYSICAL_QUALIFICATION.md) requires one independently identified disposable target, a read-only inspection and a declined review before any locally authorised order.
 
+## RC25 public downloads
+
+**31 December 2026 AEDT.** [DiskTest 0.9 RC25](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.25) is a prerelease for supervised use on a dedicated station. [Exact release](https://github.com/Julesc013/disktest/commit/ecbe45493d3aac892c8764345a51524c28f0d44c) · [Independent decisions at the release tag](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.25/docs/0.9.0/rc5/RELEASE-READINESS.json) · [Public download verification](https://github.com/Julesc013/disktest/actions/runs/52821720537/job/163511144155) · [Independent G10 review](rc5/receipts/rc25/G10.txt).
+
+The fourth [review input](https://github.com/Julesc013/disktest/actions/runs/52818840841) passed [order](rc5/receipts/rc25/order-a6121f1b.txt), [station](rc5/receipts/rc25/station-a6121f1b.txt) and [delivery](rc5/receipts/rc25/delivery-a6121f1b.txt) review. The seal adds only those reports, nine decisions and the register. [Development checks](https://github.com/Julesc013/disktest/actions/runs/52820501366), [preflight](https://github.com/Julesc013/disktest/actions/runs/52820501152) and the [publication workflow](https://github.com/Julesc013/disktest/actions/runs/52821720537) passed on that seal. Each publication suite on Python 3.11–3.14 recorded 127 passes and one B15 menu skip.
+
+| Public asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [DiskTest-0.9.0-rc.25-source.zip](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.25/DiskTest-0.9.0-rc.25-source.zip) | 103,170 | `fd7cf4e78d6ec67261d2610c1e13fc2d010def1f7fa9d0e1b84e3ca28477573c` |
+| [DiskTest-0.9.0-rc.25.pyz](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.25/DiskTest-0.9.0-rc.25.pyz) | 96,606 | `18353c6da92b63bf306485867e11074c0884e8159d6f23a4afeba2b5f827bdd4` |
+| [SHA256SUMS](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.25/SHA256SUMS) | 189 | `3c76c164e0766548779156dfc0ab54afdacd819eacfe82428326a34e8fbbe468` |
+
+The three release assets downloaded separately through GitHub’s release page matched the build byte for byte. The [automatic source ZIP](https://github.com/Julesc013/disktest/archive/refs/tags/v0.9.0-rc.25.zip) also contained identical copies of all 16 files from the runnable ZIP. Across those two extracted trees and the PYZ, 48 data-free launch checks passed with Python 3.12 and 3.13, with and without `-IBS`, from an unrelated directory. Each combination checked version, help, empty input at inspection and empty input at ordinary startup. Neither blank response reached Start. This checks direct downloads and entry points, without touching a physical disk.
+
+The [offline guest](https://github.com/Julesc013/disktest/actions/runs/52821720537/job/163508878675) checked both archive hashes. Its 27 assessed orders include two interruptions, eight overlapping orders on one emulated SAS controller and eleven jobs with one deliberately slow peer. The eight SAS orders accounted for 1,077,936,128 confirmed long bytes. Inspection, declined Start, active swap, a busy mount, a competing writer, alias contention and changed mounts were checked separately. Filesystem checks verified 16 file comparisons across remounts. A station snapshot cannot exclude another actor between observations. Disable automounters, exclude other writers and keep the station dedicated.
+
+The [prior inventory](rc5/receipts/rc25/prior-public.json) covers 41 earlier releases and 207 asset entries. Their recorded GitHub identities, digests and sizes were unchanged. Stable remained v0.8.5. Development reopens the register after publication. Use the tagged register for RC25. Hardware behaviour, unattended testing, G11 and A32 remain unqualified.
+
 ## RC24 public downloads
 
 **31 December 2026 AEDT.** [DiskTest 0.9 RC24](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) is a prerelease for supervised evaluation on a dedicated station. [Exact source](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.24) · [Release decisions](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.24/docs/0.9.0/rc5/RELEASE-READINESS.json) · [Candidate workflow](https://github.com/Julesc013/disktest/actions/runs/52775972945) · [Public delivery and independent G10](rc5/receipts/rc24/G10.txt).

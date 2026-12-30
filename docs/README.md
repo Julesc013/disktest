@@ -1,6 +1,6 @@
 # DiskTest operator guides
 
-**RC24 is a controlled trial.** Start with [the named inspection](QUICKSTART.md). Every Read or Zero order can destroy existing data.
+**RC25 is a controlled trial.** Start with [the named inspection](QUICKSTART.md). Every Read or Zero order can destroy existing data.
 
 | Task | Guide |
 | --- | --- |
@@ -10,7 +10,7 @@
 | Read a result or deal with an interruption | [Controls and assessment](RUN_RECOVERY.md) |
 | Save private evidence and isolate a failure | [Diagnostics](DIAGNOSTICS_AND_LIMITS.md) |
 | Evaluate the candidate on dedicated disposable media | [Physical qualification](PHYSICAL_QUALIFICATION.md) |
-| Distinguish observed results from unfinished work | [Software evidence](0.9.0/QUALIFICATION-STATUS.md#rc24-software-review) · [Queue](../TODO.md) |
+| Distinguish observed results from unfinished work | [Software evidence](0.9.0/QUALIFICATION-STATUS.md#rc25-software-review) · [Queue](../TODO.md) |
 | Find the responsible source or review a decision | [Architecture](ARCHITECTURE.md) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) |
 
 Use the matching historical tag when investigating an older installation. Its launcher, menu, installer and settings may be different.

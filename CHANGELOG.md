@@ -1,5 +1,12 @@
 # Changelog
 
+## DiskTest 0.9 RC25 · Drive evidence and inspection
+
+- Inspect a named device for required tools and visible competing writers. Identify a changed mount, target or holder and cancel Start after a lost review or unavailable requested export.
+- Check SMART unit identity again before unmount. Request relevant supplementary health pages. Track pending defects, SCSI verify errors and standard ATA SSD endurance. Preserve supported observations and explain gaps.
+- Keep Ctrl+C choices explicit. Wait for the new child alone when it appears late. Record sample, layout, remaining interval, grade and completion separately. Retain the result on screen.
+- Exercise the actual CLI on a [mixed guest](tests/engine/guest/exercise.py), including refusal, interruption, eight SAS peers and a throttled order beside ten others. Reproduce recorded reply formats with invented data. [Physical qualification](docs/PHYSICAL_QUALIFICATION.md) is still open.
+
 ## DiskTest 0.9 RC24 · Direct Linux orders
 
 - Launch a local PYZ or extracted source with no DiskTest setup. Type one device or use `--inspect`. The application resolves the named target without the old inventory, menu or cable question.

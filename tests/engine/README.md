@@ -28,7 +28,14 @@ docker build -t direct-guest -f tests/engine/guest/Dockerfile .
 docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,noexec,size=2560m direct-guest | tee console
 ```
 
-The harness first checks the synthetic station marker, inventory, QEMU models, capacities and driver ancestry. Failure before this point is a guest construction problem. The 14 virtio-scsi devices stay separate from eight SAS, one AHCI, one USB and one NVMe unit. The final stage exercises eight simultaneous orders, each on a separate synthetic SAS disk. Require eight `Verified full SAS order` lines, the final overlap confirmation and `DISKTEST_SYNTHETIC_COMPLETE`. Compare both guest package hashes with the [release evidence](../../docs/0.9.0/QUALIFICATION-STATUS.md#rc24-public-downloads) when checking the published release.
+The harness first checks the synthetic station marker, inventory, QEMU models, capacities and driver ancestry. Failure before this point is a guest construction problem. The 14 virtio-scsi devices stay separate from eight SAS, one AHCI, one USB and one NVMe unit. The final stage exercises eight simultaneous orders, each on a separate synthetic SAS disk. Require eight `Verified full SAS order` lines, the final overlap confirmation and `DISKTEST_SYNTHETIC_COMPLETE`. Compare both guest package hashes with the [release evidence](../../docs/0.9.0/QUALIFICATION-STATUS.md#rc25-software-review) when checking the published release.
+
+## Workshop regressions
+
+- [Direct intake](test_start.py) checks a lost review, a lost human export, a missing tool, a live writer and changes of identity or use. Rebinding uses clean, missing and changed serials.
+- [SMART evidence](test_workshop_health.py) includes standard ATA device statistics, SCSI verification and pending defects, unsupported queries, invalid values and an adverse supplement to a clean first page.
+- [Station journey](test_workshop_journey.py) uses invented readings in previously observed formats, actual parsing, a virtual process tree, scripted input, real regular-file sample and GNU dd. Mount release and raw acquisition are substituted. The offline guest owns those kernel checks.
+- [Outcome evidence](test_receipt.py) distinguishes a cancellation from a helper failure on the same last byte. The guest compares the separate diagnostic record with the human file for each completed and interrupted order. [Publication controls](test_package.py) reject missing, duplicate and short SAS measurements.
 
 ## Additional checks on the released application
 

@@ -3,7 +3,7 @@
 | Action during a test | Consequence |
 | --- | --- |
 | Ctrl+C | Opens status for the current operation. Type a selection and Enter. Work in progress can still settle while status is visible. |
-| R | Resume. A finished step remains finished. |
+| R or Enter | Resume. A finished step remains finished. Other unrecognised input prompts again. |
 | S on an ordinary step | Stop when safe and omit that step. Required observations and assessment cannot be skipped. A skipped cleanup can leave a temporary layout and suppress conflicting work. |
 | S on the long operation | First defer the unconfirmed remainder, observe health and return. A second accepted Skip omits the remaining interval for this order. |
 | E | Stop dispatching new tests. Wait for current effects and necessary approved release work, attempt final health and assess what actually happened. The result stays visible. |
@@ -13,6 +13,8 @@ A device blocked in a kernel operation can delay settlement. Never disconnect it
 ## Assessment
 
 A verified persisted write and independent sample readback can support PASS with less than full coverage. An attributable disqualifying fault supports FAIL. Contradictions, unresolved operations, lost identity or missing sample proof can leave the evidence insufficient. Failed host commands alone cannot condemn a disk. Warnings for limited coverage and unavailable health can coexist with a sample PASS. Read the actual ranges, warnings and final layout separately.
+
+The remaining interval uses an inclusive start and an exclusive end. For example, `[512, 4096)` leaves 3,584 bytes of the long operation unconfirmed. Any earlier sample, filesystem or partial write could still have changed those bytes. Check the displayed GPT, ext4 and removal results on applicable disks. A failed removal or a deliberately retained temporary layout needs inspection before reuse. No order grants approval for a later session.
 
 A complete passing order exits 0. A failing drive exits 1. Decline, technical stop, incomplete coverage, insufficient proof or output delivery failure normally exits 2. A successful inspection can also exit 0. Preserve [diagnostics](DIAGNOSTICS_AND_LIMITS.md) before investigating.
 

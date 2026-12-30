@@ -31,7 +31,7 @@ Check the current `dev` tip, read the [current design](docs/ARCHITECTURE.md) and
 ```sh
 python3 -IB -m unittest discover -s tests/engine -t . -v
 python3 -IB tests/engine/fixtures/gpt_probe.py
-python3 -B tools/check_public_markdown.py --version 0.9.0-rc.24
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.25
 python3 -B tools/direct_publish.py --prepare dist
 python3 -B tools/verify_companion.py
 python3 -B tools/qualify_companion.py --output evidence/companion.json
@@ -41,7 +41,7 @@ Use a fresh output directory. The last check expects a clean committed tree and 
 
 ## Review boundaries
 
-Use [the evidence map](docs/0.9.0/QUALIFICATION-STATUS.md#rc24-software-review) and compare an actual permitted order with its adverse twin. A real workshop order requires an independent hardware decision. Keep private identifiers and complete native diagnostics outside public commits.
+Use [the evidence map](docs/0.9.0/QUALIFICATION-STATUS.md#rc25-software-review) and compare an actual permitted order with its adverse twin. A real workshop order requires an independent hardware decision. Keep private identifiers and complete native diagnostics outside public commits.
 
 ## Reports and fixtures
 

@@ -4,7 +4,7 @@
 
 ## Restart control flow
 
-**RC24 implementation.** [Follow the actual functions](../../ARCHITECTURE.md#function-map). The design below explains decisions and future substitutions. The implementation has one contiguous long interval, one current operation, one in-memory attempt owner and a direct CLI. There is no generic scheduler or restart from an old approval.
+**RC25 implementation.** [Follow the actual functions](../../ARCHITECTURE.md#function-map). The design below explains decisions and future substitutions. The implementation has one contiguous long interval, one current operation, one in-memory attempt owner and a direct CLI. There is no generic scheduler or restart from an old approval.
 
 **30 December 2026 · W14-01/03/04/05.** The [function map](../../ARCHITECTURE.md#function-map) owns the split into files. The [procedure](PROCEDURE.md#restart-procedure) owns the meaning of success. The sketch below makes the branch points reviewable before writing code. The prior controller is a source of regression cases. Its abstractions are optional.
 

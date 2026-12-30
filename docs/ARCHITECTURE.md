@@ -1,6 +1,6 @@
 # DiskTest architecture
 
-**31 December 2026 · RC24 implementation.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. No new runtime has shipped.
+**31 December 2026 · RC25 implementation.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. No new runtime has shipped.
 
 ## Design from the finished program backwards
 
@@ -26,12 +26,12 @@ A technician can name any Linux block device or eventually choose it from a tabl
 | --- | --- | --- |
 | Reference, order, health decision, editable preview, Start | [cli.py](../source/disktest/cli.py) | `read_target`, `intake`, `read_order`, `review` |
 | Live identity, connected storage, current use and claim | [device.py](../source/disktest/device.py) | `resolve`, `related`, `inspect_use`, `prepare`, `recheck` |
-| Explicit workshop decisions | [policy.py](../source/disktest/policy.py) | `check_intake`, `resolve_order` |
-| SMART, protocol fallbacks and contradictions | [health.py](../source/disktest/health.py) | `queries`, `observe`, `parse_health` |
-| Current attempt, health checkpoints and remaining interval | [procedure.py](../source/disktest/procedure.py) | `Run.execute_steps`, `Run.layout`, `Run.long_pass`, `execute` |
+| Explicit workshop decisions | [policy.py](../source/disktest/policy.py) | `device_rules`, `use_issues`, `check_intake`, `resolve_order` |
+| SMART, protocol fallbacks and contradictions | [health.py](../source/disktest/health.py) | `observe`, `parse_health`, `extra_queries`, `confirm_unit` |
+| Current attempt, health checkpoints and remaining interval | [procedure.py](../source/disktest/procedure.py) | `Run.execute_steps`, `Run.layout`, `Run.long_pass`, `Run.receipt`, `execute` |
 | Commands, control and settlement | [command.py](../source/disktest/command.py) | `Commands.run`, `blocking`, `poll`, `stop_requested` |
 | Aligned byte effects | [media.py](../source/disktest/media.py) | `sample`, `read_back`, `transfer`, `persist` |
-| Temporary partition, ext4 and cleanup | [filesystem.py](../source/disktest/filesystem.py) | `Layout.parts`, `expected_child`, `exercise_filesystem`, `clean_layout` |
+| Temporary partition, ext4 and cleanup | [filesystem.py](../source/disktest/filesystem.py) | `Layout.parts`, `wait_for_child`, `expected_child`, `exercise_filesystem`, `clean_layout` |
 | Independent verdict | [assessment.py](../source/disktest/assessment.py) | `changes`, `assess` |
 | One transcript and native diagnostics | [output.py](../source/disktest/output.py) | `Output.say`, `record`, `ask`, `enable_log`, `progress` |
 
@@ -49,9 +49,15 @@ After Start, `OpenTarget.claim_fd` remains held across the order. `fd` is the ex
 4. The main process owns controls. A helper has its own process group. A single blocking native call may run in a worker so status remains responsive. Wait for return before a dependent operation. Recheck health before returning to a deferred range and after failed attempts. Repeated gaps back off. An unresolved transfer error cannot become a limited PASS.
 5. Evaluate the observations once for the final assessment. A missing route and a positive adverse finding have different consequences. Emit plain lines to the optional log and screen. Apply terminal effects only at display time. Each order has separate evidence with no shared application queue.
 
+## Tracing an interrupted order
+
+Start with `inspection` in the private session. Before unmount, the program obtains a claim, confirms the approved Linux device and re-reads a SMART serial when one was previously available. It compares the reviewed mount identities with a fresh observation. A refusal at that point can have `approved` followed by `stopped`, without any raw test work. Some earlier unmounts can already have succeeded if a later mount becomes busy.
+
+After preparation, `Run` owns one confirmed prefix and one remaining interval. Layout creation, remounted file comparison and removal each have a separate observation. `Commands` records native launch and return. The assessor consumes facts once. `Run.receipt` shares those facts between the terminal summary and a private `order-outcome` record. A coverage interval describes the long operation only. Unconfirmed bytes might have changed through an earlier sample, a partial operation or temporary metadata. A missing outcome never establishes a safe retry point.
+
 ## Review budget
 
-The working application occupies about two thousand Python source lines including comments and spacing. The automated controls are separate. Count with `wc -l run.py source/disktest/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc24-software-review) separately from fixture timings.
+The working application occupies about two thousand Python source lines including comments and spacing. The automated controls are separate. Count with `wc -l run.py source/disktest/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc25-software-review) separately from fixture timings.
 
 ## Growing without replacing the procedure
 

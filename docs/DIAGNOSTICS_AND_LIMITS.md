@@ -10,6 +10,19 @@ The program starts capturing events at launch. It keeps the initial text in memo
 
 Record the exact version, entry file, platform and kernel, transport, reported geometry, first unexpected operation, last confirmed range, stderr, controls used and final outcome. Compare with [the executable cases](../tests/engine/README.md). Keep original private records unmodified. Share only sanitised copies that remove order, device and customer identifiers. A firmware access error is evidence about observation quality. It cannot by itself prove drive failure.
 
+## Reading the private event file
+
+| Observed event | How to use it |
+| --- | --- |
+| `started` and `inspection` | Identify the selected disk and the original use snapshot. Match them to the label independently. |
+| `launch` and `return` | Pair command arguments with the actual status, timeout, cancellation and captured text. A missing return requires investigation. |
+| `health` | Check phase, available fields, missing critical and optional items, conflicts and measured errors. A final observation can still lack telemetry. |
+| `approved` then `stopped` | Read the refusal. Confirming Start did not prove exclusive access. Check which, if any, approved mounts were released. |
+| `order-error` | Locate the operation that lost evidence or could not continue. Inspect the latest physical state before considering another operation. |
+| `order-outcome` | Compare `sample_verified`, `layout`, `long_attempts`, `long_confirmed`, `long_outstanding`, `final_observed`, `grade` and `complete`. A null grade means insufficient evidence. An absent record proves neither success nor an unchanged disk. |
+
+The writer check in elevated inspection reports only the visible local processes at that moment. A disappearing file descriptor can retire normally. An unreadable live observation or a confirmed competitor is a reason to investigate. The application checks again during the order. An inspection exit of zero confirms the inspection ran, even if testing is restricted.
+
 ## Limits
 
 Station observations can race with an external actor. Use a dedicated machine with no unmanaged writers, shared paths or automount activity. A hung kernel operation can delay safe closure. Keep outstanding work explicitly incomplete. Never assume an empty partition list proves a full wipe.

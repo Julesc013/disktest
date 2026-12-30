@@ -2,6 +2,31 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 31 December 2026 · RC25 field comparison
+
+The private source records remain outside Git. The [workshop journey](../tests/engine/test_workshop_journey.py) derives observation shapes from the problem reports and uses invented identities and values. A separate local replay decoded 333 smartctl JSON replies across 18 recording files. These are repeated readings, not 333 drives. All yielded usable values. The parser matched 148 SCSI verify counts, 65 SCSI pending counts, 62 ATA pending counts and four valid ATA endurance values against the respective named source fields. This establishes interpretation of these replies only. The [SCSI query controls](../tests/engine/test_workshop_health.py) separately test that the program actually asks for missing evidence. An earlier version of this fix recognised pages without always asking for them.
+
+### Where the orders diverge
+
+In the earlier RC23 material three refusals explicitly involved disappearing process descriptors. The approved order contains only a broad identity or exclusivity error and cannot be attributed to the same cause. No count in that recording proves an unchanged disk. The [new reproduction](https://github.com/Julesc013/disktest/commit/f5b721726d39843d088b6a290d0938a6801352f8) separates disappearance during link, status or flag lookup from a live writable descriptor or denied access. The latter two remain blockers. The [guest](https://github.com/Julesc013/disktest/actions/runs/52812619432/job/163477981119) independently held a real writer and changed a mount during review. Both refusals preserved a marker file on the mounted synthetic target.
+
+| Checkpoint | Recorded RC23 session, elapsed ms | RC25 direct-file observation, elapsed ms |
+| --- | ---: | ---: |
+| Open | 0 | 0 |
+| Discovery and selection | Scan completed 1,927. Selected 1,934. | One supplied reference. No picker or completed fleet scan required. |
+| Inspection | 35,343 | 11.7 |
+| First preview | 46,895 | 14.3 |
+| Launch decision | Reviews at 102,461 and 114,322 | Approval recorded 14.7 |
+| First confirmed effect | No credited sample. Incomplete at 114,325. | Sample write returned 28.2. Flush and independent readback verified 34.0. |
+| Long operation | No confirmed extent | dd launched 34.2. All 2,097,664 bytes persisted 88.5. |
+| Final health and outcome | No completed order. Closed 114,377. | Final observation 88.9. Outcome recorded 92.4. Complete line 92.5. |
+
+The right column is one scripted 11-entry SAS HDD example on the 8dee2f82 runtime with the journey fixture subsequently committed at f5b72172. Reproduce with `journey(Path(directory), 11, ("disk", "sas-hba", "sas", "HDD"), mounted=True)` in a new empty temporary directory. Subtract the first `monotonic_ns` from each event. The time origin is application logging. Selection, process state, mount release, firmware and claims are simulated. The private file, comparison, flushes and dd are real. The file is too small for the temporary layout. The hosted guest separately covers GPT and ext4. One column includes technician time. The other has scripted replies and a tiny file. This comparison locates the first missing effect and does not measure a speedup.
+
+### Regression sequence
+
+[Health counterexamples](https://github.com/Julesc013/disktest/commit/66b35710b66d3eb7d7b3a3ce5e2f943baf03fcf1) demonstrated an incorrect PASS when a new pending or verify fault was present. [Start tests](https://github.com/Julesc013/disktest/commit/31d151f1ef225a34799ff2c5c0da0db7237dded3) exposed the missing check of a SMART-only identity before preparation. [Assessment controls](https://github.com/Julesc013/disktest/commit/a4cbee0e83b1d346695636b99a589edc6850ce43) required explicit remaining work and a safe response to a typing error. The echoing terminal test caught an accidental change to Enter and restored its Resume meaning. [Publication controls](https://github.com/Julesc013/disktest/commit/d48c8a2c715afb278b19c26ca41046eb3243919b) rejected relying on a summary without distinct full SAS results. See [costs](PERFORMANCE.md), [the assessment excerpt](TERMINAL_GALLERY.md#rc25-partial-order) and [release decisions](0.9.0/QUALIFICATION-STATUS.md#rc25-software-review).
+
 ## 31 December 2026 · Direct Linux order
 
 **First failure and cutover.** [The starting plan](https://github.com/Julesc013/disktest/commit/775277289acd55e12d0ddec7057c9cb503d3c00e) entered dev by fast-forward. [The first failing journey](https://github.com/Julesc013/disktest/commit/158f693690be3276c76ea4f091ce7e35ac105d4d) traverses normal CLI input. [Its correction](https://github.com/Julesc013/disktest/commit/a84f1a8c84f3dc178e0f9f2769043d51be908f2b) reaches dd on guarded regular files. [The cutover](https://github.com/Julesc013/disktest/commit/e5f5bfb45d79a98f66196ade5d6642660e838d9e) replaced the old runtime and engine tests without changing the earlier tags.

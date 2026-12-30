@@ -26,10 +26,11 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: ${{ matrix.python }}
-      - name: Compare the original snapshot before changing the renderer
+      - name: Check original archive, current runtime and unchanged output
         run: |
           python -VV
           python -B tools/verify_companion.py
-          python -IB -m unittest discover -s tests/alsblk -p test_lsblk_auto.py
+          python -IB -m unittest discover -s tests/alsblk
           python -B tests/alsblk/independent_golden.py --output "$RUNNER_TEMP/golden.json"
           python -B tests/alsblk/independent_unicode.py --output "$RUNNER_TEMP/unicode.json"
+          python -B tests/alsblk/independent_process.py --output "$RUNNER_TEMP/process.json"

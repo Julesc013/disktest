@@ -114,6 +114,9 @@ def prepare(module, case, original=False):
 
 
 def render(module, chosen, rows, padding):
+    if hasattr(module, "table_lines"):
+        return "".join(line + "\n" for line in module.table_lines(chosen, rows, padding))
+    # The archived pre-2.0 source used a printing-only helper.
     stream = io.StringIO()
     with contextlib.redirect_stdout(stream):
         module.output_table(chosen, rows, padding)

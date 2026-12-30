@@ -122,3 +122,81 @@ class LiveSession(unittest.TestCase):
         self.assertNotIn(b'^C', primary)
         self.assertNotIn(b'\n', self.raw.split(LEAVE)[0])
         self.assertEqual(len((self.root / 'calls').read_text().splitlines()), 2)
+
+    def test_final_matches_plain_snapshot_with_long_interval(self):
+        self.start('--plain', '--interval', '20')
+        self.read(lambda: b'disk04' in self.raw)
+        self.update(42)
+        self.interrupt()
+        primary = self.raw.split(LEAVE)[1]
+        # xterm's rmcup restores the saved title after leaving the alternate screen.
+        final = primary.replace(b'\x1b[23;0;0t', b'', 1)
+        control = subprocess.check_output([sys.executable, str(PROGRAM), '--auto', '--width', '80'],
+                                          env=self.env)
+        self.assertEqual(final, control.replace(b'\n', b'\r\n'))
+        self.assertEqual(final.count(b'disk41'), 1)
+        self.assertNotIn(b'\033[1m', self.raw)
+
+    def test_stalled_final_is_bounded_and_labelled(self):
+        self.start('--interval', '20')
+        self.read(lambda: b'disk00' in self.raw)
+        self.update(23, delay=10)
+        started = time.monotonic()
+        self.interrupt()
+        self.assertLess(time.monotonic() - started, 2)
+        final = self.raw.split(LEAVE)[1]
+        self.assertIn(b'last successful inventory', final)
+        self.assertEqual(final.count(b'NAME'), 1)
+        self.assertIn(b'disk17', final)
+        self.assertNotIn(b'disk22', final)
+        for line in (self.root / 'calls').read_text().splitlines():
+            with self.assertRaises(ProcessLookupError):
+                os.kill(int(line.split()[0]), 0)
+
+    def test_tiny_terminal_and_resize_during_collection(self):
+        self.resize(1, 1)
+        self.start('--width', '160', '--interval', '0.15')
+        self.read(lambda: ENTER in self.raw and (self.root / 'calls').exists())
+        self.update(18, delay=4)
+        self.read(lambda: len((self.root / 'calls').read_text().splitlines()) >= 2)
+        self.assertNotIn(b'disk00', self.raw)
+        self.resize(1, 24)
+        self.read(lambda: b'NAME' in self.raw)
+        self.assertNotIn(b'disk00', self.raw)
+        self.resize(3, 40)
+        self.read(lambda: b'disk01' in self.raw)
+        self.assertNotIn(b'disk02', self.raw)
+        self.assertNotIn(b'\n', self.raw)
+        self.assertEqual(len((self.root / 'calls').read_text().splitlines()), 2)
+        self.update(21)
+        self.interrupt()
+        self.assertEqual(self.raw.split(LEAVE)[1].count(b'disk20'), 1)
+
+    def test_arrival_three_pulses_without_extra_collections(self):
+        self.update(1)
+        self.start('--interval', '0.45')
+        self.read(lambda: b'disk00' in self.raw)
+        self.assertNotIn(b'\x1b[7m', self.raw)
+        self.update(2)
+        self.read(lambda: b'disk01' in self.raw)
+        self.update(2, delay=8)
+        self.read(timeout=3.25)
+        self.assertEqual(self.raw.count(b'disk01'), 6)
+        self.assertEqual(self.raw.count(b'\x1b[7m\x1b[1mdisk01'), 3)
+        self.assertEqual(self.raw.count(b'disk00'), 1)
+        self.assertEqual(self.raw.count(b'NAME'), 1)
+        self.assertEqual(len((self.root / 'calls').read_text().splitlines()), 3)
+        self.update(3)
+        self.interrupt()
+        dat = self.raw.split(LEAVE)[1]
+        self.assertNotIn(b'\x1b[7m', dat)
+        self.assertIn(b'disk02', dat)
+
+    def test_failed_active_query_leaves_terminal_intact(self):
+        self.update(5, fail=True)
+        self.start()
+        self.read()
+        self.assertEqual(self.proc.wait(timeout=2), 1)
+        self.assertEqual(termios.tcgetattr(self.slave), self.original)
+        self.assertEqual(self.raw.count(LEAVE), 1)
+        self.assertIn(b'query failed', self.raw.split(LEAVE)[1])

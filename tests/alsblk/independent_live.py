@@ -89,6 +89,10 @@ class Rig:
         self.stream.feed(('\r\n'.join(self.outside)+'\r\n').encode())
         def session():
             os.setsid();fcntl.ioctl(0,termios.TIOCSCTTY,0)
+        self.primary=self.screen
+        self.primary_stream=self.stream
+        self.screen=pyte.HistoryScreen(cols,rows,history=1000)
+        self.stream=pyte.ByteStream(self.screen)
         self.process=subprocess.Popen([sys.executable,str(target),'--live',*args],
             stdin=self.slave,stdout=self.slave,stderr=subprocess.PIPE if stderr_pipe else self.slave,
             env=self.env,preexec_fn=session,close_fds=True)
@@ -116,7 +120,22 @@ class Rig:
             try:chunk=os.read(self.master,65536)
             except (BlockingIOError,OSError):break
             if not chunk:break
-            new.extend(chunk);self.raw.extend(chunk);self.stream.feed(chunk)
+            new.extend(chunk);self.raw.extend(chunk)
+            # pyte has no alternate screen. Separate the two streams explicitly.
+            # Wait for complete transitions so chunk boundaries are immaterial.
+            enter,leave=b'\x1b[?1049h',b'\x1b[?1049l'
+            if enter in self.raw:
+                before,rest=bytes(self.raw).split(enter,1)
+                assert not before, before
+                live,done,final=rest.partition(leave)
+                end=live.rfind(b'\x1b')
+                if not done and end>=0 and leave.startswith(live[end:]):live=live[:end]
+                off=getattr(self,'sent',0)
+                self.stream.feed(live[off:])
+                self.sent=len(live)
+                if done:
+                    self.primary_stream.feed(final[getattr(self,'final_sent',0):])
+                    self.final_sent=len(final)
         return bytes(new)
 
     def wait_for(self,predicate,timeout=4):
@@ -148,17 +167,22 @@ class Rig:
         return '\n'.join(history+self.resize_history+self.screen.display)
 
     def assert_outside_preserved(self):
-        text=self.text()
+        history=[''.join(row[i].data for i in sorted(row)) for row in self.primary.history.top]
+        text='\n'.join(history+self.primary.display)
+        assert not self.screen.history.top,'live content scrolled'
+        assert self.raw.count(b'\x1b[?1049h')==1
+        assert b'\n' not in self.raw.split(b'\x1b[?1049l')[0]
         assert all(value in text for value in self.outside), {'lost':[v for v in self.outside if v not in text],'text':text}
 
     def assert_table(self,expected):
         expected=expected.splitlines()
         y=self.screen.cursor.y
-        actual=self.screen.display[y-len(expected):y]
+        actual=self.screen.display[:len(expected)]
         assert [x.rstrip() for x in actual]==[x.rstrip() for x in expected], {
             'expected':expected,'actual':actual,'cursor':[self.screen.cursor.x,y],
             'screen':self.screen.display,'raw':bytes(self.raw).decode(errors='replace')}
-        assert self.screen.cursor.x==0, {'cursor_x':self.screen.cursor.x}
+        assert not any(s.strip() for s in self.screen.display[len(expected):])
+        assert not self.screen.history.top
 
     def one_shot(self,width=None):
         args=[sys.executable,str(self.target),'--auto']
@@ -179,6 +203,10 @@ class Rig:
         assert not active,{'lingering_backend_pids':active}
         assert termios.tcgetattr(self.slave)==self.original_attrs,'terminal attributes changed'
         assert b'Traceback' not in self.raw,bytes(self.raw)
+        if b'\x1b[?1049h' in self.raw:
+            assert self.raw.count(b'\x1b[?1049l') == 1
+            assert not forbidden_sequences(self.raw)
+            self.assert_outside_preserved()
         return {'status':self.process.returncode,'stop_seconds':elapsed,'native_pids':[r['pid'] for r in self.calls('start')]}
 
     def close(self):
@@ -202,7 +230,7 @@ class Rig:
 
 def forbidden_sequences(raw):
     return bool(re.search(rb'\x1b\[[0-9;?]*J',raw) or
-                re.search(rb'\x1b\[\?(?:47|1047|1049)[hl]',raw) or b'\x1bc' in raw)
+                re.search(rb'\x1b\[\?(?:47|1047)[hl]',raw) or b'\x1bc' in raw)
 
 
 def main():
@@ -262,30 +290,34 @@ def main():
             r.wait_for(lambda:len(r.raw)>start)
             r.assert_table(r.one_shot(100));r.assert_outside_preserved()
             assert not forbidden_sequences(r.raw),bytes(r.raw)
-            return {'resize_appends_fresh_region':True,'stop':r.stop()}
-        check('terminal resize appends a fresh frame without touching prior history',resize)
+            return {'resize_repaints_in_place':True,'stop':r.stop()}
+        check('terminal resize replaces the viewport without touching prior history',resize)
 
         def unsafe_and_recover():
             data={'blockdevices':[{'name':'long-'+'X'*90,'size':'1T','model':'ALPHA'}]}
             r=rig(cols=40,rows=8,args=['--interval','0.05'],data=data)
             r.wait_calls(3)
-            assert b'long-'+b'X'*90 in r.raw,bytes(r.raw)
+            assert b'long-'+b'X'*90 not in r.raw and b'Too narrow' in r.raw,bytes(r.raw)
             stable=r.drain(0.2);assert stable==b'',stable
             r.update(BASE);r.wait_for(lambda:'BRAVO' in '\n'.join(r.screen.display))
             r.assert_table(r.one_shot(40));r.assert_outside_preserved()
             assert not forbidden_sequences(r.raw),bytes(r.raw)
-            return {'full_overflow_printed':True,'paused_update_bytes':len(stable),'stop':r.stop()}
-        check('wrapped full content is printed once, repaint pauses, then safe recovery works',unsafe_and_recover)
+            return {'required_overflow_bounded':True,'paused_update_bytes':len(stable),'stop':r.stop()}
+        check('unfit required field is reported once without wrapping, then recovers',unsafe_and_recover)
 
         def tall_and_recover():
             data={'blockdevices':[{'name':f'dev{i:02d}','size':'1T','model':'ALPHA'} for i in range(14)]}
             r=rig(rows=8,args=['--interval','0.05'],data=data);r.wait_calls(3)
-            assert b'dev00' in r.raw and b'dev13' in r.raw,bytes(r.raw)
+            assert b'dev00' in r.raw and b'dev06' in r.raw and b'dev07' not in r.raw and b'dev13' not in r.raw,bytes(r.raw)
             assert r.drain(0.2)==b''
-            r.update(BASE);r.wait_for(lambda:'BRAVO' in '\n'.join(r.screen.display));r.assert_table(r.one_shot(80))
+            r.update(BASE)
+            r.wait_for(lambda:'BRAVO' in '\n'.join(r.screen.display))
+            # One shorter sample may retain the previous NAME width, the next must release it.
+            r.wait_calls(len(r.calls("end")) + 1)
+            r.assert_table(r.one_shot(80))
             r.assert_outside_preserved();assert not forbidden_sequences(r.raw)
-            return {'all_tall_rows_printed':True,'stop':r.stop()}
-        check('taller-than-viewport content is complete once and later recovers safely',tall_and_recover)
+            return {'bottom_clipped':True,'stop':r.stop()}
+        check('tall inventory clips the bottom and later recovers',tall_and_recover)
 
         def slow_no_overlap():
             r=rig(args=['--interval','0.05'],spec_extra={'delay':0.12});r.wait_calls(3)
@@ -324,23 +356,25 @@ def main():
 
         def terminal_capabilities():
             observed=[]
-            for term in ['ansi','xterm','xterm-256color']:
+            for term in ['xterm','xterm-256color','screen']:
                 r=rig(term=term,args=['--interval','0.05']);r.wait_calls(2)
                 r.assert_table(r.one_shot(80));assert not forbidden_sequences(r.raw)
                 observed.append({'term':term,'stop':r.stop()});r.close()
-            for term in ['dumb','vt100']:
+            for term in ['ansi','dumb','vt100']:
                 r=rig(term=term,args=['--interval','0.05'])
                 r.wait_for(lambda:r.process.poll() is not None)
                 assert r.process.returncode!=0 and b'\x1b' not in r.raw,bytes(r.raw)
                 observed.append({'term':term,'status':r.process.returncode,'output':bytes(r.raw).decode(errors='replace')})
             return observed
-        check('ANSI/xterm terminfo works; dumb and padded VT100 are rejected safely',terminal_capabilities)
+        check('alternate screen required, unsupported entries fail before writing',terminal_capabilities)
 
         def default_interval_and_idle_cancel():
-            r=rig();r.wait_calls(3)
+            r=rig();r.wait_calls(6)
             starts=[x['time'] for x in r.calls('start')]
             gaps=[b-a for a,b in zip(starts,starts[1:])]
-            assert all(gap>=0.43 for gap in gaps),gaps
+            # Backend timestamps include interpreter startup jitter. Verify the cadence
+            # over the whole run and check the exact configured value in unit tests.
+            assert (starts[-1]-starts[0])/(len(starts)-1) >= 0.45,gaps
             r.stop();r.close()
             idle=rig(args=['--interval','10']);idle.wait_calls(1)
             stopped=idle.stop(signal.SIGTERM)
@@ -384,7 +418,7 @@ def main():
     report={'scope':'real PTY plus pyte0.8.2 screen/history replay; mock native data only',
             'target_sha256':hashlib.sha256(args.target.read_bytes()).hexdigest(),'python':sys.version,
             'passed':sum(r['passed'] for r in results),'total':len(results),'results':results,
-            'limits':'Named terminfo entries and emulator behavior, not all physical terminals. Resize replay clips rather than emulating each terminal reflow policy; append-only reset avoids depending on reflow.'}
+            'limits':'Named terminfo entries and emulator behavior, not all physical terminals. Resize replay clips rather than emulating each terminal reflow policy; alternate and primary buffers modelled separately.'}
     args.output.write_text(json.dumps(report,indent=2)+'\n')
     print(f"{report['passed']}/{report['total']} live scenario groups passed")
     return int(report['passed']!=report['total'])

@@ -128,6 +128,10 @@ class Settings:
     ellipsis: str = "…"
     mount_separator: str = " | "
     escape_format_controls: bool = False
+    plain: bool = False
+    color: bool = False
+    arrival: str = "pulse"
+    layout: str = "stable"
 
 
 @dataclass
@@ -319,6 +323,7 @@ def exec_native(real: str, argv: list[str]) -> None:
 @dataclass
 class Cancellation:
     signum: int = 0
+    on_wait: Any = None
 
     def request(self, signum: int, frame: Any) -> None:
         # Recording rather than raising also covers the Popen creation window.
@@ -328,14 +333,19 @@ class Cancellation:
         if self.signum:
             raise SystemExit(128 + self.signum)
 
+    def poll(self) -> None:
+        self.check()
+        if self.on_wait:
+            self.on_wait()
+
     def sleep(self, seconds: float) -> None:
         deadline = time.monotonic() + seconds
         while True:
-            self.check()
+            self.poll()
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return
-            time.sleep(min(remaining, 0.1))
+            time.sleep(min(remaining, 0.05))
 
 
 def run_native(cmd: list[str], timeout: float = 30.0,
@@ -350,13 +360,13 @@ def run_native(cmd: list[str], timeout: float = 30.0,
     try:
         while True:
             if cancellation:
-                cancellation.check()
+                cancellation.poll()
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise subprocess.TimeoutExpired(cmd, timeout)
             try:
                 stdout, stderr = process.communicate(
-                    timeout=min(remaining, 0.1) if cancellation else remaining)
+                    timeout=min(remaining, 0.05) if cancellation else remaining)
                 break
             except subprocess.TimeoutExpired:
                 if time.monotonic() >= deadline:
@@ -480,13 +490,16 @@ def read_snapshot(real: str, settings: Settings, columns: list[Column],
     fields = cache.get("fields") if cache is not None else None
     active = [c for c in columns if fields is None or c.field in fields]
     warnings: list[str] = []
+    configured = {c.field for c in columns}
+    observe = [key for key in (cache or {}).get("observe", ())
+               if key not in configured and (fields is None or key in fields)]
 
     def query() -> subprocess.CompletedProcess:
         # NAME is mandatory and already enables JSON children, including 2.27.
         cmd = [real, "--json"]
         if settings.merge:
             cmd.append("--merge")
-        cmd.extend(["--output", ",".join(c.field for c in active)])
+        cmd.extend(["--output", ",".join([c.field for c in active] + observe)])
         if devices:
             cmd.extend(["--", *devices])
         queries.append(cmd)
@@ -502,15 +515,18 @@ def read_snapshot(real: str, settings: Settings, columns: list[Column],
             raise RuntimeError("native lsblk query failed: " + detail)
         available = supported_columns(real, capabilities, runner)
         missing = [c for c in active if c.field not in available]
-        if not missing:
+        supported_observe = [key for key in observe if key in available]
+        if not missing and observe == supported_observe:
             raise RuntimeError("native lsblk query failed: " + detail)
         required = [c.field for c in missing if c.required]
         if required:
             raise RuntimeError("native lsblk does not support required columns: " + ", ".join(required))
-        warnings.append("unsupported optional columns omitted: " + ", ".join(c.field for c in missing))
+        observe = supported_observe
+        if missing:
+            warnings.append("unsupported optional columns omitted: " + ", ".join(c.field for c in missing))
         active = [c for c in active if c.field in available]
         if cache is not None:
-            cache["fields"] = {c.field for c in active}
+            cache["fields"] = {c.field for c in active}.union(observe)
         proc = query()
         if proc.returncode != 0:
             raise RuntimeError("native lsblk query failed after optional-column fallback: " +
@@ -629,7 +645,7 @@ def printable(text: str) -> str:
 
 
 def flatten_tree(nodes: list[dict[str, Any]], settings: Settings,
-                 columns: list[Column]) -> list[dict[str, str]]:
+                 columns: list[Column], identities=None) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
     unicode_tree = settings.tree == "unicode"
     stack = [(node, "", True, i == len(nodes) - 1) for i, node in reversed(list(enumerate(nodes)))]
@@ -647,6 +663,8 @@ def flatten_tree(nodes: list[dict[str, Any]], settings: Settings,
                 rendered = truncate(rendered, allowance, col.truncation, settings.ellipsis)
             row[col.field] = printable((branch if col.field == "NAME" else "") + rendered)
         rows.append(row)
+        if identities is not None:
+            identities.append(disk_identity(node))
         children = node.get("children") or []
         child_prefix = "" if root else ancestor_prefix + (
             ("  " if last else "│ ") if unicode_tree else ("  " if last else "| "))
@@ -709,164 +727,362 @@ def detect_width(settings: Settings) -> int:
     return settings.fallback_width
 
 
+@dataclass
+class Style:
+    bold: str = ""
+    reverse: str = ""
+    reset: str = ""
+    mount: str = ""
+    readonly: str = ""
+
+
+def terminal_codes():
+    if not sys.stdout.isatty() or os.environ.get("TERM", "") in {"", "dumb", "unknown"}:
+        return None
+    try:
+        import curses
+    except ImportError:
+        return None
+    try:
+        curses.setupterm(fd=sys.stdout.fileno())
+        return curses
+    except (curses.error, OSError):
+        return None
+
+
+def code(term, name: str, *values: int) -> str:
+    if term is None:
+        return ""
+    value = term.tigetstr(name)
+    if not value or b"$<" in value:
+        return ""
+    if values:
+        value = term.tparm(value, *values)
+    return value.decode("ascii") if value and value.isascii() else ""
+
+
+def terminal_style(settings: Settings, term) -> Style:
+    if settings.plain or term is None:
+        return Style()
+    reset = code(term, "sgr0")
+    if not reset:
+        return Style()
+    style = Style(code(term, "bold"), code(term, "rev"), reset)
+    # Accents never overlap bold or reverse, including on restricted palettes.
+    if settings.color and not os.environ.get("NO_COLOR") and term.tigetnum("colors") >= 8:
+        style.mount = code(term, "setaf", 6)
+        style.readonly = code(term, "setaf", 3)
+    return style
+
+
+def table_line(columns: list[Column], row: dict[str, str] | None, padding: int,
+               style: Style | None = None, inverse: bool = False) -> str:
+    """Measure plain cells. Only internally generated attributes can enter the result."""
+    values = []
+    reverse = style.reverse if style and inverse else ""
+    for i, col in enumerate(columns):
+        raw = col.field if row is None else row.get(col.field, "")
+        pad = max(0, col.width - display_width(raw))
+        if style and row is not None and raw:
+            attr = ""
+            if col.field == "NAME":
+                attr = style.bold
+            elif not reverse and col.field == "MOUNTPOINTS":
+                attr = style.mount
+            elif not reverse and col.field == "RO" and raw == "1":
+                attr = style.readonly
+            if attr:
+                raw = attr + raw + style.reset + reverse
+        if col.alignment == "right" and row is not None:
+            raw = " " * pad + raw
+        elif i + 1 < len(columns):
+            raw += " " * pad
+        values.append(raw)
+    line = (" " * padding).join(values)
+    return reverse + line + style.reset if reverse else line
+
+
 def table_lines(columns: list[Column], rows: list[dict[str, str]], padding: int,
-                header: bool = True) -> list[str]:
-    lines: list[str] = []
-    sep = " " * padding
-    for row in ([None] if header else []) + rows:
-        values: list[str] = []
-        for index, col in enumerate(columns):
-            raw = col.field if row is None else row.get(col.field, "")
-            pad = max(0, col.width - display_width(raw))
-            if index == len(columns) - 1:
-                # No right-side padding on the final column; preserve meaningful
-                # trailing spaces in identifiers or mountpoint names.
-                raw = (" " * pad + raw) if col.alignment == "right" and row is not None else raw
-            elif col.alignment == "right" and row is not None:
-                raw = " " * pad + raw
-            else:
-                raw = raw + " " * pad
-            values.append(raw)
-        lines.append(sep.join(values))
+                header: bool = True, style: Style | None = None) -> list[str]:
+    lines = [table_line(columns, None, padding)] if header else []
+    lines.extend(table_line(columns, row, padding, style) for row in rows)
     return lines
 
 
-def output_table(columns: list[Column], rows: list[dict[str, str]], padding: int) -> None:
-    for line in table_lines(columns, rows, padding):
-        print(line)
-
-
-def prepare_table(snapshot: Snapshot, settings: Settings) -> list[dict[str, str]]:
-    rows = flatten_tree(snapshot.data["blockdevices"], settings, snapshot.columns)
+def prepare_table(snapshot: Snapshot, settings: Settings, identities=None) -> list[dict[str, str]]:
+    rows = flatten_tree(snapshot.data["blockdevices"], settings, snapshot.columns, identities)
     measure_columns(snapshot.columns, rows)
     return rows
 
 
 def fit_table(columns: list[Column], rows: list[dict[str, str]], settings: Settings,
-              width: int) -> tuple[list[Column], int, list[str]]:
-    # Keep the original minimum budget, selection and output spacing.
+              width: int, style: Style | None = None) -> tuple[list[Column], int, list[str]]:
     chosen, used, _ = select_columns(columns, max(1, width - settings.margin), settings.padding)
-    return chosen, used, table_lines(chosen, rows, settings.padding, settings.header)
+    return chosen, used, table_lines(chosen, rows, settings.padding, settings.header, style)
+
+
+ARRIVAL_SECONDS = 3.0
+PULSE_STEP = 0.5
+FINAL_QUERY_SECONDS = 0.4
+
+
+def disk_identity(node):
+    if node.get("type") != "disk":
+        return None
+    slot = node.get("maj:min")
+    seq = str(node.get("disk-seq") or "")
+    return (slot if isinstance(slot, str) and slot else node["name"],
+            seq if seq.isdecimal() and seq.strip("0") else "")
+
+
+class Arrivals:
+    """One successful sample of whole disks, keyed independently of display text."""
+    def __init__(self):
+        self.previous = None
+        self.timers = {}
+
+    def observe(self, identities, now):
+        current = {}
+        self.timers = {}
+        previous = self.previous or {}
+        by_seq = {item[0]: item for item in previous.values() if item[0]}
+        for i, key in enumerate(identities):
+            if key is None:
+                continue
+            slot, seq = key
+            before = by_seq.get(seq) or previous.get(slot)
+            started = None
+            if self.previous is not None:
+                if not before or (seq and before[0] and before[0] != seq):
+                    started = now
+                else:
+                    started = before[1]
+            if started is not None and now - started < ARRIVAL_SECONDS:
+                self.timers[i] = started
+            else:
+                started = None
+            current[slot] = (seq, started)
+        self.previous = current
+
+    def active(self, now, mode):
+        active = set()
+        for i, started in list(self.timers.items()):
+            elapsed = now - started
+            if elapsed >= ARRIVAL_SECONDS:
+                del self.timers[i]
+            elif mode == "steady" or int(elapsed / PULSE_STEP) % 2 == 0:
+                active.add(i)
+        return active
 
 
 class LiveRegion:
-    """Own only the visible table above a blank-line cursor anchor."""
-    def __init__(self) -> None:
+    """Own only the alternate buffer. Never emit newlines or erase primary history."""
+    def __init__(self, settings):
         if not sys.stdout.isatty():
-            raise RuntimeError("--live requires terminal stdout; use ordinary output when redirected")
-        if os.environ.get("TERM", "dumb") in {"", "dumb", "unknown"}:
-            raise RuntimeError("--live needs cursor movement; use ordinary output with this terminal")
+            raise RuntimeError("--live requires terminal stdout")
+        self.term = terminal_codes()
+        self.enter = code(self.term, "smcup")
+        self.leave = code(self.term, "rmcup")
+        self.erase = code(self.term, "el")
+        if not all((self.enter, self.leave, self.erase, code(self.term, "cup", 0, 0))):
+            raise RuntimeError("--live needs an alternate screen and cursor addressing. Use alsblk for a snapshot.")
+        self.style = terminal_style(settings, self.term)
+        self.hide = code(self.term, "civis")
+        self.show = code(self.term, "cnorm")
+        self.previous = []
+        self.size = None
+        self.saved = None
+
+    def __enter__(self):
+        import termios
+        fd = sys.stdout.fileno()
         try:
-            import curses
-            curses.setupterm(fd=sys.stdout.fileno())
-            codes = [curses.tigetstr(name) for name in ("cuu1", "cud1", "cr", "el")]
-            if any(not code or b"$<" in code for code in codes):
-                raise ValueError("required unpadded cursor/line capabilities are unavailable")
-            self.up, self.down, self.cr, self.erase = [code.decode("ascii") for code in codes]
-        except (ImportError, ValueError, OSError) as exc:
-            raise RuntimeError(f"--live terminal capabilities unavailable: {exc}") from exc
-        except Exception as exc:
-            # curses.error is unavailable when the optional module cannot import.
-            raise RuntimeError(f"--live terminal capabilities unavailable: {exc}") from exc
-        self.previous: list[str] | None = None
-        self.dimensions: tuple[int, int] | None = None
-        self.paused = False
-
-    def invalidate(self) -> None:
-        self.previous = None
-
-    def show(self, lines: list[str], dimensions: tuple[int, int]) -> None:
-        width, height = dimensions
-        resized = self.dimensions is not None and self.dimensions != dimensions
-        if resized:
-            # Terminal reflow can move earlier text unpredictably. Start a new
-            # region below it; never try to repair or erase old scrollback.
-            self.invalidate()
-        self.dimensions = dimensions
-        fits = height > 1 and len(lines) < height and all(display_width(line) < width for line in lines)
-        if not fits:
-            if not self.paused or resized:
-                if lines:
-                    sys.stdout.write("\r" + "\n".join(lines) + "\n")
-                    sys.stdout.flush()
-                err("live repaint paused: the complete table does not fit without wrapping; "
-                    "resize the terminal or use a narrower configuration")
-            self.invalidate()
-            self.paused = True
-            return
-        self.paused = False
-        old = self.previous
-        if old is None:
-            payload = "\r" + "\n".join(lines) + "\n" if lines else ""
-        else:
-            # Allocate growth with normal scrolling, then rewrite only changed
-            # owned lines. A shrinking region leaves erased blank lines below it.
-            anchor = max(len(old), len(lines))
-            pieces = ["\n" * max(0, len(lines) - len(old))]
-            cursor = anchor
-            for i in range(anchor):
-                before = old[i] if i < len(old) else ""
-                after = lines[i] if i < len(lines) else ""
-                if before == after:
-                    continue
-                delta = i - cursor
-                pieces.append((self.down if delta > 0 else self.up) * abs(delta))
-                pieces.extend([self.cr, after, self.erase])
-                cursor = i
-            delta = len(lines) - cursor
-            if delta:
-                pieces.append((self.down if delta > 0 else self.up) * abs(delta))
-            if any(pieces):
-                pieces.append(self.cr)
-            payload = "".join(pieces)
-        if payload:
-            sys.stdout.write(payload)
+            # Keep canonical input and ISIG. A typed ^C must not echo into the last row.
+            attrs = termios.tcgetattr(fd)
+            quiet = attrs.copy()
+            quiet[3] &= ~(termios.ECHO | termios.ECHONL)
+            termios.tcsetattr(fd, termios.TCSANOW, quiet)
+            self.saved = (fd, attrs)
+            sys.stdout.write(self.enter + (self.hide if self.show else ""))
             sys.stdout.flush()
-        self.previous = list(lines)
+        except BaseException:
+            self.__exit__(*sys.exc_info())
+            raise
+        return self
+
+    def __exit__(self, *exc):
+        import termios
+        try:
+            if self.saved:
+                sys.stdout.write(self.style.reset + (self.show if self.hide else "") + self.leave)
+                sys.stdout.flush()
+        finally:
+            if self.saved:
+                fd, attrs = self.saved
+                self.saved = None
+                try:
+                    termios.tcsetattr(fd, termios.TCSANOW, attrs)
+                except termios.error:
+                    if not exc[0]:
+                        raise RuntimeError("could not restore terminal settings") from None
+
+    def paint(self, lines, size):
+        resized = size != self.size
+        # Reflow can leave stale cells anywhere on a resized alternate screen.
+        count = size.lines if resized else max(len(self.previous), len(lines))
+        pieces = []
+        for i in range(count):
+            after = lines[i] if i < len(lines) else ""
+            if not resized and i < len(self.previous) and after == self.previous[i]:
+                continue
+            pieces.extend((code(self.term, "cup", i, 0), after, self.erase))
+        if pieces:
+            sys.stdout.write("".join(pieces))
+            sys.stdout.flush()
+        self.size, self.previous = size, lines.copy()
+
+
+class LiveTable:
+    def __init__(self, region, settings, width):
+        self.region, self.settings, self.width = region, settings, width
+        self.snapshot = None
+        self.arrivals = Arrivals()
+        self.active = set()
+        self.measured = ()
+        self.held = ()
+        self.notice = ""
+
+    def update(self, snapshot, notice):
+        prior = self.snapshot
+        fields = tuple(c.field for c in snapshot.columns)
+        same_fields = prior is not None and fields == tuple(c.field for c in prior.columns)
+        changed = not same_fields or snapshot.data != prior.data
+        prior_widths = self.measured
+        if changed:
+            identities = [] if self.settings.arrival != "off" and self.region.style.reverse else None
+            self.rows = prepare_table(snapshot, self.settings, identities)
+            self.measured = tuple(c.width for c in snapshot.columns)
+            if identities is not None:
+                self.arrivals.observe(identities, time.monotonic())
+        widths = self.measured
+        if same_fields and self.settings.layout == "stable":
+            widths = tuple(map(max, prior_widths, widths))
+        dirty = changed or self.held != widths or self.notice != notice
+        self.held, self.snapshot, self.notice = widths, snapshot, notice
+        self.tick(dirty)
+
+    def tick(self, dirty=False):
+        if self.snapshot is None:
+            return
+        size = os.get_terminal_size(sys.stdout.fileno())
+        if size != self.region.size:
+            self.held = self.measured
+            dirty = True
+        if not dirty and not self.arrivals.timers and not self.active:
+            return
+        active = self.arrivals.active(time.monotonic(), self.settings.arrival)
+        padding = self.settings.padding
+        header = int(self.settings.header)
+        if dirty:
+            width = min(self.width or size.columns, size.columns)
+            budget = min(size.columns - 1, width - self.settings.margin)
+            for col, value in zip(self.snapshot.columns, self.held):
+                col.width = value
+            self.chosen, self.used, _ = select_columns(self.snapshot.columns, max(1, budget), padding)
+            self.lines = []
+            self.visible = 0
+            if size.lines and size.columns > 1:
+                if self.used > budget:
+                    msg = "Too narrow: need %d cells" % (self.used + max(1, self.settings.margin))
+                    self.lines.append(msg[:size.columns - 1])
+                else:
+                    available = size.lines - bool(self.notice)
+                    if header and available:
+                        self.lines.append(table_line(self.chosen, None, padding))
+                    self.visible = min(len(self.rows), max(0, available - header))
+                    self.lines.extend([""] * self.visible)
+                    if self.notice:
+                        self.lines.append(take_cells(printable(self.notice), size.columns - 1))
+            changed = range(self.visible)
+        else:
+            if self.active == active:
+                return
+            changed = (i for i in self.active ^ active if i < self.visible)
+        for i in changed:
+            self.lines[header + i] = table_line(self.chosen, self.rows[i], padding,
+                                                self.region.style, i in active)
+        self.active = active
+        self.region.paint(self.lines, size)
 
 
 def live_view(real: str, settings: Settings, columns: list[Column], devices: list[str],
               source: str, interval: float, timeout: float, width_override: int | None,
               want_explain: bool, cancellation: Cancellation) -> int:
-    region = LiveRegion()
+    region = LiveRegion(settings)
+    table = LiveTable(region, settings, width_override)
     cache: dict[str, Any] = {}
-    previous_data: Any = None
-    previous_fields: tuple[str, ...] = ()
-    previous_width: int | None = None
-    previous_warnings: tuple[str, ...] = ()
-    rows: list[dict[str, str]] = []
-    lines: list[str] = []
-    first = True
-    while True:
-        started = time.monotonic()
-        snapshot = read_snapshot(real, settings, columns, devices, cache,
-                                 lambda cmd: run_native(cmd, timeout, cancellation))
-        size = os.get_terminal_size(sys.stdout.fileno())
-        width = width_override if width_override is not None else size.columns
-        fields = tuple(c.field for c in snapshot.columns)
-        changed = snapshot.data != previous_data or fields != previous_fields
-        if changed:
-            rows = prepare_table(snapshot, settings)
-        if changed or width != previous_width:
-            chosen, used, lines = fit_table(snapshot.columns, rows, settings, width)
-        warnings = tuple(snapshot.warnings)
-        new_warnings = warnings if warnings != previous_warnings else ()
-        if new_warnings or (first and want_explain):
-            region.invalidate()
-            sys.stdout.flush()
-            for warning in new_warnings:
-                err(warning)
-            if first and want_explain:
-                explain(snapshot, source, chosen, rows, width, settings, used, sys.stderr)
-        cancellation.check()
-        region.show(lines, (size.columns, size.lines))
-        previous_warnings = warnings
-        previous_data, previous_fields, previous_width = snapshot.data, fields, width
-        first = False
-        # Start-to-start timing when collection fits the interval. If it runs
-        # late, wait a full interval; never overlap queries or catch up in a burst.
-        delay = interval - (time.monotonic() - started)
-        cancellation.sleep(delay if delay > 0 else interval)
+    if settings.arrival != "off" and region.style.reverse:
+        cache["observe"] = ("TYPE", "MAJ:MIN", "DISK-SEQ")
+    warnings = ()
+    stale = ""
+    with region:
+        cancellation.on_wait = table.tick
+        try:
+            while True:
+                cancellation.check()
+                started = time.monotonic()
+                snapshot = read_snapshot(real, settings, columns, devices, cache,
+                                         lambda cmd: run_native(cmd, timeout, cancellation))
+                current = tuple(snapshot.warnings)
+                notice = ""
+                if sys.stderr.isatty():
+                    if current:
+                        notice = "alsblk: " + safe_text(" | ".join(current))
+                elif current != warnings:
+                    for warning in current:
+                        err(warning)
+                warnings = current
+                table.update(snapshot, notice)
+                if want_explain and not sys.stderr.isatty():
+                    explain(snapshot, source, table.chosen, table.rows, width_override or region.size.columns,
+                            settings, table.used, sys.stderr)
+                    want_explain = False
+                delay = interval - (time.monotonic() - started)
+                cancellation.sleep(delay if delay > 0 else interval)
+        except SystemExit as stop:
+            if stop.code != 128 + signal.SIGINT:
+                raise
+            cancellation.signum = 0
+        finally:
+            cancellation.on_wait = None
+
+        # One last ordinary collection, even between long polls. Share its short
+        # deadline across optional-column discovery and retries. Never loop on error.
+        deadline = time.monotonic() + min(FINAL_QUERY_SECONDS, timeout)
+
+        def final_query(cmd):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(cmd, FINAL_QUERY_SECONDS)
+            return run_native(cmd, remaining, cancellation)
+
+        try:
+            final = read_snapshot(real, settings, columns, devices, runner=final_query)
+        except (subprocess.TimeoutExpired, RuntimeError, OSError, ValueError) as exc:
+            final = table.snapshot
+            reason = "timed out" if isinstance(exc, subprocess.TimeoutExpired) else str(exc)
+            stale = "final refresh failed (%s)" % reason
+
+    if final is None:
+        err(stale + ". No successful inventory was available.")
+    else:
+        if stale:
+            err(stale + ". Showing the last successful inventory.")
+        final_width = detect_width(settings)
+        print_snapshot(final, settings, source, min(width_override or final_width, final_width),
+                       want_explain, "--auto", cancellation)
+    return 128 + signal.SIGINT
+
 
 
 def explain(snapshot: Snapshot, source: str, chosen: list[Column], rows: list[dict[str, str]],
@@ -893,6 +1109,11 @@ def usage() -> None:
   alsblk    NATIVE_ARGS...      Native lsblk, unchanged arguments
   alsblk    --auto [OPTIONS] [--] [DEVICE ...]
   alsblk    --live [OPTIONS] [--] [DEVICE ...]
+      --plain                      No bold, colour or arrival cue
+      --color auto|never           Optional mount/read-only accents (default never)
+      --tree ascii|unicode         Override the configured tree connectors
+      --arrival pulse|steady|off   Live only, default three pulses in three seconds
+      --layout stable|instant      Live only, default two-sample width stability
       --interval SECONDS           Live refresh interval; default 0.5
       --timeout SECONDS            Per native query timeout; default 30
       --width N                    Explicit terminal width (1..10000)
@@ -908,6 +1129,7 @@ def usage() -> None:
 
 Config: --config > ALSBLK_CONFIG > LSBLK_AUTO_CONFIG > XDG alsblk/alsblk.conf\n        > XDG lsblk-auto/lsblk-auto.conf > defaults.
 Backend override: ALSBLK_REAL=/absolute/path/to/native/lsblk
+Live clips bottom rows. Ctrl+C restores the terminal and prints a full snapshot.
 No installation required. No automatic sudo. Live needs an alternate screen.
 """)
 
@@ -937,12 +1159,17 @@ def parse_options(mode: str, argv: list[str]) -> Any:
             raise UsageError(message + "; see --auto-help")
 
     parser = Parser(prog=f"alsblk.py {mode}", allow_abbrev=False)
+    parser.add_argument("--plain", action="store_true")
+    parser.add_argument("--color", choices=("auto", "never"), default="never")
+    parser.add_argument("--tree", choices=("ascii", "unicode"))
     parser.add_argument("--width")
     parser.add_argument("--config")
     parser.add_argument("--explain", action="store_true")
     parser.add_argument("--timeout", default="30")
     if mode != "--auto":
         parser.add_argument("--interval", default="0.5")
+        parser.add_argument("--arrival", choices=("pulse", "steady", "off"), default="pulse")
+        parser.add_argument("--layout", choices=("stable", "instant"), default="stable")
     parser.add_argument("devices", nargs="*")
     args = parser.parse_args(argv)
     args.width = width_value(args.width) if args.width is not None else None
@@ -991,6 +1218,12 @@ def adaptive_main(argv: list[str], cancellation: Cancellation) -> int:
     else:
         raise UsageError(f"unknown adaptive option {mode!r}; see --auto-help")
     settings, configured, source = load_config(explicit_config)
+    if argv and mode in {"--auto", "--live", "--auto-live"}:
+        settings.tree = args.tree or settings.tree
+        settings.plain = args.plain
+        settings.color = args.color == "auto"
+        settings.layout = getattr(args, "layout", settings.layout)
+        settings.arrival = "off" if args.plain else getattr(args, "arrival", settings.arrival)
     real = resolve_lsblk()
     if mode == "--auto-check":
         version = run_native([real, "--version"], cancellation=cancellation)
@@ -1014,9 +1247,14 @@ def adaptive_main(argv: list[str], cancellation: Cancellation) -> int:
                          width_override, want_explain, cancellation)
     snapshot = read_snapshot(real, settings, configured, devices,
                              runner=lambda cmd: run_native(cmd, timeout, cancellation))
+    return print_snapshot(snapshot, settings, source, width_override, want_explain, mode, cancellation)
+
+
+def print_snapshot(snapshot, settings, source, width_override, want_explain, mode, cancellation):
     rows = prepare_table(snapshot, settings)
     width = width_override if width_override is not None else detect_width(settings)
-    chosen, used, lines = fit_table(snapshot.columns, rows, settings, width)
+    style = None if settings.plain or mode.startswith("--auto-") else terminal_style(settings, terminal_codes())
+    chosen, used, lines = fit_table(snapshot.columns, rows, settings, width, style)
     cancellation.check()
     for warning in snapshot.warnings:
         err(warning)

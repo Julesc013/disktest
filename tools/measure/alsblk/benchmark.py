@@ -53,6 +53,9 @@ def render(module, payload, original_config=None):
     rows = module.flatten_tree(obj['blockdevices'], settings, columns)
     module.measure_columns(columns, rows)
     chosen, _, _ = module.select_columns(columns, 119, settings.padding)
+    if hasattr(module, "table_lines"):
+        return "".join(line + "\n" for line in module.table_lines(chosen, rows, settings.padding))
+    # The archived pre-2.0 source used a printing-only helper.
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
         module.output_table(chosen, rows, settings.padding)

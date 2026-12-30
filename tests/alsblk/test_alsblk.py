@@ -427,7 +427,8 @@ class VersionTwoTests(unittest.TestCase):
                 self.sleeps += 1
                 if self.sleeps == 4:
                     raise Finished()
-        with patch.object(auto, 'LiveRegion'), \
+        with patch.object(auto.sys.stderr, 'isatty', return_value=False), \
+             patch.object(auto, 'LiveRegion', return_value=unittest.mock.MagicMock(style=auto.Style())), \
              patch.object(auto, 'read_snapshot', side_effect=snapshots), \
              patch.object(auto.os, 'get_terminal_size', return_value=os.terminal_size((80, 24))), \
              patch.object(auto, 'err') as error, self.assertRaises(Finished):
@@ -446,6 +447,9 @@ class VersionTwoTests(unittest.TestCase):
 
 
 class Version21(unittest.TestCase):
+    def test_default_live_poll_interval(self):
+        self.assertEqual(auto.parse_options("--live", []).interval, .5)
+
     def test_cuts_do_not_split_common_display_units(self):
         for value, size, side, expected in [
                 ("Abe\\u0301xy", 3, "start", "…xy"), ("🇦🇺xy", 2, "end", "…"),

@@ -8,9 +8,9 @@ DiskTest 0.9 targets controlled Linux stations. The [supported connections](SUPP
 
 | Stage | User outcome | Reason to proceed to the following stage |
 | --- | --- | --- |
-| 0.9 | Name any Linux block device, inspect, approve, run, interrupt, assess and keep a usable record. Local source and a single-file Python archive. Every transport enters the same workflow. | Real operators can complete and explain the ordinary order. Earlier hardware, control and evidence failures have regression cases. |
+| 0.9 | Name any Linux block device, inspect, approve, run, interrupt, assess and keep a usable record. GPT and ext4, a shared human transcript, simple terminal styling, local source and a single-file Python archive. Every transport enters the same workflow. | Real operators can complete and explain the ordinary order. Earlier hardware, control and evidence failures have regression cases. |
 | 0.9.x | Correct proven defects and fill evidence gaps without changing the promised workflow. | No unaddressed loss of evidence, false grade or unsafe selection. |
-| 0.10 | Add the table, reusable keyboard input, consistent colour and optional display and log detail filters. | A different presentation cannot change device binding, commands, assessment or delivery claims. |
+| 0.10 | Add the controller-ordered table, reusable keyboard input, optional physical bay mapping and independent per-field output settings. | A different presentation cannot change device binding, commands, assessment or delivery claims. |
 | 0.11 | Workshop profiles, alternative approved tests, full comparison and self-tests, optional discard, additional evidence sources, repeats and recovery where justified. | Each new rule has a witness, adverse control and clear effect on the result. |
 | 0.12 | Optional independent offline setup, maintenance, additional local formats and separate companion delivery. | Broken setup cannot block an ordinary local run. A failed activation preserves a working version. |
 | 1.0 | Choose the supported operating environments, methods and service promises from measured evidence. | Reproducible installation where offered, repeatable bench orders, field support, operator and company acceptance. |

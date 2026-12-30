@@ -4,7 +4,7 @@
 
 ## Restart decisions
 
-**30 December 2026 · W14-01–08 · [Queue](../../../TODO.md#next-action) · [Engineering design](../../ARCHITECTURE.md) · [Executable examples to build](ACCEPTANCE.md#restart-examples).** The following decisions apply to the replacement. D01–D29 below document earlier discussions. RQ1–RQ9 record the owner’s subsequent answers and supersede older conflicting decisions. Keep compatible requirements. A previous implementation, a fixture label or a proposed default alone has no authority to establish workshop policy.
+**30 December 2026 · W14-01–08 · [Queue](../../../TODO.md#next-action) · [Engineering design](../../ARCHITECTURE.md) · [Executable examples to build](ACCEPTANCE.md#restart-examples).** The following decisions apply to the replacement. D01–D29 below document earlier discussions. RQ1–RQ12 record the owner’s subsequent answers and supersede older conflicting decisions. Keep compatible requirements. A previous implementation, a fixture label or a proposed default alone has no authority to establish workshop policy.
 
 ### Confirmed for the restart
 
@@ -12,14 +12,14 @@
 | --- | --- | --- |
 | D30 | Build a new, small, readable program. Start from direct device input. Prove the procedure before menus, setup or styling. | D01 stands. No source, ABI, old settings, installed layout or upgrade continuity requirement. Preserve the original trees and records in history. |
 | D31 | Include every Linux block transport in the first working journey. Select by name and inspect directly. | Replace any SAS-only first phase, cable confirmation, fixed disk count, transport whitelist or dependency on the selector. Determine real capabilities per operation. |
-| D32 | An active root or home backing device is inspect-only. Typing it must explain why. Workshop settings can never override this. | Replaces requests to force the running system disk. Protect backing members. The existence of a former OS alone has no effect. |
-| D33 | Ordinary mounted data stays available. Include any necessary safe, named unmounts in the approved preparation. | A data automount has a different meaning from system backing or a busy consumer. Refuse only effects that lack a safe prerequisite. |
-| D34 | Defer the table. In it show all block rows except active system disks, which may optionally be dim, unselectable context. Put the SAS controller family first, then NVMe, FC, iSCSI, MMC or flash, and USB last. | Supersedes transport-name-only ordering and any H view which hides the identity of the affected devices. Preserve stable numbers. |
+| D32 | Never display live root, home, boot, EFI or bootloader backing members in the picker, even under H. A typed reference yields inspection only. | Technical protection applies to all aliases and underlying members regardless of policy or transport. |
+| D33 | Display ordinary data mounts. A single default-No Start names the target, unmounts and erasure. Information-only observation needs no release prompt. | Active swap stays hidden by default and inspection-only when revealed. Never disable it automatically. |
+| D34 | Defer the table. Sort by actual SAS HBA, separate SCSI HBA, direct ATA family, NVMe, FC, iSCSI, MMC or flash, USB, then hidden other, virtual and unknown devices. | [Physical order](WORKSHOP.md#sas-connector-order) is best effort. No probe or menu prerequisite to direct input. |
 | D35 | Discard is off. | Replaces D04's SSD discard default. No hidden discard in filesystem creation, formatting, cleanup or mounted test options. |
-| D36 | One screen presentation, one human transcript detail level, automatic private debug with a configurable directory. Use native `dd` progress. | Replaces D08's recording-level question and D25's initial verbosity matrix. Keep history, readable shared facts and diagnostics from launch. |
+| D36 | Format one human transcript for screen and optional file with every operation, command and result. Use simple section spacing, alignment, bold and colour for capable terminals. Keep automatic private debug separate. | Native progress refreshes and decoration are terminal-only. Field settings may come later. Preserve history. |
 | D37 | Ctrl+C shows current work. End takes the order to assessment. Ordinary Skip ends this step once safe. Long Skip returns to remaining work after health. | Replaces automatic replay of deliberately skipped ordinary steps and permanent omission of the principal operation on its first Skip. |
 | D38 | Inspection, initial and final health and assessment cannot be skipped. Check health before revisits, between failed attempts, after completing resumed long work and last before assessment. | A failed observation is evidence of a gap. It cannot count as health or prevent explaining the outcome. |
-| D39 | Re-evaluate partition cleanup even after missing, skipped or partial creation. | Record the parent state and reconcile authorised remnants. The creation result alone proves neither the presence nor the absence of a partition. |
+| D39 | Create and remove the GPT itself, its partition and ext4 signatures. Exercise a known file across a full unmount. Evaluate cleanup independently after skipped or partial creation. | The creation result proves neither presence nor absence of a partition. An empty GPT still counts as a table. |
 
 ### Retained intent and proposed implementation
 
@@ -43,6 +43,9 @@
 | RQ7 | Create the temporary filesystem, mount, write a known file, flush that file, fully unmount, mount it again, compare and unmount. | Use scoped operations for at least ten simultaneous orders. A stuck worker cannot impose a program-wide wait. | B08/B13 |
 | RQ8 | The two exceptions combine. A verified sample can qualify with no long completion and no health or controller data. | PASS must show both the limited coverage and the no-health warning. Do not label the requested whole-device operation complete. | B11f |
 | RQ9 | A clean order missing some critical values can earn PASS with a warning naming each one. Optional gaps alone call for a note. | A confirmed disqualifying finding takes precedence. Display health and coverage independently. | B11b/B11c/B11g/B11h |
+| RQ10 | Keep choices consecutive and show physical port or bay in a separate column. | Never invent the wiring or change existing numbers when H opens. | B15 |
+| RQ11 | One explicit Start names the disk, mounted data to release and erasure. Default No. | Pure inspection has no destructive prompt. Changed use requires a new review. | B04/B06 |
+| RQ12 | Hide separate active swap until H, then show as inspection-only. Never turn it off automatically. | Root, home and boot exclusions take precedence even under H. | B02/B15 |
 
 Before the first physical order, also confirm the actual sample extents and returned content for each destination, acceptable health evidence by device family, conditions for safely repeating an uncertain write, and ownership evidence for shared storage. These are limited to affected operations. No default for a fictional fixture can settle them.
 

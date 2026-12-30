@@ -24,14 +24,16 @@ Save human log [y/N] > y
 This will erase DEMO-42 on /dev/sdb
   Unmount /media/bench/DATA
   Write and check the listed sample ranges
-  Create a temporary partition, exercise the filesystem and remove the layout
+  Create GPT and one partition, format ext4 and mount privately
+  Write a known file, flush, unmount, mount again and compare
+  Unmount and remove ext4 signatures, partition and GPT
   Write zeros to all 2,000,000,000,000 bytes and flush
   Check the final layout and health
 
-Start [y/N] >
+Unmount the listed volume and erase DEMO-42 on /dev/sdb? Start [y/N] >
 ```
 
-The fictional preview above abbreviates the sample and layout steps. A real preview must display actual sample addresses, all planned layout changes and specific return state. Include job details, device identity, cost in bytes, risks, omissions and any unmounts on the one review. Allow correction before Start. Keep a clearly labelled read-only choice separate from a Read order containing destructive samples. An inspection of a protected device can end with `This disk backs /home. Inspection only.` A failed request should fit in one meaningful line such as `Cannot unmount /media/bench/DATA — busy. Close the files there and retry preparation.` No invented remedy for an unknown cause.
+The fictional preview above abbreviates the sample and layout steps. Request one explicit default-No Start. An information-only observation has no unmount prompt. A real preview must display actual sample addresses, all planned layout changes and specific return state. Include job details, device identity, cost in bytes, risks, omissions and any unmounts on the one review. Allow correction before Start. Keep a clearly labelled read-only choice separate from a Read order containing destructive samples. An inspection of a protected device can end with `This disk backs /home. Inspection only.` A failed request should fit in one meaningful line such as `Cannot unmount /media/bench/DATA — busy. Close the files there and retry preparation.` No invented remedy for an unknown cause.
 
 If relevant health methods are exhausted, show a compact summary and `Continue without usable health [y/N]`. At that point show any applicable workshop restrictions together. Offer correction, an explicitly permitted recorded override, another device or Stop. Another device starts fresh. A mandatory protection never offers Continue. See the [decision table](PROCEDURE.md#the-decision-before-testing).
 
@@ -52,33 +54,101 @@ PASS   Limited coverage — verified write and readback sample only
 
 If only some critical values are absent, list them in the warning. If only optional details are missing, use a note. See the [paired examples](ACCEPTANCE.md#independent-grading-examples).
 
-### Three destinations, one account of the order
+### One human transcript
 
-| Destination | What the technician gets | Limits |
+Every operation sends one ordered record to `output.py`. Format the durable human lines once. Print them to the terminal and, if enabled, write those same lines to the human log. A saved file can be printed or read to reconstruct the decisions, commands, results, assessment and limitations without access to the private diagnostic log. There is no second wording, hidden file-only command list or verbosity branch. The terminal can add colour and a transient progress row. A plain captured session after removing decoration and transient ticks must equal the human transcript, including blank lines.
+
+| Item | Initial behaviour | Later change belongs in |
 | --- | --- | --- |
-| Scrolling terminal | One compact style. Identify the action before touching the device. Show a short useful command and its meaningful result, or a plain summary of a long argument vector or JSON response. Include relevant measurements, units, changes, reason and next action. | No clear-screen, alternate buffer, old history erasure, dense JSON, artificial ETA or repeated headers. Wrap at narrow widths. Escape control bytes in device data. |
-| Human log | The same durable text as the screen, plus the actual argument list and useful command output when abbreviated on screen. Include all decisions, manual changes, progress summaries, failures and assessment. | One detail level, no per-line timestamps, ANSI or repeated carriage-return ticks. Suggest off until chosen. Replay early human facts exactly once on enable. Large machine responses receive a readable extract and a reference to the full private evidence. |
-| Private debug | Before selection open an off-target per-run file. Include the runtime identity, timestamps and monotonic durations, input phase, argument vector, native status and diagnostics, relevant raw tool responses, coverage, retries, exceptions and final disposition. | Restricted permissions, no raw media stream or credential capture. Propose `--debug-dir` and `--log-dir` with safe user defaults. Resolve the intended owner under elevation. Never let two jobs overwrite one another. Recheck the target does not back either directory before mutation. |
+| Sections | Blank line before each new phase, short bold headings and consistent indentation. Align labels within that group. Use text for every status. | One renderer and a small palette in `output.py`. |
+| Actions | Announce each operation. For every launched command display the actual quoted argument vector before launch and its outcome after settlement. Make the source and target of redirected streams explicit. Show meaningful stdin such as the planned partition layout. Wrap for display without truncating arguments. | One format function. Never execute the printed string. |
+| Native calls | Identify file creation, bytes written, flush, close, comparison and other meaningful in-process effects by name. | Render events from the real operation. Never invent shell commands to make an internal action look like a subprocess. |
+| Results | Keep useful values, units, counts, exit or signal, significant output, actual error and next action. Summarise bulky structured output identically on both human destinations. | Common field choices. A detailed private record preserves the original response. |
+| Progress | Forward `dd status=progress` to a transient terminal row. Final, interrupted and failed counts become ordinary transcript lines. | Keep a single reader of stderr. Progress must never establish completion. |
+| Human export | One detail level. No timestamps by default. When enabled after inspection, replay the early durable lines once and continue in sequence. Include answers and revisions with the same redactions as the screen. | Future independent field settings may change each destination. No settings engine now. |
+| Debug | Private from startup with configurable off-target location. Record ordered timestamps, phase, identity, exact arguments, native status, diagnostic bodies, errors and reasons. Keep raw media, secrets and unrelated private content out. | Debug completeness is independent of the display. A human file failure cannot erase the screen result. |
 
-A transfer forwards GNU `dd status=progress` from its diagnostic stream. One reader drains it and sends the current progress to the terminal, preserves errors and retains final or interrupted counts for the human record. End the live line before a prompt, durable fact or exit. Confirmed coverage comes from the transfer checks. No custom progress files or progress-bar package. Use plain summaries for redirected output. If private evidence cannot open or be safely retained, show the cause immediately. Keep inspection available. Withhold new changes that would lose required evidence and settle active work. A human export problem is a delivery issue. Leave the result on screen and offer recovery to another safe destination.
+**First palette.** Bold headings, restrained cyan for the current action, green for verified success, amber for warnings or deliberate omissions and red for errors. Disable decoration on redirection, dumb terminals or a nonempty `NO_COLOR`. Keep words and numbers meaningful in monochrome. Escape control bytes in external text and never clear history. No terminal control sequences in either saved file. A narrow terminal may wrap visually. It must retain all logical lines and restore the cursor and input state after interruption.
+
+### What an operator should see
+
+Illustrative excerpt from a successful disposable run. The names are symbolic. The command names are candidates pending isolation checks. A real session must substitute the exact tools, flags, target and counts it used. This is a display example, not a command recipe.
+
+```text
+Temporary layout
+  Create GPT and one partition
+    $ sfdisk … <approved disk>
+    Input    GPT, one aligned partition, approved range
+    OK       Parent and new partition verified
+
+Ext4 file test
+  Create ext4
+    $ mkfs.ext4 -E nodiscard <verified partition>
+    OK       Filesystem identity recorded
+
+  Mount for writing
+    $ mount … <verified partition> <private directory>
+    OK       Mount source verified
+
+  Write known file
+    write    1,048,576 of 1,048,576 bytes
+    fsync    File complete
+    fsync    Directory complete
+    close    File closed
+
+  Unmount and mount again
+    $ umount <private directory>
+    OK       First mount released
+    $ mount … <verified partition> <private directory>
+    OK       Same filesystem, new mount
+
+  Compare known file
+    read     1,048,576 bytes
+    compare  All bytes match
+    $ umount <private directory>
+    OK       Mount released
+
+Remove temporary layout
+  Check ownership and current use
+  Remove ext4 signature from the verified child
+  Remove partition and GPT from the verified parent
+  Check primary and backup GPT areas and kernel view
+```
+
+Each cleanup command also gets an actual argument line and a result. Keep a failed substep on screen before describing its consequence. No global “exercising filesystem” placeholder. Test redirected output, resizing, a log enabled late, a command failure mid-line, disk-full export, broken terminal pipe and loss of a required private record. A failed required evidence destination blocks new changes that would be unrecorded. Settle existing effects first.
 
 ### Later table
 
-Inventory every visible block object and identify its actual scope. Include whole disks, partitions, stacked devices, aliases, removable media and unknown transport. Group children and alternate paths under their parent where known. Distinguish an inspectable row from a testable extent. A partition does not acquire permission to overwrite its parent. An unsupported operation leaves a visible reason. Exclude live root and home members from normal choices and optionally show dim, unnumbered context. Explicit typing always allows safe inspection of those devices. A former boot drive stays visible. List data mounts such as `/media` alongside the device.
+The 0.9 path accepts a typed name without building this table. The deferred menu inventories block objects once, groups aliases and children by verified unit, and applies visibility separately from the right to test. A device hidden only for convenience remains directly addressable. Do not use `sd` prefixes, transport text alone or a reported command set to infer the physical host adapter.
 
-| Priority | Connection | Tie and ambiguity rules |
+| Rank | Connection | Visibility |
 | --- | --- | --- |
-| 1 | SAS HBA, including ATA, SATA, IDE or SCSI behind it, then comparable directly attached ATA/SCSI family | Use actual host path first. A SCSI command set alone does not make an iSCSI, FC or USB path local SAS. Do not use an `sd` prefix as proof. |
-| 2 | Direct NVMe | Distinguish controller from namespace and retain the usable block reference. |
-| 3 | Fibre Channel | Group paths to the same unit without counting them as distinct media. |
-| 4 | iSCSI | Display the exposed unit and shared-use uncertainty where relevant. |
-| 5 | MMC and other directly attached flash | A medium described as flash does not override a known host attachment. |
-| 6 | Other, virtual or unknown | Keep these visible without inventing a transport. |
-| 7 | USB | A USB bridge remains in this group even when its payload reports SATA, SCSI or NVMe. |
+| 1 | SAS HBA, including SAS, SCSI, ATA, SATA, PATA or converted media on that adapter | Normal |
+| 2 | Separate conventional SCSI HBA | Normal |
+| 3 | Motherboard or other direct ATA, SATA, PATA and IDE | Normal |
+| 4 | Direct NVMe namespaces | Normal |
+| 5 | Fibre Channel | Normal |
+| 6 | iSCSI | Normal |
+| 7 | MMC and other directly attached flash | Normal |
+| 8 | USB including bridges carrying SCSI, SATA or NVMe | Last normal group |
+| 9 | Other, virtual and unknown | Hidden until H |
 
-Use the observed host-facing path. For multiple paths display the group once with its paths, choose the first applicable rank for display only and expose ambiguity. Within groups use controller, numeric slot when available and natural device name. Assign stable 1-based numbers to choices. No limit of eight. H expands details without renumbering or granting access. Refresh is neutral. Down moves to the first selectable drive. Support complete numeric entry including 10 and above, exact path, arrows, Back and Enter. Never consume the first digit of a possible longer number as approval. Refresh, replacement or removal invalidates a stale choice. Recheck the selected identity before Start.
+Classify by actual host attachment. A USB bridge stays USB. A SCSI command set on FC, iSCSI or USB cannot promote it to a SCSI HBA. A SAS expander does not demote a SATA disk attached via SAS. Where evidence is genuinely ambiguous, show it in the last group with the observed information.
 
-Only after the interaction is proven, derive shared prompt handling from actual choices. Add one palette for consistent meaning, text labels as well as colour, optional human detail filters, terminal-width tests and a live view with scrolling fallback. Neither a colour setting nor the number of terminal rows can affect the procedure.
+**Visibility takes precedence over sorting.** Never show the running system's root, home, boot, EFI or bootloader backing devices in either list, even as dim contextual rows. Include aliases, backing members and children in this exclusion. Explicit typing permits a safe inspection only. A separate active swap disk is hidden until H and inspection-only when revealed. An inactive swap signature, former OS installation or old EFI partition does not by itself identify an active system disk. Keep ordinary data mounts visible with mount points. See [system protection](PROCEDURE.md#system-backing-and-mounted-data).
+
+**Numbers and navigation.** Assign consecutive choices 1 through N to the initial selectable rows. There is no gap for an empty bay. H appends selectable hidden rows with further numbers and shows inspection-only rows without a test number. Existing numbers survive H, and a hidden number cannot silently select a different disk. Keep a separate port or bay column. Refresh produces a fresh snapshot and clears partial input. Invalidate removed or replaced choices and recheck identity before approval. Down from Refresh selects the first eligible entry. Support multi-digit numbers, exact names, arrows, Back and Enter. Accepting a choice is never Start.
+
+### SAS connector order
+
+**Goal.** A fully populated, mapped four-connector, four-lane-per-connector HBA should yield choices 1 through 16 in the technician's physical order. A four-connector controller does not by itself establish the cabling, lane order or operator viewpoint.
+
+1. Resolve each block object's sysfs ancestry and collect the stable controller identity if known, host attachment, local PHY associations, enclosure identity and reported bay or slot. Keep the source of each value. Ignore transient host numbering, the drive's remote PHY number and the disk serial for connector ordering.
+2. Prefer an exact bench mapping if one exists. It maps controller plus physical topology to an operator-facing connector and lane or enclosure bay. It never maps a menu number to a device name or grants permission. Where a device is directly attached on one unambiguous local PHY, numeric PHY order is an inexpensive approximation. Where devices share an expander or wide port, use a verified enclosure and slot if present. Do not multiply a port index by four to invent bay numbers.
+3. Use one comparable coordinate system per controller or enclosure group. Keep ambiguous rows after resolved positions. Reject duplicate or contradictory locations. If unavailable, fall back to controller path, numeric topology or natural kernel name with device ID as a final tie-break. Label observed `PHY`, `Slot` and confirmed `Bay` distinctly. No calibration question at selection. Missing metadata never blocks direct testing.
+4. Group multiple HBAs by configured bench order when available, otherwise stable host path. Keep each controller's physical order independent. For example, occupied bays 1, 4 and 16 receive choices 1, 2 and 3. A verified map is optional and must be reviewed again after recabling or changing controllers. Keep adapters or map tooling out of the first procedure.
+
+**Research.** The [Linux SAS transport](https://docs.kernel.org/driver-api/scsi.html) allows multiple PHYs on a port and automatically assigned port numbers. The [transport attributes](https://github.com/torvalds/linux/blob/master/drivers/scsi/scsi_transport_sas.c) expose optional remote bay information. [One mpt3sas implementation](https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/6c8077ba0f5c1909be55d91ced7f534a3987b831/drivers/scsi/mpt3sas/mpt3sas_transport.c) derives the bay from a reported slot. [SES slot evidence](https://manpages.debian.org/trixie/sg3-utils/sg_ses.8.en.html) depends on supported enclosure data. The [9305-16i guide](https://docs.broadcom.com/doc/pub-005089) illustrates x4 connectors. None of these establishes the wiring of a particular bench.
 
 ## Earlier operator design through RC23
 

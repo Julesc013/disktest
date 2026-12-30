@@ -1,24 +1,28 @@
 # DiskTest 0.9 work plan
 
-**[Physical station recovery](#physical-station-recovery) follows the RC20 distribution repair.** [RC19 is published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19). Keep its order procedure intact. Use [the current work](#next-action) and [the remaining design](#disktest-09-rc21-setup-plan).
+**[RC20 published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20).** Start with [one download](docs/INSTALLATION.md#choose-a-distribution) to run, install or upgrade. [Release checks](docs/0.9.0/rc14/receipts/publication-d32136ae/README.md) · [RC19](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19) · [RC22 setup plan](#disktest-09-rc22-setup-plan)
 
 **[RC18 published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18).** The ten [RC18 software and delivery steps](#rc18-completed-plan) are complete. [Review and measurements](docs/0.9.0/rc14/receipts/9d1b20da/README.md) · [Public verification](docs/0.9.0/rc14/receipts/publication-afc33640/README.md) · [Installation](docs/INSTALLATION.md) · [Quick start](docs/QUICKSTART.md) · [Supported connections](docs/SUPPORT_MATRIX.md)
 
 **Use disposable targets. Read and Extended SMART can overwrite samples.** The original station that returned an incomplete observation on RC16 has not been retested. Release verification used disposable files and virtual machines.
 
-[Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Setup proposal](#disktest-09-rc21-setup-plan) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
+[Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Setup proposal](#disktest-09-rc22-setup-plan) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
 
 ## Next action
 
-**Station recovery follows the distribution fix.** The [RC19 field evidence](docs/WORK_0.9.0.md#rc19-station-admission) shows that enumeration succeeded and station admission failed before any target inspection. The station work branch incorporates [the RC20 publication input](https://github.com/Julesc013/disktest/commit/d32136ae2fc656fc0ad548ba07356a4fcaa459a0). Leave its publication workflow to the distribution owner. Use the first available candidate for [station recovery](#physical-station-recovery). Do not infer bench readiness from package tests.
+**RC21 · W14-01/03/04/05/06/08 · A04–A31.** Deliver [physical station recovery](#physical-station-recovery) first. Reproduce the [RC19 admission failure](docs/WORK_0.9.0.md#rc19-station-admission) with a persistent restricted task. Require a complete observation for both the initial scan and the held drive. Show only eligible devices, prioritise all drives on SAS adapters, support direct numeric selection and keep the final panel. Confirm the journey through health, approval, long work and report, including opposing busy and failed-drive controls.
 
-**RC20 · W14-06/07/08, A24–A31.** A technician with a locally edited RC15 version must be able to install the new release from one download. The first divergence is the old ownership scan. Retain its files, select fresh code, reject changed shared wrappers and run smoke checks without devices. Make source, extracted installer and portable directly runnable and able to invoke setup. Preserve isolated elevated startup, foreground consent and device safeguards. Schedule the larger activation, independent installer and companion changes with the setup owner after the immediate repairs.
+**RC22 · W14-06/07/08.** Integrate the [setup redesign](#disktest-09-rc22-setup-plan) with offline entry, controller coverage, procedure, performance and operator presentation after the station candidate. Preserve RC20 migration and independent companion requirements.
+
+### RC20 plan (delivered)
+
+**RC20 · W14-06/07/08, A24–A31.** A technician with a locally edited RC15 version must be able to install the new release from one download. The first divergence is the old ownership scan. Retain its files, select fresh code, reject changed shared wrappers and run smoke checks without devices. Make source, extracted installer and portable directly runnable and able to invoke setup. Preserve isolated elevated startup, foreground consent and device safeguards. Keep the larger activation, independent installer and companion changes for RC22.
 
 1. Reproduce active and inactive drift, changed launcher, missing setup and alternate archive paths in disposable prefixes.
 2. Deliver one setup/update command, portable installation and direct entry. Verify source, ZIP, PYZ and installed versions and their recorded installers.
 3. Review frozen code independently, run candidate checks, publish seven assets, verify the public bytes and record untested paths.
 
-**RC20 checkpoint.** [Independent decisions G1–G9](docs/0.9.0/rc14/receipts/69ef74f5/README.md) cover the revised temporary handoff, [distribution checks](docs/WORK_0.9.0.md#30-december-2026-aedt--rc20-distribution) and preserved RC15/16 installation. Complete the sealed workflow and keep [operator instructions](docs/RELEASE_0.9.0-rc.20.md) with this release. Record public verification separately. There is no physical approval.
+**RC20 delivery.** [Review](docs/0.9.0/rc14/receipts/69ef74f5/README.md) · [Release and G10](docs/0.9.0/rc14/receipts/publication-d32136ae/README.md) · [Operator instructions](docs/RELEASE_0.9.0-rc.20.md). Physical and stable approval remain open.
 
 ### RC19 plan (delivered)
 
@@ -198,7 +202,7 @@ Checked rows refer to the [review of e14f5096](docs/0.9.0/rc14/receipts/e14f5096
 | --- | --- | --- |
 | RC20, distribution owner | Unmodified source, installer ZIP, portable PYZ and installed launcher reach their intended entry. Test the locally edited predecessor and temporary supervised physical path. | Keep that freeze and version independent. Verify the first physical handoff as well as opening the menu. Publish no claim that delivery repairs admission. |
 | First available after RC20, prefer RC21 | Repair station admission and complete an order. Include the small picker corrections below. | If the setup owner has already frozen RC21, use RC22. Integrate on the owner's latest source. Retest after any entry, policy or package change. |
-| Following candidate, provisionally RC22 | Complete the human display, human logs, navigation and layout work against a recorded working backend. | If the station slot moves, move this work too. Schedule the remaining [setup proposal](#disktest-09-rc21-setup-plan) independently. Keep unrelated setup and companion changes out of the station freeze. |
+| Following candidate, provisionally RC22 | Complete the human display, human logs, navigation and layout work against a recorded working backend. | If the station slot moves, move this work too. Schedule the remaining [setup proposal](#disktest-09-rc22-setup-plan) independently. Keep unrelated setup and companion changes out of the station freeze. |
 
 ### Small corrections on the station work branch
 
@@ -245,7 +249,7 @@ Checked rows refer to the [review of e14f5096](docs/0.9.0/rc14/receipts/e14f5096
 - [ ] **Repair the shared renderer.** Follow the [picker and output contract](docs/0.9.0/rc14/WORKSHOP.md#picker-rules). Restore aligned fields, semantic colour, white input, clear focus, width-aware wrapping, concise milestones, live status, durable failures, review and printable scrollback. Cover narrow, wide, resized and plain terminals. Save representative screen and file samples from actual runs.
 - [ ] **Remove duplicate work only with evidence.** Retire competing row lists, duplicated reason formatting, repeated human event projection and redundant side effects. Measure production lines, distinct command owners, observation count, time to first health, memory and evidence bytes before and after. Keep independent verification and every fresh safety check. One separate change per demonstrated simplification.
 
-## DiskTest 0.9 RC21 setup plan
+## DiskTest 0.9 RC22 setup plan
 
 **W14-06/07/08 · A24–A31 · Proposed slot, subject to [station recovery](#physical-station-recovery).** Keep the RC19 delivery record independent. Complete the remaining structural changes after the RC20 delivery fixes. Start from current `dev` after reconciling ongoing work. The [audit](docs/WORK_0.9.0.md#setup-audit-on-the-rc19-source) and [reproduction](docs/0.9.0/rc14/HANDOFF.md#reproduce-the-setup-refusal) describe the first failure. Use the [decisions](docs/0.9.0/rc14/DECISIONS.md#setup-and-portable-use), [installation contract](docs/0.9.0/rc14/ENGINE.md#installation-and-activation) and [paired cases](docs/0.9.0/rc14/ACCEPTANCE.md#setup-acceptance). Preserve published releases, system settings, local edits, technician files and the independent companion. These tasks change delivery and entry routing only.
 

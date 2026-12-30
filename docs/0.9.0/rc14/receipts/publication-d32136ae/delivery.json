@@ -1,0 +1,745 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.20",
+  "commit": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+  "reviewed": "69ef74f586036d25b2f1d0777265aaf6cd32bd02",
+  "gate": "G10",
+  "status": "passed",
+  "release": {
+    "url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20",
+    "id": 503245471,
+    "published_at": "2026-12-30T00:56:14Z",
+    "tag": "v0.9.0-rc.20",
+    "prerelease": true
+  },
+  "assets": [
+    {
+      "file": "DELIVERY_MANIFEST.json",
+      "sha256": "a93148aad64852ab3b795ce90e59209b3ca4cef0579e21028041e7ec682b0484",
+      "bytes": 18088,
+      "id": 968497563,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.20/DELIVERY_MANIFEST.json"
+    },
+    {
+      "file": "DiskTest-0.9.0-rc.20-python.zip",
+      "sha256": "14a39e9adeb772dec8ffd3fbc37ba89aa315cdea6b1f4ac31287aac102114351",
+      "bytes": 7152027,
+      "id": 968498083,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.20/DiskTest-0.9.0-rc.20-python.zip"
+    },
+    {
+      "file": "DiskTest-0.9.0-rc.20.pyz",
+      "sha256": "9e38f7f92f3f793b1b7949d0040f8613da826a5938ce761b067dc9c8d1737c2c",
+      "bytes": 546765,
+      "id": 968498569,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.20/DiskTest-0.9.0-rc.20.pyz"
+    },
+    {
+      "file": "SHA256SUMS",
+      "sha256": "aa1ab6e9e144cf9698372a65081207347671a7f907d3a10f45439c26f08bf808",
+      "bytes": 555,
+      "id": 968499057,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.20/SHA256SUMS"
+    },
+    {
+      "file": "VALIDATION.json",
+      "sha256": "2c626e17a15caef795a694d51f877b1233695a11eab6b8e002c44f67b0018f55",
+      "bytes": 2146123,
+      "id": 968499516,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.20/VALIDATION.json"
+    },
+    {
+      "file": "disktest-0.9.0rc20-py3-none-any.whl",
+      "sha256": "22d9b2188719d1b83ae378d08c73c8c5e8708b12e7f389124c96c5d55ecf7f02",
+      "bytes": 350574,
+      "id": 968499944,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.20/disktest-0.9.0rc20-py3-none-any.whl"
+    },
+    {
+      "file": "disktest-0.9.0rc20.tar.zst",
+      "sha256": "80835e6fbc4960b45dfd414d45736ee89ee746d85752743cb4ebb2cf6590b033",
+      "bytes": 280998,
+      "id": 968500477,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.20/disktest-0.9.0rc20.tar.zst"
+    }
+  ],
+  "workflows": {
+    "preflight": {
+      "id": 52640378322,
+      "name": "Publication preflight",
+      "head_sha": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+      "html_url": "https://github.com/Julesc013/disktest/actions/runs/52640378322",
+      "run_started_at": "2026-12-29T23:51:10Z",
+      "updated_at": "2026-12-29T23:51:23Z",
+      "conclusion": "success",
+      "job_count": 1,
+      "artifacts": []
+    },
+    "sealed-dev-summary": {
+      "id": 52640378295,
+      "name": "Verify RC20 application",
+      "head_sha": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+      "html_url": "https://github.com/Julesc013/disktest/actions/runs/52640378295",
+      "run_started_at": "2026-12-29T23:51:10Z",
+      "updated_at": "2026-12-30T00:33:56Z",
+      "conclusion": "success",
+      "job_count": 31,
+      "artifacts": [
+        {
+          "id": 18197665861,
+          "name": "offline-matrix",
+          "size_in_bytes": 374849,
+          "digest": "sha256:2abf28cd95482dc460da69ca667197b84afe48fa4386313437077776d91287cb"
+        },
+        {
+          "id": 18196129647,
+          "name": "private-qualification",
+          "size_in_bytes": 379127,
+          "digest": "sha256:15340df5433f077a196be7e259c4dad8891514ccb0ea711fb0444ba90a1174e6"
+        }
+      ]
+    },
+    "candidate-summary": {
+      "id": 52640440868,
+      "name": "DiskTest candidate",
+      "head_sha": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+      "html_url": "https://github.com/Julesc013/disktest/actions/runs/52640440868",
+      "run_started_at": "2026-12-29T23:51:35Z",
+      "updated_at": "2026-12-30T01:01:42Z",
+      "conclusion": "success",
+      "job_count": 33,
+      "artifacts": [
+        {
+          "id": 18199811482,
+          "name": "candidate-public-verification",
+          "size_in_bytes": 4493,
+          "digest": "sha256:78560ec96dc48e85993ab6a6b7f59266ab5b620875b91600cf95312058bb58f5"
+        },
+        {
+          "id": 18198907084,
+          "name": "candidate-publication",
+          "size_in_bytes": 1297,
+          "digest": "sha256:e1c27e134fabd869b1dc0634aafacdc369a1e9a716bbea2740c1ab4c0f6d9fc8"
+        },
+        {
+          "id": 18198276075,
+          "name": "offline-matrix",
+          "size_in_bytes": 373843,
+          "digest": "sha256:c1a61ff8f4467712a68995bd0eb2d1796e1b7507b68d0986b8a0ff0725ce5d40"
+        },
+        {
+          "id": 18196589723,
+          "name": "private-qualification",
+          "size_in_bytes": 377983,
+          "digest": "sha256:9983d177ca7ab0bfa66320c01eb3e0a640316230e03c955aa3cecf2e6b7f3b61"
+        }
+      ]
+    }
+  },
+  "readiness": {
+    "required": true,
+    "status": "passed",
+    "version": "0.9.0-rc.20",
+    "source": {
+      "algorithm": "sha256-tracked-inputs-v1",
+      "sha256": "3a9f18427fb1993c7782dd50de0c8b79a2e30ae1b0a2dd9515cf94c6b9282f3a"
+    },
+    "register": "docs/0.9.0/rc5/RELEASE-READINESS.json",
+    "register_sha256": "d53f098a6681aa6a23bd9add43637798f86775e8003281b5d34a6619f362f0d1",
+    "gates": [
+      "R5-G1",
+      "R5-G2",
+      "R5-G3",
+      "R5-G4",
+      "R5-G5",
+      "R5-G6",
+      "R5-G7",
+      "R5-G8",
+      "R5-G9"
+    ],
+    "stable_components": []
+  },
+  "sealed_development_rehearsal": {
+    "files": {
+      "DELIVERY_MANIFEST.json": "a93148aad64852ab3b795ce90e59209b3ca4cef0579e21028041e7ec682b0484",
+      "DiskTest-0.9.0-rc.20-python.zip": "14a39e9adeb772dec8ffd3fbc37ba89aa315cdea6b1f4ac31287aac102114351",
+      "DiskTest-0.9.0-rc.20.pyz": "9e38f7f92f3f793b1b7949d0040f8613da826a5938ce761b067dc9c8d1737c2c",
+      "SHA256SUMS": "5adba6cfff2fcf3690e8aa077f14cdf5e7effa9b20e20a7a5236ae1327b2d783",
+      "VALIDATION.json": "5ad6c5b16809d90c27f7d691af6381763d5632330e6b72bf6af6d2417da6f435",
+      "disktest-0.9.0rc20-py3-none-any.whl": "22d9b2188719d1b83ae378d08c73c8c5e8708b12e7f389124c96c5d55ecf7f02",
+      "disktest-0.9.0rc20.tar.zst": "80835e6fbc4960b45dfd414d45736ee89ee746d85752743cb4ebb2cf6590b033"
+    },
+    "guests": 38,
+    "runtime_tree_sha256": "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879",
+    "scope": "Offline application, private files and disposable virtual drives",
+    "source": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+    "terminals": 73,
+    "verified_entries": 10
+  },
+  "candidate_rehearsal": {
+    "files": {
+      "DELIVERY_MANIFEST.json": "a93148aad64852ab3b795ce90e59209b3ca4cef0579e21028041e7ec682b0484",
+      "DiskTest-0.9.0-rc.20-python.zip": "14a39e9adeb772dec8ffd3fbc37ba89aa315cdea6b1f4ac31287aac102114351",
+      "DiskTest-0.9.0-rc.20.pyz": "9e38f7f92f3f793b1b7949d0040f8613da826a5938ce761b067dc9c8d1737c2c",
+      "SHA256SUMS": "aa1ab6e9e144cf9698372a65081207347671a7f907d3a10f45439c26f08bf808",
+      "VALIDATION.json": "2c626e17a15caef795a694d51f877b1233695a11eab6b8e002c44f67b0018f55",
+      "disktest-0.9.0rc20-py3-none-any.whl": "22d9b2188719d1b83ae378d08c73c8c5e8708b12e7f389124c96c5d55ecf7f02",
+      "disktest-0.9.0rc20.tar.zst": "80835e6fbc4960b45dfd414d45736ee89ee746d85752743cb4ebb2cf6590b033"
+    },
+    "guests": 38,
+    "runtime_tree_sha256": "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879",
+    "scope": "Offline application, private files and disposable virtual drives",
+    "source": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+    "terminals": 73,
+    "verified_entries": 10
+  },
+  "verification": [
+    {
+      "file": "candidate-publication.json",
+      "sha256": "a2f8307390865e42774fc3978cac9ed115a20e9087c51e07186363e1543d8cda",
+      "bytes": 2716
+    },
+    {
+      "file": "postpublication-verification.json",
+      "sha256": "1db09dddaaf034630a9f03931ed4706bc4417784655eca0379e61ac410cd2c30",
+      "bytes": 26944
+    },
+    {
+      "file": "g10-independent.json",
+      "sha256": "36b2d6caba92fee7351611809c571a67ca4803bd82dcb89634e2bc7338576d10",
+      "bytes": 6596
+    }
+  ],
+  "history": {
+    "verified_main": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+    "stable": "v0.8.5",
+    "candidates": {
+      "preserved_rc7": {
+        "tag": "v0.9.0-rc.7",
+        "commit": "002ef53ffe07167a6334713125ac702bafb2b03f",
+        "unchanged": true
+      },
+      "preserved_rc8": {
+        "tag": "v0.9.0-rc.8",
+        "commit": "840b189a5555903ac989dfbb03f5909ce1127898",
+        "unchanged": true
+      },
+      "preserved_rc9": {
+        "tag": "v0.9.0-rc.9",
+        "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+        "unchanged": true
+      },
+      "preserved_rc10": {
+        "tag": "v0.9.0-rc.10",
+        "commit": "4b18af7caac9975563cf6ab84566b8ef85ec42b9",
+        "unchanged": true
+      },
+      "preserved_rc11": {
+        "tag": "v0.9.0-rc.11",
+        "commit": "0af99477aa6f5ac4d3c9b7c81412e59c70d892ae",
+        "unchanged": true
+      },
+      "preserved_rc12": {
+        "tag": "v0.9.0-rc.12",
+        "commit": "08935e5118e73eed58fedba7ead2b222895d0c62",
+        "unchanged": true
+      },
+      "preserved_rc13": {
+        "tag": "v0.9.0-rc.13",
+        "commit": "f57a36cc15bc15c604267685e5ee5c15dfbd0603",
+        "unchanged": true
+      },
+      "preserved_rc14": {
+        "tag": "v0.9.0-rc.14",
+        "commit": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+        "unchanged": true
+      },
+      "preserved_rc15": {
+        "tag": "v0.9.0-rc.15",
+        "commit": "9d52240cc18a4c16b79e86676a89d9a2988d95ba",
+        "unchanged": true
+      },
+      "preserved_rc16": {
+        "tag": "v0.9.0-rc.16",
+        "commit": "eb4113e052cbfa675e7c4a5b74278db59758f44d",
+        "unchanged": true
+      },
+      "preserved_rc17": {
+        "tag": "v0.9.0-rc.17",
+        "commit": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+        "unchanged": true
+      },
+      "preserved_rc18": {
+        "tag": "v0.9.0-rc.18",
+        "commit": "afc3364070cf15d91c1fee1544459ab5254437a6",
+        "unchanged": true
+      },
+      "preserved_rc19": {
+        "tag": "v0.9.0-rc.19",
+        "commit": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+        "unchanged": true
+      }
+    }
+  },
+  "checks": {
+    "python_methods": {
+      "3.10.22": 1404,
+      "3.11.18": 1404,
+      "3.12.16": 1404,
+      "3.13.18": 1404,
+      "3.14.10": 1404,
+      "3.15.2": 1404,
+      "3.16.0a2": 1404,
+      "3.8.20": 1404,
+      "3.9.25": 1404
+    },
+    "linux": [
+      "alpine",
+      "arch",
+      "debian",
+      "debian12",
+      "fedora",
+      "rocky",
+      "rocky10",
+      "systemrescue",
+      "ubi10",
+      "ubi8",
+      "ubi9",
+      "ubuntu"
+    ],
+    "cli": 63,
+    "linux_reports": 144,
+    "transfer_controls": {
+      "capacity": 18,
+      "manifest_sha256": "5a16362ef6f95dbdc059ebce0b59a70042fdd70bb8b971750c9ed14114ba2d9b",
+      "repair": 3,
+      "requests": 39,
+      "sparse": 2,
+      "stream": 14
+    },
+    "distribution_files": [
+      "DiskTest-0.9.0-rc.20-python.zip",
+      "DiskTest-0.9.0-rc.20.pyz",
+      "disktest-0.9.0rc20-py3-none-any.whl",
+      "disktest-0.9.0rc20.tar.zst"
+    ]
+  },
+  "second_download": {
+    "command_checks": {
+      "source": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+      "local_application_sha256": "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879",
+      "checks": [
+        [
+          "checkout version",
+          0
+        ],
+        [
+          "checkout fictional",
+          0
+        ],
+        [
+          "checkout refuse pipe",
+          125
+        ],
+        [
+          "checkout preview",
+          0
+        ],
+        [
+          "checkout install",
+          0
+        ],
+        [
+          "checkout installed",
+          0
+        ],
+        [
+          "checkout smoke",
+          0
+        ],
+        [
+          "checkout update PYZ",
+          0
+        ],
+        [
+          "checkout update ZIP",
+          0
+        ],
+        [
+          "checkout manager",
+          0
+        ],
+        [
+          "installer version",
+          0
+        ],
+        [
+          "installer fictional",
+          0
+        ],
+        [
+          "installer refuse pipe",
+          125
+        ],
+        [
+          "installer preview",
+          0
+        ],
+        [
+          "installer install",
+          0
+        ],
+        [
+          "installer installed",
+          0
+        ],
+        [
+          "installer smoke",
+          0
+        ],
+        [
+          "installer update PYZ",
+          0
+        ],
+        [
+          "installer update ZIP",
+          0
+        ],
+        [
+          "installer manager",
+          0
+        ],
+        [
+          "portable version",
+          0
+        ],
+        [
+          "portable fictional",
+          0
+        ],
+        [
+          "portable refuse pipe",
+          125
+        ],
+        [
+          "portable preview",
+          0
+        ],
+        [
+          "portable install",
+          0
+        ],
+        [
+          "portable installed",
+          0
+        ],
+        [
+          "portable smoke",
+          0
+        ],
+        [
+          "portable update PYZ",
+          0
+        ],
+        [
+          "portable update ZIP",
+          0
+        ],
+        [
+          "portable manager",
+          0
+        ],
+        [
+          "tar version",
+          0
+        ],
+        [
+          "tar fictional",
+          0
+        ],
+        [
+          "tar refuse pipe",
+          125
+        ],
+        [
+          "tar preview",
+          0
+        ],
+        [
+          "tar install",
+          0
+        ],
+        [
+          "tar installed",
+          0
+        ],
+        [
+          "tar smoke",
+          0
+        ],
+        [
+          "tar update PYZ",
+          0
+        ],
+        [
+          "tar update ZIP",
+          0
+        ],
+        [
+          "tar manager",
+          0
+        ],
+        [
+          "start 15",
+          0
+        ],
+        [
+          "bad pin",
+          2
+        ],
+        [
+          "old drift",
+          2
+        ],
+        [
+          "preserve and update 1",
+          0
+        ],
+        [
+          "doctor ok 1",
+          0
+        ],
+        [
+          "cleanup preview",
+          0
+        ],
+        [
+          "cleanup apply",
+          0
+        ],
+        [
+          "uninstall",
+          0
+        ],
+        [
+          "start 15",
+          0
+        ],
+        [
+          "bad pin",
+          2
+        ],
+        [
+          "old drift",
+          2
+        ],
+        [
+          "preserve and update 8",
+          0
+        ],
+        [
+          "doctor ok 8",
+          0
+        ],
+        [
+          "cleanup preview",
+          0
+        ],
+        [
+          "cleanup apply",
+          0
+        ],
+        [
+          "uninstall",
+          0
+        ],
+        [
+          "start 15",
+          0
+        ],
+        [
+          "start 19",
+          0
+        ],
+        [
+          "bad pin",
+          2
+        ],
+        [
+          "old drift",
+          2
+        ],
+        [
+          "preserve and update 0",
+          0
+        ],
+        [
+          "doctor ok 0",
+          0
+        ],
+        [
+          "cleanup preview",
+          0
+        ],
+        [
+          "cleanup apply",
+          0
+        ],
+        [
+          "uninstall",
+          0
+        ],
+        [
+          "start 19",
+          0
+        ],
+        [
+          "ordinary 19 -> 20",
+          0
+        ],
+        [
+          "rollback",
+          0
+        ],
+        [
+          "back to 19",
+          0
+        ],
+        [
+          "re-upgrade from new portable",
+          0
+        ],
+        [
+          "smoke",
+          0
+        ]
+      ],
+      "elapsed_seconds": 33.068,
+      "max_child_rss_kib": 60324,
+      "inputs": 81,
+      "scope": "Ordinary isolated setup and fictional orders. No physical device or actual elevation."
+    },
+    "ordinary_user": {
+      "version": "disktest 0.9.0-rc.20",
+      "isolated_interpreter": false,
+      "plan_actions": {
+        "pyz": 87,
+        "checkout": 87,
+        "zip": 87,
+        "tar": 88
+      },
+      "ordinary_user": true,
+      "standalone_pyz": true,
+      "relocation_smoke": true,
+      "missing_config_status_and_explicit_repair": true
+    },
+    "interactive": {
+      "source": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+      "interface": "interactive pseudo-terminal, ordinary account and Python without flags",
+      "results": {
+        "checkout": {
+          "quit": true,
+          "declined_temporary": true,
+          "declined_system": true,
+          "declined_personal": true,
+          "applied_personal": true,
+          "prior": "empty",
+          "verified_installed_version": true,
+          "smoke": true
+        },
+        "zip": {
+          "quit": true,
+          "declined_temporary": true,
+          "declined_system": true,
+          "declined_personal": true,
+          "applied_personal": true,
+          "prior": "empty",
+          "verified_installed_version": true,
+          "smoke": true
+        },
+        "portable": {
+          "quit": true,
+          "declined_temporary": true,
+          "declined_system": true,
+          "declined_personal": true,
+          "applied_personal": true,
+          "prior": "edited RC15 shown and preserved",
+          "verified_installed_version": true,
+          "smoke": true
+        },
+        "tar": {
+          "quit": true,
+          "declined_temporary": true,
+          "declined_system": true,
+          "declined_personal": true,
+          "applied_personal": true,
+          "prior": "empty",
+          "verified_installed_version": true,
+          "smoke": true
+        },
+        "github_source": {
+          "quit": true,
+          "declined_temporary": true,
+          "declined_system": true,
+          "declined_personal": true,
+          "applied_personal": true,
+          "prior": "empty",
+          "verified_installed_version": true,
+          "smoke": true
+        }
+      },
+      "elapsed_seconds": 17.504,
+      "max_child_rss_kib": 27840,
+      "scope": "Interactive setup in disposable homes. All administrator and workshop requests declined before elevation. No device orders."
+    },
+    "network": {
+      "commit": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+      "version": "0.9.0-rc.20",
+      "interpreter": "3.13.5",
+      "station_inputs": 81,
+      "actual_online_verification": true,
+      "checks": [
+        {
+          "selection": "setup",
+          "intact": true,
+          "online_manifest_matched": true,
+          "simulated_setup_reached": true
+        },
+        {
+          "selection": "workshop",
+          "intact": true,
+          "online_manifest_matched": true,
+          "simulated_setup_reached": true
+        },
+        {
+          "selection": "workshop",
+          "intact": false,
+          "online_manifest_matched": false,
+          "simulated_setup_reached": false
+        }
+      ],
+      "scope": "Unprivileged real HTTPS check with substituted launch and technician ID. No elevated command, system installation or drive access."
+    },
+    "github_source_zip": {
+      "file": "tagged-source-rc20.zip",
+      "sha256": "c98e82800b1f986bbd8dcdb317f736980896fec0116499ae6d791877ec81d163",
+      "bytes": 92680412
+    }
+  },
+  "companion": {
+    "status": "passed",
+    "product": "adaptive-lsblk",
+    "package_version": "2.0.0",
+    "runtime_version": "2.0",
+    "commit": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+    "duration_seconds": 25.956,
+    "python_version": "3.12.16",
+    "test_methods_run": 142,
+    "failure_entries": 0,
+    "error_entries": 0,
+    "skips": []
+  },
+  "physical_qualification": false,
+  "stable_qualification": false,
+  "technician_sudo_tested": false
+}

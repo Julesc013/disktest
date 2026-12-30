@@ -26,6 +26,10 @@ python3 -IB docs/0.9.0/rc14/cases/check_ranges.py
 
 **Release boundary.** Reconcile the final source with the current version, [active queue](../../../TODO.md#next-action), application fingerprint, required evidence and supported paths. Run the complete suite, package checks, clean and edited upgrades, rollback and companion checks. Review one frozen application independently for station, operator and delivery behaviour. Use the [development workflow](../../../.github/workflows/workshop.yml) for engineering checks. The [main candidate workflow](../../../.github/workflows/candidate.yml) can publish. Never use it to probe a change. Follow the release protocol only with explicit release authority. Keep any unverified hardware claim open.
 
+## RC20 delivery checkpoint
+
+The [release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20) is complete. Reproduce [the public verification](receipts/publication-d32136ae/README.md) on the tag. The exact release register is sealed there. Development has new evidence and an open register. Resume at [the active plan](../../../TODO.md#next-action). Keep the original edited tree while testing a new installation in a separate prefix. Leave the release, historical tags and stable assets unchanged.
+
 ## RC20 verification
 
 Start from [69ef74f5](https://github.com/Julesc013/disktest/commit/69ef74f586036d25b2f1d0777265aaf6cd32bd02) for the reviewed application and [the underlying reviews](receipts/69ef74f5/README.md) for independent findings. The seal covers the tracked evidence and the current documentation as separate inputs. Check the final readiness register, public release metadata and fresh downloads before recording G10. Preserve the earlier stable release, tags and operator files.

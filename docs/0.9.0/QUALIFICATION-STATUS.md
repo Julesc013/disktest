@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC20 public downloads
+
+[RC20](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20) passed the [33-job candidate workflow](https://github.com/Julesc013/disktest/actions/runs/52640440868) at [d32136ae](https://github.com/Julesc013/disktest/commit/d32136ae2fc656fc0ad548ba07356a4fcaa459a0). The [public verification and independent G10 decision](rc14/receipts/publication-d32136ae/README.md) cover all seven files. The interactive repeat includes an edited RC15 to RC20 upgrade. Physical, technician and stable acceptance remain open.
+
 ## RC20 software review
 
 The [first review and recheck](rc14/receipts/69ef74f5/README.md) cover launch, installer ownership, changed predecessors, control delivery and partial failure. The [development workflow](https://github.com/Julesc013/disktest/actions/runs/52634201188) checks the frozen source before the sealed prerelease workflow repeats qualification. The temporary route was exercised with substituted administrator approval and a real pseudo-terminal. It has no physical qualification. The [existing station requirements](../INSTALLATION.md#workshop-station-checklist) still apply.

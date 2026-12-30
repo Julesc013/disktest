@@ -1,0 +1,35 @@
+name: alsblk qualification
+
+on:
+  push:
+    branches: [alsblk]
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    if: startsWith(github.event.head_commit.message, 'Verify alsblk')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.8', '3.13']
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Compare the original snapshot before changing the renderer
+        run: |
+          python -VV
+          python -B tools/verify_companion.py
+          python -IB -m unittest discover -s tests/alsblk -p test_lsblk_auto.py
+          python -B tests/alsblk/independent_golden.py --output "$RUNNER_TEMP/golden.json"
+          python -B tests/alsblk/independent_unicode.py --output "$RUNNER_TEMP/unicode.json"

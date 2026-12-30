@@ -82,7 +82,12 @@ class FieldPatterns(unittest.TestCase):
                         continue
                     self.assertEqual(job.code, 0, job.text)
                     self.assertEqual(job.phases, ["initial", "final"])
-                    self.assertEqual(len(calls), 2)
+                    if case[2:] == ("sas", "SSD"):
+                        self.assertEqual(len(calls), 4)
+                        self.assertIn("ssd", calls[1])
+                        self.assertIn("ssd", calls[3])
+                    else:
+                        self.assertEqual(len(calls), 2)
                     self.assertIn("dd ", job.text)
                     self.assertIn("Order        Complete", job.text)
                     self.assertEqual("/media/Archive" in job.text, count in (1, 11, 24))

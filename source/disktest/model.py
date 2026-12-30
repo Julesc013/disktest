@@ -63,6 +63,7 @@ class Health:
     optional: Tuple[str, ...] = ()
     conflicts: Tuple[str, ...] = ()
     unit_serial: Optional[str] = None
+    protocol: Optional[str] = None
 
 
 @dataclass(frozen=True)

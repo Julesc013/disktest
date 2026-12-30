@@ -138,7 +138,7 @@ def parse_health(device, reply, phase, sequence, effect_epoch, log=None):
     optional = () if "power_on_time" in page else ("power-on time",)
     return Health(device.dev_id, phase, sequence, effect_epoch, fields,
                   reply.code if smart and valid else None, tuple(k for k in required if k not in fields),
-                  tuple(adverse), optional, tuple(conflicts), serial)
+                  tuple(adverse), optional, tuple(conflicts), serial, proto or None)
 
 
 def extra_queries(device, first):
@@ -148,10 +148,20 @@ def extra_queries(device, first):
         yield ("nvme", "smart-log", "-o", "json", path)
     elif device.transport == "mmc" or device.path.name.startswith("mmcblk"):
         yield ("mmc", "extcsd", "read", path)
-    elif "reallocated" in first.gaps or "reallocated" in first.fields:
+    elif first.protocol == "ATA" or "reallocated" in first.gaps or "reallocated" in first.fields:
         if "pending" in first.gaps or "percentage_used" in first.gaps:
             yield ("smartctl", "-i", "-j", "-l", "defects", "-l", "devstat,7", path)
-    elif device.path.name.startswith("sd"):
+    elif device.path.name.startswith("sd") or first.protocol in ("SCSI", "SAS"):
+        if first.protocol in ("SCSI", "SAS"):
+            logs = []
+            if "pending" not in first.fields:
+                logs.extend(("-l", "defects", "-l", "background"))
+            if "percentage_used" in first.gaps:
+                logs.extend(("-l", "ssd"))
+            if logs:
+                yield ("smartctl", "-i", "-j", *logs, path)
+            if not {"read_uncorrected", "write_uncorrected"}.intersection(first.gaps):
+                return
         if device.transport == "usb":
             yield ("smartctl", "-a", "-j", "-d", "sat", path)
         for page in ("3", "2"):
@@ -186,7 +196,7 @@ def observe(device, phase, effect_epoch, commands):
     unit = None
     queries = [("smartctl", "-a", "-j", str(device.path))]
     for index, argv in enumerate(queries):
-        if index and (not best.gaps or commands.end and phase != "final"):
+        if index and ((not best.gaps and "defects" not in argv) or commands.end and phase != "final"):
             break
         reply = commands.run(argv, timeout=TIMEOUT)
         part = parse_health(device, reply, phase, effect_epoch, effect_epoch, log)
@@ -204,7 +214,8 @@ def observe(device, phase, effect_epoch, commands):
             log.say("  Device and health identities disagree", "warn")
             return part
         if not part.fields and not part.adverse_evidence and not part.conflicts:
-            log.say("    No usable health values", "warn")
+            log.say("    No additional health values" if best and best.fields else
+                    "    No usable health values", "warn")
             if best is None:
                 best = part
             continue
@@ -221,6 +232,8 @@ def observe(device, phase, effect_epoch, commands):
                            adverse_evidence=best.adverse_evidence + part.adverse_evidence,
                            conflicts=best.conflicts + part.conflicts + conflicts)
     best = replace(best, unit_serial=unit, status_bits=status_bits)
+    if best.protocol in ("SCSI", "SAS") and "pending" not in best.fields:
+        best = replace(best, optional=best.optional + ("pending defects",))
     for key, value in best.fields.items():
         log.say(f"    {key.replace('_', ' '):<28} {value}")
     for item in best.adverse_evidence + best.conflicts:
@@ -233,5 +246,6 @@ def observe(device, phase, effect_epoch, commands):
         log.say("  Missing   " + ", ".join(best.gaps), "warn")
     log.record("health", phase=phase, fields=dict(best.fields), gaps=best.gaps,
                adverse=best.adverse_evidence, conflicts=best.conflicts, status=best.status_bits,
-               unit_serial=best.unit_serial, effect_epoch=effect_epoch)
+               unit_serial=best.unit_serial, protocol=best.protocol, optional=best.optional,
+               effect_epoch=effect_epoch)
     return best

@@ -2,7 +2,7 @@
 """Independent live-view PTY tests with pyte terminal replay (test-only extra).
 
 Install pyte for this optional test, or supply --test-deps DIRECTORY containing
-pyte. The lsblk-auto runtime itself has no pyte dependency. All native commands
+pyte. The alsblk runtime itself has no pyte dependency. All native commands
 here are temporary mock programs; no real block devices are queried.
 """
 from __future__ import annotations
@@ -207,7 +207,7 @@ def forbidden_sequences(raw):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--target',type=Path,default=ROOT/'lsblk-auto.py')
+    parser.add_argument('--target',type=Path,default=ROOT/'alsblk.py')
     parser.add_argument('--test-deps',type=Path)
     parser.add_argument('--output',type=Path,default=Path("evidence/alsblk/independent_live_results.json"))
     args=parser.parse_args()

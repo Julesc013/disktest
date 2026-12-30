@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adaptive display wrapper for Linux util-linux lsblk; standard library only.
+"""Adaptive List Block Devices (Adaptive LSBLK) for Linux util-linux lsblk.
 
 One renderer for snapshots and a small, scrollback-preserving live view.
 """
@@ -20,7 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-VERSION = "2.0"
+VERSION = "2.1.0"
+# Share the recursion guard with 2.0 so mixed installations cannot loop.
 GUARD = "lsblk-auto-v2"
 VALID_FIELD = re.compile(r"^[A-Z][A-Z0-9:%_-]*$")
 VALID_INT = re.compile(r"^-?[0-9]{1,9}$")
@@ -32,7 +33,7 @@ class UsageError(ValueError):
 
 
 
-DEFAULT_CONFIG_TEXT = """# Adaptive lsblk 2.0: original 38-column presentation retained
+DEFAULT_CONFIG_TEXT = """# Adaptive LSBLK 2.1: original 38-column presentation retained
 # Settings: KEY VALUE
 MARGIN 1
 PADDING 1
@@ -139,7 +140,7 @@ class Snapshot:
 
 
 def err(message: str) -> None:
-    print(f"lsblk-auto: {safe_text(message)}", file=sys.stderr)
+    print(f"alsblk: {safe_text(message)}", file=sys.stderr)
 
 
 def parse_config(text: str, source: str = "<embedded>") -> tuple[Settings, list[Column]]:
@@ -230,8 +231,9 @@ def parse_config(text: str, source: str = "<embedded>") -> tuple[Settings, list[
 
 def load_config(explicit: str | None = None) -> tuple[Settings, list[Column], str]:
     """Explicit paths must exist; only a missing implicit XDG file uses defaults."""
-    is_explicit = explicit is not None or "LSBLK_AUTO_CONFIG" in os.environ
-    raw = explicit if explicit is not None else os.environ.get("LSBLK_AUTO_CONFIG")
+    raw = explicit if explicit is not None else os.environ.get(
+        "ALSBLK_CONFIG", os.environ.get("LSBLK_AUTO_CONFIG"))
+    is_explicit = raw is not None
     if is_explicit:
         if not raw:
             raise ValueError("an explicit configuration path must not be empty")
@@ -239,7 +241,9 @@ def load_config(explicit: str | None = None) -> tuple[Settings, list[Column], st
     else:
         xdg = os.environ.get("XDG_CONFIG_HOME", "")
         root = Path(xdg) if xdg and Path(xdg).is_absolute() else Path.home() / ".config"
-        path = root / "lsblk-auto" / "lsblk-auto.conf"
+        path = root / "alsblk" / "alsblk.conf"
+        if not path.exists():
+            path = root / "lsblk-auto" / "lsblk-auto.conf"
     if not is_explicit and not path.exists():
         text, source = DEFAULT_CONFIG_TEXT, "<embedded defaults>"
     else:
@@ -271,14 +275,15 @@ def resolve_lsblk() -> str:
             raise ValueError("backend resolves to this wrapper (including a symlink or hardlink)")
         return str(path.resolve())
 
-    if "LSBLK_AUTO_REAL" in os.environ:
-        raw = os.environ["LSBLK_AUTO_REAL"]
+    key = "ALSBLK_REAL" if "ALSBLK_REAL" in os.environ else "LSBLK_AUTO_REAL"
+    if key in os.environ:
+        raw = os.environ[key]
         if not raw:
-            raise ValueError("LSBLK_AUTO_REAL must be an absolute executable path, not empty")
+            raise ValueError(f"{key} must be an absolute executable path, not empty")
         try:
             return valid(raw)
         except (OSError, ValueError) as exc:
-            raise ValueError(f"invalid LSBLK_AUTO_REAL {raw!r}: {exc}") from exc
+            raise ValueError(f"invalid {key} {raw!r}: {exc}") from exc
     candidates = ["/usr/bin/lsblk", "/bin/lsblk", "/usr/sbin/lsblk", "/sbin/lsblk"]
     # Ignore empty/relative PATH entries, including '.', to avoid cwd surprises.
     candidates.extend(str(Path(folder) / "lsblk")
@@ -289,7 +294,7 @@ def resolve_lsblk() -> str:
             return valid(candidate)
         except (OSError, ValueError):
             continue
-    raise RuntimeError("native util-linux lsblk not found; set LSBLK_AUTO_REAL "
+    raise RuntimeError("native util-linux lsblk not found; set ALSBLK_REAL "
                        "to its absolute executable path")
 
 
@@ -546,6 +551,8 @@ def safe_text(value: Any, separator: str = " | ", escape_format_controls: bool =
         value = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     else:
         value = str(value)
+    if value.isascii() and value.isprintable():
+        return value
     out: list[str] = []
     for ch in value:
         code = ord(ch)
@@ -569,39 +576,47 @@ def truncate(text: str, limit: int, mode: str, ellipsis: str) -> str:
         return text
     ewidth = display_width(ellipsis)
     if ewidth >= limit:
-        return take_left(ellipsis, limit)
+        return take_cells(ellipsis, limit)
     room = max(0, limit - ewidth)
     if mode == "start":
-        return ellipsis + take_right(text, room)
+        return ellipsis + take_cells(text, room, True)
     if mode == "end":
-        return take_left(text, room) + ellipsis
+        return take_cells(text, room) + ellipsis
     left = (room + 1) // 2
     right = room - left
-    return take_left(text, left) + ellipsis + take_right(text, right)
+    return take_cells(text, left) + ellipsis + take_cells(text, right, True)
 
 
-def take_left(text: str, cells: int) -> str:
-    out: list[str] = []
-    used = 0
-    for ch in text:
-        w = display_width(ch)
-        if used + w > cells:
+def text_units(text: str):
+    """Keep common combining, flag, modifier and joined sequences intact at a cut."""
+    def regional(ch):
+        return 0x1F1E6 <= ord(ch) <= 0x1F1FF
+
+    start = 0
+    for i, ch in enumerate(text):
+        if not i:
+            continue
+        if (unicodedata.category(ch).startswith("M") or ch == "\u200d" or text[i-1] == "\u200d"
+                or 0x1F3FB <= ord(ch) <= 0x1F3FF or 0xE0020 <= ord(ch) <= 0xE007F
+                or (i == start + 1 and regional(ch) and regional(text[start]))):
+            continue
+        yield text[start:i]
+        start = i
+    if text:
+        yield text[start:]
+
+
+def take_cells(text: str, cells: int, right: bool = False) -> str:
+    if text.isascii() and text.isprintable():
+        return text[-cells:] if right and cells else text[:cells]
+    units = text_units(text)
+    result = []
+    for unit in reversed(list(units)) if right else units:
+        cells -= display_width(unit)
+        if cells < 0:
             break
-        out.append(ch)
-        used += w
-    return "".join(out)
-
-
-def take_right(text: str, cells: int) -> str:
-    out: list[str] = []
-    used = 0
-    for ch in reversed(text):
-        w = display_width(ch)
-        if used + w > cells:
-            break
-        out.append(ch)
-        used += w
-    return "".join(reversed(out))
+        result.append(unit)
+    return "".join(reversed(result) if right else result)
 
 
 def printable(text: str) -> str:
@@ -872,27 +887,28 @@ def explain(snapshot: Snapshot, source: str, chosen: list[Column], rows: list[di
 
 
 def usage() -> None:
-    print(f"""lsblk-auto {VERSION}: your adaptive table, with optional live updates
+    print(f"""Adaptive LSBLK {VERSION} (alsblk) — Adaptive List Block Devices
 
-  lsblk-auto.py                     Original adaptive table (also when redirected)
-  lsblk-auto.py NATIVE_ARGS...      Native lsblk, unchanged arguments
-  lsblk-auto.py --auto [OPTIONS] [--] [DEVICE ...]
-  lsblk-auto.py --live [OPTIONS] [--] [DEVICE ...]
+  alsblk                        Original adaptive table (also when redirected)
+  alsblk    NATIVE_ARGS...      Native lsblk, unchanged arguments
+  alsblk    --auto [OPTIONS] [--] [DEVICE ...]
+  alsblk    --live [OPTIONS] [--] [DEVICE ...]
       --interval SECONDS           Live refresh interval; default 0.5
       --timeout SECONDS            Per native query timeout; default 30
       --width N                    Explicit terminal width (1..10000)
       --config FILE                Use this config, or fail
       --explain                    Actual query and selection on stderr
   --auto-live                      Alias for --live
+  --auto-version                   Print alsblk version and resolved path
   --auto-help                      This help; ordinary --help remains native
   --auto-check                     Check config/backend columns, without inventory
   --auto-plan [WIDTH]               Explain actual query and selected columns
   --auto-probe                      Show measured field widths and priorities
-  --auto-test                       Run tests/ from the complete ZIP
+  --auto-test                       Run tests from the source checkout
 
-Config: --config > LSBLK_AUTO_CONFIG > XDG lsblk-auto/lsblk-auto.conf > defaults.
-Backend override: LSBLK_AUTO_REAL=/absolute/path/to/native/lsblk
-No installation or automatic sudo. Live needs a cursor-capable terminal.
+Config: --config > ALSBLK_CONFIG > LSBLK_AUTO_CONFIG > XDG alsblk/alsblk.conf\n        > XDG lsblk-auto/lsblk-auto.conf > defaults.
+Backend override: ALSBLK_REAL=/absolute/path/to/native/lsblk
+No installation required. No automatic sudo. Live needs an alternate screen.
 """)
 
 
@@ -920,7 +936,7 @@ def parse_options(mode: str, argv: list[str]) -> Any:
         def error(self, message: str) -> None:
             raise UsageError(message + "; see --auto-help")
 
-    parser = Parser(prog=f"lsblk-auto.py {mode}", allow_abbrev=False)
+    parser = Parser(prog=f"alsblk.py {mode}", allow_abbrev=False)
     parser.add_argument("--width")
     parser.add_argument("--config")
     parser.add_argument("--explain", action="store_true")
@@ -952,21 +968,26 @@ def adaptive_main(argv: list[str], cancellation: Cancellation) -> int:
         interval = getattr(args, "interval", 0.5)
     elif mode == "--auto-plan":
         if len(argv) > 2:
-            raise UsageError("usage: lsblk-auto.py --auto-plan [WIDTH]")
+            raise UsageError("usage: alsblk.py --auto-plan [WIDTH]")
         if len(argv) == 2:
             width_override = width_value(argv[1])
-    elif mode in {"--auto-help", "--auto-test", "--auto-check", "--auto-probe"}:
+    elif mode in {"--auto-help", "--auto-version", "--auto-test", "--auto-check", "--auto-probe"}:
         if len(argv) != 1:
             raise UsageError(f"{mode} accepts no further arguments")
         if mode == "--auto-help":
             usage()
             return 0
+        if mode == "--auto-version":
+            print(f"alsblk {VERSION}")
+            print(safe_text(str(Path(__file__).resolve())))
+            return 0
         if mode == "--auto-test":
-            test = Path(__file__).resolve().parent / "tests" / "test_lsblk_auto.py"
-            if not test.is_file():
-                raise RuntimeError("--auto-test needs tests/ from the complete ZIP")
+            folder = Path(__file__).resolve().parent
+            tests = folder.parent.parent / "tests" / "alsblk"
+            if folder.parts[-2:] != ("source", "alsblk") or not (tests / "test_alsblk.py").is_file():
+                raise RuntimeError("--auto-test needs the repository test suite. Try --auto-check for the backend.")
             cancellation.check()
-            os.execv(sys.executable, [sys.executable, str(test)])
+            os.execv(sys.executable, [sys.executable, "-IB", "-m", "unittest", "discover", "-s", str(tests)])
     else:
         raise UsageError(f"unknown adaptive option {mode!r}; see --auto-help")
     settings, configured, source = load_config(explicit_config)
@@ -1024,7 +1045,7 @@ def adaptive_main(argv: list[str], cancellation: Cancellation) -> int:
 
 def main(argv: list[str]) -> int:
     if os.environ.get("LSBLK_AUTO_ACTIVE") == GUARD:
-        raise RuntimeError("recursive backend invocation; LSBLK_AUTO_REAL must identify native lsblk")
+        raise RuntimeError("recursive backend invocation; ALSBLK_REAL must identify native lsblk")
     custom = bool(argv and (argv[0] in {"--auto", "--live"} or argv[0].startswith("--auto-")))
     if argv and not custom:
         exec_native(resolve_lsblk(), argv)

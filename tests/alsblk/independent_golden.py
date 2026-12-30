@@ -166,7 +166,7 @@ def check(target, result_path, oracle=GOLDEN):
     original_definition = definition(reference_settings, reference_columns)
     defaults = {}
     for name, text in [("embedded", candidate.DEFAULT_CONFIG_TEXT),
-                       ("sample_config", target.with_name("lsblk-auto.example.conf").read_text(encoding="utf-8"))]:
+                       ("sample_config", target.with_name("alsblk.example.conf").read_text(encoding="utf-8"))]:
         settings, columns = candidate.parse_config(text, name)
         defaults[name] = definition(settings, columns) == original_definition and (
             settings.header is True and settings.ellipsis == "…" and settings.mount_separator == " | "
@@ -205,7 +205,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--generate", type=Path)
     parser.add_argument("--baseline-config", type=Path)
-    parser.add_argument("--target", type=Path, default=ROOT/"lsblk-auto.py")
+    parser.add_argument("--target", type=Path, default=ROOT/"alsblk.py")
     parser.add_argument("--output", type=Path, default=Path("evidence/alsblk/independent_golden_results.json"))
     args = parser.parse_args()
     if args.generate:

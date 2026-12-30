@@ -16,7 +16,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2] / "source/alsblk"
-loader = importlib.machinery.SourceFileLoader('lsblk_auto_candidate', str(ROOT / 'lsblk-auto.py'))
+loader = importlib.machinery.SourceFileLoader('alsblk_candidate', str(ROOT / 'alsblk.py'))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 auto = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = auto
@@ -37,7 +37,7 @@ def column(name, position=0, required=False):
 class ConfigurationTests(unittest.TestCase):
     def test_embedded_and_sample_match_all_38_fields(self):
         settings, actual = auto.parse_config(auto.DEFAULT_CONFIG_TEXT)
-        sample_settings, sample = auto.parse_config((ROOT / 'lsblk-auto.example.conf').read_text())
+        sample_settings, sample = auto.parse_config((ROOT / 'alsblk.example.conf').read_text())
         self.assertEqual(settings, sample_settings)
         self.assertFalse(settings.escape_format_controls)
         self.assertEqual(actual, sample)
@@ -443,6 +443,36 @@ class VersionTwoTests(unittest.TestCase):
                      ['--interval', '-1']]:
             with self.subTest(argv=argv), self.assertRaises(auto.UsageError):
                 auto.parse_options('--live', argv)
+
+
+class Version21(unittest.TestCase):
+    def test_cuts_do_not_split_common_display_units(self):
+        for value, size, side, expected in [
+                ("Abe\\u0301xy", 3, "start", "…xy"), ("🇦🇺xy", 2, "end", "…"),
+                ("👩‍🔧xy", 3, "end", "…"), ("👍🏽xy", 3, "end", "…"),
+                ("ab❤️xy", 3, "start", "…xy"), ("磁盘装置", 4, "end", "磁…")]:
+            self.assertEqual(auto.truncate(value, size, side, "…"), expected)
+
+    def test_all_ascii_controls_remain_escaped(self):
+        for n in range(128):
+            text = "x" + chr(n) + "y"
+            self.assertEqual(auto.safe_text(text) == text, 32 <= n < 127)
+
+    def test_precedence_and_offline_identity(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "alsblk" / "alsblk.conf"
+            path.parent.mkdir()
+            path.write_text(CONFIG)
+            with patch.dict(os.environ, {"XDG_CONFIG_HOME": d}, clear=True):
+                self.assertEqual(auto.load_config()[2], str(path))
+                os.environ.update(ALSBLK_CONFIG=str(path), LSBLK_AUTO_CONFIG="missing")
+                self.assertEqual(auto.load_config()[2], str(path))
+                os.environ["ALSBLK_CONFIG"] = ""
+                with self.assertRaises(ValueError):
+                    auto.load_config()
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(auto.main(["--auto-version"]), 0)
+                self.assertEqual(out.getvalue().splitlines()[0], "alsblk 2.1.0")
 
 
 if __name__ == '__main__':

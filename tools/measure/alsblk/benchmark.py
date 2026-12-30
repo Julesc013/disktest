@@ -87,13 +87,13 @@ def main():
     args = parser.parse_args()
     if bool(args.baseline) != bool(args.baseline_config):
         parser.error('supply both baseline paths or neither')
-    current = load(ROOT/'lsblk-auto.py', 'benchmark_v2')
+    current = load(ROOT/'alsblk.py', 'benchmark_v2')
     original = load(args.baseline, 'benchmark_original') if args.baseline else None
     result = {'scope': 'Synthetic renderer/config/process costs, NOT real native inventory',
               'date': '2026-11-25', 'python': platform.python_version(),
               'platform': platform.platform(), 'samples': 11, 'warmups': 2,
               'width': 120, 'columns': 38, 'source_sha256':
-              hashlib.sha256((ROOT/'lsblk-auto.py').read_bytes()).hexdigest(),
+              hashlib.sha256((ROOT/'alsblk.py').read_bytes()).hexdigest(),
               'renderer': []}
     for count in (16, 128, 1024):
         payload = data(count)
@@ -131,9 +131,9 @@ def main():
                 raise RuntimeError(run.stderr)
             return run.stdout
 
-        methods = {'v2_embedded': lambda: process(ROOT/'lsblk-auto.py'),
-                   'v2_file': lambda: process(ROOT/'lsblk-auto.py', config),
-                   'v2_embedded_no_site': lambda: process(ROOT/'lsblk-auto.py', no_site=True)}
+        methods = {'v2_embedded': lambda: process(ROOT/'alsblk.py'),
+                   'v2_file': lambda: process(ROOT/'alsblk.py', config),
+                   'v2_embedded_no_site': lambda: process(ROOT/'alsblk.py', no_site=True)}
         if original:
             methods['original_file'] = lambda: process(args.baseline, args.baseline_config)
             methods['original_file_no_site'] = lambda: process(args.baseline, args.baseline_config, True)

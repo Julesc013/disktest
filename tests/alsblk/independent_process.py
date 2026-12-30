@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Black-box, read-only validation of the portable lsblk version 2.0.
+"""Black-box, read-only validation of alsblk 2.1.
 
 Only mock backends and temporary config files are executed. No live block-device
 query is needed. PTY tests measure terminal routing, not hardware performance.
@@ -26,7 +26,7 @@ import termios
 import traceback
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_TARGET = ROOT.parents[1] / "source/alsblk/lsblk-auto.py"
+DEFAULT_TARGET = ROOT.parents[1] / "source/alsblk/alsblk.py"
 CONFIG = """MARGIN 1
 PADDING 1
 FALLBACK_WIDTH 120
@@ -390,7 +390,7 @@ def main():
     source = target.read_bytes()
     source_digest = hashlib.sha256(source).hexdigest()
     with tempfile.TemporaryDirectory(prefix="lsblk-mock-") as temp:
-        copy = Path(temp) / "lsblk-auto.py"
+        copy = Path(temp) / "alsblk.py"
         copy.write_bytes(source)
         copy.chmod(0o755)
         assert copy.read_bytes() == source

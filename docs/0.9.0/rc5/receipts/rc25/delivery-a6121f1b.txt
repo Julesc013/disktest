@@ -1,0 +1,52 @@
+DiskTest 0.9.0-rc.25 independent software review
+Reviewer /root/delivery25b (independent subagent)
+Frozen input a6121f1be7c33b232af54088de86ad7dfa97c818
+Repository Julesc013/disktest
+31 December 2026 AEDT
+
+I used the direct distribution, compatibility and operator questions in docs/0.9.0/QUALIFICATION-STATUS.md. I checked git rev-parse HEAD, git status --porcelain and the changes from 063fc59f in a detached checkout. I read the three prior dispositions and the latest order and station counterexamples. The archived delivery-063fc59f.txt matched my earlier receipt by cmp. I ran fresh checks against this input. Local probes used disposable regular files, fake stations and synthetic observations only. No physical target, elevation, local guest harness, private material, repository write or publication was involved.
+
+R5-G6 PASS for the direct source ZIP, PYZ and guarded delivery path
+
+I built two clean output directories with python3 -IBS tools/direct_archive.py DIR on CPython 3.12.16 and 3.13.5. I built a third using python3 -B tools/direct_publish.py --prepare DIR. All copies of each archive matched byte for byte. I checked sha256sum -c SHA256SUMS, exact member lists, ZIP CRCs, fixed metadata and the bytes of all 14 modules against git show HEAD. The source ZIP also contains the tracked README.md and run.py. The PYZ adds one CLI launcher.
+
+SHA-256, byte count and filename
+fd7cf4e78d6ec67261d2610c1e13fc2d010def1f7fa9d0e1b84e3ca28477573c  103170  DiskTest-0.9.0-rc.25-source.zip
+18353c6da92b63bf306485867e11074c0884e8159d6f23a4afeba2b5f827bdd4   96606  DiskTest-0.9.0-rc.25.pyz
+3c76c164e0766548779156dfc0ab54afdacd819eacfe82428326a34e8fbbe468     189  SHA256SUMS
+
+direct_publish.compare accepted a matching copy and rejected five separate changes. I removed the PYZ, added a file, appended one ZIP byte, substituted a symlink to the original PYZ or emptied SHA256SUMS. direct_publish.prepare rejected the previous 063fc59f guest hashes. In-memory fake replies to publish_release.remote_release correctly identified a matching published release and an incomplete draft. Changing the tag commit, target commit, body, prerelease flag, asset digest or length, or duplicating or removing a published asset, caused rejection. clean_snapshot refused another SHA and unchanged_local rejected a modified checksum file.
+
+Hosted delivery job 163499093543 agreed on both archive hashes and passed 143 companion methods. python3 -IBS tools/verify_companion.py confirmed the original Adaptive LSBLK 2.0.0 ZIP and 30 unchanged members. Local python3 -B tools/release_readiness.py --fingerprint and the hosted job agreed on b26cc5cc7ca8d0ab0a2c7bc4b0e05c6ff859a342b03508c7e05ffa364860dfcf over 3,645 tracked inputs. The open register correctly failed --check for a missing or stale fingerprint.
+
+I checked the candidate workflow and shared publication transaction. The main prerelease message excludes the older stable and historical publishers. The candidate path requires fresh jobs, readiness and comparison of same-run artifacts with a rebuild before exact-tag draft verification. It uses prerelease routing, preserves latest and checks the actual downloads later. Preflight https://github.com/Julesc013/disktest/actions/runs/52818840864 job 163499095871 succeeded for this SHA and recorded an absent release and zero persistent mutations.
+
+R5-G7 PASS for the Linux software environments exercised
+
+Locally, python3 -IB -m unittest discover -s tests/engine -t . -v on CPython 3.12.16 ran 128 tests in 16.983 seconds. All 127 applicable cases passed and only B15 for the future menu was skipped. The separate python3 -IB tests/engine/fixtures/gpt_probe.py checked six synthetic images without changing their bytes. In https://github.com/Julesc013/disktest/actions/runs/52818840841 I verified this exact SHA and the same 128-test counts and B15 skip on Ubuntu 24.04. CPython 3.11.18, 3.12.16, 3.13.18 and 3.14.10 ran in jobs 163499094148, 163499094103, 163499094158 and 163499094395 respectively.
+
+Both packages passed all 24 isolated CLI checks on local CPython 3.12.16 and 3.13.5. I used read-only paths with spaces and Unicode, an empty working directory and PATH, an unusable TMPDIR and a separate disposable --log-dir. --help and --version succeeded. Invalid mode, conflicting targets, --inspect on a regular file or closed input at Device each returned 2. The regular file remained unchanged. The legacy build_wheel and build_sdist entry points refused, named direct_archive.py and produced nothing. The minimum metadata version confers no tested status on unexercised Python releases.
+
+R5-G9 PASS for current operator guidance, transcript and limits
+
+I ran the following checks against the rebuilt PYZ and extracted source. Each python3 -IBS process placed the selected distribution first in sys.path and tests/engine second for the standalone bench module when needed. I verified module origins.
+
+1. I repeated the interrupted Start and progress failures of 3e0f6d2d. For each format I crossed Save y/n with EOF, KeyboardInterrupt, input error, blank or declined Start, declined or closed Continue with missing health, and editing to reverse Save. All 16 cases returned 2 without preparation or byte changes. The final choice determined whether one export or none existed. With Save y, a separate child CLI using pipes received real SIGINT or a negative reply after displaying Start. Both kept matching screen, order.log and reconstructed diagnostic human text. A delayed final E set ended=true, while R and Enter left it false.
+
+2. With Output, a StringIO screen and export enabled, I ran a temporary helper through Commands.run. A warning followed by record and byte counts remained visible with progress on and off. With 300 carriage-return updates between flushed writes and a 0.1 second delay the warning remained in the screen, export and diagnostic return record. The 0.18 second variant from order-3e0f6d2d.txt retained the warning and one final human byte count at exits 0 and 1.
+
+3. I repeated the nested JSON cases from order-063fc59f.txt through 14 full Read attempts per distribution using Bench, real health.observe, synthetic smartctl and nvme replies and actual dd on a 2,097,664-byte regular file. All 28 verified their sample and confirmed the entire long range. Each screen matched the export and diagnostic human text. For duplicate SCSI smart_status objects carrying false and 0, and duplicate NVMe health objects carrying 100 and 100.0 percent used, either order now produced a visible conflict, no grade, Incomplete and exit 2. Identical true or 99 inputs passed. Identical false or 100 inputs failed. A fallback with repeated conflicting 99 and 100 readings behaved identically for percent_used and percentage_used in either order. Matching 100 duplicates still failed. I also checked NVMe spare 3 and 10 against threshold 10 in single and split replies, giving FAIL and PASS respectively. Conflicting eMMC 0x01 and 0x03 values withheld a grade in either order. Invalid 0xff and 0x03oops remained missing.
+
+4. For each package I ran 36 GPT checks on disposable 160 MiB files at logical sector sizes 512 and 4,096. I used filesystem.Layout and real metadata reads and writes with simulated child clearing, custody and kernel observations. In both create_partition and clean_layout I substituted either one metadata region from a different layout, an ext4 marker at FIRST+1080, or a nonzero byte at FIRST+4095 before either GPT write. Each change stopped the next write and preserved both regions and the altered signature area. Unchanged controls created or removed both copies.
+
+5. In 17 additional private-mount cases per package I exercised exercise_filesystem with simulated helpers, child and process observations and real device.recheck comparison. The unchanged control used and released mount IDs 201 then 202. I changed one of ID, path, device or namespace immediately before use or release, first on the write mount and then on the read mount. Replacements were neither used nor detached. When substitution occurred after file access the earlier use remained recorded. Screen and export agreed on the original mount IDs. The suite separately checked a foreign signature before formatting.
+
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.25 passed. I inspected the release text rendered by pandoc --from=gfm --to=plain --wrap=none. The amended GPT, signature and mount-ID statements match these controls. I checked the guide, diagnostics, support, station, recovery and evaluation limits. Inspection, destructive Read and Zero, default refusal, incomplete coverage and missing health remain distinct. I matched the terminal gallery's RC25 example to its earlier 8dee2f82 guest job 163477981119 with timestamps, colour and extra line spacing removed. It correctly shows a functional PASS and incomplete Read with 117,440,512 bytes outstanding. I did not inspect or independently validate the private replay data mentioned in the work history.
+
+Hosted G6 and G7 evidence
+
+All six hosted jobs succeeded. I checked the exact SHA and both archive hashes in job 163499093998. The disconnected Debian 13 guest reported a 512-byte sector Zero and 4,096-byte sector Read, mptsas, AHCI, USB storage and NVMe orders, both Skips, End, retained active swap, and refusals for a busy mount, alias, competitor and changed mounts. Ten peers completed before a throttled eleventh. Eight concurrent SAS orders on one emulated controller verified one 138,412,032-byte target and seven 134,217,728-byte targets. The guest reported agreement for all 27 order records.
+
+I selected the guest hashes and verification lines from the hosted log and stripped CI timestamps. direct_publish.prepare and compare matched my reference build. Each separate mutation was rejected when I changed the ZIP hash, removed a SAS row, substituted a duplicate SAS row, reduced one SAS length to 512, removed a full-device verification or omitted the 27-session result, changed-mount refusal or completion marker. I replayed the console checks locally. The hosted workflow executed the guest.
+
+These decisions concern this exact software input. Verify any seal changes and evidence references against this input and check readiness and the candidate workflow separately before release. G10 covers actual public downloads. B15, G11 and A32 remain open. This evidence does not qualify a physical drive, controller, technician, company procedure or stable release.

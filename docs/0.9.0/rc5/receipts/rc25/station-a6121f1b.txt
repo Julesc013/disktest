@@ -1,0 +1,326 @@
+DiskTest 0.9.0-rc.25 independent station review, 30 December 2026 UTC (31 December AEDT)
+Reviewer ID /root/station25c | kind subagent | independent true
+Frozen source_commit a6121f1be7c33b232af54088de86ad7dfa97c818
+Scope under docs/0.9.0/QUALIFICATION-STATUS.md, RC25 and RC24 direct Linux software review
+
+R5-G3 PASS
+R5-G4 PASS
+
+The previous station blockers did not recur. The first changed child signature or mount identity now stops the next conflicting effect in the tested cases. I found no unresolved blocker in the two software gates on this exact input. The checks below distinguish the tested cases from unverified station behavior.
+
+Root commands and local results
+
+git rev-parse HEAD
+git --no-optional-locks status --porcelain
+python3 --version
+python3 -IBS run.py --version
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -IB tests/engine/fixtures/gpt_probe.py
+python3 -IB tests/engine/fixtures/parallel_probe.py
+
+The head matched the frozen source_commit and the tree remained clean. Python 3.12.16 ran DiskTest 0.9.0-rc.25. The 128-method suite completed in 16.970 seconds. All 127 applicable tests passed. Only B15, the deferred picker, was skipped. A subprocess wrapper measured 17.525 seconds using time.monotonic and 65,836 KiB peak RSS using resource.getrusage(RUSAGE_CHILDREN).ru_maxrss. The run included import origin, all earlier revalidation, filesystem, output and health regressions and the added nested JSON and alias cases.
+
+R5-G3 selection, active use and identity
+
+I replayed both examples in station-7eabe3ae.txt and the first two examples in station-063fc59f.txt unchanged. The code below reads those four reviewed snippets from this exact checkout. They use simulated Linux observations and disposable regular files.
+
+python3 -IB - <<'PY'
+import re,subprocess,sys
+from pathlib import Path
+for tag in ('7eabe3ae','063fc59f'):
+    report=Path('docs/0.9.0/rc5/receipts/rc25/station-'+tag+'.txt').read_text()
+    segments=re.findall(r"python3 -IB - <<'PY'\n(.*?)\nPY\n",report,re.S)
+    for part in segments[:2]:
+        subprocess.run([sys.executable,"-IB","-"],input=part,text=True,check=True)
+PY
+
+At 512 and 4096 bytes per logical sector, the 16-disk simulation passed 26 checks. A partition serving /, /home, /boot, /boot/efi or /efi protected its parent. The ordinary /media/Archive twin remained eligible. Active swap and the matching WWID alias blocked. Unrelated swap and a different WWID did not. An active EFI GUID blocked, a stale one did not and a damaged GPT gave a blocking unknown. The suite independently covered direct names with 0, 1, 8, 11, 16 and 24 entries, missing neighbours, protected transport twins, layered backing, serial changes and inspection without preparation.
+
+I also checked same_target directly. Only the unchanged case passed. Starting with Bench.resolve("fictional"), use a LENGTH-byte temporary file, simulate stat.S_IFBLK, st_rdev 42:1 and the approved sequence and resolve result. Hold these observations fixed and independently vary the descriptor to 42:2, generation by one, serial to None, file length to LENGTH minus 512, name to another path, logical size to 4096, stable ID to None and type to stat.S_IFREG. Each isolated change returned false.
+
+R5-G4 release, interruption and byte evidence
+
+Both approved ordinary mounts were released in the unchanged control. A new second mount ID, replaced disk or new writer after the first release prevented the second detach. A new child after both releases stopped raw admission. Both read-only Resume controls zeroed all 2,097,664 bytes. A writer arriving at the sample prompt left all bytes untouched. At Full zero it left only the earlier verified sample. Both writer cases returned 2 with no long attempts and zero long bytes credited.
+
+The named-file GNU dd checks beyond 8 GiB preserved both sentinels and all data on Read. Zero changed exactly 4,194,816 or 4,198,400 bytes according to sector size. Truncating by one sector produced an exit-zero short read of 4,194,304 bytes in both cases. Out-of-range and unaligned requests were refused. A persistence exception propagated. The parallel probe checked bytes and transcripts for 1, 8, 11 and 16 processes. All arrived before the first completion in their group. Measured times were 0.55, 0.85, 0.92 and 1.55 seconds locally. The tracked stalled-flush case ran separately.
+
+I independently replaced just the first long helper with a real subprocess reporting 999999999 bytes after an actual short transfer. On either mode a 3,072-byte exit-zero prefix caused a health observation and native dd retry from exactly 3,072. End on the same short prefix withheld PASS and retained [3072,2097664) as outstanding. A 3,071-byte unaligned return and a failed Zero flush credited zero long bytes even though the helper had moved bytes. All seven cases matched the human record, diagnostic ranges and observed content.
+
+python3 -IB - <<'PY'
+import json,os,sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path.cwd()))
+from tests.engine.bench import Bench,LENGTH
+from disktest import media
+from disktest.command import Commands
+native,flush=Commands.run,media.persist
+for mode in ('read','zero'):
+    for case in ('retry','early end','bad offset','failed flush'):
+        if case=='failed flush' and mode=='read': continue
+        starts=[]
+        n=3071 if case=='bad offset' else 3072
+        def launch(cmd,args,**opt):
+            if args[0]!='dd': return native(cmd,args,**opt)
+            stream=opt['stdin' if mode=='read' else 'stdout']
+            starts.append(os.lseek(stream,0,os.SEEK_CUR))
+            if len(starts)==1:
+                action=f'assert len(os.read(0,{n}))=={n}' if mode=='read' else f'assert os.write(1,bytes({n}))=={n}'
+                script="import os\n"+action+"\nos.write(2,b'999999999 bytes copied\\n')"
+                response=native(cmd,(sys.executable,'-IBS','-c',script),**opt)
+                if case=='early end': cmd.end=True
+                return response
+            assert case=='retry' and len(starts)==2 and f'count={LENGTH-n}' in args
+            return native(cmd,args,**opt)
+        def persist(target,cmd):
+            if cmd.step=='Full zero' and case=='failed flush':
+                raise OSError('simulated persistence loss')
+            flush(target,cmd)
+        with patch.object(Commands,'run',launch),patch.object(media,'persist',persist):
+            b=Bench().run(['--mode',mode,'fictional'])
+        r,=[r for r in map(json.loads,b.debug[0].splitlines()) if r['kind']=='order-outcome']
+        actual=LENGTH if case=='retry' else n if case=='early end' else 0
+        assert r['long_confirmed']==[0,actual]
+        assert r['long_outstanding']==(None if actual==LENGTH else [actual,LENGTH])
+        assert starts==([0,n] if case=='retry' else [0])
+        assert r['complete']==(case=='retry') and r['grade']==('PASS' if case=='retry' else None)
+        assert b.logs==[b.text] and b.code==(0 if case=='retry' else 2)
+        if mode=='zero':
+            assert b.after[:n]==bytes(n)
+            if case=='retry': assert b.after==bytes(LENGTH)
+            else: assert b.after[n:n+512]==b.before[n:n+512]
+        else:
+            assert b.after[:n+512]==b.before[:n+512]
+        print(mode,case,starts,b.phases,r['long_confirmed'],r['long_outstanding'],r['grade'])
+PY
+
+R5-G4 GPT and child ownership after Resume
+
+The prior receipt's third example expected the old erroneous creation result on child replacement. I retained the injections, checked each remaining extent against the expected bytes and required refusal before the next write. The following 22 cases use 160 MiB regular files with actual 64 MiB child clears, metadata writes and fsync. The kernel map refresh, claims and child visibility are simulated. At both sector sizes the original layout was installed or cleared correctly. Replacing either the GPT pair or the child's ext4 marker at either prompt stopped the next GPT write. A first-prompt change allowed no GPT write. A second-prompt change left only the previously completed backup write. A foreign UUID at entry also prevented cleanup. All changed witnesses and adjacent sentinels survived. The separate six-image probe showed why a negative signature listing alone is insufficient. Both blank and array-only images had empty lists.
+
+python3 -IB - <<'PY'
+import os, tempfile, sys
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+sys.path.insert(0, str(Path.cwd()))
+from tests.engine.bench import Bench
+from disktest import filesystem as fs
+from disktest.model import Unsafe
+size = 160*fs.MIB
+for sector in (512,4096):
+    for stage in ('create','clean'):
+        cases = ['normal','gpt1','gpt2','child1','child2']
+        if stage=='clean': cases.append('child0')
+        for event in cases:
+            with tempfile.TemporaryFile() as f:
+                f.truncate(size)
+                fd=f.fileno()
+                ours,other=fs.Layout(size,sector),fs.Layout(size,sector)
+                def put_gpt(layout):
+                    for pos,block in layout.parts():
+                        os.pwrite(fd,block,pos)
+                def put_sig(layout):
+                    os.pwrite(fd,b"\x53\xef",fs.FIRST+1080)
+                    os.pwrite(fd,layout.fs_id.bytes,fs.FIRST+1128)
+                    layout.require_filesystem(fd)
+                if stage=='clean':
+                    put_gpt(ours)
+                    put_sig(ours if event!='child0' else other)
+                sentinels=[len(ours.parts()[1][1]),fs.FIRST-1,
+                           fs.FIRST+fs.PART_BYTES,ours.parts()[0][0]-1]
+                for p in sentinels: os.pwrite(fd,b'Z',p)
+                target=SimpleNamespace(fd=fd,device=SimpleNamespace(dev_id=(42,1)))
+                cmd=Mock(skip=False,end=False)
+                writes=[]
+                first=[stage=='create']
+                def dispatch(label,fn,*args,**kw):
+                    if fn is fs.write_checked:
+                        writes.append(args[1])
+                    if fn in (fs.write_checked,fs.clear_child,os.fsync):
+                        fn(*args)
+                def resume():
+                    if first[0]:
+                        first[0]=False
+                        return False
+                    n=str(len(writes)+1)
+                    if event=='gpt'+n: put_gpt(other)
+                    if event=='child'+n: put_sig(other)
+                    os.fsync(fd)
+                    return False
+                cmd.stop_requested.side_effect=resume
+                cmd.blocking.side_effect=dispatch
+                with (patch.object(fs,'expected_child'),patch.object(fs,'device') as dev,
+                      patch.object(fs,'wait_for_child',return_value=('test1',(42,2)))):
+                    dev.children.return_value=[]
+                    try:
+                        if stage=='clean': result=fs.clean_layout(target,ours,cmd,True,True)
+                        else: result=fs.create_partition(target,ours,cmd)
+                    except Unsafe as e: result=str(e)
+                print(sector,stage,event,result,writes,'blank',ours.blank(fd))
+                if event.startswith('gpt'): other.require_own(fd)
+                if event.startswith('child'): other.require_filesystem(fd)
+                if event=='normal':
+                    assert len(writes)==2
+                    if stage=='create':
+                        assert result==('test1',(42,2))
+                        ours.require_own(fd)
+                    else:
+                        assert result is True and ours.blank(fd)
+                else:
+                    assert len(writes)==int(event.endswith('2'))
+                    assert isinstance(result,str)
+                    if event.startswith('child'):
+                        for index,(pos,data) in enumerate(ours.parts()):
+                            own=(stage=='clean') != (index<len(writes))
+                            assert os.pread(fd,len(data),pos)==(data if own else bytes(len(data)))
+                for p in sentinels: assert os.pread(fd,1,p)==b'Z'
+PY
+
+Both the cleared signature and owned ext4 checks accepted the full 4096-byte response. Lengths 0, 1144 and 4095 stopped even when the expected magic and complete UUID were already present.
+
+python3 -IB - <<'PY'
+import os,sys,tempfile
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path.cwd()))
+from tests.engine.bench import Bench
+from disktest import filesystem as fs,media
+from disktest.model import Unsafe
+for sector in (512,4096):
+    layout=fs.Layout(160*fs.MIB,sector)
+    marker=bytearray(4096)
+    marker[1080:1082]=b'\x53\xef'
+    marker[1128:1144]=layout.fs_id.bytes
+    for check,data in ((fs.require_clear_signature,bytes(4096)),(layout.require_filesystem,bytes(marker))):
+        for count in (0,1144,4095,4096):
+            with patch.object(media,'read_back',return_value=data[:count]):
+                try:
+                    check(-1)
+                    assert count==4096
+                except Unsafe:
+                    assert count!=4096
+    print(sector,'full and partial ext4 evidence behaved correctly')
+PY
+
+R5-G4 temporary mount identity, format and release
+
+This is an expanded version of the fourth example in station-063fc59f.txt. Command dispatch, the mount table, writer detection and file actions are simulated. The actual recheck, layout parsing and control flow run on a regular file. The unchanged case used and released mounts 104 and 105. Changing the first mount ID or source prevented file access and detach. An unexpected initial source stopped both actions. A foreign child marker prevented even the format request. A replacement at the second mount did not inherit approval from the first. Substitution after either file action prevented releasing the replacement. An incoming child writer prevented access and detach. Skip and End released only the still-owned mount. Combining Skip with replacement blocked the detach. The script prints the access and release IDs. A true function return on Skip or End only tracks formatting and grants no full-order credit.
+
+python3 -IB - <<'PY'
+import os,tempfile,sys,stat
+from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock,patch
+sys.path.insert(0,str(Path.cwd()))
+from tests.engine.bench import Bench
+from disktest import filesystem as fs,device
+from disktest.model import Unsafe,Mount,Completion,OpenTarget
+for case in ('original','new-mount-id','other-source','unexpected-first-source','foreign-before-format',
+             'id-on-remount','release-first','release-second','skip-first','skip-changed','end-remount','child-writer'):
+    with tempfile.TemporaryDirectory() as root,tempfile.TemporaryFile() as f:
+        size=160*fs.MIB
+        f.truncate(size)
+        fd=f.fileno()
+        spec=fs.Layout(size,512)
+        for pos,block in spec.parts(): os.pwrite(fd,block,pos)
+        b=Bench()
+        b.image=Path(root)/'fictional'
+        d=replace(b.resolve('fictional'),capacity_bytes=size)
+        child=(Path(root)/'fictional1',(42,2))
+        child[0].touch()
+        ids=frozenset({child[1],d.dev_id})
+        target=OpenTarget(d,-1,fd,(0,size),ids)
+        events=[]
+        state=SimpleNamespace(mount=None)
+        cmd=Mock(skip=False,end=False)
+        cmd.log.root=Path(root)
+        def observation(disk):
+            m=state.mount
+            return replace(b.use(disk),backing_ids=ids,mounts=(m,) if m and m.dev_id in ids else ())
+        def statview(path,*args,**kw):
+            if state.mount and path==state.mount.path:
+                return SimpleNamespace(st_dev=os.makedev(*state.mount.dev_id),st_mode=stat.S_IFDIR,st_ino=12)
+            return orig(path,*args,**kw)
+        def fstatview(file):
+            if fstat(file).st_ino==child[0].stat().st_ino:
+                return SimpleNamespace(st_rdev=os.makedev(*child[1]),st_mode=stat.S_IFBLK)
+            return fstat(file)
+        def ask():
+            if cmd.skip or cmd.end: return True
+            m=state.mount
+            if m and m.mount_id==105:
+                if case=='id-on-remount': state.mount=replace(m,mount_id=999)
+                if case=='end-remount':
+                    cmd.end=True
+                    return True
+            if m and m.mount_id==104:
+                if case in ('skip-first','skip-changed'):
+                    if case=='skip-changed': state.mount=replace(m,mount_id=999)
+                    cmd.skip=True
+                    return True
+                if case=='child-writer': state.writer=True
+                if case=='new-mount-id': state.mount=replace(m,mount_id=999)
+                if case=='other-source': state.mount=replace(m,mount_id=999,dev_id=(42,9))
+            if not events and case=='foreign-before-format':
+                os.pwrite(fd,b'\x53\xef',fs.FIRST+1080)
+                os.pwrite(fd,b'Z'*16,fs.FIRST+1128)
+            return False
+        def run(argv,**kw):
+            action=argv[0]
+            if action=='mkfs.ext4':
+                events.append(('format',os.pread(fd,2,fs.FIRST+1080)==b'\x53\xef'))
+                os.pwrite(fd,b'\x53\xef',fs.FIRST+1080)
+                os.pwrite(fd,spec.fs_id.bytes,fs.FIRST+1128)
+            if action=='mount':
+                ident=(42,9) if case=='unexpected-first-source' else child[1]
+                mid=104+sum(x[0]=='mount' for x in events)
+                state.mount=Mount(mid,ident,Path(argv[-1]),'station')
+                events.append(('mount',mid,ident))
+            if action=='umount':
+                events.append(('umount',state.mount.mount_id,state.mount.dev_id))
+                state.mount=None
+            return Completion(argv,0,str(spec.fs_id) if action=='blkid' else '','')
+        def file_check(path,data,reading,cmd):
+            events.append(('read' if reading else 'write',state.mount.mount_id))
+            if (reading and case=='release-second') or (not reading and case=='release-first'):
+                state.mount=replace(state.mount,mount_id=999)
+        def writers(actual):
+            assert actual==ids
+            if getattr(state,'writer',False): raise Unsafe("Competing child writer")
+        orig,fstat=Path.stat,os.fstat
+        cmd.run.side_effect=run
+        cmd.stop_requested.side_effect=ask
+        with (patch.object(device,'acquire_raw'),patch.object(device,'same_target',return_value=True),
+              patch.object(device,'sequence',return_value=d.generation),patch.object(device,'check_writers',writers),
+              patch.object(device,'inspect_use',observation),patch.object(fs,'expected_child',return_value=child),
+              patch.object(os,'fstat',fstatview),patch.object(Path,'stat',statview),patch.object(fs,'file_check',file_check)):
+            try: result=fs.exercise_filesystem(target,child,spec,cmd)
+            except Unsafe as e: result=str(e)
+        access = [x[1] for x in events if x[0] in ('read','write')]
+        release = [x[1] for x in events if x[0]=='umount']
+        assert access=={'original':[104,105],'id-on-remount':[104],'release-first':[104],
+                        'release-second':[104,105],'end-remount':[104]}.get(case,[])
+        assert release=={'original':[104,105],'id-on-remount':[104],'release-second':[104],
+                         'skip-first':[104],'end-remount':[104,105]}.get(case,[])
+        assert (result is True)==(case in ('original','skip-first','end-remount'))
+        if case=='foreign-before-format': assert not events
+        print(case,access,release,result is True)
+PY
+
+Hosted evidence for this exact source
+
+https://github.com/Julesc013/disktest/actions/runs/52818840841
+https://github.com/Julesc013/disktest/actions/runs/52818840841/job/163499093998
+https://github.com/Julesc013/disktest/actions/runs/52818840864/job/163499095871
+
+The direct run completed all six jobs successfully. The four Python 3.11 through 3.14 logs each contained this SHA and 128 tests with only B15 skipped. Packaging passed. The preflight returned the matching SHA, an absent RC25 release and zero persistent mutations.
+
+I checked the hosted Linux guest log against tests/engine/guest/exercise.py. Boot protection, inspection and refusal, busy data, alias claim, competing writer, changed mounts and retained swap all passed. The guest independently checked 512-byte Zero and 4096-byte Read and the mptsas, ahci, usb-storage and nvme paths. I counted 16 remounted 1 MiB comparisons, 16 GPT and child removal confirmations, 25 complete orders and two incomplete orders. The two interruptions covered the two Skips and End. Ten jobs finished before the throttled eleventh. Eight overlapping SAS jobs accounted for 1,077,936,128 bytes in total. The trace guard passed. The selected trace shows nodiscard, six BLKDISCARDZEROES capability queries and no BLKDISCARD operation, sync or syncfs invocation. The guest confirmed all 27 assessment records and printed DISKTEST_SYNTHETIC_COMPLETE. Both archive hashes agreed between guest and clean build.
+
+Limits
+
+I grouped the 32 "Verified ... mounted at ... (id ...)" lines by temporary mount path. Each of the 16 paths had two observations. In 12 pairs the second numeric ID equalled the first following a planned release and fresh mount. The workflow independently checks the intervening release. Revalidation detects a different ID, source or path at a check. It cannot establish unbroken ownership if a change entirely between observations restores every compared field. The guest did not demonstrate an unapproved replacement. Explicitly retain the dedicated-station, single-owner and no-automounter limits.
+
+I used simulated Linux observations and disposable regular files locally. I did not inspect host storage or processes, obtain privileges, run the guest locally, operate on live media or change the checkout. The hosted guest used emulated devices. These results establish neither continuous fencing nor physical drive behavior. No physical, operator, company, unattended-use, publication or stable decision is given. Recheck any changed input.

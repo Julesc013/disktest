@@ -396,7 +396,7 @@ def change(rows, current, *, validate=None, defaults=None, edit_text=None, note=
 
 
 def drive_panel(lines, choices, count, *, previous=(), columns=None):
-    """Only admitted drives have a cursor position. Selection never approves."""
+    """Only visible drives have a cursor position. Selection never approves."""
     actions = ["refresh", *(str(i) for i in range(1,count+1)), "exit"]
     index = 1 if count else 0
     with _input() as (fd, resized):
@@ -405,9 +405,10 @@ def drive_panel(lines, choices, count, *, previous=(), columns=None):
             size = os.get_terminal_size(sys.stdout.fileno())
             width, height = (size.columns or 80)-1, size.lines or 24
             typed = choices.get(word)
-            focus = typed if type(typed) is int else index
+            visible = type(typed) is int and 1 <= typed <= count
+            focus = typed if visible else index
             page = lines(focus-1, width, height)
-            label = actions[focus].title() if not word or type(typed) is int else "Type"
+            label = actions[focus].title() if not word or visible else "Type"
             prompt = "  Select drive [%s] > %s" % (label, word)
             page.append(_paint("input", prompt[:max(1,width)]))
             _redraw(previous, page, columns)

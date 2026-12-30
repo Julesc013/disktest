@@ -4,7 +4,7 @@
 
 ## Derive one procedure
 
-Apply the [current catalogue](../../../source/disktest/operation_catalog.py), [order and device rules](../../SETTINGS_AND_POLICY.md), [workshop procedure](../../WORKSHOP_PROCEDURE.md), [support limits](../../SUPPORT_MATRIX.md) and [specialist policy](../rc5/POLICY-RECONCILIATION.md) together. Do not split FAST and FULL into separate applications or procedures. Resolve capability, permission and acceptance minimum independently.
+Apply the [current catalogue](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.13/source/disktest/operation_catalog.py), [order and device rules](../../SETTINGS_AND_POLICY.md), [workshop procedure](../../WORKSHOP_PROCEDURE.md), [support limits](../../SUPPORT_MATRIX.md) and [specialist policy](../rc5/POLICY-RECONCILIATION.md) together. Do not split FAST and FULL into separate applications or procedures. Resolve capability, permission and acceptance minimum independently.
 
 - Intake records the identity, controller and alias evidence, geometry, protocol, current health, protection and encryption, prior layout, work order, requested settings and each origin. Trust the observed device binding over a typed label. Block contradictory identity and protection evidence. Never promote an unknown device to a generic writer by omission.
 - Ordinary HP/HPE drives are generic unless independent evidence establishes a restriction. Full logical read is the ordinary HPE HDD and SSD default. A permitted explicit HPE HDD zero write remains possible. Other eligible generic HDDs normally receive a persisted full zero write. Keep constraints on SSD wear, write methods, discard and NVMe namespace scope.

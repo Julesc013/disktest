@@ -68,7 +68,7 @@ The tests for W13-03 through W13-06 can be prepared while selector comparison pr
 
 ### Operation contracts
 
-The table is the implementation checklist for the existing [operation registry](../../../source/disktest/operation_catalog.py). Inherit the [detailed per-operation cases](../rc12/OPERATIONS.md). Settlement determines when the next step can be considered. Proof determines which successor is permitted. An omitted operation and a failed attempt have different receipts.
+The table is the implementation checklist for the existing [operation registry](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.13/source/disktest/operation_catalog.py). Inherit the [detailed per-operation cases](../rc12/OPERATIONS.md). Settlement determines when the next step can be considered. Proof determines which successor is permitted. An omitted operation and a failed attempt have different receipts.
 
 | Key | Required proof | If interrupted, missing or disputed |
 | --- | --- | --- |

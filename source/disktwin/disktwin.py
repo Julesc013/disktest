@@ -207,6 +207,8 @@ def execute(folder, record, timeout, cancel=None):
                     continue
             record["status"] = "ok" if code == 0 else "nonzero"
             tool = Path(record["argv"][0]).name
+            if tool.startswith("sg_") and code in (2, 12, 13):
+                record.update(not_ready=True, error="SCSI device or target port not ready")
             if tool.startswith("sg_") and code == 33:
                 record.update(status="timeout", error="sg3_utils device timeout")
             if not code and tool.startswith("sg_") and re.search(
@@ -250,6 +252,7 @@ class Schedule:
         self.slots = threading.BoundedSemaphore(jobs)
         self.packing = threading.BoundedSemaphore(2)
         self.routes = {}
+        self.active = {}
         self.hold = {}
         self.cooldown = {}
         self.stuck = set()
@@ -273,6 +276,7 @@ class Lane:
         s = self.s
         cancel = None if local else s.cancel
         gate = contextlib.nullcontext() if local else self.gate
+
         def due_at():
             if local:
                 return self.ready
@@ -280,11 +284,13 @@ class Lane:
 
         for attempt in (1, 2):
             queued = time.monotonic()
+            cooldown = 0.0
             if not local and self.route in s.stuck:
                 raise InterruptedError("Unsettled route " + self.route)
             while True:
                 due = due_at()
                 wait = max(0, due - time.monotonic())
+                cooldown += wait
                 if cancel is None:
                     time.sleep(wait)
                 elif cancel.wait(wait):
@@ -301,14 +307,18 @@ class Lane:
                             check()
                         record = dict(label=label, attempt=attempt, argv=list(map(str, argv)),
                                       route="archive" if local else self.route,
-                                      queued_seconds=time.monotonic() - queued,
+                                      queued_seconds=time.monotonic() - queued, cooldown_seconds=cooldown,
                                       stdout=label + ".out", stderr=label + ".err")
                         records.append(record)
+                        s.active[self] = (label, time.monotonic())
                         try:
                             execute(folder, record, s.timeout, cancel)
                         finally:
                             now = time.monotonic()
+                            s.active.pop(self, None)
                             self.ready = now + s.gap
+                            if record.get("not_ready"):
+                                self.ready = now + max(s.gap, 3)
                             if record.get("unsettled") and not local:
                                 s.stuck.add(self.route)
                             if record.get("status") == "timeout":
@@ -326,7 +336,7 @@ class Lane:
                         if check:
                             try:
                                 check()
-                            except (InterruptedError, OSError, RuntimeError, ValueError):
+                            except (OSError, RuntimeError, ValueError, PeerLost):
                                 record["identity_uncertain"] = True
                                 raise
                     break
@@ -469,6 +479,8 @@ def make_fixture(folder, log):
         warnings.append("VPD and selected serial differ. Confirm the physical drive.")
         log["identity_conflict"] = True
     unresolved = bool(log.get("identity_conflict") or log.get("namespace_conflict"))
+    if unresolved:
+        log["smart_passed"] = None
     log["coverage"] = dict(
         identity="conflict" if unresolved else "observed" if log.get("serial") or log.get("wwid") else "missing",
         geometry="conflict" if conflict else "unresolved" if unresolved else "observed" if observations else
@@ -633,7 +645,10 @@ def publish(temp, target):
     """Flush and publish without ever replacing an existing path."""
     with temp.open("rb") as f:
         if os.geteuid() == 0 and "SUDO_UID" in os.environ:
-            os.fchown(f.fileno(), int(os.environ["SUDO_UID"]), -1)
+            try:
+                os.fchown(f.fileno(), int(os.environ["SUDO_UID"]), -1)
+            except (OSError, ValueError, OverflowError) as exc:
+                notice("Keeping original file ownership:", exc)
         os.fsync(f.fileno())
     # Prefer atomic no-replace rename on filesystems without hard links (e.g. exFAT).
     import ctypes
@@ -787,6 +802,10 @@ TRANSPORT_CLASSES = ("scsi_host", "sas_device", "sas_end_device", "sas_phy", "sa
                      "fc_host", "fc_remote_ports", "fc_transport", "ata_link", "ata_port")
 
 
+class PeerLost(Exception):
+    """Only the optional alternate interface disappeared."""
+
+
 class Batch:
     """Share host discovery only. A cached result is always copied into each archive."""
     def __init__(self, work, schedule):
@@ -857,10 +876,14 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
         try:
             if path and identify(path) != original:
                 raise ValueError("device identity changed")
-            if peer and identify(peer) != peers[peer]:
-                raise ValueError("associated device changed")
         except (OSError, RuntimeError, ValueError) as exc:
-            raise InterruptedError(f"Lost {peer or path}: {exc}") from exc
+            raise InterruptedError(f"Lost {path}: {exc}") from exc
+        if peer:
+            try:
+                if identify(peer) != peers[peer]:
+                    raise ValueError("associated device changed")
+            except (OSError, RuntimeError, ValueError) as exc:
+                raise PeerLost(f"Lost {peer}: {exc}") from exc
         if lane.route in batch.schedule.hold and base:
             for part in (base, *base.parents):
                 if re.fullmatch(r"host\d+", part.name):
@@ -880,7 +903,16 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
                 batch.copy(batch.shared(label, argv), folder, records)
                 record = records[-1]
             else:
-                record = lane.call(folder, label, argv, records, lambda: check(peer))
+                try:
+                    record = lane.call(folder, label, argv, records, lambda: check(peer))
+                except PeerLost as exc:
+                    log["warnings"].append(f"{label}: {exc}")
+                    # Never issue an alternate command to the replacement endpoint.
+                    if len(records) == before or records[-1]["stdout"].startswith("attempts/"):
+                        records.append(dict(label=label, attempt=0, status="skipped", error=str(exc),
+                                            argv=list(map(str, argv)), selected=False, queued_seconds=0,
+                                            stdout=label + ".out", stderr=label + ".err"))
+                    record = records[-1]
                 if record["status"] != "missing" and tool not in versions and not os.path.isabs(tool):
                     flag = {"nvme": "version", "hdparm": "-V"}.get(tool, "--version")
                     versions[tool] = batch.shared("versions/" + tool, [tool, flag])
@@ -888,7 +920,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
                 notice(name, label, "timed out twice. Continuing independent probes.")
             # Preserve raw failed streams without feeding them into later requests.
             value = folder / (record["stdout"] if usable(record) else ".unselected")
-            last[label] = (record["status"], value)
+            last[label] = ("uncertain" if record.get("identity_uncertain") else record["status"], value)
             return value
         finally:
             with (folder / "attempts.jsonl").open("a", encoding="utf-8") as journal:
@@ -941,6 +973,9 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
     receipt.update(attempts=len(records), retries=sum(p["attempt"] == 2 for p in records),
                    nonzero=len(failed), warnings=log["warnings"], errors=log["errors"],
                    slowest=max(records, key=lambda p: p.get("seconds", 0), default={}).get("label"),
+                   slowest_seconds=max((r.get("seconds", 0) for r in records), default=0),
+                   exclusions=log["exclusions"],
+                   cooldown_seconds=sum(r.get("cooldown_seconds", 0) for r in records if not r.get("shared")),
                    waiting_seconds=sum(r["queued_seconds"] for r in records if not r.get("shared")))
     if node:
         check_destination(base, output)
@@ -1627,13 +1662,17 @@ def run_batch(args, selections, schedule):
                         print(result["archive"], flush=True)
                 if pending:
                     elapsed = time.monotonic() - schedule.started
-                    notice(f"{len(pending)} remaining · {elapsed:.0f}s",
+                    running = sorted(schedule.active.copy().values(), key=lambda item: item[1])
+                    oldest = (f"· {running[0][0]} active {time.monotonic() - running[0][1]:.0f}s"
+                              if running else "· inventory, recovery, spacing or archive work")
+                    notice(f"{len(pending)} remaining · {elapsed:.0f}s", oldest,
                            "· over 5 min, preserving coverage" if elapsed >= 300 else "")
             except KeyboardInterrupt:
                 schedule.cancel.set()
                 notice("Stopping probes. Keeping completed evidence.")
         if not args.station:
             write_index(batch, output, rows)
+        notice(f"Batch finished in {time.monotonic() - schedule.started:.1f}s")
         for row in rows:
             notice(row["requested"] or "station", row["integrity"], row.get("coverage", ""),
                    "retries", row.get("retries", 0))

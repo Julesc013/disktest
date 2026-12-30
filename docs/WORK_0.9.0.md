@@ -2,6 +2,10 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 30 December 2026 AEDT · RC20 public delivery
+
+[RC20](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20) was published on 30 December 2026 at 11:56:14 AEDT from [d32136ae](https://github.com/Julesc013/disktest/commit/d32136ae2fc656fc0ad548ba07356a4fcaa459a0). The [delivery record](0.9.0/rc14/receipts/publication-d32136ae/README.md) binds all seven files to the candidate checks, real downloads, 71 additional command checks, interactive menu trials and an independent G10 decision. Development and release checks overlapped after preflight and passed on the same sealed commit. The [next work](../TODO.md#disktest-09-rc21-setup-plan) starts with common installation identity. No real station, operator approval or stable qualification is claimed.
+
 ## 30 December 2026 AEDT · RC20 distribution
 
 [Failing cases](https://github.com/Julesc013/disktest/commit/13312740cc437186654081a9b3d5d7d7592405be) isolated three failures. The [installer](https://github.com/Julesc013/disktest/commit/e87bd045ccc3fb25691ec0ac4b5fa98cecf73598) preserves whole changed predecessor directories and strictly checks shared files. [Entry controls](https://github.com/Julesc013/disktest/commit/ae90c2b8d6071bd762da842851935c4ee3e44341) precede the [portable menu and administrative handoff](https://github.com/Julesc013/disktest/commit/e02d59f0337cf5d3a67a2601f93ff3cdd24e96ab). Do not apply the remaining RC21 design to this release.

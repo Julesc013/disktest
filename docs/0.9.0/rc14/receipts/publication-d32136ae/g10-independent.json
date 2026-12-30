@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "gate": "G10",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/delivery_rc20",
+    "source_commit": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+    "independent": true
+  },
+  "observed_utc": "2026-12-30T01:03:16.684Z",
+  "release": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20",
+  "release_id": 503245471,
+  "latest": "v0.8.5",
+  "stable_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+  "run": "https://github.com/Julesc013/disktest/actions/runs/52640440868",
+  "publication_job": 162928969298,
+  "independent_download_job": 162933398839,
+  "artifacts": {
+    "candidate-public-verification": {
+      "artifact_id": 18199811482,
+      "zip_bytes": 4493,
+      "zip_sha256": "78560ec96dc48e85993ab6a6b7f59266ab5b620875b91600cf95312058bb58f5",
+      "files": {
+        "postpublication-verification.json": "1db09dddaaf034630a9f03931ed4706bc4417784655eca0379e61ac410cd2c30"
+      }
+    },
+    "candidate-publication": {
+      "artifact_id": 18198907084,
+      "zip_bytes": 1297,
+      "zip_sha256": "e1c27e134fabd869b1dc0634aafacdc369a1e9a716bbea2740c1ab4c0f6d9fc8",
+      "files": {
+        "candidate-publication.json": "a2f8307390865e42774fc3978cac9ed115a20e9087c51e07186363e1543d8cda"
+      }
+    },
+    "private-qualification": {
+      "artifact_id": 18196589723,
+      "zip_bytes": 377983,
+      "zip_sha256": "9983d177ca7ab0bfa66320c01eb3e0a640316230e03c955aa3cecf2e6b7f3b61",
+      "files": {
+        "rehearsal/SHA256SUMS": "aa1ab6e9e144cf9698372a65081207347671a7f907d3a10f45439c26f08bf808",
+        "rehearsal/VALIDATION.json": "2c626e17a15caef795a694d51f877b1233695a11eab6b8e002c44f67b0018f55",
+        "verified.json": "3152dd3d78476420a694fda0bf9c3bbafcd9a80289f5c21bc75d0e71f94bbd37"
+      }
+    }
+  },
+  "verified_assets": 7,
+  "asset_bytes": 10495130,
+  "positive": [
+    "Main, RC20 tag, 3,863 tagged source files, release notes, publisher, rehearsal and postpublication verifier agree. Only documentation and receipts changed from 69ef74f5. All nine prior gates and their evidence hashes passed. RC7 through RC19 and stable 0.8.5 match their recorded baselines.",
+    "All 33 jobs passed. Anonymous verification began after publication. Seven downloaded assets match exact GitHub sizes and hashes, publisher, rehearsal and verifier. All three Actions ZIPs and members checked. A changed download count was accepted.",
+    "All four rebuilt payloads matched byte for byte. The posted validation passed local replay, including 63 CLI receipts. The hosted verifier checked all four formats and six predecessor transitions.",
+    "Four local public formats produced PASS, PASS and the expected STOP with nine direct refusals each. The source reproduced the wheel. All 81 station inputs agreed. Four menus, personal install and smoke passed. Checked 923 packaged references.",
+    "The public ZIP passed a private RC19 upgrade, rollback and re-upgrade with eight reports. A public PYZ update preserved eight edited RC15 modules and all 84 files through cleanup and uninstall. Returning to that modified tree reported verification-attention."
+  ],
+  "negative_controls": {
+    "Draft": "Published release identity or state differs from the expected source",
+    "Stale source": "Published release identity or state differs from the expected source",
+    "Missing file": "Published release must contain exactly the seven expected assets",
+    "Wrong public URL": "Unexpected public asset URL",
+    "Changed checksum": "Downloaded file size or digest disagrees",
+    "Changed ID": "Downloaded asset ID differs",
+    "Stable size changed": "Stable tag or published files changed",
+    "Replaced RC19 notes": "Prior candidate release notes changed",
+    "Changed shared launcher": "Update exited 2 and left the wrapper and 84 prior files unchanged.",
+    "Bad optional SHA-256 and edited PYZ installer": "Each was refused. All 176 files were unchanged.",
+    "Changed offline report": "Replay exited 3.",
+    "Missing one installed report": "Wrong installed transition"
+  },
+  "scope": "Independent review of public software delivery using fresh GitHub metadata, downloaded files and disposable user prefixes. The local rebuild manifest differed solely in the reported Zstandard version (1.5.7 local, 1.6.0 hosted). Compressed source bytes matched. The hosted job verified the exact release manifest. No elevation, physical testing or stable acceptance.",
+  "reproduction": [
+    "At the sealed commit run python3 -B tools/release_readiness.py --check and python3 -B tools/build_formats.py --expect-version 0.9.0-rc.20 --output-dir ../rebuild. Compare four public payloads and the tagged source ZIP with tracked files. Reconstruct SHA256SUMS from the other six names in sorted order.",
+    "Read the tag, main, latest, prior releases and branches, run, jobs and three artifacts from GitHub. Apply check_metadata, verify_promotion and preserved_candidates. Compare IDs, labels, timestamps, byte counts and SHA-256. Run validate_archive and qualify_candidate.validate on the exact download and check_delivery with the hosted check_results.",
+    "Use measure_delivery._commands and check_direct with the downloads in a disposable directory. Run python3 -IB tests/engine/measure_install.py --predecessor 0.9.0-rc.19 --downloaded ../release20/DiskTest-0.9.0-rc.20-python.zip. In another user prefix copy the eight differing RC16 modules onto RC15, add one operator file, then update via PYZ, smoke, rollback, update, clean and uninstall while comparing hashes and modes.",
+    "On independent copies try a draft, old target, dropped file, swapped URL, zero digest, incremented ID or stable size, appended RC19 note and seven matched reports. Try altering the launcher, optional hash, portable installer and offline report. All must be refused."
+  ],
+  "measurement": {
+    "command": "python3 -IBS ../g10-review20/public.py",
+    "probe_sha256": "7de809e802e18fba27707ffe054d93da6a16fa4e9d4738d5aed23a8b02f17e4b",
+    "local_seconds": 1.0096,
+    "peak_kib": 36140,
+    "archive_bytes": 383773,
+    "other_probes_seconds_and_peak_kib": {
+      "seal": [
+        3.384,
+        25752
+      ],
+      "rebuild": [
+        2.544,
+        51752
+      ],
+      "validate": [
+        45.525,
+        58504
+      ],
+      "guest": [
+        0.069,
+        13588
+      ],
+      "journeys": [
+        9.383,
+        30332
+      ],
+      "modified": [
+        4.152,
+        27576
+      ],
+      "published19": [
+        56.643,
+        60516
+      ],
+      "direct": [
+        80.051,
+        41748
+      ]
+    }
+  }
+}

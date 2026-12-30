@@ -1,6 +1,6 @@
 # DiskTest 0.9 work plan
 
-**RC20 · Distribution and setup.** [RC19 is published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19). Keep its order procedure intact. Use [the current work](#next-action) and [the remaining design](#disktest-09-rc21-setup-plan).
+**[RC20 published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20).** Start with [one download](docs/INSTALLATION.md#choose-a-distribution) to run, install or upgrade. [Release checks](docs/0.9.0/rc14/receipts/publication-d32136ae/README.md) · [RC19](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19) · [RC21 setup plan](#disktest-09-rc21-setup-plan)
 
 **[RC18 published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.18).** The ten [RC18 software and delivery steps](#rc18-completed-plan) are complete. [Review and measurements](docs/0.9.0/rc14/receipts/9d1b20da/README.md) · [Public verification](docs/0.9.0/rc14/receipts/publication-afc33640/README.md) · [Installation](docs/INSTALLATION.md) · [Quick start](docs/QUICKSTART.md) · [Supported connections](docs/SUPPORT_MATRIX.md)
 
@@ -10,13 +10,17 @@
 
 ## Next action
 
+**RC21 · W14-06/07/08.** Start with [W14-08.2](#disktest-09-rc21-setup-plan). Demonstrate identical installation identity for a checkout, source archive, extracted installer and portable file. Preserve the RC20 edited-predecessor cases. Verify actual temporary startup and cancellation in an isolated guest with fake targets before extending the launch contract. The [companion](#adaptive-lsblk-21) has separate ownership and approval.
+
+### RC20 plan (delivered)
+
 **RC20 · W14-06/07/08, A24–A31.** A technician with a locally edited RC15 version must be able to install the new release from one download. The first divergence is the old ownership scan. Retain its files, select fresh code, reject changed shared wrappers and run smoke checks without devices. Make source, extracted installer and portable directly runnable and able to invoke setup. Preserve isolated elevated startup, foreground consent and device safeguards. Keep the larger activation, independent installer and companion changes for RC21.
 
 1. Reproduce active and inactive drift, changed launcher, missing setup and alternate archive paths in disposable prefixes.
 2. Deliver one setup/update command, portable installation and direct entry. Verify source, ZIP, PYZ and installed versions and their recorded installers.
 3. Review frozen code independently, run candidate checks, publish seven assets, verify the public bytes and record untested paths.
 
-**RC20 checkpoint.** [Independent decisions G1–G9](docs/0.9.0/rc14/receipts/69ef74f5/README.md) cover the revised temporary handoff, [distribution checks](docs/WORK_0.9.0.md#30-december-2026-aedt--rc20-distribution) and preserved RC15/16 installation. Complete the sealed workflow and keep [operator instructions](docs/RELEASE_0.9.0-rc.20.md) with this release. Record public verification separately. There is no physical approval.
+**RC20 delivery.** [Review](docs/0.9.0/rc14/receipts/69ef74f5/README.md) · [Release and G10](docs/0.9.0/rc14/receipts/publication-d32136ae/README.md) · [Operator instructions](docs/RELEASE_0.9.0-rc.20.md). Physical and stable approval remain open.
 
 ### RC19 plan (delivered)
 

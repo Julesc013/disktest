@@ -4,6 +4,10 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 **Review input, 29 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
+## RC20 delivery checkpoint
+
+The [release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20) is complete. Reproduce [the public verification](receipts/publication-d32136ae/README.md) on the tag. The exact release register is sealed there. Development has new evidence and an open register. Resume at [the active plan](../../../TODO.md#next-action). Keep the original edited tree while testing a new installation in a separate prefix. Leave the release, historical tags and stable assets unchanged.
+
 ## RC20 verification
 
 Start from [69ef74f5](https://github.com/Julesc013/disktest/commit/69ef74f586036d25b2f1d0777265aaf6cd32bd02) for the reviewed application and [the underlying reviews](receipts/69ef74f5/README.md) for independent findings. The seal covers the tracked evidence and the current documentation as separate inputs. Check the final readiness register, public release metadata and fresh downloads before recording G10. Preserve the earlier stable release, tags and operator files.

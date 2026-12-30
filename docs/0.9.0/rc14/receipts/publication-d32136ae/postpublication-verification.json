@@ -1,0 +1,1041 @@
+{
+  "anonymous_public_downloads": true,
+  "application_journeys": {
+    "foreground": {
+      "commit": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+      "gallery": [
+        {
+          "height": 50,
+          "report": "3f6c44b1058cf5df48f4fab6869b06c55885ec0fb1e91bae754b6a68b8f1ef48",
+          "screen": "aeae39ded0ae300c4630dbda17c0caa37f55a4e53b9b84af92fc01e8c605db3b",
+          "step": "read",
+          "transport": "sas",
+          "width": 80
+        },
+        {
+          "height": 50,
+          "report": "207c5f7cee60dce569b28b292ac273c237a5a9fb3ce03f026ee1d8aff74f5187",
+          "screen": "8b5ea6f5021188591e2751420e00a60f7260950cfe54dbc289703c3375ffaa80",
+          "step": "read",
+          "transport": "sat",
+          "width": 120
+        },
+        {
+          "height": 25,
+          "report": "ff1a7344105bfb856357706818c95e977a1786e14a30e46519f3356bc3b5000c",
+          "screen": "32c21f624e840ee05e2acae2da62ae61a04a78b0895ab84689b87fc889337d14",
+          "step": "write",
+          "transport": "sas",
+          "width": 80
+        },
+        {
+          "height": 50,
+          "report": "66b4090a88aa0c5e202bb894aa15f6092906c103b7b259624fe8c9b302b87b67",
+          "screen": "a55bc0fb1c164cc2a94ac0c9aedcc7235c682a46b9a6c912af64c6f6ecf2e7b3",
+          "step": "write",
+          "transport": "sat",
+          "width": 43
+        },
+        {
+          "height": 80,
+          "report": "5a3876b7d0a38479a7754cec4b414eac6bac451b25df79ae6590177aa0627eb2",
+          "screen": "3435d859c7948f18e3f00c400971b91605e887811ec2cfe9f2e75e35519dae68",
+          "step": "verify",
+          "transport": "sas",
+          "width": 160
+        },
+        {
+          "height": 25,
+          "report": "a68fa65fb7ca760bfb9468a214651220d35dc2f4473adaf5e186642359557a9e",
+          "screen": "686a929dcf498ccc41b4233d69832639bb62640baee3ec0c6e3703702b1837b3",
+          "step": "verify",
+          "transport": "sat",
+          "width": 40
+        },
+        {
+          "height": 24,
+          "report": "22e72759949ce373a198d41f7e6cc50ec93977696bec153d521d77e09015fad8",
+          "screen": "9b49df655a67c9a386ea2128ee171dd34ab2f805842676ed4335868372925902",
+          "step": "read",
+          "transport": "sas",
+          "width": 60
+        },
+        {
+          "height": 24,
+          "report": "9775a3d54e710a27bb70aec3f72d222aa0f958ce274264e2f5c8ee9b4a205574",
+          "screen": "871319ff69ec9bf1f84a9bf36b9bcdd3d5a9850121a910853539c837813f1cdd",
+          "step": "write",
+          "transport": "sat",
+          "width": 100
+        }
+      ],
+      "rows": [
+        {
+          "adverse": false,
+          "close_s": 0.48,
+          "execute_s": 1.971,
+          "intake_s": 0.869,
+          "max_bytes": {
+            "archive": 4960,
+            "debug": 58610,
+            "log": 4268
+          },
+          "pairs": 1,
+          "pss_kib": 32723,
+          "reports": 1
+        },
+        {
+          "adverse": false,
+          "close_s": 1.48,
+          "execute_s": 5.377,
+          "intake_s": 4.64,
+          "max_bytes": {
+            "archive": 5020,
+            "debug": 112836,
+            "log": 4790
+          },
+          "pairs": 8,
+          "pss_kib": 275615,
+          "reports": 8
+        },
+        {
+          "adverse": true,
+          "close_s": 1.52,
+          "execute_s": 5.323,
+          "intake_s": 4.557,
+          "max_bytes": {
+            "archive": 5050,
+            "debug": 112964,
+            "log": 4790
+          },
+          "pairs": 8,
+          "pss_kib": 275443,
+          "reports": 7
+        },
+        {
+          "adverse": false,
+          "close_s": 2.257,
+          "execute_s": 8.274,
+          "intake_s": 7.829,
+          "max_bytes": {
+            "archive": 5079,
+            "debug": 112861,
+            "log": 4918
+          },
+          "pairs": 12,
+          "pss_kib": 411036,
+          "reports": 12
+        },
+        {
+          "adverse": true,
+          "close_s": 2.225,
+          "execute_s": 8.236,
+          "intake_s": 6.79,
+          "max_bytes": {
+            "archive": 5086,
+            "debug": 112974,
+            "log": 4918
+          },
+          "pairs": 12,
+          "pss_kib": 410849,
+          "reports": 11
+        },
+        {
+          "adverse": false,
+          "close_s": 3.12,
+          "execute_s": 10.903,
+          "intake_s": 9.139,
+          "max_bytes": {
+            "archive": 5066,
+            "debug": 112868,
+            "log": 4918
+          },
+          "pairs": 16,
+          "pss_kib": 546086,
+          "reports": 16
+        },
+        {
+          "adverse": true,
+          "close_s": 3.046,
+          "execute_s": 11.182,
+          "intake_s": 9.251,
+          "max_bytes": {
+            "archive": 5059,
+            "debug": 112993,
+            "log": 4918
+          },
+          "pairs": 16,
+          "pss_kib": 545959,
+          "reports": 15
+        }
+      ],
+      "run": "52640440868"
+    },
+    "verified_cli_reports": 63
+  },
+  "assets": [
+    {
+      "api_digest": "sha256:a93148aad64852ab3b795ce90e59209b3ca4cef0579e21028041e7ec682b0484",
+      "bytes": 18088,
+      "id": 968497563,
+      "name": "DELIVERY_MANIFEST.json",
+      "sha256": "a93148aad64852ab3b795ce90e59209b3ca4cef0579e21028041e7ec682b0484"
+    },
+    {
+      "api_digest": "sha256:14a39e9adeb772dec8ffd3fbc37ba89aa315cdea6b1f4ac31287aac102114351",
+      "bytes": 7152027,
+      "id": 968498083,
+      "name": "DiskTest-0.9.0-rc.20-python.zip",
+      "sha256": "14a39e9adeb772dec8ffd3fbc37ba89aa315cdea6b1f4ac31287aac102114351"
+    },
+    {
+      "api_digest": "sha256:9e38f7f92f3f793b1b7949d0040f8613da826a5938ce761b067dc9c8d1737c2c",
+      "bytes": 546765,
+      "id": 968498569,
+      "name": "DiskTest-0.9.0-rc.20.pyz",
+      "sha256": "9e38f7f92f3f793b1b7949d0040f8613da826a5938ce761b067dc9c8d1737c2c"
+    },
+    {
+      "api_digest": "sha256:aa1ab6e9e144cf9698372a65081207347671a7f907d3a10f45439c26f08bf808",
+      "bytes": 555,
+      "id": 968499057,
+      "name": "SHA256SUMS",
+      "sha256": "aa1ab6e9e144cf9698372a65081207347671a7f907d3a10f45439c26f08bf808"
+    },
+    {
+      "api_digest": "sha256:2c626e17a15caef795a694d51f877b1233695a11eab6b8e002c44f67b0018f55",
+      "bytes": 2146123,
+      "id": 968499516,
+      "name": "VALIDATION.json",
+      "sha256": "2c626e17a15caef795a694d51f877b1233695a11eab6b8e002c44f67b0018f55"
+    },
+    {
+      "api_digest": "sha256:22d9b2188719d1b83ae378d08c73c8c5e8708b12e7f389124c96c5d55ecf7f02",
+      "bytes": 350574,
+      "id": 968499944,
+      "name": "disktest-0.9.0rc20-py3-none-any.whl",
+      "sha256": "22d9b2188719d1b83ae378d08c73c8c5e8708b12e7f389124c96c5d55ecf7f02"
+    },
+    {
+      "api_digest": "sha256:80835e6fbc4960b45dfd414d45736ee89ee746d85752743cb4ebb2cf6590b033",
+      "bytes": 280998,
+      "id": 968500477,
+      "name": "disktest-0.9.0rc20.tar.zst",
+      "sha256": "80835e6fbc4960b45dfd414d45736ee89ee746d85752743cb4ebb2cf6590b033"
+    }
+  ],
+  "check_results": [
+    {
+      "cases": [
+        "PASS",
+        "PASS",
+        "STOP"
+      ],
+      "check": "Downloaded application",
+      "direct": {
+        "log_bytes": 3937,
+        "native_bytes": 24404,
+        "native_rows": 11,
+        "pi2": "PASS",
+        "refusals": 9,
+        "report_bytes": 7057,
+        "result": "PASS",
+        "ssd": "PASS",
+        "support_copy": "PASS"
+      },
+      "entry": "zip",
+      "exit": 0,
+      "stdout_sha256": "8d6e055f783510287b39da31752aee0503913c46d2778e2f8a9054ffb5564ab6"
+    },
+    {
+      "cases": [
+        "PASS",
+        "PASS",
+        "STOP"
+      ],
+      "check": "Downloaded application",
+      "direct": {
+        "log_bytes": 3937,
+        "native_bytes": 24404,
+        "native_rows": 11,
+        "pi2": "PASS",
+        "refusals": 9,
+        "report_bytes": 7057,
+        "result": "PASS",
+        "ssd": "PASS",
+        "support_copy": "PASS"
+      },
+      "entry": "pyz",
+      "exit": 0,
+      "stdout_sha256": "8d6e055f783510287b39da31752aee0503913c46d2778e2f8a9054ffb5564ab6"
+    },
+    {
+      "cases": [
+        "PASS",
+        "PASS",
+        "STOP"
+      ],
+      "check": "Downloaded application",
+      "direct": {
+        "log_bytes": 3937,
+        "native_bytes": 24404,
+        "native_rows": 11,
+        "pi2": "PASS",
+        "refusals": 9,
+        "report_bytes": 7057,
+        "result": "PASS",
+        "ssd": "PASS",
+        "support_copy": "PASS"
+      },
+      "entry": "source",
+      "exit": 0,
+      "stdout_sha256": "8d6e055f783510287b39da31752aee0503913c46d2778e2f8a9054ffb5564ab6"
+    },
+    {
+      "cases": [
+        "PASS",
+        "PASS",
+        "STOP"
+      ],
+      "check": "Downloaded application",
+      "direct": {
+        "log_bytes": 3937,
+        "native_bytes": 24404,
+        "native_rows": 11,
+        "pi2": "PASS",
+        "refusals": 9,
+        "report_bytes": 7057,
+        "result": "PASS",
+        "ssd": "PASS",
+        "support_copy": "PASS"
+      },
+      "entry": "wheel",
+      "exit": 0,
+      "stdout_sha256": "8d6e055f783510287b39da31752aee0503913c46d2778e2f8a9054ffb5564ab6"
+    },
+    {
+      "check": "Downloaded managed lifecycle",
+      "exit": 0,
+      "predecessor": "0.9.0-rc.4",
+      "stdout_sha256": "e9ba50124ac956a10b5f11ee12978015915bed517805d2ca2ee1ce028059d1aa",
+      "workshop_transition": {
+        "archive_sha256": "14a39e9adeb772dec8ffd3fbc37ba89aa315cdea6b1f4ac31287aac102114351",
+        "direct": {
+          "log_bytes": 3937,
+          "native_bytes": 24404,
+          "native_rows": 11,
+          "pi2": "PASS",
+          "refusals": 9,
+          "report_bytes": 7057,
+          "result": "PASS",
+          "ssd": "PASS",
+          "support_copy": "PASS"
+        },
+        "install_scope": "user",
+        "matched_reports": 8,
+        "operator_files": 8,
+        "predecessor": "0.9.0-rc.4",
+        "predecessor_commit": "ab611498f3c0c3a3e660eca3ac373bc44a391170",
+        "preferences_preserved": true,
+        "refused_cross_read": true,
+        "refused_wrong_archive": true,
+        "results": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "saved_destinations": 4,
+        "scope": "Private prefix, fictional orders only",
+        "shells": [
+          "bash",
+          "zsh",
+          "dash"
+        ],
+        "source": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+        "transitions": [
+          [
+            "install",
+            "preview"
+          ],
+          [
+            "install",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "preview"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "unchanged"
+          ],
+          [
+            "rollback",
+            "preview"
+          ],
+          [
+            "rollback",
+            "rolled-back"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "recover",
+            "unchanged"
+          ],
+          [
+            "doctor",
+            "observed"
+          ],
+          [
+            "uninstall",
+            "preview"
+          ],
+          [
+            "uninstall",
+            "committed"
+          ],
+          [
+            "uninstall",
+            "unchanged"
+          ]
+        ]
+      }
+    },
+    {
+      "check": "Downloaded managed lifecycle",
+      "exit": 0,
+      "predecessor": "0.9.0-rc.15",
+      "stdout_sha256": "166abdb7de26c39e5cf32d8ce3eeec68f3cdb489ce1cf090399114a4bac865d1",
+      "workshop_transition": {
+        "archive_sha256": "14a39e9adeb772dec8ffd3fbc37ba89aa315cdea6b1f4ac31287aac102114351",
+        "direct": {
+          "log_bytes": 3937,
+          "native_bytes": 24404,
+          "native_rows": 11,
+          "pi2": "PASS",
+          "refusals": 9,
+          "report_bytes": 7057,
+          "result": "PASS",
+          "ssd": "PASS",
+          "support_copy": "PASS"
+        },
+        "install_scope": "user",
+        "matched_reports": 8,
+        "operator_files": 8,
+        "predecessor": "0.9.0-rc.15",
+        "predecessor_commit": "9d52240cc18a4c16b79e86676a89d9a2988d95ba",
+        "preferences_preserved": true,
+        "refused_cross_read": true,
+        "refused_wrong_archive": true,
+        "results": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "saved_destinations": 4,
+        "scope": "Private prefix, fictional orders only",
+        "shells": [
+          "bash",
+          "zsh",
+          "dash"
+        ],
+        "source": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+        "transitions": [
+          [
+            "install",
+            "preview"
+          ],
+          [
+            "install",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "preview"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "unchanged"
+          ],
+          [
+            "rollback",
+            "preview"
+          ],
+          [
+            "rollback",
+            "rolled-back"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "recover",
+            "unchanged"
+          ],
+          [
+            "doctor",
+            "observed"
+          ],
+          [
+            "uninstall",
+            "preview"
+          ],
+          [
+            "uninstall",
+            "committed"
+          ],
+          [
+            "uninstall",
+            "unchanged"
+          ]
+        ]
+      }
+    },
+    {
+      "check": "Downloaded managed lifecycle",
+      "exit": 0,
+      "predecessor": "0.9.0-rc.16",
+      "stdout_sha256": "e39afe02ab82ae3d2dd744c2e07eeff63ab96b363278648a2c5870af74d02636",
+      "workshop_transition": {
+        "archive_sha256": "14a39e9adeb772dec8ffd3fbc37ba89aa315cdea6b1f4ac31287aac102114351",
+        "direct": {
+          "log_bytes": 3937,
+          "native_bytes": 24404,
+          "native_rows": 11,
+          "pi2": "PASS",
+          "refusals": 9,
+          "report_bytes": 7057,
+          "result": "PASS",
+          "ssd": "PASS",
+          "support_copy": "PASS"
+        },
+        "install_scope": "user",
+        "matched_reports": 8,
+        "operator_files": 8,
+        "predecessor": "0.9.0-rc.16",
+        "predecessor_commit": "eb4113e052cbfa675e7c4a5b74278db59758f44d",
+        "preferences_preserved": true,
+        "refused_cross_read": true,
+        "refused_wrong_archive": true,
+        "results": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "saved_destinations": 4,
+        "scope": "Private prefix, fictional orders only",
+        "shells": [
+          "bash",
+          "zsh",
+          "dash"
+        ],
+        "source": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+        "transitions": [
+          [
+            "install",
+            "preview"
+          ],
+          [
+            "install",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "preview"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "unchanged"
+          ],
+          [
+            "rollback",
+            "preview"
+          ],
+          [
+            "rollback",
+            "rolled-back"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "recover",
+            "unchanged"
+          ],
+          [
+            "doctor",
+            "observed"
+          ],
+          [
+            "uninstall",
+            "preview"
+          ],
+          [
+            "uninstall",
+            "committed"
+          ],
+          [
+            "uninstall",
+            "unchanged"
+          ]
+        ]
+      }
+    },
+    {
+      "check": "Downloaded managed lifecycle",
+      "exit": 0,
+      "predecessor": "0.9.0-rc.17",
+      "stdout_sha256": "55bc444689954b6469ed55dbf3cec2fbd99fa634af95550fac44fa131ebfd231",
+      "workshop_transition": {
+        "archive_sha256": "14a39e9adeb772dec8ffd3fbc37ba89aa315cdea6b1f4ac31287aac102114351",
+        "direct": {
+          "log_bytes": 3937,
+          "native_bytes": 24404,
+          "native_rows": 11,
+          "pi2": "PASS",
+          "refusals": 9,
+          "report_bytes": 7057,
+          "result": "PASS",
+          "ssd": "PASS",
+          "support_copy": "PASS"
+        },
+        "install_scope": "user",
+        "matched_reports": 8,
+        "operator_files": 8,
+        "predecessor": "0.9.0-rc.17",
+        "predecessor_commit": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+        "preferences_preserved": true,
+        "refused_cross_read": true,
+        "refused_wrong_archive": true,
+        "results": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "saved_destinations": 4,
+        "scope": "Private prefix, fictional orders only",
+        "shells": [
+          "bash",
+          "zsh",
+          "dash"
+        ],
+        "source": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+        "transitions": [
+          [
+            "install",
+            "preview"
+          ],
+          [
+            "install",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "preview"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "unchanged"
+          ],
+          [
+            "rollback",
+            "preview"
+          ],
+          [
+            "rollback",
+            "rolled-back"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "recover",
+            "unchanged"
+          ],
+          [
+            "doctor",
+            "observed"
+          ],
+          [
+            "uninstall",
+            "preview"
+          ],
+          [
+            "uninstall",
+            "committed"
+          ],
+          [
+            "uninstall",
+            "unchanged"
+          ]
+        ]
+      }
+    },
+    {
+      "check": "Downloaded managed lifecycle",
+      "exit": 0,
+      "predecessor": "0.9.0-rc.18",
+      "stdout_sha256": "4977e99e8a8c027278b401f2fddfc6074d5a791ab9bb2568167a0e01a1498deb",
+      "workshop_transition": {
+        "archive_sha256": "14a39e9adeb772dec8ffd3fbc37ba89aa315cdea6b1f4ac31287aac102114351",
+        "direct": {
+          "log_bytes": 3937,
+          "native_bytes": 24404,
+          "native_rows": 11,
+          "pi2": "PASS",
+          "refusals": 9,
+          "report_bytes": 7057,
+          "result": "PASS",
+          "ssd": "PASS",
+          "support_copy": "PASS"
+        },
+        "install_scope": "user",
+        "matched_reports": 8,
+        "operator_files": 8,
+        "predecessor": "0.9.0-rc.18",
+        "predecessor_commit": "afc3364070cf15d91c1fee1544459ab5254437a6",
+        "preferences_preserved": true,
+        "refused_cross_read": true,
+        "refused_wrong_archive": true,
+        "results": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "saved_destinations": 4,
+        "scope": "Private prefix, fictional orders only",
+        "shells": [
+          "bash",
+          "zsh",
+          "dash"
+        ],
+        "source": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+        "transitions": [
+          [
+            "install",
+            "preview"
+          ],
+          [
+            "install",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "preview"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "unchanged"
+          ],
+          [
+            "rollback",
+            "preview"
+          ],
+          [
+            "rollback",
+            "rolled-back"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "recover",
+            "unchanged"
+          ],
+          [
+            "doctor",
+            "observed"
+          ],
+          [
+            "uninstall",
+            "preview"
+          ],
+          [
+            "uninstall",
+            "committed"
+          ],
+          [
+            "uninstall",
+            "unchanged"
+          ]
+        ]
+      }
+    },
+    {
+      "check": "Downloaded managed lifecycle",
+      "exit": 0,
+      "predecessor": "0.9.0-rc.19",
+      "stdout_sha256": "7a06177940ab79a613240c297650af1d99dd657c624eba0b2f62019e31006b52",
+      "workshop_transition": {
+        "archive_sha256": "14a39e9adeb772dec8ffd3fbc37ba89aa315cdea6b1f4ac31287aac102114351",
+        "direct": {
+          "log_bytes": 3937,
+          "native_bytes": 24404,
+          "native_rows": 11,
+          "pi2": "PASS",
+          "refusals": 9,
+          "report_bytes": 7057,
+          "result": "PASS",
+          "ssd": "PASS",
+          "support_copy": "PASS"
+        },
+        "install_scope": "user",
+        "matched_reports": 8,
+        "operator_files": 8,
+        "predecessor": "0.9.0-rc.19",
+        "predecessor_commit": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+        "preferences_preserved": true,
+        "refused_cross_read": true,
+        "refused_wrong_archive": true,
+        "results": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "saved_destinations": 4,
+        "scope": "Private prefix, fictional orders only",
+        "shells": [
+          "bash",
+          "zsh",
+          "dash"
+        ],
+        "source": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+        "transitions": [
+          [
+            "install",
+            "preview"
+          ],
+          [
+            "install",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "preview"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "upgrade",
+            "unchanged"
+          ],
+          [
+            "rollback",
+            "preview"
+          ],
+          [
+            "rollback",
+            "rolled-back"
+          ],
+          [
+            "upgrade",
+            "committed"
+          ],
+          [
+            "recover",
+            "unchanged"
+          ],
+          [
+            "doctor",
+            "observed"
+          ],
+          [
+            "uninstall",
+            "preview"
+          ],
+          [
+            "uninstall",
+            "committed"
+          ],
+          [
+            "uninstall",
+            "unchanged"
+          ]
+        ]
+      }
+    }
+  ],
+  "commit": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+  "draft": false,
+  "generated_at_utc": "2026-12-30T01:01:38.666297+00:00",
+  "github_immutable_flag": false,
+  "independent_exact_rebuild_and_validation": true,
+  "operator_qualification": false,
+  "physical_qualification": false,
+  "prerelease": true,
+  "preserved_rc10": {
+    "commit": "4b18af7caac9975563cf6ab84566b8ef85ec42b9",
+    "tag": "v0.9.0-rc.10",
+    "unchanged": true
+  },
+  "preserved_rc11": {
+    "commit": "0af99477aa6f5ac4d3c9b7c81412e59c70d892ae",
+    "tag": "v0.9.0-rc.11",
+    "unchanged": true
+  },
+  "preserved_rc12": {
+    "commit": "08935e5118e73eed58fedba7ead2b222895d0c62",
+    "tag": "v0.9.0-rc.12",
+    "unchanged": true
+  },
+  "preserved_rc13": {
+    "commit": "f57a36cc15bc15c604267685e5ee5c15dfbd0603",
+    "tag": "v0.9.0-rc.13",
+    "unchanged": true
+  },
+  "preserved_rc14": {
+    "commit": "e7d6543e1805d2fcb1d8da092d28b7f2e39a2127",
+    "tag": "v0.9.0-rc.14",
+    "unchanged": true
+  },
+  "preserved_rc15": {
+    "commit": "9d52240cc18a4c16b79e86676a89d9a2988d95ba",
+    "tag": "v0.9.0-rc.15",
+    "unchanged": true
+  },
+  "preserved_rc16": {
+    "commit": "eb4113e052cbfa675e7c4a5b74278db59758f44d",
+    "tag": "v0.9.0-rc.16",
+    "unchanged": true
+  },
+  "preserved_rc17": {
+    "commit": "3a31acfee1effd541d2c8e5c87ad5d3de356a325",
+    "tag": "v0.9.0-rc.17",
+    "unchanged": true
+  },
+  "preserved_rc18": {
+    "commit": "afc3364070cf15d91c1fee1544459ab5254437a6",
+    "tag": "v0.9.0-rc.18",
+    "unchanged": true
+  },
+  "preserved_rc19": {
+    "commit": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+    "tag": "v0.9.0-rc.19",
+    "unchanged": true
+  },
+  "preserved_rc7": {
+    "commit": "002ef53ffe07167a6334713125ac702bafb2b03f",
+    "tag": "v0.9.0-rc.7",
+    "unchanged": true
+  },
+  "preserved_rc8": {
+    "commit": "840b189a5555903ac989dfbb03f5909ce1127898",
+    "tag": "v0.9.0-rc.8",
+    "unchanged": true
+  },
+  "preserved_rc9": {
+    "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+    "tag": "v0.9.0-rc.9",
+    "unchanged": true
+  },
+  "preserved_release": {
+    "assets_unchanged": true,
+    "commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+    "comparison": "recorded tag and public asset metadata SHA-256",
+    "github_immutable_flag": false,
+    "latest_stable": "v0.8.5",
+    "main_baseline_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+    "main_commit": "d32136ae2fc656fc0ad548ba07356a4fcaa459a0",
+    "main_diff_scope": "reviewed prerelease",
+    "main_stable_code_preserved": false,
+    "prior_main": "367e59f98f16512a678aa194628821c87a4e5681",
+    "prior_main_scope": "README.md and pinned AGENTS.md",
+    "release_id": 473170023,
+    "stable_release_unchanged": true,
+    "tag": "v0.9.0-rc.5"
+  },
+  "published_at": "2026-12-30T00:56:14Z",
+  "readiness": {
+    "gates": [
+      "R5-G1",
+      "R5-G2",
+      "R5-G3",
+      "R5-G4",
+      "R5-G5",
+      "R5-G6",
+      "R5-G7",
+      "R5-G8",
+      "R5-G9"
+    ],
+    "register": "docs/0.9.0/rc5/RELEASE-READINESS.json",
+    "register_sha256": "d53f098a6681aa6a23bd9add43637798f86775e8003281b5d34a6619f362f0d1",
+    "required": true,
+    "source": {
+      "algorithm": "sha256-tracked-inputs-v1",
+      "sha256": "3a9f18427fb1993c7782dd50de0c8b79a2e30ae1b0a2dd9515cf94c6b9282f3a"
+    },
+    "stable_components": [],
+    "status": "passed",
+    "version": "0.9.0-rc.20"
+  },
+  "release_id": 503245471,
+  "release_url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20",
+  "repository": "Julesc013/disktest",
+  "runtime_tree_sha256": "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879",
+  "schema": 1,
+  "status": "passed",
+  "tag": "v0.9.0-rc.20",
+  "tree": "acbb79790c76898c5d54af4979c653c3275b3ad4",
+  "validation_sha256": "2c626e17a15caef795a694d51f877b1233695a11eab6b8e002c44f67b0018f55",
+  "version": "0.9.0-rc.20",
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/52640440868"
+}

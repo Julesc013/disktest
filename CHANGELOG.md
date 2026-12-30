@@ -1,5 +1,13 @@
 # Changelog
 
+## DiskTest 0.9 RC24 · Direct Linux orders
+
+- Launch a local PYZ or extracted source with no DiskTest setup. Type one device or use `--inspect`. The application resolves the named target without the old inventory, menu or cable question.
+- Review one default-No Start naming the data mounts and erasure. Active system and swap storage remain inspection-only. Missing health has an explicit decision and disclosure.
+- Verify a persisted sample, create and remove a temporary GPT and ext4 filesystem on eligible capacities and track actual long Read or Zero bytes. Both modes erase data.
+- Keep the human transcript, separate private diagnostic events and the result on screen. Ctrl+C offers status, safe Skip or End with assessment. Report drive grade and order completion separately.
+- See [software evidence and limits](docs/0.9.0/QUALIFICATION-STATUS.md#rc24-software-review) and the [previous RC23 tree](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.23).
+
 ## DiskTest 0.9 RC21 · Supervised station hotfix
 
 - Account for restricted processes whose empty mount list can be covered by the checked host table or a complete independent kernel view. Keep unknown coverage closed.

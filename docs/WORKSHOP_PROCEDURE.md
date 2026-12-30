@@ -1,21 +1,15 @@
-# Qualify one workshop drive
+# Workshop procedure
 
-**Choose a disposable target with explicit authority for the displayed changes.** Read and Extended SMART can include an independent functional write. For a drive that must stay unchanged, use [inventory](../README.md#inspect-linux-metadata) and leave the order unopened.
+**Use `--inspect` for information alone.** Review [eligibility](SUPPORT_MATRIX.md) and the [station checklist](INSTALLATION.md#workshop-station-checklist). A Read order also destroys data.
 
-## Before the order
+1. DiskTest resolves the named whole device and observes identity, active use and available SMART or controller data. A protected target stops after inspection.
+2. Supply the Quality Order and brand. Choose the plain human log. Correct exclusions or stop. With no usable telemetry, Continue defaults to No. This decision never authorises a disk effect.
+3. Review the single Start, including the exact device, all mounts to release, intended erasure, offset ranges, temporary layout and long mode. A change of use or identity invalidates the review. No application resumes a previous approval.
+4. DiskTest claims the target, releases only approved data mounts, obtains raw access, writes a 64 KiB midpoint sample, flushes this device and reads back for comparison.
+5. At 128 MiB or above, it clears a 64 MiB area beginning at 1 MiB and writes temporary primary and backup GPT records. It checks the child device, creates ext4, mounts privately, writes a known 1 MiB file, flushes the file and directory, unmounts, remounts read-only, compares and unmounts again. Cleanup checks ownership, clears temporary data and partition metadata and verifies the kernel partition view. A foreign or ambiguous object can prevent further work.
+6. The default long step writes zeros on rotational media and reads on nonrotational media. Select `--mode read` or `--mode zero` before review to override the medium heuristic. Coverage comes from the held descriptor after dd exits and, for writes, a scoped flush. Zero does not perform a full readback. Read leaves data, including the verified sample where it is outside the temporary area.
+7. Final health and assessment follow settlement. Check [both outcomes](RUN_RECOVERY.md). Neither procedure certifies sanitisation. DiskTest does not restore an earlier partition table or remount the old data volumes.
 
-1. Confirm the [installed version, station designation and operator account](INSTALLATION.md#workshop-station-checklist). Match the physical label, bay and serial. Check that the controller, connection and target are [eligible](SUPPORT_MATRIX.md).
-2. Keep evidence storage private and separate from every test disk. Allow space for the job, native responses, diagnostics and any requested text files. Check the [output preferences](SETTINGS_AND_POLICY.md).
-3. From the foreground technician terminal, open the [workshop command](LAUNCHER.md#start-a-physical-order). Match the serial, capacity and connection before selecting a numbered drive. Check the destructive scope during the final review before Start. If prompted, use `setup` to review the station adapters. Read exclusions and use `refresh` after correcting a connection. Do not substitute a similar model.
+[Detailed procedure and future cases](0.9.0/rc14/PROCEDURE.md#restart-procedure)
 
-## Check the preview
-
-Enter the job reference and confirm the brand. Compare the serial, capacity, logical block size, layout and connection with the intended target. Check the [long operation](SURFACE.md), separate tests, samples, retries, proposed end state and file locations. For an existing supported partition map, a complete replacement must be intended and authorised.
-
-Use Change to correct the preview. Use Exit to leave. Approve only the complete displayed plan. A saved selection, an earlier preview and another order grant no authority.
-
-## Finish the order
-
-Watch confirmed progress and any pending obligation. Use [Ctrl+C and the order controls](RUN_RECOVERY.md) for an interruption. Leave the connection intact while outstanding effects settle. Wait for the final health observation, end-state checks and review.
-
-Before releasing the disk, inspect the [result](QUALIFICATION_REPORT.md). Compare each required operation with its actual coverage. Record outstanding work, warnings, the job ID and the location of the saved record. Check the file and its delivery status. Retain the original evidence before leaving review. A skipped long test still needs to be accounted for even when the condition grade is PASS.
+[Current operator guide](../README.md) · [Earlier guide through RC23](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/docs/WORKSHOP_PROCEDURE.md)

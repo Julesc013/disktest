@@ -1,23 +1,18 @@
 # First physical evaluation
 
-**All orders can erase data.** Use only identified, disposable media with authority for the complete preview. Start with one drive. Keep unrelated devices and evidence storage outside the test path. A successful software rehearsal cannot certify a physical disk, controller or firmware combination.
+**Still open.** A candidate download is permission to evaluate software under local authority. It is not an instruction to erase a particular disk.
 
 ## Before approval
 
-- Follow the [station checklist](INSTALLATION.md#workshop-station-checklist) and check the [eligible connections](SUPPORT_MATRIX.md). Confirm one controlled attachment, observable use, the correct initiator and a private evidence destination.
-- Record the build and asset hash, operating system and kernel, controller and firmware, port, drive model and firmware, protection mode and block sizes. Keep serials and customer information private.
-- Check inventory first. Compare the physical label and connection with the preview. Record any exclusion. A refused attachment is useful evidence. Leave it unapproved.
+1. Use the [dedicated-station checklist](INSTALLATION.md#workshop-station-checklist). Start with one expendable, independently identified unit. Do not use a live or shared target.
+2. Keep the exact package, release identity, kernel, station layout, HBA and firmware, drive identity and sector sizes private. Record how the operating system and other devices are protected.
+3. Start with `--inspect`. Compare the label, capacity, identity, mounted volumes and native health with an independent observation. Confirm that the running system and active swap cannot reach Start. Stop on any disagreement.
+4. Decline a preview first. Confirm there was no release of data mounts or target write. Only the technician with local authority decides whether a destructive run should proceed.
 
 ## Suggested first cases
 
-| Case | What to compare at final review |
-| --- | --- |
-| Known-good eligible SAS HDD, Read | Complete range, independent sample result, fresh health and delivered report. |
-| Disposable HDD, Write | Confirmed zero coverage, persistence, any required comparison and actual end layout. |
-| Eligible SAS HDD, Extended SMART | One accepted test, attributable completion, idle confirmation and separate sample work. |
-| Additional eligible SATA HDD or SAS SSD | Correct protocol and limits. Check telemetry and any excluded choices before approval. |
-| Drive with a documented defect, where available | Original observation, attribution and whether later evidence explains the result. Never assume the historical grade is correct. |
+Use an ordinary dedicated SAS HDD and then a separate SSD. Record first and last confirmed bytes, post-flush state, ext4 comparison, final partition state, warnings and health changes. Independently verify the intended outcome. A zero write and a read order have different postconditions. A sample pass alone does not count as full coverage. Keep a separate case for a known adverse unit. Exercise interruption on expendable media under supervision. Never manufacture an error by disconnecting an active target.
 
-Try normal completion before exercising the [interactive controls](RUN_RECOVERY.md). Do not disconnect a running drive to create a failure. If something unexpected happens, retain the private job and report, the first divergent message, the action in progress and any incomplete checks. Compare the grade with the evidence for that drive. A surprising result needs investigation before wider use.
+Expand to concurrent orders only after reviewing a successful single order. Record actual overlap, scope of failures and any unaffected jobs. Work with [the stability requirements](0.9.0/STABLE-ACCEPTANCE.md). A32 and G11 require physical, operator and company review.
 
-These trials inform [stable acceptance](0.9.0/STABLE-ACCEPTANCE.md). A few successful orders do not qualify unrelated hardware.
+[Current operator guide](../README.md) · [Earlier guide through RC23](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/docs/PHYSICAL_QUALIFICATION.md)

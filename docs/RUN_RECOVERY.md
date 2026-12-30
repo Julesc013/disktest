@@ -1,23 +1,19 @@
-# During an order
+# Controls and reading the assessment
 
-Keep the drive connected. Press Ctrl+C to inspect the order and open the available controls. Check the current operation, confirmed ranges, any active worker and the next observation. A long firmware operation may have no new progress for some time.
-
-| Action | What happens |
+| Action during a test | Consequence |
 | --- | --- |
-| Pause | Waits for an appropriate boundary. A submitted command may still be active. |
-| Resume | Continues approved work within the same order. |
-| Skip | Leaves the selected work incomplete. Other independent checks can proceed when safe. A skipped pass earns no missing bytes. |
-| Finish or End | Requests closeout. Submitted work must settle, cleanup remains due and the final observation still matters. |
-| Details | Shows what the assessment covers and what remains. |
-| Retry or Reopen, when available | Inspect the proposed work and confirm any new approval. Earlier effects and their uncertainties remain recorded. |
-| Exit or Ctrl+D at settled review | Closes the reviewed order. Keep the job reference and verify any requested files. |
+| Ctrl+C | Opens status for the current operation. Type a selection and Enter. Work in progress can still settle while status is visible. |
+| R | Resume. A finished step remains finished. |
+| S on an ordinary step | Stop when safe and omit that step. Required observations and assessment cannot be skipped. A skipped cleanup can leave a temporary layout and suppress conflicting work. |
+| S on the long operation | First defer the unconfirmed remainder, observe health and return. A second accepted Skip omits the remaining interval for this order. |
+| E | Stop dispatching new tests. Wait for current effects and necessary approved release work, attempt final health and assess what actually happened. The result stays visible. |
 
-## If a status seems stuck
+A device blocked in a kernel operation can delay settlement. Never disconnect it on the assumption that an interrupt has already stopped the writer. A stalled attempt may retry a confirmed gap with backoff. Check for an active command, retained mounts and prior effects before starting another session. There is no automatic cross-process continuation.
 
-Identify whether the program is waiting for a transfer to settle, a persistence check, a new health reading or a firmware result. A pending observation can be retried while other eligible checks proceed. The owner cannot repeat an unknown write or start another test on the assumption that the first failed.
+## Assessment
 
-If you have already requested End, requesting it again between attempts can give a failing final observation or flush one last attempt. The remaining gap stays visible. A request to stop never establishes coverage or releases an active worker.
+A verified persisted write and independent sample readback can support PASS with less than full coverage. An attributable disqualifying fault supports FAIL. Contradictions, unresolved operations, lost identity or missing sample proof can leave the evidence insufficient. Failed host commands alone cannot condemn a disk. Warnings for limited coverage and unavailable health can coexist with a sample PASS. Read the actual ranges, warnings and final layout separately.
 
-A grade can appear before all eligible work finishes. Read it together with the outstanding checks and final health at review. A failed disk can finish all checks. A PASS can leave an ordered operation incomplete.
+A complete passing order exits 0. A failing drive exits 1. Decline, technical stop, incomplete coverage, insufficient proof or output delivery failure normally exits 2. A successful inspection can also exit 0. Preserve [diagnostics](DIAGNOSTICS_AND_LIMITS.md) before investigating.
 
-[After a lost session](RECOVERY.md) · [Report interpretation](QUALIFICATION_REPORT.md) · [Diagnostics](DIAGNOSTICS_AND_LIMITS.md)
+[Current operator guide](../README.md) · [Earlier guide through RC23](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/docs/RUN_RECOVERY.md)

@@ -2,7 +2,7 @@
 
 ## Next action
 
-**31 December 2026 · Implementation in progress on `dev`.** [Approved starting tree](https://github.com/Julesc013/disktest/commit/775277289acd55e12d0ddec7057c9cb503d3c00e). Cutover complete on `dev`. Run `python3 -IB -m unittest discover -s tests/engine -t . -v` from the root. [Failing witness](https://github.com/Julesc013/disktest/commit/158f693690be3276c76ea4f091ce7e35ac105d4d) and [first disposable journey](https://github.com/Julesc013/disktest/commit/a84f1a8c84f3dc178e0f9f2769043d51be908f2b). All nineteen attachment fixtures now enter the real command runner on bounded regular files. Protected counterparts do not prepare. Recheck the root package and independent review findings. The owner authorised the next prerelease subject to review. Existing physical and stable acceptance remain open.
+**31 December 2026 · RC24 qualification on `dev`.** [Approved starting tree](https://github.com/Julesc013/disktest/commit/775277289acd55e12d0ddec7057c9cb503d3c00e). Cutover complete on `dev`. Run `python3 -IB -m unittest discover -s tests/engine -t . -v` from the root. [Failing witness](https://github.com/Julesc013/disktest/commit/158f693690be3276c76ea4f091ce7e35ac105d4d) and [first disposable journey](https://github.com/Julesc013/disktest/commit/a84f1a8c84f3dc178e0f9f2769043d51be908f2b). All nineteen attachment fixtures now enter the real command runner on bounded regular files. Protected counterparts do not prepare. [Six jobs on 311b582f](https://github.com/Julesc013/disktest/actions/runs/52770662441) passed, including the eleven-process guest. Freeze the corrected source, recheck independent findings, seal only accepted evidence and verify the published downloads. The owner authorised the next prerelease subject to review. Existing physical and stable acceptance remain open.
 
 **First complete guest.** [f8c0940e](https://github.com/Julesc013/disktest/commit/f8c0940e232f820312a56b5dc9e64ea67dd026ce) passed [the offline guest](https://github.com/Julesc013/disktest/actions/runs/52766632898/job/163320574622). Both source and PYZ reached inspection, active boot protection, declined Start, ext4 file comparison after remount, cleanup and final assessment. Verified a 512-sector 160 MiB zero order and a 4K-sector 160 MiB read order. Health unavailable in both cases. Preserve this witness at cutover. No hardware result follows from it.
 
@@ -25,11 +25,11 @@ Use the replacement under `source/disktest/`. Preserve RC13 and RC23 for evidenc
 
 - [ ] Keep a sanitised 0, 1, 8, 11 and 16+ device corpus. Vary attachment, address, available health, mount, protected ancestry, moving tasks and competing actors independently. Include the older virtual-mount and zero-reported-size observation failures, a healthy HDD, an SSD with no vendor spare page and a working target beside an unreadable one.
 - [ ] Compare the old and new journeys at launch, identity, inspection, decision, Start, first actual transfer, last confirmed extent, closeout, fresh final health and delivery. Capture the first divergence and time spent there. A direct name must never depend on completing a menu scan.
-- [ ] Give missing information a name, source, scope and consequence. Preserve the native failure and current action in diagnostics. No global “all hidden”, opaque “scan incomplete”, generic lost binding without the failed check or port-count question.
+- [x] Give missing information a name, source, scope and consequence. Preserve the native failure and current action in diagnostics. No global “all hidden”, opaque “scan incomplete”, generic lost binding without the failed check or port-count question.
 
 ## Implementation and verification
 
-**First 12 hours, proposed budget.** Each row produces a reviewable commit and a small adverse example. Finish the working journey before adding breadth. When a slice overruns, preserve the first failing case, record what demonstrably works and move optional work later. Never remove identity, settlement, consent or byte checks to meet the time estimate.
+**Initial development budget, retained for comparison.** Each row produces a reviewable commit and a small adverse example. Finish the working journey before adding breadth. When a slice overruns, preserve the first failing case, record what demonstrably works and move optional work later. Never remove identity, settlement, consent or byte checks to meet the time estimate.
 
 | Elapsed | Work and case | Evidence required before moving on |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Use the replacement under `source/disktest/`. Preserve RC13 and RC23 for evidenc
 
 ### RC24 first proof and replacement decision
 
-The next candidate number remains provisional. Compare the actual application and built archive at the same source revision. The [new acceptance examples](docs/0.9.0/rc14/ACCEPTANCE.md#restart-examples) have priority over inherited expected outputs. Retain a former routine only if it is easier to explain than a fresh version, fits its single owner and passes paired independent tests. Preserve the old case intent even when its expected action changes. No wholesale test import, mandatory line count, new release framework or long-lived dual path.
+RC24 is the direct-order candidate. Compare the actual application and built archive at the same source revision. The [new acceptance examples](docs/0.9.0/rc14/ACCEPTANCE.md#restart-examples) have priority over inherited expected outputs. Retain a former routine only if it is easier to explain than a fresh version, fits its single owner and passes paired independent tests. Preserve the old case intent even when its expected action changes. No wholesale test import, mandatory line count, new release framework or long-lived dual path.
 
 ## Field evidence and stable 0.9
 
@@ -57,7 +57,7 @@ The next candidate number remains provisional. Compare the actual application an
 
 ## Release governance and scope
 
-Use the smallest relevant tests while developing. Keep commit messages specific to observed problems and effects. Capture positive and negative results at the exact input. Review automatic workflows before touching version files. Before a prerelease, use one exact reviewed build with [independent decisions](AGENTS.md#independent-review-for-every-non-stable-release), verify the delivered files and document omissions. Seek separate release authorisation. Stable retains full verification. This plan authorises no publication.
+Use the smallest relevant tests while developing. Keep commit messages specific to observed problems and effects. Capture positive and negative results at the exact input. Review automatic workflows before touching version files. Before a prerelease, use one exact reviewed build with [independent decisions](AGENTS.md#independent-review-for-every-non-stable-release), verify the delivered files and document omissions. The owner has explicitly authorised the next candidate, RC24. Stable retains full verification and requires separate permission.
 
 ## Later work
 

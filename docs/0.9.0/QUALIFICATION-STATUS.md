@@ -1,8 +1,24 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## Replacement status on 30 December 2026
+## RC24 software review
 
-**Design only.** The [restart queue](../../TODO.md#next-action) and [new examples](rc14/ACCEPTANCE.md#restart-examples) express expected behaviour. RC23 field evidence reached approval and then stopped at baseline. Selection alone did not demonstrate the procedure. The [planning scaffold](../WORK_0.9.0.md#direct-order-planning-checkpoint) contains typed outlines and pending tests. Seven structure and fixture checks passed on each tested interpreter. Sixteen cases remain skipped. No replacement device run, transfer evidence, independent approval or new publication is claimed. Keep earlier results scoped to the revisions that earned them.
+**31 December 2026 AEDT.** Direct orders from the offline source ZIP, a tagged checkout or a PYZ are the candidate scope. The former selector, upgrade and installer lifecycle, wheel, self-tests, previous settings and other interfaces are outside this release. Preserved historical results are evidence about the releases that produced them. They confer no acceptance on the direct application. The [implementation record](../WORK_0.9.0.md#31-december-2026--direct-linux-order) identifies the first successful journeys, failures and subsequent corrections.
+
+[The six-job run at 311b582f](https://github.com/Julesc013/disktest/actions/runs/52770662441) is a development specimen. [The active qualification workflow](../../.github/workflows/direct-order.yml) reruns the matrix on each candidate input. The [release register](rc5/RELEASE-READINESS.json) must contain independent passed reviews before publishing. Its receipt hashes identify the exact source and scope. An open or stale register cannot authorise a new release.
+
+| Gate | RC24 question | Primary reproduction |
+| --- | --- | --- |
+| G1 · events and output | Are command, native reply, displayed result and durable evidence consistent, including delivery faults? | B05/B12, output and command controls, guest terminal |
+| G2 · request and data | Do reference, order, reviewed mode, health, rules, edits and missing evidence have the specified consequences? | B01/B05/B06/B11, intake and known-answer cases |
+| G3 · selection | Is direct inspection independent of a complete menu scan, with actual system, swap, use and identity protections? | B01–B04, Linux topology twins and boot, busy, swap and alias guest cases |
+| G4 · operation and custody | Is each effect scoped, bound, accounted for and settled before a conflicting operation? | B04/B07/B08/B10/B13, real dd, GPT and ext4, adverse controls and guest trace |
+| G5 · interface | Do approval, refusal, both Skips, End, control races and the final result remain visible and correct? | B06/B09/B11/B12, PTY controls and guest |
+| G6 · delivery | Are both distributions self-contained, byte-reproduced and bound to the release? | B14, package test, independent rebuild, guest hashes, immutable publication transaction |
+| G7 · compatibility | Is support restricted to the interpreters and operating environments actually exercised? | B01/B14, Python 3.11 through 3.14, Ubuntu hosted checks and offline Debian 13 guest |
+| G8 · integration and cost | Can a complete order, rejected case, interruptions and parallel peers be distinguished on observed effects? | B01–B14, timed suite, eleven separate guest orders and adverse observations |
+| G9 · operator evidence | Do instructions, transcript and limits reflect the actual product? | Current [guide](../../README.md), [sample](../TERMINAL_GALLERY.md), [station evaluation](../PHYSICAL_QUALIFICATION.md) and release body |
+
+**Separate decisions.** G10 checks the actual public downloads after publication. G11 and A32 remain open. No operator, company, real drive or HBA acceptance is established here. Missing SMART evidence in the guest exercised an explicit Continue and warnings. Actual firmware attribution, a known failing physical drive, real contention, coverage across every adapter and overnight behaviour remain field work. The [B15 picker](rc14/ACCEPTANCE.md#restart-examples) stays deferred. Design examples and historical suites include more behaviours than this CLI candidate implements.
 
 ## RC20 public downloads
 
@@ -44,7 +60,7 @@ The original station input is unknown. A new scan preserves available names when
 
 [Independent software review](rc14/receipts/7dbb4554/README.md) passed for [7dbb4554](https://github.com/Julesc013/disktest/commit/7dbb4554b65b413a9b316841b23f23b200c5eab5). The [application suite](https://github.com/Julesc013/disktest/actions/runs/52444377326) and [archive replay](https://github.com/Julesc013/disktest/actions/runs/52453062550) cover nine interpreters, twelve Linux environments and 38 isolated boots. In [ten additional boots](https://github.com/Julesc013/disktest/actions/runs/52445059985) with both RPC services present, RC15 stopped all ten scans. RC16 kept the separate evidence device visible and reached all ten expected order or exclusion outcomes. Field compatibility and public delivery require their own checks.
 
-RC15 reached the physical selector but failed before adapter setup on an ordinary Linux service mount. The [reproduction](../../tests/engine/test_station_mounts.py) adds anonymous `rpc_pipefs` and `nfsd` to a private station and separately tests active storage, invalid service identities and record placement. The [Linux RPC implementation](https://codebrowser.dev/linux/linux/net/sunrpc/rpc_pipe.c.html), [NFS server implementation](https://codebrowser.dev/linux/linux/fs/nfsd/nfsctl.c.html) and [superblock helpers](https://codebrowser.dev/linux/linux/fs/super.c.html) show why these specific kernel interfaces have anonymous device numbers. The [display regression](../../tests/engine/test_prompt_contract.py) captures real foreground terminal output at three widths. These are software checks. Field operation still requires a dedicated station and a disposable test drive.
+RC15 reached the physical selector but failed before adapter setup on an ordinary Linux service mount. The [reproduction](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/tests/engine/test_station_mounts.py) adds anonymous `rpc_pipefs` and `nfsd` to a private station and separately tests active storage, invalid service identities and record placement. The [Linux RPC implementation](https://codebrowser.dev/linux/linux/net/sunrpc/rpc_pipe.c.html), [NFS server implementation](https://codebrowser.dev/linux/linux/fs/nfsd/nfsctl.c.html) and [superblock helpers](https://codebrowser.dev/linux/linux/fs/super.c.html) show why these specific kernel interfaces have anonymous device numbers. The [display regression](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/tests/engine/test_prompt_contract.py) captures real foreground terminal output at three widths. These are software checks. Field operation still requires a dedicated station and a disposable test drive.
 
 ## DiskTest 0.9 RC15 · 29 December 2026 AEDT
 

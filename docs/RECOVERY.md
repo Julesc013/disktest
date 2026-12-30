@@ -1,15 +1,17 @@
-# After an interruption
-
-If the session is still open, start with [the order controls](RUN_RECOVERY.md). If the terminal or process disappeared, keep the attachment and evidence intact. Another process may still be observing a pending effect.
-
-1. Record the last known target, job reference, action and time. Check the station owner and any active operation before touching the connection.
-2. Preserve the original job, journal, native replies and diagnostics. An acknowledged command can still be running. A lost acknowledgement can also mean the command was submitted.
-3. Distinguish confirmed transfers from durable changes and completed checks. A write return alone cannot prove persistence. A clean later status cannot establish that a test never started.
-4. If a live owner offers Reopen, inspect its new preview. A closed report or a recovered diagnostic grants no authority to resume. Resolve any outstanding activity or unknown effect before considering a fresh order.
+# Recovery
 
 ## Which recovery path applies?
 
-- **Managed station** — keep the job ID and ask the station administrator to inspect the matching private job. Preserve unknown effects as unknown. Do not start another order to reconstruct missing evidence.
-- **Retained direct SAS rehearsal** — use the [diagnostic recovery and comparison commands](../source/disktest/README.md#recover-an-interrupted-direct-sas-write-or-self-test) with the original retained directory. A missing or inconsistent receipt may prevent recovery.
-- **Closed fictional order** — compare the saved report with its matching [offline record](../source/disktest/README.md#keep-and-verify-an-offline-record). Default disposable evidence expires.
-- **Installation failure** — follow [repair and rollback](INSTALLATION.md#recover-roll-back-or-uninstall). Repairing the program cannot settle a drive operation.
+| Event | Action |
+| --- | --- |
+| Launched an old version | Use a fresh [local file](INSTALLATION.md) and check `--version`. The new application never imports a previous order. |
+| Declined Start | Review the named target and plan from the beginning. |
+| Named unmount failed | Close actual users of the data volume. Check whether earlier approved mounts were released. DiskTest never force-detaches a busy mount. |
+| Operation still active | Use [status, Skip or End](RUN_RECOVERY.md) and wait for settlement. |
+| Connection lost, process killed or unexpected layout | Treat the device as unfinished. Keep logs, isolate the device, establish that no writer survives and inspect identity and current state without destructive work. No saved approval, automatic repair or inferred partial coverage. |
+| Identity no longer matches | Stop. Reconcile the physical unit independently before considering a new order. |
+| No usable health | Check permissions and tools and the specific provider error. A technician may continue after an explicit warning only if the device is otherwise eligible. |
+
+The direct package needs no installation recovery. For old managed installations use the documentation at the matching historical tag.
+
+[Current operator guide](../README.md) · [Earlier guide through RC23](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/docs/RECOVERY.md)

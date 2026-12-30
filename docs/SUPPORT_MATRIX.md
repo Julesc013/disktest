@@ -1,20 +1,17 @@
-# Supported drives and connections
+# DiskTest RC24 support and limits
 
-A drive must satisfy the [station requirements](INSTALLATION.md#workshop-station-checklist) and the tests for its attachment. **Do not approve a disk whose data must survive.** Even a Read or Extended SMART order can include a destructive write sample.
-
-| Observed connection | Available scope when all checks pass |
+| Path | Evidence and limits |
 | --- | --- |
-| Single-path, single-port SAS hard disk | Auto selects a zero pass. Read and Verify are alternatives. Short and Extended SMART depend on the live command and control information. |
-| SATA hard disk directly attached through a supported SAS adapter | Requires explicit SATA or STP evidence, matching identity, observed ATA statistics and a consistent path. Do not assume that all SATA disks, USB adapters or onboard SATA controllers qualify. |
-| SAS SSD with supported current wear and independent replacement counts | Auto selects Read. The sample still needs write authority. Missing spare information cannot be treated as a healthy pool. |
-| NVMe, USB, Fibre Channel, multipath, additional SAS ports or other unsupported paths | Passive inventory where available. No managed order on these routes. |
-| Array-specific media | Transfer for the appropriate evaluation. Exact names include EMC, SUN and 3PAR. A DACSTORE marker also matters. The words Dell EMC alone do not identify a restricted array disk. |
+| Typed whole-device input | Linux kernel name, absolute device path or `--device`. A partition, blank or ambiguous input cannot silently select a parent. No inventory process or cable count. |
+| SATA, SAS, ATA, PATA, SCSI, NVMe, FC, iSCSI, MMC, flash, USB, virtual and unknown | One common route in [the fixture matrix](../tests/engine/fixtures/intake.json). Health probes vary. These are software cases. They do not establish physical support for a particular HBA, model or transport. |
+| Identified shared or remote storage | Inspection is available. Detected remote sessions or alternate unit paths without proved ownership cannot enter destructive work. This release has no cross-host fencing. Treat unrecognised shared storage as unsafe. Do not use any shared or concurrently managed unit. |
+| Live OS, current boot and swap | Inspection only for detected live root, home, boot, EFI, active swap and overlapping or mapped backing. Linux may not reveal legacy boot paths, every remote actor, hidden namespaces or every storage stack. A dedicated station with independently established ownership is required. |
+| Ordinary data mount | Read information immediately. An approved Start lists named unmounts. Stop on use changes, unexpected nested mounts or a busy release. Active btrfs member sets are conservative inspection-only. An unused old OS signature alone is not a protection rule. |
+| Geometry | Destructive orders require 512 or 4,096 logical bytes, whole aligned capacity, Linux disk sequence support and room for the sample. No 520-byte reformat. The guest exercises both supported logical sizes. |
+| Tools | Python 3.11–3.14 are exercised by CI. The kernel journey uses Debian 13 under QEMU. No universal distribution, firmware or performance claim. |
 
 ## Why a disk may be hidden or refused
 
-- Check the actual logical geometry. The usual logical sizes are 512 and 4,096 bytes. The [block model](../source/disktest/geometry.py) can represent powers of two from 512 through 65,536 bytes. The kernel, device and transport must independently support the observed geometry. A raw 520-byte sector cannot be used as an ordinary logical block. DiskTest does not change the format or enable or disable protection to admit a disk. A supported protection type must agree with the host transfer mode and current device replies.
-- A drive name can be reused. The owner checks the attachment, activity, serial, geometry, port, uses and integrity of the held device throughout the order. A second quiet SAS port still excludes the dedicated single-port route.
-- A recognised partition table requires an explicitly approved complete replacement. A conflicting or unrecognised layout may exclude the disk entirely. Never select Write to circumvent a refusal.
-- Check Hidden, fix the actual station issue and use Refresh. A refreshed listing never transfers consent.
+There is no table in this release. Name the device directly. An explanation should apply to that target. Preserve the first reported reason and the private log. [Active policy](SETTINGS_AND_POLICY.md) is separate from device protection.
 
-See [technical admission rules](0.9.0/rc14/PROCEDURE.md#current-direct-sas-development-route), [limits of software testing](PERFORMANCE.md) and [physical qualification](PHYSICAL_QUALIFICATION.md).
+[Current operator guide](../README.md) · [Earlier guide through RC23](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/docs/SUPPORT_MATRIX.md)

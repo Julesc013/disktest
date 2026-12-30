@@ -251,17 +251,19 @@ class Schedule:
         self.packing = threading.BoundedSemaphore(2)
         self.routes = {}
         self.hold = {}
+        self.cooldown = {}
         self.stuck = set()
         self.cancel = threading.Event()
         self.started = time.monotonic()
 
-    def lane(self, route):
-        return Lane(self, route)
+    def lane(self, route, physical=None):
+        return Lane(self, route, physical)
 
 
 class Lane:
     """One serial chain per target. A route may be shared by many chains."""
-    def __init__(self, schedule, route):
+    def __init__(self, schedule, route, physical):
+        self.physical = physical
         self.s = schedule
         self.route = route
         self.ready = 0
@@ -271,12 +273,17 @@ class Lane:
         s = self.s
         cancel = None if local else s.cancel
         gate = contextlib.nullcontext() if local else self.gate
+        def due_at():
+            if local:
+                return self.ready
+            return max(self.ready, s.hold.get(self.route, 0), s.cooldown.get(self.physical, 0))
+
         for attempt in (1, 2):
             queued = time.monotonic()
             if not local and self.route in s.stuck:
                 raise InterruptedError("Unsettled route " + self.route)
             while True:
-                due = max(self.ready, 0 if local else s.hold.get(self.route, 0))
+                due = due_at()
                 wait = max(0, due - time.monotonic())
                 if cancel is None:
                     time.sleep(wait)
@@ -285,7 +292,7 @@ class Lane:
                 with gate:
                     if not local and self.route in s.stuck:
                         raise InterruptedError("Unsettled route " + self.route)
-                    if not local and time.monotonic() < s.hold.get(self.route, 0):
+                    if time.monotonic() < due_at():
                         continue
                     with s.slots:
                         if cancel and cancel.is_set():
@@ -308,6 +315,8 @@ class Lane:
                                 self.ready = now + max(s.gap, 3)
                                 if not local:
                                     s.hold[self.route] = self.ready
+                            if not local and self.physical is not None:
+                                s.cooldown[self.physical] = self.ready
                             for key in ("stdout", "stderr"):
                                 p = folder / record[key]
                                 if p.is_file():
@@ -411,8 +420,13 @@ def make_fixture(folder, log):
         identify_ctrl = raw("nvme/id-ctrl-raw")
         if len(identify_ctrl) == 4096:
             for field, data in (("serial", identify_ctrl[4:24]), ("model", identify_ctrl[24:64])):
+                value = data.strip(b" \0").decode("ascii", "replace")
+                if field == "serial" and value and log.get(field) and value != log[field]:
+                    log["nvme_serial"] = value
+                    log["identity_conflict"] = True
+                    warnings.append("NVMe Identify serial disagrees with selected identity.")
                 if not log.get(field):
-                    log[field] = data.strip(b" \0").decode("ascii", "replace")
+                    log[field] = value
         for n, width in ((16, 8), (10, 4)):
             data = raw("scsi/capacity-" + str(n))
             if len(data) != (32 if n == 16 else 8):
@@ -680,8 +694,30 @@ def physical_key(disk):
     return str(disk)
 
 
+def nvme_group(disk):
+    """Match controller and virtual multipath namespace views of one subsystem."""
+    for part in (disk, *disk.parents):
+        if re.fullmatch(r"nvme\d+|nvme-subsys\d+", part.name):
+            keys = {str(part)}
+            nqn = read(part / "subsysnqn")
+            if nqn:
+                keys.add("nqn:" + nqn)
+            if part.name.startswith("nvme-subsys"):
+                keys.update(str(p.resolve(strict=True)) for p in children(part) if re.fullmatch(r"nvme\d+", p.name))
+            return keys
+    return set()
+
+
+def controller_clock(disk):
+    group = nvme_group(disk)
+    return next((x for x in group if x.startswith("nqn:")), min(group, default=None))
+
+
 def controller(disk):
     # Use the innermost PCI function. Unknown paths share a conservative queue.
+    group = controller_clock(disk)
+    if group:
+        return group
     ids = re.findall(r"/([0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7])(?=/|$)", str(disk) + "/")
     return ids[-1] if ids else "unknown"
 
@@ -738,13 +774,11 @@ def check_destination(base, output):
         return
     origin = backing(base)
     for disk in list(origin):
-        if re.fullmatch(r"nvme\d+(?:c\d+)?n\d+", disk.name):
-            origin.add(disk.parent)
         for peer in children(disk / "device/block"):
             backing(peer, origin)
-    for disk in destinations:
-        if re.fullmatch(r"nvme\d+(?:c\d+)?n\d+", disk.name) and disk.parent in origin:
-            raise ValueError("Output shares the selected NVMe controller.")
+    groups = {key for d in origin for key in nvme_group(d)}
+    if any(groups & nvme_group(d) for d in destinations):
+        raise ValueError("Output shares the selected NVMe subsystem.")
     if origin & destinations or set(map(physical_key, origin)) & set(map(physical_key, destinations)):
         raise ValueError("Output is on a selected drive. Use -o on separate station storage.")
 
@@ -810,7 +844,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
     notice("Recording in", folder)
     receipt = result if result is not None else {}
     receipt.update(staging=str(folder), packaging=[], route=route)
-    lane = batch.schedule.lane(route)
+    lane = batch.schedule.lane(route, controller_clock(disk_of(base)) if base else None)
     log = dict(disktwin=VERSION, schema=2, started=timestamp(), kernel=os.uname().release,
                python=sys.version, requested=str(path) if path else None, route=route,
                device=str(node) if node else None, sysfs=str(base) if base else None,
@@ -1063,7 +1097,7 @@ def ata(target, sg, options, report, run, member=False):
     notice("Recording ATA identification, transactions and available logs")
     run("ata/transactions", "smartctl", *options, "-r", "ataioctl,2", "-x", "-a", target)
     run("ata/identify", "smartctl", *options, "--identify=wb", target)
-    if not member:
+    if not member and not options:
         run("ata/words", "hdparm", "--Istdout", target)
         run("ata/details", "hdparm", "-I", target)
         length = ["--len=12"] if "sat,12" in options else []
@@ -1110,7 +1144,7 @@ def directory_bytes(path, subpage, *, logs=False):
     return b""
 
 
-def scsi(sg, target, run):
+def scsi(sg, target, run, log):
     notice("Recording SCSI inquiry, capacity, mode pages and log pages")
     inquiry = run("scsi/inquiry-raw", "sg_inq", "--only", "--raw", sg)
     if sg != target and (run.status("scsi/inquiry-raw") != "ok" or not inquiry.exists()
@@ -1124,7 +1158,6 @@ def scsi(sg, target, run):
         ("capacity-10", "sg_readcap --readonly --raw"),
         ("capacity-16", "sg_readcap --readonly --16 --raw"),
         ("capacity-long", "sg_readcap --readonly --16"),
-        ("vpd", "sg_vpd --all --long"),
         ("modes", "sg_modes --page=63,255 -HHH"),
         ("modes-basic", "sg_modes --all --raw"),
         ("modes-six", "sg_modes --six --all --raw"),
@@ -1140,9 +1173,20 @@ def scsi(sg, target, run):
     vpd = run("scsi/vpd-00", "sg_vpd", "--page=0", "--raw", sg)
     pages = set(directory_bytes(vpd, 0)) if run.status("scsi/vpd-00") == "ok" else set()
     if not pages:
-        run("scsi/vpd-raw", "sg_vpd", "--all", "--raw", sg)
+        log["exclusions"].append("No usable VPD directory. Avoiding a blind all-pages read.")
     for page in sorted(pages - {0}):
-        run(f"scsi/vpd-{page:02x}", "sg_vpd", f"--page=0x{page:02x}", "--raw", sg)
+        if page >= 0xc0:
+            log["exclusions"].append(f"Vendor VPD {page:#x} has no verified format.")
+            continue
+        label = f"scsi/vpd-{page:02x}"
+        raw = run(label, "sg_vpd", f"--page=0x{page:02x}", "--raw", sg)
+        if run.status(label) == "ok" and raw.is_file():
+            data = raw.read_bytes()
+            if len(data) >= 4 and data[1] == page and len(data) == 4 + int.from_bytes(data[2:4], "big"):
+                run(label + "-decoded", "sg_vpd", f"--page=0x{page:02x}", "--long", "--raw",
+                    "--inhex=" + str(raw))
+            else:
+                log["warnings"].append(f"Malformed VPD page {page:#x}")
     plain = run("scsi/log-00-00", "sg_logs", "--readonly", "--page=0", "--raw", sg)
     subs = run("scsi/log-00-ff", "sg_logs", "--readonly", "--page=0,0xff", "--raw", sg)
     pairs = directory_bytes(subs, 255, logs=True) if run.status("scsi/log-00-ff") == "ok" else b""
@@ -1154,7 +1198,9 @@ def scsi(sg, target, run):
     # A blind all-pages retry can include application client data. Decode
     # only the pages we asked for, from the saved data, without another I/O.
     for page, sub in sorted(logs):
-        if 0 < page <= 0x3f and page != 0x0f:  # skip application client data
+        if page == 0x0f or page >= 0x30:
+            log["exclusions"].append(f"Private or vendor log {page:#x},{sub:#x}")
+        elif page > 0:
             label = f"scsi/log-{page:02x}-{sub:02x}"
             option = f"--page=0x{page:x},0x{sub:x}"
             # sg3_utils 1.48 can return just a parameter for a single -r.
@@ -1197,6 +1243,7 @@ def diagnostic_logs(device, ctrl, run, log):
             log["warnings"].append("Unexpected log identifier for " + name)
             continue
         if not log["diagnostics"] or (lid == 8 and header[382] != 1):
+            log.setdefault("exclusions", []).append(name + " body disabled or unavailable.")
             continue
         if lid == 13:
             length = int.from_bytes(header[8:16], "little")
@@ -1209,7 +1256,7 @@ def diagnostic_logs(device, ctrl, run, log):
             if lpa & 64:
                 last.append(int.from_bytes(header[16:20], "little"))
             present = [n for n in last if n]
-            if present != sorted(present) or 0xffffffff in last:
+            if present != sorted(present) or 0xffffffff in last or (len(last) == 4 and last[3] and not any(last[:3])):
                 log["warnings"].append(f"Inconsistent {name} data area boundaries. Kept header only.")
                 continue
             length = (1 + max(last)) * 512
@@ -1218,8 +1265,9 @@ def diagnostic_logs(device, ctrl, run, log):
         if not lpa & 4:
             log["warnings"].append("No extended log offsets advertised for " + name)
             continue
-        if length > shutil.disk_usage(first.parent).free:
-            log["warnings"].append(f"{name} needs {length} bytes. Insufficient staging space.")
+        # Explicit diagnostics can take much longer than the default metadata pass.
+        if 3 * length > shutil.disk_usage(first.parent).free:
+            log["warnings"].append(f"{name} has {length} bytes. Insufficient space for staging and verification.")
             continue
         for offset in range(512, length, 1024 * 1024):
             if not fetch(f"{offset:012x}", offset, min(1024 * 1024, length - offset)):
@@ -1305,7 +1353,7 @@ def nvme(target, base, run, peers, log):
             log["namespace_conflict"] = True
             log["warnings"].append(f"Unresolved namespace ID (Linux {kernel}, tool {reported}). "
                                    "Skipping namespace-specific reads.")
-            nsid = None
+            return
         namespaces = [str(nsid)] if nsid else []
     groups = set()
     command_sets = set()
@@ -1344,10 +1392,8 @@ def nvme(target, base, run, peers, log):
             for lid, name in ((18, "fid-support-effects-log"), (19, "mi-cmd-support-effects-log")):
                 if pages[lid * 4] & 1:
                     query(name)
-            # Vendor page C0 is often OCP extended health, but has no universal layout.
-            if log["diagnostics"] and pages[0xc0 * 4] & 1:
-                run("nvme/vendor-c0", "nvme", "get-log", controller, "--log-id=192",
-                    "--log-len=512", "--lsp=0", "--rae", "--raw-binary")
+            if pages[0xc0 * 4] & 1:
+                log.setdefault("exclusions", []).append("NVMe vendor C0 lacks a verified device-specific format.")
     for csi in sorted(command_sets or {0}):
         query("effects-log", f"--csi={csi}", suffix=("-" + str(csi)) if csi else "")
     if ctrl.get("sanicap"):
@@ -1373,6 +1419,7 @@ def collect(node, base, folder, log, run, peers):
         log["errors"].append(f"Linux metadata: {exc}")
         block, generic, props = None, None, {}
     if log["linux_only"]:
+        log["exclusions"].append("Protocol queries disabled by --linux-only.")
         return
     target = block or node
     sg = generic or (node if log["character"] else target)
@@ -1380,10 +1427,27 @@ def collect(node, base, folder, log, run, peers):
     mode = log["smart_type"]
     member = bool(mode and mode.startswith(("megaraid,", "cciss,")))
     options = ["-d", mode] if mode else []
+    if not member and not is_nvme:
+        pdt = read(disk_of(base) / "device/type")
+        if (pdt or log["character"]) and pdt not in ("0", "14", "20"):
+            log["exclusions"].append(f"Unconfirmed direct-access device (SCSI type {pdt or 'unknown'}).")
+            return
     if member:
         log["raid_endpoint"] = {k: log[k] for k in ("serial", "model", "wwid")}
         log.update(model="", serial="", wwid="")
         target = sg = node
+    usb = props.get("ID_BUS") == "usb" or any(re.fullmatch(r"usb\d+", p.name) for p in base.parents)
+    if usb and not mode:
+        # Ask smartmontools for its matched backend. Never try SAT lengths blindly.
+        detected = read(run("smart/detect", "smartctl", "-d", "test", target))
+        if re.search(r"(?im)opened.*(?:of type|type:)\s*sat\b", detected):
+            options = ["-d", "sat"]
+            mode = "sat"
+        else:
+            log["exclusions"].append("Unqualified USB bridge. Only standard inquiry and Linux metadata. "
+                                     "Use --smart-type only with a confirmed backend.")
+            run("scsi/inquiry-raw", "sg_inq", "--only", "--raw", sg)
+            return
     if is_nvme:
         try:
             nvme(target, base, run, peers, log)
@@ -1391,6 +1455,8 @@ def collect(node, base, folder, log, run, peers):
             raise
         except (ValueError, TypeError, OSError, OverflowError, RecursionError) as exc:
             log["errors"].append(f"NVMe metadata: {exc}")
+    if log.get("namespace_conflict"):
+        return
     notice("Recording SMART reports for", target)
     extended = run("smart/extended", "smartctl", *options, "-x", target)
     basic = run("smart/basic", "smartctl", *options, "-a", target)
@@ -1403,7 +1469,7 @@ def collect(node, base, folder, log, run, peers):
         run("smart/json", "smartctl", "-x", "--json=ov", target)
         run("nvme/transactions", "smartctl", "-r", "nvmeioctl,2", "-x", target)
         return
-    if sg != target and not mode:
+    if sg != target and not mode and not usb:
         report += "\n" + read(run("smart/generic", "smartctl", "-x", sg))
     vendor = read(folder / "linux/sysfs/device/vendor") if not member else ""
     is_scsi = bool(log.get("hctl") or generic or re.match(r"(sd[a-z]+|sg\d+)$", sg.name))
@@ -1413,27 +1479,15 @@ def collect(node, base, folder, log, run, peers):
         is_ata = False
     elif mode and mode.startswith("sat"):
         is_ata = True
-    elif not mode and is_scsi and not is_ata and ("Unknown USB bridge" in report or props.get("ID_BUS") == "usb"):
-        for transport in ("sat", "sat,12"):
-            name = "smart/sat" if transport == "sat" else "smart/sat-12"
-            sat = read(run(name, "smartctl", "-d", transport, "-x", target))
-            if "Device Model:" in sat or "ATA Version is:" in sat:
-                report += "\n" + sat
-                is_ata = True
-                options = ["-d", transport]
-                break
-        if not is_ata and "Unknown USB bridge" in report:
-            options = ["-d", "scsi"]
-            report += "\n" + read(run("smart/scsi", "smartctl", *options, "-x", target))
     log["smart_backend"] = options[-1] if options else "auto"
     run("smart/json", "smartctl", *options, "-x", "--json=ov", target)
     if is_ata:
         ata(target, sg, options, report, run, member)
     if member and not is_ata:
         run("scsi/transactions", "smartctl", *options, "-r", "scsiioctl,4", "-x", node)
-    elif is_scsi and not member:
+    elif is_scsi and not member and (not usb or mode == "scsi"):
         run("scsi/transactions", "smartctl", "-d", "scsi", "-r", "scsiioctl,4", "-x", sg)
-        scsi(sg, target, run)
+        scsi(sg, target, run, log)
     if re.search(r"\b(?:seagate|ST\d{3,})", vendor + " " + log["model"] + " " + report, re.I):
         run("versions/smartctl", "smartctl", "--version")
         version = re.search(r"smartctl (\d+)\.(\d+)", read(folder / "versions/smartctl.out"))

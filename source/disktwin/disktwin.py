@@ -6,7 +6,15 @@
     sudo python3 disktwin.py /dev/sg3 -o /var/tmp
     python3 disktwin.py --station             # separate host topology snapshot
 
-Use an independent output filesystem. Archives contain hardware identifiers.
+Writes one private .tar.zst to the current directory or -o. Use a separate
+output filesystem. The archive includes serial numbers, command arguments,
+raw responses and errors. See manifest.json for failures and missing tools.
+A successful capture is not a drive health verdict.
+
+Optional Linux tools: smartmontools, sg3-utils, nvme-cli, hdparm, sdparm,
+lsscsi, udev and util-linux. Compression uses zstd or libzstd.so.1. If it
+fails, keep the printed raw directory. Ctrl+C packages work collected so far.
+
 No user sectors are requested. Information queries can wake a drive or affect
 controller counters. No self-tests, repairs, settings changes or health grading.
 """
@@ -178,8 +186,9 @@ def archive(folder):
     target = folder.with_name(folder.name + ".tar.zst")
     with target.open("xb") as dest:
         try:
-            if shutil.which("zstd"):
-                with subprocess.Popen(["zstd", "-q", "-c"], stdin=subprocess.PIPE,
+            binary = shutil.which("zstd")
+            if binary:
+                with subprocess.Popen([binary, "-q", "-c"], stdin=subprocess.PIPE,
                                       stdout=dest) as compressor:
                     with compressor.stdin:
                         write_tar(folder, compressor.stdin)
@@ -189,6 +198,8 @@ def archive(folder):
                 # Minimal Linux installs often have libzstd without its CLI.
                 import ctypes as c
                 lib = c.CDLL("libzstd.so.1")
+                lib.ZSTD_compressBound.argtypes = [c.c_size_t]
+                lib.ZSTD_compress.argtypes = [c.c_void_p, c.c_size_t, c.c_void_p, c.c_size_t, c.c_int]
                 lib.ZSTD_compressBound.restype = lib.ZSTD_compress.restype = c.c_size_t
 
                 class Frames:
@@ -202,21 +213,30 @@ def archive(folder):
                 write_tar(folder, Frames())
             dest.flush()
             os.fsync(dest.fileno())
-            if shutil.which("zstd"):
-                subprocess.run(["zstd", "-qt", str(target)], check=True)
+            if not os.fstat(dest.fileno()).st_size:
+                raise OSError("compressor returned empty output")
+            if binary:
+                subprocess.run([binary, "-qt", str(target)], check=True)
             if os.geteuid() == 0 and "SUDO_UID" in os.environ:
-                os.fchown(dest.fileno(), int(os.environ["SUDO_UID"]), -1)
+                try:
+                    os.fchown(dest.fileno(), int(os.environ["SUDO_UID"]), -1)
+                except (OSError, ValueError, OverflowError) as exc:
+                    notice("Archive saved with original ownership:", exc)
         except BaseException:
             target.unlink()
             raise
-    shutil.rmtree(folder)
+    try:
+        shutil.rmtree(folder)
+    except OSError as exc:
+        notice("Archive saved. Could not remove all staging files:", exc)
     return target
 
 
 def capture(path, output, timeout):
     original = identify(path) if path else None
     node, base, key = original or (None, None, None)
-    prefix = datetime.now().strftime("%Y%m%d-%H%M%S_") + (node.name if node else "station")
+    device_name = re.sub(r"[^a-zA-Z0-9.-]+", "_", node.name)[:48] if node else "station"
+    prefix = datetime.now().strftime("%Y%m%d-%H%M%S_") + device_name
     output.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix=prefix + "_", dir=str(output.resolve())))
     notice("Recording in", folder)
@@ -288,16 +308,28 @@ def capture(path, output, timeout):
         log["errors"].append(f"{type(exc).__name__}: {exc}")
         code = 1
     log.update(finished=timestamp(), interrupted=bool(code))
+    for probe in log["probes"]:
+        for stream in ("stdout", "stderr"):
+            try:
+                probe[stream + "_bytes"] = (folder / probe[stream]).stat().st_size
+            except OSError:
+                probe[stream + "_bytes"] = None
     if node:
         name = "_".join(filter(None, (log.get("model"), log.get("serial") or log.get("wwid"))))
         if name:
             safe = re.sub(r"[^a-zA-Z0-9.-]+", "_", name).strip("_")[:120]
-            folder = folder.rename(folder.with_name(folder.name + "_" + safe))
+            try:
+                folder = folder.rename(folder.with_name(folder.name + "_" + safe))
+            except OSError as exc:
+                log["errors"].append(f"Kept original capture name: {exc}")
     for error in log["errors"]:
         notice(error)
     (folder / "manifest.json").write_text(json.dumps(log, indent=2) + "\n")
     n = sum(p["status"] == "ok" for p in log["probes"])
     notice(f"{n}/{len(log['probes'])} commands returned zero. Packing all results.")
+    if node and not any(p.get("stdout_bytes") for p in log["probes"]
+                        if p["stdout"].startswith(("smart/", "scsi/", "ata/", "nvme/"))):
+        notice("No protocol output. Check permissions and installed tools before returning the drive.")
     try:
         print(archive(folder))
     except (OSError, subprocess.SubprocessError, tarfile.TarError, ImportError) as exc:
@@ -517,7 +549,7 @@ def nvme(target, base, run):
         listed = active.get("nsid_list")
         for item in listed if isinstance(listed, list) else []:
             ids.add(str(item.get("nsid") if isinstance(item, dict) else item))
-        namespaces = sorted(s for s in ids if s.isdecimal())
+        namespaces = sorted(s for s in ids if re.fullmatch(r"[0-9]{1,10}", s) and 0 < int(s) < 0xffffffff)
     else:
         # Namespace device numbering need not equal the on-device NSID.
         info = read(run("nvme/get-ns-id", "nvme", "get-ns-id", target, "-o", "json"))
@@ -525,14 +557,14 @@ def nvme(target, base, run):
         namespaces = [read(disk / "nsid") or (match[1] if match else "")]
     groups = set()
     for ns in namespaces:
-        args = ["-n", ns] if ns.isdecimal() else []
+        args = ["-n", ns] if re.fullmatch(r"[0-9]{1,10}", ns) else []
         suffix = "-" + ns if args else ""
         details = query("id-ns", *args, suffix=suffix)
         query("ns-descs", *args, suffix=suffix)
         if args and (not isinstance(ctrl.get("lpa"), int) or ctrl["lpa"] & 1):
             query("smart-log", *args, suffix=suffix)
         group = details.get("endgid")
-        if type(group) is int and group > 0:
+        if type(group) is int and 0 < group <= 65535:
             groups.add(group)
     for group in sorted(groups):
         query("endurance-log", "-g", str(group), suffix=f"-{group}")

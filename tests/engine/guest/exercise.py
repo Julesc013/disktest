@@ -1,6 +1,7 @@
 """Run exclusively in the offline, file-backed guest from boot.sh."""
 from pathlib import Path
 import fcntl
+import json
 import os
 import zipfile
 import subprocess
@@ -92,6 +93,30 @@ def finish(child, status):
         raise RuntimeError((child.exitstatus, child.signalstatus, status))
 
 
+def session(child):
+    child.expect(r"Session   (/var/log/disktest/session-[a-z0-9_]+)")
+    return Path(child.match[1])
+
+
+def check_record(directory, total, *, complete=True):
+    rows = [json.loads(row) for row in (directory / "debug.jsonl").read_text().splitlines()]
+    record, = [r for r in rows if r["kind"] == "order-outcome"]
+    assert record["grade"] == "PASS" and record["complete"] is complete
+    assert record["sample_verified"] and record["final_observed"]
+    assert record["long_attempts"] > 0
+    start, end = record["long_confirmed"]
+    assert start == 0 and end <= total
+    if complete:
+        assert end == total and record["long_outstanding"] is None
+    else:
+        assert end < total and record["long_outstanding"] == [end, total]
+    expected = "verified" if total >= 128 * 1048576 else "not applicable"
+    assert record["layout"] == dict.fromkeys(("create", "filesystem", "cleanup"), expected)
+    history = "".join(r["text"] + "\n" for r in rows if r["kind"] == "human")
+    assert history == (directory / "order.log").read_text()
+    assert "Order        " + ("Complete" if complete else "Incomplete") in history
+
+
 def approval(child):
     child.expect_exact("Quality Order > ")
     child.sendline("QO123456")
@@ -113,6 +138,7 @@ for program in (SOURCE, PYZ):
     finish(protected, 0)
     inspect = launch(program, "--inspect", "--device", "/dev/" + large)
     inspect.expect_exact("4096 B sectors")
+    inspect.expect_exact("Required tools found")
     inspect.expect_exact("Inspection only")
     finish(inspect, 0)
     decline = launch(program)
@@ -150,6 +176,26 @@ with alias.open("rb") as claim:
     assert marker.read_bytes() == b"must survive"
 print("Second order through alias refused before unmount.")
 
+# Neither an additional live writer nor a changed mount set may inherit a review.
+with alias.open("r+b", buffering=0):
+    held = launch(PYZ, small)
+    approval(held)
+    held.sendline("y")
+    held.expect_exact("Competing writer on target")
+    finish(held, 2)
+    assert marker.read_bytes() == b"must survive"
+print("Competing writer refused before unmount.")
+run("mkdir", "-p", "/media/Extra")
+replaced = launch(SOURCE, small)
+approval(replaced)
+run("mount", "--bind", "/media/Data", "/media/Extra")
+replaced.sendline("y")
+replaced.expect_exact("mounts changed")
+finish(replaced, 2)
+assert marker.read_bytes() == Path("/media/Extra/busy").read_bytes() == b"must survive"
+run("umount", "/media/Extra")
+print("Changed mount set refused before unmount.")
+
 orders = [(SOURCE, small, "zero"), (PYZ, large, "read")]
 for driver, target in extra.items():
     # A mounted USB data volume must remain selectable. Inspection cannot detach it.
@@ -167,6 +213,7 @@ for driver, target in extra.items():
 for program, target, mode in orders:
     amount = capacity(target)
     job = launch(program, "--mode", mode, target, trace=True)
+    directory = session(job)
     approval(job)
     job.sendline("y")
     job.expect_exact("Verified   Both table copies")
@@ -177,6 +224,7 @@ for program, target, mode in orders:
     job.expect_exact("PASS")
     job.expect_exact("Order        Complete")
     finish(job, 0)
+    check_record(directory, amount)
     trace = Path("/tmp/order.trace").read_text()
     for line in trace.splitlines():
         if any(key in line for key in ("execve(", " sync(", " syncfs(", "BLKDISCARD", "AF_INET")):
@@ -215,6 +263,7 @@ print("Active swap retained.")
 # Ctrl+C must reach the program through a real sudo PTY and settle the correct dd.
 for first_skip in (True, False):
     job = launch(PYZ, large, "--mode", "read", trace=True)
+    directory = session(job)
     approval(job)
     job.sendline("y")
     job.expect_exact("Full read")
@@ -243,6 +292,7 @@ for first_skip in (True, False):
         job.expect_exact("Enter to close")
         job.sendline("")
     finish(job, 2)
+    check_record(directory, capacity(large), complete=False)
     check(Path("/tmp/order.trace").read_text())
     print("Interrupt settled and disclosed", "two skips" if first_skip else "End")
 
@@ -250,8 +300,7 @@ for first_skip in (True, False):
 # A four MiB device limited to 128 KiB/s needs over 30 s to write the long range.
 def waiting_order(target):
     job = launch(PYZ, "--mode", "zero", target)
-    job.expect(r"Session   (/var/log/disktest/session-[a-z0-9_]+)")
-    log_dir = Path(job.match[1])
+    log_dir = session(job)
     approval(job)
     return job, log_dir
 
@@ -263,6 +312,7 @@ def verify_zero(target, job, log_dir):
     assert "/dev/" + target in evidence and "Drive        PASS" in evidence
     assert (log_dir / "debug.jsonl").stat().st_size > 0
     total = capacity(target)
+    check_record(log_dir, total)
     assert f"Long zero   {total:,} / {total:,} bytes" in evidence
     with open("/dev/" + target, "rb") as stream:
         for offset in range(0, total, 1048576):
@@ -298,13 +348,14 @@ for unit in sas:
 
 batch = [(unit, *waiting_order(unit)) for unit in sas]
 assert len({directory for _, _, directory in batch}) == 8
-for _, session, _ in batch:
-    session.sendline("y")
-for _, session, _ in batch:
-    session.expect_exact("Write and compare sample", timeout=90)
-if not all(session.isalive() for _, session, _ in batch):
+for _, job, _ in batch:
+    job.sendline("y")
+for _, job, _ in batch:
+    job.expect_exact("Write and compare sample", timeout=90)
+if not all(job.isalive() for _, job, _ in batch):
     raise RuntimeError("SAS sessions did not overlap")
-for unit, session, directory in batch:
-    verify_zero(unit, session, directory)
+for unit, job, directory in batch:
+    verify_zero(unit, job, directory)
     print("Verified full SAS order", unit, capacity(unit))
 print("Eight SAS orders overlapped on one controller. Independent bytes and logs verified.")
+print("Independent assessment records matched all 27 completed and interrupted sessions.")

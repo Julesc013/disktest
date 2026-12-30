@@ -18,6 +18,11 @@ SOURCE = "DiskTest-" + VERSION + "-source.zip"
 LABELS = {PORTABLE: "Portable single file (Python)", SOURCE: "Runnable source (ZIP)",
           "SHA256SUMS": "Optional SHA-256 checksums"}
 WITNESSES = ("Direct inspection and refusal passed.", "Busy ordinary mount refused without testing.",
+             "Competing writer refused before unmount.", "Changed mount set refused before unmount.",
+             "Independent assessment records matched all 27 completed and interrupted sessions.",
+             "Verified controller mptsas ", "Verified controller ahci ",
+             "Verified controller usb-storage ", "Verified controller nvme ",
+             "Eight SAS orders overlapped on one controller.",
              "Second order through alias refused before unmount.", "Active swap retained.",
              "Interrupt settled and disclosed two skips", "Interrupt settled and disclosed End",
              "Ten peers completed before the throttled eleventh order.", "DISKTEST_SYNTHETIC_COMPLETE")

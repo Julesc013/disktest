@@ -4,6 +4,19 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 **Review input, 29 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
 
+## RC21 baseline for RC22
+
+Use the [published source](https://github.com/Julesc013/disktest/tree/52d5859a1bfa9739858e446cf8b31788d253322e), [focused verification](receipts/publication-52d5859a/README.md) and [one active plan](../../../TODO.md#next-action). Check live refs before editing. The publication and guest experiments on the station work branch are separate from the release payload. Do not merge their one-off workflows into dev. Record the exact starting commit and the first divergent event before changing behaviour.
+
+```sh
+git rev-parse HEAD 'v0.9.0-rc.21^{commit}'
+python3 -B -m unittest tests.engine.test_{mount_coverage,station_recovery,station_picker,station_mounts,intake_views,output_contract,installed_orders,skip_boundary,failure_closeout,application,distribution_entry}
+python3 -B -m unittest tests.engine.test_{direct_order,order_matrix,diagnostic_order,sat_order,procedure,order_obligations,order_menu}
+(cd docs/0.9.0/rc14/receipts/publication-52d5859a && sha256sum -c SHA256SUMS)
+```
+
+The commands use Bash brace expansion and disposable targets. Run the receipt comparison on dev. For package reproduction make a separate clean checkout of the tag and build outside it. On the physical station first compare the version and initial private diagnostic stage. A scan failure, a completed scan without a supported row, a refusal after choice and a drive health failure require different action. Keep the raw log private.
+
 ## Reproduce station admission
 
 **W14-01/03/04/05/06/07/08 · A04–A31.** The [queue](../../../TODO.md#physical-station-recovery) owns release order. These checks are engineering work on fictional targets. Start at [RC19](https://github.com/Julesc013/disktest/commit/8d7a935f38259489ebce7d1e5975914ebbfec466) for history and [69ef74f5](https://github.com/Julesc013/disktest/commit/69ef74f586036d25b2f1d0777265aaf6cd32bd02) for the original distribution worktree. The station work is isolated on `work/rc21/physical-station`. Check live `dev`, `main`, tags and the setup owner's active release before reconciling. Preserve the distribution changes when integrating the queue and work log. The branch name does not reserve the next version.
@@ -46,7 +59,7 @@ Require the three independent reviews on one application commit. Recheck any cha
 
 ## Reproduce the setup refusal
 
-**W14-08 · A30/A31 · Historical witness.** Read the [queue](../../../TODO.md#disktest-09-rc21-setup-plan), [audit](../../WORK_0.9.0.md#setup-audit-on-the-rc19-source) and [proposed cases](ACCEPTANCE.md#setup-acceptance). Reconcile the current remote refs and preserve any ongoing release work. Use a clean disposable checkout of `8d7a935f38259489ebce7d1e5975914ebbfec466` for the observations below. The old result is expected only for the named commit. Keep the first failing and paired passing tests on a work branch before implementing changes.
+**W14-08 · A30/A31 · Historical witness.** Read the [queue](../../../TODO.md#disktest-09-rc22-setup-plan), [audit](../../WORK_0.9.0.md#setup-audit-on-the-rc19-source) and [proposed cases](ACCEPTANCE.md#setup-acceptance). Reconcile the current remote refs and preserve any ongoing release work. Use a clean disposable checkout of `8d7a935f38259489ebce7d1e5975914ebbfec466` for the observations below. The old result is expected only for the named commit. Keep the first failing and paired passing tests on a work branch before implementing changes.
 
 Run the focused suites from that checkout as an ordinary user with the release tools available. Store reports outside the source tree.
 

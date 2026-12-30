@@ -1,0 +1,60 @@
+{
+  "release": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.21",
+  "id": 503291898,
+  "prerelease": true,
+  "draft": false,
+  "source_commit": "52d5859a1bfa9739858e446cf8b31788d253322e",
+  "published_at": "2026-12-30T01:51:00Z",
+  "stable": "v0.8.5",
+  "assets": [
+    {
+      "id": 968732201,
+      "name": "DELIVERY_MANIFEST.json",
+      "size": 18088,
+      "digest": "sha256:dc342176fba4fd53cea7f315c8fb5d100e2b5b2f16418939834c67bbb83c4217",
+      "label": "DiskTest 0.9.0 RC 21 (manifest)"
+    },
+    {
+      "id": 968732191,
+      "name": "DiskTest-0.9.0-rc.21-python.zip",
+      "size": 7197690,
+      "digest": "sha256:f43e73547eb708de8afac0f4557c7ae5e0f618ec2c4d1e8c76de57542f939470",
+      "label": "DiskTest 0.9.0 RC 21 (installable)"
+    },
+    {
+      "id": 968732198,
+      "name": "DiskTest-0.9.0-rc.21.pyz",
+      "size": 549702,
+      "digest": "sha256:860fb3e77d21d018d8b747835e63087f6f99d6f028f9be482d9095ecf87dd275",
+      "label": "DiskTest 0.9.0 RC 21 (portable)"
+    },
+    {
+      "id": 968732202,
+      "name": "disktest-0.9.0rc21-py3-none-any.whl",
+      "size": 352721,
+      "digest": "sha256:2be67be4fbaa7f6de0f10f56b3af2afcaaa9ca2cab83a6fa7b75ef1a1da21709",
+      "label": "DiskTest 0.9.0 RC 21 (wheel)"
+    },
+    {
+      "id": 968732200,
+      "name": "disktest-0.9.0rc21.tar.zst",
+      "size": 282672,
+      "digest": "sha256:248b70e46167421dd86a9ccc673a115c7f1a7fbb4eb2d737033d737290a78514",
+      "label": "DiskTest 0.9.0 RC 21 (source)"
+    },
+    {
+      "id": 968732262,
+      "name": "SHA256SUMS",
+      "size": 555,
+      "digest": "sha256:bc8eabbc670db9bda86068e7b58a7dec617daaf1a9d3795d2f5f802b2615e966",
+      "label": "DiskTest 0.9.0 RC 21 (checksums)"
+    },
+    {
+      "id": 968732268,
+      "name": "VALIDATION.json",
+      "size": 10275,
+      "digest": "sha256:aaf55fc0806f1dc3ac3163fb3b2940eeea2b2403b48306dd950ef8a4dd33098e",
+      "label": "DiskTest 0.9.0 RC 21 (validation)"
+    }
+  ]
+}

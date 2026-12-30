@@ -2,6 +2,12 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## RC21 station hotfix
+
+30 December 2026 AEDT · W14-01/03/04/05/06/08 · A04–A31. [RC21](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.21) is a scoped prerelease for supervised physical trials. See the [evidence, omissions and independent reviews](0.9.0/rc14/receipts/publication-52d5859a/README.md). The first missing fact on RC19 was complete mount observation. That refusal preceded selection and any command to the chosen drive. RC21 can account for more restricted roots without suppressing hidden uses. It excludes unverified choices, prioritises SAS HBAs including SATA on the card, retains the last selector panel and accepts unambiguous drive numbers.
+
+The release keeps RC20's internet-assisted privileged handoff. The [RC22 work](../TODO.md#next-action) addresses offline handoff, the remaining field result, procedure, display and governance together. It does not change the published package. Inventory, synthetic orders, an isolated Linux guest and real hardware establish different facts.
+
 ## RC19 station admission
 
 **30 December 2026 AEDT · W14-01/03/06/08 · A04–A06, A24–A28.** Two private schema 5 workshop traces and a terminal photograph showed the same failure. Both compressed streams decoded and the application reader verified all ten frames, including sequence, record CRCs and each closing prefix digest. Each run reported ten names and a zero-byte task mount table in admission on attempt one, after 355 and 337 ms. Both ended in the picker, one by interrupt and one by exit, with zero dropped events. Neither reached selection, acquisition, health, approval or an order. A matching version string cannot attest local modifications. These traces contain no proof of the task's mount namespace, root relationship, mount backing, process lifetime or the identity of the operating system disk.
@@ -44,7 +50,7 @@ python3 -IB -c 'import sys,unittest;sys.path.insert(0,".");unittest.main(module=
 
 ## 30 December 2026 AEDT · RC20 public delivery
 
-[RC20](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20) was published on 30 December 2026 at 11:56:14 AEDT from [d32136ae](https://github.com/Julesc013/disktest/commit/d32136ae2fc656fc0ad548ba07356a4fcaa459a0). The [delivery record](0.9.0/rc14/receipts/publication-d32136ae/README.md) binds all seven files to the candidate checks, real downloads, 71 additional command checks, interactive menu trials and an independent G10 decision. Development and release checks overlapped after preflight and passed on the same sealed commit. The [next work](../TODO.md#disktest-09-rc21-setup-plan) starts with common installation identity. No real station, operator approval or stable qualification is claimed.
+[RC20](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20) was published on 30 December 2026 at 11:56:14 AEDT from [d32136ae](https://github.com/Julesc013/disktest/commit/d32136ae2fc656fc0ad548ba07356a4fcaa459a0). The [delivery record](0.9.0/rc14/receipts/publication-d32136ae/README.md) binds all seven files to the candidate checks, real downloads, 71 additional command checks, interactive menu trials and an independent G10 decision. Development and release checks overlapped after preflight and passed on the same sealed commit. The [next work](../TODO.md#disktest-09-rc22-setup-plan) starts with common installation identity. No real station, operator approval or stable qualification is claimed.
 
 ## 30 December 2026 AEDT · RC20 distribution
 

@@ -105,7 +105,7 @@ class Rig:
         self.logfile.write_text("")
         self.specfile.write_text(json.dumps(self.spec if spec is None else spec))
         self.configfile.write_text(CONFIG if config is None else config)
-        environ = self.env | (env or {})
+        environ = dict(self.env, **(env or {}))
         cmd = [str(self.target), *args]
         if tty_width is None:
             proc = subprocess.run(cmd, env=environ, text=True, capture_output=True,

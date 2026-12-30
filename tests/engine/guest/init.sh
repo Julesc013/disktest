@@ -15,6 +15,7 @@ trap 'echo "Virtual station failure at $LINENO"; shutdown' ERR
 mkdir -p /dev/pts /dev/shm /run/lock /var/log
 mount -t devpts devpts /dev/pts
 mount -t tmpfs tmpfs /dev/shm
+mount -t tmpfs -o noexec,nodev,nosuid,mode=1777 tmpfs /tmp
 ln -s /proc/self/fd /dev/fd
 echo '127.0.0.1 localhost' > /etc/hosts
 hostname localhost

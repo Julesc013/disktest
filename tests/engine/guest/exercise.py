@@ -146,3 +146,48 @@ for program, target, mode in ((SOURCE, small, "zero"), (PYZ, large, "read")):
             if stream.read(65536) == bytes(65536):
                 raise RuntimeError("Missing sample after completed read")
     print("Independent verification passed for", target, sector(target), mode)
+
+# A current swap entry remains active. Swap belongs to the harness, never to DiskTest.
+run("umount", "/boot")
+run("mkswap", "/dev/" + system)
+run("swapon", "/dev/" + system)
+swap = launch(PYZ, system)
+swap.expect_exact("Inspection only")
+swap.expect_exact("active swap")
+finish(swap, 0)
+assert "/dev/" + system in Path("/proc/swaps").read_text()
+print("Active swap retained.")
+
+# Ctrl+C must reach the program through a real sudo PTY and settle the correct dd.
+for first_skip in (True, False):
+    job = launch(PYZ, large, "--mode", "read", trace=True)
+    approval(job)
+    job.sendline("y")
+    job.expect_exact("Full read")
+    job.expect_exact("status=progress")
+    job.expect(r"[0-9]+ bytes \(")
+    job.sendcontrol("c")
+    job.expect_exact("Defer long pass [S]")
+    if first_skip:
+        job.sendline("s")
+        job.expect_exact("Return health")
+        job.expect_exact("Full read")
+        job.expect(r"[0-9]+ bytes \(")
+        job.sendcontrol("c")
+        job.expect_exact("Omit remaining long pass [S]")
+        job.sendline("s")
+        job.expect_exact("Remaining long pass omitted")
+    else:
+        job.sendline("e")
+    job.expect_exact("Final health")
+    job.expect_exact("Assessment")
+    job.expect_exact("PASS")
+    job.expect_exact("Limited coverage")
+    job.expect_exact("Warning")
+    job.expect_exact("Order        Incomplete")
+    if not first_skip:
+        job.expect_exact("Enter to close")
+        job.sendline("")
+    finish(job, 2)
+    check(Path("/tmp/order.trace").read_text())
+    print("Interrupt settled and disclosed", "two skips" if first_skip else "End")

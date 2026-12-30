@@ -15,6 +15,14 @@ PACKAGE = SOURCE / "disktest"
 
 
 class PlanningBoundary(unittest.TestCase):
+    def test_python_parses_including_guest_and_build_inputs(self):
+        sources = [ROOT / "run.py", ROOT / "tools/direct_archive.py"]
+        for folder in (ROOT / "tests/engine", PACKAGE):
+            sources.extend(folder.rglob("*.py"))
+        for path in sources:
+            with self.subTest(file=path.name):
+                compile(path.read_bytes(), str(path), "exec")
+
     def test_version_from_fresh_directory(self):
         with TemporaryDirectory() as cwd:
             for flags, directory in ((["-IBS", str(ROOT / "run.py")], cwd),

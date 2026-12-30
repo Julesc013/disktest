@@ -178,3 +178,25 @@ class WorkshopHealth(unittest.TestCase):
         for raw in ("0x10", "3.98", "1oops", "-1"):
             self.assertFalse(parse(raw).fields)
         self.assertTrue(parse("0\nTotal uncorrected errors = 14").conflicts)
+
+    def test_conflicting_duplicates_never_depend_on_their_order(self):
+        for reverse in (True, False):
+            data = ata(100 if reverse else 0)
+            table = data["ata_device_statistics"]["pages"][0]["table"]
+            table.append({**table[0], "value": 0 if reverse else 100})
+            self.assertIsNone(self.grade(ata(0), data))
+            data = ata(3)
+            data["ata_smart_attributes"]["table"] = [
+                {"id": 198, "raw": {"value": n}} for n in ((0, 2) if reverse else (2, 0))]
+            self.assertIsNone(self.grade(ata(0), data))
+            data["smart_status"]["passed"] = False
+            self.assertEqual(self.grade(ata(0), data), "FAIL")
+
+    def test_specific_scsi_fields_trigger_fallback_without_protocol_header(self):
+        base = scsi()
+        del base["device"], base["scsi_pending_defects"]
+        cmd = Mock(end=False)
+        cmd.run.side_effect = [response(base), response(scsi(pending=2))]
+        disk = replace(self.disk, medium="HDD", transport="sas")
+        snapshot = health.observe(disk, "final", 1, cmd)
+        self.assertEqual(snapshot.fields.get("pending"), 2)

@@ -238,3 +238,25 @@ class WorkshopHealth(unittest.TestCase):
                 data = report(malformed)
                 self.assertIn("pre_eol", data.gaps)
                 self.assertFalse(data.adverse_evidence)
+
+    def test_repeated_json_key_never_makes_the_last_value_decisive(self):
+        for first, second in ((99, 100), (100, 99), (99, 99)):
+            raw = ('{"nvme_smart_health_information_log":{"critical_warning":0,'
+                   '"media_errors":0,"available_spare":88,"available_spare_threshold":10,'
+                   '"percentage_used":%d,"percentage_used":%d}}' % (first, second))
+            reply = Completion(("smartctl", "-a", "-j"), 0, raw, "")
+            page = health.parse_health(self.disk, reply, "final", 1, 1)
+            if first == second:
+                self.assertFalse(page.conflicts)
+                self.assertEqual(page.fields["percentage_used"], 99)
+            else:
+                self.assertTrue(page.conflicts)
+                self.assertNotIn("percentage_used", page.fields)
+                self.assertFalse(page.adverse_evidence)
+                self.assertEqual(page.fields.get("available_spare"), 88)
+                self.assertIsNone(assess(verified=True, requested=10, confirmed=10,
+                                  observations=[replace(page, phase="initial"), page]).grade)
+        raw = '{"serial_number":"ONE","serial_number":"TWO","smart_status":{"passed":true}}'
+        reply = Completion(("smartctl", "-i", "-j"), 0, raw, "")
+        page = health.parse_health(replace(self.disk, serial=None), reply, "initial", 0, 0)
+        self.assertIn("health identity mismatch", page.gaps)

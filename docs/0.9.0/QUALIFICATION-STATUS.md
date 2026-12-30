@@ -6,6 +6,8 @@
 
 [The six-job run at 311b582f](https://github.com/Julesc013/disktest/actions/runs/52770662441) is a development specimen. [The active qualification workflow](../../.github/workflows/direct-order.yml) reruns the matrix on each candidate input. The [release register](rc5/RELEASE-READINESS.json) must contain independent passed reviews before publishing. Its receipt hashes identify the exact source and scope. An open or stale register cannot authorise a new release.
 
+**Rejected first freeze.** [83cda896](https://github.com/Julesc013/disktest/actions/runs/52772391940) completed all six hosted jobs. Independent [station review](rc5/receipts/rc24/station-83cda896.txt) rejected G4 because a later competing writer escaped a check. [Order review](rc5/receipts/rc24/order-83cda896.txt) rejected G1, G2 and G5 because a log failure could precede a write, a native error could disappear from the human transcript and a simultaneous End could conceal a failed transfer. [Distribution review](rc5/receipts/rc24/delivery-83cda896.txt) covered only that first input. The [red cases](https://github.com/Julesc013/disktest/commit/b107e586ee5b6559f3a6aec4a1c6b5c1331872ba) reproduce the failures. The corrected source requires independent decisions again.
+
 | Gate | RC24 question | Primary reproduction |
 | --- | --- | --- |
 | G1 · events and output | Are command, native reply, displayed result and durable evidence consistent, including delivery faults? | B05/B12, output and command controls, guest terminal |

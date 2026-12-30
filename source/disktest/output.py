@@ -13,7 +13,7 @@ PALETTE = {"title": "1", "action": "36", "ok": "32", "warn": "33", "error": "31"
 
 
 def visible(value):
-    return "".join(ch if ch.isprintable() or ch == "\n" else f"\\u{ord(ch):04x}"
+    return "".join(ch if ch.isprintable() else f"\\u{ord(ch):04x}"
                    for ch in str(value))
 
 

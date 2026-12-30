@@ -1,0 +1,70 @@
+DiskTest 0.9.0-rc.24 | independent station software review | 31 December 2026 AEDT
+Reviewer ID /root/station_gate | kind subagent | independent true
+Frozen source_commit 83cda8965033a7d23ed088379d5c41572909251e
+Scope defined in docs/0.9.0/QUALIFICATION-STATUS.md under RC24 software review.
+
+R5-G3 PASS for direct startup and selection, including the protections observed at preparation.
+R5-G4 REJECT. A competing writer that appears after preparation can escape the controller's current-use check before the long transfer. Do not publish this input.
+
+Independent local commands at the repository root
+
+git rev-parse HEAD
+python3 --version
+python3 -IB run.py --version
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -IB tests/engine/fixtures/gpt_probe.py
+git --no-optional-locks status --porcelain
+
+The input matched the full commit above. Python 3.12.16 reported DiskTest 0.9.0-rc.24. The suite ran 63 tests in 13.842 seconds. 62 passed and B15, the deferred picker, was skipped. No worktree changes were observed. The separate six-image probe confirmed that a blank image and an image retaining both GPT entry arrays have identical empty signature reports. Absence of recognised signatures alone cannot prove cleanup.
+
+Selection and custody evidence
+
+I reviewed run.py, the direct implementation and its test boundaries. The paired tests include direct arguments, inspection, no-health decisions, protected twins of 19 fictional attachments, ordinary mounted data, changed mount identity, boot aliases, active swap and refusal before effects. The real coreutils operations in these tests address disposable regular files, including short EOF and a bounded sparse tail beyond 8 GiB. The source, image, synthetic mount, helper and firmware controls have different proof limits.
+
+I also ran independent Python probes with temporary files and mocked Linux observations. In synthetic sysfs, a whole disk at 8:16 sharing the WWID of root 8:0 was restricted. With distinct IDs only 8:0 was protected. A separate mounted btrfs data volume remained a conflict without inheriting the btrfs root designation. A fake active writer at 8:17 was caught both at a /dev path and an unrelated local node path. With a temporary 160 MiB image and no udev lookup, protected_boot_ids matched a live EFI partition UUID, ignored an unrelated UUID and raised a blocking inspection issue for a corrupt GPT header at both 512 and 4096 byte sectors.
+
+I tested clean_layout on fresh 160 MiB temporary images at both sector sizes with synthetic kernel observations. Valid matching GPT bytes, ext4 magic and the generated UUID allowed cleanup. Substituting another GPT with identical geometry, substituting the filesystem UUID or claiming an unformatted child with a nonzero marker prevented clearing and preserved both the marker and the GPT header. Injecting loss of binding immediately before or during final health in Bench changed the clean exit 0 into an incomplete exit 2 without PASS.
+
+Blocking reproduction
+
+From the frozen root run this unprivileged synthetic test. No target is opened. The simulated process appears after the initial acquisition, before the next controller operation. A callback reports the number of proposed transfers and their synthetic coverage.
+
+python3 -IB - <<'PY'
+from pathlib import Path
+import sys, tempfile, os
+sys.path.insert(0, str(Path('.').resolve()))
+from tests.engine.bench import Bench, LENGTH
+from disktest import device
+from disktest.model import OpenTarget, Unsafe
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
+from disktest import procedure,media
+from disktest.command import Commands
+import stat
+with tempfile.TemporaryDirectory() as d, patch.object(device,'PROC',Path(d)):
+    root=Path(d)
+    bench=Bench();bench.image=root/'image'
+    disk=bench.resolve("fictional");use=bench.use(disk)
+    job=procedure.Run(SimpleNamespace(device=disk,order=SimpleNamespace(mode='zero')),OpenTarget(disk,-1,-1,(0,LENGTH)),Commands(Mock()))
+    task=root/'99999999';(task/'fd').mkdir(parents=True);(task/'fdinfo').mkdir()
+    fd=task/'fd/3';fd.symlink_to('/tmp/example')
+    realstat=Path.stat
+    def fake(path,*a,**kw):
+        if path==fd: return SimpleNamespace(st_mode=stat.S_IFBLK,st_rdev=os.makedev(42,1))
+        return realstat(path,*a,**kw)
+    with patch.object(Path,'stat',fake),patch.object(device,'same_target',return_value=True),patch.object(device,'inspect_use',return_value=use),patch.object(media,'transfer',return_value=(LENGTH,Mock(code=0))) as launch:
+        for mode in ['0100000','0100002']:
+            job.done=0;launch.reset_mock()
+            (task/'fdinfo/3').write_text('flags:\t'+mode+'\n')
+            try: device.check_writers(use.backing_ids); print(mode,'clear')
+            except Unsafe as e: print(mode,'rejected by stand-alone check',e)
+            try: job.long_pass()
+            except Unsafe as e:print('refused',e)
+            print('would start',launch.call_count,'credited',job.done)
+PY
+
+The 0100000 read-only control passed the direct check and proposed one transfer. The 0100002 writable case raised Competing writer in the direct check, yet Run.long_pass also proposed one transfer and credited 2,097,664 bytes. The test diagnoses a missing observation in device.recheck, not an actual device race. Revalidate relevant writers before the next effect and when accepting final evidence. Repeat both checks on the next frozen input.
+
+Evidence limits
+
+The guest harness source was reviewed. I did not boot a guest, use elevated operations, access physical media or certify the referenced CI job. Cross-host ownership, real HBA behaviour, driver-specific races, physical persistence, firmware accuracy, field endurance, stable approval and publication are outside this review. This is an independent software decision only.

@@ -119,14 +119,14 @@ def create_partition(target, layout, commands):
     commands.log.require_debug()
     if commands.stop_requested():
         return None
-    commands.blocking("Clear the 64 MiB temporary area", clear_child, target.fd)
+    commands.blocking("Clear the 64 MiB temporary area", clear_child, target.fd, writes=True)
     for start, block in layout.parts():
         if commands.stop_requested():
             media.persist(target, commands)
             return None
         commands.log.require_debug()
         commands.blocking(f"Write {len(block):,} GPT bytes at {start:,}",
-                          write_checked, target.fd, start, block)
+                          write_checked, target.fd, start, block, writes=True)
     media.persist(target, commands)
     layout.require_own(target.fd)
     reread(target, commands)
@@ -138,7 +138,6 @@ def create_partition(target, layout, commands):
 def verify_child(target, child, fd, layout):
     device.recheck(target)
     layout.require_own(target.claim_fd)
-    device.check_writers(device.related(target.device.dev_id))
     if child != expected_child(target) or device.pair(os.fstat(fd).st_rdev) != child[1]:
         raise Unsafe("Temporary child changed")
     if device.sequence(fd) != target.device.generation:
@@ -153,6 +152,8 @@ def file_check(directory, data, reading, commands):
                 raise Unsafe("Remounted file length or content mismatch")
         commands.log.say(f"  Compared   {len(data):,} bytes after remount", "ok")
         return
+    commands.log.say("  Write known temporary file", "action")
+    commands.log.require_debug()
     with name.open("xb", buffering=0) as stream:
         if stream.write(data) != len(data):
             raise OSError("Short write to temporary file")
@@ -233,15 +234,14 @@ def clean_layout(target, layout, commands, owned, formatted=False):
         layout.require_filesystem(target.fd)
     elif any(media.read_back(target.fd, FIRST, 4096)):
         raise Unsafe("Unexpected content in temporary child. Retain it for review")
-    device.check_writers(device.related(target.device.dev_id))
-    commands.blocking("Remove temporary ext4 and partition contents", clear_child, target.fd)
+    commands.blocking("Remove temporary ext4 and partition contents", clear_child, target.fd, writes=True)
     for start, block in layout.parts():
         commands.stop_requested()
         if commands.skip:
             media.persist(target, commands)
             return False
         commands.blocking(f"Clear {len(block):,} GPT / MBR bytes at {start:,}",
-                          write_checked, target.fd, start, bytes(len(block)))
+                          write_checked, target.fd, start, bytes(len(block)), writes=True)
     media.persist(target, commands)
     reread(target, commands)
     if not layout.blank(target.fd) or device.children(device.node(target.device.dev_id)):

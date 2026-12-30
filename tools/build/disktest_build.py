@@ -53,6 +53,8 @@ def version(root=None):
 def package_files(root=None):
     root = ROOT if root is None else Path(root)
     package = root / "source/disktest"
+    if (package / "procedure.py").is_file() and not (package / "bootstrap.py").is_file():
+        raise ValueError("RC24 ships as source and PYZ. Use python3 -IBS tools/direct_archive.py dist")
     if package.is_symlink() or package.parent.is_symlink():
         raise ValueError("Application package cannot contain symbolic links")
     if not all((package / name).is_file() for name in ("__init__.py", "bootstrap.py", "engine.py", "version.py")):

@@ -340,7 +340,7 @@ def release_mounts(disk, expected, commands):
     require_same_use(disk, expected, pending)
     while pending:
         mount = pending[0]
-        reply = commands.run(("umount", "-i", "--", str(mount.path)))
+        reply = commands.run(("umount", "-i", "--", str(mount.path)), writes=True)
         if reply.code or reply.timed_out:
             raise Unsafe(f"Cannot release {mount.path}. Close active users and review again.")
         commands.log.say(f"  Released   {mount.path}", "ok")
@@ -395,13 +395,13 @@ def recheck(target, *, allow_mount=False):
     if (use.system_ids or use.swap_ids or use.holders or use.conflicts or use.unknowns
             or use.mounts and not allow_mount):
         raise Unsafe("Active target use changed. No further writes.")
+    check_writers(use.backing_ids)
 
 
 def acquire_raw(target):
     if target.fd != -1:
         raise Unsafe("Raw descriptor already held")
     recheck(target)
-    check_writers(related(target.device.dev_id))
     fd = os.open(target.device.path, os.O_RDWR | os.O_EXCL | os.O_NOFOLLOW)
     try:
         if not same_target(target.device, fd):

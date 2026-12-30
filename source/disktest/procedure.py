@@ -63,7 +63,7 @@ class Run:
                 self.cmd.poll(settled=True)
                 self.incomplete |= self.cmd.skip or self.cmd.end
         except OSError as exc:
-            self.incomplete = True
+            self.incomplete = self.uncertain = True
             self.cmd.log.say(f"  Filesystem step failed — {exc}", "error")
             self.checkpoint("after failure")
         self.begin("Remove temporary layout", "Skip cleanup")
@@ -100,6 +100,10 @@ class Run:
                     raise OSError(f"Transfer returned {reply.code}. Check the final extent.")
                 self.transfer_error = False
                 return
+            # A concurrent control cannot explain away an actual helper error or a short EOF.
+            if not reply.cancelled:
+                self.transfer_error = True
+                self.cmd.log.say(f"  Incomplete transfer at {self.done:,}, exit {reply.code}", "warn")
             if self.cmd.end:
                 return
             if self.cmd.skip:
@@ -109,8 +113,6 @@ class Run:
                     return
                 self.checkpoint("return")
                 continue
-            self.transfer_error = True
-            self.cmd.log.say(f"  Incomplete transfer at {self.done:,}, exit {reply.code}", "warn")
             self.checkpoint("after failure")
             if reply.code == 127 or reply.code == 125:
                 raise OSError("Transfer tool unavailable or invalid reply")
@@ -161,7 +163,7 @@ def execute(plan, target, commands):
             log.say(f"  Final health unavailable — {exc}", "error")
     result = assess(verified=run.verified, confirmed=run.done, requested=run.length,
                     observations=run.observations, continued=plan.order.continued_without_health,
-                    settled=run.settled, uncertain=run.uncertain or run.transfer_error,
+                    settled=run.settled, uncertain=run.uncertain or run.transfer_error or log.debug_failed,
                     complete=not run.incomplete)
     log.heading("Assessment")
     log.say(f"  Long {plan.order.mode}   {run.done:,} / {run.length:,} bytes")

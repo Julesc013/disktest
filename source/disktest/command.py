@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import contextmanager
 import os
+import re
 import selectors
 import shlex
 import signal
@@ -89,9 +90,11 @@ class Commands:
             self.poll()
         return self.skip or self.end
 
-    def blocking(self, label, fn, *args):
+    def blocking(self, label, fn, *args, writes=False):
         """Wait for a real return, including when the kernel is slow to finish."""
         self.log.say("  " + label, "action")
+        if writes:
+            self.log.require_debug()
         with ThreadPoolExecutor(max_workers=1) as pool:
             task = pool.submit(fn, *args)
             while not task.done():
@@ -102,11 +105,11 @@ class Commands:
         return result
 
     def run(self, argv, *, stdin=None, stdout=None, descriptors=(), timeout=None,
-            progress=False, interruptible=False, description=""):
+            progress=False, interruptible=False, description="", writes=False):
         argv = tuple(map(str, argv))
         self.log.say("  $ " + shlex.join(argv) + description, "action")
         self.log.record("launch", argv=argv)
-        if argv[0] in ("dd", "mkfs.ext4", "mount"):
+        if writes or argv[0] in ("dd", "mkfs.ext4", "mount"):
             self.log.require_debug()
         started = time.monotonic()
         try:
@@ -123,6 +126,7 @@ class Commands:
         deadline = started + timeout if timeout else None
         expired, overflow = False, False
         stop_at = None
+        requested_signals = set()
         try:
             with selectors.DefaultSelector() as ready:
                 if child.stdout:
@@ -150,7 +154,7 @@ class Commands:
                     if self.step:
                         self.poll()
                     expired = expired or bool(deadline and time.monotonic() >= deadline)
-                    cancel = interruptible and (self.skip or self.end)
+                    cancel = interruptible and (self.skip or self.end or self.log.debug_failed)
                     if expired or cancel or overflow:
                         sig = None
                         if stop_at is None:
@@ -162,6 +166,8 @@ class Commands:
                         if sig:
                             try:
                                 os.killpg(child.pid, sig)
+                                if cancel and not (expired or overflow or self.log.debug_failed):
+                                    requested_signals.add(sig)
                             except ProcessLookupError:
                                 pass
                 code = child.wait()
@@ -175,7 +181,9 @@ class Commands:
         if overflow:
             err.extend(b"\nHelper exceeded reply limit")
         stdout_text, stderr_text = (b.decode(errors="replace") for b in (out, err))
-        self.log.record("return", argv=argv, status=code, elapsed=time.monotonic() - started,
+        cancelled = code < 0 and -code in requested_signals
+        self.log.record("return", argv=argv, status=code, cancelled=cancelled,
+                        elapsed=time.monotonic() - started,
                         timed_out=expired, overflow=overflow, stdout=stdout_text, stderr=stderr_text)
         label = f"exit {code}" if code >= 0 else f"signal {-code}"
         if expired:
@@ -183,6 +191,15 @@ class Commands:
         if overflow:
             label += " (output truncated)"
         self.log.say("    " + label, "warn" if code or expired or overflow else "")
-        if stderr_text.strip():
-            self.log.say("    " + stderr_text.strip().splitlines()[-1])
-        return Completion(argv, 125 if overflow else code, stdout_text, stderr_text, expired, overflow)
+        lines = stderr_text.strip().splitlines()
+        if code or expired or overflow:
+            detail = [line for line in lines[:-1]
+                      if line and not (progress and re.match(r"^\s*\d+ bytes? ", line))]
+            if len(detail) > 20:
+                detail = detail[:10] + ["Other diagnostics retained in debug log"] + detail[-10:]
+            for line in detail:
+                self.log.say("    " + line)
+        if lines:
+            self.log.say("    " + lines[-1])
+        return Completion(argv, 125 if overflow else code, stdout_text, stderr_text,
+                          expired, overflow, cancelled)

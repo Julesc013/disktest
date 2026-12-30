@@ -105,6 +105,7 @@ class Completion:
     err: str
     timed_out: bool = False
     helper_error: bool = False
+    cancelled: bool = False
 
 
 @dataclass(frozen=True)

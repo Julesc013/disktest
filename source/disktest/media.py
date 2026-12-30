@@ -44,7 +44,7 @@ def sample(target, span, commands):
     if commands.stop_requested():
         return False
     count = commands.blocking(f"Write {len(payload):,} sample bytes at {start:,}",
-                              os.pwrite, target.fd, payload, start)
+                              os.pwrite, target.fd, payload, start, writes=True)
     persist(target, commands)
     if count != len(payload):
         raise OSError(f"Short sample write at {start}: {count} bytes")

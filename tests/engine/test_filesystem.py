@@ -78,7 +78,7 @@ class Layout(unittest.TestCase):
         layout = filesystem.Layout(size, 512)
         commands = Mock(end=False, skip=False)
         commands.stop_requested.side_effect = lambda: commands.skip or commands.end
-        def operation(label, fn, *args):
+        def operation(label, fn, *args, **options):
             if fn is filesystem.clear_child:
                 commands.end = True
             else:

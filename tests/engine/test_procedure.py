@@ -98,3 +98,36 @@ class ControlFlow(unittest.TestCase):
         _, job = self.run_actions("skip", "skip")
         self.assertNotIn("PASS", job.text)
         self.assertIn("Unresolved", job.text)
+
+    def test_requested_and_observed_stop_allows_disclosed_sample_result(self):
+        def confirmed_stop(target, span, mode, commands):
+            commands.end = True
+            return 512, Completion(("dd",), -15, "", "", cancelled=True)
+        with patch("disktest.media.transfer", confirmed_stop):
+            job = Bench().run(["fictional"])
+        self.assertIn("PASS", job.text)
+        self.assertIn("Limited coverage", job.text)
+        self.assertIn("Incomplete", job.text)
+        self.assertEqual(job.code, 2)
+
+    def test_child_error_after_actual_prefix_is_retained_at_flush(self):
+        import sys
+        from disktest.command import Commands
+        from disktest import media
+        original, persist = Commands.run, media.persist
+        def prefix(cmd, argv, **options):
+            if argv[0] == "dd":
+                prog = "import os; os.write(1, bytes(512)); os.write(2, b'output error'); raise SystemExit(1)"
+                argv = (sys.executable, "-IBS", "-c", prog)
+            return original(cmd, argv, **options)
+        def end(target, commands):
+            persist(target, commands)
+            if commands.step.startswith("Full "):
+                commands.end = True
+        with patch.object(Commands, "run", prefix), patch.object(media, "persist", end):
+            job = Bench().run(["fictional"])
+        self.assertEqual(job.after[:512], bytes(512))
+        self.assertEqual(job.after[512:1024], b"X" * 512)
+        self.assertIn("output error", job.text)
+        self.assertNotIn("PASS", job.text)
+        self.assertEqual(job.code, 2)

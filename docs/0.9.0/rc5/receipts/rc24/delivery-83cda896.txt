@@ -1,0 +1,34 @@
+DiskTest 0.9 RC24 independent software review
+Date 31 December 2026 AEDT
+Reviewer /root/delivery_gate
+Frozen input 83cda8965033a7d23ed088379d5c41572909251e
+Repository Julesc013/disktest
+Scope docs/0.9.0/QUALIFICATION-STATUS.md, RC24 software review
+Exact workflow https://github.com/Julesc013/disktest/actions/runs/52772391940
+
+I verified the detached checkout was clean before and after review. No application or repository file changed. All my builds and independent adverse controls used temporary directories. I used neither elevated execution nor physical storage. I reviewed the hosted guest script and results, without running its privileged guest harness on the host.
+
+R5-G6 PASS for the two direct distributions and the guarded prerelease route
+
+I ran python3 -IBS tools/direct_archive.py DIR on Python 3.12.16 and Python 3.13.5 with separate output directories. I also ran python3 -B tools/direct_publish.py --prepare DIR and sha256sum -c SHA256SUMS. The archive bytes were identical across all three builds. Comparing every member against git show HEAD:<path> established that both contain all 14 tracked runtime Python modules. The PYZ adds its minimal __main__.py and the ZIP adds run.py and README.md. Names were exact, without extra members, and ZIP CRC validation passed.
+
+SHA-256 and sizes from my builds
+6f91141bc0a1269b5b983d559dc92989e1357f47dd26dce17dc606164bc09781  86243 bytes  DiskTest-0.9.0-rc.24-source.zip
+af31ee82a1e64cdaa2014241cf9c7b2db156369bde6a3c761e2cd72d63acc876  80422 bytes  DiskTest-0.9.0-rc.24.pyz
+1039d00cce90245d299d26174ac65302aedfdefe3f7b3dfa537672e86999089e    189 bytes  SHA256SUMS
+
+I called direct_publish.compare on three copies of the output with a missing PYZ, an unexpected file and a single byte appended to the source ZIP. All were refused. I called direct_publish.prepare with a wrong guest hash, the correct two hashes alone and the hashes plus stage markers without the full transfer records. All were refused. I checked the exact workflow head, the delivery job 163340216459 and guest job 163340215811. Both hosted jobs recorded both matching archive hashes. The companion job passed 143 checks.
+
+I reviewed the candidate workflow, direct-order workflow, direct publisher, readiness guard and immutable publication transaction. The marked main route requires successful application jobs, a separate unconditional readiness check, both same-run artifacts and a clean rebuild. It uses prerelease routing with latest disabled. The normal stable job excludes this release prefix. Postpublication comparison downloads the files into another directory and checks both launchers. The guard's fingerprint at this input covers 3,608 tracked inputs excluding the register, digest a1a7615ced20ebda1822ee9775530eb99ef5fb201cdd5e5162466a4f8c49bbf8. The unsealed register correctly rejected python3 -B tools/release_readiness.py --check. Its reviewed fingerprint must be recomputed after evidence is committed.
+
+R5-G7 PASS for the stated software matrix
+
+I ran python3 -IB -m unittest discover -s tests/engine -t . -v locally. It ran 63 cases, 62 passed and the explicitly deferred B15 picker was the only skip. In independent checks I extracted the ZIP and copied the PYZ to paths including spaces and non-ASCII characters, made the application files and source directories read-only and ran both using isolated Python 3.12 and 3.13 with an empty PATH, fresh working directory and no checkout dependencies. Twenty observations passed. For each combination --version and --help succeeded. A conflicting positional and --device input, --inspect on a regular file outside /dev and an invalid --mode each stopped with a useful explanation and status 2.
+
+The exact Python 3.11, 3.12, 3.13 and 3.14 jobs 163340216355, 163340216228, 163340216243 and 163340216585 each reported 63 tests with only B15 skipped. The Debian 13 guest ran without a network adapter, booted with emulated SCSI media, used an ordinary account and sudo, exercised both read-only distributions, verified 512-byte zero and 4,096-byte read journeys, retained swap, refused a busy mount and alias, checked both long Skips and End, and recorded ten peers completing before the throttled eleventh order. The guest supplies no physical HBA or firmware qualification. The old wheel backend and its historical Python minimum are excluded from these findings. It still expects the former runtime.
+
+R5-G9 PASS for the current guides and evidence
+
+I ran python3 -B tools/check_public_markdown.py --version 0.9.0-rc.24 and rendered the release notes with pandoc --from=gfm --to=plain --wrap=none. I reviewed the root operator guide, installation, quick start, support limits, procedure, recovery, diagnostics, physical evaluation, terminal gallery and release body. They identify the runnable formats, privileges, dependencies, destructive Read and Zero, information-only inspection, default refusal, protected paths, incomplete-order evidence and limitations. I compared the partial-order illustration with the actual earlier guest job 163334293477. The reported 54,525,952 bytes read, 113,246,208 outstanding, separate warning lines and incomplete order agree.
+
+These decisions cover only the named frozen software input. The maintainer must ensure subsequent changes are confined to the reviewed evidence and its register, verify their exact binding and rerun the checks before publication. The receipt schema checks the reviewer declaration and evidence hashes, while the independent source comparison remains a human or reviewer responsibility. Public downloads and previous release preservation require a distinct G10 decision after publication. G11, physical, operator and company acceptance remain open.

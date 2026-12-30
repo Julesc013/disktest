@@ -1,0 +1,25 @@
+{
+  "independent_review": {
+    "kind": "subagent", "id": "/root/delivery22",
+    "source_commit": "f71adeed805b02870449c6a2a81d02ce8d0f0daa", "independent": true
+  },
+  "decision": "pass",
+  "scope": "Focused RC22 package and nomination entry review for supervised trials",
+  "tree": "b2c84fa75aeab77f7ad7cc2a9978d7ab5ac975b9",
+  "commands": [
+    "python3 -B tools/build_formats.py --expect-version 0.9.0-rc.22 --output-dir $TEMP/build",
+    "python3 -B -m unittest tests.engine.test_distribution_entry tests.engine.test_intake22",
+    "cd $TEMP/build && sha256sum -c SHA256SUMS",
+    "python3 -IBS DiskTest-0.9.0-rc.22.pyz --scripted verify --report",
+    "python3 -IBS DiskTest-0.9.0-rc.22.pyz --device sdb1 </dev/null",
+    "python3 -IBS DiskTest-0.9.0-rc.22.pyz --device sdb </dev/null",
+    "python3 -IBS DiskTest-0.9.0-rc.22.pyz /dev/sdb </dev/null"
+  ],
+  "evidence": [
+    "All five local build digests matched. Local PYZ SHA256 e3ba7fbcd3e5cdbf9273fde53528bbc8d1fab0b46442232cef879e95254f8920.",
+    "Seven tests passed. PYZ fictional Verify completed with PASS. PYZ and extracted ZIP both reported 0.9.0-rc.22.",
+    "Ordinary non-terminal account. Partition arguments returned 2 on PYZ and extracted ZIP. Missing device value returned 2 on PYZ. Valid whole-disk nominations stopped at the terminal check with 125 on both. Positional /dev/sdb on PYZ stopped at the same check.",
+    "Confirmed the only delta since the first review was the menu.py cursor bounds change and rebuilt and retested. Reviewed run.py and bootstrap.py forwarding and checked the frozen source tree remained clean."
+  ],
+  "limits": ["No physical drive, actual sudo terminal, updater or post-publication download tested in this review. This decision covers package entry only."]
+}

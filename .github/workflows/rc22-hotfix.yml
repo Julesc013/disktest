@@ -1,0 +1,50 @@
+name: RC22 supervised station hotfix
+on:
+  push:
+    branches: [work/rc22/drive-intake]
+    paths: [.github/workflows/rc22-hotfix.yml, '.github/rc22/**']
+permissions:
+  contents: read
+concurrency:
+  group: disktest-rc22-only
+  cancel-in-progress: false
+env:
+  SOURCE: f71adeed805b02870449c6a2a81d02ce8d0f0daa
+  TAG: v0.9.0-rc.22
+  GH_REPO: Julesc013/disktest
+jobs:
+  hotfix:
+    if: github.repository == 'Julesc013/disktest' && startsWith(github.event.head_commit.message, 'Deliver reviewed RC22 hotfix')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Isolate reviewed release source and run essential adverse controls
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          cp -r .github/rc22 "$RUNNER_TEMP/checks"
+          git checkout --detach "$SOURCE"
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse v0.9.0-rc.21^{commit})" = 52d5859a1bfa9739858e446cf8b31788d253322e
+          git merge-base --is-ancestor 52d5859a1bfa9739858e446cf8b31788d253322e HEAD
+          command -v zstd || bash .github/ubuntu_packages.sh encoder
+          python3 -B -m unittest tests.engine.test_{intake22,mount_coverage,station_recovery.Observation,station_recovery.TerminalPicker,intake_views,installed_orders,skip_boundary,distribution_entry}
+          python3 -B tools/check_public_markdown.py --version 0.9.0-rc.22
+          python3 -B tools/build_formats.py --expect-version 0.9.0-rc.22 --output-dir "$RUNNER_TEMP/candidate" > "$RUNNER_TEMP/manifest"
+          python3 -IBS "$RUNNER_TEMP/checks/verify.py" prepare "$RUNNER_TEMP/candidate"
+      - name: Check main and publish only this prerelease after verifying the draft bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -IBS "$RUNNER_TEMP/checks/verify.py" publish "$RUNNER_TEMP/candidate"
+      - name: Compare and run public downloads
+        run: |
+          set -euo pipefail
+          python3 -IBS "$RUNNER_TEMP/checks/verify.py" public "$RUNNER_TEMP/candidate"

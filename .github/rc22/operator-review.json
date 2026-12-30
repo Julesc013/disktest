@@ -1,0 +1,22 @@
+{
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/operator22",
+    "source_commit": "f71adeed805b02870449c6a2a81d02ce8d0f0daa",
+    "independent": true
+  },
+  "decision": "pass",
+  "scope": "Drive selection and operator controls for a supervised prerelease",
+  "commands": [
+    "python3 -B -m unittest -v tests.engine.test_{intake22,station_recovery.TerminalPicker}",
+    "PYTHONPATH=source python3 -B - <<'PY'\nfrom disktest import menu\nfrom unittest.mock import patch\nfrom contextlib import nullcontext\nimport os\ndef commands(*args,preview,**kw):\n    preview('sdc')\n    yield 'sdc'\nwith patch.object(menu,'_input',return_value=nullcontext((0,None))),patch.object(menu,'_commands',commands),patch('os.get_terminal_size',return_value=os.terminal_size((80,24))),patch.object(menu,'_redraw') as redraw:\n    assert menu.drive_panel(lambda *a:[],{'sda':1,'sdb':2,'sdc':3},1)[0]=='sdc'\n    print(redraw.call_args_list)\nPY"
+  ],
+  "evidence": [
+    "Reproduced IndexError on 2db6bbc47ae9ebd55bfda18cb431c39d918e5ce1 in the preview of a second hidden disk. Rechecked the corrected menu on f71adeed805b02870449c6a2a81d02ce8d0f0daa. Preview now returns the intended name without indexing an invisible action.",
+    "6 tests passed on the corrected source tree, including missing designation, mounted and system rows, allowed and refused CLI, read accounting and foreground PTYs. No display erase on exit. Arrows and Enter nominate, never approve."
+  ],
+  "limits": [
+    "Mocked station, simulated reads and PTYs only. No hardware, privileged deployment or end-to-end physical orders.",
+    "Use H to show hidden rows. An unbuffered h is an immediate command and can interrupt typing a longer h-prefixed token. Use /dev/ for hd names."
+  ]
+}

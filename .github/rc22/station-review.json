@@ -1,0 +1,25 @@
+{
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/station22",
+    "source_commit": "f71adeed805b02870449c6a2a81d02ce8d0f0daa",
+    "independent": true
+  },
+  "decision": "pass",
+  "scope": "Supervised candidate only. Drive selection, order admission and optional ungraded diagnostics.",
+  "commands": [
+    "git diff 52d5859a -- source/disktest/{bootstrap,discovery,drive_list,workshop}.py",
+    "python3 -B -m unittest tests.engine.test_{intake22,installed_orders}",
+    "PYTHONPATH=source python3 -B - <<'PY'\nimport os\nfrom unittest.mock import Mock,patch\nfrom disktest.drive_list import Entry,inspect_disk\nfrom disktest.linux_view import Opened\nfor status,seq,cmd in [('System',7,'read'),('Mounted',7,'read'),('Busy',7,'health'),('Inspect',8,'read'),('Inspect',7,'read'),('Inspect',7,'health')]:\n    row=Entry('/dev/sdx','HBA','fake',0,status,'fake',status=='System',('/data',) if status=='Mounted' else (),(8,16),7)\n    with patch('disktest.workflow.confirmation',return_value=cmd),patch('disktest.terminal.say'),patch('os.open',return_value=39) as op,patch('os.close') as cl,patch('os.pread',return_value=b'x'*512) as rd,patch('os.path.isfile',return_value=True),patch('subprocess.run',return_value=Mock(stdout=b'',returncode=0)) as run,patch('disktest.linux_view.opened_disk',return_value=Opened((8,16),seq,512,512,False)):\n        try:\n            inspect_disk(row,Mock())\n            assert seq==7\n        except PermissionError:\n            assert seq==8\n        assert op.called==(status=='Inspect') and cl.called==op.called\n        if op.called:\n            flags=op.call_args[0][1]\n            assert flags&os.O_ACCMODE==os.O_RDONLY and flags&os.O_NOFOLLOW\n            if cmd=='read': assert flags&os.O_EXCL\n        assert rd.called==(status=='Inspect' and seq==7 and cmd=='read')\n        assert run.called==(status=='Inspect' and seq==7 and cmd=='health')\n        if run.called: assert run.call_args[0][0]==['/usr/sbin/smartctl','-a','/proc/self/fd/39']\nprint('six controls passed')\nPY",
+    "git diff 2db6bbc4 -- source/disktest/menu.py"
+  ],
+  "evidence": [
+    "17 tests passed. Fake missing-designation journey reaches selection after explicit confirmation without opening the target. Malformed path, added flags, changed station, mounted disk and system controls passed.",
+    "Six additional mock controls passed. System and mounted reads and Busy health did not open. Changed disk sequence stopped before pread. Inspect reads used read-only exclusive descriptors. Health used a fixed executable and argument list with the held descriptor. Both paths closed the descriptor.",
+    "Observed graph is presentation input. Only an original admitted snapshot row is returned to Workshop.select. Selection rechecks attachment and dedicated station bindings.",
+    "Reviewed menu-only follow-up bounding preview to visible rows and reran 17 tests and six controls on final source. All passed."
+  ],
+  "limits": [
+    "No physical device, real driver, SMART transport, hotplug or elevated technician test. A diagnostic read has no qualification grade. The full station may still reject a drive, including for absent telemetry or a second port."
+  ]
+}

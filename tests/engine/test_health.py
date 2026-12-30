@@ -78,11 +78,13 @@ class HealthObservations(unittest.TestCase):
         data = {"smart_status":{"passed":True}, "scsi_grown_defect_list":0,
                 "scsi_error_counter_log":{"read":{"total_uncorrected_errors":0}}}
         cmd = Mock()
-        cmd.run.side_effect = [response(data), Completion(("sg_logs","--page=3"),0,
+        cmd.run.side_effect = [response(data), response({}, 2), Completion(("sg_logs","--page=3"),0,
                                "Total uncorrected errors = 11",""),
                                Completion(("sg_logs","--page=2"),0,"Total uncorrected errors = 0","")]
         snapshot = health.observe(replace(self.disk,path=Path("sdx")), "final", 3, cmd)
-        self.assertTrue(snapshot.conflicts or snapshot.fields.get("read_uncorrected") == 11)
+        self.assertIn("defects", cmd.run.call_args_list[1].args[0])
+        self.assertIn("Conflicting read_uncorrected", snapshot.conflicts)
+        self.assertNotIn("read_uncorrected", snapshot.fields)
 
     def test_detect_serial_replacement_behind_same_bridge(self):
         from dataclasses import replace

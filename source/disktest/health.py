@@ -17,7 +17,7 @@ SCSI = ("grown_defects", "read_uncorrected", "write_uncorrected")
 def number(value):
     if type(value) is int and value >= 0:
         return value
-    if isinstance(value, str) and re.fullmatch(r"\d{1,39}", value):
+    if isinstance(value, str) and re.fullmatch(r"[0-9]{1,39}", value):
         return int(value)
     return None
 
@@ -42,7 +42,18 @@ def ata_wear(page):
                     yield value
 
 
-def parse_health(device, reply, phase, sequence, effect_epoch, log=None):
+def contribute(fields, disputed, key, value):
+    """Ambiguous observations have no numeric value, regardless of arrival order."""
+    if value is None or key in disputed:
+        return
+    if key in fields and fields[key] != value:
+        del fields[key]
+        disputed.add(key)
+    else:
+        fields[key] = value
+
+
+def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
     try:
         page = mapping(json.loads(reply.out))
     except (ValueError, RecursionError):
@@ -59,7 +70,7 @@ def parse_health(device, reply, phase, sequence, effect_epoch, log=None):
     if (not valid or (not smart and reply.code) or
             (smart and (reply.code & 3 or page.get("smartctl", {}) is None))):
         page = {}
-    fields, adverse, conflicts = {}, [], []
+    fields, adverse, conflicts, disputed = {}, [], [], set()
     if smart and valid and reply.code != 127 and (reply.code & 3) and reply.code & 24:
         conflicts.append("SMART reported faults together with an access error")
     status = mapping(page.get("smart_status")).get("passed")
@@ -81,40 +92,44 @@ def parse_health(device, reply, phase, sequence, effect_epoch, log=None):
     required = ["passed", "media error counters"]
     if nvme or proto == "NVME":
         required = list(NVME)
+        aliases = {"percentage_used": "percent_used", "available_spare": "avail_spare",
+                   "available_spare_threshold": "spare_thresh"}
         for key in NVME:
-            fields[key] = number(nvme.get(key, nvme.get({"percentage_used": "percent_used",
-                                 "available_spare": "avail_spare",
-                                 "available_spare_threshold": "spare_thresh"}.get(key))))
-    elif scsi or proto in ("SCSI", "SAS") or "scsi_grown_defect_list" in page:
+            for name in (key, aliases.get(key)):
+                value = number(nvme.get(name))
+                if value is not None and (key == "media_errors" or
+                                          value <= (100 if key.startswith("available_spare") else 255)):
+                    contribute(fields, disputed, key, value)
+    elif proto in ("SCSI", "SAS") or any(k in page for k in (
+            "scsi_error_counter_log", "scsi_grown_defect_list", "scsi_pending_defects",
+            "scsi_percentage_used_endurance_indicator")):
+        proto = proto or "SCSI"
         required = ["passed", *SCSI]
         for op in ("read", "write", "verify"):
             fields[op + "_uncorrected"] = number(mapping(scsi.get(op)).get("total_uncorrected_errors"))
         fields["pending"] = number(mapping(page.get("scsi_pending_defects")).get("count"))
         fields["grown_defects"] = number(page.get("scsi_grown_defect_list"))
-        fields["percentage_used"] = number(page.get("scsi_percentage_used_endurance_indicator"))
+        used = number(page.get("scsi_percentage_used_endurance_indicator"))
+        if used is not None and used <= 255:
+            fields["percentage_used"] = used
     elif proto == "ATA" or any(k in page for k in (
             "ata_smart_attributes", "ata_device_statistics", "ata_pending_defects_log")):
         required = ["passed", *ATA.values()]
         rows = mapping(page.get("ata_smart_attributes")).get("table")
-        fields["pending"] = number(mapping(page.get("ata_pending_defects_log")).get("count"))
+        contribute(fields, disputed, "pending", number(mapping(page.get("ata_pending_defects_log")).get("count")))
         for value in ata_wear(page):
-            if fields.setdefault("percentage_used", value) != value:
-                conflicts.append("Conflicting percentage_used")
+            contribute(fields, disputed, "percentage_used", value)
         for attr in rows if isinstance(rows, list) else []:
             ident = number(mapping(attr).get("id"))
             if ident in ATA:
-                value = number(mapping(attr.get("raw")).get("value"))
-                if value is None:
-                    continue
-                if fields.get(ATA[ident]) not in (None, value):
-                    conflicts.append("Conflicting " + ATA[ident])
-                fields[ATA[ident]] = value
+                contribute(fields, disputed, ATA[ident], number(mapping(attr.get("raw")).get("value")))
     elif reply.argv[0] == "sg_logs" and not reply.code and valid:
         required = ["passed", *SCSI]
-        match = re.search(r"Total uncorrected errors\s*=\s*(\d+)", reply.out, re.I)
-        if match:
-            op = "read" if "--page=3" in reply.argv else "write"
-            fields[op + "_uncorrected"] = number(match[1])
+        op = "read" if "--page=3" in reply.argv else "write"
+        for line in reply.out.splitlines():
+            match = re.fullmatch(r"Total uncorrected errors\s*=\s*([0-9]+)", line.strip(), re.I)
+            if match:
+                contribute(fields, disputed, op + "_uncorrected", number(match[1]))
     elif reply.argv[0] == "mmc" and not reply.code and valid:
         required = ["pre_eol", "life_a", "life_b"]
         for field, name in zip(required, ("PRE_EOL_INFO", "DEVICE_LIFE_TIME_EST_TYP_A",
@@ -125,20 +140,46 @@ def parse_health(device, reply, phase, sequence, effect_epoch, log=None):
     fields = {key: value for key, value in fields.items() if value is not None}
     if fields and (nvme or proto == "NVME"):
         fields["controller_scope"] = True
-    if fields.get("percentage_used", 0) >= WEAR_LIMIT:
-        adverse.append("Endurance limit reached (percent used)")
-    if fields.get("critical_warning", 0) & 0x0D:
-        adverse.append("NVMe spare, reliability or read-only warning")
-    if fields.get("available_spare", 100) < fields.get("available_spare_threshold", 0):
-        adverse.append("Available spare below threshold")
-    if fields.get("pre_eol") == 3 or any(fields.get(k) == 11 for k in ("life_a", "life_b")):
-        adverse.append("eMMC lifetime limit reached")
     if device.medium == "SSD" and "percentage_used" not in required and reply.argv[0] != "mmc":
         required.append("percentage_used")
     optional = () if "power_on_time" in page else ("power-on time",)
     return Health(device.dev_id, phase, sequence, effect_epoch, fields,
                   reply.code if smart and valid else None, tuple(k for k in required if k not in fields),
-                  tuple(adverse), optional, tuple(conflicts), serial, proto or None)
+                  tuple(adverse), optional, tuple(conflicts), serial, proto or None, frozenset(disputed))
+
+
+def evaluate(snapshot):
+    """Apply thresholds once, to all the consistent fields from one checkpoint."""
+    fields = snapshot.fields
+    adverse = list(snapshot.adverse_evidence)
+    if fields.get("percentage_used", 0) >= WEAR_LIMIT:
+        adverse.append("Endurance limit reached (percent used)")
+    if fields.get("critical_warning", 0) & 0x0D:
+        adverse.append("NVMe spare, reliability or read-only warning")
+    if ("available_spare" in fields and "available_spare_threshold" in fields
+            and fields["available_spare"] < fields["available_spare_threshold"]):
+        adverse.append("Available spare below threshold")
+    if fields.get("pre_eol") == 3 or any(fields.get(k) == 11 for k in ("life_a", "life_b")):
+        adverse.append("eMMC lifetime limit reached")
+    conflicts = tuple("Conflicting " + key for key in sorted(snapshot.disputed))
+    return replace(snapshot, adverse_evidence=tuple(adverse), conflicts=snapshot.conflicts + conflicts)
+
+
+def parse_health(device, reply, phase, sequence, effect_epoch, log=None):
+    return evaluate(parse_page(device, reply, phase, sequence, effect_epoch, log))
+
+
+def combine(first, part):
+    if first is None:
+        return part
+    disputed = set(first.disputed | part.disputed)
+    fields = {key: val for key, val in first.fields.items() if key not in disputed}
+    for key, value in part.fields.items():
+        contribute(fields, disputed, key, value)
+    base = first if first.fields else part
+    return replace(base, fields=fields, gaps=tuple(k for k in base.gaps if k not in fields),
+                   adverse_evidence=first.adverse_evidence + part.adverse_evidence,
+                   conflicts=first.conflicts + part.conflicts, disputed=frozenset(disputed))
 
 
 def extra_queries(device, first):
@@ -199,7 +240,7 @@ def observe(device, phase, effect_epoch, commands):
         if index and ((not best.gaps and "defects" not in argv) or commands.end and phase != "final"):
             break
         reply = commands.run(argv, timeout=TIMEOUT)
-        part = parse_health(device, reply, phase, effect_epoch, effect_epoch, log)
+        part = parse_page(device, reply, phase, effect_epoch, effect_epoch, log)
         if part.status_bits is not None and not part.status_bits & 3:
             status_bits = (status_bits or 0) | part.status_bits
         if index == 0:
@@ -213,25 +254,14 @@ def observe(device, phase, effect_epoch, commands):
         if "health identity mismatch" in part.gaps:
             log.say("  Device and health identities disagree", "warn")
             return part
-        if not part.fields and not part.adverse_evidence and not part.conflicts:
+        if not (part.fields or part.adverse_evidence or part.conflicts or part.disputed):
             log.say("    No additional health values" if best and best.fields else
                     "    No usable health values", "warn")
             if best is None:
                 best = part
             continue
-        if best is None or not best.fields:
-            previous = best.adverse_evidence if best else ()
-            prior = best.conflicts if best else ()
-            best = replace(part, adverse_evidence=previous + part.adverse_evidence,
-                           conflicts=prior + part.conflicts)
-        else:
-            conflicts = tuple("Conflicting " + k for k in part.fields.keys() & best.fields.keys()
-                              if part.fields[k] != best.fields[k])
-            fields = {**part.fields, **best.fields}
-            best = replace(best, fields=fields, gaps=tuple(k for k in best.gaps if k not in fields),
-                           adverse_evidence=best.adverse_evidence + part.adverse_evidence,
-                           conflicts=best.conflicts + part.conflicts + conflicts)
-    best = replace(best, unit_serial=unit, status_bits=status_bits)
+        best = combine(best, part)
+    best = evaluate(replace(best, unit_serial=unit, status_bits=status_bits))
     if best.protocol in ("SCSI", "SAS") and "pending" not in best.fields:
         best = replace(best, optional=best.optional + ("pending defects",))
     for key, value in best.fields.items():

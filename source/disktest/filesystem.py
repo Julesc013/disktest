@@ -208,6 +208,14 @@ def file_check(directory, data, reading, commands):
         os.close(directory_fd)
 
 
+def mounted_child(target, ident, path):
+    mounts = device.inspect_use(target.device).mounts
+    if (len(mounts) != 1 or mounts[0].dev_id != ident or mounts[0].path != path
+            or device.pair(path.stat().st_dev) != ident):
+        raise Unsafe("Unexpected mount source. No file access or unmount authorised.")
+    return mounts[0]
+
+
 def exercise_filesystem(target, child, layout, commands):
     """Retain the order claim while transitioning from raw to filesystem access."""
     if child != expected_child(target):
@@ -242,17 +250,20 @@ def exercise_filesystem(target, child, layout, commands):
             options = "nodev,nosuid,noexec,nodiscard," + ("ro" if reading else "rw")
             checked(commands, ("mount", "-i", "-c", "-t", "ext4", "-o", options, ref, str(scratch)),
                     descriptors=(fd,))
+            current = mounted_child(target, child[1], scratch)
+            commands.log.say(f"  Verified   {child[0]} mounted at {scratch} (id {current.mount_id})")
             try:
-                if device.pair(scratch.stat().st_dev) != child[1]:
-                    raise Unsafe("Unexpected mount source")
                 if not commands.stop_requested():
-                    device.recheck(target, mounted=(child[1], scratch))
+                    device.recheck(target, mounted=current)
                     layout.require_own(target.claim_fd)
                     layout.require_filesystem(target.claim_fd)
                     file_check(scratch, data, reading, commands)
             finally:
+                # The path alone does not identify which mount would be released.
+                device.recheck(target, mounted=current)
                 checked(commands, ("umount", "-i", "--", str(scratch)))
-            if device.pair(scratch.stat().st_dev) == child[1]:
+            device.recheck(target)
+            if scratch.is_mount() or device.pair(scratch.stat().st_dev) == child[1]:
                 raise Unsafe("Temporary mount still active")
         return True
     finally:

@@ -411,9 +411,9 @@ def recheck(target, *, mounted=None):
     reasons = policy.use_issues(use)
     if use.backing_ids != target.backing_ids:
         reasons.append(f"backing devices changed to {sorted(use.backing_ids)}")
-    if [(m.dev_id, m.path) for m in use.mounts] != ([mounted] if mounted else []):
+    if use.mounts != ((mounted,) if mounted else ()):
         reasons.append("unexpected mount state — " +
-                       (", ".join(str(m.path) for m in use.mounts) or "no expected mount"))
+                       (", ".join(f"{m.path} (id {m.mount_id})" for m in use.mounts) or "no expected mount"))
     if reasons:
         raise Unsafe("Active target use changed. " + ". ".join(reasons) + ". No further writes.")
 

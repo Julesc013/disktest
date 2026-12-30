@@ -129,12 +129,12 @@ class Revalidate(unittest.TestCase):
         with (patch.object(device, "same_target", return_value=True),
               patch.object(device, "check_writers"),
               patch.object(device, "inspect_use", return_value=use) as observed):
-            device.recheck(target, mounted=(child, expected))
-            for actual in ((), (replace(mount, path=Path("/other")),),
+            device.recheck(target, mounted=mount)
+            for actual in ((), (replace(mount, mount_id=8),), (replace(mount, path=Path("/other")),),
                            (replace(mount, dev_id=disk.dev_id),), (mount, mount)):
                 observed.return_value = replace(use, mounts=actual)
                 with self.assertRaisesRegex(Unsafe, "mount state"):
-                    device.recheck(target, mounted=(child, expected))
+                    device.recheck(target, mounted=mount)
 
     def test_resumed_gpt_creation_cannot_clear_even_the_first_extent_after_a_change(self):
         cmd, target = Mock(), Mock()

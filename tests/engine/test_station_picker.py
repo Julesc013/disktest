@@ -248,7 +248,9 @@ def _operator(branch):
         rows = entries(debug)
         events = [r["event"] for r in rows]
         if branch == "recovery-verify":
-            milestones = ("scan-failed","scan-complete","selected","acquired","saved-report","close")
+            refusal, = (r for r in rows if r["event"]=="picker-refused")
+            assert refusal["attempt"]==1 and refusal["reason"]=="scan-incomplete"
+            milestones = ("scan-failed","picker-refused","scan-complete","selected","acquired","saved-report","close")
             assert [event for event in events if event in milestones] == list(milestones), events
         assert ("recording-unavailable" in events) == (branch == "lost-log")
         assert ("saved-report" in events) == (branch != "lost-report")

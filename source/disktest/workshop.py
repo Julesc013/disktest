@@ -272,7 +272,9 @@ def _pick(host, trace, *, display="normal", message=""):
             width = max(1,width)
             header = ["  Drive selection" if count else "  No drives available for testing"]
             if failure:
-                header.extend(wrapped("  Station check incomplete. %d detected. Selection disabled." % len(names),width,False))
+                phase = ("Inventory incomplete." if getattr(host,"scan_stage","")=="inventory"
+                         else "Station check incomplete. %d detected." % len(names))
+                header.extend(wrapped("  "+phase+" Selection disabled.",width,False))
                 header.extend(wrapped("  "+failure,width,False))
             if setup:
                 header.append("  Type setup to confirm dedicated initiators for this boot.")
@@ -324,18 +326,20 @@ def _pick(host, trace, *, display="normal", message=""):
                 except (OSError, ValueError) as exc:
                     message = "Setup failed. "+str(exc)
                 break
-            if reply in ("hidden","h"):
+            if reply in ("hidden","h") and not failure:
                 detail = not detail
                 message = ("Unavailable drives - "+" | ".join(reasons or ["None"])) if detail else ""
                 continue
-            if reply not in choices:
-                message = "Choose a listed name or number."
-                continue
-            choice = choices[reply]
-            if choice is None:
-                message = "Ambiguous name. Enter more of the device name."
+            choice = choices.get(reply)
+            if failure:
+                reason, message = "scan-incomplete", "Resolve the station check, then Refresh."
+            elif reply not in choices:
+                reason = "not-listed"
+                message = "Choose a listed name or number." if count else "No eligible drive. Refresh to check again."
+            elif choice is None:
+                reason, message = "ambiguous", "Ambiguous name. Enter more of the device name."
             elif type(choice) is str:
-                message = "Station check incomplete. Refresh to check again." if failure else "Drive unavailable. Type hidden for reasons."
+                reason, message = "excluded", "Drive unavailable. Type hidden for reasons."
             else:
                 try:
                     selected = host.select(snapshot, choice)
@@ -345,6 +349,8 @@ def _pick(host, trace, *, display="normal", message=""):
                     break
                 finish()
                 return selected
+            # Record only the disposition of a submitted reply, never the typed text.
+            trace.event("picker-refused",attempt=attempt,reason=reason)
 
 
 class _InspectionRefused(PermissionError):

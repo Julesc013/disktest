@@ -38,3 +38,18 @@ class OperatorOutput(unittest.TestCase):
             self.assertIn("Failed operation", raw)
             self.assertNotIn("\x1b[2J", screen.getvalue())
             self.assertIn("\x1b[31m", screen.getvalue())
+
+    def test_diagnostics_full_stops_before_sample_but_reports(self):
+        original = Output.heading
+        def heading(log, title):
+            if title == "Write and compare sample":
+                log.debug.close()
+                log.debug = open("/dev/full", "w", buffering=1)
+            original(log, title)
+        with patch.object(Output, "heading", heading):
+            job = Bench().run(["fictional"])
+        self.assertTrue(job.before == job.after)
+        self.assertIn("Diagnostic", job.text)
+        self.assertIn("Assessment", job.text)
+        self.assertNotIn("PASS", job.text)
+        self.assertEqual(job.code, 2)

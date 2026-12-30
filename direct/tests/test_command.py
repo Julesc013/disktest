@@ -79,3 +79,31 @@ class WorkerControl(unittest.TestCase):
                 finally:
                     release.set()
                 slow.result(5)
+
+    def test_late_input_never_skips_next_attempt(self):
+        with TemporaryDirectory() as tmp:
+            log = Output(tmp, io.StringIO())
+            self.addCleanup(log.close)
+            cmd = Commands(log)
+            master, slave = pty.openpty()
+            self.addCleanup(os.close, master)
+            with os.fdopen(slave) as terminal, patch("sys.stdin", terminal):
+                cmd.begin("health", "status")
+                cmd.interrupted = True
+                cmd.poll()
+                os.write(master, b"s\n")
+                cmd.begin("long", "one", "Omit")
+                cmd.poll()
+                self.assertFalse(cmd.skip)
+                self.assertFalse(cmd.waiting)
+
+    def test_timeout_covers_descendant_holding_pipe(self):
+        with TemporaryDirectory() as tmp:
+            log = Output(tmp, io.StringIO())
+            self.addCleanup(log.close)
+            cmd = Commands(log)
+            now = time.monotonic()
+            result = cmd.run((sys.executable, "-c", "import subprocess; subprocess.Popen(['sleep','8'])"),
+                             timeout=0.3)
+            self.assertTrue(result.timed_out)
+            self.assertLess(time.monotonic() - now, 5)

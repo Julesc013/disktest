@@ -24,6 +24,9 @@ Diagnostic logs can include private vendor data. Keep archives off the target.
 """
 
 import argparse
+import contextlib
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import json
 import os
@@ -158,46 +161,157 @@ def timestamp():
     return datetime.now(timezone.utc).isoformat()
 
 
-def execute(folder, record, timeout):
-    """Keep both byte streams, including partial output on error or interruption."""
+def execute(folder, record, timeout, cancel=None):
+    """One process group, two byte streams. Never wait indefinitely during cleanup."""
     out = folder / record["stdout"]
     err = folder / record["stderr"]
     out.parent.mkdir(parents=True, exist_ok=True)
-    started = time.monotonic()
     proc = None
+    start = time.monotonic()
+    record.update(started=timestamp(), monotonic=start)
     try:
-        with out.open("wb") as stdout, err.open("wb") as stderr:
+        with out.open("xb") as stdout, err.open("xb") as stderr:
             env = dict(os.environ, LC_ALL="C")
             env.pop("SG3_UTILS_OLD_OPTS", None)
-            proc = subprocess.Popen(record["argv"], stdin=subprocess.DEVNULL,
-                                    stdout=stdout, stderr=stderr, start_new_session=True,
-                                    env=env)
-            code = proc.wait(timeout=timeout or None)
+            proc = subprocess.Popen(record["argv"], stdin=subprocess.DEVNULL, env=env,
+                                    stdout=stdout, stderr=stderr, start_new_session=True)
+            while True:
+                if cancel and cancel.is_set():
+                    raise InterruptedError("Cancelled")
+                remaining = timeout - (time.monotonic() - start) if timeout else 1
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(proc.args, timeout)
+                try:
+                    code = proc.wait(timeout=min(remaining, .25))
+                    break
+                except subprocess.TimeoutExpired:
+                    continue
             record["status"] = "ok" if code == 0 else "nonzero"
             tool = Path(record["argv"][0]).name
             if tool.startswith("sg_") and code == 33:
                 record.update(status="timeout", error="sg3_utils device timeout")
-            if not code and tool.startswith("sg_"):
-                # Several releases print help for an unknown flag and return 0.
-                if re.search(r"(?im)unrecognized option|^usage: sg_", read(err)):
-                    record.update(status="usage", error="Utility printed help instead of data")
-    except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
-        record["status"] = "timeout" if isinstance(exc, subprocess.TimeoutExpired) else "interrupted"
+            if not code and tool.startswith("sg_") and re.search(
+                    r"(?im)unrecognized option|^usage: sg_", read(err)):
+                record.update(status="usage", error="Utility printed help instead of data")
+    except subprocess.TimeoutExpired:
+        record.update(status="timeout", error="Command deadline exceeded")
+    except (KeyboardInterrupt, InterruptedError):
+        record["status"] = "interrupted"
+        raise
+    except OSError as exc:
+        # A staging error must never masquerade as a missing program.
+        if isinstance(exc, FileExistsError) or not out.is_file() or not err.is_file():
+            raise
+        record.update(status="missing" if isinstance(exc, FileNotFoundError) else "error", error=str(exc))
+    finally:
         if proc is not None:
             try:
-                os.killpg(proc.pid, signal.SIGKILL)
-                proc.wait(timeout=1)
+                # Also reap or isolate descendants which inherited a staging descriptor.
+                if proc.returncode is None:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                    proc.wait(timeout=1)
+                os.killpg(proc.pid, 0)
+                record["unsettled"] = True
+            except ProcessLookupError:
+                pass
             except (OSError, subprocess.TimeoutExpired):
-                record["unsettled"] = proc.poll() is None
-        if isinstance(exc, KeyboardInterrupt):
-            raise
-    except OSError as exc:
-        record.update(status="missing" if isinstance(exc, FileNotFoundError) else "error",
-                      error=str(exc))
-    finally:
+                record["unsettled"] = True
+            if proc.poll() is None:
+                record["unsettled"] = True
         record.update(returncode=proc.returncode if proc else None,
-                      seconds=round(time.monotonic() - started, 6))
+                      seconds=time.monotonic() - start)
     return out
+
+
+class Schedule:
+    """Folder writers are independent. Only active commands reserve a helper slot."""
+    def __init__(self, timeout=60, gap=1, jobs=8):
+        self.timeout = timeout
+        self.gap = gap
+        self.slots = threading.BoundedSemaphore(jobs)
+        self.packing = threading.BoundedSemaphore(2)
+        self.routes = {}
+        self.hold = {}
+        self.stuck = set()
+        self.cancel = threading.Event()
+        self.started = time.monotonic()
+
+    def lane(self, route):
+        return Lane(self, route)
+
+
+class Lane:
+    """One serial chain per target. A route may be shared by many chains."""
+    def __init__(self, schedule, route):
+        self.s = schedule
+        self.route = route
+        self.ready = 0
+        self.gate = schedule.routes.setdefault(route, threading.Lock())
+
+    def call(self, folder, label, argv, records, check=None, local=False):
+        s = self.s
+        cancel = None if local else s.cancel
+        gate = contextlib.nullcontext() if local else self.gate
+        for attempt in (1, 2):
+            queued = time.monotonic()
+            if not local and self.route in s.stuck:
+                raise InterruptedError("Unsettled route " + self.route)
+            while True:
+                due = max(self.ready, 0 if local else s.hold.get(self.route, 0))
+                wait = max(0, due - time.monotonic())
+                if cancel is None:
+                    time.sleep(wait)
+                elif cancel.wait(wait):
+                    raise InterruptedError("Cancelled")
+                with gate:
+                    if not local and self.route in s.stuck:
+                        raise InterruptedError("Unsettled route " + self.route)
+                    if not local and time.monotonic() < s.hold.get(self.route, 0):
+                        continue
+                    with s.slots:
+                        if cancel and cancel.is_set():
+                            raise InterruptedError("Cancelled")
+                        if check:
+                            check()
+                        record = dict(label=label, attempt=attempt, argv=list(map(str, argv)),
+                                      route="archive" if local else self.route,
+                                      queued_seconds=time.monotonic() - queued,
+                                      stdout=label + ".out", stderr=label + ".err")
+                        records.append(record)
+                        try:
+                            execute(folder, record, s.timeout, cancel)
+                        finally:
+                            now = time.monotonic()
+                            self.ready = now + s.gap
+                            if record.get("unsettled") and not local:
+                                s.stuck.add(self.route)
+                            if record.get("status") == "timeout":
+                                self.ready = now + max(s.gap, 3)
+                                if not local:
+                                    s.hold[self.route] = self.ready
+                            for key in ("stdout", "stderr"):
+                                p = folder / record[key]
+                                if p.is_file():
+                                    record[key + "_bytes"] = p.stat().st_size
+                        if record.get("unsettled"):
+                            raise InterruptedError("Unsettled helper. Preserving staging for " + label)
+                        if check:
+                            try:
+                                check()
+                            except (InterruptedError, OSError, RuntimeError, ValueError):
+                                record["identity_uncertain"] = True
+                                raise
+                    break
+            if record["status"] != "timeout" or attempt == 2:
+                record["selected"] = usable(record)
+                return record
+            notice("Timeout on", self.route, label, "· one retry after recovery")
+            record["selected"] = False
+            for key in ("stdout", "stderr"):
+                name = "attempts/1/" + record[key]
+                (folder / name).parent.mkdir(parents=True, exist_ok=True)
+                (folder / record[key]).rename(folder / name)
+                record[key] = name
 
 
 def digest(path):
@@ -338,128 +452,183 @@ def make_fixture(folder, log):
     (folder / "fixture.json").write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
 
 
-def verify(path):
-    """Stream a trusted 0.2 archive. Never extract or execute recorded arguments."""
+def libzstd(source, dest, compress):
+    """Streaming fallback for Linux systems with libzstd but no CLI."""
+    import ctypes as c
+    lib = c.CDLL("libzstd.so.1")
+    size, ptr = c.c_size_t, c.c_void_p
+
+    class Buffer(c.Structure):
+        _fields_ = [("data", ptr), ("size", size), ("pos", size)]
+
+    def function(name, result, *args):
+        fn = getattr(lib, "ZSTD_" + name)
+        fn.argtypes, fn.restype = args, result
+        return fn
+
+    failed = function("isError", c.c_uint, size)
+    block = 1024 * 1024
+    out = c.create_string_buffer(function("compressBound", size, size)(block))
+    with source.open("rb") as src, dest.open("xb") as dst:
+        if compress:
+            encode = function("compress", size, ptr, size, ptr, size, c.c_int)
+            for data in iter(lambda: src.read(block), b""):
+                n = encode(out, len(out), data, len(data), 3)
+                if failed(n):
+                    raise ValueError("Zstandard compression failed")
+                dst.write(out.raw[:n])
+            return
+        decode = function("decompressStream", size, ptr, ptr, ptr)
+        release = function("freeDStream", size, ptr)
+        stream = function("createDStream", ptr)()
+        if not stream:
+            raise MemoryError("Cannot initialise Zstandard")
+        try:
+            pending = function("initDStream", size, ptr)(stream)
+            if failed(pending):
+                raise ValueError("Cannot initialise Zstandard")
+            for data in iter(lambda: src.read(block), b""):
+                chunk = c.create_string_buffer(data)
+                inp = Buffer(c.addressof(chunk), len(data), 0)
+                while inp.pos < inp.size:
+                    buf = Buffer(c.addressof(out), len(out), 0)
+                    before = inp.pos
+                    pending = decode(stream, c.byref(buf), c.byref(inp))
+                    if failed(pending) or (before == inp.pos and not buf.pos):
+                        raise ValueError("Invalid compressed stream")
+                    dst.write(out.raw[:buf.pos])
+            if pending:
+                raise ValueError("Truncated compressed stream")
+        finally:
+            release(stream)
+
+
+def convert(source, work, compress, lane, records):
+    label = "compress" if compress else "verify"
+    binary = shutil.which("zstd")
+    dest = work / (label + ".out")
+    if binary:
+        cmd = [binary, "-qc" if compress else "-qdc", "--", str(source.resolve())]
+        r = lane.call(work, label, cmd, records, local=True)
+        if r["status"] != "ok":
+            raise OSError(f"{label} failed ({r['status']}): {read(work / r['stderr'])}")
+    else:
+        libzstd(source, dest, compress)
+    return dest
+
+
+def verify(path, timeout=60):
+    """Check an archive offline. No extracted paths or recorded commands are used."""
     if not path.is_file():
         raise ValueError("Supply a regular .tar.zst archive")
+    with tempfile.TemporaryDirectory(prefix="disktwin-verify-") as work:
+        plain = convert(path, Path(work), False, Schedule(timeout).lane("verify"), [])
+        return validate(plain)
+
+
+def validate(plain, expected=None):
     seen, sizes = {}, {}
-    log = None
-    fixture = None
-    root = None
-    if not shutil.which("zstd"):
-        raise ValueError("--verify needs the zstd command. Capture can use libzstd alone.")
-    with subprocess.Popen(["zstd", "-qdc", "--", str(path.resolve())], stdout=subprocess.PIPE) as proc:
-        with proc.stdout as stream:
-            with tarfile.open(mode="r|", fileobj=stream) as tar:
-                for item in tar:
-                    head, _, name = item.name.partition("/")
-                    if root is None:
-                        root = head
-                    if (not head or head != root or ".." in Path(item.name).parts
-                            or item.name != str(Path(item.name))):
-                        raise ValueError("Invalid archive layout")
-                    if item.isdir():
-                        continue
-                    if not item.isfile() or not name or name in seen:
-                        raise ValueError("Invalid or duplicate archive member")
-                    with tar.extractfile(item) as src:
-                        if name == "manifest.json":
-                            if log is not None:
-                                raise ValueError("Duplicate manifest")
-                            log = json.load(src)
-                        else:
-                            sizes[name] = item.size
-                            if name == "fixture.json":
-                                data = src.read()
-                                fixture = json.loads(data)
-                                seen[name] = hashlib.sha256(data).hexdigest()
-                            else:
-                                seen[name] = hash_stream(src)
-            while stream.read(1024 * 1024):
-                pass
-        if proc.wait():
-            raise ValueError("Zstandard integrity check failed")
+    log = fixture = root = None
+    with tarfile.open(plain, mode="r:") as tar:
+        for item in tar:
+            head, _, name = item.name.partition("/")
+            if root is None:
+                root = head
+            if (not head or head != root or ".." in Path(item.name).parts
+                    or item.name != str(Path(item.name))):
+                raise ValueError("Invalid archive layout")
+            if item.isdir():
+                continue
+            if not item.isfile() or not name or name in seen:
+                raise ValueError("Invalid or duplicate archive member")
+            with tar.extractfile(item) as src:
+                if name == "manifest.json":
+                    if log is not None:
+                        raise ValueError("Duplicate manifest")
+                    data = src.read()
+                    if expected is not None and data != expected:
+                        raise ValueError("Archive manifest differs from sealed input")
+                    log = json.loads(data)
+                else:
+                    sizes[name] = item.size
+                    if name == "fixture.json":
+                        data = src.read()
+                        fixture = json.loads(data)
+                        seen[name] = hashlib.sha256(data).hexdigest()
+                    else:
+                        seen[name] = hash_stream(src)
+        tar.fileobj.seek(tar.offset)
+        if plain.stat().st_size < tar.offset + 1024 or any(
+                chunk.strip(b"\0") for chunk in iter(lambda: tar.fileobj.read(1048576), b"")):
+            raise ValueError("Invalid tar trailer")
     if not isinstance(log, dict) or not seen or seen != log.get("files"):
-        raise ValueError("Missing or mismatched file hashes. Supply a DiskTwin 0.2 archive.")
-    if not isinstance(log.get("probes"), list) or not log["probes"]:
+        raise ValueError("Missing or mismatched file hashes. Supply a DiskTwin 0.2 or 0.3 archive.")
+    probes = log.get("probes")
+    if not isinstance(probes, list) or (not probes and not log.get("interrupted")):
         raise ValueError("Missing probe records")
     streams = set()
-    for record in log["probes"]:
+    for record in probes:
         if not isinstance(record, dict) or not record.get("status"):
             raise ValueError("Invalid probe record")
         for key in ("stdout", "stderr"):
             name = record.get(key)
-            if (not isinstance(name, str) or name in streams or key + "_bytes" not in record
-                    or type(record[key + "_bytes"]) is not int or name not in sizes
-                    or sizes[name] != record[key + "_bytes"]):
-                raise ValueError("Inconsistent probe output record")
+            length = record.get(key + "_bytes")
+            if not isinstance(name, str) or not name or name in streams or name == "fixture.json":
+                raise ValueError("Invalid or reused stream name")
             streams.add(name)
+            if name not in sizes and record["status"] == "skipped" and length is None:
+                continue
+            if type(length) is not int or name not in sizes or sizes[name] != length:
+                raise ValueError("Inconsistent probe output record")
     if log.get("device"):
         if (not isinstance(fixture, dict) or fixture.get("schema") != 1
                 or fixture.get("media_included") is not False or fixture.get("media") != "zero-filled"
                 or fixture.get("endpoint") != log["device"]
                 or any(fixture.get(k) != log.get(k) for k in ("serial", "model", "interrupted"))):
             raise ValueError("Missing or inconsistent fixture.json")
-        notice("Device", log["device"], log.get("model"), log.get("serial") or log.get("wwid"))
-        geometry = fixture.get("geometry")
-        if isinstance(geometry, dict):
-            notice("Capacity", geometry.get("size_bytes"), "bytes, logical sector",
-                   geometry.get("logical_sector_bytes"), "bytes")
-    notice("Verified", len(seen), "payload files and", len(log["probes"]), "probe records.")
-    for note in log.get("errors", []) + log.get("warnings", []):
-        notice("Review:", note)
+        if expected is None:
+            notice("Device", log["device"], log.get("model"), log.get("serial") or log.get("wwid"))
+            notice("Geometry", fixture.get("geometry"), "Coverage", fixture.get("coverage"))
+    if expected is None:
+        notice("Verified", len(seen), "payload files and", len(probes), "probe records.")
+        for note in log.get("errors", []) + log.get("warnings", []):
+            notice("Review:", note)
     return 1 if log.get("interrupted") else 0
 
 
-def write_tar(folder, stream):
-    with tarfile.open(mode="w|", fileobj=stream, bufsize=1024 * 1024) as tar:
-        tar.add(folder, arcname=folder.name)
+def publish(temp, target):
+    """Flush and publish without ever replacing an existing path."""
+    with temp.open("rb") as f:
+        if os.geteuid() == 0 and "SUDO_UID" in os.environ:
+            os.fchown(f.fileno(), int(os.environ["SUDO_UID"]), -1)
+        os.fsync(f.fileno())
+    os.link(temp, target)
+    fd = os.open(target.parent, os.O_DIRECTORY | os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
-def archive(folder):
-    """Keep the working directory until compression and all writes succeed."""
+def archive(folder, lane=None, records=None):
+    """Compare both the tar stream and its contents before removing staging."""
+    lane = lane or Schedule().lane("archive")
+    records = [] if records is None else records
     target = folder.with_name(folder.name + ".tar.zst")
-    with target.open("xb") as dest:
-        try:
-            binary = shutil.which("zstd")
-            if binary:
-                with subprocess.Popen([binary, "-q", "-c"], stdin=subprocess.PIPE,
-                                      stdout=dest) as compressor:
-                    with compressor.stdin:
-                        write_tar(folder, compressor.stdin)
-                    if compressor.wait():
-                        raise OSError("zstd failed")
-            else:
-                # Minimal Linux installs often have libzstd without its CLI.
-                import ctypes as c
-                lib = c.CDLL("libzstd.so.1")
-                lib.ZSTD_compressBound.argtypes = [c.c_size_t]
-                lib.ZSTD_compress.argtypes = [c.c_void_p, c.c_size_t, c.c_void_p, c.c_size_t, c.c_int]
-                lib.ZSTD_compressBound.restype = lib.ZSTD_compress.restype = c.c_size_t
-
-                class Frames:
-                    def write(self, data):
-                        buf = c.create_string_buffer(lib.ZSTD_compressBound(len(data)))
-                        size = lib.ZSTD_compress(buf, len(buf), data, len(data), 3)
-                        if size > len(buf):
-                            raise OSError("libzstd compression failed")
-                        dest.write(buf.raw[:size])
-
-                write_tar(folder, Frames())
-            dest.flush()
-            os.fsync(dest.fileno())
-            if not os.fstat(dest.fileno()).st_size:
-                raise OSError("compressor returned empty output")
-            if binary:
-                subprocess.run([binary, "-qt", str(target)], check=True)
-            if os.geteuid() == 0 and "SUDO_UID" in os.environ:
-                try:
-                    os.fchown(dest.fileno(), int(os.environ["SUDO_UID"]), -1)
-                except (OSError, ValueError, OverflowError) as exc:
-                    notice("Archive saved with original ownership:", exc)
-        except BaseException:
-            target.unlink()
-            raise
+    expected = (folder / "manifest.json").read_bytes()
+    with lane.s.packing, tempfile.TemporaryDirectory(dir=folder.parent, prefix=".pack-") as name:
+        work = Path(name)
+        raw = work / "input.tar"
+        with tarfile.open(raw, "w", dereference=False) as tar:
+            tar.add(folder, arcname=folder.name)
+        sealed = digest(raw)
+        candidate = convert(raw, work, True, lane, records)
+        raw.unlink()
+        plain = convert(candidate, work, False, lane, records)
+        if digest(plain) != sealed:
+            raise ValueError("Compressed content does not match the staged archive")
+        validate(plain, expected)
+        publish(candidate, target)
     try:
         shutil.rmtree(folder)
     except OSError as exc:
@@ -501,143 +670,173 @@ def check_destination(base, output):
             raise ValueError("Output appears to be on the selected drive. Use -o on separate storage.")
 
 
-def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnostics=False, selected=None):
+TRANSPORT_CLASSES = ("scsi_host", "sas_device", "sas_end_device", "sas_phy", "sas_port",
+                     "fc_host", "fc_remote_ports", "fc_transport", "ata_link", "ata_port")
+
+
+class Batch:
+    """Share host discovery only. A cached result is always copied into each archive."""
+    def __init__(self, work, schedule):
+        self.work = work
+        self.schedule = schedule
+        self.host = schedule.lane("host")
+        self.pool = ThreadPoolExecutor(1)
+        self.futures = {}
+        self.lock = threading.Lock()
+        self.aliases = [(p, Path(os.path.realpath(p))) for group in ("by-id", "by-path")
+                        for p in children(DEV / "disk" / group)]
+        self.transport = [(cls, entry, Path(os.path.realpath(entry / "device")))
+                          for cls in TRANSPORT_CLASSES for entry in children(SYS / "class" / cls)]
+
+    def shared(self, label, argv):
+        def collect_once():
+            records = []
+            self.host.call(self.work, label, argv, records)
+            return records
+
+        with self.lock:
+            if label not in self.futures:
+                self.futures[label] = self.pool.submit(collect_once)
+            return self.futures[label]
+
+    def copy(self, future, folder, probes):
+        for entry in future.result():
+            for key in ("stdout", "stderr"):
+                path = folder / entry[key]
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(self.work / entry[key], path)
+            probes.append(dict(entry, shared=True))
+
+
+def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnostics=False,
+            selected=None, batch=None, result=None, route="device"):
+    """Capture one target. A batch supplies its immutable selection and shared host queue."""
     original = identify(path) if path else None
     node, base, key = original or (None, None, None)
     if selected and selected != original:
         raise ValueError("Device changed after selection. Select it again.")
     if node:
         check_destination(base, output)
-    device_name = re.sub(r"[^a-zA-Z0-9.-]+", "_", node.name)[:48] if node else "station"
-    prefix = datetime.now().strftime("%Y%m%d-%H%M%S_") + device_name
     output.mkdir(parents=True, exist_ok=True)
-    folder = Path(tempfile.mkdtemp(prefix=prefix + "_", dir=str(output.resolve())))
+    if batch is None:
+        with tempfile.TemporaryDirectory(dir=output) as work:
+            batch = Batch(Path(work), Schedule(timeout))
+            with batch.pool:
+                return capture(path, output, timeout, linux_only=linux_only, smart_type=smart_type,
+                               diagnostics=diagnostics, selected=original, batch=batch, result=result, route=route)
+
+    name = re.sub(r"[^a-zA-Z0-9.-]+", "_", node.name)[:48] if node else "station"
+    prefix = datetime.now().strftime("%Y%m%d-%H%M%S_") + name + "_"
+    folder = Path(tempfile.mkdtemp(prefix=prefix, dir=output.resolve()))
     notice("Recording in", folder)
-    log = dict(disktwin=VERSION, started=timestamp(), kernel=os.uname().release,
-               python=sys.version, requested=str(path) if path else None,
+    receipt = result if result is not None else {}
+    receipt.update(staging=str(folder), packaging=[], route=route)
+    lane = batch.schedule.lane(route)
+    log = dict(disktwin=VERSION, schema=2, started=timestamp(), kernel=os.uname().release,
+               python=sys.version, requested=str(path) if path else None, route=route,
                device=str(node) if node else None, sysfs=str(base) if base else None,
-               identity=key, timeout=timeout, probes=[], errors=[], warnings=[],
-               linux_only=linux_only, smart_type=smart_type, diagnostics=diagnostics)
-    tools = set()
-    peers = {}
+               identity=key, timeout=timeout, gap=batch.schedule.gap, probes=[], errors=[], warnings=[],
+               linux_only=linux_only, smart_type=smart_type, diagnostics=diagnostics, exclusions=[])
+    peers, versions, last = {}, {}, {}
+    records = log["probes"]
 
-    def available(target):
-        if target not in peers:
-            return True
+    def check(peer=None):
         try:
-            return identify(target) == peers[target]
-        except (OSError, RuntimeError, ValueError):
-            return False
-
-    def check():
-        if path:
-            try:
-                if identify(path) == original:
-                    return
-                reason = "device identity changed"
-            except (OSError, ValueError, RuntimeError) as exc:
-                reason = str(exc)
-            raise InterruptedError(f"Lost {path}: {reason}")
+            if path and identify(path) != original:
+                raise ValueError("device identity changed")
+            if peer and identify(peer) != peers[peer]:
+                raise ValueError("associated device changed")
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise InterruptedError(f"Lost {peer or path}: {exc}") from exc
+        if lane.route in batch.schedule.hold and base:
+            for part in (base, *base.parents):
+                if re.fullmatch(r"host\d+", part.name):
+                    state = read(SYS / "class/scsi_host" / part.name / "state")
+                    if state and state != "running":
+                        batch.schedule.stuck.add(route)
+                        raise InterruptedError(f"Host still recovering ({state})")
 
     def run(label, *argv):
-        check()
-        peer = next((arg for arg in argv if arg in peers), None)
+        if label in last:
+            return last[label][1]
         tool = argv[0]
-        record = dict(argv=list(map(str, argv)), started=timestamp(),
-                      stdout=label + ".out", stderr=label + ".err")
-        log["probes"].append(record)
-        if not available(peer):
-            record.update(status="skipped", error=f"Associated device changed or missing: {peer}")
-            return folder / record["stdout"]
-        result = execute(folder, record, timeout)
-        if not available(peer):
-            record["identity_uncertain"] = True
-        if record.get("unsettled"):
-            raise InterruptedError("Helper still in kernel I/O. No further probes will be issued.")
-        if record["status"] == "timeout":
-            notice("Timed out:", label)
+        peer = next((arg for arg in argv if arg in peers), None)
+        before = len(records)
         try:
-            check()
-        except InterruptedError:
-            record["identity_uncertain"] = True
-            raise
-        if tool not in tools and not label.startswith("versions/"):
-            tools.add(tool)
-            if record["status"] == "missing":
-                notice("Unavailable:", tool)
+            if label == "linux/lsblk-help" or label.startswith("versions/"):
+                batch.copy(batch.shared(label, argv), folder, records)
+                record = records[-1]
             else:
-                flag = {"nvme": "version", "hdparm": "-V"}.get(tool, "--version")
-                run("versions/" + tool, tool, flag)
-        return result
+                record = lane.call(folder, label, argv, records, lambda: check(peer))
+                if record["status"] != "missing" and tool not in versions and not os.path.isabs(tool):
+                    flag = {"nvme": "version", "hdparm": "-V"}.get(tool, "--version")
+                    versions[tool] = batch.shared("versions/" + tool, [tool, flag])
+            if record["status"] == "timeout":
+                notice(name, label, "timed out twice. Continuing independent probes.")
+            # Preserve raw failed streams without feeding them into later requests.
+            value = folder / (record["stdout"] if usable(record) else ".unselected")
+            last[label] = (record["status"], value)
+            return value
+        finally:
+            with (folder / "attempts.jsonl").open("a", encoding="utf-8") as journal:
+                for row in records[before:]:
+                    journal.write(json.dumps(row) + "\n")
 
-    run.status = lambda label: next((p["status"] for p in reversed(log["probes"])
-                                     if p["stdout"] == label + ".out"), None)
+    run.status = lambda label: last.get(label, (None,))[0]
+    run.batch = batch
     code = 0
     try:
         if node:
             collect(node, base, folder, log, run, peers)
         else:
             station(folder, log, run)
+        for tool, future in versions.items():
+            if "versions/" + tool not in last:
+                batch.copy(future, folder, records)
         check()
-    except KeyboardInterrupt:
-        log["errors"].append("Interrupted by user")
-        code = 130
-    except Exception as exc:
+    except (KeyboardInterrupt, Exception) as exc:
         log["errors"].append(f"{type(exc).__name__}: {exc}")
-        code = 1
+        code = 130 if isinstance(exc, KeyboardInterrupt) or batch.schedule.cancel.is_set() else 1
     log.update(finished=timestamp(), interrupted=bool(code))
-    for probe in log["probes"]:
-        for stream in ("stdout", "stderr"):
-            try:
-                probe[stream + "_bytes"] = (folder / probe[stream]).stat().st_size
-            except OSError:
-                probe[stream + "_bytes"] = None
+    if any(r.get("unsettled") for r in records):
+        receipt["error"] = "A helper may still be writing. Staging retained unsealed."
+        notice(receipt["error"], folder)
+        return code or 1
     if node:
-        try:
-            make_fixture(folder, log)
-        except (OSError, ValueError, TypeError, OverflowError, IndexError, RecursionError) as exc:
-            log["warnings"].append(f"Could not summarise geometry: {exc}")
-        name = "_".join(filter(None, (log.get("model"), log.get("serial") or log.get("wwid"))))
-        if name:
-            safe = re.sub(r"[^a-zA-Z0-9.-]+", "_", name).strip("_")[:120]
-            try:
-                folder = folder.rename(folder.with_name(folder.name + "_" + safe))
-            except OSError as exc:
-                log["errors"].append(f"Kept original capture name: {exc}")
-    for error in log["errors"]:
-        notice(error)
-    if node:
-        warnings = log["warnings"]
-        try:
-            info = json.loads(read(folder / "smart/json.out"))
-        except (ValueError, RecursionError):
-            info = {}
-        if not linux_only and (not isinstance(info, dict) or not any(info.get(k) for k in (
-                "model_name", "scsi_product", "serial_number", "user_capacity", "smart_status"))):
-            warnings.append("No usable SMART identity in JSON. Check the text reports and raw responses.")
-        elif not linux_only and not any(info.get(k) for k in (
-                "smart_status", "ata_smart_attributes", "scsi_error_counter_log", "nvme_smart_health_information_log")):
-            warnings.append("SMART identity was returned without usable health data in JSON.")
-        if not (log.get("serial") or log.get("wwid")):
-            warnings.append("No serial or WWID in the manifest. Confirm the identity before disconnecting.")
-        if any(p["status"] in ("timeout", "usage") or p.get("identity_uncertain") for p in log["probes"]):
-            warnings.append("A query timed out, showed help or lost its device. Inspect manifest.json.")
-        for warning in warnings:
-            notice("CHECK:", warning)
-    notice("Saving capture in", folder)
+        make_fixture(folder, log)
+        if not linux_only and log["smart_passed"] is None:
+            log["warnings"].append("No confirmed SMART health status. Review raw reports.")
+        if log["coverage"]["identity"] != "observed":
+            log["warnings"].append("Identity missing or conflicting. Confirm before replay.")
+        receipt.update(coverage=log["coverage"], smart_passed=log["smart_passed"],
+                       serial=log.get("serial"), model=log.get("model"))
+    failed = [p for p in records if p.get("status") != "ok"]
+    exhausted = [p["label"] for p in failed if p["status"] == "timeout" and p["attempt"] == 2]
+    if exhausted:
+        log["warnings"].append("Timed out twice: " + ", ".join(exhausted))
+    missing = sorted({p["argv"][0] for p in failed if p["status"] == "missing"})
+    if missing:
+        log["warnings"].append("Missing tools: " + ", ".join(missing))
+    if log.get("identity_conflict") or log.get("namespace_conflict") or exhausted or (
+            log.get("coverage", {}).get("geometry") == "conflict"):
+        code = code or 1
+    for msg in log["warnings"] + log["errors"]:
+        notice(name, msg)
     log["files"] = {str(p.relative_to(folder)): digest(p) for p in sorted(folder.rglob("*"))
                     if p.is_file() and not p.is_symlink()}
     (folder / "manifest.json").write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
-    n = sum(p["status"] == "ok" for p in log["probes"])
-    notice(f"{n}/{len(log['probes'])} commands returned zero. Packing all results.")
-    if node and not linux_only and not any(p.get("stdout_bytes") for p in log["probes"]
-                        if p["stdout"].startswith(("smart/", "scsi/", "ata/", "nvme/"))):
-        notice("No protocol output. Check permissions and installed tools before returning the drive.")
-    try:
-        print(archive(folder))
-    except (OSError, subprocess.SubprocessError, tarfile.TarError, ImportError) as exc:
-        notice("Archive failed:", exc, "\nRaw capture retained in", folder)
-        return 1
+    receipt.update(attempts=len(records), retries=sum(p["attempt"] == 2 for p in records),
+                   nonzero=len(failed), warnings=log["warnings"], errors=log["errors"],
+                   slowest=max(records, key=lambda p: p.get("seconds", 0), default={}).get("label"),
+                   waiting_seconds=sum(r["queued_seconds"] for r in records if not r.get("shared")))
+    if node:
+        check_destination(base, output)
+    target = archive(folder, lane, receipt["packaging"])
+    receipt.pop("staging")
+    receipt.update(archive=str(target), integrity="verified")
+    notice(name, f"{len(records)} attempts, {len(failed)} nonzero or unavailable, verified", target)
+    if result is None:
+        print(target, flush=True)
     return code
 
 
@@ -713,9 +912,8 @@ def linux(node, base, folder, log, run, peers):
         except (OSError, ValueError, RuntimeError):
             pass
     log["interfaces"] = {str(p): str(i[1]) for p, i in peers.items()}
-    log["aliases"] = [str(p) for group in ("by-id", "by-path")
-                      for p in children(DEV / "disk" / group)
-                      if Path(os.path.realpath(p)) in (node, *peers)]
+    log["aliases"] = [str(p) for p, target in run.batch.aliases
+                      if target in (node, *peers) and Path(os.path.realpath(p)) == target]
     root = folder / "linux/sysfs"
     if base != disk:
         snapshot(base, BLOCK_ATTRS, root / "partition", log)
@@ -739,11 +937,9 @@ def linux(node, base, folder, log, run, peers):
         if component.name.startswith("enclosure_device:"):
             snapshot(component, ("slot", "status", "type", "id", "fault", "locate"),
                      root / "enclosure" / component.name, log)
-    for cls in ("scsi_host", "sas_device", "sas_end_device", "sas_phy", "sas_port",
-                "fc_host", "fc_remote_ports", "fc_transport", "ata_link", "ata_port"):
-        for entry in children(SYS / "class" / cls):
-            parent = Path(os.path.realpath(entry / "device"))
-            if parent == device or parent in device.parents:
+    for cls, entry, parent in run.batch.transport:
+        if parent == device or parent in device.parents:
+            if Path(os.path.realpath(entry / "device")) == parent:
                 snapshot(entry, DEVICE_ATTRS, root / cls / entry.name, log)
     for parent in device.parents:
         if (parent / "subsystem").is_symlink():
@@ -1160,6 +1356,7 @@ def collect(node, base, folder, log, run, peers):
         run("scsi/transactions", "smartctl", "-d", "scsi", "-r", "scsiioctl,4", "-x", sg)
         scsi(sg, target, run)
     if re.search(r"\b(?:seagate|ST\d{3,})", vendor + " " + log["model"] + " " + report, re.I):
+        run("versions/smartctl", "smartctl", "--version")
         version = re.search(r"smartctl (\d+)\.(\d+)", read(folder / "versions/smartctl.out"))
         if not version or (int(version[1]), int(version[2])) >= (7, 4):
             run("smart/farm", "smartctl", *options, "-l", "farm", target)

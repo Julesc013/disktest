@@ -58,12 +58,12 @@ class Commands:
             if self.end or self.skip:
                 self.log.say("  Waiting for the current operation to settle.", "warn")
                 return
-            choices = "Resume [R]"
+            choices = "Resume [R or Enter]"
             if self.skip_text and not settled:
                 choices += "   " + self.skip_text + " [S]"
             self.log.say(choices + "   End testing and assess [E]")
             self.waiting = True
-        if self.waiting:
+        while self.waiting:
             import select
             if not settled and not select.select([sys.stdin], [], [], 0)[0]:
                 return
@@ -80,6 +80,11 @@ class Commands:
                     self.skip = True
                 else:
                     self.log.say("No step skipped. This action is complete or required.", "warn")
+            elif choice not in ("", "r", "resume"):
+                self.log.say("Choose R to resume or E to end" +
+                             (", or S to skip" if self.skip_text and not settled else ""), "warn")
+                self.waiting = True
+                continue
             if self.end or self.skip:
                 self.log.say("Stopping — waiting for the current operation to settle.", "warn")
 

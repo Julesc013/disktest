@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import struct
 import tempfile
+import time
 import uuid
 import zlib
 
@@ -16,6 +17,8 @@ FIRST = MIB
 PART_BYTES = 64 * MIB
 FILE_BYTES = MIB
 TABLE_BYTES = 128 * 128
+CHILD_TIMEOUT = 3.0
+CHILD_POLL = 0.05
 BLKRRPART = 0x125F  # Linux _IO(0x12, 95)
 LINUX_DATA = uuid.UUID("0fc63daf-8483-4772-8e79-3d69d8477de4")
 
@@ -98,6 +101,8 @@ def reread(target, commands):
 def expected_child(target):
     root = device.node(target.device.dev_id)
     children = device.children(root)
+    if not children:
+        raise FileNotFoundError("Temporary partition not visible")
     if len(children) != 1:
         raise Unsafe("Expected exactly one temporary partition")
     part = children[0]
@@ -110,6 +115,19 @@ def expected_child(target):
     if device.pair(path.stat().st_rdev) != ident:
         raise Unsafe("Stale partition node")
     return path, ident
+
+
+def wait_for_child(target):
+    """Only the newly requested partition may be late. Do not wait for other disks."""
+    deadline = time.monotonic() + CHILD_TIMEOUT
+    while True:
+        try:
+            return expected_child(target)
+        except FileNotFoundError as exc:
+            if time.monotonic() >= deadline:
+                raise Unsafe(f"Temporary partition did not appear — {exc}") from exc
+            time.sleep(CHILD_POLL)
+            device.recheck(target)
 
 
 def create_partition(target, layout, commands):
@@ -130,7 +148,7 @@ def create_partition(target, layout, commands):
     media.persist(target, commands)
     layout.require_own(target.fd)
     reread(target, commands)
-    child = expected_child(target)
+    child = wait_for_child(target)
     commands.log.say(f"  Verified   Both table copies and {child[0]}", "ok")
     return child
 

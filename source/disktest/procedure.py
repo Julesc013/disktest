@@ -14,6 +14,9 @@ class Run:
     target: OpenTarget
     cmd: Commands
     done: int = 0
+    long_attempts: int = 0
+    layout_results: dict = field(default_factory=lambda: dict.fromkeys(
+        ("create", "filesystem", "cleanup"), "not run"))
     verified: bool = False
     settled: bool = True
     uncertain: bool = False
@@ -51,7 +54,12 @@ class Run:
         try:
             if not self.cmd.stop_requested():
                 self.epoch += 1
+                self.layout_results["create"] = "unconfirmed"
                 child = filesystem.create_partition(self.target, spec, self.cmd)
+                if child is not None:
+                    self.layout_results["create"] = "verified"
+            else:
+                self.layout_results["create"] = "skipped" if self.cmd.skip else "not run"
             self.cmd.poll(settled=True)
             if self.cmd.skip or child is None:
                 self.incomplete = True
@@ -59,9 +67,14 @@ class Run:
                 self.begin("Ext4 file test", "Skip file test")
                 self.epoch += 1
                 if not self.cmd.stop_requested():
+                    self.layout_results["filesystem"] = "unconfirmed"
                     formatted = filesystem.exercise_filesystem(self.target, child, spec, self.cmd)
                 self.cmd.poll(settled=True)
-                self.incomplete |= self.cmd.skip or self.cmd.end
+                if self.cmd.skip:
+                    self.layout_results["filesystem"] = "skipped"
+                elif formatted and not self.cmd.end:
+                    self.layout_results["filesystem"] = "verified"
+                self.incomplete |= self.layout_results["filesystem"] != "verified"
         except OSError as exc:
             self.incomplete = self.uncertain = True
             self.cmd.log.say(f"  Filesystem step failed — {exc}", "error")
@@ -69,11 +82,15 @@ class Run:
         self.begin("Remove temporary layout", "Skip cleanup")
         self.cmd.stop_requested()
         if self.cmd.skip:
+            self.layout_results["cleanup"] = "skipped"
             self.cmd.log.say("  Layout left in place. Conflicting raw writes suppressed.", "warn")
             self.incomplete = True
             return False
         self.epoch += 1
+        self.layout_results["cleanup"] = "unconfirmed"
         clear = filesystem.clean_layout(self.target, spec, self.cmd, child is not None, formatted)
+        if clear:
+            self.layout_results["cleanup"] = "verified"
         self.incomplete |= not clear
         return clear
 
@@ -92,6 +109,7 @@ class Run:
             self.cmd.log.require_debug()
             start = self.done
             self.epoch += 1
+            self.long_attempts += 1
             self.done, reply = media.transfer(self.target, (start, self.length),
                                               self.plan.order.mode, self.cmd)
             self.cmd.poll(settled=True)
@@ -130,6 +148,28 @@ class Run:
                 if skips == 2:
                     return
 
+    def receipt(self, result):
+        log = self.cmd.log
+        remaining = [self.done, self.length] if self.done < self.length else None
+        layout = self.layout_results
+        log.heading("Assessment")
+        log.say(f"  Sample       {self.plan.sample}   {'verified' if self.verified else 'unconfirmed'}")
+        if self.plan.layout:
+            log.say(f"  Layout       GPT {layout['create']}   ext4 {layout['filesystem']}   "
+                    f"removal {layout['cleanup']}")
+            if layout["cleanup"] != "verified" and layout["create"] not in ("not run", "skipped"):
+                log.say("  Check remaining layout on the selected disk before reuse.", "warn")
+        else:
+            layout = dict.fromkeys(layout, "not applicable")
+        log.say(f"  Long {self.plan.order.mode}   {self.done:,} / {self.length:,} bytes")
+        if remaining:
+            log.say(f"  Outstanding  [{self.done:,}, {self.length:,}) bytes", "warn")
+        log.record("order-outcome", grade=result.grade, reasons=result.reasons, complete=result.complete,
+                   sample_verified=self.verified, layout=layout, mode=self.plan.order.mode,
+                   long_confirmed=[0, self.done], long_outstanding=remaining,
+                   long_attempts=self.long_attempts, ended=self.cmd.end,
+                   final_observed=self.observations[-1].phase == "final")
+
     def execute_steps(self):
         self.begin("Write and compare sample", "Skip sample")
         device.recheck(self.target)
@@ -165,7 +205,5 @@ def execute(plan, target, commands):
                     observations=run.observations, continued=plan.order.continued_without_health,
                     settled=run.settled, uncertain=run.uncertain or run.transfer_error or log.debug_failed,
                     complete=not run.incomplete)
-    log.heading("Assessment")
-    log.say(f"  Long {plan.order.mode}   {run.done:,} / {run.length:,} bytes")
-    log.say(f"  Sample       {plan.sample}   {'verified' if run.verified else 'unconfirmed'}")
+    run.receipt(result)
     return result

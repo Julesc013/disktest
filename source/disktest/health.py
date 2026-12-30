@@ -11,6 +11,8 @@ TIMEOUT = 25
 ATA = {5: "reallocated", 197: "pending", 198: "offline_uncorrectable"}
 NVME = ("critical_warning", "media_errors", "percentage_used", "available_spare",
         "available_spare_threshold")
+NVME_ALIASES = {"percentage_used": "percent_used", "available_spare": "avail_spare",
+                "available_spare_threshold": "spare_thresh"}
 SCSI = ("grown_defects", "read_uncorrected", "write_uncorrected")
 
 
@@ -62,7 +64,8 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
         for key, value in pairs:
             if key in ambiguous:
                 continue
-            if key in result and (type(result[key]) is not type(value) or result[key] != value):
+            # Nested dict equality in Python equates false, 0 and 0.0.
+            if key in result and json.dumps(result[key], sort_keys=True) != json.dumps(value, sort_keys=True):
                 ambiguous.add(key)
                 del result[key]
             else:
@@ -92,6 +95,7 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
     if duplicate_keys:
         conflicts.append("Conflicting JSON fields — " + ", ".join(sorted(duplicate_keys)[:10])[:240])
         disputed.update(duplicate_keys.intersection(NVME))
+        disputed.update(field for field, alias in NVME_ALIASES.items() if alias in duplicate_keys)
     if smart and valid and reply.code != 127 and (reply.code & 3) and reply.code & 24:
         conflicts.append("SMART reported faults together with an access error")
     status = mapping(page.get("smart_status")).get("passed")
@@ -113,10 +117,8 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
     required = ["passed", "media error counters"]
     if nvme or proto == "NVME":
         required = list(NVME)
-        aliases = {"percentage_used": "percent_used", "available_spare": "avail_spare",
-                   "available_spare_threshold": "spare_thresh"}
         for key in NVME:
-            for name in (key, aliases.get(key)):
+            for name in (key, NVME_ALIASES.get(key)):
                 value = number(nvme.get(name))
                 if value is not None and (key == "media_errors" or
                                           value <= (100 if key.startswith("available_spare") else 255)):

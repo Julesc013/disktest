@@ -16,6 +16,7 @@ MIB = 1024 * 1024
 FIRST = MIB
 PART_BYTES = 64 * MIB
 FILE_BYTES = MIB
+SIGNATURE_BYTES = 4096
 TABLE_BYTES = 128 * 128
 CHILD_TIMEOUT = 3.0
 CHILD_POLL = 0.05
@@ -36,9 +37,10 @@ class Layout:
         require_records(fd, self.parts())
 
     def require_filesystem(self, fd):
-        data = media.read_back(fd, FIRST, 4096)
+        data = media.read_back(fd, FIRST, SIGNATURE_BYTES)
         # ext4 superblock at byte 1024, s_magic at 56, s_uuid at 104.
-        if data[1080:1082] != bytes((83, 239)) or data[1128:1144] != self.fs_id.bytes:
+        if (len(data) != SIGNATURE_BYTES or data[1080:1082] != bytes((83, 239))
+                or data[1128:1144] != self.fs_id.bytes):
             raise Unsafe("Temporary filesystem ownership changed")
 
     def parts(self):
@@ -85,6 +87,11 @@ def require_records(fd, expected):
     for offset, block in expected:
         if media.read_back(fd, offset, len(block)) != block:
             raise Unsafe("GPT ownership changed. No format, mount or cleanup authorised.")
+
+
+def require_clear_signature(fd):
+    if media.read_back(fd, FIRST, SIGNATURE_BYTES) != bytes(SIGNATURE_BYTES):
+        raise Unsafe("Temporary child signature changed or unreadable. Retain it for review.")
 
 
 def write_checked(fd, start, data):
@@ -153,6 +160,7 @@ def create_partition(target, layout, commands):
         # The two GPT copies can disagree until both writes have settled.
         device.confirm_claim(target)
         require_records(target.fd, expected)
+        require_clear_signature(target.fd)
         commands.blocking(f"Write {len(block):,} GPT bytes at {start:,}",
                           write_checked, target.fd, start, block, writes=True)
         expected[index] = (start, block)
@@ -163,6 +171,7 @@ def create_partition(target, layout, commands):
     target.backing_ids = frozenset({target.device.dev_id, child[1]})
     device.recheck(target)
     layout.require_own(target.fd)
+    require_clear_signature(target.fd)
     commands.log.say(f"  Verified   Both table copies and {child[0]}", "ok")
     return child
 
@@ -211,6 +220,7 @@ def exercise_filesystem(target, child, layout, commands):
         if commands.stop_requested():
             return False
         verify_child(target, child, fd, layout)
+        require_clear_signature(target.claim_fd)
         filesystem_id = str(layout.fs_id)
         ref = f"/proc/self/fd/{fd}"
         commands.log.say(f"  Create ext4 on {child[0]} via {ref}")
@@ -265,8 +275,8 @@ def clean_layout(target, layout, commands, owned, formatted=False):
     expected_child(target)
     if formatted:
         layout.require_filesystem(target.fd)
-    elif any(media.read_back(target.fd, FIRST, 4096)):
-        raise Unsafe("Unexpected content in temporary child. Retain it for review")
+    else:
+        require_clear_signature(target.fd)
     commands.blocking("Remove temporary ext4 and partition contents", clear_child, target.fd, writes=True)
     # After Resume both extents must still match what this order last left there.
     expected = list(layout.parts())
@@ -277,6 +287,7 @@ def clean_layout(target, layout, commands, owned, formatted=False):
             return False
         device.confirm_claim(target)
         require_records(target.fd, expected)
+        require_clear_signature(target.fd)
         expected_child(target)
         cleared = bytes(len(block))
         commands.blocking(f"Clear {len(block):,} GPT / MBR bytes at {start:,}",
@@ -286,8 +297,7 @@ def clean_layout(target, layout, commands, owned, formatted=False):
     reread(target, commands)
     if not layout.blank(target.fd) or device.children(device.node(target.device.dev_id)):
         raise Unsafe("GPT metadata or kernel partition remains")
-    if any(media.read_back(target.fd, FIRST, 4096)):
-        raise Unsafe("Temporary ext4 signature area still populated")
+    require_clear_signature(target.fd)
     target.backing_ids = frozenset({target.device.dev_id})
     device.recheck(target)
     commands.log.say("  Verified   ext4 signature area, both GPT copies and child removed", "ok")

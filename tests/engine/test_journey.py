@@ -74,3 +74,38 @@ class DirectJourney(unittest.TestCase):
         job.run(["fictional"])
         self.assertEqual(job.preparations, 0)
         self.assertNotIn("PASS", job.text)
+
+    def test_target_log_directory_not_created_even_on_refusal(self):
+        from unittest.mock import patch
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from dataclasses import replace
+        from disktest import device, cli
+        from contextlib import redirect_stdout
+        import io
+        with TemporaryDirectory() as tmp:
+            wrong = Path(tmp) / "evidence-on-target"
+            bench = Bench()
+            bench.image = Path(tmp)
+            disk = bench.resolve("fictional")
+            ident = device.pair(Path(tmp).stat().st_dev)
+            use = replace(bench.use(disk), backing_ids=frozenset([ident]))
+            text = io.StringIO()
+            with patch.object(device, "resolve", return_value=disk), \
+                    patch.object(device, "inspect_use", return_value=use), \
+                    patch("disktest.health.observe", side_effect=bench.observe), \
+                    patch("sys.stdin", io.StringIO("")), redirect_stdout(text):
+                status = cli.main(["--log-dir", str(wrong), "fictional"])
+            self.assertFalse(wrong.exists())
+            self.assertEqual(status, 2)
+            self.assertIn("outside", text.getvalue())
+            self.assertNotIn("Start [y/N]", text.getvalue())
+
+    def test_missing_transfer_utility_precedes_start(self):
+        from unittest.mock import patch
+        with patch("shutil.which", return_value=None):
+            job = Bench().run(["fictional"])
+        self.assertEqual(job.preparations, 0)
+        self.assertIn("dd", job.text)
+        self.assertNotIn("Start [y/N]", job.text)
+        self.assertTrue(job.before == job.after)

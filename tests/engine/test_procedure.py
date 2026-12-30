@@ -61,3 +61,9 @@ class ControlFlow(unittest.TestCase):
         self.assertIn("Replacement during final query", job.text)
         self.assertNotIn("PASS", job.text)
         self.assertEqual(job.code, 2)
+
+    def test_end_after_open_transfer_error_has_no_pass(self):
+        _, job = self.run_actions("error", "end")
+        self.assertNotIn("PASS", job.text)
+        self.assertIn("Unresolved", job.text)
+        self.assertEqual(job.code, 2)

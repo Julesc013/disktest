@@ -10,10 +10,10 @@ from disktest.topology import Block, Topology, Use
 
 
 class IntakeViews(TestCase):
-    def test_more_than_eight_sata_rows_precede_sas_and_usb_bridges_stay_last(self):
+    def test_all_sas_controllers_before_other_disks_and_usb_bridges_last(self):
         from disktest.picker import Drive, Picker
         links = [("SATA","USB"),("NVMe","PCIe"),("PATA","IDE"),("SAS","SAS"),
-                 ("SATA","SAS")]+[("SATA","AHCI")]*8
+                 ("SATA","mpt3sas")]+[("SATA","SAS")]*8+[("SATA","AHCI")]
         blocks, drives = [], []
         for number,(transport,controller) in enumerate(links):
             unit = replace(HDD,identity="unit-%02d"%number,instance=number+1)
@@ -24,8 +24,8 @@ class IntakeViews(TestCase):
         graph = Topology(tuple(blocks),(),(),True)
         for devices in (drives,list(reversed(drives))):
             result = Picker().refresh(graph,devices)
-            self.assertEqual([r.drive for r in result.rows[9:]],drives[3::-1])
-            self.assertTrue(all(r.drive.transport=="SATA" for r in result.rows[:9]))
+            self.assertEqual([r.drive for r in result.rows[10:]],[drives[-1],*drives[2::-1]])
+            self.assertEqual({r.drive for r in result.rows[:10]},set(drives[3:13]))
 
     def test_group_aliases_exclude_busy_and_expire_numbers(self):
         from disktest.picker import Drive, Picker
@@ -45,10 +45,11 @@ class IntakeViews(TestCase):
         picker = Picker()
         first = picker.refresh(graph, tuple(reversed(drives)))
         self.assertEqual(len(first.rows), 13)
-        self.assertEqual([r.drive.transport for r in first.rows],["SATA"]*7+["SAS"]*3+["USB"]*3)
-        self.assertEqual(first.rows[7].drive.target, drives[6].target)
-        self.assertEqual(first.rows[7].paths, ("/dev/by-id/six", "/dev/mock6"))
-        self.assertEqual(picker.select(first, 8), picker.select(first, "/dev/mock6"))
+        self.assertEqual([r.drive.controller for r in first.rows[:7]],["SAS"]*7)
+        self.assertEqual([r.drive.transport for r in first.rows[7:]],["SATA"]*3+["USB"]*3)
+        self.assertEqual(first.rows[1].drive.target, drives[6].target)
+        self.assertEqual(first.rows[1].paths, ("/dev/by-id/six", "/dev/mock6"))
+        self.assertEqual(picker.select(first, 2), picker.select(first, "/dev/mock6"))
         for value in (0, -1, True, 14, "/dev/mock0", "/dev/mock1", "/dev/mock2"):
             with self.assertRaises(PermissionError):
                 picker.select(first, value)
@@ -56,10 +57,10 @@ class IntakeViews(TestCase):
         busy = replace(graph, uses=uses+(Use(blocks[6].device, "mount"),))
         newer = picker.refresh(busy, tuple(drives))
         with self.assertRaises(PermissionError):
-            picker.select(first, 8)
+            picker.select(first, 2)
         with self.assertRaises(PermissionError):
             picker.select(newer, "/dev/by-id/six")
-        self.assertNotEqual(picker.select(newer, 8).drive.target, drives[6].target)
+        self.assertNotEqual(picker.select(newer, 2).drive.target, drives[6].target)
         with self.assertRaises(ValueError):
             picker.refresh(graph, tuple(drives)+(replace(drives[7], path="/dev/mock6"),))
         with self.assertRaises(PermissionError):

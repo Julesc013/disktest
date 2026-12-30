@@ -1,12 +1,45 @@
-"""Synthetic guest only for mounted filesystems."""
-
+"""B08 · independent checks at the actual GPT addresses on disposable files."""
+import os
+import struct
+import tempfile
 import unittest
+import zlib
+
+from disktest import filesystem
 
 
-class TemporaryLayout(unittest.TestCase):
-    def test_gpt_ext4_round_trip_and_removal(self):
-        """B08. Verify GPT, child, ext4, full unmount, second mount, file and both metadata ranges.
-
-        Corrupt one byte, skip creation and fail cleanup separately. Never use a foreign child.
-        """
-        self.skipTest("B08 pending implementation")
+class Layout(unittest.TestCase):
+    def test_headers_entries_and_removal(self):
+        size = 160 * 1024 * 1024
+        for sector in (512, 4096):
+            with self.subTest(logical=sector), tempfile.TemporaryFile() as f:
+                f.truncate(size)
+                plan = filesystem.Layout(size, sector)
+                for offset, payload in plan.parts():
+                    os.pwrite(f.fileno(), payload, offset)
+                self.assertEqual(os.pread(f.fileno(), 2, 510), bytes((85, 170)))
+                self.assertEqual(os.pread(f.fileno(), 1, 450), bytes((238,)))
+                copies = []
+                for offset in (sector, size-sector):
+                    hdr = bytearray(os.pread(f.fileno(), 92, offset))
+                    self.assertEqual(hdr[:8], b"EFI PART")
+                    original, = struct.unpack_from("<I", hdr, 16)
+                    hdr[16:20] = bytes(4)
+                    self.assertEqual(original, zlib.crc32(hdr))
+                    self.assertEqual(struct.unpack_from("<Q", hdr, 24)[0]*sector, offset)
+                    start, count, stride, crc = struct.unpack_from("<QIII", hdr, 72)
+                    table = os.pread(f.fileno(), count * stride, start * sector)
+                    self.assertEqual(crc, zlib.crc32(table))
+                    copies.append(table)
+                    first, last = struct.unpack_from("<QQ", table, 32)
+                    self.assertEqual(first*sector, 1048576)
+                    self.assertEqual((last-first+1)*sector, 64*1048576)
+                    self.assertTrue(table[128:] == bytes(len(table)-128))
+                self.assertEqual(*copies)
+                # Never accept an orphaned array as blank.
+                for pos in (0, sector, size-sector):
+                    os.pwrite(f.fileno(), bytes(sector), pos)
+                self.assertFalse(plan.blank(f.fileno()))
+                for offset, payload in plan.parts():
+                    os.pwrite(f.fileno(), bytes(len(payload)), offset)
+                self.assertTrue(plan.blank(f.fileno()))

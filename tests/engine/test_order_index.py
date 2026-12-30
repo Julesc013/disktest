@@ -61,3 +61,20 @@ class OrderIndex(unittest.TestCase):
                 self.assertIn("Cannot index", result.stderr)
                 self.assertNotIn("PRIVATE", result.stdout + result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
+
+    def test_only_the_matching_helper_can_supply_a_return(self):
+        rows = [{"kind": "started"},
+                {"kind": "launch", "argv": ["PRIVATE", "SECRET"]},
+                {"kind": "return", "argv": ["dd", "SECRET"], "status": 0}]
+        for matching in (False, True):
+            if matching:
+                rows[-1]["argv"] = rows[1]["argv"]
+            result = index("".join(json.dumps(dict(row, monotonic_ns=i)) + "\n"
+                                   for i, row in enumerate(rows)))
+            self.assertEqual(result.returncode, 0 if matching else 2)
+            self.assertNotIn("PRIVATE", result.stdout + result.stderr)
+            self.assertNotIn("SECRET", result.stdout + result.stderr)
+            if matching:
+                self.assertIn("other helper exit 0", result.stdout)
+            else:
+                self.assertIn("line 3", result.stderr)

@@ -461,3 +461,19 @@ traces = [p.read_text() for p in Path("/tmp").glob("resume.trace.*")]
 check("\n".join(traces))
 check_resume(traces, "/dev/" + large, total, boundary)
 print("Verified resumed read against kernel offsets", boundary, remaining, total)
+
+
+# The checkout-only reader sees just a finished stream. Keep all private text out.
+summaries = []
+for path in Path("/var/log/disktest").glob("session-*/debug.jsonl"):
+    with path.open("rb") as log:
+        result = subprocess.run(["/usr/bin/python3", "-IBS", "tools/order_index.py"],
+                                stdin=log, capture_output=True, text=True, check=True, timeout=15)
+    assert not any(token in result.stdout for token in ("QO123456", "Example", "/dev/", "DEMO0"))
+    summaries.append(result.stdout)
+assert sum("recorded PASS, complete yes" in s for s in summaries) == 26
+assert sum("recorded PASS, complete no" in s for s in summaries) == 2
+assert sum("recorded no grade, complete no" in s for s in summaries) == 1
+assert any("approved" in s and "stopped" in s and "No assessment recorded" in s for s in summaries)
+assert any("No approval recorded" in s and "inspection" in s for s in summaries)
+print("Indexed guest sessions", len(summaries), "including 29 assessments")

@@ -57,3 +57,4 @@ done
 grep -q '^Eight SAS orders overlapped on one controller' console
 grep -q '^Verified resumed read against kernel offsets ' console
 grep -q '^Verified persistent read error and retry ' console
+grep -q '^Indexed guest sessions .* including 29 assessments' console

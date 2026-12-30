@@ -10,6 +10,18 @@ The program starts capturing events at launch. It keeps the initial text in memo
 
 Record the exact version, entry file, platform and kernel, transport, reported geometry, first unexpected operation, last confirmed range, stderr, controls used and final outcome. Compare with [the executable cases](../tests/engine/README.md). Keep original private records unmodified. Share only sanitised copies that remove order, device and customer identifiers. A firmware access error is evidence about observation quality. It cannot by itself prove drive failure.
 
+## Find a stop without sending a log
+
+The optional [event index](../tools/order_index.py) runs separately from the application, from a `dev` checkout. Give it one readable, private copy of an RC25 session. It reads standard input and needs no drive name, administrator access or network.
+
+```sh
+python3 -IBS tools/order_index.py < /path/to/private/copy/debug.jsonl
+```
+
+Use the line number and elapsed seconds to locate the first unexpected event in the original. Check the nearby human lines for the exact action and diagnostic. A helper exit code can describe missing telemetry. Check the matching health observation before interpreting it. A launch without a return leaves execution uncertain. `approved` followed by `stopped` can mean preparation failed before an assessment. Check mounts and the actual disk state independently.
+
+The index prints recognised events, tool names, statuses, field counts and recorded ranges. It omits command arguments, free text and identifiers. Keep the index private too. Timing and capacity can still identify a job. An exit of 0 means the stream was indexed. It says nothing about authenticity, completeness or drive fitness. A broken line, mismatched helper pair or second session start returns 2. Preserve the original even when the end is missing.
+
 ## Reading the private event file
 
 | Observed event | How to use it |

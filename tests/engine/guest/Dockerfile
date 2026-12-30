@@ -4,7 +4,7 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     coreutils cpio gzip linux-image-amd64
 COPY source/disktest/ /program/source/disktest/
 COPY run.py README.md /program/
-COPY tools/direct_archive.py /program/tools/
+COPY tools/direct_archive.py tools/order_index.py /program/tools/
 COPY tests/engine/guest /program/tests/engine/guest
 RUN cd /program && python3 -IBS tools/direct_archive.py /delivery && \
     useradd -m -s /bin/bash technician && echo 'technician ALL=(ALL) NOPASSWD: /usr/bin/python3, /usr/bin/strace' >/etc/sudoers.d/bench && \

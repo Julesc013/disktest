@@ -397,12 +397,116 @@ def linux(node, base, folder, log, run, peers):
     return block, generic, values
 
 
+def ata(target, sg, options, report, run):
+    notice("Recording ATA identification, transactions and available logs")
+    run("ata/transactions", "smartctl", *options, "-r", "ataioctl,2", "-x", "-a", target)
+    run("ata/identify", "smartctl", *options, "--identify=wb", target)
+    run("ata/words", "hdparm", "--Istdout", target)
+    run("ata/details", "hdparm", "-I", target)
+    run("ata/identify-raw", "sg_sat_identify", "--readonly", "--raw", sg)
+    directory = run("ata/directory", "smartctl", *options, "-l", "directory", target)
+    # smartctl's decoded reports only show recent entries. Save every sector
+    # of the advertised standard logs too. Host/vendor storage, internal
+    # firmware dumps and NCQ error recovery state are not health histories.
+    rows = re.findall(r"(?mi)^\s*(0x[0-9a-f]{2})\s+(GPL,SL|GPL|SL)\s+(R/O|R/W)\s+\d+",
+                      read(directory) + "\n" + report)
+    done = set()
+    for addr, methods, access in rows:
+        page = int(addr, 16)
+        if page >= 0x80 or page in (0x10, 0x24, 0x25) or (access != "R/O" and page != 9):
+            continue
+        for method in methods.split(","):
+            name = "gplog" if method == "GPL" else "smartlog"
+            if (name, page) not in done:
+                done.add((name, page))
+                run(f"ata/{name}-{page:02x}", "smartctl", *options,
+                    "-l", f"{name},{addr},0-max", target)
+
+
+def directory_bytes(path, subpage):
+    try:
+        with path.open("rb") as source:
+            header = source.read(4)
+            if len(header) == 4 and header[1] == subpage:
+                return source.read(int.from_bytes(header[2:], "big"))
+    except OSError:
+        pass
+    return b""
+
+
+def scsi(sg, run):
+    notice("Recording SCSI inquiry, capacity, mode pages and log pages")
+    for label, query in (
+        ("inquiry", "sg_inq --long"),
+        ("inquiry-raw", "sg_inq --only --raw"),
+        ("capacity", "sg_readcap --readonly"),
+        ("capacity-10", "sg_readcap --readonly --10 --raw"),
+        ("capacity-16", "sg_readcap --readonly --16 --raw"),
+        ("capacity-long", "sg_readcap --readonly --16"),
+        ("vpd", "sg_vpd --all --long"),
+        ("modes", "sg_modes --ALL --multiple -HHHH"),
+        ("modes-basic", "sg_modes --all --raw"),
+        ("modes-six", "sg_modes --six --all --raw"),
+        ("settings", "sdparm --readonly --all --long"),
+        ("opcodes", "sg_opcodes"),
+        ("opcodes-raw", "sg_opcodes --raw"),
+    ):
+        run("scsi/" + label, *query.split(), sg)
+    for control in range(4):
+        run(f"scsi/modes-{control}", "sg_modes", "--ALL", f"--control={control}", "--raw", sg)
+
+    # Ask for pages individually. One unsupported page must not hide later ones.
+    vpd = run("scsi/vpd-00", "sg_vpd", "--page=0", "--raw", sg)
+    pages = set(directory_bytes(vpd, 0))
+    if not pages:
+        run("scsi/vpd-raw", "sg_vpd", "--all", "--raw", sg)
+    for page in sorted(pages - {0}):
+        run(f"scsi/vpd-{page:02x}", "sg_vpd", f"--page=0x{page:02x}", "--raw", sg)
+    plain = run("scsi/log-00-00", "sg_logs", "--readonly", "--page=0", "--raw", sg)
+    subs = run("scsi/log-00-ff", "sg_logs", "--readonly", "--page=0,0xff", "--raw", sg)
+    pairs = directory_bytes(subs, 255)
+    logs = {(p, 0) for p in directory_bytes(plain, 0)}
+    logs.update(zip(pairs[::2], pairs[1::2]))
+    if not logs:
+        run("scsi/logs-hex", "sg_logs", "--readonly", "--ALL", "-HHHHH", sg)
+    if not any(page == 15 for page, _ in logs):
+        run("scsi/logs", "sg_logs", "--readonly", "--ALL", "-lll", sg)
+    for page, sub in sorted(logs):
+        if 0 < page <= 0x3f and page != 0x0f:  # skip application client data
+            run(f"scsi/log-{page:02x}-{sub:02x}", "sg_logs", "--readonly",
+                f"--page=0x{page:x},0x{sub:x}", "--raw", sg)
+
+
 def collect(node, base, folder, log, run, peers):
     log["character"] = stat.S_ISCHR(node.stat().st_mode)
     block, generic, props = linux(node, base, folder, log, run, peers)
     target = block or node
-    run("smart/extended", "smartctl", "-x", target)
-    run("smart/basic", "smartctl", "-a", target)
+    sg = generic or (node if log["character"] else target)
+    notice("Recording SMART reports for", target)
+    extended = run("smart/extended", "smartctl", "-x", target)
+    basic = run("smart/basic", "smartctl", "-a", target)
+    run("smart/json", "smartctl", "-x", "-jov", target)
+    report = read(extended) + "\n" + read(basic)
+    if sg != target:
+        report += "\n" + read(run("smart/generic", "smartctl", "-x", sg))
+    vendor = read(folder / "linux/sysfs/device/vendor")
+    is_scsi = bool(log.get("hctl") or generic or re.match(r"(sd[a-z]+|sg\d+)$", sg.name))
+    is_ata = (vendor == "ATA" or props.get("ID_ATA") == "1" or target.name.startswith("hd")
+              or re.search(r"(?im)^(?:Device Model|ATA Version is|SATA Version is|ATA Standard is):", report))
+    options = []
+    if is_scsi and not is_ata and ("Unknown USB bridge" in report or props.get("ID_BUS") == "usb"):
+        sat = read(run("smart/sat", "smartctl", "-d", "sat", "-x", target))
+        if "Device Model:" in sat or "ATA Version is:" in sat:
+            report += "\n" + sat
+            is_ata = True
+            options = ["-d", "sat"]
+    if is_ata:
+        ata(target, sg, options, report, run)
+    if is_scsi:
+        run("scsi/transactions", "smartctl", "-r", "scsiioctl,2", "-x", sg)
+        scsi(sg, run)
+    if re.search(r"\b(?:seagate|ST\d{3,})", vendor + " " + log["model"] + " " + report, re.I):
+        run("smart/farm", "smartctl", *options, "-l", "farm", target)
 
 
 def station(folder, log, run):

@@ -93,8 +93,8 @@ class Relationships(unittest.TestCase):
             props["E:ID_SCSI_SERIAL"] = "  STATION-72 "
             self.assertEqual(device.unit_serial(hw, "scsi", props), "STATION-72")
             self.assertIsNone(device.unit_serial(hw, "usb", props))
-            (hw / "vpd_pg80").write_bytes(bytes([0, 128, 0, 10]) + b"STATION-73")
-            self.assertEqual(device.unit_serial(hw, "scsi", props), "STATION-73")
+            (hw / "vpd_pg80").write_bytes(bytes([0, 128, 0, 10]) + b"STATION-70")
+            self.assertEqual(device.unit_serial(hw, "scsi", props), "STATION-70")
             self.assertEqual(device.unit_serial(hw, "ata", props), "5000c50012345678")
             (hw / "vpd_pg80").write_bytes(bytes([0, 128, 0, 20]) + b"short")
             self.assertEqual(device.unit_serial(hw, "scsi", props), "STATION-72")

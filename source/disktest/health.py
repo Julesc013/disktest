@@ -132,6 +132,13 @@ def observe(device, phase, effect_epoch, commands):
             break
         reply = commands.run(argv, timeout=TIMEOUT)
         part = parse_health(device, reply, phase, effect_epoch, effect_epoch)
+        if not index and not device.serial:
+            try:
+                serial = mapping(json.loads(reply.out)).get("serial_number")
+            except (ValueError, RecursionError):
+                serial = None
+            if isinstance(serial, str) and serial and reply.code >= 0 and not reply.code & 3:
+                log.say(f"    Reported unit serial         {serial}")
         if "health identity mismatch" in part.gaps:
             log.say("  Device and health identities disagree", "warn")
             return part

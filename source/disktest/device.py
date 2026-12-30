@@ -43,6 +43,27 @@ def values(path):
     return dict(line.split("=", 1) for line in (optional(path) or "").splitlines() if "=" in line)
 
 
+def unit_serial(hardware, bus, props):
+    """Compare only unit serials. A USB bridge and a page 83 ID are different identities."""
+    if bus == "usb":
+        return None
+    serial = optional(hardware / "serial")
+    if serial:
+        return serial
+    if bus in ("ata", "nvme", "mmc"):
+        return props.get("E:ID_SERIAL_SHORT")
+    try:
+        page = (hardware / "vpd_pg80").read_bytes()
+        if (len(page) >= 4 and page[1] == 0x80
+                and len(page) == int.from_bytes(page[2:4], "big") + 4):
+            value = page[4:].decode("ascii").strip(" \0")
+            if value and value.isprintable():
+                return value
+    except (OSError, UnicodeError):
+        pass
+    return props.get("E:ID_SCSI_SERIAL", "").strip() or None
+
+
 def resolve(ref):
     name = Path(ref)
     if not name.is_absolute():
@@ -59,6 +80,8 @@ def resolve(ref):
         raise Unsafe(f"{path} is not a whole disk. Name its parent device")
     props = values(Path("/run/udev/data") / ("b%d:%d" % ident))
     bus = props.get("E:ID_BUS")
+    if any(p.startswith("usb") for p in root.parts):
+        bus = "usb"
     if not bus:
         bus = next((k for k in ("nvme", "mmc", "usb", "sas", "ata", "scsi")
                     if any(part.startswith(k) for part in root.parts)), None)
@@ -69,7 +92,7 @@ def resolve(ref):
     return Device(path, ident, int(seq) if seq else None,
                   optional(root / "wwid") or optional(hardware / "wwid") or props.get("E:ID_WWN"),
                   optional(hardware / "model") or props.get("E:ID_MODEL"),
-                  optional(hardware / "serial") or props.get("E:ID_SERIAL_SHORT"),
+                  unit_serial(hardware, bus, props),
                   int((root / "size").read_text()) * 512,
                   int((root / "queue/logical_block_size").read_text()),
                   int((root / "queue/physical_block_size").read_text()), medium, bus, str(root))
@@ -413,7 +436,10 @@ def prepare(plan, commands):
     claim = os.open(disk.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     target = OpenTarget(disk, -1, claim, (0, disk.capacity_bytes))
     try:
-        fcntl.flock(claim, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            fcntl.flock(claim, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise Unsafe(f"Another session holds {disk.path}. No mounts released.") from exc
         if not same_target(disk, claim):
             raise Unsafe("Disk changed before preparation")
         check_writers(plan.use.backing_ids)

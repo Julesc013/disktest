@@ -1,6 +1,8 @@
 """Run exclusively in the offline, file-backed guest from boot.sh."""
 from pathlib import Path
-import fcntl\nimport os
+import fcntl
+import os
+import zipfile
 import subprocess
 import sys
 
@@ -23,7 +25,6 @@ small, system = (d for d in names if sector(d) == 512)
 print("Synthetic roles", large, small, system)
 PYZ, = Path("/delivery").glob("*.pyz")
 # Only use the distributed files for both CLI journeys.
-import zipfile
 archive, = Path("/delivery").glob("*.zip")
 extracted = Path("/usr/local/Source with space")
 with zipfile.ZipFile(archive) as bundle:

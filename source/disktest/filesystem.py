@@ -33,9 +33,7 @@ class Layout:
     fs_id: uuid.UUID = field(default_factory=uuid.uuid4)
 
     def require_own(self, fd):
-        for offset, expected in self.parts():
-            if media.read_back(fd, offset, len(expected)) != expected:
-                raise Unsafe("GPT ownership changed. No format, mount or cleanup authorised.")
+        require_records(fd, self.parts())
 
     def require_filesystem(self, fd):
         data = media.read_back(fd, FIRST, 4096)
@@ -81,6 +79,12 @@ def checked(commands, arguments, **kwargs):
     if result.code or result.timed_out:
         raise OSError(f"{arguments[0]} failed: {result.err.strip() or result.code}")
     return result.out.strip()
+
+
+def require_records(fd, expected):
+    for offset, block in expected:
+        if media.read_back(fd, offset, len(block)) != block:
+            raise Unsafe("GPT ownership changed. No format, mount or cleanup authorised.")
 
 
 def write_checked(fd, start, data):
@@ -136,16 +140,22 @@ def create_partition(target, layout, commands):
     if commands.stop_requested():
         return None
     device.recheck(target)
+    records = layout.parts()
+    expected = [(pos, media.read_back(target.fd, pos, len(data))) for pos, data in records]
+    if any(len(old) != len(new) for (_, old), (_, new) in zip(expected, records)):
+        raise Unsafe("Cannot read both GPT areas before preparation")
     commands.blocking("Clear the 64 MiB temporary area", clear_child, target.fd, writes=True)
-    for start, block in layout.parts():
+    for index, (start, block) in enumerate(records):
         if commands.stop_requested():
             media.persist(target, commands)
             return None
         commands.log.require_debug()
         # The two GPT copies can disagree until both writes have settled.
         device.confirm_claim(target)
+        require_records(target.fd, expected)
         commands.blocking(f"Write {len(block):,} GPT bytes at {start:,}",
                           write_checked, target.fd, start, block, writes=True)
+        expected[index] = (start, block)
     media.persist(target, commands)
     layout.require_own(target.fd)
     reread(target, commands)
@@ -227,6 +237,7 @@ def exercise_filesystem(target, child, layout, commands):
                     raise Unsafe("Unexpected mount source")
                 if not commands.stop_requested():
                     device.recheck(target, mounted=(child[1], scratch))
+                    layout.require_own(target.claim_fd)
                     layout.require_filesystem(target.claim_fd)
                     file_check(scratch, data, reading, commands)
             finally:
@@ -257,14 +268,20 @@ def clean_layout(target, layout, commands, owned, formatted=False):
     elif any(media.read_back(target.fd, FIRST, 4096)):
         raise Unsafe("Unexpected content in temporary child. Retain it for review")
     commands.blocking("Remove temporary ext4 and partition contents", clear_child, target.fd, writes=True)
-    for start, block in layout.parts():
+    # After Resume both extents must still match what this order last left there.
+    expected = list(layout.parts())
+    for index, (start, block) in enumerate(layout.parts()):
         commands.stop_requested()
         if commands.skip:
             media.persist(target, commands)
             return False
         device.confirm_claim(target)
+        require_records(target.fd, expected)
+        expected_child(target)
+        cleared = bytes(len(block))
         commands.blocking(f"Clear {len(block):,} GPT / MBR bytes at {start:,}",
-                          write_checked, target.fd, start, bytes(len(block)), writes=True)
+                          write_checked, target.fd, start, cleared, writes=True)
+        expected[index] = (start, cleared)
     media.persist(target, commands)
     reread(target, commands)
     if not layout.blank(target.fd) or device.children(device.node(target.device.dev_id)):

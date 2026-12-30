@@ -79,17 +79,17 @@ class CompanionDistributionTests(unittest.TestCase):
         self.assertFalse((destination / "bin/disktest").exists())
         self.assertFalse((destination / "share/disktools/disktest.json").exists())
 
-    def test_changed_frozen_runtime_or_uncommitted_installer_cannot_build(self):
+    def test_changed_frozen_archive_or_uncommitted_installer_cannot_build(self):
         path = self.root / "install.py"
         path.write_bytes(path.read_bytes() + b"\n# uncommitted edit\n")
         with self.assertRaisesRegex(builder.PackageError, "uncommitted"):
             builder.build(self.root, Path(self.temp.name) / "assets")
         self.git("checkout", "--", "install.py")
-        runtime = self.root / "source/alsblk/lsblk-auto.py"
+        runtime = self.root / "releases/alsblk/2.0.0" / builder.ARCHIVE
         runtime.write_bytes(runtime.read_bytes() + b"\n# changed renderer\n")
         self.git("add", ".")
         self.git("-c", "user.name=Synthetic fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "Deliberately invalid frozen source")
-        with self.assertRaisesRegex(ValueError, "Frozen member changed"):
+        with self.assertRaisesRegex(ValueError, "archive changed"):
             builder.build(self.root, Path(self.temp.name) / "assets")
 
     def test_qualification_rejects_missing_method_skip_changed_source_or_wrong_product(self):

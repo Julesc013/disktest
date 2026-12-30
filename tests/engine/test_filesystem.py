@@ -122,3 +122,43 @@ class Layout(unittest.TestCase):
             with self.assertRaisesRegex(Unsafe, "wrong geometry"):
                 filesystem.wait_for_child(target)
             self.assertEqual(observe.call_count, 1)
+
+    def test_cleanup_checks_remaining_gpt_ownership_on_each_resume(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        from disktest.model import Unsafe
+        size = 160 * 1024 * 1024
+        for sector in (512, 4096):
+            for swap in (0, 1, 2):
+                with self.subTest(sector=sector, swap=swap), tempfile.TemporaryFile() as f:
+                    f.truncate(size)
+                    ours, other = (filesystem.Layout(size, sector) for _ in range(2))
+                    fd = f.fileno()
+                    def install(layout):
+                        for pos, data in layout.parts():
+                            os.pwrite(fd, data, pos)
+                        os.fsync(fd)
+                    install(ours)
+                    target = SimpleNamespace(fd=fd, device=SimpleNamespace(dev_id=(42, 1)))
+                    cmd = Mock(skip=False, end=False)
+                    writes = []
+                    def dispatch(label, action, *args, **options):
+                        if action is filesystem.write_checked:
+                            writes.append(args[1])
+                            action(*args)
+                    def resume():
+                        if swap == len(writes)+1:
+                            install(other)
+                        return False
+                    cmd.stop_requested.side_effect = resume
+                    cmd.blocking.side_effect = dispatch
+                    with (patch.object(filesystem, "expected_child"), patch.object(filesystem, "device") as dev):
+                        dev.children.return_value = []
+                        if swap:
+                            with self.assertRaisesRegex(Unsafe, "ownership"):
+                                filesystem.clean_layout(target, ours, cmd, True)
+                            other.require_own(fd)
+                            self.assertEqual(len(writes), swap-1)
+                        else:
+                            self.assertTrue(filesystem.clean_layout(target, ours, cmd, True))
+                            self.assertTrue(ours.blank(fd))

@@ -152,3 +152,45 @@ class OperatorOutput(unittest.TestCase):
             output.close()
             self.assertEqual(result.code, 0)
             self.assertIn("    Warn\n    OK\n", screen.getvalue())
+
+    def test_saved_log_survives_approval_eof_or_keyboard_cancel(self):
+        from .bench import Bench
+        real_ask = Output.ask
+
+        def answer(log, question):
+            if "Start [y/N]" in question and outcome == "interrupt":
+                with patch("sys.stdin.readline", side_effect=KeyboardInterrupt()):
+                    return real_ask(log, question)
+            return real_ask(log, question)
+
+        for outcome in ("eof", "interrupt", "decline"):
+            for export in ("y", "n"):
+                with self.subTest(outcome=outcome, export=export), patch.object(Output, "ask", answer):
+                    answers = "Q\nExample\n" + export + "\n" + ("n\n" if outcome == "decline" else "")
+                    job = Bench().run(["fictional"], answers)
+                    self.assertIn("Start [y/N]", job.text)
+                    self.assertEqual(job.code, 2)
+                    self.assertEqual(job.preparations, 0)
+                    self.assertTrue(job.before == job.after)
+                    self.assertEqual(job.logs, [job.text] if export == "y" else [])
+
+    def test_successful_progress_keeps_early_warning_without_copying_all_updates(self):
+        from disktest.command import Commands
+        import sys
+        with TemporaryDirectory() as tmp:
+            screen = io.StringIO()
+            output = Output(tmp, screen)
+            output.enable_log(True)
+            script = Path(tmp) / "transfer.py"
+            script.write_text("import sys, time\nprint('dd: warning: transfer recovered',file=sys.stderr)\n"
+                              "for i in range(4):\n"
+                              "    sys.stderr.write(('\\r4096 bytes (4 KB) copied, 1 s' * 250))\n"
+                              "    sys.stderr.flush()\n    time.sleep(.03)\n"
+                              "print('\\n1+0 records in\\n4096 bytes copied',file=sys.stderr)\n")
+            reply = Commands(output).run([sys.executable, "-IBS", script], progress=True)
+            output.close()
+            self.assertEqual(reply.code, 0)
+            self.assertIn("warning: transfer recovered", screen.getvalue())
+            self.assertIn("warning: transfer recovered", reply.err)
+            self.assertLess(screen.getvalue().count("4096 bytes"), 3)
+            self.assertEqual(screen.getvalue(), (output.root / "order.log").read_text())

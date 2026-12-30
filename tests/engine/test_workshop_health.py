@@ -214,3 +214,27 @@ class WorkshopHealth(unittest.TestCase):
             self.assertFalse(data.adverse_evidence)
             self.assertIsNone(assess(verified=True, requested=10, confirmed=10,
                               observations=[data, replace(data, phase="final")]).grade)
+
+    def test_mmc_text_requires_one_consistent_in_range_byte_per_field(self):
+        disk = replace(self.disk, transport="mmc", path=Path("mmcblk1"))
+        for prefix in ("EXT_CSD_", ""):
+            def report(*values):
+                lines = [f"Pre EOL information [{prefix}PRE_EOL_INFO]: {v}" for v in values]
+                lines.extend(f"Device lifetime [{prefix}DEVICE_LIFE_TIME_EST_TYP_{key}]: 0x01"
+                             for key in ("A", "B"))
+                cmd = Mock(end=False)
+                cmd.run.side_effect = [response({}, 2), Completion(("mmc", "extcsd", "read"),
+                                              0, "\n".join(lines), "")]
+                return health.observe(disk, "final", 2, cmd)
+
+            self.assertTrue(report("0x03").adverse_evidence)
+            self.assertEqual(report("0x01", "0x01").fields["pre_eol"], 1)
+            for pair in (("0x01", "0x03"), ("0x03", "0x01")):
+                data = report(*pair)
+                self.assertIn("Conflicting pre_eol", data.conflicts)
+                self.assertNotIn("pre_eol", data.fields)
+                self.assertFalse(data.adverse_evidence)
+            for malformed in ("0x03oops", "0x13", "0x003", "0x00", "0x03.4"):
+                data = report(malformed)
+                self.assertIn("pre_eol", data.gaps)
+                self.assertFalse(data.adverse_evidence)

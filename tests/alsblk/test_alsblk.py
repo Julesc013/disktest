@@ -452,10 +452,98 @@ class Version21(unittest.TestCase):
 
     def test_cuts_do_not_split_common_display_units(self):
         for value, size, side, expected in [
-                ("Abe\\u0301xy", 3, "start", "…xy"), ("🇦🇺xy", 2, "end", "…"),
+                ("Abe\u0301xy", 3, "start", "…xy"), ("éxy", 2, "end", "é…"),
+                ("🇦🇺xy", 2, "end", "…"),
                 ("👩‍🔧xy", 3, "end", "…"), ("👍🏽xy", 3, "end", "…"),
                 ("ab❤️xy", 3, "start", "…xy"), ("磁盘装置", 4, "end", "磁…")]:
             self.assertEqual(auto.truncate(value, size, side, "…"), expected)
+
+    def test_arrival_identity_and_lifetime(self):
+        a = auto.Arrivals()
+        original = ('8:0', '43')
+        other = ('8:16', '78')
+        a.observe([original, None], 0)
+        self.assertFalse(a.active(0, "pulse"))
+        a.observe([other, original, None], 1)
+        self.assertEqual(a.active(1, "pulse"), {0})
+        self.assertFalse(a.active(1.5, "pulse"))
+        self.assertEqual(a.active(1.5, "steady"), {0})
+        a.observe([original, ('8:32', '78')], 2)
+        self.assertEqual(a.active(2, "pulse"), {1})
+        self.assertFalse(a.active(4, "steady"))
+        a.observe([('8:0', '79'), ('8:32', '78')], 5)
+        self.assertEqual(a.active(5, "steady"), {0})
+        self.assertIsNone(auto.disk_identity(dict(type="part", name="sda1")))
+        self.assertEqual(auto.disk_identity(dict(type="disk", name="sda")), ('sda', ''))
+
+    def test_hidden_observation_fields_are_optional_and_cached(self):
+        settings, columns = auto.parse_config(CONFIG)
+        cache = {"observe": ("TYPE", "MAJ:MIN", "DISK-SEQ")}
+        calls = []
+        def run(cmd):
+            calls.append(cmd)
+            if "--list-columns" in cmd:
+                return result(json.dumps({"lsblk-columns": [
+                    {"holder": x} for x in ("NAME", "SIZE", "TYPE", "MAJ:MIN")]}))
+            if "DISK-SEQ" in cmd[-1]:
+                return result("", "lsblk: unknown column: DISK-SEQ", 1)
+            return result('{"blockdevices": [{"name": "sda", "type": "disk", "maj:min": "8:0"}]}')
+        for _ in range(2):
+            snap = auto.read_snapshot("/bin/lsblk", settings, columns, [], cache, run)
+            self.assertEqual([c.field for c in snap.columns], ["NAME", "SIZE"])
+            self.assertEqual(snap.warnings, [])
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(calls[2], calls[3])
+        self.assertEqual(calls[2][-1], "NAME,SIZE,TYPE,MAJ:MIN")
+
+    def test_styles_are_post_layout_and_reversible(self):
+        class Term:
+            @staticmethod
+            def tigetstr(name):
+                return ("<%s>" % name).encode()
+            @staticmethod
+            def tigetnum(name):
+                return 8
+            @staticmethod
+            def tparm(template, value):
+                return ("<%s>" % value).encode()
+
+        settings = auto.Settings(color=True)
+        with patch.dict(os.environ, NO_COLOR="1"):
+            quiet = auto.terminal_style(settings, Term)
+            self.assertFalse(quiet.readonly or quiet.mount)
+            self.assertTrue(quiet.bold)
+        with patch.dict(os.environ, NO_COLOR=""):
+            style = auto.terminal_style(settings, Term)
+        columns = [column(name, i) for i, name in enumerate(["NAME", "RO", "MOUNTPOINTS"])]
+        row = dict(NAME="sda", RO="1", MOUNTPOINTS="/mnt")
+        auto.measure_columns(columns, [row])
+        plain = auto.table_line(columns, row, 1)
+        normal = auto.table_line(columns, row, 1, style)
+        self.assertEqual(normal, "<bold>sda<sgr0>  <3>1<sgr0>  <6>/mnt<sgr0>")
+        reverse = auto.table_line(columns, row, 1, style, True)
+        self.assertEqual(reverse, "<rev><bold>sda<sgr0><rev>  1  /mnt<sgr0>")
+        self.assertEqual(plain, auto.table_line(columns, row, 1, auto.Style()))
+        self.assertNotIn("<3>", auto.table_line(columns, dict(row, RO="0"), 1, style))
+
+    def test_layout_grows_now_and_releases_after_second_sample(self):
+        class Region:
+            style = auto.Style()
+            size = None
+            def paint(self, lines, size):
+                self.size = size
+
+        for mode, expected in (("stable", [4, 10, 10, 4]), ("instant", [4, 10, 4, 4])):
+            settings, columns = auto.parse_config(CONFIG)
+            settings.layout = mode
+            table = auto.LiveTable(Region(), settings, None)
+            observed = []
+            with patch.object(auto.os, "get_terminal_size", return_value=os.terminal_size((40, 3))):
+                with patch.object(auto.sys, "stdout", encoding="utf-8"):
+                    for name in ("sda", "0123456789", "sda", "sda"):
+                        table.update(auto.Snapshot({"blockdevices": [{"name": name}]}, columns, [], [], []), "")
+                        observed.append(table.held[0])
+            self.assertEqual(observed, expected)
 
     def test_all_ascii_controls_remain_escaped(self):
         for n in range(128):

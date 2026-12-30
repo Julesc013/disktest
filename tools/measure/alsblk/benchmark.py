@@ -5,6 +5,7 @@ Optional --baseline FILE --baseline-config FILE add the original comparison.
 All fake backend data and config files live in a temporary directory.
 """
 import argparse
+import datetime
 import contextlib
 import hashlib
 import importlib.util
@@ -47,9 +48,10 @@ def data(count):
 
 
 def render(module, payload, original_config=None):
-    settings, columns = (module.parse_config(original_config) if original_config
+    settings, columns = (module.parse_config(original_config.read_text(encoding='utf-8')) if original_config
                          else module.parse_config(module.DEFAULT_CONFIG_TEXT))
-    obj = json.loads(payload) if original_config else module.validate_snapshot(payload)
+    obj = (module.validate_snapshot(payload) if hasattr(module, 'validate_snapshot')
+           else json.loads(payload))
     rows = module.flatten_tree(obj['blockdevices'], settings, columns)
     module.measure_columns(columns, rows)
     chosen, _, _ = module.select_columns(columns, 119, settings.padding)
@@ -93,7 +95,7 @@ def main():
     current = load(ROOT/'alsblk.py', 'benchmark_v2')
     original = load(args.baseline, 'benchmark_original') if args.baseline else None
     result = {'scope': 'Synthetic renderer/config/process costs, NOT real native inventory',
-              'date': '2026-11-25', 'python': platform.python_version(),
+              'date': datetime.date.today().isoformat(), 'python': platform.python_version(),
               'platform': platform.platform(), 'samples': 11, 'warmups': 2,
               'width': 120, 'columns': 38, 'source_sha256':
               hashlib.sha256((ROOT/'alsblk.py').read_bytes()).hexdigest(),
@@ -121,6 +123,8 @@ def main():
         backend.chmod(0o755)
         env = dict(os.environ, LSBLK_AUTO_REAL=str(backend), LSBLK_BENCH_FIXTURE=str(fixture),
                    XDG_CONFIG_HOME=str(folder/'empty-xdg'), COLUMNS='120')
+        env.pop('ALSBLK_CONFIG', None)
+        env.pop('ALSBLK_REAL', None)
         env.pop('LSBLK_AUTO_CONFIG', None)
         env.pop('LSBLK_AUTO_ACTIVE', None)
 
@@ -145,7 +149,7 @@ def main():
                                     'timings': compare(methods)}
     result['method'] = ('Renderer includes one config parse, JSON processing, normalization, '
         'measurement, selection and StringIO output; original config read is included. '
-        'Config measurement averages100 calls per sample, warm local file cache. '
+        'Config measurement averages 100 calls per sample, warm local file cache. '
         'Mocked process includes Python startup plus a shell exec/cat fixture backend; '
         'it excludes actual lsblk/sysfs/udev/filesystem inventory and terminal painting. '
         'Separate -S cases skip Python site startup. No guarantee for another host.')

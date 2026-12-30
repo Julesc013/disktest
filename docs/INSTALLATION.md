@@ -4,14 +4,14 @@
 
 ## Choose a distribution
 
-Download **one** file from the [official release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.21). Start it as your ordinary account. For a repository checkout or an extracted download use `python3 -IBS run.py`. For the single portable file use `python3 -IBS DiskTest-0.9.0-rc.21.pyz`. No separate checksum is required. Only run code from a source you trust. Embedded checks detect damage but cannot identify the publisher on their own.
+Download **one** file from the [official release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.22). Start it as your ordinary account. For a repository checkout or an extracted download use `python3 -IBS run.py`. For the single portable file use `python3 -IBS DiskTest-0.9.0-rc.22.pyz`. No separate checksum is required. Only run code from a source you trust. Embedded checks detect damage but cannot identify the publisher on their own.
 
 | File | Entry point | Intended use |
 | --- | --- | --- |
-| `DiskTest-0.9.0-rc.21-python.zip` | Extract the folder and run `python3 -IBS run.py`. | Program, setup, guides and test tools. |
-| `DiskTest-0.9.0-rc.21.pyz` | `python3 -IBS DiskTest-0.9.0-rc.21.pyz` | Single-file program with setup included. |
-| `disktest-0.9.0rc21-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc21-py3-none-any.whl`. | Python environment with a `disktest` command. |
-| `disktest-0.9.0rc21.tar.zst` | Extract the folder and run `python3 -IBS run.py`. | Source, setup and wheel build backend. |
+| `DiskTest-0.9.0-rc.22-python.zip` | Extract the folder and run `python3 -IBS run.py`. | Program, setup, guides and test tools. |
+| `DiskTest-0.9.0-rc.22.pyz` | `python3 -IBS DiskTest-0.9.0-rc.22.pyz` | Single-file program with setup included. |
+| `disktest-0.9.0rc22-py3-none-any.whl` | From an ordinary virtual environment use `python -m pip install --no-index --no-deps disktest-0.9.0rc22-py3-none-any.whl`. | Python environment with a `disktest` command. |
+| `disktest-0.9.0rc22.tar.zst` | Extract the folder and run `python3 -IBS run.py`. | Source, setup and wheel build backend. |
 
 Start with the [offline walkthrough](QUICKSTART.md#try-a-fictional-drive). The application needs Python 3.8 or later. Check the [qualification matrix](PERFORMANCE.md#software-environments) for software coverage. Version and help perform no order. Ordinary runs and inventory can retain private diagnostics.
 
@@ -30,19 +30,19 @@ For a physical order choose 1 on a [dedicated technician station](#workshop-stat
 Finish any running orders first. If an older installer refuses your update, run the **new** release from the download directory, even when the old command still works. Use the same command for a first installation. This checks published metadata, shows the system plan and asks before changing the installed prefix.
 
 ```sh
-python3 -IBS DiskTest-0.9.0-rc.21.pyz setup --scope system
+python3 -IBS DiskTest-0.9.0-rc.22.pyz setup --scope system
 ```
 
 For source or the extracted installer, substitute `run.py` for the file name. Choose `--scope user` for your own account. Setup installs both the launcher and installer supplied by the selected release. The compatibility command `disktest-manage` still uses the same installer.
 
 If files have changed inside an older version, the new installer reports the paths, leaves that directory untouched and marks it `modified-preserved`. This works even if the old version declaration is inconsistent. The new installation checks its own files and launchers. A changed shared wrapper, a modified destination with the same identity or an unresolved transaction still needs attention. Do not run cleanup or repair just to upgrade. Rolling back to an edited tree brings back the old inconsistency.
 
-From an installed RC21 choose one input. `setup` and `update` share the same preview and confirmation. `upgrade` retains its existing preview default and requires a prior installation.
+From an installed RC22 choose one input. `setup` and `update` share the same preview and confirmation. `upgrade` retains its existing preview default and requires a prior installation.
 
 ```sh
-sudo /usr/local/bin/disktest setup v0.9.0-rc.21
-sudo /usr/local/bin/disktest update "$HOME/Downloads/DiskTest-0.9.0-rc.21.pyz"
-sudo /usr/local/bin/disktest upgrade "$HOME/Downloads/DiskTest-0.9.0-rc.21-python.zip" --apply
+sudo /usr/local/bin/disktest setup v0.9.0-rc.22
+sudo /usr/local/bin/disktest update "$HOME/Downloads/DiskTest-0.9.0-rc.22.pyz"
+sudo /usr/local/bin/disktest upgrade "$HOME/Downloads/DiskTest-0.9.0-rc.22-python.zip" --apply
 ```
 
 | Selected input | How setup handles it |
@@ -51,7 +51,7 @@ sudo /usr/local/bin/disktest upgrade "$HOME/Downloads/DiskTest-0.9.0-rc.21-pytho
 | Full `-python.zip` | Reads the embedded manifest and checks the files. A system install from an ordinary account’s download verifies the selected ZIP against the published asset online. |
 | Repository ZIP | Reads only installation inputs. For a user-owned download on a system install, the installed files must match the named published release. A moving branch may differ. |
 | Extracted folder | Uses the local installer inputs. System sources must be under administrator control. A release folder retains its package metadata. |
-| Portable `.pyz` | RC21 includes its setup inputs and integrity records. A system install from an ordinary account's download verifies the file online. Earlier portable files need the matching release ZIP fetched automatically. |
+| Portable `.pyz` | RC22 includes its setup inputs and integrity records. A system install from an ordinary account's download verifies the file online. Earlier portable files need the matching release ZIP fetched automatically. |
 
 You do not need to find or supply a checksum for these commands. Setup ignores old checksum files next to a download. An explicit `--expected-sha256` always has to match the selected archive. A repository snapshot and a release ZIP have different bytes, even at the same source revision. Refusal leaves the current version active. For a deliberate downgrade, use `upgrade` with the exact older version and `--allow-downgrade`. Preview first. Older versions restore their own installer and command syntax.
 
@@ -64,7 +64,7 @@ sudo /usr/bin/python3 -IBS -c '
 from hashlib import sha256
 from pathlib import Path
 import subprocess, sys, tempfile, urllib.request
-url = "https://raw.githubusercontent.com/Julesc013/disktest/v0.9.0-rc.21/install.py"
+url = "https://raw.githubusercontent.com/Julesc013/disktest/v0.9.0-rc.22/install.py"
 with urllib.request.urlopen(url, timeout=45) as response:
     data = response.read(1048576)
 if sha256(data).hexdigest() != "601ec90aa122b834988cce4760d68791af769b5210977acdc7b3ee47252d8896":
@@ -73,10 +73,10 @@ with tempfile.TemporaryDirectory(dir="/tmp") as directory:
     setup = Path(directory) / "install.py"
     setup.write_bytes(data)
     sys.exit(subprocess.call([sys.executable, "-IBS", str(setup), "setup", *sys.argv[1:], "--scope", "system"]))
-' v0.9.0-rc.21
+' v0.9.0-rc.22
 ```
 
-To use a downloaded release instead, replace only the final `v0.9.0-rc.21` argument with the quoted absolute ZIP path. Review `/usr/local`, system storage and the selected version. Type `APPLY`. Check the active version and status before opening the picker.
+To use a downloaded release instead, replace only the final `v0.9.0-rc.22` argument with the quoted absolute ZIP path. Review `/usr/local`, system storage and the selected version. Type `APPLY`. Check the active version and status before opening the picker.
 
 ```sh
 /usr/local/bin/disktest --version
@@ -243,8 +243,8 @@ Use `disktest` when installed or `python3 -IBS install.py` from a trusted extrac
 ```sh
 disktest status --json
 disktest doctor --smoke
-disktest upgrade ./DiskTest-0.9.0-rc.21-python.zip
-disktest upgrade ./DiskTest-0.9.0-rc.21-python.zip --apply
+disktest upgrade ./DiskTest-0.9.0-rc.22-python.zip
+disktest upgrade ./DiskTest-0.9.0-rc.22-python.zip --apply
 disktest rollback --transaction RECORDED-ID
 disktest repair
 disktest cleanup
@@ -312,7 +312,7 @@ The preview lists exact file paths, hashes and byte sizes in `--json`. Purge wit
 Select a product release directly. Normal tool startup never downloads an update.
 
 ```sh
-python3 -IBS install.py setup v0.9.0-rc.21 --scope user
+python3 -IBS install.py setup v0.9.0-rc.22 --scope user
 python3 -IBS install.py --product lsblk-auto --download-tag adaptive-lsblk-v2.0.0
 ```
 

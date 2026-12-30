@@ -1,6 +1,7 @@
 """Present the observed station. Only an index into the original snapshot can request an order."""
 from dataclasses import dataclass
 import re
+import os
 
 from . import linux_view
 from .inventory import _bus
@@ -126,3 +127,75 @@ def build(host,snapshot,unavailable,sysfs,proc,failed):
             rank = 3
         return row.protected,rank,row.index or len(snapshot.rows)+1,row.path
     return sorted(rows,key=key)
+
+
+def read_surface(fd,size,progress):
+    """Plain sequential read, without retries, writes, or any grade."""
+    done = 0
+    while done<size:
+        data = os.pread(fd,min(4<<20,size-done),done)
+        if not data:
+            raise OSError("Short device at byte %d of %d"%(done,size))
+        done += len(data)
+        progress(done,size)
+    return done
+
+
+def inspect_disk(item,trace):
+    """A separate, explicitly requested diagnostic. It never enters the order engine."""
+    import subprocess
+    import time
+    from .terminal import say
+    from .console import safe_text
+    from .workflow import confirmation
+    say("", "  "+item.path+"   "+safe_text(item.description),role="heading")
+    say("  "+safe_text(item.reason),role="warning")
+    if item.mounts:
+        say("  Mounted   "+safe_text(", ".join(item.mounts)))
+    if (not item.device or not item.sequence or requested_device([item.path])!=item.path
+            or item.status in ("Busy","Unknown")):
+        return
+    allow_read = item.status=="Inspect" and not item.protected and not item.mounts
+    options = "Health" + (" | Read entire disk" if allow_read else "") + " | Enter returns"
+    say("  Diagnostics only. No writes, qualification or grade.",role="note")
+    word = confirmation("Diagnostic",hint=options)
+    read = allow_read and word=="read"
+    if not read and word!="health":
+        return
+    flags = os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC|os.O_NONBLOCK
+    fd = os.open(item.path,flags|(os.O_EXCL if read else 0))
+    try:
+        drive = linux_view.opened_disk(fd,item.path)
+        if ((drive.device,drive.sequence)!=(item.device,item.sequence) or drive.size<=0
+                or drive.logical<=0 or drive.size%drive.logical):
+            raise PermissionError("Drive changed. Refresh required.")
+        trace.event("diagnostic-start",device=item.path,operation=word,size=drive.size)
+        if read:
+            last = [0]
+            def progress(done,total):
+                now = time.monotonic()
+                if done==total or now-last[0]>=30:
+                    say("  Read   %d / %d bytes   %.1f%%"%(done,total,100*done/total))
+                    last[0]=now
+            count = read_surface(fd,drive.size,progress)
+            if drive!=linux_view.opened_disk(fd,item.path):
+                raise PermissionError("Drive changed during read")
+            trace.event("diagnostic-read",device=item.path,observed_bytes=count)
+            say("  Read complete. No qualification grade.",role="success")
+        else:
+            tool = next((x for x in ("/usr/sbin/smartctl","/usr/bin/smartctl") if os.path.isfile(x)),None)
+            if not tool:
+                raise OSError("smartctl unavailable. Install smartmontools for Health.")
+            result = subprocess.run([tool,"-a","/proc/self/fd/%d"%fd],pass_fds=(fd,),
+                                    stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                                    timeout=45,env={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin","LC_ALL":"C"})
+            if drive!=linux_view.opened_disk(fd,item.path):
+                raise PermissionError("Drive changed during health observation")
+            for line in result.stdout.decode("utf-8","replace").splitlines():
+                say(safe_text(line))
+            say("  smartctl exit status %d. No qualification grade."%result.returncode)
+            trace.event("diagnostic-health",device=item.path,status=result.returncode)
+    except subprocess.TimeoutExpired:
+        raise OSError("Health command timed out") from None
+    finally:
+        os.close(fd)

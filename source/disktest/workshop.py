@@ -269,6 +269,8 @@ def _pick(host, trace, *, display="normal", message="", requested=None):
             width = max(1,width)
             visible = entries[:count]
             header = ["  Drive selection" if snapshot.rows else "  No drives available for testing"]
+            if visible and not snapshot.rows and not failure:
+                header = ["  Drive selection   /   No drives available for testing yet"]
             if failure:
                 header += list(wrapped("Station check incomplete. %d detected. Selection disabled."%len(names),width,False))
                 header += list(wrapped(failure,width,False))
@@ -276,6 +278,8 @@ def _pick(host, trace, *, display="normal", message="", requested=None):
                 header += list(wrapped("Choose a Setup disk or type setup to confirm the dedicated initiators for this boot.",width,False))
             if detail:
                 header.append("  Unavailable drives included. System disks are protected.")
+                for reason in sorted({r.reason for r in entries if r.status=="Busy"})[:1]:
+                    header.extend(wrapped(reason,width,False))
             if visible:
                 header.append("")
                 header.append("   #  Device        State     Link   Capacity / model / reason" if width>=55
@@ -318,7 +322,7 @@ def _pick(host, trace, *, display="normal", message="", requested=None):
             active = dict(choices)
             active.update({str(i):i for i in range(1,count+1)})
             if requested:
-                reply,requested = requested,None
+                reply,requested = (requested if requested in names or requested in available else "invalid"),None
             elif rich:
                 reply,previous,columns = menu.drive_panel(lines,active,count,previous=previous,columns=columns)
             else:
@@ -355,6 +359,17 @@ def _pick(host, trace, *, display="normal", message="", requested=None):
                 reason = "excluded"
                 detail = detail or item.protected
                 message = "%s  %s  %s  %s"%(item.path,item.status," ".join(item.mounts),item.reason)
+                if host.dedicated and item.device:
+                    from .drive_list import inspect_disk
+                    finish()
+                    try:
+                        inspect_disk(item,trace)
+                    except (OSError,ValueError,KeyboardInterrupt) as exc:
+                        message = "Diagnostic stopped. "+(str(exc) or "Cancelled")
+                        trace.event("diagnostic-stopped",reason=message)
+                    else:
+                        message = ""
+                    break
             else:
                 try:
                     selected = host.select(snapshot,item.index)

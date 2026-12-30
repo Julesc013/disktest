@@ -134,7 +134,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0,"tools")
 import publish_release as publish
 import verify_published_release as verify
-version = "0.9.0-rc.21"
+version = "0.9.0-rc.22"
 local = dict(version=version, tag="v"+version, prerelease=True, make_latest=False, files={},
              title="fictional", notes={"path":"unused"}, commit="0"*40, root=str(Path.cwd()))
 for changed in (0,1,2,None):

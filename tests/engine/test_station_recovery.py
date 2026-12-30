@@ -121,7 +121,7 @@ class Observation(TestCase):
             self.assertEqual(events[1].kwargs["eligible"],[])
             self.assertEqual(events[2].kwargs["eligible"],["/dev/sda"])
             self.assertIn("/dev/nvme0n1",str(shown.call_args_list))
-            self.assertNotIn("/dev/sdb",str(shown.call_args_list))
+            self.assertIn("/dev/sdb",str(shown.call_args_list))
             self.assertFalse(opens or any(image.read_bytes()))
 
     def test_show_source_size_and_specific_error_without_disclosing_input(self):

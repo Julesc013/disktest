@@ -1,5 +1,7 @@
 # DiskTest 0.9 work plan
 
+**RC22 hotfix** — Separate detected disks from order eligibility. Verify direct nomination, stable H expansion, per-disk reasons and ungraded read diagnostics. Retest the actual eleven-disk station before claiming physical readiness. The larger setup and interface work below moves to RC23.
+
 **[RC21 published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.21) · [RC22 execution order](#next-action) · [Station trial](#physical-confirmation-after-publication) · [Release governance](#release-governance-and-scope)**
 
 **[RC20 published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20).** Start with [one download](docs/INSTALLATION.md#choose-a-distribution) to run, install or upgrade. [Release checks](docs/0.9.0/rc14/receipts/publication-d32136ae/README.md) · [RC19](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19) · [RC22 setup plan](#disktest-09-rc22-setup-plan)

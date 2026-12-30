@@ -169,5 +169,158 @@ class Controls(unittest.TestCase):
         self.assertIn(("sample/next.out", "ok"), [(p["stdout"], p["status"]) for p in records])
 
 
+class BatchChecks(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def test_range_and_manual(self):
+        rows = [(Path("/dev/fake" + str(n)), "") for n in range(8)]
+        identities = [p for p, _ in rows]
+        with patch.object(dt, "identify", side_effect=lambda p: p):
+            result = dt.choices("2-4,7,/dev/sg94", rows, identities)
+            self.assertEqual([p.name for p, _ in result], ["fake1", "fake2", "fake3", "fake6", "sg94"])
+            for bad in ("0", "4-2", "9", "1-999999999999999999999999", ",2"):
+                with self.assertRaises(ValueError):
+                    dt.choices(bad, rows, identities)
+            identities[2] = None
+            with self.assertRaises(ValueError):
+                dt.choices("1-3", rows, identities)
+
+    def test_lock_released(self):
+        key = str(self.root / "claim")
+        with contextlib.ExitStack() as a, contextlib.ExitStack() as b:
+            dt.claim(a, key)
+            with self.assertRaises(ValueError):
+                dt.claim(b, key)
+            a.close()
+            dt.claim(b, key)
+
+    def test_nested_mapper(self):
+        disk = self.root / "sda"
+        part = disk / "sda1"
+        put(part / "partition", "1")
+        dm = self.root / "dm-2"
+        (dm / "slaves").mkdir(parents=True)
+        (dm / "slaves/sda1").symlink_to(part)
+        with patch.object(dt, "owners", return_value=[dm]):
+            with self.assertRaises(ValueError):
+                dt.check_destination(disk, self.root)
+            safe = self.root / "sdb"
+            safe.mkdir()
+            dt.check_destination(safe, self.root)
+
+    def test_subsystem_multipath(self):
+        ctrl = self.root / "pci/nvme0"
+        mp = self.root / "virtual/nvme-subsys0"
+        ns = mp / "nvme0n1"
+        ns.mkdir(parents=True)
+        ctrl.mkdir(parents=True)
+        (mp / "nvme0").symlink_to(ctrl)
+        for a, b in [(ns, ctrl), (ctrl, ns)]:
+            with patch.object(dt, "owners", return_value=[b]):
+                with self.assertRaises(ValueError):
+                    dt.check_destination(a, self.root)
+        for d in (ctrl, mp):
+            put(d / "subsysnqn", "nqn.test")
+        self.assertEqual(dt.controller_clock(ctrl), dt.controller_clock(ns))
+
+    def test_conflicting_controller_serial(self):
+        log = metadata()
+        put(self.root / "linux/sysfs/disk/size", "2048")
+        put(self.root / "linux/sysfs/queue/logical_block_size", "512")
+        put(self.root / "nvme/id-ctrl-raw.out", b"\0" * 4 + b"OTHER" + bytes(4087))
+        log["probes"] = [dict(status="ok", stdout="nvme/id-ctrl-raw.out")]
+        dt.make_fixture(self.root, log)
+        self.assertEqual(log["coverage"]["identity"], "conflict")
+        self.assertIsNone(json.loads((self.root / "fixture.json").read_bytes())["geometry"])
+
+    def test_unknown_usb_and_non_disk(self):
+        node = put(self.root / "sdz", "")
+        base = self.root / "usb2/2-3/scsi/block/sdz"
+        log = dict(linux_only=False, smart_type=None, errors=[], warnings=[], exclusions=[])
+        calls = []
+        def run(label, *argv):
+            calls.append(label)
+            return put(self.root / label, "")
+        with patch.object(dt, "linux", return_value=(node, None, {})):
+            put(base / "device/type", "0")
+            dt.collect(node, base, self.root, log, run, {})
+            self.assertEqual(calls, ["smart/detect", "scsi/inquiry-raw"])
+            self.assertTrue(log["exclusions"])
+            calls.clear()
+            put(base / "device/type", "1")
+            dt.collect(node, base, self.root, log, run, {})
+            self.assertEqual(calls, [])
+
+    def test_bad_return_does_not_trigger_retry(self):
+        lane = dt.Schedule(2, 0).lane("test")
+        for code in (1, 33, 110, 124):
+            records = []
+            lane.call(self.root, str(code), [sys.executable, "-c", f"exit({code})"], records)
+            self.assertEqual([p["status"] for p in records], ["nonzero"])
+
+    def test_timeout_checks_identity_again(self):
+        records = []
+        checks = []
+        def changed():
+            checks.append(True)
+            if len(checks) == 3:
+                raise InterruptedError("replacement")
+        lane = dt.Schedule(.3, 0).lane("test")
+        with self.assertRaises(InterruptedError):
+            lane.call(self.root, "one", [sys.executable, "-c", "import time;time.sleep(5)"], records, changed)
+        self.assertEqual(len(checks), 3)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["status"], "timeout")
+        self.assertTrue((self.root / records[0]["stdout"]).is_file())
+
+    def test_unsettled_route_isolation(self):
+        schedule = dt.Schedule(1, 0)
+        def stuck(folder, record, *args):
+            record.update(status="timeout", unsettled=True)
+        with patch.object(dt, "execute", side_effect=stuck) as execute:
+            for i in range(2):
+                with self.assertRaises(InterruptedError):
+                    schedule.lane("a").call(self.root, str(i), ["fake"], [])
+            self.assertEqual(execute.call_count, 1)
+        row = schedule.lane("b").call(self.root, "other", [sys.executable, "-c", "pass"], [])
+        self.assertEqual(row["status"], "ok")
+
+    def test_shared_clock(self):
+        schedule = dt.Schedule(2, .08)
+        a = schedule.lane("controller", "drive")
+        b = schedule.lane("controller", "drive")
+        cmd = [sys.executable, "-IS", "-c", "pass"]
+        first = a.call(self.root, "a", cmd, [])
+        second = b.call(self.root, "b", cmd, [])
+        self.assertGreaterEqual(second["monotonic"] - first["monotonic"] - first["seconds"], .08)
+
+    def test_no_overwrite(self):
+        dest = put(self.root / "dest", "old")
+        with self.assertRaises(OSError):
+            dt.publish(put(self.root / "temp", "new"), dest)
+        self.assertEqual(dest.read_text(), "old")
+
+    def test_libzstd_frames(self):
+        raw = put(self.root / "raw", os.urandom(2 * 1024 * 1024 + 9))
+        zst = self.root / "compressed"
+        plain = self.root / "decoded"
+        dt.libzstd(raw, zst, True)
+        dt.libzstd(zst, plain, False)
+        self.assertEqual(dt.digest(raw), dt.digest(plain))
+        with self.assertRaises(ValueError):
+            dt.libzstd(put(self.root / "short", zst.read_bytes()[:-1]), self.root / "other", False)
+
+    def test_invalid_cli(self):
+        for flags in (["--gap", "nan"], ["--gap", "-1"], ["--jobs", "0"], ["--timeout", "-1"],
+                      ["/dev/null"], ["--station", "/dev/null"], ["--linux-only", "--diagnostics"]):
+            process = subprocess.run([sys.executable, "-IB", SOURCE, *flags], input=b"q\n",
+                                     capture_output=True, timeout=6)
+            self.assertNotEqual(process.returncode, 0)
+            self.assertNotIn(b"Traceback", process.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

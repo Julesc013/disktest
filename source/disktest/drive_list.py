@@ -124,5 +124,5 @@ def build(host,snapshot,unavailable,sysfs,proc,failed):
             rank = 2
         else:
             rank = 3
-        return row.protected,rank,row.path
+        return row.protected,rank,row.index or len(snapshot.rows)+1,row.path
     return sorted(rows,key=key)

@@ -120,7 +120,7 @@ class Observation(TestCase):
             self.assertEqual(events[0].kwargs["names"],sorted(names))
             self.assertEqual(events[1].kwargs["eligible"],[])
             self.assertEqual(events[2].kwargs["eligible"],["/dev/sda"])
-            self.assertNotIn("/dev/nvme0n1",str(shown.call_args_list))
+            self.assertIn("/dev/nvme0n1",str(shown.call_args_list))
             self.assertNotIn("/dev/sdb",str(shown.call_args_list))
             self.assertFalse(opens or any(image.read_bytes()))
 

@@ -42,3 +42,12 @@ class Intake(TestCase):
         for args in [("--device","../sda"),("--device","sda","--yes"),("--device","/dev/sda1")]:
             _,begin,_,_,_=Entry(self,*args)
             begin.assert_not_called()
+
+    def test_read_only_check_accounts_for_short_read_without_a_grade(self):
+        from disktest.drive_list import read_surface
+        with patch("os.pread",side_effect=[b"1234",b"5678"]) as read:
+            self.assertEqual(read_surface(9,8,lambda *_:None),8)
+            self.assertEqual(read.call_args.args,(9,4,4))
+        for bad in (b"",OSError("read failed")):
+            with patch("os.pread",side_effect=[b"1234",bad]), self.assertRaises(OSError):
+                read_surface(9,8,lambda *_:None)

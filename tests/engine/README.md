@@ -4,6 +4,7 @@ Start in [the repository root](../../README.md). [B01–B15](../../docs/0.9.0/rc
 
 ## What exists
 
+- [order_cost.py](fixtures/order_cost.py) compares direct selection and SMART calls across synthetic populations, then checks helper exit after its output pipes close. Run `python3 -IB tests/engine/fixtures/order_cost.py` from the root. See [scope and measurements](../../docs/PERFORMANCE.md#how-many-observations-repeat).
 - [test_scaffold.py](test_scaffold.py) checks fresh launch and import origin.
 - [test_fixtures.py](test_fixtures.py) checks the independent input tables for consistency. No input table is imported by production code.
 - [intake.json](fixtures/intake.json) gives synthetic rows of case name, host attachment, reported command family and medium. Vary active use independently. Exercise every attachment with both an eligible device and protected system backing from the first proof. Add native sanitised captures as they become available.

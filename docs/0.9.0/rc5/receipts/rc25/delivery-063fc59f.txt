@@ -1,0 +1,49 @@
+DiskTest 0.9.0-rc.25 independent software recheck
+Reviewer /root/delivery25b (independent subagent)
+Repository Julesc013/disktest
+Frozen input 063fc59f061b0943631180b3814db23b5061098c
+31 December 2026 AEDT
+Scope docs/0.9.0/QUALIFICATION-STATUS.md, RC25 and RC24 software review
+
+I verified git rev-parse HEAD and git status --porcelain in a detached checkout. I reviewed the changes since 3e0f6d2d, both rejected-input records and the corrected operator material. The archived delivery-3e0f6d2d.txt matches my original by cmp. I used disposable regular files, simulated station data and the public GitHub Actions records. No physical target, elevation, local guest execution, private source material, publication or repository change was involved.
+
+R5-G6 PASS for the two direct distributions and guarded release workflow
+
+I built separate empty directories using python3 -IBS tools/direct_archive.py DIR with CPython 3.12.16 and 3.13.5. A third build using python3 -B tools/direct_publish.py --prepare DIR matched both byte for byte. I ran sha256sum -c SHA256SUMS, checked ZIP CRCs, fixed metadata, exact member lists and compared all 14 modules per archive to git show HEAD. The ZIP has 16 members including the tracked README.md and run.py. The PYZ has 15 members including the CLI launcher.
+
+SHA-256, size and filename
+4be1c1392f98e8d4938cbe2fcdf9f14fb913de37ed763184c94ccf09c89964c7  102139 bytes  DiskTest-0.9.0-rc.25-source.zip
+4d3038964f4cdd21ff400cf66b215125a28b4cf7776a640d249c113f869c9cc0   95575 bytes  DiskTest-0.9.0-rc.25.pyz
+16e6c860af83cb85a71e6c60de2e69b5d4d0f6f9346dade32029668e1a3f931b     189 bytes  SHA256SUMS
+
+direct_publish.compare accepted an exact copy. It rejected a missing PYZ, an extra file, a ZIP with one extra byte, a symlink to the unchanged PYZ and an emptied checksum file. direct_publish.prepare rejected the previous 3e0f6d2d guest hash lines. Using an in-memory fake client for publish_release.remote_release, I observed correct classification of matching release and incomplete draft. Changing only the tag commit, target commit, body, prerelease flag, asset digest or length, duplicating an asset or removing an asset from the complete release caused rejection. clean_snapshot rejected the wrong source commit and unchanged_local rejected a checksum file altered after preflight.
+
+The prerelease commit prefix on main excludes the older stable and historical publishers. The main candidate workflow rechecks readiness, compares same-run builds and guest evidence, then uses the exact-tag draft transaction and checks the subsequent public downloads. The open input correctly failed python3 -B tools/release_readiness.py --check. The local --fingerprint result and hosted job 163495095246 agreed on 4c0044b0acd808ff90ca6813c6535ace11f977925d834fc42f0b76f3060792ae for 3,642 tracked inputs. That job matched both archive hashes and passed 143 companion methods. python3 -IBS tools/verify_companion.py confirmed the original Adaptive LSBLK 2.0.0 archive and 30 members. Preflight https://github.com/Julesc013/disktest/actions/runs/52817657280 job 163495095920 succeeded at this SHA and recorded an absent RC25 release with zero persistent mutations.
+
+R5-G7 PASS for the exercised Linux environments
+
+python3 -IB -m unittest discover -s tests/engine -t . -v on CPython 3.12.16 ran 125 tests in 18.029 seconds. 124 passed and only the future B15 menu was skipped. I verified this SHA and the same counts in the Ubuntu 24.04 jobs at https://github.com/Julesc013/disktest/actions/runs/52817657295. CPython 3.11.18, 3.12.16, 3.13.18 and 3.14.10 ran in jobs 163495095282, 163495095338, 163495095409 and 163495095296 respectively.
+
+All 24 local CLI checks passed in isolated CPython 3.12.16 and 3.13.5. Both packages ran from read-only paths with spaces and Unicode, an empty working directory and PATH, an unusable TMPDIR and an explicit scratch --log-dir. --version and --help succeeded. Invalid mode, conflicting targets, --inspect on a regular file and closed input at Device each returned 2. The regular file was unchanged. Legacy build_wheel and build_sdist refused with direct archive guidance and empty destinations. The minimum Python version in metadata is not evidence about later untested interpreters.
+
+R5-G9 PASS for operator guidance, transcript and stated software limits
+
+I reran the failed probes from delivery-3e0f6d2d.txt against both new artifacts. For each python3 -IBS process I placed the PYZ or extracted source directory first in sys.path, then tests/engine for the standalone bench module. I verified loaded module origins. Both earlier defects were corrected.
+
+1. Using Bench().run(["fictional"], "QA\nFake\ny\n") for EOF at Start now yields one order.log equal to the screen and reconstructed debug human rows. Wrapping Output.ask to raise KeyboardInterrupt from sys.stdin.readline at the displayed Start gave the same equality. In 16 cases per package, I varied Save y/n with EOF, interruption, input error, blank or declined Start, declined or closed Continue on missing health and editing to reverse the export choice. Every run exited 2 without preparation or byte changes and produced exactly the export selected by the last choice. I also ran each packaged CLI with a fake station in a child process using pipes. Sending real SIGINT after reading the Start prompt, or replying n, preserved identical screen, export and diagnostic human lines, with status 2 and no change to the 2,097,664-byte fixture.
+
+2. Using Output with a StringIO screen and enabled export, I ran a separate Python helper via Commands.run emitting an early warning, records and a final byte count. Both progress settings retained the warning. Adding 300 carriage-return updates between flushed writes separated by 0.1 seconds still retained the warning on screen, in order.log and in the debug return record. The second variant from order-3e0f6d2d.txt with 300 updates and a 0.18 second delay retained the warning on both exit 0 and exit 1, with one final human byte count. A delayed E during the final fake observation set ended=true, while R and Enter did not. Exports matched in all three.
+
+3. With complete synthetic functional proof, NVMe spare 3 against threshold 10 gave FAIL and 10 gave PASS, in one reply and split either way. Contradictory duplicate JSON percentage_used values 99 and 100 withheld a grade in both orders. Repeating the same value gave PASS for 99 and FAIL for 100. Repeated eMMC PRE_EOL_INFO values 0x01 and 0x03 withheld a grade in either order. Matching pairs gave PASS and FAIL respectively. A single 0xff or 0x03oops left pre_eol missing. The other available evidence could support functional PASS with a missing-field warning.
+
+4. I ran 20 extra checks per package on fresh 160 MiB regular files with 512 and 4,096 byte logical sectors. Use filesystem.Layout with two independent sets of identifiers, real metadata writes, and simulated child clearing, kernel operations and custody checks. For each of create_partition and clean_layout, replace just one metadata region with the other layout at the control check before the first or second metadata write. I tested each region at each point. Each change raised the ownership error and the two regions remained exactly as observed immediately after substitution. Unchanged controls wrote or removed both copies. This covers a controlled pause, not arbitrary external races.
+
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.25 passed. I inspected the release text rendered by pandoc --from=gfm --to=plain --wrap=none and compared the operator guide, support, diagnostics, recovery, station and physical evaluation instructions with the application. They separate nondestructive inspection, destructive Read and Zero, default refusal, functional PASS, missing health and incomplete work. I matched the RC25 terminal gallery block to the labelled earlier 8dee2f82 guest job 163477981119 after removing timestamps, terminal colour and line spacing. It reports 50,331,648 of 167,772,160 bytes confirmed and 117,440,512 outstanding. The new release notes and cancellation guidance agree with the probes above.
+
+Hosted guest corroboration for G6 and G7
+
+All six CI jobs succeeded. I checked the exact SHA and archive hashes in the public log for job 163495094794. The disconnected Debian 13 guest verified the 512-byte-sector Zero and 4,096-byte-sector Read journeys, mptsas, AHCI, USB storage and NVMe, both Skips and End, retained swap and refusal controls for a busy mount, alias, competing writer and changed mounts. Ten peers completed ahead of a throttled eleventh. Eight overlapping SAS jobs on one emulated controller verified one 138,412,032-byte and seven 134,217,728-byte targets. The guest reported all 27 order records matched.
+
+I stripped CI timestamps and selected the guest hash, verification and completion lines. direct_publish.prepare accepted this evidence and compare matched the reference build. Separate edits caused rejection for an incorrect hash, missing SAS row, duplicate SAS row replacing another, one SAS length reduced to 512, missing full-device check, missing 27-session confirmation, missing changed-mount refusal and missing completion marker. This is an independent replay of the console checks. The hosted job performed the actual guest execution.
+
+These decisions apply only to the frozen software input above. The register remains open. Check any evidence-only seal, its fingerprint, exact payload bytes and the full candidate workflow separately. G10 covers actual public downloads after publication. B15, G11 and A32 remain open. No physical, operator, company or stable acceptance is established by this review.

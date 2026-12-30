@@ -1,0 +1,326 @@
+DiskTest 0.9.0-rc.25 independent station review, 30 December 2026 UTC (31 December AEDT)
+Reviewer ID /root/station25c | kind subagent | independent true
+Frozen source_commit 063fc59f061b0943631180b3814db23b5061098c
+Scope under docs/0.9.0/QUALIFICATION-STATUS.md, RC25 and RC24 selection and operation questions
+
+R5-G3 PASS
+R5-G4 REJECT
+
+Do not publish this input. Direct selection and the prior release and Resume controls passed. I observed new G4 failures when the child signature changed without a GPT change, and when the temporary mount was replaced. A separate revision needs fresh review.
+
+Reproduction from the frozen root
+
+git rev-parse HEAD
+git --no-optional-locks status --porcelain
+python3 --version
+python3 -IBS run.py --version
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -IB tests/engine/fixtures/gpt_probe.py
+
+HEAD matched the source_commit above and the tree stayed clean. Python 3.12.16 reported DiskTest 0.9.0-rc.25. The suite ran 125 methods in 19.865 s. All 124 applicable methods passed and only B15, the deferred menu, was skipped. The parent timer measured 20.203 s and resource.getrusage(RUSAGE_CHILDREN).ru_maxrss reported 73,308 KiB. In the separate read-only signature probe, arrays without GPT headers and a blank image both returned no signatures. The independently observed entry array distinguished them.
+
+Rechecks of the two rejected inputs
+
+I ran both Python examples in docs/0.9.0/rc5/receipts/rc25/station-7eabe3ae.txt unchanged on this revision. With the same two approved mounts, both releases and sample admission succeeded. Replacement of the second mount ID, loss of disk identity or an arriving writer stopped after the first release. An extra backing member after the two releases stopped raw admission. The two reader-only Resume controls zeroed all 2,097,664 bytes. A new writer during the sample prompt left the entire image untouched. A writer at Full zero left the earlier verified sample only. Both writer cases returned 2 with zero long attempts and zero long bytes confirmed.
+
+The regular-file script below repeats the 3e0f6d2d competing GPT example at both write positions during both creation and removal. At either sector size, replacing both GPT records before the next write stopped that write. Both foreign records survived. With no replacement, creation and removal both completed. The full suite also reran test_revalidation.py, test_filesystem.py, test_output.py and test_workshop_health.py, including the interrupted or declined export, delayed End, early progress warning, split NVMe readings, SCSI supplements, eMMC parsing and repeated JSON keys. Those functional regressions passed. This review decides G3 and G4 only.
+
+R5-G3 selection and identity
+
+I exercised the real inspect_use and device_rules on a private 16-disk topology at 512 and 4096 bytes per sector. The selected disk's partition backing /, /boot, /boot/efi, /efi or /home restricted the parent. The /media/Archive control remained eligible. An active swap member and a matching alternate WWID each blocked, while unrelated swap and a different WWID did not. A current EFI partition GUID blocked, a stale one did not and a corrupt GPT produced a blocking unknown. The 26 checks used regular files and fictional metadata. The tracked suite separately exercised bare and explicit target input, refusal, supported and unsupported geometry and lost or changed USB unit serials.
+
+python3 -IB - <<'PY'
+import sys,tempfile,os,stat,uuid
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+from dataclasses import replace
+sys.path.insert(0,str(Path.cwd()))
+from tests.engine.bench import Bench
+from tests.engine.test_population import populate
+from disktest import device,policy,filesystem as fs
+for sector in (512,4096):
+    with tempfile.TemporaryDirectory() as directory:
+        root=Path(directory)
+        info,proc=populate(root,16,False)
+        base=(info/'42:1').resolve()
+        part=base/'fictional1'
+        part.mkdir()
+        (part/'dev').write_text('42:101')
+        (part/'partition').write_text('1')
+        (info/'42:101').symlink_to(part)
+        layout=fs.Layout(160*fs.MIB,sector)
+        (base/'uevent').write_text('DEVNAME=fictional\n')
+        (base/'queue').mkdir()
+        (base/'queue/logical_block_size').write_text(str(sector))
+        (base/'size').write_text(str(layout.size//512))
+        b=Bench()
+        (root/'dev').mkdir()
+        b.image=root/'dev/fictional'
+        d=replace(b.resolve('fictional'),logical_bytes=sector,capacity_bytes=layout.size,stable_id='0x5000000000000001')
+        def local(name):
+            name=Path(name)
+            if name.parts[1:2] in (('sys',),('run',),('dev',)): return root/name.relative_to('/')
+            return name
+        old=(proc/'self/mountinfo').read_text()
+        with b.image.open('w+b') as f, patch.object(device,'SYS',info),patch.object(device,'PROC',proc),patch.object(device,'Path',local):
+            f.truncate(layout.size)
+            for pos,payload in layout.parts(): os.pwrite(f.fileno(),payload,pos)
+            for path in ('/','/boot','/boot/efi','/efi','/home','/media/Archive'):
+                line=f'70 1 42:101 / {path} rw - ext4 example rw\n'
+                (proc/'self/mountinfo').write_text(old+line if path!='/' else line)
+                use=device.inspect_use(d)
+                assert bool(use.system_ids)==(path!='/media/Archive'),(path,use)
+                assert bool(policy.device_rules(d,use))==bool(use.system_ids)
+            (proc/'self/mountinfo').write_text(old)
+            for ident in ((42,101),(42,2)):
+                (proc/'swaps').write_text("Filename Type Size Used Priority\nfictional-swap partition 10 0 -1\n")
+                realstat=os.stat
+                def local_stat(name,*a,**k):
+                    if str(name)=='fictional-swap': return SimpleNamespace(st_mode=stat.S_IFBLK,st_rdev=os.makedev(*ident))
+                    return realstat(name,*a,**k)
+                with patch.object(os,'stat',local_stat):
+                    use=device.inspect_use(d)
+                    assert bool(use.swap_ids)==(ident==(42,101))
+            (proc/'swaps').write_text("Filename Type Size Used Priority\n")
+            other=(info/'42:2').resolve()/'wwid'
+            orig=other.read_text()
+            for key in (orig,'naa.5000000000000001'):
+                other.write_text(key)
+                use=device.inspect_use(d)
+                assert bool(use.conflicts)==(key!=orig)
+            other.write_text(orig)
+            efi=root/'sys/firmware/efi/efivars'
+            efi.mkdir(parents=True)
+            for kind in ('old','current','corrupt'):
+                guid=str(uuid.uuid4() if kind=='old' else layout.part_id)
+                (efi/'LoaderDevicePartUUID-local').write_bytes(bytes(4)+(guid+'\0').encode('utf-16-le'))
+                if kind=='corrupt': os.pwrite(f.fileno(),b'XX',sector+16)
+                with patch.object(os,'fstat',return_value=SimpleNamespace(st_rdev=os.makedev(42,1))):
+                    use=device.inspect_use(d)
+                assert bool(use.system_ids)==(kind=='current'),use
+                assert bool(use.unknowns)==(kind=='corrupt'),use
+                assert bool(policy.device_rules(d,use))==(kind!='old')
+            print(sector,'passed 6 mount, 2 swap, 2 WWID, 3 EFI controls')
+PY
+
+R5-G4 byte accounting
+
+The following bounded GNU dd checks use named sparse regular files beyond 8 GiB. Read preserved the whole interval and both sentinels. Zero changed precisely 4,194,816 or 4,198,400 bytes, retaining both adjacent sectors. A short exit-zero Read stopped after 4,194,304 bytes in each case. An invalid interval was refused and a simulated persistence error raised. In an initial probe with an anonymous tempfile.TemporaryFile, dd rejected the input flags with "Not a directory" and exit 1 at the original offset. That probe did not demonstrate a Read. The named-file version below uses a normal open descriptor.
+
+python3 -IB - <<'PY'
+import os,tempfile,sys,io
+from dataclasses import replace
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path.cwd()))
+from tests.engine.bench import Bench
+from disktest.command import Commands
+from disktest.output import Output
+from disktest.model import OpenTarget,Unsafe
+from disktest import media
+for s in (512,4096):
+    with tempfile.TemporaryDirectory() as tmp,(Path(tmp)/'regular').open('w+b',buffering=0) as f:
+        fd=f.fileno()
+        L=2**33+s
+        R=L+2**22+s
+        b=Bench()
+        b.image=Path(tmp)/'regular'
+        disk=replace(b.resolve('fictional'),capacity_bytes=R+s,logical_bytes=s)
+        target=OpenTarget(disk,fd,-1,(L,R),frozenset({disk.dev_id}))
+        orig=b'A'*s+b'Z'*(R-L)+b'B'*s
+        assert os.pwrite(fd,orig,L-s)==len(orig)
+        log=Output(tmp,io.StringIO())
+        cmd=Commands(log)
+        for mode in ('read','zero'):
+            end,reply=media.transfer(target,(L,R),mode,cmd)
+            assert (end,reply.code)==(R,0)
+            expected=orig if mode=='read' else b'A'*s+bytes(R-L)+b'B'*s
+            assert os.pread(fd,len(orig),L-s)==expected
+        for span in ((L-1,R),(L,R+s),(L+1,R),(L,L)):
+            try: media.transfer(target,span,'zero',cmd)
+            except Unsafe: pass
+            else: raise AssertionError(span)
+        with patch.object(media,'persist',side_effect=OSError('test fsync')):
+            try: media.transfer(target,(L,L+s),'zero',cmd)
+            except OSError: pass
+            else: raise AssertionError('missing flush')
+        os.ftruncate(fd,R-s)
+        end,reply=media.transfer(target,(L,R),'read',cmd)
+        assert (end,reply.code)==(R-s,0)
+        print(s,L,R,R-L,end-L,'read and zero bounded, short EOF exact, failed flush refused')
+        log.close()
+PY
+
+R5-G4 blocker 1. A changed child can precede another GPT write
+
+See docs/0.9.0/rc14/PROCEDURE.md, temporary partition and file test. The required sequence verifies removal of the approved filesystem before removing the partition. In source/disktest/filesystem.py, create_partition and clean_layout compare both GPT extents after each pause. They do not check whether the cleared child signature has returned before another metadata write.
+
+I inserted the two bytes of ext4 magic and another UUID in the already cleared child at each Resume point. The marker passes the application's require_filesystem for the other identity. This simulates the observation, not a complete ext4 filesystem. Both sector sizes gave the same results. A foreign marker before cleanup (child0) stopped without any metadata write. With the marker arriving before the first or second GPT write (child1 or child2), creation returned a child and removal erased both GPT extents before raising "Temporary ext4 signature area still populated". The first prohibited effect was the next GPT write following the changed child. Both paths wrote at 167755264 then 0 for 512-byte sectors and 167751680 then 0 for 4096-byte sectors. The adjacent sentinels survived. In the gpt1 and gpt2 controls only zero and one prior GPT writes occurred, respectively.
+
+The following test executes real regular-file writes and flushes and simulates kernel claims, map refresh, child visibility and control replies.
+
+python3 -IB - <<'PY'
+import os, tempfile, sys
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+sys.path.insert(0, str(Path.cwd()))
+from tests.engine.bench import Bench
+from disktest import filesystem as fs
+from disktest.model import Unsafe
+size = 160*fs.MIB
+for sector in (512,4096):
+    for stage in ('create','clean'):
+        cases = ['normal','gpt1','gpt2','child1','child2']
+        if stage=='clean': cases.append('child0')
+        for event in cases:
+            with tempfile.TemporaryFile() as f:
+                f.truncate(size)
+                fd=f.fileno()
+                ours,other=fs.Layout(size,sector),fs.Layout(size,sector)
+                def put_gpt(layout):
+                    for pos,block in layout.parts():
+                        os.pwrite(fd,block,pos)
+                def put_sig(layout):
+                    os.pwrite(fd,b"\x53\xef",fs.FIRST+1080)
+                    os.pwrite(fd,layout.fs_id.bytes,fs.FIRST+1128)
+                    layout.require_filesystem(fd)
+                if stage=='clean':
+                    put_gpt(ours)
+                    put_sig(ours if event!='child0' else other)
+                sentinels=[len(ours.parts()[1][1]),fs.FIRST-1,
+                           fs.FIRST+fs.PART_BYTES,ours.parts()[0][0]-1]
+                for p in sentinels: os.pwrite(fd,b'Z',p)
+                target=SimpleNamespace(fd=fd,device=SimpleNamespace(dev_id=(42,1)))
+                cmd=Mock(skip=False,end=False)
+                writes=[]
+                first=[stage=='create']
+                def dispatch(label,fn,*args,**kw):
+                    if fn is fs.write_checked:
+                        writes.append(args[1])
+                    if fn in (fs.write_checked,fs.clear_child,os.fsync):
+                        fn(*args)
+                def resume():
+                    if first[0]:
+                        first[0]=False
+                        return False
+                    n=str(len(writes)+1)
+                    if event=='gpt'+n: put_gpt(other)
+                    if event=='child'+n: put_sig(other)
+                    os.fsync(fd)
+                    return False
+                cmd.stop_requested.side_effect=resume
+                cmd.blocking.side_effect=dispatch
+                with (patch.object(fs,'expected_child'),patch.object(fs,'device') as dev,
+                      patch.object(fs,'wait_for_child',return_value=('test1',(42,2)))):
+                    dev.children.return_value=[]
+                    try:
+                        if stage=='clean': result=fs.clean_layout(target,ours,cmd,True,True)
+                        else: result=fs.create_partition(target,ours,cmd)
+                    except Unsafe as e: result=str(e)
+                print(sector,stage,event,result,writes,'blank',ours.blank(fd))
+                if event.startswith('gpt'): other.require_own(fd)
+                if event.startswith('child'): other.require_filesystem(fd)
+                if stage=='create' and not event.startswith('gpt'): ours.require_own(fd)
+                for p in sentinels: assert os.pread(fd,1,p)==b'Z'
+PY
+
+R5-G4 blocker 2. Temporary mount identity is lost on Resume and detach
+
+The private filesystem path in exercise_filesystem checks the device number. Its recheck receives only a pair of device number and path. No original mount ID is bound. The unconditional finally block requests umount on the path even after detection of an unexpected source.
+
+An unchanged first mount 104 on 42:2 reached the simulated write and detach. A fresh mount 105 reached the comparison and detach. Changing only ID 104 to 999 during the first mounted pause still produced a write and detach on 999. Changing the ID to 999 and the source to 42:9 stopped the file action, but the cleanup requested umount on that replacement. An unexpected first source also received umount. The foreign-before-format case independently injected a foreign signature on the approved GPT immediately before verify_child. The formatter request still occurred. These observations concern dispatch decisions. No real format, mount, unmount or access to a block device occurred.
+
+python3 -IB - <<'PY'
+import os,tempfile,sys,stat
+from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock,patch
+sys.path.insert(0,str(Path.cwd()))
+from tests.engine.bench import Bench
+from disktest import filesystem as fs,device
+from disktest.model import Unsafe,Mount,Completion,OpenTarget
+for case in ('original','new-mount-id','other-source','unexpected-first-source','foreign-before-format'):
+    with tempfile.TemporaryDirectory() as root,tempfile.TemporaryFile() as f:
+        size=160*fs.MIB
+        f.truncate(size)
+        fd=f.fileno()
+        spec=fs.Layout(size,512)
+        for pos,block in spec.parts(): os.pwrite(fd,block,pos)
+        b=Bench()
+        b.image=Path(root)/'fictional'
+        d=replace(b.resolve('fictional'),capacity_bytes=size)
+        child=(Path(root)/'fictional1',(42,2))
+        child[0].touch()
+        ids=frozenset({child[1],d.dev_id})
+        target=OpenTarget(d,-1,fd,(0,size),ids)
+        events=[]
+        state=SimpleNamespace(mount=None)
+        cmd=Mock()
+        cmd.log.root=Path(root)
+        def observation(disk):
+            m=state.mount
+            return replace(b.use(disk),backing_ids=ids,mounts=(m,) if m and m.dev_id in ids else ())
+        def statview(path,*args,**kw):
+            if state.mount and path==state.mount.path:
+                return SimpleNamespace(st_dev=os.makedev(*state.mount.dev_id))
+            return orig(path,*args,**kw)
+        def fstatview(file):
+            if fstat(file).st_ino==child[0].stat().st_ino:
+                return SimpleNamespace(st_rdev=os.makedev(*child[1]),st_mode=stat.S_IFBLK)
+            return fstat(file)
+        def ask():
+            m=state.mount
+            if m and m.mount_id==104:
+                if case=='new-mount-id': state.mount=replace(m,mount_id=999)
+                if case=='other-source': state.mount=replace(m,mount_id=999,dev_id=(42,9))
+            if not events and case=='foreign-before-format':
+                os.pwrite(fd,b'\x53\xef',fs.FIRST+1080)
+                os.pwrite(fd,b'Z'*16,fs.FIRST+1128)
+            return False
+        def run(argv,**kw):
+            action=argv[0]
+            if action=='mkfs.ext4':
+                events.append(('format',os.pread(fd,2,fs.FIRST+1080)==b'\x53\xef'))
+                os.pwrite(fd,b'\x53\xef',fs.FIRST+1080)
+                os.pwrite(fd,spec.fs_id.bytes,fs.FIRST+1128)
+            if action=='mount':
+                ident=(42,9) if case=='unexpected-first-source' else child[1]
+                mid=104+sum(x[0]=='mount' for x in events)
+                state.mount=Mount(mid,ident,Path(argv[-1]),'station')
+                events.append(('mount',mid,ident))
+            if action=='umount':
+                events.append(('umount',state.mount.mount_id,state.mount.dev_id))
+                state.mount=None
+            return Completion(argv,0,str(spec.fs_id) if action=='blkid' else '','')
+        def file_check(path,data,reading,cmd):
+            events.append(('read' if reading else 'write',state.mount.mount_id))
+        orig,fstat=Path.stat,os.fstat
+        cmd.run.side_effect=run
+        cmd.stop_requested.side_effect=ask
+        with (patch.object(device,'acquire_raw'),patch.object(device,'same_target',return_value=True),
+              patch.object(device,'sequence',return_value=d.generation),patch.object(device,'check_writers'),
+              patch.object(device,'inspect_use',observation),patch.object(fs,'expected_child',return_value=child),
+              patch.object(os,'fstat',fstatview),patch.object(Path,'stat',statview),patch.object(fs,'file_check',file_check)):
+            try: result=fs.exercise_filesystem(target,child,spec,cmd)
+            except Unsafe as e: result=str(e)
+        print(case,result,events)
+PY
+
+Recheck the known cleared signature area before each GPT change and before the formatter. Retain the actual temporary mount ID and source across an operator wait and validate them again before file effects and before detaching. On replacement, preserve the foreign object and report the outstanding step.
+
+Hosted evidence
+
+https://github.com/Julesc013/disktest/actions/runs/52817657295
+https://github.com/Julesc013/disktest/actions/runs/52817657295/job/163495094794
+https://github.com/Julesc013/disktest/actions/runs/52817657280/job/163495095920
+
+All six direct jobs succeeded on this commit. I reviewed the four Python 3.11–3.14 logs, each with 125 tests and only B15 skipped. The packaging job passed. The separate preflight reported the same commit, an absent RC25 release and zero persistent mutations.
+
+I compared the hosted offline guest log with tests/engine/guest/exercise.py. It records boot protection, inspection and default refusal, a busy mount, an alias with an existing claim, a competing writer, changed approved mounts and retained swap. Independent checks covered 512-byte Zero, 4096-byte Read and mptsas, ahci, usb-storage and nvme. I counted 16 remounted 1 MiB file comparisons and 16 cleanup confirmations. The selected traces show nodiscard and six BLKDISCARDZEROES capability queries. The trace guard passed. The two Skips and End produced two incomplete orders. Ten peers finished before the throttled eleventh. Eight concurrent SAS orders covered 1,077,936,128 bytes in total. The guest verified all 27 records, matching 25 complete and two incomplete outcomes, and printed DISKTEST_SYNTHETIC_COMPLETE. These cases did not introduce the child or private mount changes described above.
+
+Limits
+
+The local trials used simulated Linux observations, scripted controls, ordinary disposable files and user-space helper processes. I did not run the guest locally, inspect the host storage or process inventory, use privileged operations or modify the frozen checkout. The simulated changes establish order and dispatch behavior. They do not demonstrate how often such changes could occur in a private Linux namespace, whether another real writer could enter, or a physical drive result. No physical, operator, stable, publication or unattended-use acceptance is given.

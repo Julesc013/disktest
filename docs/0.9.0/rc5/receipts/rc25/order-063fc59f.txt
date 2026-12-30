@@ -1,0 +1,65 @@
+DiskTest 0.9.0-rc.25 independent software recheck, 31 December 2026 AEDT
+Reviewer /root/order25b (subagent), independent of implementation
+Frozen source 063fc59f061b0943631180b3814db23b5061098c
+Disposition REJECT. Resolve the G2 grading ambiguity and review a fresh frozen input.
+
+R5-G1 PASS
+R5-G2 REJECT
+R5-G5 PASS
+R5-G8 PASS
+
+Scope and reproduction
+
+I checked git rev-parse HEAD and git status --short --branch at the frozen root before and after testing. No changes to that checkout. I read the release questions in docs/0.9.0/QUALIFICATION-STATUS.md, the two rejected dispositions, the 3e0f6d2d comparison and the corrected tests. All local work used synthetic observations, disposable regular files and test processes without elevation. I did not run the guest harness locally.
+
+python3 -IB -m unittest discover -s tests/engine -t . -v on Python 3.12.16 ran 125 tests in 18.684 s with 124 passes and the planned B15 menu skip. Wrapping the command using subprocess.run, time.monotonic and resource.getrusage(resource.RUSAGE_CHILDREN) measured 19.311 s elapsed and 73,280 KiB peak RSS. The new output, workshop health and GPT tests ran. Additional checks used python3 -IB - with sys.path.insert(0,str(Path.cwd())) followed by from tests.engine.bench import Bench, LENGTH to select the frozen application.
+
+G2 · A repeated container can still change a grade by its position
+
+I ran matched complete Read orders with the real health.observe, sample, comparison, dd, assessment and log export against Bench temporary files. Set job.observe to the original health.observe before calling job.run(["--mode","read","fictional"]). Replace the transport and medium on job.resolve with sas and HDD. In Commands.run, return Completion(tuple(argv),0,raw,"") only for smartctl at both checkpoints. Use the following raw text. Creating a dictionary first would discard the duplicate key.
+
+{"device":{"protocol":"SCSI"},"smart_status":{"passed":false},"smart_status":{"passed":0},"scsi_pending_defects":{"count":0},"scsi_grown_defect_list":0,"scsi_error_counter_log":{"read":{"total_uncorrected_errors":0},"write":{"total_uncorrected_errors":0}}}
+
+Observed PASS, warning that passed was missing, Complete and exit 0. Reversing only the two smart_status entries yielded FAIL, failing SMART health, Complete and exit 1. Both orders verified their samples and confirmed all 2,097,664 long bytes. Neither reported a conflict. The same values as repeated primitive passed keys inside one smart_status object correctly withheld a grade. Identical repeated failing objects failed, and opposing genuine booleans produced a conflict.
+
+A second full-order input used nvme and SSD. Return exit 2 with empty output for any nvme fallback. Use the following raw smartctl response.
+
+{"device":{"protocol":"NVMe"},"nvme_smart_health_information_log":{"percentage_used":100,"media_errors":0,"critical_warning":0,"available_spare":88,"available_spare_threshold":10},"nvme_smart_health_information_log":{"percentage_used":100.0,"media_errors":0,"critical_warning":0,"available_spare":88,"available_spare_threshold":10}}
+
+The integer followed by the float earned PASS with a missing percentage_used warning, exit 0. The reverse order earned FAIL at the endurance limit, exit 1. Both orders were complete with identical coverage. Repeated ATA device-statistics pages arrays containing the same two representations at page 7 offset 8 with valid=true and normalized=false also produced PASS versus FAIL in the parser and assessment. An array repeated twice with 99 passed, twice with 100 failed and 99 versus 100 correctly conflicted.
+
+In health.parse_page, unique checks the types of the parent values and compares nested dictionaries or arrays using ordinary Python equality. Inside those containers the boolean false and integer 0 compare equal, as do 100 and 100.0. The decoder then selects the last container, even though later parsing distinguishes those types. This is a malformed-input test. Frequency on firmware is unknown. A conflict or invalid value must not make the verdict depend on serialization order.
+
+A related alias case used health.observe on the same synthetic NVMe SSD. Give smartctl exit 0 with {"device":{"protocol":"NVMe"},"nvme_smart_health_information_log":{"media_errors":0,"critical_warning":0,"percentage_used":100}}. Give nvme smart-log exit 0 with {"avail_spare":88,"spare_thresh":10,"percent_used":100,"percent_used":99}. Assess the same snapshot at initial and final with verified=True and confirmed=requested=10. Although the duplicate was flagged, the disputed wear reading remained 100 and the result was FAIL. Changing both percent_used keys to the equivalent percentage_used removed the field and withheld a grade. Both arrival orders reproduced this difference. Agreeing duplicates at 100 gave FAIL for either spelling. The dispute set uses canonical names while the fallback accepts aliases.
+
+G2 · Corrected controls and order handling
+
+I repeated the eMMC and raw NVMe examples in order-3e0f6d2d.txt. In both orders conflicting 0x01 and 0x03 PRE_EOL_INFO lines now remove pre_eol and withhold a grade. 0x03 alone failed and equal 0x01 duplicates passed. 0x03oops and 0xff were missing with named warnings and no invented failure. Opposing primitive percentage_used values 99 and 100 on one raw page or separate pages withheld a grade in either order. For a newly requested fallback after a duplicate I returned unsupported. NVMe spare 2, 10 and 99 against threshold 10 gave FAIL, PASS and PASS on complete pages and both split orders. Disputed ATA wear withheld a grade while independent failing SMART remained FAIL. With no protocol headers a SCSI supplement retained pending 1, failed at endurance 100 and left 256 missing. sg_logs kept zero, rejected 1oops, -1, 0x12, 1.1 and non-ASCII zero, and disputed 0 versus 3.
+
+Blank Start, fixed 3PAR, editing into that rule and missing health followed by Stop caused no preparation or byte change. The synthetic site rule with an allowed override and reason completed. Continue without health still needed Start and carried both health warnings through completion.
+
+G1 · Corrected evidence delivery
+
+With the regular CLI and Bench, I varied Save y/n and KeyboardInterrupt, EOF and decline at Start. Each returned 2 with zero preparations and unchanged media. Every y produced one export equal to the screen and every n produced none. SIGINT at Start on an echoing PTY independently retained the requested export. The tracked missing-health refusal test passed for both Save choices.
+
+I repeated the separate temporary child script from order-3e0f6d2d.txt. It wrote a warning to stderr, optionally 300 carriage-return progress updates followed by a 0.18 s pause, then a record count and byte summary. With progress=True and exits 0 and 1, the warning survived in the return value, debug record, terminal and matching export with and without the updates. The longer response retained 88 stderr bytes after compaction. A separate two-line successful script retained both lines with progress on and off. Injecting OSError(28) on the diagnostic sample announcement stopped before any change. Injecting it at launch stopped the long operation after the sample. Both cases returned 2, warned in matching exports and withheld PASS.
+
+G5 · Interface and control races
+
+I drove cli.main with one echoing PTY for keyboard and display using a Bench regular file of 2,097,664 bytes and --mode zero. The seven cases were interrupt at Start, blank Start, full Zero, End, one Skip, two Skips and delayed End during final observation. I stripped transient progress and normalized CRLF. In all seven cases the terminal, requested export and diagnostic human rows agreed.
+
+For each intended interruption during transfer I substituted a child writing 512 zero bytes to the held descriptor, emitting progress and sleeping. I sent SIGINT after progress, waited for the displayed choices and replied. For the second Skip I first waited for the next Full zero heading. End and two Skips stopped at 512 and 1,024 bytes respectively. Both showed limited PASS, an incomplete order, final health and exit 2. A single Skip resumed through the return health check and completed by actual dd, with every byte zero and exit 0. Transfer choice delays were 0.101–0.103 s in this run. After a signal at final observation, delaying E by 0.35 s still produced ended=true, assessment and an explicit close prompt. The already completed transfer kept exit 0.
+
+Ordinary sample Skip withheld PASS despite a complete long transfer. Invalid input followed by End made no change. At sample and full transfer Resume, a simulated new writer blocked the next dispatch while each unopposed twin completed. The suite additionally checked a failed transfer concurrent with End, revalidation between GPT writes and cleanup after a replacement.
+
+G8 · Integration and cost
+
+Bench().run(["--device","/dev/fictional","--mode",mode]) produced matching launch/return arguments, transcript and diagnostic human lines. Read changed only [1048576,1114112). Zero cleared all 2,097,664 bytes. Elapsed times were 0.236 and 0.235 s, human files 1,553 and 1,639 bytes and diagnostics 7,752 and 8,025 bytes respectively.
+
+python3 -IB tests/engine/fixtures/parallel_probe.py verified 1, 8, 11 and 16 simultaneous file orders in 1.15, 1.43, 1.17 and 1.17 s. All arrived before first completion. In another eleven-worker observation, each used its own Output, Commands, 8,192-byte file, dd if=/dev/zero bs=1024 count=8 and descriptor-local fsync. One worker waited on an event before its flush. The other ten finished in 0.4875 s while it remained blocked. After release all eleven distinct sessions, matching transcripts and exact file contents verified in 0.4901 s total. These are individual observations.
+
+Hosted evidence and limits
+
+I inspected GitHub Actions run 52817657295. The four Python jobs and offline packaging succeeded. Python 3.12 job 163495095338 checked out this SHA and recorded 125 tests in 18.607 s with one B15 skip. Preflight 52817657280 also succeeded. Offline station job 163495094794 checked out the same SHA and passed. Its console showed inspection and refusal, busy mount, alias, competing writer and changed-mount protections, active swap retention, 512-byte-sector Zero and 4096-byte-sector Read. The emulated mptsas, ahci, usb-storage and nvme orders completed. Two Skips and End settled and were disclosed. Ten peers finished before the throttled eleventh order. Eight concurrent SAS jobs verified seven 134,217,728-byte media and one 138,412,032-byte medium. All 27 assessment records matched and the console reached DISKTEST_SYNTHETIC_COMPLETE.
+
+These decisions apply only to this direct software candidate. The hosted checks use emulated media. The malformed inputs are synthetic. No physical controller, firmware prevalence, operator approval, public-download integrity or stable qualification follows from this review.

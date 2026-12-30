@@ -221,7 +221,8 @@ def make_fixture(folder, log):
     good = {p["stdout"] for p in log["probes"] if p["status"] == "ok"
             and not p.get("identity_uncertain")}
     warnings = log["warnings"]
-    smart = json_object(folder / "smart/json.out")
+    smart = {} if any(p.get("identity_uncertain") and p["stdout"] == "smart/json.out"
+                      for p in log["probes"]) else json_object(folder / "smart/json.out")
     for field, names in (("serial", ("serial_number",)), ("model", ("model_name", "scsi_model_name"))):
         for name in names:
             value = smart.get(name)
@@ -245,6 +246,11 @@ def make_fixture(folder, log):
             observations.append(dict(source=source, size_bytes=size, logical_sector_bytes=sector))
 
     if "raid_endpoint" not in log:
+        identify_ctrl = raw("nvme/id-ctrl-raw")
+        if len(identify_ctrl) == 4096:
+            for field, data in (("serial", identify_ctrl[4:24]), ("model", identify_ctrl[24:64])):
+                if not log.get(field):
+                    log[field] = data.strip(b" \0").decode("ascii", "replace")
         for n, width in ((16, 8), (10, 4)):
             data = raw("scsi/capacity-" + str(n))
             if len(data) != (32 if n == 16 else 8):
@@ -289,7 +295,8 @@ def make_fixture(folder, log):
                    geometry=observations[0] if observations else None,
                    observations=observations, namespaces=namespaces,
                    requested=log["requested"], endpoint=log["device"],
-                   smart_type=log["smart_type"], interrupted=log["interrupted"])
+                   smart_type=log["smart_type"], interrupted=log["interrupted"],
+                   raid_endpoint=log.get("raid_endpoint"))
     (folder / "fixture.json").write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
 
 
@@ -297,8 +304,9 @@ def verify(path):
     """Stream a trusted 0.2 archive. Never extract or execute recorded arguments."""
     if not path.is_file():
         raise ValueError("Supply a regular .tar.zst archive")
-    seen = {}
+    seen, sizes = {}, {}
     log = None
+    fixture = None
     root = None
     if not shutil.which("zstd"):
         raise ValueError("--verify needs the zstd command. Capture can use libzstd alone.")
@@ -309,7 +317,8 @@ def verify(path):
                     head, _, name = item.name.partition("/")
                     if root is None:
                         root = head
-                    if not head or head != root or ".." in Path(item.name).parts:
+                    if (not head or head != root or ".." in Path(item.name).parts
+                            or item.name != str(Path(item.name))):
                         raise ValueError("Invalid archive layout")
                     if item.isdir():
                         continue
@@ -321,16 +330,43 @@ def verify(path):
                                 raise ValueError("Duplicate manifest")
                             log = json.load(src)
                         else:
-                            seen[name] = hash_stream(src)
+                            sizes[name] = item.size
+                            if name == "fixture.json":
+                                data = src.read()
+                                fixture = json.loads(data)
+                                seen[name] = hashlib.sha256(data).hexdigest()
+                            else:
+                                seen[name] = hash_stream(src)
             while stream.read(1024 * 1024):
                 pass
         if proc.wait():
             raise ValueError("Zstandard integrity check failed")
     if not isinstance(log, dict) or not seen or seen != log.get("files"):
         raise ValueError("Missing or mismatched file hashes. Supply a DiskTwin 0.2 archive.")
-    if log.get("device") and "fixture.json" not in seen:
-        raise ValueError("Missing fixture.json")
-    notice("Verified", len(seen), "payload files.", log.get("model", "Station"), log.get("serial", ""))
+    if not isinstance(log.get("probes"), list) or not log["probes"]:
+        raise ValueError("Missing probe records")
+    streams = set()
+    for record in log["probes"]:
+        if not isinstance(record, dict) or not record.get("status"):
+            raise ValueError("Invalid probe record")
+        for key in ("stdout", "stderr"):
+            name = record.get(key)
+            if (not isinstance(name, str) or name in streams or key + "_bytes" not in record
+                    or sizes.get(name) != record[key + "_bytes"]):
+                raise ValueError("Inconsistent probe output record")
+            streams.add(name)
+    if log.get("device"):
+        if (not isinstance(fixture, dict) or fixture.get("schema") != 1
+                or fixture.get("media_included") is not False or fixture.get("media") != "zero-filled"
+                or fixture.get("endpoint") != log["device"]
+                or any(fixture.get(k) != log.get(k) for k in ("serial", "model", "interrupted"))):
+            raise ValueError("Missing or inconsistent fixture.json")
+        notice("Device", log["device"], log.get("model"), log.get("serial") or log.get("wwid"))
+        geometry = fixture.get("geometry")
+        if isinstance(geometry, dict):
+            notice("Capacity", geometry.get("size_bytes"), "bytes, logical sector",
+                   geometry.get("logical_sector_bytes"), "bytes")
+    notice("Verified", len(seen), "payload files and", len(log["probes"]), "probe records.")
     for note in log.get("errors", []) + log.get("warnings", []):
         notice("Review:", note)
     return 1 if log.get("interrupted") else 0
@@ -414,6 +450,11 @@ def check_destination(base, output):
     mount = SYS / "dev/block" / f"{os.major(dev)}:{os.minor(dev)}"
     if mount.exists():
         origin = backing(base)
+        disk = base.parent if (base / "partition").exists() else base
+        if re.fullmatch(r"nvme\d+(c\d+)?n\d+", disk.name):
+            for sibling in children(disk.parent):
+                if re.fullmatch(r"nvme\d+(c\d+)?n\d+", sibling.name):
+                    backing(sibling, origin)
         for peer in children(base / "device/block") + children(base):
             if peer.parent.name == "block" or re.fullmatch(r"nvme\d+(c\d+)?n\d+", peer.name):
                 backing(peer, origin)
@@ -535,6 +576,9 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
         if not linux_only and (not isinstance(info, dict) or not any(info.get(k) for k in (
                 "model_name", "scsi_product", "serial_number", "user_capacity", "smart_status"))):
             warnings.append("No usable SMART identity in JSON. Check the text reports and raw responses.")
+        elif not linux_only and not any(info.get(k) for k in (
+                "smart_status", "ata_smart_attributes", "scsi_error_counter_log", "nvme_smart_health_information_log")):
+            warnings.append("SMART identity was returned without usable health data in JSON.")
         if not (log.get("serial") or log.get("wwid")):
             warnings.append("No serial or WWID in the manifest. Confirm the identity before disconnecting.")
         if any(p["status"] in ("timeout", "usage") or p.get("identity_uncertain") for p in log["probes"]):
@@ -730,18 +774,22 @@ def ata(target, sg, options, report, run, member=False):
                 done.add((name, page))
                 label = f"ata/{name}-{page:02x}"
                 run(label, "smartctl", *options, "-l", f"{name},0x{page:02x},0-max", target)
-                if name == "gplog" and page in (3, 7):
-                    key, entries = ("xerror", 4) if page == 3 else ("xselftest", 19)
-                    run("ata/" + key, "smartctl", *options, "-l",
-                        f"{key},{entries * int(count)}", target)
+                if name == "gplog" and page in (3, 7, 12):
+                    key, entries = {3: ("xerror", 4), 7: ("xselftest", 19), 12: ("defects", 32)}[page]
+                    total = entries * int(count) - (1 if page == 12 else 0)
+                    run("ata/" + key, "smartctl", *options, "-l", f"{key},{total}", target)
 
 
-def directory_bytes(path, subpage):
+def directory_bytes(path, subpage, *, logs=False):
     try:
         with path.open("rb") as source:
             header = source.read(4)
             if len(header) == 4 and header[1] == subpage:
-                return source.read(int.from_bytes(header[2:], "big"))
+                size = int.from_bytes(header[2:], "big")
+                data = source.read(size)
+                if len(data) != size or (logs and header[0] & 63) or (subpage == 255 and size % 2):
+                    return b""
+                return data
     except OSError:
         pass
     return b""
@@ -782,8 +830,9 @@ def scsi(sg, target, run):
         run(f"scsi/vpd-{page:02x}", "sg_vpd", f"--page=0x{page:02x}", "--raw", sg)
     plain = run("scsi/log-00-00", "sg_logs", "--readonly", "--page=0", "--raw", sg)
     subs = run("scsi/log-00-ff", "sg_logs", "--readonly", "--page=0,0xff", "--raw", sg)
-    pairs = directory_bytes(subs, 255) if run.status("scsi/log-00-ff") == "ok" else b""
-    logs = {(p, 0) for p in directory_bytes(plain, 0)} if run.status("scsi/log-00-00") == "ok" else set()
+    pairs = directory_bytes(subs, 255, logs=True) if run.status("scsi/log-00-ff") == "ok" else b""
+    main = directory_bytes(plain, 0, logs=True) if run.status("scsi/log-00-00") == "ok" else b""
+    logs = {(p, 0) for p in main}
     logs.update(zip(pairs[::2], pairs[1::2]))
     if not logs:
         run("scsi/logs-hex", "sg_logs", "--readonly", "-lll", "-HHH", sg)
@@ -1057,7 +1106,11 @@ def collect(node, base, folder, log, run, peers):
         run("scsi/transactions", "smartctl", "-d", "scsi", "-r", "scsiioctl,4", "-x", sg)
         scsi(sg, target, run)
     if re.search(r"\b(?:seagate|ST\d{3,})", vendor + " " + log["model"] + " " + report, re.I):
-        run("smart/farm", "smartctl", *options, "-l", "farm", target)
+        version = re.search(r"smartctl (\d+)\.(\d+)", read(folder / "versions/smartctl.out"))
+        if not version or (int(version[1]), int(version[2])) >= (7, 4):
+            run("smart/farm", "smartctl", *options, "-l", "farm", target)
+        else:
+            log["warnings"].append("Seagate FARM needs smartctl 7.4 or newer.")
 
 
 def station(folder, log, run):
@@ -1134,7 +1187,7 @@ def main():
                        smart_type=args.smart_type, selected=selected, diagnostics=args.diagnostics)
     except KeyboardInterrupt:
         return 130
-    except (OSError, ValueError, RuntimeError, tarfile.TarError, EOFError, TypeError) as exc:
+    except (OSError, ValueError, RuntimeError, tarfile.TarError, EOFError, TypeError, OverflowError) as exc:
         notice("DiskTwin:", exc)
         return 1
 

@@ -1,0 +1,64 @@
+DiskTest 0.9.0-rc.25 independent software review, 31 December 2026 AEDT
+Reviewer /root/order25b (subagent), independent of implementation
+Frozen source 3e0f6d2da129c89fd3114e97304880cc5a5a38b5
+Disposition REJECT. Obtain fresh decisions on the corrected frozen input.
+
+R5-G1 REJECT
+R5-G2 REJECT
+R5-G5 PASS
+R5-G8 PASS
+
+Scope and reproduction
+
+I reviewed the direct-order questions in docs/0.9.0/QUALIFICATION-STATUS.md and the counterexamples in docs/0.9.0/rc5/receipts/rc25/rejected-7eabe3ae.txt. I checked git rev-parse HEAD and git status --short --branch before and after testing. The frozen worktree stayed clean. No elevation, live media or local guest harness. Local observations used simulated device data, ordinary temporary files and helper processes.
+
+At the checkout root, python3 -IB -m unittest discover -s tests/engine -t . -v on Python 3.12.16 ran 118 tests in 16.786 s, 117 passed, B15 skipped for the future menu. A subprocess wrapper measured 17.188 s elapsed using time.monotonic and 73,048 KiB peak RSS using resource.getrusage(resource.RUSAGE_CHILDREN). Extra checks ran with python3 -IB - and sys.path.insert(0,str(Path.cwd())) followed by from tests.engine.bench import Bench, LENGTH. The test package supplied the frozen source path.
+
+G1 · Two remaining failures in operator evidence
+
+1. Use Bench().run(["fictional"]) with default answers. Wrap Output.ask only for the prompt containing "Start [y/N]" and replace sys.stdin there with a reader whose readline raises KeyboardInterrupt. The operator has already answered y to Save human log. Exit 2, zero preparations, no bytes changed. The screen and diagnostic human rows retained the interrupted prompt, but no order.log was created. EOF at Start also has no requested export. I confirmed the interrupt with a real echoing PTY sending SIGINT to the application while it waited for Start. The blank-answer twin produced one matching export. cli.intake calls enable_log only after review returns. The isolated test of an already enabled Output succeeds but does not cover this CLI path.
+
+2. Open Output in a temporary directory with a StringIO screen, call enable_log(True) and run Commands(log).run((sys.executable,"-IBS",script),progress=True). Use a separate temporary script so the command echo cannot contain the warning. Write b"warning: recovered retry\n" to fd 2, followed by b"\n1+0 records in\n1024 bytes copied\n". At exit 0 the warning appeared in the return record but disappeared from the terminal and order.log. At exit 1 it survived. A short successful command without progress retained both lines. Insert os.write(2,b"\r1024 bytes copied, progress."*300) and time.sleep(.18) between the original writes. At either exit 0 or 1, even the returned stderr and debug.jsonl lost the warning. In command.py the progress path trims the raw buffer to its trailing 4096 bytes before appending a later block. The display path also skips earlier lines on successful progress commands. B12 requires retention of non-progress diagnostics.
+
+As a positive delivery control I wrapped Output.debug after attach so that write raised OSError(28) for the sample write announcement or the launch record. The first case left the entire file unchanged. The second stopped before dd with the sample already written. Both returned 2, reported no new test writes, withheld PASS and retained the warning in an exact screen/export match.
+
+G2 · Conflicting or malformed measurements can determine the verdict
+
+Use a Bench device with image=Path("card"), replace its transport with "mmc" and use Mock(end=False) for commands. Supply Completion(("smartctl",),2,"{}","") followed by Completion(("mmc","extcsd","read"),0,raw,""). Call health.observe(disk,"initial",0,commands), then assessment.assess(verified=True,requested=10,confirmed=10,observations=[snapshot,replace(snapshot,phase="final")]). These are parser and assessor controls with the same synthesized evidence at both endpoints. The raw text is
+
+Pre EOL information [PRE_EOL_INFO]: 0x01
+Pre EOL information [PRE_EOL_INFO]: 0x03
+Device life time [DEVICE_LIFE_TIME_EST_TYP_A]: 0x01
+Device life time [DEVICE_LIFE_TIME_EST_TYP_B]: 0x01
+
+The result was PASS. Reversing the first two lines yielded FAIL. Neither order reported conflict or missing critical data. A single 0x03 correctly failed the control, but a single 0x03oops also produced FAIL and 0xff was accepted as 255 with PASS. The eMMC branch takes the first matching hex prefix. B05 and the eMMC route in the procedure require distinguishing invalid observations from faults.
+
+A second independent witness uses an SSD with transport "nvme" and one smartctl completion at exit 0. Pass this literal JSON as stdout, without first building a dictionary.
+
+{"nvme_smart_health_information_log":{"media_errors":0,"critical_warning":0,"available_spare":88,"available_spare_threshold":10,"percentage_used":100,"percentage_used":99}}
+
+The same assessment yielded PASS. Reversing 100 and 99 yielded FAIL. Both lacked conflict warnings. json.loads discards the earlier duplicate key before the new dispute checks run. Contradictory values in one observation cannot justify either grade by order of appearance.
+
+Other counterexamples were repaired. For spare 2, 10 or 99 against threshold 10, complete NVMe data and both split orders across smartctl and nvme yielded FAIL, PASS and PASS respectively. Opposing 99/100 percent readings on separate pages and duplicate ATA device-statistics rows in either order withheld a grade. An independent smart_status.passed=false still yielded FAIL with disputed ATA wear. Headerless SCSI supplements retained pending 1, failed at endurance 100 and marked 256 missing. sg_logs accepted zero, rejected 1oops, -1, 0x12, 1.1 and a non-ASCII zero, and marked 0 plus 3 disputed.
+
+Blank Start, fixed 3PAR and editing into 3PAR caused no preparation. An explicitly overridable synthetic rule with a reason reached Start and completed. Missing health plus Stop preserved every byte. Continue still required Start and gave separate initial and final warnings on a complete order.
+
+G5 · Consent, controls and visible outcomes
+
+I drove cli.main(["fictional","--mode","zero","--log-dir",tmp]) using an echoing PTY, the Bench observation and preparation boundary and a 2,097,664-byte temporary file filled with X. I answered prompts only after reading them. For genuine interruptions I substituted a Python child for each targeted dd call through Commands.run. It wrote 512 zero bytes on the inherited output descriptor, emitted "512 bytes copied" on stderr and slept. I sent SIGINT to the application after progress and replied when the choices appeared. For the second Skip I waited for the next Full zero heading before watching for the new progress. An earlier driver mistook the first attempt's final summary for new progress. I discarded those driver runs and repeated the sequence with the attempt boundary.
+
+End stopped at 512 bytes. Two Skips stopped at 1,024 bytes with a return health checkpoint. Both reported limited PASS, incomplete order, final health and exit 2. A single Skip resumed via actual dd and zeroed the full file, exit 0. The observed transfer control prompts appeared in 0.101–0.102 s. Sending SIGINT during final observation and delaying E for 0.35 s after the choices still recorded ended=true, consumed the answer, displayed the assessment and waited for Enter. This already completed order retained its exact count and exited 0. Normalized terminal and diagnostic human rows matched in all seven PTY cases after removing CRLF and transient progress. All six created exports matched. The interrupted Start case lacked the export as recorded under G1. Consent and the on-screen stop were correct.
+
+A scripted ordinary Skip at the sample left it unverified, completed the long operation and withheld PASS. An invalid choice then E made no change. Resume succeeded without a competitor. When a simulated writer appeared on Resume at the sample or Full zero, the corresponding new effect did not launch. The suite also checked changes after mount release, GPT revalidation and a real failed prefix followed by End. These controls do not remove the independent grading and delivery blockers.
+
+G8 · Observed integration and cost
+
+Bench().run(["--device","/dev/fictional","--mode",mode]) completed Read and Zero with one matched launch/return pair each and exact screen, human file and reconstructed diagnostic equality. Read changed only [1048576,1114112) and Zero cleared all 2,097,664 bytes. Individual Read and Zero samples took 0.248 and 0.236 s, with 1,514 and 1,599 human bytes and 7,531 and 7,800 diagnostic bytes respectively.
+
+python3 -IB tests/engine/fixtures/parallel_probe.py verified 1, 8, 11 and 16 simultaneous file orders in 0.80, 1.47, 1.49 and 1.43 s. All arrived before first completion. Separately, eleven thread workers each used independent Output and Commands instances, an 8,192-byte file, dd if=/dev/zero bs=1024 count=8 and descriptor-local fsync. Worker zero waited on a threading.Event before its flush. Ten peers completed within 0.076 s while it waited. After release all eleven distinct session directories, matching exports and exact zero contents verified. These timings are individual observations.
+
+Hosted corroboration and limits
+
+I inspected GitHub Actions run 52816410766. All six jobs succeeded. Python 3.12 job 163490836371 checked out the frozen SHA and recorded 118 tests, one B15 skip, 19.943 s. Offline SCSI station job 163490836730 checked out the same SHA and recorded refusal, busy mount, alias, competitor and changed-mount controls, swap retention, 512-byte-sector Zero, 4096-byte-sector Read, mptsas, ahci, usb-storage and nvme orders, two Skips and End. Ten peers completed before a throttled eleventh. Eight concurrent SAS orders verified seven 134,217,728-byte files and one 138,412,032-byte file. The guest confirmed all 27 assessment records and DISKTEST_SYNTHETIC_COMPLETE. Preflight 52816410767 also succeeded. CI does not exercise the independent counterexamples above.
+
+These decisions cover this software input only. The hosted devices were emulated. Local files and synthetic observations cannot establish real drive behaviour, operator acceptance, physical controller support, public download integrity or stable readiness.

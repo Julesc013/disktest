@@ -162,3 +162,42 @@ class Layout(unittest.TestCase):
                         else:
                             self.assertTrue(filesystem.clean_layout(target, ours, cmd, True))
                             self.assertTrue(ours.blank(fd))
+
+    def test_creation_preserves_replacement_between_gpt_copies(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        from disktest.model import Unsafe
+        size = 160 * 1024 * 1024
+        for sector in (512, 4096):
+            for swap in (False, True):
+                with self.subTest(sector=sector, swap=swap), tempfile.TemporaryFile() as f:
+                    f.truncate(size)
+                    ours, other = (filesystem.Layout(size, sector) for _ in range(2))
+                    fd = f.fileno()
+                    target = SimpleNamespace(fd=fd, device=SimpleNamespace(dev_id=(42, 1)))
+                    cmd = Mock(skip=False, end=False)
+                    writes = []
+                    def dispatch(label, action, *args, **options):
+                        if action is filesystem.write_checked:
+                            action(*args)
+                            writes.append(args[1])
+                    def resume():
+                        if swap and len(writes) == 1:
+                            for offset, data in other.parts():
+                                os.pwrite(fd, data, offset)
+                            os.fsync(fd)
+                        return False
+                    cmd.stop_requested.side_effect = resume
+                    cmd.blocking.side_effect = dispatch
+                    child = ("fixture1", (42, 2))
+                    with (patch.object(filesystem, "wait_for_child", return_value=child),
+                          patch.object(filesystem, "device")):
+                        if swap:
+                            with self.assertRaisesRegex(Unsafe, "ownership"):
+                                filesystem.create_partition(target, ours, cmd)
+                            other.require_own(fd)
+                            self.assertEqual(len(writes), 1)
+                        else:
+                            self.assertEqual(filesystem.create_partition(target, ours, cmd), child)
+                            ours.require_own(fd)
+                            self.assertEqual(target.backing_ids, {(42, 1), (42, 2)})

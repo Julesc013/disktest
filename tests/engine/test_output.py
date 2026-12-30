@@ -194,3 +194,17 @@ class OperatorOutput(unittest.TestCase):
             self.assertIn("warning: transfer recovered", reply.err)
             self.assertLess(screen.getvalue().count("4096 bytes"), 3)
             self.assertEqual(screen.getvalue(), (output.root / "order.log").read_text())
+
+    def test_declining_missing_health_keeps_the_requested_log_without_start(self):
+        from dataclasses import replace
+        from .bench import Bench
+        for save in ("y", "n"):
+            job = Bench()
+            observe = job.observe
+            job.observe = lambda *args: replace(observe(*args), fields={})
+            job.run(["fictional"], "Q\nBrand\n" + save + "\nn\n")
+            self.assertEqual(job.code, 2)
+            self.assertEqual(job.preparations, 0)
+            self.assertIn("Continue without usable health", job.text)
+            self.assertNotIn("Start [y/N]", job.text)
+            self.assertEqual(job.logs, [job.text] if save == "y" else [])

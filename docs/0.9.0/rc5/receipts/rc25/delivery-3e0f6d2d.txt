@@ -1,0 +1,49 @@
+DiskTest 0.9.0-rc.25 independent prerelease software review
+Reviewer /root/delivery25b (independent subagent)
+Repository Julesc013/disktest
+Frozen input 3e0f6d2da129c89fd3114e97304880cc5a5a38b5
+31 December 2026 AEDT
+Scope docs/0.9.0/QUALIFICATION-STATUS.md, RC25 and RC24 software review
+
+Decision REJECT this input for publication. The G9 adverse checks below fail in both built distributions. No decision transfers to a changed input.
+
+I checked git rev-parse HEAD and git status --porcelain in a clean detached checkout. I used disposable regular files, fictional observations and the public GitHub Actions records. No physical target, elevation, local guest execution, GitHub change or private record was involved.
+
+R5-G9 REJECT
+
+I rechecked docs/0.9.0/rc5/receipts/rc25/rejected-7eabe3ae.txt through both packages. For each run I used python3 -IBS with the PYZ or extracted source directory first in sys.path, followed by the checkout tests/engine directory for the standalone bench module. I verified disktest.output.__file__ originated from that package.
+
+1. The requested human export is absent on an interrupted Start. Run Bench().run(["fictional"], "QA\nFake\ny\n") to select Save human log and close input at Start. Repeat with Output.ask delegating to the original method and sys.stdin.readline raising KeyboardInterrupt only for the prompt containing "Start [y/N]". Each run returns 2 with zero preparations and an unchanged file. The screen and debug human records retain the unanswered question. Neither case creates order.log. Append "n\n" instead and one export matches the screen. With a fake initial Health whose fields are empty, declining Continue after selecting Save also produces zero exports. Continuing and declining Start produces one. In source/disktest/cli.py the call to enable_log follows review. The passing interrupted prompt unit test enables export before asking. It misses this application path.
+
+2. A successful progress command still hides earlier stderr warnings. In a disposable file write a Python helper emitting "dd: warning: material diagnostic\n1+0 records in\n4096 bytes copied\n" on stderr and exiting 0. Use Output(tmp, io.StringIO()), enable_log(True), then Commands(output).run([sys.executable, "-IBS", helper], progress=flag). With flag False the warning reaches both human destinations. With flag True, as used by media.transfer, both lose it and the return record still contains it. For a longer case emit the warning, flush and wait 0.1 seconds, write 300 carriage-return records of the form "{i} bytes copied, 0.01s, 5 MiB/s\r", flush and wait another 0.1 seconds, then print "4096 bytes copied". Both builds retained only 4,114 stderr characters on this run. The initial warning was also absent from the debug return record, with overflow false. In source/disktest/command.py the progress path trims prior stderr to 4,096 bytes and suppresses detail on success. A diagnostic is distinct from a transient count. This reproduces the B12 evidence gap with a simulated helper, without asserting any real disk error.
+
+The delayed final response did work. I interrupted the fake final observation, called commands.poll() with select returning no ready input and supplied E, R or an empty answer after Start. The outcome recorded ended true only for E, with matching exported text for all three. Both packages gave FAIL for NVMe spare 3 against threshold 10 and PASS at 10 with complete functional evidence, in one reply and with the two fields split in either order. The local suite also passed test_revalidation.py, test_workshop_health.py and test_output.py, including the simulated competing writer, changed mount set, conflicting and invalid counters, and independent failing SMART controls.
+
+I ran python3 -B tools/check_public_markdown.py --version 0.9.0-rc.25 and pandoc --from=gfm --to=plain --wrap=none docs/RELEASE_0.9.0-rc.25.md. I checked README.md, inspection, station, procedure, recovery, diagnostics, support, terminal gallery and physical evaluation guidance against the CLI. They distinguish inspection from destructive modes, default No, missing health, incomplete orders and limited PASS. The gallery's earlier 8dee2f82 partial result matches job 163477981119, with 50,331,648 of 167,772,160 bytes confirmed and 117,440,512 outstanding. These checks do not resolve the missing human evidence.
+
+R5-G6 PASS for the frozen distributions and guarded delivery path
+
+I ran python3 -IBS tools/direct_archive.py DIR separately with CPython 3.12.16 and 3.13.5, then python3 -B tools/direct_publish.py --prepare DIR in a third empty directory. Both builds matched the prepared bytes and sha256sum -c SHA256SUMS passed. I checked ZIP CRCs, sorted member sets, fixed timestamps and every module against git show HEAD. All 14 runtime modules matched. The source ZIP additionally contains the tracked README.md and run.py. The PYZ adds a minimal CLI launcher.
+
+SHA-256, size and filename
+4135fee6b140cad45012aaea117838d011670a965fc1b4ddc7602ba3cdecd933  99864 bytes  DiskTest-0.9.0-rc.25-source.zip
+cf700b83690dfabcbff5c72362cab8d8802a34ac2ec9651503ae151acb66f306  93300 bytes  DiskTest-0.9.0-rc.25.pyz
+36150dcd8f720520ee724d76294a2c6e07ad293356f2ee11d57307ec937d3035    189 bytes  SHA256SUMS
+
+direct_publish.compare accepted an exact copy and rejected separate copies with a missing PYZ, extra file, one appended ZIP byte, symlink to the unchanged PYZ or empty checksum file. python3 -IBS tools/verify_companion.py confirmed the original Adaptive LSBLK 2.0.0 archive and 30 members. Hosted delivery job 163490836046 matched both archive hashes and passed 143 companion methods. The local and hosted readiness fingerprint was 4fa8b1418e0ae20bb384553375056ec1bea4ed00979b9163b3c902c085cb6b81 over 3,639 inputs. The open register correctly failed python3 -B tools/release_readiness.py --check.
+
+I checked .github/workflows/candidate.yml, direct-order.yml, tools/direct_publish.py and the shared publish_preflighted transaction. The main workflow requires successful jobs, readiness, comparison to same-run artifacts, a clean rebuild, an exact tag, verified draft contents, prerelease routing and an unchanged latest release. The later download comparison is a distinct step. Preflight https://github.com/Julesc013/disktest/actions/runs/52816410767 job 163490836981 succeeded for this exact SHA and reported the RC25 release absent with zero persistent mutations.
+
+R5-G7 PASS for the exercised Linux software environments
+
+python3 -IB -m unittest discover -s tests/engine -t . -v ran 118 tests locally in 18.620 seconds. 117 passed, only B15 for the future menu was skipped. In https://github.com/Julesc013/disktest/actions/runs/52816410766 I verified the same SHA, 118 tests and only B15 skipped in all four Ubuntu 24.04 jobs. CPython 3.11.18, 3.12.16, 3.13.18 and 3.14.10 ran in jobs 163490836776, 163490836371, 163490836437 and 163490836534 respectively.
+
+With isolated CPython 3.12.16 and 3.13.5 I ran both formats from read-only paths with spaces and Unicode, an empty working directory and PATH, an unusable TMPDIR and an explicit disposable --log-dir. All 24 checks matched expected output and status. --help and --version succeeded. Invalid mode, conflicting targets, --inspect on a regular file and EOF at Device each returned 2. The regular file stayed unchanged. The legacy build_wheel and build_sdist entry points refused with direct archive guidance and produced no files. The >=3.11 minimum in metadata does not qualify untested versions. Support evidence here covers only the named environments.
+
+Hosted guest evidence for G6 and G7
+
+All six jobs completed successfully. I reviewed the public log for job 163490836730 and the tracked Debian 13 guest definition. Its two guest hashes matched the independent builds. The log records independent 512-byte sector Zero and 4,096-byte sector Read checks, all four additional controller paths, busy mount, alias, writer and changed mount refusals, retained swap, two Skips and End, ten peers finishing before the throttled eleventh and eight overlapping SAS orders on one emulated controller. All 27 completed or interrupted sessions passed the guest record check.
+
+I extracted the two hash lines and the corresponding verification and completion lines from the hosted guest log, removing CI timestamps. direct_publish.prepare accepted those lines and compare matched the local reference. Separate mutations rejected a wrong ZIP hash, a missing SAS row, a repeated SAS row replacing another, one SAS length changed to 512, a removed full-device verification, missing 27-session confirmation, missing changed-mount refusal and missing completion marker. This checks console matching. The hosted workflow executed the guest itself.
+
+Recheck the actual intake paths for selected and declined exports and distinguish transient progress from retained warnings before a new independent review. G10 is a separate check of published assets. No physical, operator, company or stable qualification is decided here.

@@ -1,0 +1,16 @@
+DiskTest 0.9.0-rc.25 — maintainer disposition, 31 December 2026 AEDT
+Frozen input 3e0f6d2da129c89fd3114e97304880cc5a5a38b5
+Decision REJECT. No approvals carry forward.
+
+See order-3e0f6d2d.txt and delivery-3e0f6d2d.txt for independent evidence. The independent station reviewer /root/station25b also supplied a G4 blocking example during review. There was no completed G3/G4 sign-off on this revision.
+
+On separate 160 MiB regular images with 512 and 4096 byte logical sectors, install a valid approved GPT. Open the control prompt after clearing the temporary child contents but before removing either header. Replace both extents with another valid GPT with different identifiers, then close that writer and Resume. The old cleanup removed both new copies and reported success. Replacing the layout before entering cleanup was correctly rejected and an untouched pair was cleared correctly.
+
+The maintainer reproduced the observation and replayed it after 3d05b05b. The matching layout still cleared at each sector size and the competing table survived in both placement cases. The tracked witnesses check replacement before either cleanup write and between creation writes. A writer check alone cannot detect a past change.
+
+Reproduce in a regular-file checkout of 41908609 before the cleanup and export fixes. 84121d19 adds the repeated JSON regression. The full corrected suite additionally checks creation, approval, missing-health cancellation and comparison of both copies.
+python3 -IB -m unittest discover -s tests/engine -t . -p 'test_filesystem.py' -v
+python3 -IB -m unittest discover -s tests/engine -t . -p 'test_output.py' -v
+python3 -IB -m unittest discover -s tests/engine -t . -p 'test_workshop_health.py' -v
+
+b15aaf2d retains requested exports and diagnostic lines. 8d88e583 corrects eMMC word interpretation and duplicate native JSON keys. On the original 333 reply texts, no conflicting JSON keys were observed and 279 specific comparisons agreed. No physical replays, real writer races or hardware grades are established by these experiments.

@@ -3,7 +3,7 @@
 The program starts capturing events at launch. It keeps the initial text in memory while checking the destination, then opens a private session and records the initial events before health probes. Normal elevated sessions use `/var/log/disktest/session-…/`. A personal invocation defaults to `$HOME/.local/state/disktest/logs/`. The location is printed. Choose `--log-dir` on unrelated, private station storage. An unsafe or inaccessible destination can leave only the terminal output.
 
 - `debug.jsonl` contains time, command arguments, native results, errors, observations and human lines. Output is bounded and long-running helper progress is summarised. It can contain sensitive device, path and order details.
-- `order.log` is opened only when selected. It includes the earlier human lines. Terminal decoration and transient carriage-return progress are excluded.
+- `order.log` is opened only when selected. It includes the earlier human lines. If the technician chose to save a transcript and then declined Continue, closed input or interrupted Start, look for the cancellation in that same file. Terminal decoration and transient carriage-return progress are excluded.
 - The terminal retains scrollback. Preserve it if output delivery failed. A lost debug stream can stop new writes. Preserve evidence before any cleanup.
 
 ## First divergence

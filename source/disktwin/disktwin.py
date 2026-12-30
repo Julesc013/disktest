@@ -88,7 +88,7 @@ def list_devices():
             path = Path(os.fsdecode(name))
             if not path.is_absolute():
                 path = DEV / path
-            rows.append((path, fields[1].decode(errors="replace") if len(fields) > 1 else ""))
+            rows.append((path, fields[1].replace(b"\\x20", b" ").decode(errors="replace") if len(fields) > 1 else ""))
         if rows:
             return rows
     notice("lsblk unavailable or empty. Showing sysfs names if available.")
@@ -98,6 +98,7 @@ def list_devices():
 def select_device():
     rows = list_devices()
     shown = []
+    notice("DiskTwin", VERSION, "· Linux block devices")
     for i, (path, detail) in enumerate(rows, 1):
         try:
             shown.append(identify(path))
@@ -106,7 +107,8 @@ def select_device():
         notice(f"{i:3}. {path}  {detail}")
     while True:
         try:
-            answer = input("Device number or path (q to quit): ").strip()
+            print("Device number or path (q to quit): ", end="", file=sys.stderr, flush=True)
+            answer = input().strip()
         except EOFError:
             return None
         if answer.lower() in ("q", "quit"):
@@ -225,13 +227,15 @@ def capture(path, output, timeout):
     tools = set()
     peers = {}
 
-    def check(target=None):
-        if target in peers:
-            try:
-                if identify(target) != peers[target]:
-                    raise InterruptedError("Identity changed")
-            except (OSError, RuntimeError, ValueError) as exc:
-                raise InterruptedError(f"Lost associated device {target}: {exc}") from exc
+    def available(target):
+        if target not in peers:
+            return True
+        try:
+            return identify(target) == peers[target]
+        except (OSError, RuntimeError, ValueError):
+            return False
+
+    def check():
         if path:
             try:
                 if identify(path) == original:
@@ -242,16 +246,22 @@ def capture(path, output, timeout):
             raise InterruptedError(f"Lost {path}: {reason}")
 
     def run(label, *argv):
-        check(argv[-1])
+        check()
+        peer = next((arg for arg in argv if arg in peers), None)
         tool = argv[0]
         record = dict(argv=list(map(str, argv)), started=timestamp(),
                       stdout=label + ".out", stderr=label + ".err")
         log["probes"].append(record)
+        if not available(peer):
+            record.update(status="skipped", error=f"Associated device changed or missing: {peer}")
+            return folder / record["stdout"]
         result = execute(folder, record, timeout)
+        if not available(peer):
+            record["identity_uncertain"] = True
         if record["status"] == "timeout":
             notice("Timed out:", label)
         try:
-            check(argv[-1])
+            check()
         except InterruptedError:
             record["identity_uncertain"] = True
             raise
@@ -348,7 +358,7 @@ def linux(node, base, folder, log, run, peers):
         peers[path] = identity
         if re.fullmatch(r"sg\d+", path.name):
             generic = path
-        elif stat.S_ISBLK(path.stat().st_mode):
+        elif entry == disk or entry.parent.name == "block":
             child = path
     block = child if (base != disk or log["character"]) else node
     log["interfaces"] = {str(p): str(i[1]) for p, i in peers.items()}
@@ -434,11 +444,15 @@ def directory_bytes(path, subpage):
     return b""
 
 
-def scsi(sg, run):
+def scsi(sg, target, run):
     notice("Recording SCSI inquiry, capacity, mode pages and log pages")
+    inquiry = run("scsi/inquiry-raw", "sg_inq", "--only", "--raw", sg)
+    if sg != target and (not inquiry.exists() or not inquiry.stat().st_size):
+        # A generic node can exist but reject SG_IO. Keep its error too.
+        sg = target
+        run("scsi/inquiry-raw-block", "sg_inq", "--only", "--raw", sg)
     for label, query in (
         ("inquiry", "sg_inq --long"),
-        ("inquiry-raw", "sg_inq --only --raw"),
         ("capacity", "sg_readcap --readonly"),
         ("capacity-10", "sg_readcap --readonly --10 --raw"),
         ("capacity-16", "sg_readcap --readonly --16 --raw"),
@@ -532,7 +546,14 @@ def nvme(target, base, run):
 
 def collect(node, base, folder, log, run, peers):
     log["character"] = stat.S_ISCHR(node.stat().st_mode)
-    block, generic, props = linux(node, base, folder, log, run, peers)
+    log.update(model="", serial="", wwid="")
+    try:
+        block, generic, props = linux(node, base, folder, log, run, peers)
+    except InterruptedError:
+        raise
+    except (OSError, RuntimeError, ValueError) as exc:
+        log["errors"].append(f"Linux metadata: {exc}")
+        block, generic, props = None, None, {}
     target = block or node
     sg = generic or (node if log["character"] else target)
     is_nvme = target.name.startswith("nvme")
@@ -542,10 +563,14 @@ def collect(node, base, folder, log, run, peers):
     extended = run("smart/extended", "smartctl", "-x", target)
     basic = run("smart/basic", "smartctl", "-a", target)
     run("smart/json", "smartctl", "-x", "-jov", target)
+    report = read(extended) + "\n" + read(basic)
+    for field, pattern in (("serial", "Serial Number"), ("model", "Device Model|Model Number|Product")):
+        match = re.search(rf"(?im)^(?:{pattern}):[ \t]*(.+)$", report)
+        if match and not log[field]:
+            log[field] = match[1].strip()
     if is_nvme:
         run("nvme/transactions", "smartctl", "-r", "nvmeioctl,2", "-x", target)
         return
-    report = read(extended) + "\n" + read(basic)
     if sg != target:
         report += "\n" + read(run("smart/generic", "smartctl", "-x", sg))
     vendor = read(folder / "linux/sysfs/device/vendor")
@@ -563,7 +588,7 @@ def collect(node, base, folder, log, run, peers):
         ata(target, sg, options, report, run)
     if is_scsi:
         run("scsi/transactions", "smartctl", "-r", "scsiioctl,2", "-x", sg)
-        scsi(sg, run)
+        scsi(sg, target, run)
     if re.search(r"\b(?:seagate|ST\d{3,})", vendor + " " + log["model"] + " " + report, re.I):
         run("smart/farm", "smartctl", *options, "-l", "farm", target)
 

@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import struct
 import tempfile
-import time
 import uuid
 import zlib
 
@@ -27,6 +26,19 @@ class Layout:
     sector: int
     table_id: uuid.UUID = field(default_factory=uuid.uuid4)
     part_id: uuid.UUID = field(default_factory=uuid.uuid4)
+
+    fs_id: uuid.UUID = field(default_factory=uuid.uuid4)
+
+    def require_own(self, fd):
+        for offset, expected in self.parts():
+            if media.read_back(fd, offset, len(expected)) != expected:
+                raise Unsafe("GPT ownership changed. No format, mount or cleanup authorised.")
+
+    def require_filesystem(self, fd):
+        data = media.read_back(fd, FIRST, 4096)
+        # ext4 superblock at byte 1024, s_magic at 56, s_uuid at 104.
+        if data[1080:1082] != bytes((83, 239)) or data[1128:1144] != self.fs_id.bytes:
+            raise Unsafe("Temporary filesystem ownership changed")
 
     def parts(self):
         """Protective MBR, primary and backup. All returned offsets are bytes."""
@@ -104,22 +116,30 @@ def create_partition(target, layout, commands):
     device.recheck(target)
     commands.log.say(f"  Create GPT {layout.table_id} and partition {layout.part_id}")
     # Prepare this approved area before exposing an ext4 child. No stale filesystem mounts.
+    commands.log.require_debug()
+    if commands.skip or commands.end:
+        return None
     commands.blocking("Clear the 64 MiB temporary area", clear_child, target.fd)
     for start, block in layout.parts():
+        commands.poll()
+        if commands.skip or commands.end:
+            media.persist(target, commands)
+            return None
+        commands.log.require_debug()
         commands.blocking(f"Write {len(block):,} GPT bytes at {start:,}",
                           write_checked, target.fd, start, block)
     media.persist(target, commands)
-    for start, block in layout.parts():
-        if media.read_back(target.fd, start, len(block)) != block:
-            raise Unsafe("GPT readback mismatch")
+    layout.require_own(target.fd)
     reread(target, commands)
     child = expected_child(target)
     commands.log.say(f"  Verified   Both table copies and {child[0]}", "ok")
     return child
 
 
-def verify_child(target, child, fd):
+def verify_child(target, child, fd, layout):
     device.recheck(target)
+    layout.require_own(target.claim_fd)
+    device.check_writers(device.related(target.device.dev_id))
     if child != expected_child(target) or device.pair(os.fstat(fd).st_rdev) != child[1]:
         raise Unsafe("Temporary child changed")
     if device.sequence(fd) != target.device.generation:
@@ -147,7 +167,7 @@ def file_check(directory, data, reading, commands):
         os.close(directory_fd)
 
 
-def exercise_filesystem(target, child, commands):
+def exercise_filesystem(target, child, layout, commands):
     """Retain the order claim while transitioning from raw to filesystem access."""
     if child != expected_child(target):
         raise Unsafe("Temporary partition has changed")
@@ -156,8 +176,10 @@ def exercise_filesystem(target, child, commands):
     fd = -1
     try:
         fd = os.open(child[0], os.O_RDONLY | os.O_NOFOLLOW)
-        verify_child(target, child, fd)
-        filesystem_id = str(uuid.uuid4())
+        verify_child(target, child, fd, layout)
+        if commands.stop_requested():
+            return
+        filesystem_id = str(layout.fs_id)
         ref = f"/proc/self/fd/{fd}"
         commands.log.say(f"  Create ext4 on {child[0]} via {ref}")
         checked(commands, ("mkfs.ext4", "-q", "-U", filesystem_id, "-E",
@@ -172,7 +194,10 @@ def exercise_filesystem(target, child, commands):
         for reading in (False, True):
             if commands.end or commands.skip:
                 return
-            verify_child(target, child, fd)
+            verify_child(target, child, fd, layout)
+            layout.require_filesystem(target.claim_fd)
+            if commands.stop_requested():
+                return
             commands.log.say("  Remount for comparison" if reading else "  Mount for writing")
             options = "nodev,nosuid,noexec,nodiscard," + ("ro" if reading else "rw")
             checked(commands, ("mount", "-i", "-c", "-t", "ext4", "-o", options, ref, str(scratch)),
@@ -195,15 +220,25 @@ def exercise_filesystem(target, child, commands):
         device.acquire_raw(target)
 
 
-def clean_layout(target, layout, commands, attempted):
+def clean_layout(target, layout, commands, owned, formatted=False):
     device.recheck(target)
     if target.fd < 0:
         raise Unsafe("Raw access not recovered after temporary mount")
-    if not attempted:
-        commands.log.say("  No temporary layout issued. Inspect existing state only.")
+    if not owned:
+        commands.log.say("  No confirmed temporary layout. Inspect existing state only.")
         return layout.blank(target.fd) and not device.children(device.node(target.device.dev_id))
+    layout.require_own(target.fd)
+    expected_child(target)
+    if formatted:
+        layout.require_filesystem(target.fd)
+    elif any(media.read_back(target.fd, FIRST, 4096)):
+        raise Unsafe("Unexpected content in temporary child. Retain it for review")
+    device.check_writers(device.related(target.device.dev_id))
     commands.blocking("Remove temporary ext4 and partition contents", clear_child, target.fd)
     for start, block in layout.parts():
+        if commands.skip:
+            media.persist(target, commands)
+            return False
         commands.blocking(f"Clear {len(block):,} GPT / MBR bytes at {start:,}",
                           write_checked, target.fd, start, bytes(len(block)))
     media.persist(target, commands)

@@ -40,6 +40,8 @@ class Commands:
             signal.signal(signal.SIGINT, old)
 
     def begin(self, step, status, skip_text=""):
+        if self.step and (self.waiting or self.interrupted):
+            self.poll(settled=True)
         self.step, self.status, self.skip_text = step, status, skip_text
         self.skip = False
         self.progress = ""
@@ -79,6 +81,14 @@ class Commands:
             if self.end or self.skip:
                 self.log.say("Stopping — waiting for the current operation to settle.", "warn")
 
+    def stop_requested(self):
+        """Resolve a pending choice before starting another effect in this step."""
+        self.poll()
+        while self.waiting:
+            time.sleep(POLL_SECONDS)
+            self.poll()
+        return self.skip or self.end
+
     def blocking(self, label, fn, *args):
         """Wait for a real return, including when the kernel is slow to finish."""
         self.log.say("  " + label, "action")
@@ -96,6 +106,8 @@ class Commands:
         argv = tuple(map(str, argv))
         self.log.say("  $ " + shlex.join(argv) + description, "action")
         self.log.record("launch", argv=argv)
+        if argv[0] in ("dd", "mkfs.ext4", "mount"):
+            self.log.require_debug()
         started = time.monotonic()
         try:
             child = subprocess.Popen(
@@ -109,7 +121,8 @@ class Commands:
             return Completion(argv, 127, "", str(exc))
         out, err = bytearray(), bytearray()
         deadline = started + timeout if timeout else None
-        expired, stopping, overflow = False, False, False
+        expired, overflow = False, False
+        stop_at = None
         try:
             with selectors.DefaultSelector() as ready:
                 if child.stdout:
@@ -138,12 +151,19 @@ class Commands:
                         self.poll()
                     expired = expired or bool(deadline and time.monotonic() >= deadline)
                     cancel = interruptible and (self.skip or self.end)
-                    if (expired or cancel or overflow) and not stopping and child.poll() is None:
-                        stopping = True
-                        os.killpg(child.pid, signal.SIGTERM)
-                        self.log.say("    Waiting for helper to finish", "warn")
-                    if expired and child.poll() is None and time.monotonic() > deadline + 2:
-                        os.killpg(child.pid, signal.SIGKILL)
+                    if expired or cancel or overflow:
+                        sig = None
+                        if stop_at is None:
+                            stop_at = time.monotonic()
+                            sig = signal.SIGTERM
+                            self.log.say("    Waiting for helper group to finish", "warn")
+                        elif time.monotonic() > stop_at + 2:
+                            sig = signal.SIGKILL
+                        if sig:
+                            try:
+                                os.killpg(child.pid, sig)
+                            except ProcessLookupError:
+                                pass
                 code = child.wait()
         finally:
             if child.poll() is None:

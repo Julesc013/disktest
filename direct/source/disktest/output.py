@@ -34,6 +34,7 @@ class Output:
         self.early = []
         self.pending = False
         self.delivery_failed = False
+        self.debug_failed = False
         self.directory = Path(directory or default_dir()).resolve()
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.root = Path(tempfile.mkdtemp(dir=self.directory, prefix="session-"))
@@ -42,7 +43,21 @@ class Output:
 
     def record(self, kind, **fields):
         row = dict(time_ns=time.time_ns(), monotonic_ns=time.monotonic_ns(), kind=kind, **fields)
-        self.debug.write(json.dumps(row, default=str) + "\n")
+        if self.debug_failed:
+            return
+        try:
+            self.debug.write(json.dumps(row, default=str) + "\n")
+        except OSError as exc:
+            self.lose_debug(exc)
+
+    def lose_debug(self, exc):
+        self.debug_failed = self.delivery_failed = True
+        self._print(f"Diagnostic storage unavailable — {exc}. No new test writes.", "error")
+
+    def require_debug(self):
+        if self.debug_failed:
+            from .model import Unsafe
+            raise Unsafe("Diagnostic record incomplete")
 
     def _print(self, line, tone="", end="\n"):
         if self.color and tone:
@@ -102,6 +117,7 @@ class Output:
         self.say(title, "title")
 
     def ask(self, prompt):
+        prompt = visible(prompt)
         self._print(prompt, end="")
         answer = sys.stdin.readline()
         if not answer:
@@ -119,4 +135,7 @@ class Output:
                 self.human.close()
             except OSError as exc:
                 self.export_error(exc)
-        self.debug.close()
+        try:
+            self.debug.close()
+        except OSError as exc:
+            self.lose_debug(exc)

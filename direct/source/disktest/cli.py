@@ -131,6 +131,7 @@ def intake(req, args, commands):
             log.say("Declined. No device changes.")
             return 2
         break
+    log.require_debug()
     with device.prepare(plan, commands) as target:
         result = procedure.execute(plan, target, commands)
     log.say("  Drive        " + (result.grade or "Insufficient evidence"),
@@ -138,6 +139,8 @@ def intake(req, args, commands):
     for message in result.reasons:
         log.say("  " + message, "warn")
     log.say("  Order        " + ("Complete" if result.complete else "Incomplete"))
+    if commands.end and sys.stdin.isatty():
+        log.ask("End assessment retained. Enter to close > ")
     return result.code
 
 

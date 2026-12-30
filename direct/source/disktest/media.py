@@ -40,17 +40,23 @@ def sample(target, span, commands):
     check_range(target, span)
     start, end = span
     payload = os.urandom(end - start)
+    commands.log.require_debug()
+    if commands.stop_requested():
+        return False
     count = commands.blocking(f"Write {len(payload):,} sample bytes at {start:,}",
                               os.pwrite, target.fd, payload, start)
     persist(target, commands)
     if count != len(payload):
         raise OSError(f"Short sample write at {start}: {count} bytes")
+    if commands.stop_requested():
+        return False
     observed = commands.blocking("Read back the sample", read_back, target.fd, start, count)
     if len(observed) != count:
         raise OSError(f"Short sample read: {len(observed)} of {count}")
     if observed != payload:
         raise Unsafe("Sample comparison mismatch — investigate storage path")
     commands.log.say(f"  Verified   [{start:,}, {end:,})", "ok")
+    return True
 
 
 def transfer(target, span, mode, commands):

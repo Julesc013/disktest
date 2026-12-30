@@ -43,13 +43,11 @@ class Run:
 
     def layout(self):
         spec = filesystem.Layout(self.length, self.plan.device.logical_bytes)
-        child, attempted = None, False
+        child, formatted = None, False
         self.begin("Create temporary partition", "Skip creation")
-        self.cmd.poll()
         try:
-            if not self.cmd.end and not self.cmd.skip:
+            if not self.cmd.stop_requested():
                 self.epoch += 1
-                attempted = True
                 child = filesystem.create_partition(self.target, spec, self.cmd)
             self.cmd.poll(settled=True)
             if self.cmd.skip or child is None:
@@ -57,7 +55,9 @@ class Run:
             elif not self.cmd.end:
                 self.begin("Ext4 file test", "Skip file test")
                 self.epoch += 1
-                filesystem.exercise_filesystem(self.target, child, self.cmd)
+                if not self.cmd.stop_requested():
+                    filesystem.exercise_filesystem(self.target, child, spec, self.cmd)
+                    formatted = True
                 self.cmd.poll(settled=True)
                 self.incomplete |= self.cmd.skip or self.cmd.end
         except OSError as exc:
@@ -65,13 +65,13 @@ class Run:
             self.cmd.log.say(f"  Filesystem step failed — {exc}", "error")
             self.checkpoint("after failure")
         self.begin("Remove temporary layout", "Skip cleanup")
-        self.cmd.poll()
+        self.cmd.stop_requested()
         if self.cmd.skip:
             self.cmd.log.say("  Layout left in place. Conflicting raw writes suppressed.", "warn")
             self.incomplete = True
             return False
         self.epoch += 1
-        clear = filesystem.clean_layout(self.target, spec, self.cmd, attempted)
+        clear = filesystem.clean_layout(self.target, spec, self.cmd, child is not None, formatted)
         self.incomplete |= not clear
         return clear
 
@@ -81,6 +81,9 @@ class Run:
             self.begin("Full " + self.plan.order.mode,
                        "Omit remaining long pass" if skips else "Defer long pass")
             device.recheck(self.target)
+            if self.cmd.end:
+                return
+            self.cmd.log.require_debug()
             start = self.done
             self.epoch += 1
             self.done, reply = media.transfer(self.target, (start, self.length),
@@ -121,8 +124,10 @@ class Run:
         self.begin("Write and compare sample", "Skip sample")
         device.recheck(self.target)
         self.epoch += 1
-        media.sample(self.target, self.plan.sample, self.cmd)
-        self.verified = True
+        self.verified = media.sample(self.target, self.plan.sample, self.cmd)
+        if not self.verified:
+            self.incomplete = True
+            self.cmd.log.say("  No verified sample. Functional proof incomplete.", "warn")
         self.cmd.poll(settled=True)
         if self.cmd.end:
             return

@@ -35,8 +35,10 @@ class RestrictedService(TestCase):
     def test_independent_namespace_accounts_for_invisible_mounts(self):
         with private_station() as (host,root,image,opens):
             peer = service(root,"ns2")
-            base = ((31,view._dev(root.stat().st_dev),"tmpfs"),)
-            with patch.object(view,"_root_mount",create=True,return_value=31), \
+            from disktest.simulation.host_fixture import node
+            node(root,"sda1","8:1",None,None,(root/"dev/block/8:0").resolve())
+            base = ((31,(253,0),"ext4"),)
+            with patch.object(view,"_dev",return_value=(253,0)), patch.object(view,"_root_mount",create=True,return_value=31), \
                     patch.object(view,"_foreign_mounts",create=True,return_value=base) as tables:
                 row, = host.refresh().rows
                 self.assertEqual(row.drive.path,"/dev/sda")
@@ -64,3 +66,30 @@ class RestrictedService(TestCase):
                 except EOFError:
                     reply = None
                 self.assertEqual(reply,expected)
+
+class PinnedNamespace(TestCase):
+    def test_complete_stable_enumeration_including_nonroot_mount(self):
+        import struct
+        def observe(error):
+            rounds = []
+            def call(number, namespace, key, mask, data, size):
+                self.assertEqual(namespace,101)
+                if number==458:
+                    rounds.append(1)
+                    struct.pack_into("=QQ",data,0,401,402+int(error=="race" and len(rounds)>1))
+                    return 1 if error=="missing" else 2
+                self.assertEqual((number,mask),(457,0x63))
+                struct.pack_into("=IIQII",data,0,517,0,mask,8,key-401)
+                struct.pack_into("=IQQI",data,36,0,key,401,key-400)
+                struct.pack_into("=Q",data,112,101+int(error=="unbound"))
+                data[512:517] = b"ext4\0"
+                return 0
+            with patch.object(view,"_namespace_info",return_value=(2,101)), \
+                    patch.object(view,"_mount_call",side_effect=call), \
+                    patch.object(view.platform,"machine",return_value="x86_64"), \
+                    patch.object(view.sys,"platform","linux"):
+                return view._foreign_mounts(0)
+        self.assertEqual(observe(None),[(1,(8,0),"ext4"),(2,(8,1),"ext4")])
+        for bad in ("race","missing","unbound"):
+            with self.assertRaises(ValueError):
+                observe(bad)

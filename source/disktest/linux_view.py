@@ -255,14 +255,101 @@ _PSEUDO = frozenset(("rootfs", "proc", "sysfs", "tmpfs", "devtmpfs", "devpts", "
 _ANONYMOUS = frozenset(("nfs","nfs4","fuse.portal","fuse.gvfsd-fuse"))
 
 
-def _coverage_gap(proc, mount, full):
-    """A chroot can hide every mount from show_mountinfo (fs/proc_namespace.c).
+def _root_mount(proc, task, expected):
+    """Match the task root to its live, pinned mount, even across a chroot."""
+    fd = os.open(task/"root",os.O_PATH|os.O_DIRECTORY|os.O_CLOEXEC)
+    try:
+        if not os.path.samestat(os.fstat(fd),expected):
+            raise ValueError("task root changed")
+        info = _read(proc/"self/fdinfo"/str(fd))
+        keys = [line.split() for line in info.splitlines() if line.startswith("mnt_id:")]
+        if len(keys)!=1 or len(keys[0])!=2 or not keys[0][1].isdecimal():
+            raise ValueError("task mount ID missing")
+        return int(keys[0][1])
+    finally:
+        os.close(fd)
 
-    A complete table for the same namespace at the host root already
-    covers this subtree. A different namespace, missing proof, or an
-    empty host table must never borrow that conclusion. Only None means
-    covered. Describe the first missing proof without logging root paths.
-    """
+
+def _namespace_info(fd):
+    # Linux include/uapi/linux/nsfs.h, NS_MNT_GET_INFO. The count excludes
+    # the internal namespace root. Do not treat an unavailable ioctl as zero.
+    data = bytearray(16)
+    if fcntl.ioctl(fd,0x8010b70a,data):
+        raise ValueError("namespace count unavailable")
+    size,count,identity = struct.unpack("=IIQ",data)
+    if size!=16 or not 0<count<=16384 or not identity:
+        raise ValueError("invalid namespace count")
+    return count,identity
+
+
+def _mount_call(number, namespace, mount, param, output, size):
+    # Linux 6.12 include/uapi/linux/mount.h. Use only the fixed 64-bit ABI.
+    import ctypes
+    request = struct.pack("=IIQQQ",32,0,mount,param,namespace)
+    call = ctypes.CDLL(None,use_errno=True).syscall
+    call.restype = ctypes.c_long
+    result = call(number,request,(ctypes.c_char*len(output)).from_buffer(output),ctypes.c_size_t(size),0)
+    if result<0:
+        err = ctypes.get_errno()
+        raise OSError(err,os.strerror(err))
+    return result
+
+
+def _foreign_mounts(fd):
+    """Read the *whole* pinned namespace independently of the restricted task."""
+    if (sys.platform!="linux" or platform.machine() not in ("x86_64","aarch64")
+            or struct.calcsize("P")!=8):
+        raise ValueError("unsupported namespace ABI")
+    count,namespace = _namespace_info(fd)
+
+    def listing():
+        # One extra entry detects growth. A truncated listing never suffices.
+        data = bytearray((count+1)*8)
+        if _mount_call(458,namespace,2**64-1,0,data,count+1)!=count:
+            raise ValueError("incomplete namespace listing")
+        ids = struct.unpack_from("=%dQ"%count,data)
+        if not ids[0] or any(a>=b for a,b in zip(ids,ids[1:])):
+            raise ValueError("invalid namespace listing")
+        return ids
+
+    ids = listing()
+    mask = 0x63  # SB_BASIC, MNT_BASIC, FS_TYPE and MNT_NS_ID
+    result, parents, legacy = [], {}, set()
+    for key in ids:
+        data = bytearray(1024)
+        if _mount_call(457,namespace,key,mask,data,len(data)):
+            raise ValueError("failed namespace observation")
+        size,_,returned,major,minor = struct.unpack_from("=IIQII",data)
+        offset,observed,parent,old = struct.unpack_from("=IQQI",data,36)
+        if (not 512<size<=len(data) or returned&mask!=mask or observed!=key
+                or struct.unpack_from("=Q",data,112)[0]!=namespace
+                or not old or old in legacy or not parent):
+            raise ValueError("unbound namespace mount")
+        end = data.find(0,512+offset,size)
+        if end<=512+offset:
+            raise ValueError("missing filesystem type")
+        fs = data[512+offset:end].decode("ascii")
+        parents[key] = parent
+        legacy.add(old)
+        result.append((old,(major,minor),fs))
+    if len([k for k,v in parents.items() if k==v or v not in parents])!=1:
+        raise ValueError("incomplete namespace tree")
+    done = set()
+    for key in ids:
+        path = set()
+        while key in parents and key not in done and key!=parents[key]:
+            if key in path:
+                raise ValueError("cyclic namespace tree")
+            path.add(key)
+            key = parents[key]
+        done.update(path)
+    if listing()!=ids or _namespace_info(fd)!=(count,namespace):
+        raise ValueError("namespace changed during observation")
+    return result
+
+
+def _coverage_gap(proc, mount, full, host_table, record):
+    """Only a complete covering view can stand in for an empty task table."""
     task = mount.parent
     if not full:
         return "no complete host mount table"
@@ -275,19 +362,41 @@ def _coverage_gap(proc, mount, full):
         namespace = (proc/"self/ns/mnt").stat()
         root = (proc/"self/root").stat()
         other = (task/"root").stat()
-        if not os.path.samestat(namespace, (task/"ns/mnt").stat()):
-            return "different mount namespace"
+        ns_path = task/"ns/mnt"
+        peer = ns_path.stat()
         if not os.path.samestat(root, (proc/"1/root").stat()):
             return "PID 1 root differs from the station root"
-        if other.st_dev != root.st_dev:
-            return "task root on another filesystem"
-        if os.path.samestat(other,root):
+        local = os.path.samestat(namespace, peer)
+        if local and os.path.samestat(other,root):
             return "empty task view at the same root"
-        if not os.path.samestat(before,task.stat()):
+        if not local or other.st_dev!=root.st_dev:
+            reason = "task root on another filesystem" if local else "different mount namespace"
+            try:
+                with ns_path.open("rb",buffering=0) as held:
+                    if not os.path.samestat(os.fstat(held.fileno()),peer):
+                        return "task namespace changed"
+                    key = _root_mount(proc,task,other)
+                    if local:
+                        # This table has already passed mounted_objects and record.
+                        matches = any(parts[0]==str(key) and _number(parts[2])==_dev(other.st_dev)
+                                      for parts in (row.split() for row in host_table.splitlines()))
+                    else:
+                        table = _foreign_mounts(held.fileno())
+                        matches = any(i==key and dev==_dev(other.st_dev) for i,dev,fs in table)
+                    if not matches or key!=_root_mount(proc,task,other):
+                        return reason+" - root mount not covered"
+            except (OSError,ValueError) as exc:
+                task.stat()  # Retirement discards the whole sweep.
+                return reason+" - "+("errno %s"%exc.errno if isinstance(exc,OSError) else str(exc))
+            if not local:
+                for _,dev,fs in table:
+                    record(dev,fs,"<restricted namespace>")
+        if (not os.path.samestat(before,task.stat()) or not os.path.samestat(peer,ns_path.stat())
+                or not os.path.samestat(other,(task/"root").stat())):
             return "task changed during observation"
         return None
     except FileNotFoundError:
-        task.stat()  # A retired task invalidates this sweep. Start afresh.
+        task.stat()
         return "task root or namespace evidence missing"
 
 
@@ -295,6 +404,7 @@ def _uses(mounts, swaps, records, known):
     visible = set()
     previous = None
     full = False
+    host_table = ""
 
     def record(dev, fs, path):
         nonlocal full
@@ -313,7 +423,7 @@ def _uses(mounts, swaps, records, known):
         try:
             body = _read(mount, 8 << 20)
         except _Empty as exc:
-            gap = _coverage_gap(swaps.parent,mount,full)
+            gap = _coverage_gap(swaps.parent,mount,full,host_table,record)
             if gap is None:
                 continue
             raise _Empty("%s - %s" % (exc,gap)) from None
@@ -322,6 +432,8 @@ def _uses(mounts, swaps, records, known):
         previous = body
         try:
             mounted_objects(body, visit=record)
+            if mount == swaps.parent/"self/mountinfo":
+                host_table = body
         except (ValueError, PermissionError) as exc:
             raise type(exc)("%s - %s" % (mount, exc)) from None
     if records not in visible:

@@ -77,17 +77,22 @@ elif [[ $mode == terminal || $mode == order* ]]; then
     mount -i -t nfsd nfsd /proc/fs/nfsd
     grep -E ' 0:[0-9]+ / /run/rpc_pipefs .* - rpc_pipefs ' /proc/self/mountinfo
     grep -E ' 0:[0-9]+ / /proc/fs/nfsd .* - nfsd ' /proc/self/mountinfo
-    python3 -IBS -c 'import os, time
-os.chroot("/empty")
+    jail=/empty
+    if [[ $mode == orderread || $mode == orderbusy || $mode == ordersat ]]; then
+        jail=/dev/shm/restricted
+        mkdir -p "$jail"
+    fi
+    python3 -IBS -c 'import os, time, sys
+os.chroot(sys.argv[1])
 os.chdir("/")
 open("/ready", "x").close()
-time.sleep(600)' &
+time.sleep(600)' "$jail" &
     confined=$!
     for n in {1..300}; do
-        [[ ! -e /empty/ready ]] || break
+        [[ ! -e "$jail/ready" ]] || break
         sleep .05
     done
-    test -e /empty/ready
+    test -e "$jail/ready"
     test "$(wc -c < "/proc/$confined/task/$confined/mountinfo")" = 0
     echo 'Restricted service root has an empty mount table'
     home=/var/lib/disktest/technician

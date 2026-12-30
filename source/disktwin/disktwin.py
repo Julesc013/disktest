@@ -805,42 +805,130 @@ def scsi(sg, target, run):
                     run(label + "-decoded", "sg_logs", "--raw", "--in=" + str(raw))
 
 
-def nvme(target, base, run, peers):
+def diagnostic_logs(device, ctrl, run, log):
+    """Read existing NVMe records only. Never generate telemetry or change PEL context."""
+    lpa = ctrl.get("lpa")
+    if type(lpa) is not int:
+        return
+    for lid, bit, name in ((7, 8, "host-telemetry"), (8, 8, "controller-telemetry"),
+                           (13, 16, "persistent-events")):
+        if not lpa & bit:
+            continue
+
+        def fetch(label, offset=0, length=512):
+            key = "nvme/" + name + "-" + label
+            path = run(key, "nvme", "get-log", device, f"--log-id={lid}",
+                       f"--log-len={length}", f"--lpo={offset}", "--lsp=0", "--rae", "--raw-binary")
+            if run.status(key) == "ok" and path.exists() and path.stat().st_size == length:
+                return path
+            return None
+
+        first = fetch("header")
+        if not first:
+            if log["diagnostics"]:
+                log["warnings"].append(name + " header unavailable. No new log or context requested.")
+            continue
+        header = first.read_bytes()
+        if header[0] != lid:
+            log["warnings"].append("Unexpected log identifier for " + name)
+            continue
+        if not log["diagnostics"] or (lid == 8 and header[382] != 1):
+            continue
+        if lid == 13:
+            length = int.from_bytes(header[8:16], "little")
+            maximum = (positive(ctrl.get("pels")) or 0) * 65536
+            if not 512 <= length <= maximum or length % 4 or int.from_bytes(header[18:20], "little") != 512:
+                log["warnings"].append("Inconsistent persistent event log size. Kept header only.")
+                continue
+        else:
+            last = [int.from_bytes(header[i:i+2], "little") for i in (8, 10, 12)]
+            if lpa & 64:
+                last.append(int.from_bytes(header[16:20], "little"))
+            length = (1 + max(last)) * 512
+        if length <= 512:
+            continue
+        if not lpa & 4:
+            log["warnings"].append("No extended log offsets advertised for " + name)
+            continue
+        for offset in range(512, length, 1024 * 1024):
+            if not fetch(f"{offset:012x}", offset, min(1024 * 1024, length - offset)):
+                log["warnings"].append(f"Incomplete {name} at offset {offset}")
+                break
+        else:
+            final = fetch("recheck")
+            if not final or final.read_bytes() != header:
+                log["warnings"].append(name + " changed or could not be confirmed after collection.")
+
+
+def nvme(target, base, run, peers, log):
     notice("Recording NVMe controller, namespace and health data")
+    controller = next((p for p in peers if re.fullmatch(r"nvme\d+", p.name)), target)
+    raw = {}
 
     def query(name, *options, suffix=""):
         label = "nvme/" + name + suffix
         device = target
-        if name in ("supported-log-pages", "sanitize-log", "effects-log"):
-            device = next((p for p in peers if re.fullmatch(r"nvme\d+", p.name)), target)
+        if name in ("supported-log-pages", "sanitize-log", "effects-log", "list-ctrl",
+                    "id-uuid", "id-nvmset", "fid-support-effects-log", "mi-cmd-support-effects-log"):
+            device = controller
         if name != "list-ns":  # nvme-cli 2.3 and 2.13 reject binary lists
-            run(label + "-raw", "nvme", name, device, *options, "-o", "binary")
-        text = read(run(label, "nvme", name, device, *options, "-o", "json"))
-        try:
-            obj = json.loads(text)
-            return obj if isinstance(obj, dict) else {}
-        except (ValueError, RecursionError):
-            return {}
+            raw[name] = run(label + "-raw", "nvme", name, device, *options, "-o", "binary")
+        return json_object(run(label, "nvme", name, device, *options, "-o", "json"))
+
+    def namespace_ids(allocated=False):
+        ids = set()
+        cursor = 0
+        while True:
+            options = ["--all"] if allocated else []
+            suffix = "-allocated" if allocated else ""
+            if cursor:
+                options += ["-n", str(cursor)]
+                suffix += f"-after-{cursor}"
+            listed = query("list-ns", *options, suffix=suffix).get("nsid_list")
+            if not isinstance(listed, list):
+                break
+            for item in listed:
+                ns = positive(item.get("nsid") if isinstance(item, dict) else item)
+                if ns and cursor < ns < 0xffffffff:
+                    ids.add(ns)
+            if len(listed) != 1024 or max(ids, default=0) <= cursor:
+                break
+            cursor = max(ids)
+        return ids
 
     # ELPE is zero based. Record volatile error history before optional probes.
     ctrl = query("id-ctrl")
+    def field(name):
+        value = ctrl.get(name)
+        return value if type(value) is int and value > 0 else 0
+
+    def feature(fid, *args, suffix=""):
+        label = f"nvme/feature-{fid:02x}" + suffix
+        cmd = ("nvme", "get-feature", target, "-f", str(fid), *args, "-H")
+        run(label, *cmd)
+        if field("oncs") & 16 and run.status(label) == "ok":
+            for sel, name in ((3, "supported"), (1, "default"), (2, "saved")):
+                run(label + "-" + name, *cmd, f"--sel={sel}")
+
     elpe = ctrl.get("elpe")
     count = ["-e", str(elpe + 1)] if type(elpe) is int and 0 <= elpe <= 255 else []
     query("error-log", *count)
     query("smart-log")
     disk = base.parent if (base / "partition").exists() else base
     if re.fullmatch(r"nvme\d+", target.name):
-        active = query("list-ns")
-        ids = {read(p / "nsid") for p in children(disk) if p.name.startswith("nvme")}
-        listed = active.get("nsid_list")
-        for item in listed if isinstance(listed, list) else []:
-            ids.add(str(item.get("nsid") if isinstance(item, dict) else item))
-        namespaces = sorted(s for s in ids if re.fullmatch(r"[0-9]{1,10}", s) and 0 < int(s) < 0xffffffff)
+        ids = namespace_ids()
+        ids.update(positive(read(p / "nsid")) for p in children(disk) if p.name.startswith("nvme"))
+        namespaces = [str(n) for n in sorted(n for n in ids if n and n < 0xffffffff)]
+        if field("oacs") & 8 and field("ver") >= 0x10200:
+            for ns in sorted(namespace_ids(True) - ids):
+                # Identify allocated but inactive namespaces. Never attach them.
+                query("id-ns", "-n", str(ns), "--force", suffix=f"-inactive-{ns}")
     else:
         # Namespace device numbering need not equal the on-device NSID.
         info = read(run("nvme/get-ns-id", "nvme", "get-ns-id", target))
         match = re.search(r'(?:namespace-id|"nsid")\s*:\s*(\d+)', info, re.I)
-        namespaces = [read(disk / "nsid") or (match[1] if match else "")]
+        nsid = positive(read(disk / "nsid")) or (positive(match[1]) if match else None)
+        namespaces = [str(nsid) if nsid and nsid < 0xffffffff else ""]
     groups = set()
     command_sets = set()
     for ns in namespaces:
@@ -853,8 +941,7 @@ def nvme(target, base, run, peers):
             if re.fullmatch(r"[0-9]{1,3}", csi) and int(csi) <= 255:
                 command_sets.add(int(csi))
         if args:
-            run("nvme/feature-05" + suffix, "nvme", "get-feature", target,
-                "-f", "5", *args, "-H")
+            feature(5, *args, suffix=suffix)
         if args and (not isinstance(ctrl.get("lpa"), int) or ctrl["lpa"] & 1):
             query("smart-log", *args, suffix=suffix)
         group = details.get("endgid")
@@ -865,16 +952,36 @@ def nvme(target, base, run, peers):
     query("fw-log")
     if type(ctrl.get("oacs")) is not int or ctrl["oacs"] & 16:
         query("self-test-log")
-    if type(ctrl.get("ver")) is not int or ctrl["ver"] >= 0x20000:
+    if field("cmic") & 2:
+        query("list-ctrl")
+    if field("ctratt") & 512:
+        query("id-uuid")
+    if field("ctratt") & 4:
+        query("id-nvmset")
+    if type(ctrl.get("ver")) is not int or field("ver") >= 0x20000 or field("lpa") & 32:
         query("supported-log-pages")
+        directory = raw["supported-log-pages"]
+        if run.status("nvme/supported-log-pages-raw") == "ok" and directory.stat().st_size == 1024:
+            pages = directory.read_bytes()
+            for lid, name in ((18, "fid-support-effects-log"), (19, "mi-cmd-support-effects-log")):
+                if pages[lid * 4] & 1:
+                    query(name)
+            # Vendor page C0 is often OCP extended health, but has no universal layout.
+            if log["diagnostics"] and pages[0xc0 * 4] & 1:
+                run("nvme/vendor-c0", "nvme", "get-log", controller, "--log-id=192",
+                    "--log-len=512", "--lsp=0", "--rae", "--raw-binary")
     for csi in sorted(command_sets or {0}):
         query("effects-log", f"--csi={csi}", suffix=("-" + str(csi)) if csi else "")
     if ctrl.get("sanicap"):
         query("sanitize-log", "--rae")
-    for feature in (1, 2, 4, 6, 7, 8, 11, 12):
-        if feature == 12 and ctrl.get("apsta") == 0:
-            continue
-        run(f"nvme/feature-{feature:02x}", "nvme", "get-feature", target, "-f", str(feature), "-H")
+    diagnostic_logs(controller, ctrl, run, log)
+    features = [1, 2, 4, 6, 7, 8, 9, 10, 11]
+    for fid, enabled in ((12, field("apsta") & 1), (14, field("oncs") & 64),
+                         (15, field("kas")), (16, field("hctma") & 1), (17, field("ctratt") & 2)):
+        if enabled:
+            features.append(fid)
+    for fid in features:
+        feature(fid)
 
 
 def collect(node, base, folder, log, run, peers):
@@ -901,7 +1008,7 @@ def collect(node, base, folder, log, run, peers):
         target = sg = node
     if is_nvme:
         try:
-            nvme(target, base, run, peers)
+            nvme(target, base, run, peers, log)
         except InterruptedError:
             raise
         except (ValueError, TypeError, OSError, OverflowError, RecursionError) as exc:
@@ -998,6 +1105,8 @@ def main():
     cli.add_argument("--station", action="store_true", help="capture host topology only")
     cli.add_argument("--verify", type=Path, metavar="ARCHIVE", help="offline check of a 0.2 archive (needs zstd)")
     cli.add_argument("--linux-only", action="store_true", help="omit SMART and device protocol commands")
+    cli.add_argument("--diagnostics", action="store_true",
+                     help="include available NVMe telemetry and persistent event bodies (may be sensitive)")
     cli.add_argument("--smart-type", type=backend, help="sat, sat,12, sat,16, scsi, megaraid,N or cciss,N")
     cli.add_argument("-o", "--output", type=Path, default=Path.cwd(), help="output directory")
     cli.add_argument("--timeout", type=int, default=60, help="seconds per command (default 60, 0 disables)")
@@ -1005,10 +1114,10 @@ def main():
     args = cli.parse_args()
     if args.timeout < 0 or sum(map(bool, (args.station, args.device, args.verify))) > 1:
         cli.error("use a nonnegative timeout and one of a device, --verify or --station")
-    if (args.station or args.verify) and (args.linux_only or args.smart_type):
+    if (args.station or args.verify) and (args.linux_only or args.smart_type or args.diagnostics):
         cli.error("device options require a device capture")
-    if args.linux_only and args.smart_type:
-        cli.error("--linux-only omits SMART")
+    if args.linux_only and (args.smart_type or args.diagnostics):
+        cli.error("--linux-only omits SMART and diagnostic logs")
     os.umask(0o077)
     try:
         if args.verify:
@@ -1022,7 +1131,7 @@ def main():
         if args.smart_type and path.resolve().name.startswith("nvme"):
             cli.error("--smart-type applies to ATA, SCSI and RAID targets")
         return capture(path, args.output, args.timeout, linux_only=args.linux_only,
-                       smart_type=args.smart_type, selected=selected)
+                       smart_type=args.smart_type, selected=selected, diagnostics=args.diagnostics)
     except KeyboardInterrupt:
         return 130
     except (OSError, ValueError, RuntimeError, tarfile.TarError, EOFError, TypeError) as exc:

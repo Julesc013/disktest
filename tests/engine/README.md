@@ -18,6 +18,14 @@ Run `python3 -IB -m unittest discover -s tests/engine -t . -v`. [bench.py](bench
 
 Check [command](test_command.py), [procedure](test_procedure.py), [transfer](test_media.py), [output](test_output.py), [health](test_health.py), [layout](test_filesystem.py) and [packaging](test_package.py) controls before changing any corresponding observation or policy. Keep the old API-dependent suite with its [original runtime](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.23/tests/engine).
 
+## Additional checks on the released application
+
+[Station population](test_population.py) supplies private block and mount observations with 0, 1, 8, 11, 16 and 24 disks. The last neighbour has lost its identity file. Each populated case compares a named disk with a live-root twin. The real Linux parser checks the simulated mounts and block graph. Initial name resolution, access to media and health use the file fixture. This covers direct selection independently of B15.
+
+[Assessment](test_assessment.py) includes 1,536 combinations of initial and final observations, long coverage, verified sample, acceptance of absent health, settlement, uncertainty and order completeness. [Overnight retry](test_procedure.py) advances a simulated clock through 12 hours of repeated command failure and requests End. Each retry must cover the same unconfirmed range. No failed attempt can manufacture a transfer or a PASS.
+
+Run `python3 -IB tests/engine/fixtures/parallel_probe.py` separately. This [file-only test](fixtures/parallel_probe.py) starts groups of 1, 8, 11 and 16 independent processes. Each group meets immediately before dispatch. Every job checks its own content and transcript after a real GNU dd transfer. This checks process overlap in the CLI. The guest separately tests isolation with a slow peer. Neither is an overnight physical run.
+
 ## Independent GPT observation
 
 From the repository root run `python3 -IB tests/engine/fixtures/gpt_probe.py` on Linux with `wipefs` available. The script accepts no target. It creates six private 32 MiB sparse regular files with 512-byte synthetic geometry, queries only those files using the no-action inspection mode and checks their contents did not change. It records detected signatures alongside the known backup header and entry-array markers. It does not create a loop device, mount a filesystem, issue an erasure or invoke DiskTest.

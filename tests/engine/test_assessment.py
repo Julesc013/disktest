@@ -46,3 +46,37 @@ class Assessment(unittest.TestCase):
             final = Health((8,1), "final", 2, 1, fields, 0, (), ())
             result = assess(verified=True, confirmed=1, requested=1, observations=[initial, final])
             self.assertNotEqual(result.grade, "PASS")
+
+    def test_independent_requirements_for_grade_and_completion(self):
+        """Disjoint checks keep failure, missing evidence and limited coverage separate."""
+        from itertools import product
+        states = ("good", "absent", "partial", "adverse")
+        cases = product(states, states, (0, 512, 1024), *([(False, True)] * 5))
+
+        def observed(phase, state):
+            return Health((8, 1), phase, 1, 1,
+                          {} if state == "absent" else {"passed": state != "adverse"},
+                          None, ("missing",) if state == "partial" else (),
+                          ("known media fault",) if state == "adverse" else ())
+
+        for before, after, count, verified, continued, settled, uncertain, complete in cases:
+            observations = [observed("initial", before), observed("final", after)]
+            result = assess(verified=verified, confirmed=count, requested=1024,
+                            observations=observations, continued=continued,
+                            settled=settled, uncertain=uncertain, complete=complete)
+            details = (before, after, count, verified, continued, settled, uncertain, complete)
+            evidence = " ".join(result.reasons)
+            if "adverse" in (before, after):
+                self.assertEqual(result.grade, "FAIL", details)
+                self.assertEqual(result.code, 1, details)
+            elif not verified or uncertain or not settled or (before == "absent" and not continued):
+                self.assertIsNone(result.grade, details)
+                self.assertEqual(result.code, 2, details)
+            else:
+                self.assertEqual(result.grade, "PASS", details)
+                self.assertEqual(result.code == 0, count == 1024 and complete, details)
+                self.assertEqual("unavailable" in evidence, "absent" in (before, after), details)
+                self.assertEqual("missing critical" in evidence, "partial" in (before, after), details)
+            if count != 1024:
+                self.assertIn("Limited coverage", evidence, details)
+                self.assertFalse(result.complete, details)

@@ -131,3 +131,35 @@ class ControlFlow(unittest.TestCase):
         self.assertIn("output error", job.text)
         self.assertNotIn("PASS", job.text)
         self.assertEqual(job.code, 2)
+
+    def test_overnight_no_progress_does_not_become_a_pass(self):
+        """Advance only the retry clock. The operator ends after 12 simulated hours."""
+        from types import SimpleNamespace
+        from disktest import procedure
+        elapsed = 0.0
+        attempts = []
+
+        def advance(seconds):
+            nonlocal elapsed
+            elapsed += seconds
+
+        def transfer(target, span, mode, commands):
+            attempts.append(elapsed)
+            self.assertEqual(span, (0, LENGTH))
+            self.assertLess(len(attempts), 1000, "Retry without backoff")
+            if elapsed >= 12 * 3600:
+                commands.end = True
+                return 0, Completion(("dd",), -15, "", "operator ended", cancelled=True)
+            return 0, Completion(("dd",), 1, "", "unresolved transfer error")
+
+        clock = SimpleNamespace(monotonic=lambda: elapsed, sleep=advance)
+        with patch.object(procedure, "time", clock), patch("disktest.media.transfer", transfer):
+            job = Bench().run(["fictional"])
+        self.assertGreaterEqual(elapsed, 12 * 3600)
+        self.assertLess(elapsed, 12 * 3600 + 61)
+        self.assertGreater(len(attempts), 700)
+        self.assertEqual(job.phases, ["initial"] + ["after failure"] * (len(attempts)-1) + ["final"])
+        self.assertIn("Insufficient evidence", job.text)
+        self.assertIn(f"0 / {LENGTH:,} bytes", job.text)
+        self.assertNotIn("PASS", job.text)
+        self.assertEqual(job.code, 2)

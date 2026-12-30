@@ -99,7 +99,7 @@ class Controls(unittest.TestCase):
     def test_06_timeout_code_is_tool_specific(self):
         for tool, expected in (("sg_logs", "timeout"), ("smartctl", "nonzero")):
             put(self.root / tool, "#!/bin/sh\nexit 33\n").chmod(0o700)
-            r = dict(argv=[tool, "--version"], stdout="out", stderr="err")
+            r = dict(argv=[tool, "--version"], stdout=tool + ".out", stderr=tool + ".err")
             with patch.dict(os.environ, PATH=str(self.root)):
                 dt.execute(self.root, r, 1)
             self.assertEqual((r["returncode"], r["status"]), (33, expected))

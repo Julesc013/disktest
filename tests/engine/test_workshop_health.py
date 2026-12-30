@@ -1,0 +1,80 @@
+"""W14-03 / B05. Public fixtures with invented values for observed log shapes."""
+from dataclasses import replace
+from pathlib import Path
+import unittest
+from unittest.mock import Mock
+
+from disktest import health
+from disktest.assessment import assess
+from .bench import Bench
+from .test_health import response
+
+
+def scsi(pending=0, verify=0):
+    return {"device": {"protocol": "SCSI"}, "smart_status": {"passed": True},
+            "scsi_grown_defect_list": 0, "scsi_pending_defects": {"count": pending},
+            "scsi_error_counter_log": {op: {"total_uncorrected_errors": count}
+                                       for op, count in (("read", 0), ("write", 0), ("verify", verify))}}
+
+
+def ata(used, valid=True):
+    row = {"offset": 8, "name": "Percentage Used Endurance Indicator",
+           "value": used, "flags": {"valid": valid, "normalized": False}}
+    return {"device": {"protocol": "ATA"}, "smart_status": {"passed": True},
+            "ata_device_statistics": {"pages": [{"number": 7, "table": [row]}]},
+            "ata_pending_defects_log": {"count": 0},
+            "ata_smart_attributes": {"table": [{"id": key, "raw": {"value": 0}}
+                                               for key in (5, 198, 233)]}}
+
+
+class WorkshopHealth(unittest.TestCase):
+    def setUp(self):
+        station = Bench()
+        station.image = Path("sdexample")
+        self.disk = replace(station.resolve("fictional"), medium="SSD", transport="ata")
+
+    def parse(self, data, phase="initial"):
+        return health.parse_health(self.disk, response(data, 4), phase, 0, 0)
+
+    def grade(self, first, last):
+        return assess(verified=True, requested=10, confirmed=10,
+                      observations=[self.parse(first), self.parse(last, "final")]).grade
+
+    def test_pending_is_not_clean_on_either_family(self):
+        for page, key in ((scsi(), "scsi_pending_defects"), (ata(3), "ata_pending_defects_log")):
+            with self.subTest(key=key):
+                self.assertEqual(self.grade(page, page), "PASS")
+                problem = {**page, key: {"count": 2}}
+                self.assertIsNone(self.grade(page, problem))
+
+    def test_verify_counter_is_compared_like_read_and_write(self):
+        self.assertEqual(self.grade(scsi(verify=1), scsi(verify=1)), "PASS")
+        self.assertEqual(self.grade(scsi(), scsi(verify=1)), "FAIL")
+        self.assertIsNone(self.grade(scsi(verify=1), scsi()))
+
+    def test_standard_ata_endurance_is_not_a_vendor_specific_attribute(self):
+        self.assertEqual(self.parse(ata(0)).fields.get("percentage_used"), 0)
+        self.assertEqual(self.grade(ata(99), ata(100)), "FAIL")
+        for invalid in (ata(100, False), ata(True), ata(-1), ata(256)):
+            self.assertIn("percentage_used", self.parse(invalid).gaps)
+            self.assertFalse(self.parse(invalid).adverse_evidence)
+
+    def test_conflicting_pending_counts_never_grant_a_pass(self):
+        data = ata(8)
+        data["ata_smart_attributes"]["table"].append({"id": 197, "raw": {"value": 2}})
+        self.assertTrue(self.parse(data).conflicts)
+        self.assertIsNone(self.grade(data, data))
+
+    def test_targeted_ata_query_only_when_the_generic_page_has_gaps(self):
+        full = ata(65)
+        partial = {k: v for k, v in full.items() if k != "ata_device_statistics"}
+        for start, count in ((full, 1), (partial, 2)):
+            commands = Mock(end=False)
+            commands.run.side_effect = [response(start), response(full)]
+            snapshot = health.observe(self.disk, "initial", 0, commands)
+            self.assertEqual(commands.run.call_count, count)
+            self.assertEqual(snapshot.fields["percentage_used"], 65)
+            self.assertFalse(snapshot.gaps)
+            if count == 2:
+                self.assertEqual(commands.run.call_args.args[0][0], "smartctl")
+                self.assertEqual(commands.run.call_args.args[0][-1], "sdexample")

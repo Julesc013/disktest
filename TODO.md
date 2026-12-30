@@ -2,11 +2,19 @@
 
 ## Next action
 
+**31 December 2026 · RC25 in development on dev.** The owner requested another candidate when the software is ready. Retain the RC24 tag and all public downloads. Keep bench qualification distinct from a software release. No physical disk is authorised here.
+
+1. W14-01/03, B01–06. Reproduce missing pending defects, verify errors and endurance from recorded SMART response shapes with invented data. Pair these with missing, invalid and conflicting values. Replay privately, publish only aggregate observations. Make typed inspection explain the first specific restriction and show what a technician can do next.
+2. W14-04/05/06, B07–12. Reconfirm the target before effects. Test changes in observed use, loss of evidence and interruption. Show which steps ran, what remains on the medium and exactly how much of the long transfer was confirmed. Keep drive grade and order completion distinct in both records.
+3. W14-07/08, B13–14. Exercise the CLI, source and portable build with disposable files and disconnected Linux guests, including eight simultaneous SAS jobs. Verify unchanged companion bytes, package parity and refusal paths. Freeze the source, obtain independent decisions, recheck the sealed release and verify the public downloads. Preserve B15 for after an actual station trial.
+
+### RC24 baseline
+
 **31 December 2026 · RC24 published.** [Direct Linux candidate](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) at [11a9d4fa](https://github.com/Julesc013/disktest/commit/11a9d4fa8cb56a92d3f567bf3351ef6c3ed2b693) · [Independent decisions and public download checks](docs/0.9.0/QUALIFICATION-STATUS.md#rc24-public-downloads) · [Approved starting tree](https://github.com/Julesc013/disktest/commit/775277289acd55e12d0ddec7057c9cb503d3c00e).
 
 **Post-release result.** [Eight overlapping orders](docs/0.9.0/QUALIFICATION-STATUS.md#eight-overlapping-sas-orders) completed on a single emulated SAS HBA using the same RC24 PYZ with a 25-device station inventory. The [independent checks](https://github.com/Julesc013/disktest/actions/runs/52779041768) also cover SATA, NVMe and a mounted USB data disk. All eight SAS orders disclosed unavailable health. Actual workshop telemetry and an actual HBA remain unverified.
 
-**Next action — physical qualification.** Start with [one authorised, disposable target](docs/PHYSICAL_QUALIFICATION.md) and the exact downloaded PYZ. Inspect it, compare identity and health independently, then decline the first preview. Observe a complete order only after those controls pass and the operator approves it. Preserve the first unexpected observation, selected device, command status, last confirmed byte and private session evidence. Treat a limited-coverage PASS and a fully completed order as distinct. Do not substitute simulated attachments for HBA acceptance. Defer B15 until the direct path has been exercised at the bench.
+**Outstanding physical qualification.** Start with [one authorised, disposable target](docs/PHYSICAL_QUALIFICATION.md) and the exact downloaded PYZ. Inspect it, compare identity and health independently, then decline the first preview. Observe a complete order only after those controls pass and the operator approves it. Preserve the first unexpected observation, selected device, command status, last confirmed byte and private session evidence. Treat a limited-coverage PASS and a fully completed order as distinct. Do not substitute simulated attachments for HBA acceptance. Defer B15 until the direct path has been exercised at the bench.
 
 **Development.** Use `python3 -IB -m unittest discover -s tests/engine -t . -v`. The [failing witness](https://github.com/Julesc013/disktest/commit/158f693690be3276c76ea4f091ce7e35ac105d4d) and [first disposable journey](https://github.com/Julesc013/disktest/commit/a84f1a8c84f3dc178e0f9f2769043d51be908f2b) record the cutover. The published source, packages and review register are preserved at the release tag. Further work on `dev` has an open release register. Future publication requires a fresh review of its exact contents.
 

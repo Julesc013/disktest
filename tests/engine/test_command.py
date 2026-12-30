@@ -108,3 +108,35 @@ class WorkerControl(unittest.TestCase):
                              timeout=0.3)
             self.assertTrue(result.timed_out)
             self.assertLess(time.monotonic() - now, 5)
+
+    def test_control_answer_and_log_match_on_same_echoing_terminal(self):
+        import re
+        import select
+        for answer in ("e", "s", "R", ""):
+            with self.subTest(answer=answer), TemporaryDirectory() as tmp:
+                master, slave = pty.openpty()
+                try:
+                    with os.fdopen(os.dup(slave), "r", encoding="utf-8") as keyboard, \
+                            os.fdopen(slave, "w", encoding="utf-8") as screen, \
+                            patch("sys.stdin", keyboard), \
+                            patch.dict(os.environ, {"TERM":"xterm", "NO_COLOR":""}):
+                        log = Output(tmp, screen)
+                        log.enable_log(True)
+                        cmd = Commands(log)
+                        cmd.begin("Active", "Candidate", "Skip operation")
+                        cmd.interrupted = True
+                        cmd.poll()
+                        self.assertTrue(cmd.waiting)
+                        os.write(master, (answer+"\n").encode())
+                        self.assertTrue(select.select([keyboard], [], [], 2)[0])
+                        cmd.poll()
+                        self.assertFalse(cmd.waiting)
+                        log.say("Decision recorded")
+                        log.close()
+                        captured = bytearray()
+                        while select.select([master], [], [], 0.08)[0]:
+                            captured.extend(os.read(master, 8192))
+                        plain = re.sub(rb"\x1b\[[0-9;]+m", b"", captured).replace(b"\r\n", b"\n")
+                        self.assertEqual(plain, (log.root / "order.log").read_bytes())
+                finally:
+                    os.close(master)

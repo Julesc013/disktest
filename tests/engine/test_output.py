@@ -64,6 +64,7 @@ class OperatorOutput(unittest.TestCase):
         with patch.object(Output, "say", say):
             job = Bench().run(["fictional"])
         self.assertIn("No new test writes", job.text)
+        self.assertEqual(job.logs[0], job.text)
         self.assertTrue(job.before == job.after, "Sample written after diagnostic failure")
         self.assertNotIn("PASS", job.text)
         self.assertEqual(job.code, 2)
@@ -87,3 +88,26 @@ class OperatorOutput(unittest.TestCase):
             self.assertEqual(result.code, 1)
             self.assertIn("Input/output error",screen.getvalue())
             self.assertEqual(screen.getvalue(),(log.root/"order.log").read_text())
+
+    def test_eof_keeps_the_unanswered_question_in_the_transcript(self):
+        import json
+        job = Bench().run(["fictional"], "EXAMPLE\nBrand\ny\n")
+        lines = [json.loads(raw) for raw in job.debug[0].splitlines()]
+        human = "".join(item["text"]+"\n" for item in lines if item["kind"]=="human")
+        self.assertEqual(job.preparations, 0)
+        self.assertIn("Start [y/N]", job.text)
+        self.assertEqual(human, job.text)
+
+    def test_both_full_sinks_do_not_recurse(self):
+        with TemporaryDirectory() as directory:
+            screen = io.StringIO()
+            log = Output(directory, screen)
+            log.enable_log(True)
+            for sink in ("human", "debug"):
+                getattr(log, sink).close()
+                setattr(log, sink, open("/dev/full", "w", buffering=1))
+            log.say("Last observation")
+            log.close()
+            self.assertIn("Diagnostic storage unavailable", screen.getvalue())
+            self.assertIn("Human log unavailable", screen.getvalue())
+            self.assertTrue(log.delivery_failed)

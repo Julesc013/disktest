@@ -23,7 +23,7 @@ for item in sas:132 sata:136 usb:140 nvme:144; do
     drives+=(-drive "id=drive-$name,file=$name.img,format=raw,if=none")
 done
 drives+=(-device mptsas1068,id=hba
-         -device scsi-hd,drive=drive-sas,bus=hba.0,serial=LABSAS
+         -device scsi-hd,drive=drive-sas,bus=hba.0,scsi-id=0,lun=0,serial=LABSAS,wwn=0x5000abcd00000132
          -device ide-hd,drive=drive-sata,bus=ide.0,serial=LABSATA
          -device qemu-xhci,id=xhci
          -device usb-storage,drive=drive-usb,bus=xhci.0,serial=LABUSB

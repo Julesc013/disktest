@@ -25,7 +25,7 @@ class Publication(unittest.TestCase):
             "actions/runs/12": dict(id=12, head_sha=self.parent, head_branch="alsblk", event="push",
                                     path=".github/workflows/alsblk.yml", conclusion="success"),
             "actions/runs/12/jobs": dict(jobs=[dict(name=n, conclusion="success")
-                                               for n in ("compatibility (3.8)", "compatibility (3.13)", "delivery")]),
+                                               for n in ("compatibility (3.8)", "compatibility (3.13)", "delivery", "shell_trial")]),
             "git/ref/heads/alsblk": dict(object=dict(sha=self.sha)),
             "releases/latest": dict(id=468526072, tag_name="v0.8.5"),
             "git/matching-refs/tags/" + p.TAG: [],

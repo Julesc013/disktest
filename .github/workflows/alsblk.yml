@@ -77,7 +77,7 @@ jobs:
 
   publish:
     if: github.repository == 'Julesc013/disktest' && github.ref == 'refs/heads/alsblk' && github.event.head_commit.message == 'Release alsblk 2.1.0'
-    needs: [compatibility, delivery]
+    needs: [compatibility, delivery, shell_trial]
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     concurrency: alsblk-v2.1.0
@@ -95,7 +95,7 @@ jobs:
         run: python3 -IBS tools/alsblk/publish.py
 
   shell_trial:
-    if: startsWith(github.event.head_commit.message, 'Verify alsblk on older Bash')
+    if: startsWith(github.event.head_commit.message, 'Verify alsblk') || github.event.head_commit.message == 'Release alsblk 2.1.0'
     runs-on: ubuntu-22.04
     timeout-minutes: 8
     steps:
@@ -107,7 +107,7 @@ jobs:
           python3 -IBS tools/alsblk/build.py "$RUNNER_TEMP/assets" --tag alsblk-v2.1.0
           unzip -q "$RUNNER_TEMP/assets/alsblk-setup-v2.1.0.zip" -d "$RUNNER_TEMP/pkg"
           docker build -t alsblk-legacy - <<'DOCKER'
-          FROM bash:3.2
+          FROM bash:3.2@sha256:cf0cad9724a4ef6abc3a94e83bb3b7622770ed3063f4a4827339c0ab62d2b643
           RUN apk add --no-cache coreutils python3 util-linux findutils
           DOCKER
           docker run --rm --network none --user 1000:1000 --read-only --tmpfs /tmp:exec \

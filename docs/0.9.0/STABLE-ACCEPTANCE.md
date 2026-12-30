@@ -28,7 +28,7 @@ For prolonged jobs run [the concurrency comparisons](rc14/BENCH.md) and [A32](rc
 
 ## 2. Required software work before stable
 
-Use the [release contract](../../CONTRIBUTING.md#adaptive-lsblk-release-contract) for a coordinated source freeze. Requalify shared changes against each product separately. A DiskTest acceptance record cannot sign off Adaptive LSBLK or initiate its publication.
+Use the [release contract](../../CONTRIBUTING.md#alsblk-release-contract) for separate product releases. Requalify shared changes against each product separately. A DiskTest acceptance record cannot sign off Adaptive LSBLK or initiate its publication.
 
 ### Historical data and installation
 

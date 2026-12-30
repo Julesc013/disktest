@@ -78,10 +78,22 @@ Use the smallest relevant tests while developing. Keep commit messages specific 
 The independent Adaptive LSBLK branch starts at [dev a2602c50](https://github.com/Julesc013/disktest/commit/a2602c50735a11074514f1d37e85ca91d3be3890). Leave DiskTest development and the 2.0.0 archive intact. [Release contract](CONTRIBUTING.md#alsblk-release-contract).
 
 - [x] Reproduce 2.0 output in a six-row PTY with 18 synthetic disks. The redirect/snapshot control passes. Live writes into the primary buffer and fails the temporary-screen assertion.
-- [ ] Keep live frames entirely in an alternate screen. Clip bottom rows, react to resize without querying, restore terminal state and print just one complete fresh snapshot on Ctrl+C. Bound the last collection and identify any stale fallback.
-- [ ] Keep native arguments and plain layouts. Fix text cuts and width churn, add bold names, optional accents and short arrival highlights. Preserve original config and aliases.
-- [ ] Deliver an independent Python file and two-member setup ZIP. No automatic shell aliases. Qualify and release from this branch only. Leave the repository latest pointer unchanged.
-- [ ] Consider a package-manager recipe under the command name alsblk after release. Keep larger changes tied to measured needs.
+- [x] Keep live frames entirely in an alternate screen. Clip bottom rows, react to resize without querying, restore terminal state and print just one complete fresh snapshot on Ctrl+C. Bound the last collection and identify any stale fallback.
+- [x] Keep native arguments and plain layouts. Fix text cuts and width churn, add bold names, optional accents and short arrival highlights. Preserve original config and aliases.
+- [x] Deliver an independent Python file and two-member setup ZIP. No automatic shell aliases.
+[2.1 guide and migration](docs/alsblk/README.md) · [Release checks](docs/alsblk/README.md#reproduce-the-software-checks) · [Branch qualification](https://github.com/Julesc013/disktest/actions/workflows/alsblk.yml?query=branch%3Aalsblk)
+
+The 2.1 live contract supersedes the earlier scrolling proposal. Use the alternate screen, clip the bottom and return a full terminal snapshot on Ctrl+C. The only publication route is a separately reviewed, qualified push with a validation record. Preserve the repository latest pointer.
+
+| Train | Scope | Gate |
+| --- | --- | --- |
+| 2.1.x | Small, reproduced regressions only | Add a failing witness and adverse control. Rerun compatibility and delivery. Preserve previous assets. |
+| 2.2 | Consider optional keyboard navigation for tall inventories if the clipped view proves limiting | Keep clipping as default. Retain parent context, exercise resizing without additional queries and preserve the single final table. |
+| 2.3 | Address one measured CPU, memory or collection bottleneck | Compare small and large inventories with a fresh full render. Require equivalent output and bounded state. |
+| Later 2.x | Consider display presets or transient query recovery separately | Require a field case and predictable fallback. Skip releases with no demonstrated benefit. |
+| 3.0 | Reserve incompatible changes or a rewrite for a demonstrated need | Specify migration and rollback. Quantify the benefit and preserve the 2.x reference and test corpus. |
+
+- [ ] Consider a package-manager recipe under the name `alsblk` after release. Install the executable directly, declare Python and util-linux dependencies and leave shell aliases to users.
 
 ## Open repository issues
 

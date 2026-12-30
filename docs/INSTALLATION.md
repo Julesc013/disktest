@@ -208,7 +208,11 @@ Existing unrelated files at managed destinations are conflicts, even if their by
 
 ## Install the independent companion
 
-The standalone DiskTest ZIP does not embed the optional renderer. Select the authentic original companion archive separately:
+For [Adaptive LSBLK 2.1](alsblk/README.md), run `python3 alsblk.py` directly or extract its setup ZIP and run `sh setup.sh install --user`. Choose `--system` as root or `--both` as an ordinary user with sudo. The current command is `alsblk` and aliases are optional. DiskTest setup has no role in this installation.
+
+### Historical 2.0.0 support
+
+The original companion remains available through the 2.0.0 archive.
 
 ```sh
 python3 -I -S install.py --product lsblk-auto --lsblk-package /downloads/lsblk-auto-2.0.zip
@@ -219,7 +223,7 @@ Add `--apply` only to perform the displayed installation. The companion distribu
 
 DiskTest installation, update, rollback or uninstall never updates or removes Adaptive LSBLK. Each product has its own manifest, entry point and support files. The shared lock/journal coordinates changes; it is not a dependency on an optional renderer. No selected companion action changes its original argument/config precedence, column layout, width behavior, native passthrough or live mode.
 
-## Select shell activation
+## Select shell activation for DiskTest and the original 2.0.0 package
 
 Each product can activate in Bash, Zsh, both or neither:
 
@@ -313,7 +317,6 @@ Select a product release directly. Normal tool startup never downloads an update
 
 ```sh
 python3 -IBS install.py setup v0.9.0-rc.23 --scope user
-python3 -IBS install.py --product lsblk-auto --download-tag adaptive-lsblk-v2.0.0
 ```
 
 The longer `--download-tag` spelling requires `--allow-prerelease` for an RC. Drafts, missing or ambiguous assets, wrong versions, explicit pin mismatches and missing or invalid published digests are refused before installation. An unsigned digest checks byte identity. Publisher authentication still depends on the selected repository and delivery channel.

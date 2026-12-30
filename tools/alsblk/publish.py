@@ -56,7 +56,7 @@ def validate(sha, parent, receipt, files):
             run["conclusion"] == "success", "candidate qualification failed or mismatched")
     jobs = api("actions/runs/%s/jobs" % run["id"])["jobs"]
     passed = {j["name"] for j in jobs if j["conclusion"] == "success"}
-    require({"compatibility (3.8)", "compatibility (3.13)", "delivery"} <= passed,
+    require({"compatibility (3.8)", "compatibility (3.13)", "delivery", "shell_trial"} <= passed,
             "missing candidate jobs")
     require(sha != parent, "release marker must follow the reviewed commit")
     return hashes

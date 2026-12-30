@@ -477,15 +477,74 @@ def scsi(sg, run):
                 f"--page=0x{page:x},0x{sub:x}", "--raw", sg)
 
 
+def nvme(target, base, run):
+    notice("Recording NVMe controller, namespace and health data")
+
+    def query(name, *options, suffix=""):
+        label = "nvme/" + name + suffix
+        run(label + "-raw", "nvme", name, target, *options, "-o", "binary")
+        text = read(run(label, "nvme", name, target, *options, "-o", "json"))
+        try:
+            obj = json.loads(text)
+            return obj if isinstance(obj, dict) else {}
+        except (ValueError, RecursionError):
+            return {}
+
+    # ELPE is zero based. Record volatile error history before optional probes.
+    ctrl = query("id-ctrl")
+    elpe = ctrl.get("elpe")
+    count = ["-e", str(elpe + 1)] if type(elpe) is int and 0 <= elpe <= 255 else []
+    query("error-log", *count)
+    query("smart-log")
+    disk = base.parent if (base / "partition").exists() else base
+    if re.fullmatch(r"nvme\d+", target.name):
+        active = query("list-ns")
+        ids = {read(p / "nsid") for p in children(disk) if p.name.startswith("nvme")}
+        listed = active.get("nsid_list")
+        for item in listed if isinstance(listed, list) else []:
+            ids.add(str(item.get("nsid") if isinstance(item, dict) else item))
+        namespaces = sorted(s for s in ids if s.isdecimal())
+    else:
+        # Namespace device numbering need not equal the on-device NSID.
+        info = read(run("nvme/get-ns-id", "nvme", "get-ns-id", target, "-o", "json"))
+        match = re.search(r'"nsid"\s*:\s*(\d+)', info)
+        namespaces = [read(disk / "nsid") or (match[1] if match else "")]
+    groups = set()
+    for ns in namespaces:
+        args = ["-n", ns] if ns.isdecimal() else []
+        suffix = "-" + ns if args else ""
+        details = query("id-ns", *args, suffix=suffix)
+        query("ns-descs", *args, suffix=suffix)
+        if args and (not isinstance(ctrl.get("lpa"), int) or ctrl["lpa"] & 1):
+            query("smart-log", *args, suffix=suffix)
+        group = details.get("endgid")
+        if type(group) is int and group > 0:
+            groups.add(group)
+    for group in sorted(groups):
+        query("endurance-log", "-g", str(group), suffix=f"-{group}")
+    for name in ("fw-log", "self-test-log", "supported-log-pages", "effects-log"):
+        query(name)
+    if ctrl.get("sanicap"):
+        query("sanitize-log", "--rae")
+    for feature in (1, 2, 4, 5, 6, 7, 8, 11, 12):
+        run(f"nvme/feature-{feature:02x}", "nvme", "get-feature", target, "-f", str(feature), "-H")
+
+
 def collect(node, base, folder, log, run, peers):
     log["character"] = stat.S_ISCHR(node.stat().st_mode)
     block, generic, props = linux(node, base, folder, log, run, peers)
     target = block or node
     sg = generic or (node if log["character"] else target)
+    is_nvme = target.name.startswith("nvme")
+    if is_nvme:
+        nvme(target, base, run)
     notice("Recording SMART reports for", target)
     extended = run("smart/extended", "smartctl", "-x", target)
     basic = run("smart/basic", "smartctl", "-a", target)
     run("smart/json", "smartctl", "-x", "-jov", target)
+    if is_nvme:
+        run("nvme/transactions", "smartctl", "-r", "nvmeioctl,2", "-x", target)
+        return
     report = read(extended) + "\n" + read(basic)
     if sg != target:
         report += "\n" + read(run("smart/generic", "smartctl", "-x", sg))

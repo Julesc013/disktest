@@ -18,7 +18,7 @@ On the approval screen, Change lets you revise the plan. Cancel discards those e
 
 ## Select a physical drive
 
-Run `sudo /usr/local/bin/disktest` from a technician terminal. Choose a numbered drive with the arrows, a number, a short name or a listed path and Enter. Check the model, serial and capacity against the label. If prompted on a dedicated station, type `setup` to review the local adapters for this boot. Confirm only the approved connections. Setup rescans without starting an order. Check [exclusions](docs/SUPPORT_MATRIX.md) if the drive is absent. [Upgrade an existing system installation](docs/INSTALLATION.md#upgrade-a-workshop-station).
+Run `sudo /usr/local/bin/disktest` from a technician terminal. Only eligible drives appear. An unambiguous number can select immediately. Use Enter for an ambiguous number or after arrows, a short name or a listed path. See [picker troubleshooting](docs/QUICKSTART.md#if-the-picker-stops). Check the model, serial and capacity against the label. If prompted on a dedicated station, type `setup` to review the local adapters for this boot. Confirm only the approved connections. Setup rescans without starting an order. Check [exclusions](docs/SUPPORT_MATRIX.md) if the drive is absent. [Upgrade an existing system installation](docs/INSTALLATION.md#upgrade-a-workshop-station).
 
 The temporary physical route verifies the local program online and starts a private system copy for the session. Both routes require a [designated station](docs/INSTALLATION.md#workshop-station-checklist). Software checks use synthetic observations, disposable files and virtual hardware. Physical compatibility remains unverified.
 

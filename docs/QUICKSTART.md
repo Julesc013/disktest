@@ -14,11 +14,22 @@ From an ordinary Linux terminal use `python3 -IBS DiskTest-0.9.0-rc.21.pyz` or r
 
 A terminal at least 60 columns wide and 24 rows high makes the plan easier to read. Below 40 columns, when the settings panel is too tall or when cursor control is unavailable, type the setting and value, for example `save log verbose`, then `apply` or `cancel`. After a resize, follow the visible prompt. Enlarge the window if you cannot identify the drive and the full overwrite scope.
 
-On a [configured system](INSTALLATION.md#workshop-station-checklist), choose 1 for a temporary session or run `sudo /usr/local/bin/disktest` from your normal account for a system installation. A number marks each eligible drive. Use the arrows, a list number, `SDA`, `/dev/sda` or a unique prefix and press Enter. Empty input selects the highlighted drive or refreshes if none is available. If offered, the `setup` choice lists the local adapters detected for this boot. Confirm only dedicated, authorised connections by number. Press Enter to cancel. Setup never approves a test. Check the drive label and the [workshop steps](#before-the-workshop) before selecting a disk.
+On a [configured system](INSTALLATION.md#workshop-station-checklist), choose 1 for a temporary session or run `sudo /usr/local/bin/disktest` from your normal account for a system installation. If the drive selector offers `setup`, check the local adapters against the approved dedicated connections for this boot. Enter only their numbers. Press Enter on an empty reply to cancel adapter setup. Setup itself never approves a test.
 
-An empty picker explains what it excluded. Use `hidden` for exclusions alongside eligible drives, `refresh` to rescan and `exit` to leave. If you see **OFFLINE** or a fictional drive, exit and check the installed version and command.
+Only eligible drives are numbered. Check the drive label first. The first eligible drive has focus when present. Down from Refresh reaches it. A unique number can select immediately on an interactive terminal. With 1 and 10 both listed, use 1 then Enter for the first drive. Use arrows then Enter, an exact listed name or an unambiguous prefix as alternatives. Refresh replaces the numbers. Recheck the identity before approving any work. If you see **OFFLINE** or a fictional drive, exit and check the installed version and command.
 
-If station checks fail, the current names remain visible without selection numbers. The reason and relevant input appear above the drives. Enter refreshes. Normal and Concise replace the current panel on capable terminals. Verbose keeps scan history. Type a name to see its exclusion, or `exit` to leave. Preserve the first error with the diagnostic record. Leave service mounts and live data in place.
+### If the picker stops
+
+| What you see | What it means and what to keep |
+| --- | --- |
+| Station check incomplete or Inventory incomplete | DiskTest cannot establish a safe list. Passive names remain in the private diagnostic. Keep the full reason above the prompt. Enter refreshes when there are no choices. Typing a device path cannot override the check. |
+| Different mount namespace followed by incomplete namespace listing | The kernel list did not match the reported count. Keep the Linux version and message. Leave system mounts and services intact. This is a station observation issue, before any SMART command. |
+| No eligible drive, with a completed scan | Check for the per-boot adapter setup prompt. Type `hidden` for grouped exclusions and compare the [supported connections](SUPPORT_MATRIX.md). A disk visible in Inventory may have no supported test path. |
+| Selection changed or inspection refused | The choice or live device checks failed. Preserve the exact reason and check the current identity again. The previous number is no longer reliable. |
+
+Use `refresh` to repeat the scan and `exit` to leave. Normal and Concise can redraw the current panel. Verbose retains scan history. Exit leaves the final panel for printing. Preserve the original private diagnostic locally. It can contain device identifiers. Share only the required, redacted details. See [station evidence](0.9.0/rc14/receipts/publication-52d5859a/README.md).
+
+### During an order
 
 For independent orders use one terminal per eligible disk. Ctrl-C opens the controls. If Skip is available, use `s` and let the closing checks finish. A sample-based PASS explicitly leaves the full pass incomplete. Read and Extended SMART can overwrite samples. Verify needs its comparison. A submitted I/O error, missing final observation or incomplete layout can still prevent a pass.
 

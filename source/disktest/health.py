@@ -54,10 +54,27 @@ def contribute(fields, disputed, key, value):
 
 
 def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
+    duplicate_keys = set()
+
+    def unique(pairs):
+        # A normal dict silently chooses the last value on the wire.
+        result, ambiguous = {}, set()
+        for key, value in pairs:
+            if key in ambiguous:
+                continue
+            if key in result and (type(result[key]) is not type(value) or result[key] != value):
+                ambiguous.add(key)
+                del result[key]
+            else:
+                result[key] = value
+        duplicate_keys.update(ambiguous)
+        return result
+
     try:
-        page = mapping(json.loads(reply.out))
+        page = mapping(json.loads(reply.out, object_pairs_hook=unique))
     except (ValueError, RecursionError):
         page = {}
+        duplicate_keys.clear()
     smart = reply.argv[0] == "smartctl"
     if log is not None and smart:
         messages = mapping(page.get("smartctl")).get("messages")
@@ -70,7 +87,11 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
     if (not valid or (not smart and reply.code) or
             (smart and (reply.code & 3 or page.get("smartctl", {}) is None))):
         page = {}
+        duplicate_keys.clear()
     fields, adverse, conflicts, disputed = {}, [], [], set()
+    if duplicate_keys:
+        conflicts.append("Conflicting JSON fields — " + ", ".join(sorted(duplicate_keys)[:10])[:240])
+        disputed.update(duplicate_keys.intersection(NVME))
     if smart and valid and reply.code != 127 and (reply.code & 3) and reply.code & 24:
         conflicts.append("SMART reported faults together with an access error")
     status = mapping(page.get("smart_status")).get("passed")
@@ -82,7 +103,7 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
         adverse.append("SMART prefailure threshold reached")
     value = page.get("serial_number")
     serial = (value.strip() or None) if isinstance(value, str) else None
-    if serial and device.serial and serial != device.serial.strip():
+    if "serial_number" in duplicate_keys or (serial and device.serial and serial != device.serial.strip()):
         # Bridges can report another identity. Never assume a matching observation.
         return Health(device.dev_id, phase, sequence, effect_epoch, {}, None,
                       ("health identity mismatch",), ())
@@ -132,11 +153,14 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
                 contribute(fields, disputed, op + "_uncorrected", number(match[1]))
     elif reply.argv[0] == "mmc" and not reply.code and valid:
         required = ["pre_eol", "life_a", "life_b"]
-        for field, name in zip(required, ("PRE_EOL_INFO", "DEVICE_LIFE_TIME_EST_TYP_A",
-                                          "DEVICE_LIFE_TIME_EST_TYP_B")):
-            match = re.search(name + r".*?0x([0-9a-fA-F]+)", reply.out)
-            if match:
-                fields[field] = int(match[1], 16) or None
+        for field, label, limit in (("pre_eol", "PRE_EOL_INFO", 3),
+                                    ("life_a", "DEVICE_LIFE_TIME_EST_TYP_A", 11),
+                                    ("life_b", "DEVICE_LIFE_TIME_EST_TYP_B", 11)):
+            field_value = re.compile(r"\[(?:EXT_CSD_)?" + label + r"\]\s*:\s*0x([0-9a-fA-F]{2})\s*$")
+            for line in reply.out.splitlines():
+                match = field_value.search(line)
+                if match and 1 <= int(match[1], 16) <= limit:
+                    contribute(fields, disputed, field, int(match[1], 16))
     fields = {key: value for key, value in fields.items() if value is not None}
     if fields and (nvme or proto == "NVME"):
         fields["controller_scope"] = True

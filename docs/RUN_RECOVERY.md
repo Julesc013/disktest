@@ -16,6 +16,10 @@ A verified persisted write and independent sample readback can support PASS with
 
 The remaining interval uses an inclusive start and an exclusive end. For example, `[512, 4096)` leaves 3,584 bytes of the long operation unconfirmed. Any earlier sample, filesystem or partial write could still have changed those bytes. Check the displayed GPT, ext4 and removal results on applicable disks. A failed removal or a deliberately retained temporary layout needs inspection before reuse. No order grants approval for a later session.
 
+### Verified sample, different outcomes
+
+In [four file-backed guest orders](0.9.0/QUALIFICATION-STATUS.md#rc25-post-publication-checks), the sample compared successfully and usable health telemetry was absent. An early End during an otherwise successful transfer produced a limited PASS and an incomplete order. Deferring once and resuming allowed the full transfer to finish. When a read failed twice at the same position, ending the retries produced insufficient evidence. The 24 MiB remainder began at the first unread byte. Check the reason alongside the range. Never assume a reported remainder grants permission to start a separate write.
+
 A complete passing order exits 0. A failing drive exits 1. Decline, technical stop, incomplete coverage, insufficient proof or output delivery failure normally exits 2. A successful inspection can also exit 0. Preserve [diagnostics](DIAGNOSTICS_AND_LIMITS.md) before investigating.
 
 [Current operator guide](../README.md) · [Earlier guide through RC23](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/docs/RUN_RECOVERY.md)

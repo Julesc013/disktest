@@ -32,6 +32,29 @@ The [offline guest](https://github.com/Julesc013/disktest/actions/runs/528217205
 
 The [prior inventory](rc5/receipts/rc25/prior-public.json) covers 41 earlier releases and 207 asset entries. Their recorded GitHub identities, digests and sizes were unchanged. Stable remained v0.8.5. Development reopens the register after publication. Use the tagged register for RC25. Hardware behaviour, unattended testing, G11 and A32 remain unqualified.
 
+### RC25 post-publication checks
+
+The checks below use the same RC25 archive bytes as the public release. The additional tests and the [local event index](../../tools/order_index.py) belong to the development checkout. They do not change the downloaded program or qualify a physical workstation.
+
+**First operator action.** [The complete no-argument run](https://github.com/Julesc013/disktest/actions/runs/52826991383/job/163526778700) entered an absolute path at the source prompt and typed eight distinct kernel names into eight portable sessions on one emulated SAS controller. It checked the target and proposed HDD mode before each Start. The eight sessions overlapped, compared the remounted files and verified all 1,077,936,128 long bytes against the actual zeroed devices. The [event reader](../DIAGNOSTICS_AND_LIMITS.md#find-a-stop-without-sending-a-log) indexed 45 guest sessions. The 29 assessments comprised 26 complete passes, two limited passes and one unresolved read error. Inspections and pre-assessment stops account for the remaining 16 sessions.
+
+**Package origin.** The [expanded checks](https://github.com/Julesc013/disktest/actions/runs/52826991383) at [11302ed9](https://github.com/Julesc013/disktest/commit/11302ed9765578833bc51fc7795d852e178da556) passed 138 checks per Python version from 3.11 to 3.14, with B15 as the only skip. Each [archive replay](https://github.com/Julesc013/disktest/actions/runs/52826991383/job/163526777746) passed 132 checks plus the B15 skip, using 13 application modules from the checked archive. The six checkout-specific cases stay in the full suite. Replays against the browser downloads also passed. See [reproduction commands](../../tests/engine/README.md#test-the-downloaded-program).
+
+[Return test](https://github.com/Julesc013/disktest/actions/runs/52825065873/job/163520228530) · [Injected read error and control orders](https://github.com/Julesc013/disktest/actions/runs/52825543316/job/163521869264). The latter guest includes the 25 original devices and a separate 32 MiB SCSI image. Linux returned EIO at 8 MiB before the order and successfully read the start and centre. All four orders below verified a sample and disclosed missing health data. These byte counts came from that run. Scheduling can change the interruption boundary.
+
+| Operator action or event | Confirmed long bytes | Remaining bytes | Recorded drive result | Order |
+| --- | ---: | ---: | --- | --- |
+| End during read | 25,165,824 | 142,606,336 | PASS with limited coverage | Incomplete |
+| Skip, return, Skip again | 50,331,648 | 117,440,512 | PASS with limited coverage | Incomplete |
+| Skip, return, Resume | 167,772,160 | 0 | PASS | Complete |
+| Read error, same fault on retry, End | 8,388,608 | 25,165,824 | Insufficient evidence | Incomplete |
+
+In the completed return, the kernel trace showed a 25,165,824-byte prefix, a seek to that same position and a 142,606,336-byte remainder on the same device and descriptor. [The checker](../../tests/engine/guest/trace_guard.py) rejects gaps, overlap and joining different processes. The error case ran two real dd commands. The retry began at 8,388,608 and credited no additional bytes. DiskTest attempted to collect health after each failed attempt and again on End. A verified sample cannot clear an unresolved transfer error. The injected error came from the emulated block device. The cause of a real station error still requires diagnosis.
+
+**Terminal check.** A separate local run loaded each public package in isolation with [file-backed device observations](../../tests/engine/bench.py), terminal echo and GNU dd. At 40, 80 and 132 columns with colour enabled and disabled, it declined, approved or edited then approved a named order. All 36 sessions matched durable terminal text to the human file and diagnostic human lines after removing style and transient carriage-return updates. Each declined 2,097,664-byte file stayed unchanged. Each approved zero order left exactly that many zero bytes. Two more 36-session runs varied `TERM=dumb` and the empty or nonempty value of `NO_COLOR`. All 108 sessions preserved the lines. This checks terminal output. Visual fit still depends on the actual terminal emulator.
+
+**Adverse health and refusal controls.** A separate file-backed exercise crossed both downloaded runtimes, Read and Zero, and synthetic ATA, SCSI and NVMe observations. Each combination used nine cases. Across 108 cases, 24 orders passed with normal or explicitly unavailable telemetry, 12 returned FAIL for adverse health, 24 withheld a grade for unresolved evidence or changed identity and 48 did no preparation on inspection, refusal, live system storage or active swap. The assessment, long coverage and actual file contents were checked separately. The index located each recorded result or its absence. The responses here were constructed test data. Real firmware behaviour on the workshop station remains open.
+
 ## RC24 public downloads
 
 **31 December 2026 AEDT.** [DiskTest 0.9 RC24](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) is a prerelease for supervised evaluation on a dedicated station. [Exact source](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.24) · [Release decisions](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.24/docs/0.9.0/rc5/RELEASE-READINESS.json) · [Candidate workflow](https://github.com/Julesc013/disktest/actions/runs/52775972945) · [Public delivery and independent G10](rc5/receipts/rc24/G10.txt).

@@ -32,7 +32,7 @@ For an authorised preview use the [direct order](../README.md#start-a-destructiv
 | Drive PASS | Check that Order is Complete, the confirmed count equals capacity, the sample and remounted file compared successfully, cleanup was verified and the final observation was attempted. Record all warnings. |
 | Order Incomplete or an outstanding writer | Never count it as full qualification. Establish that the prior writer has settled before any conflicting use. |
 
-Keep `debug.jsonl`, `order.log` if selected and the terminal buffer in the private job record. The session path is printed during intake. Use [the failure checklist](DIAGNOSTICS_AND_LIMITS.md#first-divergence) to separate the first unexpected event from subsequent cleanup messages.
+Keep `debug.jsonl`, `order.log` if selected and the terminal buffer in the private job record. The session path is printed during intake. Use [the failure checklist](DIAGNOSTICS_AND_LIMITS.md#first-divergence) to separate the first unexpected event from subsequent cleanup messages. If a session stopped unexpectedly, the optional [offline event index](DIAGNOSTICS_AND_LIMITS.md#find-a-stop-without-sending-a-log) locates approvals, helper results and assessment by line in a private copy. Keep the original even when the last event is incomplete.
 
 ## Suggested first cases
 

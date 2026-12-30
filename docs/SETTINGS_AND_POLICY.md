@@ -6,7 +6,9 @@ The [policy module](../source/disktest/policy.py) holds named defaults. An enter
 
 ## Private output
 
-Keep the session outside the selected storage. The diagnostic record is private. The optional human log reproduces the durable screen lines. `NO_COLOR=1` in the process environment disables decoration.
+Keep the session outside the selected storage. The diagnostic record is private. The optional human log reproduces the durable screen lines. The [renderer](../source/disktest/output.py) uses bold headings, cyan actions, green confirmations, amber warnings and red errors when standard output is a terminal, `TERM` is different from `dumb` and `NO_COLOR` is unset or empty. A pipe or redirected output receives plain text. A nonempty `NO_COLOR` value disables decoration, including bold.
+
+For a readable screen and a plain file from the same session, run directly in the terminal and answer Yes to `Save human log`. Live dd progress replaces a single line on a terminal. The file keeps the durable result and warnings. Inspect the printed session path and retain the scrollback if saving fails.
 
 ## What preferences cannot change
 

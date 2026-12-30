@@ -42,6 +42,17 @@ The two extra SAS SSD queries were for missing health evidence. Adding peers in 
 
 Run `python3 -IB tests/engine/fixtures/order_cost.py` for a [reproduction](../tests/engine/fixtures/order_cost.py). A second series reproduced the probe counts and required all 63 completed assessments. The helper-only controls use a child that closes both output pipes, waits 20 ms and exits with either zero or five. Median elapsed times were 215.82 and 215.50 ms over seven executions each. Both statuses were preserved. Once the pipes close, [the helper loop](../source/disktest/command.py) can sleep 100 ms and then wait up to another 100 ms in the selector. Any future change to that loop must retain control handling, correct exit codes and group settlement. This experiment measures a specific software delay. It does not establish an HBA bottleneck.
 
+### Interrupt response and actual settlement
+
+On 31 December 2026 AEDT, a local Python 3.12.16 test loaded the [command runner](../source/disktest/command.py) from each downloaded RC25 package inside an echoing pseudo-terminal. The temporary helper wrote a readiness marker and slept. Ten helpers per package accepted termination. Two per package ignored the first termination signal. Each trial sent Ctrl+C after the marker, waited for the displayed Skip choice, then sent S and Enter. Intervals use the parent’s monotonic clock and exclude application startup. The [control tests](../tests/engine/test_command.py) also cover a late answer and an open descendant pipe.
+
+| Helper | Trials | Ctrl+C to choice, median (ms) | Skip to acknowledgement, median (ms) | Skip to settled return, observed range (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Accepted termination | 20 | 101.18 | 100.62 | 96.57–106.06 |
+| Ignored first signal | 4 | 101.00 | 100.50 | 2,110.53–2,118.33 |
+
+`Stopping` acknowledges the request. It does not certify that a process has exited or that a device has flushed. The delayed helpers returned only after the runner’s two-second escalation interval. These observations involved no drive I/O and provide no upper bound for blocked kernel work. See [the actual guest transfer checks](0.9.0/QUALIFICATION-STATUS.md#rc25-post-publication-checks).
+
 ### Release job cost
 
 The [RC25 publication run](https://github.com/Julesc013/disktest/actions/runs/52821720537) used fresh Ubuntu workers. GNU time measured the discovery command, including startup. Each run reported 127 passes and one planned B15 skip. These are whole test-suite high-water marks, unsuitable for sizing one order or estimating drive throughput.

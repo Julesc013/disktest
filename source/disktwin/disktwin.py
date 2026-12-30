@@ -19,6 +19,7 @@ fails, keep the printed raw directory. Ctrl+C packages work collected so far.
 No user sectors are requested. Information queries can wake a drive or affect
 controller counters. Use --linux-only on fragile hardware to avoid protocol
 probes including READ CAPACITY(16). No self-tests, repairs or settings changes.
+For a RAID member use the correct controller path and a known member index.
 Diagnostic logs can include private vendor data. Keep archives off the target.
 """
 
@@ -489,6 +490,8 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
                 run("versions/" + tool, tool, flag)
         return result
 
+    run.status = lambda label: next((p["status"] for p in reversed(log["probes"])
+                                     if p["stdout"] == label + ".out"), None)
     code = 0
     try:
         if node:
@@ -565,7 +568,13 @@ eh_timeout inquiry vpd_pg0 vpd_pg80 vpd_pg83 vpd_pg89 vpd_pgb0 vpd_pgb1 vpd_pgb2
 protection_type protection_mode transport address cntlid subsysnqn
 numa_node kato sqsize reset_count dctype cntrltype
 current_link_speed current_link_width max_link_speed max_link_width
-manufacturer product idVendor idProduct bcdDevice speed""".split()
+manufacturer product idVendor idProduct bcdDevice speed busnum devpath
+physical_slot pci_bus link_power_management_policy negotiated_linkrate
+minimum_linkrate maximum_linkrate phy_identifier device_type enclosure_identifier
+bay_identifier port_identifier port_name node_name port_state port_type port_id
+fabric_name supported_speeds supported_classes target_id proc_name unique_id
+can_queue sg_tablesize cmd_per_lun active_mode supported_modes
+device_id subsystem_vendor subsystem_device class revision""".split()
 PROPERTIES = """DEVNAME DEVTYPE DEVPATH MAJOR MINOR DISKSEQ ID_BUS ID_TYPE
 ID_MODEL ID_MODEL_ENC ID_VENDOR ID_VENDOR_ENC ID_REVISION ID_SERIAL ID_SERIAL_SHORT
 ID_WWN ID_WWN_WITH_EXTENSION ID_SCSI_SERIAL ID_PATH ID_PATH_TAG ID_ATA ID_SCSI
@@ -638,6 +647,21 @@ def linux(node, base, folder, log, run, peers):
     for name in ("driver", "subsystem", "device"):
         log["links"][name] = os.path.realpath(device / name) if (device / name).exists() else None
     snapshot(device, DEVICE_ATTRS, root / "device", log)
+    for part in children(kdisk):
+        if (part / "partition").is_file():
+            snapshot(part, BLOCK_ATTRS, root / "partitions" / part.name, log)
+    # Restrict class traversal to the selected transport path. Never read
+    # arbitrary debug attributes, raw configuration space or arbitrary links.
+    for component in children(device):
+        if component.name.startswith("enclosure_device:"):
+            snapshot(component, ("slot", "status", "type", "id", "fault", "locate"),
+                     root / "enclosure" / component.name, log)
+    for cls in ("scsi_host", "sas_device", "sas_end_device", "sas_phy", "sas_port",
+                "fc_host", "fc_remote_ports", "fc_transport", "ata_link", "ata_port"):
+        for entry in children(SYS / "class" / cls):
+            parent = Path(os.path.realpath(entry / "device"))
+            if parent == device or parent in device.parents:
+                snapshot(entry, DEVICE_ATTRS, root / cls / entry.name, log)
     for parent in device.parents:
         if (parent / "subsystem").is_symlink():
             sub = (parent / "subsystem").resolve().name
@@ -655,9 +679,16 @@ def linux(node, base, folder, log, run, peers):
             columns += ",SERIAL,WWN"
         run("linux/topology", "lsblk", *options, "-abJdo", columns, block)
         run("linux/blockdev", "blockdev", "--report", block)
-        run("linux/geometry", "blockdev", "-v", "--getsize64", "--getss", "--getpbsz",
-            "--getsz", "--getro", "--getiomin", "--getioopt", "--getalignoff",
-            "--getmaxsect", "--getbsz", "--getra", "--getdiscardzeroes", block)
+        getters = ("getsize64 getss getpbsz getsz getro getiomin getioopt getalignoff "
+                   "getmaxsect getbsz getra getdiscardzeroes").split()
+        run("linux/geometry", "blockdev", "-v", *("--" + x for x in getters), block)
+        if run.status("linux/geometry") == "nonzero":
+            for getter in getters:
+                run("linux/" + getter, "blockdev", "--" + getter, block)
+        if (not log["linux_only"] and not log["smart_type"]
+                and read(kdisk / "queue/zoned") in ("host-aware", "host-managed")):
+            run("linux/zones", "blkzone", "report", block)
+            run("linux/zone-capacity", "blkzone", "capacity", block)
     props = run("linux/udev", "udevadm", "info", "--query=property",
                 "--property=" + ",".join(PROPERTIES), "--name", block or node)
     values = dict(line.split("=", 1) for line in read(props).splitlines() if "=" in line)
@@ -670,30 +701,39 @@ def linux(node, base, folder, log, run, peers):
     return block, generic, values
 
 
-def ata(target, sg, options, report, run):
+def ata(target, sg, options, report, run, member=False):
     notice("Recording ATA identification, transactions and available logs")
     run("ata/transactions", "smartctl", *options, "-r", "ataioctl,2", "-x", "-a", target)
     run("ata/identify", "smartctl", *options, "--identify=wb", target)
-    run("ata/words", "hdparm", "--Istdout", target)
-    run("ata/details", "hdparm", "-I", target)
-    run("ata/identify-raw", "sg_sat_identify", "--readonly", "--raw", sg)
+    if not member:
+        run("ata/words", "hdparm", "--Istdout", target)
+        run("ata/details", "hdparm", "-I", target)
+        length = ["--len=12"] if "sat,12" in options else []
+        run("ata/identify-raw", "sg_sat_identify", "--readonly", *length, "--raw", sg)
     directory = run("ata/directory", "smartctl", *options, "-l", "directory", target)
     # smartctl's decoded reports only show recent entries. Save every sector
     # of the advertised standard logs too. Host/vendor storage, internal
     # firmware dumps and NCQ error recovery state are not health histories.
-    rows = re.findall(r"(?mi)^\s*(0x[0-9a-f]{2})\s+(GPL,SL|GPL|SL)\s+(R/O|R/W)\s+\d+",
+    rows = re.findall(r"(?mi)^[ \t]*0x([0-9a-f]{2})(?:[ \t]*-[ \t]*(?:0x)?([0-9a-f]{2}))?"
+                      r"[ \t]+((?:GPL|SL)(?:,[ \t]*(?:GPL|SL))?)[ \t]+(R/O|R/W)[ \t]+(\d{1,5})\b",
                       read(directory) + "\n" + report)
     done = set()
-    for addr, methods, access in rows:
-        page = int(addr, 16)
-        if page >= 0x80 or page in (0x10, 0x24, 0x25) or (access != "R/O" and page != 9):
-            continue
-        for method in methods.split(","):
-            name = "gplog" if method == "GPL" else "smartlog"
-            if (name, page) not in done:
+    for first, last, methods, access, count in rows:
+        for page in range(int(first, 16), int(last or first, 16) + 1):
+            if (not int(count) or page >= 0x80 or page in (0x10, 0x24, 0x25)
+                    or (access.upper() != "R/O" and page != 9)):
+                continue
+            for method in methods.split(","):
+                name = "gplog" if method.strip().upper() == "GPL" else "smartlog"
+                if (name, page) in done:
+                    continue
                 done.add((name, page))
-                run(f"ata/{name}-{page:02x}", "smartctl", *options,
-                    "-l", f"{name},{addr},0-max", target)
+                label = f"ata/{name}-{page:02x}"
+                run(label, "smartctl", *options, "-l", f"{name},0x{page:02x},0-max", target)
+                if name == "gplog" and page in (3, 7):
+                    key, entries = ("xerror", 4) if page == 3 else ("xselftest", 19)
+                    run("ata/" + key, "smartctl", *options, "-l",
+                        f"{key},{entries * int(count)}", target)
 
 
 def directory_bytes(path, subpage):
@@ -710,7 +750,8 @@ def directory_bytes(path, subpage):
 def scsi(sg, target, run):
     notice("Recording SCSI inquiry, capacity, mode pages and log pages")
     inquiry = run("scsi/inquiry-raw", "sg_inq", "--only", "--raw", sg)
-    if sg != target and (not inquiry.exists() or not inquiry.stat().st_size):
+    if sg != target and (run.status("scsi/inquiry-raw") != "ok" or not inquiry.exists()
+                         or not inquiry.stat().st_size):
         # A generic node can exist but reject SG_IO. Keep its error too.
         sg = target
         run("scsi/inquiry-raw-block", "sg_inq", "--only", "--raw", sg)
@@ -734,15 +775,15 @@ def scsi(sg, target, run):
 
     # Ask for pages individually. One unsupported page must not hide later ones.
     vpd = run("scsi/vpd-00", "sg_vpd", "--page=0", "--raw", sg)
-    pages = set(directory_bytes(vpd, 0))
+    pages = set(directory_bytes(vpd, 0)) if run.status("scsi/vpd-00") == "ok" else set()
     if not pages:
         run("scsi/vpd-raw", "sg_vpd", "--all", "--raw", sg)
     for page in sorted(pages - {0}):
         run(f"scsi/vpd-{page:02x}", "sg_vpd", f"--page=0x{page:02x}", "--raw", sg)
     plain = run("scsi/log-00-00", "sg_logs", "--readonly", "--page=0", "--raw", sg)
     subs = run("scsi/log-00-ff", "sg_logs", "--readonly", "--page=0,0xff", "--raw", sg)
-    pairs = directory_bytes(subs, 255)
-    logs = {(p, 0) for p in directory_bytes(plain, 0)}
+    pairs = directory_bytes(subs, 255) if run.status("scsi/log-00-ff") == "ok" else b""
+    logs = {(p, 0) for p in directory_bytes(plain, 0)} if run.status("scsi/log-00-00") == "ok" else set()
     logs.update(zip(pairs[::2], pairs[1::2]))
     if not logs:
         run("scsi/logs-hex", "sg_logs", "--readonly", "-lll", "-HHH", sg)
@@ -754,7 +795,7 @@ def scsi(sg, target, run):
             option = f"--page=0x{page:x},0x{sub:x}"
             # sg3_utils 1.48 can return just a parameter for a single -r.
             raw = run(label, "sg_logs", "--readonly", option, "--raw", "--raw", sg)
-            if raw.exists() and raw.stat().st_size:
+            if run.status(label) == "ok" and raw.exists() and raw.stat().st_size:
                 data = raw.read_bytes()
                 if (len(data) < 4 or data[0] & 63 != page or data[1] != sub
                         or len(data) != 4 + int.from_bytes(data[2:4], "big")):
@@ -851,11 +892,23 @@ def collect(node, base, folder, log, run, peers):
     target = block or node
     sg = generic or (node if log["character"] else target)
     is_nvme = target.name.startswith("nvme")
+    mode = log["smart_type"]
+    member = bool(mode and mode.startswith(("megaraid,", "cciss,")))
+    options = ["-d", mode] if mode else []
+    if member:
+        log["raid_endpoint"] = {k: log[k] for k in ("serial", "model", "wwid")}
+        log.update(model="", serial="", wwid="")
+        target = sg = node
     if is_nvme:
-        nvme(target, base, run, peers)
+        try:
+            nvme(target, base, run, peers)
+        except InterruptedError:
+            raise
+        except (ValueError, TypeError, OSError, OverflowError, RecursionError) as exc:
+            log["errors"].append(f"NVMe metadata: {exc}")
     notice("Recording SMART reports for", target)
-    extended = run("smart/extended", "smartctl", "-x", target)
-    basic = run("smart/basic", "smartctl", "-a", target)
+    extended = run("smart/extended", "smartctl", *options, "-x", target)
+    basic = run("smart/basic", "smartctl", *options, "-a", target)
     report = read(extended) + "\n" + read(basic)
     for field, pattern in (("serial", "Serial Number"), ("model", "Device Model|Model Number|Product")):
         match = re.search(rf"(?im)^(?:{pattern}):[ \t]*(.+)$", report)
@@ -865,26 +918,35 @@ def collect(node, base, folder, log, run, peers):
         run("smart/json", "smartctl", "-x", "--json=ov", target)
         run("nvme/transactions", "smartctl", "-r", "nvmeioctl,2", "-x", target)
         return
-    if sg != target:
+    if sg != target and not mode:
         report += "\n" + read(run("smart/generic", "smartctl", "-x", sg))
-    vendor = read(folder / "linux/sysfs/device/vendor")
+    vendor = read(folder / "linux/sysfs/device/vendor") if not member else ""
     is_scsi = bool(log.get("hctl") or generic or re.match(r"(sd[a-z]+|sg\d+)$", sg.name))
-    is_ata = (vendor == "ATA" or props.get("ID_ATA") == "1" or target.name.startswith("hd")
+    is_ata = ((not member and (vendor == "ATA" or props.get("ID_ATA") == "1" or target.name.startswith("hd")))
               or re.search(r"(?im)^(?:Device Model|ATA Version is|SATA Version is|ATA Standard is):", report))
-    options = []
-    if is_scsi and not is_ata and ("Unknown USB bridge" in report or props.get("ID_BUS") == "usb"):
-        sat = read(run("smart/sat", "smartctl", "-d", "sat", "-x", target))
-        if "Device Model:" in sat or "ATA Version is:" in sat:
-            report += "\n" + sat
-            is_ata = True
-            options = ["-d", "sat"]
-        elif "Unknown USB bridge" in report:
+    if mode == "scsi":
+        is_ata = False
+    elif mode and mode.startswith("sat"):
+        is_ata = True
+    elif not mode and is_scsi and not is_ata and ("Unknown USB bridge" in report or props.get("ID_BUS") == "usb"):
+        for transport in ("sat", "sat,12"):
+            name = "smart/sat" if transport == "sat" else "smart/sat-12"
+            sat = read(run(name, "smartctl", "-d", transport, "-x", target))
+            if "Device Model:" in sat or "ATA Version is:" in sat:
+                report += "\n" + sat
+                is_ata = True
+                options = ["-d", transport]
+                break
+        if not is_ata and "Unknown USB bridge" in report:
             options = ["-d", "scsi"]
-            run("smart/scsi", "smartctl", *options, "-x", target)
+            report += "\n" + read(run("smart/scsi", "smartctl", *options, "-x", target))
+    log["smart_backend"] = options[-1] if options else "auto"
     run("smart/json", "smartctl", *options, "-x", "--json=ov", target)
     if is_ata:
-        ata(target, sg, options, report, run)
-    if is_scsi:
+        ata(target, sg, options, report, run, member)
+    if member and not is_ata:
+        run("scsi/transactions", "smartctl", *options, "-r", "scsiioctl,4", "-x", node)
+    elif is_scsi and not member:
         run("scsi/transactions", "smartctl", "-d", "scsi", "-r", "scsiioctl,4", "-x", sg)
         scsi(sg, target, run)
     if re.search(r"\b(?:seagate|ST\d{3,})", vendor + " " + log["model"] + " " + report, re.I):
@@ -896,10 +958,16 @@ def station(folder, log, run):
     run("linux/scsi", "lsscsi", "-gt")
     run("linux/controllers", "lspci", "-nnk")
     run("linux/drivers", "lsmod")
-    for tool in ("smartctl", "sg_inq", "sg_logs", "sg_modes", "nvme", "hdparm", "sdparm", "zstd"):
+    for tool in ("smartctl", "sg_inq", "sg_logs", "sg_modes", "sg_opcodes", "sg_sat_identify",
+                 "sg_readcap", "sg_vpd", "nvme", "hdparm", "sdparm", "zstd", "blkzone",
+                 "blockdev", "udevadm"):
         flag = {"nvme": "version", "hdparm": "-V"}.get(tool, "--version")
         run("versions/" + tool, tool, flag)
     log["os"] = read(Path("/etc/os-release"))
+    for cls in ("scsi_host", "sas_device", "sas_phy", "sas_port", "sas_end_device",
+                "fc_host", "fc_remote_ports", "ata_link", "ata_port", "nvme", "nvme-subsystem"):
+        for entry in children(SYS / "class" / cls):
+            snapshot(entry, DEVICE_ATTRS, folder / "linux/sysfs" / cls / entry.name, log)
     log["terminal"] = os.environ.get("TERM")
     log["mounts"] = []
     for line in read(Path("/proc/self/mountinfo")).splitlines():
@@ -907,9 +975,20 @@ def station(folder, log, run):
         fields = pre.split()
         if sep and len(fields) >= 6 and post.split():
             # Omit sources, credentials, options and customer path names.
+            role = fields[4] if fields[4] in ("/", "/boot", "/boot/efi", "/home", "/usr", "/var",
+                                               "/run", "/run/rpc_pipefs", "/sys", "/proc", "/dev") else None
             log["mounts"].append(dict(id=fields[0], parent=fields[1], device=fields[2],
-                                      type=post.split()[0], root=fields[4] == "/",
+                                      type=post.split()[0], root=fields[4] == "/", role=role,
                                       readonly="ro" in fields[5].split(",")))
+
+
+def backend(value):
+    if value in ("sat", "sat,12", "sat,16", "scsi"):
+        return value
+    match = re.fullmatch(r"(megaraid|cciss),(0|[1-9]\d{0,2})", value, re.ASCII)
+    if match and int(match[2]) <= (127 if match[1] == "megaraid" else 15):
+        return value
+    raise argparse.ArgumentTypeError("use sat, sat,12, sat,16, scsi, megaraid,0..127 or cciss,0..15")
 
 
 def main():
@@ -919,12 +998,17 @@ def main():
     cli.add_argument("--station", action="store_true", help="capture host topology only")
     cli.add_argument("--verify", type=Path, metavar="ARCHIVE", help="offline check of a 0.2 archive (needs zstd)")
     cli.add_argument("--linux-only", action="store_true", help="omit SMART and device protocol commands")
+    cli.add_argument("--smart-type", type=backend, help="sat, sat,12, sat,16, scsi, megaraid,N or cciss,N")
     cli.add_argument("-o", "--output", type=Path, default=Path.cwd(), help="output directory")
     cli.add_argument("--timeout", type=int, default=60, help="seconds per command (default 60, 0 disables)")
     cli.add_argument("--version", action="version", version="DiskTwin " + VERSION)
     args = cli.parse_args()
     if args.timeout < 0 or sum(map(bool, (args.station, args.device, args.verify))) > 1:
         cli.error("use a nonnegative timeout and one of a device, --verify or --station")
+    if (args.station or args.verify) and (args.linux_only or args.smart_type):
+        cli.error("device options require a device capture")
+    if args.linux_only and args.smart_type:
+        cli.error("--linux-only omits SMART")
     os.umask(0o077)
     try:
         if args.verify:
@@ -935,7 +1019,10 @@ def main():
             if choice is None:
                 return 0
             path, selected = choice
-        return capture(path, args.output, args.timeout, linux_only=args.linux_only, selected=selected)
+        if args.smart_type and path.resolve().name.startswith("nvme"):
+            cli.error("--smart-type applies to ATA, SCSI and RAID targets")
+        return capture(path, args.output, args.timeout, linux_only=args.linux_only,
+                       smart_type=args.smart_type, selected=selected)
     except KeyboardInterrupt:
         return 130
     except (OSError, ValueError, RuntimeError, tarfile.TarError, EOFError, TypeError) as exc:

@@ -29,7 +29,7 @@ def run(*args):
 
 def launch(program, *args, trace=False):
     tracer = (["/usr/bin/strace", "-f", "-o", "/tmp/order.trace", "-e",
-               "trace=sync,syncfs,ioctl,connect"] if trace else [])
+               "trace=sync,syncfs,ioctl,connect,execve"] if trace else [])
     child = pexpect.spawn("/usr/sbin/runuser",
                           ["-u", "technician", "--", "/usr/bin/sudo", "-n", *tracer,
                            "/usr/bin/python3", "-IBS", str(program), *args],
@@ -93,6 +93,9 @@ for program, target, mode in ((SOURCE, small, "zero"), (PYZ, large, "read")):
     job.expect_exact("Order        Complete")
     finish(job, 0)
     trace = Path("/tmp/order.trace").read_text()
+    for line in trace.splitlines():
+        if any(key in line for key in ("execve(", " sync(", " syncfs(", "BLKDISCARD", "AF_INET")):
+            print("TRACE", line[:250])
     for bad in (" sync(", " syncfs(", "BLKDISCARD", "AF_INET"):
         if bad in trace:
             raise RuntimeError("Unscoped call: " + bad)

@@ -1,20 +1,50 @@
-"""Long work and final observations."""
-
+"""Scripted control races at the boundary of a real approved order."""
 import unittest
+from unittest.mock import patch
+
+from disktest.model import Completion, Unsafe
+from .bench import Bench, LENGTH
 
 
 class ControlFlow(unittest.TestCase):
-    def test_skip_twice_and_end(self):
-        """B09. Ordinary Skip is permanent. Defer the first long Skip and honour the next permanently.
+    def run_actions(self, *actions):
+        intervals = []
+        job = Bench()
+        def transfer(target, span, mode, commands):
+            intervals.append(span)
+            action = actions[len(intervals)-1]
+            commands.skip = action == "skip"
+            commands.end = action == "end"
+            if action == "lost":
+                raise Unsafe("changed identity")
+            end = span[1] if action == "done" else span[0]+512
+            return end, Completion(("dd",), 0 if action == "done" else 1, "", "")
+        with patch("disktest.media.transfer", transfer):
+            job.run(["fictional"])
+        return intervals, job
 
-        End at each boundary. No new ordinary work or implicit quit may follow.
-        """
-        self.skipTest("B09 pending implementation")
+    def test_skip_twice_and_end(self):
+        spans, job = self.run_actions("skip", "skip")
+        self.assertEqual(spans, [(0, LENGTH), (512, LENGTH)])
+        self.assertEqual(job.phases, ["initial", "return", "final"])
+        self.assertIn("Limited coverage", job.text)
+        self.assertIn("Incomplete", job.text)
+        self.assertEqual(job.code, 2)
+        spans, job = self.run_actions("end")
+        self.assertEqual(spans, [(0, LENGTH)])
+        self.assertEqual(job.phases, ["initial", "final"])
+        self.assertIn("Assessment", job.text)
+        self.assertIn("Limited coverage", job.text)
 
     def test_health_between_retries(self):
-        """B10. Require health before return, between failures, after resumed work and at assessment.
+        spans, job = self.run_actions("error", "error", "done")
+        self.assertEqual(spans, [(0, LENGTH), (512, LENGTH), (1024, LENGTH)])
+        self.assertEqual(job.phases, ["initial", "after failure", "after failure", "final"])
+        self.assertEqual(job.code, 0)
+        self.assertIn("PASS", job.text)
 
-        Repeated retries retain complete evidence without growing an in-memory attempt log.
-        Fail the checkpoint itself and inject a final change. No recursion or stale health.
-        """
-        self.skipTest("B10 pending implementation")
+    def test_unbound_transfer_has_no_positive_grade(self):
+        _, job = self.run_actions("lost")
+        self.assertNotIn("PASS", job.text)
+        self.assertIn("changed identity", job.text)
+        self.assertEqual(job.code, 2)

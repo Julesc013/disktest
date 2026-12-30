@@ -1,0 +1,19 @@
+{
+  "scope": "Fictional 10240-byte read. A verified sample includes persistence and an independent comparison.",
+  "requested_bytes": 10240,
+  "columns": ["case", "sample", "long_bytes", "health", "state", "grade", "disclosures"],
+  "cases": [
+    ["B11a", true,  10240, "complete",         "settled",      "PASS", []],
+    ["B11b", true,  10240, "optional-missing", "settled",      "PASS", ["note-optional"]],
+    ["B11c", true,  10240, "critical-missing", "settled",      "PASS", ["warn-critical"]],
+    ["B11d", true,  10240, "none",             "continued",    "PASS", ["warn-no-health"]],
+    ["B11e", true,   4096, "complete",         "ended",        "PASS", ["limited"]],
+    ["B11f", true,   4096, "none",             "continued-end","PASS", ["limited", "warn-no-health"]],
+    ["B11g", true,   4096, "critical-missing", "ended",        "PASS", ["limited", "warn-critical"]],
+    ["B11h", true,   4096, "adverse-and-gaps", "ended",        "FAIL", ["attributed-fault"]],
+    ["B11i", false,     0, "complete",         "ended",        null,   ["insufficient-proof"]],
+    ["B11j", true,   4096, "complete",         "still-writing",null,   ["pending"]],
+    ["B11k", false,     0, "none",             "stopped",      null,   ["no-start"]],
+    ["zero", true,      0, "none",             "continued-end","PASS", ["limited", "warn-no-health"]]
+  ]
+}

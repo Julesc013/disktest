@@ -1,0 +1,42 @@
+{
+  "scope": "Synthetic observations only. Names are inert labels, never host targets.",
+  "transport_cases": [
+    ["sas-hdd",             "sas-hba",    "sas",   "HDD"],
+    ["sas-no-spare-page",   "sas-hba",    "sas",   "SSD"],
+    ["sata-via-sas",        "sas-hba",    "sata",  "HDD"],
+    ["scsi-via-sas",        "sas-hba",    "scsi",  "HDD"],
+    ["separate-scsi-hba",   "scsi-hba",   "scsi",  "HDD"],
+    ["motherboard-sata",    "ata-local",  "sata",  "SSD"],
+    ["ata",                 "ata-local",  "ata",   "HDD"],
+    ["pata-ide",            "ata-local",  "pata",  "HDD"],
+    ["nvme-namespace",      "pcie",       "nvme",  "SSD"],
+    ["fibre-channel",       "fc",         "scsi",  "HDD"],
+    ["iscsi",               "iscsi",      "scsi",  "SSD"],
+    ["mmc",                 "mmc",        "mmc",   "SSD"],
+    ["local-flash",         "flash",      null,    "SSD"],
+    ["usb-sata",            "usb",        "sata",  "HDD"],
+    ["usb-nvme",            "usb",        "nvme",  "SSD"],
+    ["mapped-path",         "multipath",  "scsi",  "HDD"],
+    ["virtual",             "virtual",    null,    "SSD"],
+    ["other",               "unfamiliar", "other", "HDD"],
+    ["missing-transport",   null,         null,    "SSD"]
+  ],
+  "use_controls": [
+    ["dedicated",             "review"],
+    ["busy-unrelated-peer",   "review"],
+    ["vanished-unrelated-fd", "review"],
+    ["old-efi-signature",     "review"],
+    ["inactive-swap",         "review"],
+    ["automounted-data",      "confirm-release-and-erase"],
+    ["live-root",             "inspect-only"],
+    ["live-home",             "inspect-only"],
+    ["live-boot",             "inspect-only"],
+    ["live-efi",              "inspect-only"],
+    ["active-loader-unmounted","inspect-only"],
+    ["active-swap-partition", "inspect-only"],
+    ["active-swap-file",      "inspect-only"],
+    ["competing-writer",      "no-effect"],
+    ["identity-changed",      "no-effect"],
+    ["unresolved-overlap",    "no-effect"]
+  ]
+}

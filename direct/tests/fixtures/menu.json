@@ -1,0 +1,29 @@
+{
+  "scope": "Future picker only. Each row is a synthetic host observation, not a request to find a device.",
+  "columns": ["key", "attachment", "reported", "bay", "use"],
+  "observed": [
+    ["data-usb",     "usb",        "nvme", null, "mounted-data"],
+    ["hidden-other", "unknown",    null,   null, "unused"],
+    ["boot-alias",   "sas-hba-1",  "sas",     3, "boot-alias"],
+    ["bay16",        "sas-hba-1",  "sas",    16, "unused"],
+    ["fc",           "fc",         "scsi", null, "unused"],
+    ["bay01",        "sas-hba-1",  "sata",    1, "unused"],
+    ["bay04",        "sas-hba-1",  "scsi",    4, "unused"],
+    ["system",       "ata-local",  "sata", null, "root"],
+    ["nvme",         "pcie",       "nvme", null, "unused"],
+    ["scsi",         "scsi-hba",   "scsi", null, "unused"],
+    ["hba2",         "sas-hba-2",  "sas",     1, "unused"],
+    ["efi",          "usb",        "sata", null, "efi"],
+    ["local",        "ata-local",  "sata", null, "former-os"],
+    ["mmc",          "mmc",        "mmc",  null, "unused"],
+    ["swapping",     "sas-hba-2",  "sas",     2, "active-swap"],
+    ["virtual",      "virtual",    null,   null, "unused"],
+    ["network",      "iscsi",      "scsi", null, "unused"],
+    ["home",         "sas-hba-2",  "sas",     5, "home"],
+    ["boot",         "sas-hba-1",  "sas",     2, "boot"]
+  ],
+  "ordinary_order": ["bay01", "bay04", "bay16", "hba2", "scsi", "local", "nvme", "fc", "network", "mmc", "data-usb"],
+  "hidden_extra_set": ["hidden-other", "virtual"],
+  "hidden_inspection_only": ["swapping"],
+  "never_display": ["system", "home", "boot", "boot-alias", "efi"]
+}

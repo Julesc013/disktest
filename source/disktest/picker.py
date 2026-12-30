@@ -46,13 +46,16 @@ class Inventory:
 
 def _key(row):
     d = row.drive
-    if "USB" in (d.transport, d.controller):
+    bus, driver = d.transport.upper(), d.controller.lower()
+    # The host driver describes attachment. A SATA device behind a SAS
+    # controller belongs with the other devices on the same controller.
+    if bus=="USB" or driver in ("usb","uas","usb-storage"):
         rank = 4
-    elif d.transport in ("ATA", "SATA"):
+    elif bus=="SAS" or "sas" in driver or driver in ("isci","smartpqi","hpsa","pm80xx"):
         rank = 0
-    elif d.transport == "SAS":
+    elif bus in ("ATA","SATA","SCSI","IDE","PATA"):
         rank = 1
-    elif d.transport in ("SCSI","IDE","PATA"):
+    elif bus=="NVME":
         rank = 2
     else:
         rank = 3

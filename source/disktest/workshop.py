@@ -281,7 +281,7 @@ def _pick(host, trace, *, display="normal", message=""):
             rows = [("> " if focus == i else "  ")+safe_text(line) for i,line in enumerate(brief)]
             if not rows and not failure and not unavailable:
                 rows.append("  No whole disks detected. Check connections, then refresh.")
-            hint = ("  Number/name or arrows + Enter | Refresh | Exit" if count else "  Enter to refresh | Exit")
+            hint = ("  Number | Name or arrows + Enter | Refresh | Exit" if count else "  Enter to refresh | Exit")
             if width < len(hint):
                 hint = "  Name / # | Arrows + Enter | R | Exit" if count else "  Refresh | Exit"
             footer = [hint]

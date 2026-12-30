@@ -109,7 +109,7 @@ def _move(index, direction, count):
     return max(0, min(count-1, index+direction))
 
 
-def _commands(fd, allowed, resized=None, *, draft=False, preview=None):
+def _commands(fd, allowed, resized=None, *, draft=False, preview=None, number_keys=False):
     """Read exact commands, disallow mixing typed tokens and navigation."""
     limit = max(map(len, allowed))
     alphabet = set("".join(allowed))
@@ -145,6 +145,13 @@ def _commands(fd, allowed, resized=None, *, draft=False, preview=None):
             word = word[:-1]
         elif len(word) < limit and key.isascii() and key.decode("ascii").lower() in alphabet:
             word += key.decode("ascii").lower()
+            # A bare number can only nominate an inspected row. Keep prefixes,
+            # arrow edits, buffered lines and all consent prompts explicit.
+            if (number_keys and not moved and word.isdecimal() and type(allowed.get(word)) is int
+                    and not any(k!=word and k.startswith(word) for k in allowed)
+                    and not select.select([fd],[],[],0)[0]):
+                yield word
+                return
         else:
             bad = True
         if preview and (not moved or draft and key not in ARROWS.values()) and not select.select([fd], [], [], 0)[0]:
@@ -404,7 +411,7 @@ def drive_panel(lines, choices, count, *, previous=(), columns=None):
             previous, columns = page, size.columns
 
         draw()
-        for key in _commands(fd, choices, resized, draft=True, preview=draw):
+        for key in _commands(fd, choices, resized, draft=True, preview=draw, number_keys=True):
             if key in ARROWS.values():
                 index = _move(index, 1 if key in ("right","down") else -1, len(actions))
                 draw()

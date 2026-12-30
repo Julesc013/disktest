@@ -29,3 +29,20 @@ class Assessment(unittest.TestCase):
                     self.assertIn(keys[item], " ".join(result.reasons))
                 if count != data["requested_bytes"]:
                     self.assertFalse(result.complete)
+
+    def test_actual_deterioration_survives_clean_summary(self):
+        def page(name, n, **fields):
+            return Health((8, 1), name, n, n, fields, 0, (), ())
+        a = page("initial", 0, passed=True, media_errors=0)
+        b = page("after failure", 1, passed=True, media_errors=5)
+        c = page("final", 2, passed=True)
+        result = assess(verified=True, confirmed=10, requested=10, observations=[a,b,c])
+        self.assertEqual(result.grade, "FAIL")
+        self.assertIn("media_errors", " ".join(result.reasons))
+
+    def test_pending_or_new_remap_does_not_pass(self):
+        for fields in ({"pending": 1}, {"reallocated": 1}):
+            initial = Health((8,1), "initial", 1, 0, {"reallocated": 0}, 0, (), ())
+            final = Health((8,1), "final", 2, 1, fields, 0, (), ())
+            result = assess(verified=True, confirmed=1, requested=1, observations=[initial, final])
+            self.assertNotEqual(result.grade, "PASS")

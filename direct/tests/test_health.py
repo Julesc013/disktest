@@ -58,3 +58,11 @@ class HealthObservations(unittest.TestCase):
         self.assertFalse(result.adverse_evidence)
         self.assertGreaterEqual(commands.run.call_count, 1)
         self.assertLess(commands.run.call_count, 6)
+
+    def test_wrong_identity_and_malformed_native_values(self):
+        data = {"serial_number":"other", "smart_status":{"passed": True}}
+        self.assertFalse(self.parse(data).fields)
+        self.assertFalse(self.parse({"smart_status":{"passed": True}}, 2).fields)
+        self.assertFalse(self.parse({"nvme_smart_health_information_log":{"media_errors": -1}}).fields)
+        self.assertFalse(self.parse({"nvme_smart_health_information_log":{"media_errors": True}}).fields)
+        self.assertTrue(self.parse({"smart_status":{"passed": False}}, 8).adverse_evidence)

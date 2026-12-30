@@ -1,6 +1,7 @@
 """Optional product integration; original companion artifacts stay byte-exact."""
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -22,6 +23,21 @@ class CompanionInstallationTests(unittest.TestCase):
         self.prefix = Path(self.temp.name) / "products ü with spaces"
         self.python = str(Path(sys.executable).resolve())
         self.package = ROOT / "releases/alsblk/2.0.0/lsblk-auto-2.0.zip"
+
+    def previous_source(self):
+        # Exercise the legacy managed-product boundary with a real launcher and local runtime.
+        source = Path(self.temp.name) / "managed"
+        (source / "tools").mkdir(parents=True)
+        (source / "run.py").write_text("VERSION='0.9.0'\nprint('DiskTest', VERSION)\n")
+        for item in ("disktest_launcher.py", "inventory_custody.py"):
+            shutil.copyfile(ROOT / "tools" / item, source / "tools" / item)
+        return source
+
+    def test_direct_source_cannot_be_activated_by_legacy_launcher(self):
+        planner = installer.Planner(self.prefix)
+        with self.assertRaisesRegex(installer.InstallError, "runs directly"):
+            planner.install_disktest(ROOT, self.python)
+        self.assertFalse(self.prefix.exists())
 
     def apply(self, planner, products):
         with installer.Transaction(self.prefix) as transaction:
@@ -49,7 +65,7 @@ class CompanionInstallationTests(unittest.TestCase):
         startup.write_text("# original shell settings\n")
         planner = installer.Planner(self.prefix)
         planner.install_companion(self.package, self.python, (("bash", startup),))
-        planner.install_disktest(ROOT, self.python, shell_files=(("bash", startup),))
+        planner.install_disktest(self.previous_source(), self.python, shell_files=(("bash", startup),))
         self.assertEqual(sum(action.path == startup for action in planner.actions), 1)
         self.apply(planner, ["disktest", "lsblk-auto"])
         before = (self.prefix / "bin/lsblk-auto").read_bytes()
@@ -77,7 +93,7 @@ class CompanionInstallationTests(unittest.TestCase):
 
     def test_disk_rollback_cannot_rollback_independently_installed_companion(self):
         disk = installer.Planner(self.prefix)
-        disk.install_disktest(ROOT, self.python)
+        disk.install_disktest(self.previous_source(), self.python)
         result = self.apply(disk, ["disktest"])
         companion = installer.Planner(self.prefix)
         companion.install_companion(self.package, self.python)

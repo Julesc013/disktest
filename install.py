@@ -924,6 +924,9 @@ class Planner:
         if all(path.exists() for path in roots):
             raise InstallError("Conflicting application packages")
         package = roots[1] if roots[1].exists() else roots[0]
+        if (package / "procedure.py").is_file() and not (package / "engine.py").exists():
+            raise InstallError("DiskTest 0.9 RC24 runs directly with python3 -IBS run.py or its PYZ. "
+                               "This installer manages older releases and Adaptive LSBLK.")
         if (package / "engine.py").is_file():
             if package.is_symlink() or not all((package / name).is_file() for name in
                     ("__init__.py", "version.py", "bootstrap.py", "engine.py")):
@@ -1708,9 +1711,6 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
     parser.add_argument("--smoke", action="store_true", help="Doctor: also execute the verified installed version command")
     parser.add_argument("--json", action="store_true", help="Emit the preview/result as JSON")
     args = parser.parse_intermixed_args(argv)
-    if args.product != "lsblk-auto":
-        parser.error("DiskTest 0.9 RC24 runs directly. Use python3 -IBS run.py or its PYZ. "
-                     "This legacy setup entry is for --product lsblk-auto only.")
     if args.action == "update":
         args.action = "setup"
     interactive = not (args.non_interactive or args.dry_run or args.apply or args.json) and sys.stdin.isatty()

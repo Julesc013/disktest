@@ -1,0 +1,141 @@
+name: Publish DiskTwin 0.2
+on:
+  push:
+    branches: ['release/disktwin-0.2.0']
+    paths: ['.github/workflows/disktwin-0.2.0.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-disktwin
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Julesc013/disktest' && github.ref == 'refs/heads/release/disktwin-0.2.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Verify pinned standalone bytes and publish the independent distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'DiskTwin 0.2'
+          TAG: 'disktwin-v0.2.0'
+          VERSION: '0.2.0'
+          SOURCE: '8cc26214ac1da59c9c557bff034c3944c9590abe'
+          DIGEST: '60099d9d97bb39280ca7a7c0c73e723302123516bbb41c131e91626b5b1e6130'
+          CHECKS: >-
+            {"scope":"Linux 6.12.117 QEMU guests with synthetic disks and two utility sets. No physical drives.","date_melbourne":"2026-12-31","guest_runs":{"modern":{"main_archives":8,"main_probes":467,"exit_codes":{"0":403,"1":3,"2":2,"4":25,"5":18,"9":16},"complete_smart_identities":7,"smart_status_present":5,"device_geometry_matches":7,"device_archive_byte_range":[19777,35300],"unchanged_block_counter_sets":5,"argument_errors":0,"extra_linux_only_archive_checked":true,"separate_argument_trials":27,"smartctl_sg3_nvme_lsblk":["7.4","1.48","2.13","2.41.5"]},"legacy":{"main_archives":8,"main_probes":467,"exit_codes":{"0":403,"1":3,"2":2,"4":25,"5":18,"9":16},"complete_smart_identities":7,"smart_status_present":5,"device_geometry_matches":7,"device_archive_byte_range":[19692,36286],"unchanged_block_counter_sets":5,"argument_errors":0,"extra_linux_only_archive_checked":true,"separate_argument_trials":27,"smartctl_sg3_nvme_lsblk":["7.3","1.46","2.3","2.38.1"]}},"workloads":["ATA block and matched generic path","4 TiB SCSI","4Kn scsi_debug","USB storage","NVMe controller and namespace ID 9","host topology","Linux-only SCSI"],"offline_checks":["Decompression, SHA-256, stream lengths and --verify","SMART JSON identities compared with manifest and fixture","ATA Identify and smartctl replay","SCSI page headers, environmental data, 4 TiB READ CAPACITY(16)","NVMe descriptors, feature selectors, SMART, error lengths and 4Kn geometry","No changes in measured read, write or discard counters on each of five block nodes per guest"],"local_regression_checks":{"runtimes":["CPython 3.12.16","CPython 3.13.5"],"tests_per_runtime":36,"extra_cases_per_runtime":{"picker":34,"SCSI_directory_inputs":1000},"additional":["CLI order, manual paths and quit","synthetic 512/520/528/4096/4160/4224 byte geometry","drive replacement, loss and fallback","mapper and partition output protection","unavailable helpers, stalled helpers, partial output and interrupt","13 MiB plus seven random bytes with each Zstandard path","tampered file, altered receipt and truncated archive rejection","synthetic existing telemetry and persistent-event chunks, changed headers and partial reads","RAID member isolation"]},"limits":["The controller paths overlap the block devices. Counts do not represent distinct physical disks.","Nonzero results are retained for unsupported pages, partial SMART data and unsuccessful bridge attempts.","The separate trials test option handling on emulated targets, including unsupported commands.","Physical passthrough, vendor FARM, opaque diagnostics, actual RAID hardware, zoned media, timing and firmware effects remain unverified.","Unchanged block counters cannot rule out effects of administrative or passthrough commands."]}
+          NOTES: |-
+            Capture a Linux drive’s identity, geometry, health reports and raw protocol responses for offline testing. This is the recommended version for new captures. It replaces the faulty SMART JSON, incomplete SCSI log records and incompatible NVMe arguments in the historical 0.1 collector.
+
+            ### Run from the station
+
+            Download `disktwin.py`. Use Python 3 on Linux. For the widest coverage on Debian, install `zstd smartmontools sg3-utils nvme-cli hdparm sdparm util-linux udev lsscsi pciutils kmod`. There are no pip dependencies. The collector logs unavailable tools and continues. Capture can use libzstd if the zstd executable is missing. Offline verification requires the executable.
+
+            Choose a directory on separate station storage with space for both the temporary files and the archive. Replace `/dev/sdX` with the verified device path or omit the path to use the numbered picker.
+
+            ```sh
+            mkdir -p "$HOME/twins"
+            sudo python3 disktwin.py -o "$HOME/twins" /dev/sdX
+            ```
+
+            The last output line gives the archive path. Before unplugging the drive, run `python3 disktwin.py --verify /path/to/capture.tar.zst` with that path. Compare the identity, capacity and logical sector size with the drive. Check the warnings and confirm that the health reports you need are present. A successful integrity check can still describe a drive that returned only partial information.
+
+            ### What the archive contains
+
+            - `fixture.json` describes zero-filled media, available geometry observations, namespace IDs and the selected endpoint. DiskTwin does not copy user sectors or create a live emulator.
+            - `manifest.json` records command arguments, byte counts, return codes, timings, missing utilities, errors, warnings and SHA-256 hashes of payload files. Both output streams are preserved, including partial responses. Hashes check consistency and do not authenticate an archive.
+            - Linux metadata includes device aliases, sysfs attributes, topology and available zone reports. ATA collection includes Identify, transaction traces and eligible advertised SMART and GPL histories. SCSI collection includes inquiry, capacity, VPD, mode pages and individual log pages. NVMe collection includes controller and namespace descriptors, SMART, error history, capabilities, feature values and available diagnostic headers.
+
+            ### Other capture modes
+
+            - Use the matching `/dev/sgN` for an addressable SCSI disk without a usable block node. Confirm the address with `lsscsi -g`. An sg number does not identify an sd letter.
+            - Use `/dev/nvme0n1` for a namespace or `/dev/nvme0` for controller inventory. `--diagnostics` requests available pre-existing telemetry and persistent event bodies plus advertised vendor page C0. These may contain sensitive data. DiskTwin does not generate telemetry, open or release an event context, or attach namespaces.
+            - `--smart-type` accepts `sat`, `sat,12`, `sat,16`, `scsi`, `megaraid,N` or `cciss,N`. Use a verified endpoint and member index. No RAID member scan is performed.
+            - `--linux-only` skips the explicit SMART, ATA, SCSI, zone and NVMe protocol tools. Use it on fragile hardware. `--station` makes a separate host topology archive without selecting a drive.
+
+            ### Limits and handling
+
+            The collector issues information queries. It does not request tests, settings changes, writes to media, resets, repairs, discard, formatting or erasure. Queries may wake a drive, affect error logs or counters, or upset faulty firmware. The output guard recognises common partitions and device stacks. It cannot prove that every filesystem, array or path is independent of the target. Keep all captures on separate storage and private. Identifiers, history and diagnostic content can be sensitive.
+
+            There is no configured capture size limit. The default timeout is 60 seconds per helper. Kernel stalls can outlast it. Ctrl+C during probing attempts to package partial results. If compression fails, retain the printed staging directory. Unsupported requests can return partial results. The collector avoids state-changing operations, SCSI application-client logs and blind vendor command scans. Check physical passthrough on each adapter before relying on it.
+
+            ### Validation
+
+            The attached `VALIDATION.json` covers real Linux utilities on disposable QEMU devices and additional synthetic tests. It does not certify physical drives, firmware or controllers. The ZIP contains the same standalone Python file and these notes. DiskTest, its installer and Adaptive LSBLK are unchanged.
+
+            Source commit [8cc26214ac1d](https://github.com/Julesc013/disktest/commit/8cc26214ac1da59c9c557bff034c3944c9590abe). Python file SHA-256 `60099d9d97bb39280ca7a7c0c73e723302123516bbb41c131e91626b5b1e6130`.
+        run: |
+          set -euo pipefail
+          base="repos/$GITHUB_REPOSITORY"
+          test "$GITHUB_REPOSITORY" = 'Julesc013/disktest'
+          test "$GITHUB_REF" = "refs/heads/release/disktwin-$VERSION"
+          test "$(gh api "$base/commits/$SOURCE" --jq .sha)" = "$SOURCE"
+          if gh api "$base/git/ref/tags/$TAG" >/dev/null 2>err; then echo "Existing tag. Stopping."; exit 1; fi
+          grep -q '404' err
+          if gh api "$base/releases/tags/$TAG" >/dev/null 2>err; then echo "Existing release. Stopping."; exit 1; fi
+          grep -q '404' err
+          previous=$(gh api "$base/releases/latest" --jq .id)
+          test "$previous" = 468526072
+          test "$(gh api "$base/releases/$previous" --jq .tag_name)" = v0.8.5
+          mkdir dist
+          cd dist
+          gh api "$base/contents/source/disktwin/disktwin.py?ref=$SOURCE" -H 'Accept: application/vnd.github.raw+json' > disktwin.py
+          echo "$DIGEST  disktwin.py" | sha256sum -c -
+          python3 -IB - <<'PY'
+          import os, json, hashlib, subprocess, sys, zipfile
+          from pathlib import Path
+
+          env = os.environ
+          def sha(data):
+              return hashlib.sha256(data).hexdigest()
+          src = Path("disktwin.py")
+          version = env["VERSION"]
+          source = src.read_bytes()
+          assert sha(source) == env["DIGEST"]
+          compile(source, str(src), "exec")
+          assert subprocess.check_output([sys.executable, "-IB", str(src), "--version"]).decode().strip() == "DiskTwin " + version
+          assert subprocess.run([sys.executable, "-IB", str(src), "/dev/null"], capture_output=True).returncode == 1
+          assert subprocess.run([sys.executable, "-IB", str(src)], input=b"q\n", capture_output=True).returncode == 0
+          receipt = json.loads(env["CHECKS"])
+          receipt.update(version=version, source_commit=env["SOURCE"], sha256=sha(source),
+                         release_checks=["Python compilation", "exact version", "reject regular character device", "picker quit", "ZIP round trip"])
+          Path("VALIDATION.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+          archive = "DiskTwin-" + version + ".zip"
+          with zipfile.ZipFile(archive, "w") as z:
+              for name, data in (("disktwin.py", source), ("README.md", env["NOTES"].encode())):
+                  entry=zipfile.ZipInfo(name, date_time=(2026, 12, 31, 0, 0, 0))
+                  entry.create_system=3
+                  entry.external_attr=(0o100755 if name==src.name else 0o100644)<<16
+                  z.writestr(entry, data)
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None and z.read(src.name)==source
+          files=[src.name, archive, "VALIDATION.json"]
+          Path("SHA256SUMS").write_text("".join(sha(Path(n).read_bytes())+"  "+n+"\n" for n in files))
+          PY
+          sha256sum -c SHA256SUMS
+          jq -n --arg tag "$TAG" --arg name "$TITLE" --arg target "$SOURCE" --arg notes "$NOTES" \
+            '{tag_name:$tag,name:$name,target_commitish:$target,body:$notes,draft:true,prerelease:false,make_latest:"false"}' > ../new.json
+          id=$(gh api "$base/releases" --method POST --input ../new.json --jq .id)
+          test -n "$id"
+          for file in disktwin.py "DiskTwin-$VERSION.zip" VALIDATION.json SHA256SUMS; do
+            asset=$(gh api --method POST "https://uploads.github.com/$base/releases/$id/assets?name=$file" -H 'Content-Type: application/octet-stream' --input "$file" --jq .id)
+            gh api "$base/releases/assets/$asset" -H 'Accept: application/octet-stream' > ../received
+            cmp "$file" ../received
+          done
+          test "$(gh api "$base/releases/latest" --jq .id)" = "$previous"
+          echo '{"draft":false,"prerelease":false,"make_latest":"false"}' | gh api "$base/releases/$id" --method PATCH --input - --jq .html_url
+          # Some GitHub instances promote an edited draft on publication.
+          # Reassert only the recorded stable release if this exact draft displaced it.
+          for pass in 1 2 3 4 5; do
+            current=$(gh api "$base/releases/latest" --jq .id)
+            if test "$current" = "$previous"; then break; fi
+            test "$current" = "$id"
+            test "$(gh api "$base/releases/$previous" --jq .tag_name)" = v0.8.5
+            gh api "$base/releases/$previous" --method PATCH -f make_latest=true --jq .html_url
+            sleep 2
+          done
+          test "$(gh api "$base/commits/$TAG" --jq .sha)" = "$SOURCE"
+          test "$(gh api "$base/releases/latest" --jq .id)" = "$previous"

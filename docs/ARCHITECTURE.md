@@ -1,6 +1,6 @@
 # DiskTest architecture
 
-**31 December 2026 · RC25 implementation.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. No new runtime has shipped.
+**31 December 2026 · RC25 implementation.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. [RC24](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) introduced the direct order. RC25 retains that entry point.
 
 ## Design from the finished program backwards
 
@@ -27,7 +27,7 @@ A technician can name any Linux block device or eventually choose it from a tabl
 | Reference, order, health decision, editable preview, Start | [cli.py](../source/disktest/cli.py) | `read_target`, `intake`, `read_order`, `review` |
 | Live identity, connected storage, current use and claim | [device.py](../source/disktest/device.py) | `resolve`, `related`, `inspect_use`, `prepare`, `recheck` |
 | Explicit workshop decisions | [policy.py](../source/disktest/policy.py) | `device_rules`, `use_issues`, `check_intake`, `resolve_order` |
-| SMART, protocol fallbacks and contradictions | [health.py](../source/disktest/health.py) | `observe`, `parse_health`, `extra_queries`, `confirm_unit` |
+| SMART, protocol fallbacks and contradictions | [health.py](../source/disktest/health.py) | `observe`, `parse_page`, `combine`, `evaluate`, `extra_queries`, `confirm_unit` |
 | Current attempt, health checkpoints and remaining interval | [procedure.py](../source/disktest/procedure.py) | `Run.execute_steps`, `Run.layout`, `Run.long_pass`, `Run.receipt`, `execute` |
 | Commands, control and settlement | [command.py](../source/disktest/command.py) | `Commands.run`, `blocking`, `poll`, `stop_requested` |
 | Aligned byte effects | [media.py](../source/disktest/media.py) | `sample`, `read_back`, `transfer`, `persist` |
@@ -39,7 +39,7 @@ A technician can name any Linux block device or eventually choose it from a tabl
 
 [model.py](../source/disktest/model.py) defines the records. A `Device` describes the observed Linux disk, generation, identifiers, controller path and geometry. `Use` separates system and swap membership, held consumers, named ordinary mounts, conflicts and gaps. An `Order` contains the entered facts. A `Plan` binds them to the device, use, baseline health, sample and intended layout. Editing creates another review. A plan alone cannot open the writer.
 
-After Start, `OpenTarget.claim_fd` remains held across the order. `fd` is the exclusive raw descriptor or -1 during the filesystem handoff. The temporary partition, table and filesystem have distinct random identifiers. The application rechecks the approved disk and kernel child rather than constructing a child name with a suffix. Command results arrive as `Completion`. `Health` keeps the queried phase, target, available counters, absent fields and adverse or contradictory findings. `Result` separates the drive grade from order completion.
+After Start, `OpenTarget.claim_fd` remains held across the order. `fd` is the exclusive raw descriptor or -1 during the filesystem handoff. The temporary partition, table and filesystem have distinct random identifiers. `backing_ids` starts with the reviewed kernel devices. After deliberate repartitioning, verify the single expected child and both table copies. After cleanup, verify the parent alone. Check for another writer after control prompts and before dispatch. A partial GPT update checks the held device and writers while its two copies may legitimately differ. Command results arrive as `Completion`. `Health` keeps the queried phase, target, available counters, absent fields and adverse or contradictory findings. `disputed` excludes contradictory values from arithmetic in either arrival order. Evaluate thresholds after combining pages within one checkpoint. Explicit adverse SMART status survives that merge. `Result` separates the drive grade from order completion.
 
 ## Algorithms and costs
 

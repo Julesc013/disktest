@@ -1,0 +1,135 @@
+DiskTest 0.9.0-rc.25 | Independent station review | 31 December 2026 AEDT
+Reviewer ID /root/station25 | kind subagent | independent true
+Frozen source_commit 7eabe3aee2bc727ab674df749babc29465724d71
+Scope from docs/0.9.0/QUALIFICATION-STATUS.md, RC25 software review and the G3 and G4 review questions.
+
+R5-G3 REJECT
+R5-G4 REJECT
+
+Do not publish this input. In the simulated station, preparation accepted a new backing member after the mount review and the second unmount could proceed after a change of identity or writer. A separate control introduced a competitor during an operator decision. The sample or long write went ahead before the next check.
+
+Frozen root commands and observed results
+
+git rev-parse HEAD
+python3 --version
+python3 -IBS run.py --version
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -IB tests/engine/fixtures/gpt_probe.py
+git --no-optional-locks status --porcelain
+
+The revision matched the source_commit above. Python 3.12.16 ran DiskTest 0.9.0-rc.25. Of 104 tests in 17.216 seconds, 103 passed and the planned B15 menu was skipped. The six-image no-action signature check gave an empty list both for blank storage and for surviving GPT arrays without headers. The working tree stayed clean.
+
+R5-G3 selection, identity and admission
+
+With synthetic sysfs and procfs, a partition at 42:5 on disk 42:1 serving /, /home, /boot, /boot/efi or /efi restricted the parent. An inactive historical OS volume under /media remained eligible. The swap ID control distinguished that partition from an unrelated member. Cloning a live root peer's WWID blocked the target and a different WWID passed. On 160 MiB disposable images with 512 and 4096 byte sectors, a current EFI GUID blocked admission, a stale GUID did not and a corrupt GPT checksum produced a blocking unknown. An approved USB unit serial had to match. A different unit and an absent serial were both refused.
+
+The following preparation control exercises device.prepare, the real file claim and device.recheck. Command dispatch, Linux observations and the administrator check are simulated. All files are disposable. An unchanged pair of listed mounts is released in order. Replacing the second mount ID correctly stops after one release. When the final approved unmount has finished and the next inspection includes an extra child, acquisition and the sample preflight both accept the changed membership. The earlier require_same_use compares backing_ids but recheck does not preserve that baseline. B04 and B06 require another review before an unapproved change.
+
+R5-G4 release ordering
+
+In the same reproduction, making same_target false after the first release, or introducing a competing writer at that point, still requests both unmounts. The rejection comes only at raw acquisition. In each case the second simulated release is the first unexpected effect. Recheck the claimed identity and competing writers before another release as well as the remaining approved mount IDs. Keep legitimate changes made by this order distinct from unexpected backing changes.
+
+python3 -IB - <<'PY'
+import sys, tempfile, os, json
+from pathlib import Path
+from dataclasses import replace
+from unittest.mock import Mock, patch
+sys.path.insert(0, str(Path.cwd()))
+from tests.engine.bench import Bench, LENGTH
+from disktest import device, policy
+from disktest.model import Order, Mount, Completion, Unsafe
+for case in ('normal', 'second-id-change','disk-replaced','writer-appeared','child-added'):
+    with tempfile.TemporaryDirectory() as tmp:
+        b=Bench()
+        b.image=Path(tmp)/'regular'
+        b.image.write_bytes(b'Z'*LENGTH)
+        disk=b.resolve('fictional')
+        initial = b.observe(disk,'initial')
+        members=frozenset({(42,1),(42,2),(42,3)})
+        mounts=tuple(Mount(i,(42,i), Path('/media') / f'fictional{i}', 'station') for i in (2,3))
+        use=replace(b.use(disk),backing_ids=members,mounts=mounts)
+        plan=policy.resolve_order(disk,use,initial,Order('Q','B','zero',False))
+        commands=Mock()
+        commands.log.root=Path(tmp)
+        events=[]
+        released=[]
+        def run(argv,**kw):
+            assert argv[0]=='umount'
+            released.append(argv[-1])
+            events.append('detach '+argv[-1])
+            return Completion(argv,0,'','')
+        commands.run.side_effect=run
+        def inspect(d):
+            events.append('use')
+            next_mounts=mounts[len(released):]
+            if case=='second-id-change' and len(released)==1:
+                next_mounts=(replace(mounts[-1],mount_id=9),)
+            return replace(use,mounts=next_mounts,backing_ids=members | ({(42,4)} if case=='child-added' and len(released)==2 and events.count('same')>2 else set()))
+        def same(*args):
+            events.append('same')
+            return not (case=='disk-replaced' and released)
+        def writer(*args):
+            events.append('writer')
+            if case=='writer-appeared' and released:
+                raise Unsafe('Competing writer')
+        try:
+            with patch('os.geteuid',return_value=0),patch.object(device,'same_target',same),patch.object(device,'check_writers',writer),patch.object(device,'inspect_use',inspect),device.prepare(plan,commands) as target:
+                device.recheck(target)
+                events.append('ready for sample')
+        except Unsafe as e: events.append(str(e))
+        print(case,events)
+PY
+
+R5-G4 operator delay and dispatch
+
+Run.long_pass and Run.execute_steps check custody before the pending control can require an operator reply. The following test enters status before dispatch. The application reads Resume after a synthetic process on 42:1 changes its descriptor from read-only to writable. The real local writer scanner sees the competitor only on the next check. Bench uses an ordinary file, real sample byte operations and GNU dd. No simulated process accesses the file.
+
+Both read-only controls exit 0 and zero all 2,097,664 bytes. With a competing writer during the sample decision, the application still writes and verifies the 65,536-byte sample, then stops before dd. With that change at Full zero the file ends entirely zero and the receipt credits [0, 2097664). Both adverse cases ultimately exit 2 and withhold PASS. Refusal at final observation is too late to prevent the conflicting effect. Revalidate after the operator wait before initiating another effect, including analogous temporary layout transitions.
+
+python3 -IB - <<'PY'
+import sys, tempfile, os, json, stat
+from pathlib import Path
+from dataclasses import replace
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+sys.path.insert(0, str(Path.cwd()))
+from tests.engine.bench import Bench, LENGTH
+from disktest import device, policy
+from disktest.command import Commands
+from disktest.output import Output
+from disktest.model import Order, Mount, Completion, Unsafe
+for step in ('Write and compare sample', 'Full zero'):
+    for flags in ('0100000','0100002'):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(device, 'PROC', Path(tmp)):
+            f=Path(tmp)/'98765432/fd/5'
+            f.parent.mkdir(parents=True)
+            f.symlink_to('/tmp/example')
+            g=Path(tmp)/'98765432/fdinfo/5'
+            g.parent.mkdir()
+            g.write_text('flags:\t0100000\n')
+            b=Bench()
+            b.verify=device.recheck
+            realstat, ask, begin=Path.stat, Output.ask, Commands.begin
+            def status(path,*args,**kw):
+                if path==f:
+                    return SimpleNamespace(st_mode=stat.S_IFBLK,st_rdev=os.makedev(42,1))
+                return realstat(path,*args,**kw)
+            def answer(output,prompt):
+                if not prompt:
+                    g.write_text('flags:\t'+flags+'\n')
+                return ask(output,prompt)
+            def start(cmd,name,*a,**kw):
+                begin(cmd,name,*a,**kw)
+                if name==step:
+                    cmd.interrupted=True
+            with patch.object(Path,'stat',status), patch.object(device,'same_target',return_value=True), patch.object(Commands,'begin',start), patch.object(Output,'ask',answer), patch('select.select',return_value=([1],[],[])):
+                b.run(['--mode','zero','fictional'],'Q\nB\ny\ny\nr\n')
+            out=next(r for r in map(json.loads,b.debug[0].splitlines()) if r['kind']=='order-outcome')
+            print(step,flags,'exit',b.code,'sample',out['sample_verified'],'dd',out['long_attempts'],'coverage',out['long_confirmed'],'bytes changed',b.after!=b.before,'zeroed',b.after==bytes(LENGTH),'blocked', 'Competing writer' in b.text)
+PY
+
+Other operation controls and limits
+
+I independently exercised create_partition and clean_layout on two 160 MiB sparse files using fake kernel observations, no live child and a simulated ext4 magic and UUID. At both 512 and 4096 bytes per sector the matching case cleared the owned metadata. A different GPT with matching geometry, a different filesystem UUID and nonzero child signature bytes without confirmed formatting each prevented cleanup. The negative controls preserved both the GPT header and the signature bytes. Sentinels directly outside the table and child extents survived. A separate bounded GNU dd read preserved every original byte. Zero changed exactly 4,194,816 or 4,198,400 bytes respectively, with the adjacent sectors unchanged. Unaligned and over-bound requests were refused. The suite also covered failed flush, short success, interrupted transfer settlement, retries and loss of identity during final observation.
+
+These are software findings from source inspection, fakes and regular files. I did not run a guest locally, attest hosted run 52813948564, access a block device, mount a filesystem or obtain privileges. The simulated checks establish decision ordering and regular-file effects only. No kernel-level race, physical unit failure, hardware qualification, cross-host fencing, unattended operation, publication or stable acceptance is established. Recheck both gates independently on a new frozen source after the blockers are corrected.

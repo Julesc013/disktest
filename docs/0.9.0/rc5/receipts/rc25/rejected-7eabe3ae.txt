@@ -1,0 +1,20 @@
+DiskTest 0.9.0-rc.25 — maintainer disposition, 31 December 2026 AEDT
+Input 7eabe3aee2bc727ab674df749babc29465724d71
+Decision REJECT. No approval carries forward.
+
+The six direct-order jobs in run 52813948564 and the preflight in 52813948645 had passed. Review still found cases outside the suite. The independent G3/G4 station decision and its reproductions are in station-7eabe3ae.txt. This file summarises additional reported or locally reproduced findings. It does not claim completed independent decisions for other gates.
+
+Check the red witnesses at 04945e31240937ce1e0037a30a6a30cc68085eb4 from that checkout's root.
+python3 -IB -m unittest discover -s tests/engine -t . -p 'test_revalidation.py' -v
+python3 -IB -m unittest discover -s tests/engine -t . -p 'test_workshop_health.py' -v
+python3 -IB -m unittest discover -s tests/engine -t . -p 'test_output.py' -v
+
+An interrupt while reading Start dropped the displayed prompt from the export. A successful command could hide an earlier stderr warning. A final status prompt could return control to the shell before consuming a response. Check prompt retention, multi-line diagnostics and a delayed End. See c184645c and 0a9f714a.
+
+A low NVMe spare value and its threshold in separate replies could yield PASS. SCSI-specific observations without a repeated protocol header could disappear. Invalid byte fields, numeric prefixes and inconsistent duplicate counters could influence a verdict. Verify complete and split replies, both arrival orders, independent failing SMART evidence, and unresolved conflicts. See f2022d55.
+
+Mount release and resumed dispatch could act after the conditions for approval had changed. Check the remaining mount IDs, disk generation, member set and competitors before another effect. Verify a writer arriving during the sample, GPT or long-pass decision cannot change the next extent. See 0a9f714a.
+
+In 52815950838 the fake use-change test at f2022d55 reached the hosted runner's own process table and failed on a permission error across Python 3.11–3.14. bbdb4ae8 isolates the observation and asserts its actual member IDs. No live process permission check was relaxed.
+
+Require fresh review of the corrected tree. These controlled reproductions use regular files or simulated observations. They cannot show whether another writer appeared on any physical station.

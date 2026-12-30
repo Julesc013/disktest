@@ -11,8 +11,8 @@ From an extracted source ZIP use `run.py` instead of the PYZ filename. Enter the
 
 ## Changes since RC24
 
-- Inspection reports required tools on potential targets and, with administrator access, checks for local writers. Review names the reported unit. A changed or lost SMART unit serial stops preparation before unmount.
-- Assessment accounts for pending defects, SCSI verify errors and standard ATA endurance. SMART warnings and errors remain visible. An unknown health value stays unknown.
+- Inspection reports required tools on potential targets and, with administrator access, checks for local writers. Review names the reported unit. A changed or lost SMART unit serial stops preparation before unmount. DiskTest checks each mount release and rechecks for competing writers after Resume.
+- Assessment accounts for pending defects, SCSI verify errors and standard ATA endurance. NVMe spare and threshold values can arrive in separate replies. Contradictory counters stay unresolved. SMART warnings and errors remain visible. An unknown health value stays unknown.
 - Ctrl+C accepts R or Enter to resume, S when available to skip and E to end and assess. The final record separates verified work, remaining long bytes, temporary layout, drive grade and order completion. A limited PASS is possible with an incomplete order. Missing health is disclosed separately.
 
 ## Trial limits

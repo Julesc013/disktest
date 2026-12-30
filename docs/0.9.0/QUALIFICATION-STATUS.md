@@ -6,6 +6,8 @@
 
 [B01–B14](rc14/ACCEPTANCE.md#restart-examples) cover one typed target, use, health, authority, effects, settlement, delivery and operational limits. The [offline guest](../../tests/engine/guest/exercise.py) requires 27 independent order records, two interrupted orders within that set, eight concurrent synthetic SAS jobs, a separate group of eleven, real command execution and protected or changed-use controls. The [packaging check](../../tools/direct_publish.py) compares the guest archives against a clean build and rejects missing, duplicate or short SAS results.
 
+**Rejected input.** [7eabe3ae](https://github.com/Julesc013/disktest/commit/7eabe3aee2bc727ab674df749babc29465724d71) passed the [software jobs](https://github.com/Julesc013/disktest/actions/runs/52813948564). The [independent station review](rc5/receipts/rc25/station-7eabe3ae.txt) found unmount and Resume races. The [reproductions and disposition](rc5/receipts/rc25/rejected-7eabe3ae.txt) also document grading and terminal evidence failures. Do not publish that revision. The repaired cases cover competing writers, mount identity, interrupted prompts, final End, cross-page thresholds and disputed counters.
+
 B15, G11 and A32 remain open. There is no numbered picker, managed installation, migration, physical validation or stable approval in this candidate. The [first bench protocol](../PHYSICAL_QUALIFICATION.md) requires one independently identified disposable target, a read-only inspection and a declined review before any locally authorised order.
 
 ## RC24 public downloads

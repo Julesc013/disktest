@@ -21,7 +21,7 @@ Record the exact version, entry file, platform and kernel, transport, reported g
 | `order-error` | Locate the operation that lost evidence or could not continue. Inspect the latest physical state before considering another operation. |
 | `order-outcome` | Compare `sample_verified`, `layout`, `long_attempts`, `long_confirmed`, `long_outstanding`, `final_observed`, `grade` and `complete`. A null grade means insufficient evidence. An absent record proves neither success nor an unchanged disk. |
 
-The writer check in elevated inspection reports only the visible local processes at that moment. A disappearing file descriptor can retire normally. An unreadable live observation or a confirmed competitor is a reason to investigate. The application checks again during the order. An inspection exit of zero confirms the inspection ran, even if testing is restricted.
+The writer check in elevated inspection reports only the visible local processes at that moment. A disappearing file descriptor can retire normally. An unreadable live observation or a confirmed competitor is a reason to investigate. Before each ordinary unmount the application compares the remaining mount identities and the reviewed set of backing devices. A changed target or competing writer stops further dispatch. If a previous mount was already released, check it separately before restarting. Resume also triggers fresh checks before the next sample write, transfer or format. An inspection exit of zero confirms the inspection ran, even if testing is restricted.
 
 ## Limits
 

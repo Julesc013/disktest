@@ -8,7 +8,7 @@
 2. W14-04/05/06, B07–12. Reconfirm the target before effects. Test changes in observed use, loss of evidence and interruption. Show which steps ran, what remains on the medium and exactly how much of the long transfer was confirmed. Keep drive grade and order completion distinct in both records.
 3. W14-07/08, B13–14. Exercise the CLI, source and portable build with disposable files and disconnected Linux guests, including eight simultaneous SAS jobs. Verify unchanged companion bytes, package parity and refusal paths. Freeze the source, obtain independent decisions, recheck the sealed release and verify the public downloads. Preserve B15 for after an actual station trial.
 
-**Current evidence.** [Field-shaped comparisons](docs/WORK_0.9.0.md#31-december-2026--rc25-field-comparison), [controlled timings](docs/PERFORMANCE.md) and a [mixed Linux run](https://github.com/Julesc013/disktest/actions/runs/52812619432) are available. The mixed run predates the extra SCSI query. Require a new exact-input decision before promotion.
+**Current evidence.** [Field-shaped comparisons](docs/WORK_0.9.0.md#31-december-2026--rc25-field-comparison), [controlled timings](docs/PERFORMANCE.md) and a [mixed Linux run](https://github.com/Julesc013/disktest/actions/runs/52812619432) are available. The first [review input was rejected](docs/0.9.0/QUALIFICATION-STATUS.md#rc25-software-review) after automated checks passed. The corrected local suite at `bbdb4ae8` ran 118 tests, with 117 passes and only the future B15 picker skipped. Require fresh independent decisions and a new offline guest before promotion.
 
 ### RC24 baseline
 

@@ -2,9 +2,7 @@
 
 ## Next action
 
-**30 December 2026 · Awaiting owner Go for implementation.** Resume `work/0.9/direct-order` using the [checkout handoff](docs/0.9.0/rc14/HANDOFF.md#restart-checkout). The [scaffold](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) is committed under `direct/`. Work there. The root launcher and automatic guest build still use the old application. No replacement can run an order yet.
-
-**First development change.** Replace the B01 skip in `direct/tests/test_journey.py` with the normal typed-reference journey and paired B02/B03 controls from `test_device.py`. Use the [independent test inputs](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct/tests/fixtures) on guarded disposable media. Record the first real divergence before changing behaviour. Include all transport cases. Do not build the picker, installer or a general configuration system first.
+**31 December 2026 · Implementation in progress on `dev`.** [Approved starting tree](https://github.com/Julesc013/disktest/commit/775277289acd55e12d0ddec7057c9cb503d3c00e). Use `direct/` until cutover. The first B01 observation is a failure at `read_target` and zero selections on the ordinary route. The paired B02 and B03 controls require zero effects for protected or conflicted devices. Next implement the typed path through verified disposable I/O and final assessment. The user authorised the next prerelease subject to review. Existing physical and stable acceptance remain open.
 
 **Checkpoint.** Seven scaffold and fixture checks passed on both tested Python versions. Sixteen product behaviours remain explicitly skipped. [Engineering evidence](docs/WORK_0.9.0.md#direct-order-planning-checkpoint) records what was measured. Use disposable files first and a clean offline Linux guest with isolated synthetic devices for mount and access behaviour. No physical trial or release is authorised by this plan.
 

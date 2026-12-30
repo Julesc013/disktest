@@ -1,0 +1,225 @@
+{
+  "product": "alsblk",
+  "version": "2.1.0",
+  "tag": "alsblk-v2.1.0",
+  "date": "2026-12-31",
+  "zone": "AEDT",
+  "base": "a2602c50735a11074514f1d37e85ca91d3be3890",
+  "candidate": "589892eb78df254e9d893bf9308e49344578bb26",
+  "run": 52773525538,
+  "qualification": "https://github.com/Julesc013/disktest/actions/runs/52773525538",
+  "sha256": {
+    "alsblk.py": "08607b984752c6ffbd88b1b1c6656409cfa11a94c641440af6686377cb6d8d93",
+    "alsblk-setup-v2.1.0.zip": "3060de53c378c7130c5e62eab43b22b1f2b2cbcd5b79c45f7cd9639d8a1f7e99"
+  },
+  "reviews": [
+    {
+      "id": "/root/runtime_review",
+      "kind": "subagent",
+      "scope": "runtime",
+      "independent": true,
+      "source_commit": "589892eb78df254e9d893bf9308e49344578bb26",
+      "approved": true,
+      "checks": [
+        "Fresh archive. python3 -IB -m unittest discover -s tests/alsblk -v passed 58 of 58. No skips.",
+        "Five mutation controls failed as expected with altered text slicing, arrival lifetime, capability caching, styling and column width.",
+        "Runtime unchanged from 18b3e7e40180a6e132d90cdce81ff23a8643d148. Retained 23 process groups, 15 PTY groups, 180000 width comparisons and seven additional synthetic controls.",
+        "Additional controls include stalled first and final collections, signal cleanup, resize, new disk identity and Unicode boundaries."
+      ],
+      "findings": [
+        "Corrected the combining-mark test and reran it. Emoji widths are terminal-dependent. No remaining blockers."
+      ],
+      "evidence_sha256": {
+        "unit.log": "c1c7c3ac64023fcaf7162f4e4646b4e32284d51f7692599cf351d39d8cf05ddb",
+        "controls.py": "face2a494538a0ed772cc0635583614def740092115d3e568ba9516c70c65959",
+        "controls.log": "54923fa1e2dd9080c47cab2dbdbe57817f54a3d3689074f4aa151a9811a52c9a"
+      }
+    },
+    {
+      "id": "/root/delivery_review",
+      "kind": "subagent",
+      "scope": "delivery",
+      "independent": true,
+      "source_commit": "589892eb78df254e9d893bf9308e49344578bb26",
+      "approved": true,
+      "checks": [
+        "python3 -IBS tools/alsblk/build.py DIR --tag alsblk-v2.1.0 twice, diff -r, --check and cmp. Both hashes match. Wrong tag, changed ZIP and extra files rejected.",
+        "python3 -IB tools/verify_companion.py verified the frozen catalogue and ZIP. 20 of 20 delivery tests, 48 isolated setup checks and 7 of 7 installed PTY tests passed.",
+        "Verified lock contention, unmanaged links and orphan collisions. Shell profile, config, native command and DiskTest placeholders survived.",
+        "Offline publication simulation allowed only the two matching downloads. Fifteen invalid preconditions stopped writes. Three post-publication mismatches were detected."
+      ],
+      "findings": [
+        "The subset lacked DiskTest sources for two legacy integration tests. Full hosted checkout job 163344088975 passed all three.",
+        "Recheck both ID 468526072 and tag v0.8.5 after publication. No remaining blockers."
+      ]
+    }
+  ],
+  "hosted": {
+    "python38": {
+      "job": 163344089182,
+      "runtime": "3.8.18",
+      "tests": 58,
+      "widths": 180000,
+      "process": 23
+    },
+    "python313": {
+      "job": 163344089196,
+      "runtime": "3.13.18",
+      "tests": 58,
+      "widths": 180000,
+      "process": 23
+    },
+    "delivery": {
+      "job": 163344088975,
+      "tests": 20,
+      "legacy_integration": 3,
+      "installed_pty": 7,
+      "live_replay": 15,
+      "identical_builds": 2
+    },
+    "old_shell": {
+      "job": 163344088613,
+      "bash": "3.2.57",
+      "user_lifecycle": "passed"
+    }
+  },
+  "local": {
+    "replay": "xterm.js compared every normal-buffer line, cursor position and history with a separate ordinary run. All three style variants retained 39 prior lines and one final 45-row inventory across five resizes including 1x1.",
+    "native": "util-linux 2.41.5 in a private mount namespace using synthetic sysfs and file properties. Native JSON passthrough matched. Ten Ctrl+C trials produced the same table as a fresh snapshot and restored termios.",
+    "native_stop_ms": {
+      "n": 10,
+      "min": 80.37,
+      "median": 134.355,
+      "max": 240.01
+    },
+    "failure_control": "A separate run with a new namespace for each query exceeded 400 ms. The final table was labelled as the last successful sample.",
+    "aliases": "Bash 5.2.37 and Zsh 5.9, seven manual alias checks each, with disposable profiles and mock native output.",
+    "geometry_checks": 1260,
+    "geometry": "Rows 21, 22, 23, 24, 40, 128 and 1024. Header on and off, margins 0 and 1, native and explicit width caps, shrinking and growing between 1 and 10000 columns.",
+    "benchmark": "Synthetic 38-column plain output at 120 cells. 11 interleaved samples with embedded defaults on CPython 3.12.16. Byte-identical output at 16, 128 and 1024 rows. Includes JSON validation, configuration and formatting. Excludes native collection and terminal IO.",
+    "render_samples": [
+      {
+        "rows": 16,
+        "version": "2.0",
+        "median_ms": 2.488,
+        "median_cpu_ms": 2.483,
+        "p95_ms_nearest_rank": 2.867,
+        "peak_python_bytes": 93671,
+        "byte_count": 2006
+      },
+      {
+        "rows": 16,
+        "version": "2.1",
+        "median_ms": 1.799,
+        "median_cpu_ms": 1.794,
+        "p95_ms_nearest_rank": 2.127,
+        "peak_python_bytes": 79054,
+        "byte_count": 2006
+      },
+      {
+        "rows": 128,
+        "version": "2.0",
+        "median_ms": 20.681,
+        "median_cpu_ms": 20.588,
+        "p95_ms_nearest_rank": 33.563,
+        "peak_python_bytes": 615839,
+        "byte_count": 15222
+      },
+      {
+        "rows": 128,
+        "version": "2.1",
+        "median_ms": 13.773,
+        "median_cpu_ms": 13.758,
+        "p95_ms_nearest_rank": 18.365,
+        "peak_python_bytes": 498765,
+        "byte_count": 15222
+      },
+      {
+        "rows": 1024,
+        "version": "2.0",
+        "median_ms": 126.379,
+        "median_cpu_ms": 126.36,
+        "p95_ms_nearest_rank": 178.352,
+        "peak_python_bytes": 4769833,
+        "byte_count": 120950
+      },
+      {
+        "rows": 1024,
+        "version": "2.1",
+        "median_ms": 92.746,
+        "median_cpu_ms": 92.712,
+        "p95_ms_nearest_rank": 122.708,
+        "peak_python_bytes": 3831809,
+        "byte_count": 120950
+      }
+    ],
+    "soak": {
+      "minutes_requested": 25,
+      "rows": 12,
+      "interval_s": 0.5,
+      "primary_tables": 1,
+      "final_rows": 12,
+      "duration_s": 1500.28,
+      "exit_status": 130,
+      "stop_s": 0.14509595500021533,
+      "native_starts": 2741,
+      "forbidden_controls": false,
+      "final_screen_matches": true,
+      "children_reaped": true,
+      "termios_restored": true,
+      "overlap": false,
+      "peak_rss_kib": 16168,
+      "sampled_min_rss_kib": 16064,
+      "sampled_max_rss_kib": 16168,
+      "phases": [
+        {
+          "phase": "steady",
+          "seconds": 300,
+          "written_bytes": 0,
+          "header_draws": 0,
+          "rows_drawn": 0,
+          "end_kib": 16096
+        },
+        {
+          "phase": "hidden",
+          "seconds": 300,
+          "written_bytes": 0,
+          "header_draws": 0,
+          "rows_drawn": 0,
+          "end_kib": 16160
+        },
+        {
+          "phase": "visible",
+          "seconds": 300,
+          "written_bytes": 28028,
+          "header_draws": 0,
+          "rows_drawn": 286,
+          "end_kib": 16160
+        },
+        {
+          "phase": "width",
+          "seconds": 300,
+          "written_bytes": 304490,
+          "header_draws": 230,
+          "rows_drawn": 3155,
+          "end_kib": 16168
+        },
+        {
+          "phase": "steady again",
+          "seconds": 300,
+          "written_bytes": 0,
+          "header_draws": 0,
+          "rows_drawn": 0,
+          "end_kib": 16168
+        }
+      ],
+      "method": "One PTY and a mocked native collector for 25 minutes, output measured after warmup. Sampled every 10 seconds. Alternated a hidden field, fixed-width visible serial and variable-width serial once per second, then returned to steady state.",
+      "evidence_sha256": "286347c2a172e202206659954daef53e0150d5bcd069e7cb6e04339266760c7c"
+    }
+  },
+  "limits": [
+    "No physical devices or host installation. System scope and sudo were simulated in private namespaces.",
+    "No claim of uniform font or multiplexer support, physical flicker timing or constant exit latency. The 400 ms budget applies to final collection and does not include cancellation or output.",
+    "Tested CPython 3.8.18, 3.12.16 and 3.13 variants. Historical util-linux capability fallbacks used simulated responses. No package manager submission."
+  ]
+}

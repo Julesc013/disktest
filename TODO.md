@@ -101,7 +101,8 @@ Keep runtime 2.0 and the 2.0.0 distribution intact. [Independent release contrac
 ## Open repository issues
 
 - [ ] [#4](https://github.com/Julesc013/disktest/issues/4) · Compare the call path, number of decisions, source size, duplicate work, observation counts and measured cost against the old controller.
-- [ ] [#12](https://github.com/Julesc013/disktest/issues/12) · Recover the historical attachments where available, sanitise and reconcile their claims with current rules. Original attachments remain unverified. Never copy an earlier verdict into the test oracle.
+- [x] [#12](https://github.com/Julesc013/disktest/issues/12) · Recover both discussion transcripts and the text archive. [Reconcile earlier claims and check the structured evidence](docs/WORK_0.9.0.md#historical-log-archive-and-prior-requirements) without importing customer data or old verdicts.
+- [ ] W14-03/05 · Reconstruct uncertain plain-text error and unusual geometry cases from the archive with synthetic identities. Establish the observation scope before deriving an expected action.
 - [ ] [#6](https://github.com/Julesc013/disktest/issues/6) · Maintainer decision on licence terms and scope remains open.
 
 ## Completed work

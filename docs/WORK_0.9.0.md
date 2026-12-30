@@ -12,6 +12,34 @@ At [7dc3c54b](https://github.com/Julesc013/disktest/commit/7dc3c54b68f3a056b00e3
 
 The target adapter supplied a disposable 2,097,664-byte file and simulated identity, use and preparation. The application executed the real file transfer. The image is deliberately too small for the GPT exercise. These runs test the integration of recorded native responses with the CLI and assessment. Reusing a baseline cannot measure health changes or qualify any physical drive. The separate offline guest exercises actual kernel partitions, private mounts, remount comparison and removal on emulated media.
 
+### Historical log archive and prior requirements
+
+On 31 December 2026 AEDT the [historical issue](https://github.com/Julesc013/disktest/issues/12) provided the text log archive and both earlier discussion transcripts. Treat these as historical inputs of mixed provenance. No original path, unit identifier, order or company record belongs in this tree. The archive held 170 text entries with 159 distinct byte contents. Eight distinct texts contained 1,639 complete SMART JSON observations under the extraction rule below. A single recording accounts for 1,085 observations. These figures count repeated observations, never distinct drives or independent successes.
+
+Read each distinct text as UTF-8, locate JSON objects beginning with a format, tool or device key, and keep complete objects with `smartctl`, `device` and a SMART status, SCSI error counter, ATA attribute or NVMe health section. Pass each raw object and its recorded exit status separately to the health parser imported from each sealed distribution. Compare with direct lookups in the original response. Keep original responses private. This test supplies successful or partial device replies directly. It cannot establish that a bridge will answer a fresh request.
+
+| Input | Observations | Independent comparison |
+| --- | ---: | --- |
+| SCSI | 1,170 | SMART status, grown defects, uncorrected read, write and verify counts, reported endurance where available |
+| ATA | 448 | SMART status, raw 5, 197, 198, pending defects and the device statistics endurance field where available |
+| NVMe | 21 | SMART status, critical warning, media errors, available spare, threshold and percentage used |
+
+The first comparison treated every valid endurance value as an ordinary percentage. It disagreed on 120 observations. Each was page 7, offset 8, with both valid and normalized flags set and value zero. DiskTest has no scale mapping for that flag. Count that evidence as missing and warn, without assigning 0% wear. The corrected check required an absent field and an explicit gap in all 120 cases, then compared 7,729 directly interpretable fields per distribution. All checks agreed. Serial and status checks agreed separately. See the [opposite controls for zero and exhausted endurance](../tests/engine/test_workshop_health.py).
+
+The two files downloaded from the GitHub release page also passed 54 controlled cases each. The harness crossed ATA, SCSI and NVMe responses with Read and Zero and nine scenarios. Healthy and explicitly accepted missing-health cases passed with the required disclosures. A new uncorrected SCSI verify error, exhausted ATA endurance or NVMe spare below threshold failed. A changed serial or an unresolved pending or controller counter yielded no grade. Active swap, an active system target, inspection and decline preserved the file. The [fixture tests](../tests/engine/README.md) exercise the underlying boundaries. This separate cross-product used a private harness with mocked tool responses and the same disposable-file limits as the replay.
+
+A second run used the first and last response in stored order per file and unit, with one pair for each of eight groups. These are replay inputs and may span unrelated activities. Four were ATA, three SCSI and one NVMe. Each format ran eight inspections, eight declines and eight completed disposable-file orders. All inspections and declines preserved the bytes. The approved file runs verified the sample and 16,781,312 aggregate long bytes per format. Both files came from the live GitHub release. The harness simulated Linux identity, use and release, suppressed additional telemetry and exercised the real transfer on private 2,097,664-byte files. No historical verdict was copied. No original drive was evaluated.
+
+| Earlier question | Current disposition |
+| --- | --- |
+| RC5 preferred a full read for HP and HPE HDDs | D04 and the restart proof default group ordinary HP and HPE HDDs with rotational media. Zero writes the whole disk. Explicit Read still writes a sample and can change the layout. EMC, 3PAR and SUN order brands stay restricted. |
+| RC7 considered arbitrary multiples of 512 | The current destructive path supports only aligned 512 and 4,096 byte logical sectors. Other geometries remain inspection only. No automatic formatting or protection change. |
+| Replay an interruption with a fixed overlap | Continue at the confirmed extent after settlement and health checks. Control actions and evidence determine the outstanding range. Earlier transcripts never restore write authority. |
+| Diagnose growing errors automatically | The assessor distinguishes attributable increases, existing history, unresolved remaps and controller-wide counters. Repeated targeted block work still needs an approved procedure and evidence. |
+| Verbosity, HOLD and discard proposals | The [restart decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) use one human transcript, separate private diagnostics, a distinct completion flag and no discard. |
+
+The remaining text contains mixed native output, fragments and discussion. No claim of complete reconstruction, chronological order, independent device counts or blanket hardware support follows. Keep unusual geometry and input/output error cases for independent reconstruction with invented identities.
+
 ### Where the orders diverge
 
 In the earlier RC23 material three refusals explicitly involved disappearing process descriptors. The approved order contains only a broad identity or exclusivity error and cannot be attributed to the same cause. No count in that recording proves an unchanged disk. The [new reproduction](https://github.com/Julesc013/disktest/commit/f5b721726d39843d088b6a290d0938a6801352f8) separates disappearance during link, status or flag lookup from a live writable descriptor or denied access. The latter two remain blockers. The [guest](https://github.com/Julesc013/disktest/actions/runs/52812619432/job/163477981119) independently held a real writer and changed a mount during review. Both refusals preserved a marker file on the mounted synthetic target.

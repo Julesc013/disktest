@@ -60,6 +60,26 @@ class WorkshopHealth(unittest.TestCase):
             self.assertIn("percentage_used", self.parse(invalid).gaps)
             self.assertFalse(self.parse(invalid).adverse_evidence)
 
+    def test_normalized_ata_statistic_cannot_supply_a_raw_percent(self):
+        # W14-03 / B05. A reported zero on a different scale must remain unknown.
+        for used in (0, 100):
+            with self.subTest(used=used):
+                raw = ata(used)
+                normalized = ata(used)
+                row = normalized["ata_device_statistics"]["pages"][0]["table"][0]
+                row["flags"].update(normalized=True, value=224)
+                self.assertEqual(self.parse(raw).fields["percentage_used"], used)
+                snapshot = self.parse(normalized)
+                self.assertNotIn("percentage_used", snapshot.fields)
+                self.assertIn("percentage_used", snapshot.gaps)
+                self.assertFalse(snapshot.adverse_evidence)
+                result = assess(verified=True, requested=10, confirmed=10,
+                                observations=[snapshot, self.parse(normalized, "final")])
+                self.assertEqual(result.grade, "PASS")
+                self.assertTrue(any("missing critical values: percentage_used" in text
+                                    for text in result.reasons))
+                self.assertEqual(self.grade(raw, raw), "FAIL" if used == 100 else "PASS")
+
     def test_conflicting_pending_counts_never_grant_a_pass(self):
         data = ata(8)
         data["ata_smart_attributes"]["table"].append({"id": 197, "raw": {"value": 2}})

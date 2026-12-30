@@ -1,6 +1,6 @@
 """Run exclusively in the offline, file-backed guest from boot.sh."""
 from pathlib import Path
-import os
+import fcntl\nimport os
 import subprocess
 import sys
 
@@ -22,7 +22,18 @@ large, = (d for d in names if sector(d) == 4096)
 small, system = (d for d in names if sector(d) == 512)
 print("Synthetic roles", large, small, system)
 PYZ, = Path("/delivery").glob("*.pyz")
-SOURCE = Path("/program/run.py")
+# Only use the distributed files for both CLI journeys.
+import zipfile
+archive, = Path("/delivery").glob("*.zip")
+extracted = Path("/usr/local/Source with space")
+with zipfile.ZipFile(archive) as bundle:
+    bundle.extractall(extracted)
+SOURCE = extracted / "run.py"
+for entry in (PYZ, extracted):
+    run_args = ["mount", "--bind", str(entry), str(entry)]
+    subprocess.run(run_args, check=True)
+    subprocess.run(["mount", "-o", "remount,ro,bind", str(entry)], check=True)
+
 
 
 def run(*args):
@@ -82,6 +93,29 @@ print("Direct inspection and refusal passed.")
 run("mkdir", "-p", "/media/Data")
 run("mkfs.ext4", "-q", "-E", "nodiscard", "/dev/" + small)
 run("mount", "-o", "nodiscard", "/dev/" + small, "/media/Data")
+marker = Path("/media/Data/busy")
+marker.write_bytes(b"must survive")
+with marker.open("rb") as busy:
+    denied = launch(PYZ, small)
+    approval(denied)
+    denied.sendline("y")
+    denied.expect_exact("Cannot release /media/Data")
+    finish(denied, 2)
+    assert busy.read() == b"must survive" and marker.is_file()
+print("Busy ordinary mount refused without testing.")
+
+alias = Path("/dev/alternate")
+alias.symlink_to("/dev/" + small)
+with alias.open("rb") as claim:
+    fcntl.flock(claim.fileno(), fcntl.LOCK_EX)
+    conflict = launch(SOURCE, "--device", str(alias))
+    approval(conflict)
+    conflict.sendline("y")
+    conflict.expect_exact("Another session holds")
+    finish(conflict, 2)
+    assert marker.read_bytes() == b"must survive"
+print("Second order through alias refused before unmount.")
+
 for program, target, mode in ((SOURCE, small, "zero"), (PYZ, large, "read")):
     job = launch(program, "--mode", mode, target, trace=True)
     approval(job)

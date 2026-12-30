@@ -83,3 +83,18 @@ class Relationships(unittest.TestCase):
                 device.check_writers({(8,18)})
                 with self.assertRaises(Unsafe):
                     device.check_writers({(8,17)})
+
+    def test_unit_serial_is_not_a_scsi_designator_or_bridge_serial(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            hw = Path(tmp)
+            props = {"E:ID_SERIAL_SHORT": "5000c50012345678"}
+            self.assertIsNone(device.unit_serial(hw, "scsi", props))
+            props["E:ID_SCSI_SERIAL"] = "  STATION-72 "
+            self.assertEqual(device.unit_serial(hw, "scsi", props), "STATION-72")
+            self.assertIsNone(device.unit_serial(hw, "usb", props))
+            (hw / "vpd_pg80").write_bytes(bytes([0, 128, 0, 10]) + b"STATION-73")
+            self.assertEqual(device.unit_serial(hw, "scsi", props), "STATION-73")
+            self.assertEqual(device.unit_serial(hw, "ata", props), "5000c50012345678")
+            (hw / "vpd_pg80").write_bytes(bytes([0, 128, 0, 20]) + b"short")
+            self.assertEqual(device.unit_serial(hw, "scsi", props), "STATION-72")

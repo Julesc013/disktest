@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.20",
+  "gate": "R5-G2",
+  "runtime_tree_sha256": "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/station_rc20",
+    "source_commit": "69ef74f586036d25b2f1d0777265aaf6cd32bd02",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/README.md",
+      "sha256": "ea61e772d8278709f1b423cb4dfa3fa5bb4db37f4ce1462075e280acf45d1c48"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/station-first.json",
+      "sha256": "ca6f21dfd57403e4d95725a959f6608c28e74193e56cfcd6f54cf7408c410b5e"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/station.json",
+      "sha256": "0570864679b8097c295133119fa1d4c4b97edcf6046e615aabee96acee06608e"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/activation.json",
+      "sha256": "bf6a0c350b992a1a0318cf4d86475a1e79166735a0ca0447894b61d5df90b532"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/ordinary.json",
+      "sha256": "adcd0f860fbfc5a0e804e3dcf8d45e1cb635bdfe75ea5ca2cfd7202d0a4899fd"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/hosted.json",
+      "sha256": "726acaf6ec018764da4b33709b822e163a2d6be31024ef312fd5c6354977344a"
+    }
+  ],
+  "summary": "All four entry formats agreed on 81 setup inputs. Settings previews stayed read-only. Twelve settings pairs persisted. Stale edits, invalid profiles and changed or on-target folders were refused. The temporary station retained access to the operator settings under umask 077."
+}

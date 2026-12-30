@@ -1,0 +1,1 @@
+{"version": "disktest 0.9.0-rc.20", "isolated_interpreter": false, "plan_actions": {"pyz": 87, "checkout": 87, "zip": 87, "tar": 88}, "ordinary_user": true, "standalone_pyz": true, "relocation_smoke": true, "missing_config_status_and_explicit_repair": true}

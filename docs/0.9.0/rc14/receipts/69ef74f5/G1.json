@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.20",
+  "gate": "R5-G1",
+  "runtime_tree_sha256": "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/operator_rc20",
+    "independent": true,
+    "source_commit": "69ef74f586036d25b2f1d0777265aaf6cd32bd02"
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/README.md",
+      "sha256": "ea61e772d8278709f1b423cb4dfa3fa5bb4db37f4ce1462075e280acf45d1c48"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/operator-first.json",
+      "sha256": "cd1a990174d9c2f7a6c511eccb06786eac3a0322090f0063884889ca29fae92a"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/operator.json",
+      "sha256": "fa8cc846ea9e201ccfc374fdea8a53b4a506ef3f0003553b7f7ad6d55b8f821e"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/activation.json",
+      "sha256": "bf6a0c350b992a1a0318cf4d86475a1e79166735a0ca0447894b61d5df90b532"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/ordinary.json",
+      "sha256": "adcd0f860fbfc5a0e804e3dcf8d45e1cb635bdfe75ea5ca2cfd7202d0a4899fd"
+    },
+    {
+      "reference": "docs/0.9.0/rc14/receipts/69ef74f5/hosted.json",
+      "sha256": "726acaf6ec018764da4b33709b822e163a2d6be31024ef312fd5c6354977344a"
+    }
+  ],
+  "summary": "All 16 scripted disposable reports matched stdout. Replaying valid or restored evidence verified 20 times. All 55 edits or mismatches were rejected."
+}

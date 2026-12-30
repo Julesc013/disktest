@@ -28,6 +28,8 @@ python3 -IB docs/0.9.0/rc14/cases/check_ranges.py
 
 ## RC20 verification
 
+Start from [69ef74f5](https://github.com/Julesc013/disktest/commit/69ef74f586036d25b2f1d0777265aaf6cd32bd02) for the reviewed application and [the underlying reviews](receipts/69ef74f5/README.md) for independent findings. The seal covers the tracked evidence and the current documentation as separate inputs. Check the final readiness register, public release metadata and fresh downloads before recording G10. Preserve the earlier stable release, tags and operator files.
+
 Use [the active plan](../../../TODO.md#next-action) and [operator journey](../../INSTALLATION.md#use-the-menu-or-a-command). Source changes cover setup, formats and entry only. Run `python3 -IB -m unittest discover -s tests/engine -t .` in a clean checkout. Build all formats with `python3 -B tools/build_formats.py --expect-version 0.9.0-rc.20 --output-dir ../candidate`. Verify each version, installation and fictional order in disposable prefixes. Verify the published [RC19](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19) predecessor and earlier baselines before promotion.
 
 The reproduction below documents the earlier failure. Use the new downloaded entry on the same synthetic edited prefix to check that the new installation succeeds, the old bytes survive cleanup and the new smoke result agrees. Never exercise the station hardware to test setup.

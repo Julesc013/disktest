@@ -1,0 +1,294 @@
+{
+  "source": "69ef74f586036d25b2f1d0777265aaf6cd32bd02",
+  "local_application_sha256": "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879",
+  "checks": [
+    [
+      "checkout version",
+      0
+    ],
+    [
+      "checkout fictional",
+      0
+    ],
+    [
+      "checkout refuse pipe",
+      125
+    ],
+    [
+      "checkout preview",
+      0
+    ],
+    [
+      "checkout install",
+      0
+    ],
+    [
+      "checkout installed",
+      0
+    ],
+    [
+      "checkout smoke",
+      0
+    ],
+    [
+      "checkout update PYZ",
+      0
+    ],
+    [
+      "checkout update ZIP",
+      0
+    ],
+    [
+      "checkout manager",
+      0
+    ],
+    [
+      "installer version",
+      0
+    ],
+    [
+      "installer fictional",
+      0
+    ],
+    [
+      "installer refuse pipe",
+      125
+    ],
+    [
+      "installer preview",
+      0
+    ],
+    [
+      "installer install",
+      0
+    ],
+    [
+      "installer installed",
+      0
+    ],
+    [
+      "installer smoke",
+      0
+    ],
+    [
+      "installer update PYZ",
+      0
+    ],
+    [
+      "installer update ZIP",
+      0
+    ],
+    [
+      "installer manager",
+      0
+    ],
+    [
+      "portable version",
+      0
+    ],
+    [
+      "portable fictional",
+      0
+    ],
+    [
+      "portable refuse pipe",
+      125
+    ],
+    [
+      "portable preview",
+      0
+    ],
+    [
+      "portable install",
+      0
+    ],
+    [
+      "portable installed",
+      0
+    ],
+    [
+      "portable smoke",
+      0
+    ],
+    [
+      "portable update PYZ",
+      0
+    ],
+    [
+      "portable update ZIP",
+      0
+    ],
+    [
+      "portable manager",
+      0
+    ],
+    [
+      "tar version",
+      0
+    ],
+    [
+      "tar fictional",
+      0
+    ],
+    [
+      "tar refuse pipe",
+      125
+    ],
+    [
+      "tar preview",
+      0
+    ],
+    [
+      "tar install",
+      0
+    ],
+    [
+      "tar installed",
+      0
+    ],
+    [
+      "tar smoke",
+      0
+    ],
+    [
+      "tar update PYZ",
+      0
+    ],
+    [
+      "tar update ZIP",
+      0
+    ],
+    [
+      "tar manager",
+      0
+    ],
+    [
+      "start 15",
+      0
+    ],
+    [
+      "bad pin",
+      2
+    ],
+    [
+      "old drift",
+      2
+    ],
+    [
+      "preserve and update 1",
+      0
+    ],
+    [
+      "doctor ok 1",
+      0
+    ],
+    [
+      "cleanup preview",
+      0
+    ],
+    [
+      "cleanup apply",
+      0
+    ],
+    [
+      "uninstall",
+      0
+    ],
+    [
+      "start 15",
+      0
+    ],
+    [
+      "bad pin",
+      2
+    ],
+    [
+      "old drift",
+      2
+    ],
+    [
+      "preserve and update 8",
+      0
+    ],
+    [
+      "doctor ok 8",
+      0
+    ],
+    [
+      "cleanup preview",
+      0
+    ],
+    [
+      "cleanup apply",
+      0
+    ],
+    [
+      "uninstall",
+      0
+    ],
+    [
+      "start 15",
+      0
+    ],
+    [
+      "start 19",
+      0
+    ],
+    [
+      "bad pin",
+      2
+    ],
+    [
+      "old drift",
+      2
+    ],
+    [
+      "preserve and update 0",
+      0
+    ],
+    [
+      "doctor ok 0",
+      0
+    ],
+    [
+      "cleanup preview",
+      0
+    ],
+    [
+      "cleanup apply",
+      0
+    ],
+    [
+      "uninstall",
+      0
+    ],
+    [
+      "start 19",
+      0
+    ],
+    [
+      "ordinary 19 -> 20",
+      0
+    ],
+    [
+      "rollback",
+      0
+    ],
+    [
+      "back to 19",
+      0
+    ],
+    [
+      "re-upgrade from new portable",
+      0
+    ],
+    [
+      "smoke",
+      0
+    ]
+  ],
+  "elapsed_seconds": 58.206,
+  "max_child_rss_kib": 60088,
+  "inputs": 81,
+  "scope": "Ordinary isolated setup and fictional orders. No physical device or actual elevation."
+}

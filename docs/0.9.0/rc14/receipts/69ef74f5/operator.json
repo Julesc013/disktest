@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.20",
+  "source_commit": "69ef74f586036d25b2f1d0777265aaf6cd32bd02",
+  "tree": "96d560be064d44d0b3deb58bf596e3cbdef1c055",
+  "previous": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+  "runtime_tree_sha256": "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879",
+  "tracked_input_sha256": "8029882f0ea8f1b2ec65f5eb351f99a1e37f15c3c11bef3ed09837aed48addc1",
+  "tracked_inputs": 3843,
+  "recorded": "2026-12-30T10:14:57+11:00",
+  "python": "3.12.16",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/operator_rc20",
+    "independent": true,
+    "source_commit": "69ef74f586036d25b2f1d0777265aaf6cd32bd02"
+  },
+  "scope": "Independent operator review with ordinary Linux processes, kernel PTYs, fictional firmware, disposable files, locally built metadata, no hardware or elevation. A user setup substituted for the root installation. Mode and marker observations model traversal by a different account. Actual sudo, network, administrator permissions, storage attachment and physical results remain untested by this reviewer.",
+  "earlier_review": {
+    "source_commit": "24858fcbbc39cad23660f9b24b6a71d682235d35",
+    "sha256": "cd1a990174d9c2f7a6c511eccb06786eac3a0322090f0063884889ca29fae92a",
+    "decision": "blocked",
+    "observations": [
+      "The temporary workshop opened /dev/tty separately for input. The real foreground guard rejected the resulting descriptor mismatch.",
+      "The root-private temporary parent prevented the ordinary operator process from reaching the scope marker."
+    ]
+  },
+  "change_assessment": "The new handoff pins its own private payload, retains terminal identity, leaves setup inputs private and provides search on application ancestors for the operator. A real Ctrl-C test across independent processes preserved the session until the child had replied and closed. The authored order code was untouched between these two reviews.",
+  "decision": "passed",
+  "decisions": {
+    "G1": {
+      "status": "passed",
+      "summary": "All 16 scripted disposable reports matched stdout. Replaying valid or restored evidence verified 20 times. All 55 edits or mismatches were rejected."
+    },
+    "G5": {
+      "status": "passed",
+      "summary": "The 44 ordinary route checks passed. Twelve additional PTY cases across checkout and PYZ tested invalid snapshots, cancelled system setup and a complete disposable handoff with Ctrl-C followed by Resume or End. The real foreground gate accepted the preserved terminal."
+    },
+    "G8": {
+      "status": "passed",
+      "summary": "All 332 interruption trials and 8,285 firmware and Skip cases reached review. Twelve concurrent demos and eight overlapping managed simulations kept outcomes separate. Traversal and private input checks passed under restrictive umask in the ordinary account model."
+    }
+  },
+  "reproduction": "Use an ordinary account with Python 3.12, a clean checkout, and disposable Linux files. Save the supplied scripts as ../operator-tests and create staging and user beneath that directory. Execute build-c before the menu and handoff checks. Use python3 -IB ../operator-tests/check.py NAME COMMAND to isolate HOME and TMPDIR. Extract modes.py, managed.py, sweep.py, cross.py and projection.py from probe_sources in docs/0.9.0/rc14/receipts/f97a7cae/operator.json, changing RC19 to RC20 in projection.py only. Linux child RSS is the maximum rather than a sum.",
+  "probe_sources": {
+    "check.py": "import json,subprocess,time,resource,os,sys,pathlib,shlex,re\nroot=pathlib.Path(__file__).resolve().parent\nenv=dict(os.environ,HOME=str(root/'user'),XDG_STATE_HOME=str(root/'user/state'),XDG_CONFIG_HOME=str(root/'user/config'),TMPDIR=str(root/'staging'),PYTHONDONTWRITEBYTECODE='1',LC_ALL='C.UTF-8',TERM='dumb')\nname,cmd=sys.argv[1],sys.argv[2:]\nbegin=time.monotonic()\nx=subprocess.run(cmd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)\n(root/(name+'.log')).write_bytes(x.stdout)\nreport=dict(command=shlex.join(cmd),seconds=round(time.monotonic()-begin,3),max_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,output_bytes=len(x.stdout),code=x.returncode)\nm=re.search(rb'Ran (\\d+) tests in [^\\n]+\\n\\n(OK|FAILED)[^\\n]*',x.stdout)\nif m:report['tests']=m[0].decode().replace('\\n\\n',' ')\n(root/(name+'.json')).write_text(json.dumps(report,indent=2))\nprint(report,flush=True)\nif x.returncode: print(x.stdout[-1800:].decode(errors='replace'))\nraise SystemExit(x.returncode)\n",
+    "bridge-c.py": "\"\"\"Independent ordinary-account PTY test. Only disposable user installs and fictional orders.\"\"\"\nfrom pathlib import Path\nimport io,os,sys,subprocess,signal,runpy,json,urllib.request,stat\nfrom unittest.mock import patch\nscripts=Path(__file__).resolve().parent\ndef child():\n    script,version,mode,name,scenario=sys.argv[2:]\n    assert mode in ('setup','workshop') and version=='0.9.0-rc.20'\n    meta=(scripts/os.environ['OP_BUILD']/'DELIVERY_MANIFEST.json').read_bytes()\n    assert os.geteuid()!=0 and os.isatty(0) and os.path.samestat(os.fstat(0),os.fstat(1))\n    assert stat.S_IMODE(os.stat(name).st_mode)==0o600\n    if scenario==\"permission\":os.chmod(name,0o644)\n    if scenario==\"edited\":\n        with open(name,\"r+b\") as stream:\n            stream.seek(24)\n            stream.write(b\"CHANGED\")\n    real=subprocess.call\n    def call(args,**kwargs):\n        assert kwargs.get('stdin') is None and os.path.samestat(os.fstat(0),os.fstat(1))\n        if \"setup\" in args:\n            assert args[args.index(\"--scope\")+1]==\"system\"\n            target=Path(args[2]).parent\n            (Path.cwd()/\"session-path\").write_text(str(target.parent))\n            assert stat.S_IMODE(target.stat().st_mode)==0o700\n            args[args.index(\"system\")]=\"user\"\n            if mode==\"setup\":\n                assert \"--apply\" not in args and \"--prefix\" not in args\n                args+=[\"--prefix\",str(Path.cwd()/\"system-mock\")]\n            else:\n                assert \"--apply\" in args and \"--prefix\" in args\n            return real(args,**kwargs)\n        assert mode==\"workshop\" and args[1:]==[\"--workshop\"]\n        prefix=Path(args[0]).parents[1]\n        active = prefix/json.loads((prefix/\"share/disktools/disktest.json\").read_text())[\"active_version_directory\"]\n        for path in [prefix.parent,prefix,prefix/\"share\",prefix/\"share/disktest\",active.parent,active,*[d for d in (active/\"source\").rglob(\"*\") if d.is_dir()],active/\"source\"]:\n            assert stat.S_IMODE(path.stat().st_mode)==0o711, path\n        assert not ((prefix.parent/\"source\").stat().st_mode&0o077)\n        assert (active/\"storage-scope\").stat().st_mode&0o007==0o004\n        assert all(f.stat().st_mode & 0o007==0o004 for f in (active/\"source\").rglob(\"*\") if f.is_file())\n        probe=\"\"\"import os,sys\nsys.path.insert(0,sys.argv[1])\nfrom disktest import workflow,locations,preferences\nworkflow.require_terminal()\nassert locations._installation()[0]=='user'\nassert preferences.current()\nprint('same foreground PTY and operator route',flush=True)\"\"\"\n        assert real([sys.executable,'-IBS','-c',probe,str(active/'source')])==0\n        return real([args[0],\"--demo\"])\n    with patch.object(sys,'argv',[\"-c\",version,mode,name]),patch.dict(os.environ,SUDO_UID=str(os.getuid())),patch.object(urllib.request,\"urlopen\",return_value=io.BytesIO(meta)),patch.object(subprocess,\"call\",side_effect=call):\n        exec(script,{})\ndef parent():\n    entry=Path(sys.argv[2])\n    scenario=sys.argv[3]\n    argv=[] if scenario!=\"scoped\" else [\"setup\"]\n    real=subprocess.run\n    def fake_sudo(args,**kwargs):\n        assert args[:5]==[\"/usr/bin/sudo\",\"--\",\"/usr/bin/python3\",\"-IBS\",\"-c\"] and not kwargs\n        assert Path(args[-1]).exists()\n        (Path.cwd()/\"input-path\").write_text(args[-1])\n        return real([sys.executable,'-IBS',str(Path(__file__).resolve()),'child',*args[5:],scenario])\n    sigs=(signal.SIGINT,signal.SIGHUP,signal.SIGTERM)\n    original=list(map(signal.getsignal,sigs))\n    os.umask(0o077)\n    try:\n        with patch.object(sys,'argv',[str(entry),*argv]),patch.object(subprocess,'run',side_effect=fake_sudo):\n            runpy.run_path(str(entry),run_name=\"__main__\")\n    finally:\n        assert original==list(map(signal.getsignal,sigs))\nif __name__=='__main__':\n    if sys.argv[1]=='parent':parent()\n    elif sys.argv[1]=='child':child()\n    else:\n        from tempfile import TemporaryDirectory\n        sys.path.insert(0,str(Path.cwd()))\n        from tests.engine import measure_terminals as m\n        m.SCRIPT=Path(__file__).resolve()\n        pyz=next((scripts/sys.argv[1]).glob('*.pyz'))\n        for key,entry in [('source',Path.cwd()/'run.py'),('pyz',pyz)]:\n            for scenario in ('permission','edited','setup','scoped','resume','end'):\n                with TemporaryDirectory() as folder,patch.dict(os.environ,HOME=folder,XDG_CONFIG_HOME=folder+'/config',XDG_STATE_HOME=folder+'/state',TERM='xterm-256color',PATH=os.defpath,OP_BUILD=sys.argv[1]):\n                    t=m.Terminal(folder,1,args=('parent',str(entry),scenario))\n                    t.resize(96,30)\n                    try:\n                        if scenario=='scoped':\n                            t.expect(b'Select installation scope')\n                            t.send(b'system\\n')\n                        else:\n                            t.expect(b'Choose [Q]')\n                            t.send(b'6\\n' if scenario=='setup' else b'1\\n')\n                        t.expect(b'Continue [y/N]')\n                        t.send(b'yes\\n')\n                        if scenario in ('permission','edited'):\n                            t.expect(b\"could not verify or start\")\n                            t.wait_for_exit(1)\n                            assert not Path(folder,\"session-path\").exists()\n                        elif scenario in ('setup','scoped'):\n                            t.expect(b'Type APPLY')\n                            t.send(b'\\n')\n                            t.wait_for_exit()\n                            assert not Path(folder,\"system-mock\").exists()\n                        else:\n                            t.expect(b'same foreground PTY and operator route')\n                            t.prepare()\n                            t.pause()\n                            t.send(scenario.encode()+b'\\n')\n                            t.finish(scenario)\n                        for f in ('input-path','session-path'):\n                            marker=Path(folder,f)\n                            if marker.exists():\n                                assert not Path(marker.read_text()).exists()\n                        print(key,scenario,'ok',flush=True)\n                    except BaseException:\n                        print('at',key,scenario,t.pending[-550:],flush=True)\n                        raise\n                    finally:t.close()\n",
+    "menu.py": "from pathlib import Path\nimport contextlib,json,os,sys,subprocess,tempfile,zipfile\nfrom unittest.mock import patch\nsys.path.insert(0,str(Path.cwd()))\nfrom tests.engine import measure_terminals as m\nscripts=Path(__file__).resolve().parent\nm.SCRIPT=scripts/\"route.py\"\noutputs=[]\ndef mark(label):\n    outputs.append(label); print(label,flush=True)\n@contextlib.contextmanager\ndef term(key,entry,*args):\n    with patch.dict(os.environ,HOME=str(home),TMPDIR=str(home),XDG_STATE_HOME=str(home/'state'),XDG_CONFIG_HOME=str(home/'config'),TERM='xterm-256color',PATH=os.defpath):\n        t=m.Terminal(str(home),1,args=(str(entry),*args))\n        t.resize(92,33)\n        try:\n            if not args:\n                intro=t.expect(b\"Choose [Q]\")\n                assert b\"0.9.0-rc.20\" in intro and b\"Physical drives\" in intro and b\"Install\" in intro\n            yield t\n        except BaseException:\n            print('at',key,repr(t.pending[-350:]),flush=True)\n            raise\n        finally:t.close()\ndef command(name,cmd):\n    r=subprocess.run(cmd,env=dict(HOME=str(home),TMPDIR=str(home),XDG_STATE_HOME=str(home/'state'),XDG_CONFIG_HOME=str(home/'config'),TERM=\"dumb\",PATH=os.defpath),stdin=subprocess.DEVNULL,capture_output=True,timeout=45)\n    assert r.returncode==0,(name,r.returncode,r.stderr[-240:]);mark(name)\n    return r.stdout\nwith tempfile.TemporaryDirectory() as d:\n    base=Path(d)\n    built=scripts/sys.argv[1]\n    with zipfile.ZipFile(next(built.glob(\"*.zip\"))) as z:z.extractall(base/'installer')\n    subprocess.run(['tar','--zstd','-xf',next(built.glob('*.tar.zst')),'-C',d],check=True)\n    for key,entry in (('checkout',Path.cwd()/'run.py'),('pyz',next(built.glob('*.pyz'))),('installer',next((base/'installer').glob('*/run.py'))),('source',next(base.glob('*/run.py')))):\n        home=base/('home-'+key);home.mkdir(mode=0o700)\n        for route,answer,expect,rc in [(\"quit\",b\"q\",None,0),(\"invalid\",b\"7\",b\"Unknown choice\",2),(\"physical denied\",b\"1\",b\"Continue [y/N]\",0),(\"system denied\",b\"6\",b\"Continue [y/N]\",0),(\"settings\",b\"4\",b\"Current settings\",0),(\"setup cancelled\",b\"5\",b\"Type APPLY\",0)]:\n            with term(key,entry) as t:\n                t.send(answer+b\"\\n\")\n                if expect:\n                    part=t.expect(expect)\n                    if answer in (b'1',b'6',b'5'): t.send(b\"\\n\")\n                t.wait_for_exit(rc)\n                assert not (home/'.local/bin/disktest').exists()\n                mark(key+' '+route)\n        with term(key,entry) as t:\n            t.send(b\"2\\n\")\n            t.prepare()\n            t.pause()\n            action='end' if key in ('installer','source') else 'resume'\n            t.send((action+'\\n').encode())\n            report=t.finish(action)\n            mark(key+' interrupted demo '+action+' '+report['result'])\n        with term(key,entry) as t:\n            t.send(b\"5\\n\"); t.expect(b\"Type APPLY\"); t.send(b\"APPLY\\n\")\n            t.expect(b\"committed\"); t.wait_for_exit(0)\n            mark(key+' menu setup')\n        cmd=home/'.local/bin/disktest'\n        assert command(key+' installed version',[cmd,'--version'])==b'disktest 0.9.0-rc.20\\n'\n        assert json.loads(command(key+' doctor',[cmd,'doctor','--smoke','--json']))[\"status\"]=='observed'\n        with term(key,cmd) as t:\n            t.send(b\"2\\n\"); t.prepare(); t.send(b\"yes\\n\"); t.finish('none')\n            mark(key+' installed demo PASS')\nprint('passed',len(outputs),flush=True)\n",
+    "route.py": "import sys,os\nentry=sys.argv[1]\nif entry.endswith((\".py\",\".pyz\")):\n    os.execv(sys.executable,[sys.executable,\"-IBS\",*sys.argv[1:]])\nos.execv(entry,sys.argv[1:])\n"
+  },
+  "checks": {
+    "controls": {
+      "command": "python3 -IB -c 'import sys, unittest; sys.path.insert(0,\".\"); unittest.main(module=None)' -v tests.engine.test_delivery_result tests.engine.test_operator_io tests.engine.test_output_contract tests.engine.test_output_storage tests.engine.test_operator_files tests.engine.test_live_interrupt tests.engine.test_review_controls tests.engine.test_order_menu tests.engine.test_controls tests.engine.test_operator_fields",
+      "seconds": 138.361,
+      "max_rss_kib": 40180,
+      "output_bytes": 21734,
+      "code": 0,
+      "tests": "Ran 106 tests in 137.701s OK"
+    },
+    "parallel": {
+      "command": "python3 -IB -c 'import sys, unittest; sys.path.insert(0,\".\"); unittest.main(module=None)' -v tests.engine.test_parallel_custody tests.engine.test_held_terminals tests.engine.test_parallel_sessions",
+      "seconds": 35.019,
+      "max_rss_kib": 40180,
+      "output_bytes": 1932,
+      "code": 0,
+      "tests": "Ran 10 tests in 34.150s OK"
+    },
+    "entry": {
+      "command": "python3 -IB -c 'import sys, unittest; sys.path.insert(0,\".\"); unittest.main(module=None)' -v tests.engine.test_application tests.engine.test_operator_entry tests.engine.test_distribution_entry tests.engine.test_installer_closure tests.engine.test_install_sources tests.engine.test_installed_orders tests.engine.test_install_locations tests.engine.test_operator_guides tests.engine.test_revised_report tests.engine.test_retained_report tests.engine.test_export",
+      "seconds": 231.525,
+      "max_rss_kib": 42536,
+      "output_bytes": 15183,
+      "code": 0,
+      "tests": "Ran 80 tests in 230.890s OK"
+    },
+    "build": {
+      "command": "python3 -B tools/build_formats.py --output-dir ../operator-tests/build-c --expect-version 0.9.0-rc.20",
+      "seconds": 2.363,
+      "max_rss_kib": 51676,
+      "output_bytes": 18088,
+      "code": 0
+    },
+    "menus": {
+      "command": "python3 -IB ../operator-tests/menu.py build-c",
+      "seconds": 51.448,
+      "max_rss_kib": 51676,
+      "output_bytes": 954,
+      "code": 0,
+      "observed": "checkout quit\ncheckout invalid\ncheckout physical denied\ncheckout system denied\ncheckout settings\ncheckout setup cancelled\ncheckout interrupted demo resume PASS\ncheckout menu setup\ncheckout installed version\ncheckout doctor\ncheckout installed demo PASS\npyz quit\npyz invalid\npyz physical denied\npyz system denied\npyz settings\npyz setup cancelled\npyz interrupted demo resume PASS\npyz menu setup\npyz installed version\npyz doctor\npyz installed demo PASS\ninstaller quit\ninstaller invalid\ninstaller physical denied\ninstaller system denied\ninstaller settings\ninstaller setup cancelled\ninstaller interrupted demo end No grade\ninstaller menu setup\ninstaller installed version\ninstaller doctor\ninstaller installed demo PASS\nsource quit\nsource invalid\nsource physical denied\nsource system denied\nsource settings\nsource setup cancelled\nsource interrupted demo end No grade\nsource menu setup\nsource installed version\nsource doctor\nsource installed demo PASS\npassed 44"
+    },
+    "bridge": {
+      "command": "python3 -IB ../operator-tests/bridge-c.py build-c",
+      "seconds": 31.104,
+      "max_rss_kib": 31816,
+      "output_bytes": 186,
+      "code": 0,
+      "observed": "source permission ok\nsource edited ok\nsource setup ok\nsource scoped ok\nsource resume ok\nsource end ok\npyz permission ok\npyz edited ok\npyz setup ok\npyz scoped ok\npyz resume ok\npyz end ok"
+    },
+    "modes": {
+      "command": "python3 -IBS ../operator-tests/modes.py",
+      "seconds": 16.147,
+      "max_rss_kib": 27012,
+      "output_bytes": 40,
+      "code": 0,
+      "observed": "{\"sessions\": 12, \"total_bytes\": 140236}"
+    },
+    "managed": {
+      "command": "python3 -IBS ../operator-tests/managed.py",
+      "seconds": 21.648,
+      "max_rss_kib": 34692,
+      "output_bytes": 60,
+      "code": 0,
+      "observed": "{\"sessions\": 8, \"bytes_on_disk\": 346386, \"pss_KiB\": 279078}"
+    },
+    "sweep": {
+      "command": "python3 -IBS ../operator-tests/sweep.py",
+      "seconds": 1.052,
+      "max_rss_kib": 21504,
+      "output_bytes": 50,
+      "code": 0,
+      "observed": "{'PASS': 122, 'incomplete': 98, 'FAIL': 112} 0 []"
+    },
+    "cross": {
+      "command": "python3 -IBS ../operator-tests/cross.py",
+      "seconds": 18.195,
+      "max_rss_kib": 22604,
+      "output_bytes": 52,
+      "code": 0,
+      "observed": "Counter({'FAIL': 4848, None: 3411, 'PASS': 26}) 0 0"
+    },
+    "projection": {
+      "command": "python3 -IBS ../operator-tests/projection.py",
+      "seconds": 110.138,
+      "max_rss_kib": 27336,
+      "output_bytes": 137,
+      "code": 0,
+      "observed": "{\"native_rows\": 48, \"report_bytes\": 114112, \"private_bytes\": 330864, \"verified\": 20, \"rejected\": 55, \"log_bytes\": 30504, \"sessions\": 16}"
+    }
+  },
+  "local_sha256sums_digest": "37b9c3d1e545d54dcfc09eb9035222cdbed97d2a287e5993219f2ab7b95ad437"
+}

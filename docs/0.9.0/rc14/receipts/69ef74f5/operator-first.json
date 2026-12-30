@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.20",
+  "source_commit": "24858fcbbc39cad23660f9b24b6a71d682235d35",
+  "tree": "5489ddb23fed97a15a60bd48647aff69f5fd2ac9",
+  "previous": "8d7a935f38259489ebce7d1e5975914ebbfec466",
+  "runtime_tree_sha256": "a5f8788aedb3af40de702fd116f7a98f8ef431a04c2c85f943c905b41d651bcb",
+  "tracked_input_sha256": "d8592bb4b73f6814b3efce9c49e45fb8c93f1454f121f2731c454bfc95698200",
+  "tracked_inputs": 3843,
+  "recorded": "2026-12-30T10:09:47+11:00",
+  "python": "3.12.16",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/operator_rc20",
+    "independent": true,
+    "source_commit": "24858fcbbc39cad23660f9b24b6a71d682235d35"
+  },
+  "scope": "Independent software review on ordinary Linux. Real PTYs, subprocesses, fictional firmware, disposable files, and two locally built deliveries. No elevated commands, real target, hardware qualification or external network handoff.",
+  "changed_runtime": "Compared with the RC19 tag. The five edited package files contain only help and version labels. The new dispatcher is in run.py. Software-order algorithms and physical terminal gate are unchanged.",
+  "decision": "blocked",
+  "decisions": {
+    "G1": {
+      "status": "passed",
+      "summary": "The 16 fixture reports matched stdout. Valid or restored evidence verified 20 times. All 55 edited or mismatched evidence checks were rejected."
+    },
+    "G5": {
+      "status": "blocked",
+      "summary": "All 44 ordinary menu and command checks succeeded. The temporary workshop path used /dev/tty on stdin and the actual PTY on stdout. The unchanged foreground identity requirement refused to start even with a valid foreground process group."
+    },
+    "G8": {
+      "status": "blocked",
+      "summary": "Concurrent and interruption checks passed. The temporary station directory denies the ordinary operator process search permission to the installed storage marker after it restores the operator UID. Recheck terminal identity, permissions and interruption handling before exposure."
+    }
+  },
+  "reproduction": "Use an ordinary user and Bash in a clean checkout. Save probe_sources into ../operator-tests and create staging and user beneath that directory. Run the indicated commands through python3 -IB ../operator-tests/check.py NAME COMMAND to isolate HOME and TMPDIR. For modes, managed, sweep, cross and projection extract the scripts of those names under probe_sources in docs/0.9.0/rc14/receipts/f97a7cae/operator.json, changing RC19 to RC20 in projection.py only. The child RSS value is the Linux maximum across child processes rather than the sum.",
+  "probes": {
+    "original-handoff": "Executed the submitted _HANDOFF in a PTY. Stubbed the online response with the locally generated manifest. Ran the actual staged installer for a disposable user prefix and replaced only the physical action with its real workflow.require_terminal gate. Expected the 42 exit when rejected.",
+    "tty": "Three fresh processes in the foreground PTY. Tested /dev/tty, reopening the PTY output descriptor, and opening its resolved terminal name. Expected refusal, accept, accept.",
+    "traversal": "The observed default temporary root mode is 0700. Reproduced the post-drop search restriction as an ordinary account by withholding directory search permission from itself. Expected errno 13 with search denied and success with traversal granted. No user IDs changed."
+  },
+  "probe_sources": {
+    "check.py": "import json,subprocess,time,resource,os,sys,pathlib,shlex,re\nroot=pathlib.Path(__file__).resolve().parent\nenv=dict(os.environ,HOME=str(root/'user'),XDG_STATE_HOME=str(root/'user/state'),XDG_CONFIG_HOME=str(root/'user/config'),TMPDIR=str(root/'staging'),PYTHONDONTWRITEBYTECODE='1',LC_ALL='C.UTF-8',TERM='dumb')\nname,cmd=sys.argv[1],sys.argv[2:]\nbegin=time.monotonic()\nx=subprocess.run(cmd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)\n(root/(name+'.log')).write_bytes(x.stdout)\nreport=dict(command=shlex.join(cmd),seconds=round(time.monotonic()-begin,3),max_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,output_bytes=len(x.stdout),code=x.returncode)\nm=re.search(rb'Ran (\\d+) tests in [^\\n]+\\n\\n(OK|FAILED)[^\\n]*',x.stdout)\nif m:report['tests']=m[0].decode().replace('\\n\\n',' ')\n(root/(name+'.json')).write_text(json.dumps(report,indent=2))\nprint(report,flush=True)\nif x.returncode: print(x.stdout[-1800:].decode(errors='replace'))\nraise SystemExit(x.returncode)\n",
+    "bridge-original.py": "\"\"\"Bridge regression, no elevation or host probe. Only run in the frozen RC20 checkout.\"\"\"\nimport os,pty,sys,io,runpy,subprocess,json,select\nfrom pathlib import Path\nfrom unittest.mock import patch\nentry=runpy.run_path(\"run.py\")\nmeta=Path(\"../operator-tests/build-direct/DELIVERY_MANIFEST.json\").read_bytes()\nfiles=entry[\"_station_files\"]()\npayload=entry[\"_frame\"](files)\ndef probe():\n    real=subprocess.call\n    with patch.object(sys,\"argv\",[\"-c\",entry[\"VERSION\"],\"workshop\"]),patch.object(sys, \"stdin\",io.TextIOWrapper(io.BytesIO(payload))),patch(\"urllib.request.urlopen\",return_value=io.BytesIO(meta)):\n        def call(args,**kwargs):\n            if \"setup\" in args:\n                assert args[-1]==\"--apply\" and \"--scope\" in args and \"system\" in args\n                args[args.index(\"system\")]=\"user\"\n                code=real(args,stdout=subprocess.DEVNULL,**kwargs)\n                print('setup exit',code,flush=True)\n                return code\n            assert args[1:]==[\"--workshop\"]\n            prefix=Path(args[0]).parent.parent\n            version_dir=prefix/json.loads((prefix/\"share/disktools/disktest.json\").read_text())[\"active_version_directory\"]\n            text=\"\"\"import os,sys\nsys.path.insert(0,sys.argv[1])\nfrom disktest import workflow\nprint('same terminal',os.path.samestat(os.fstat(0),os.fstat(1)),'foreground',os.tcgetpgrp(0)==os.getpgrp(),flush=True)\ntry:workflow.require_terminal()\nexcept PermissionError as e:\n    print('refused',str(e),flush=True)\n    sys.exit(42)\nprint('accepted',flush=True)\n\"\"\"\n            return real([sys.executable,'-IBS','-c',text,str(version_dir/'source')],**kwargs)\n        with patch.object(subprocess,\"call\",side_effect=call):\n            exec(entry[\"_HANDOFF\"],{})\npid,fd=pty.fork()\nif pid==0:\n    try:probe()\n    except SystemExit as e:sys.exit(e.code)\n    sys.exit(79)\noutput=b''\nwhile True:\n    assert select.select([fd],[],[],20)[0]\n    try:data=os.read(fd,65536)\n    except OSError:break\n    if not data:break\n    output+=data\nos.close(fd)\ncode=os.waitstatus_to_exitcode(os.waitpid(pid,0)[1])\nprint('real PTY child exit',code,output.decode().strip())\nassert b'setup exit 0' in output\nassert b'same terminal False foreground True' in output and code==42\n",
+    "traversal.py": "import sys,os,tempfile,pathlib\nfrom unittest.mock import patch\nsys.path.insert(0,'source')\nfrom disktest import locations,preferences\nwith tempfile.TemporaryDirectory(dir='../operator-tests/staging') as d:\n    folder=pathlib.Path(d).resolve()\n    root=folder/'station/share/disktest/versions/example'\n    mod=root/'source/disktest/locations.py'\n    mod.parent.mkdir(mode=0o755,parents=True)\n    mod.write_text('# fake')\n    (root/'storage-scope').write_bytes(b'system\\n')\n    print('default',oct(folder.stat().st_mode&0o777),flush=True)\n    with patch.object(locations,'__file__',str(mod)):\n        for mode in (0o600,0o711):\n            folder.chmod(mode)\n            try:\n                print(oct(mode),locations._installation()[0],type(preferences.current()).__name__)\n            except OSError as e:\n                print(oct(mode),type(e).__name__,e.errno)\n",
+    "tty.py": "from pathlib import Path\nimport os,pty,sys,subprocess\ntext=\"\"\"import sys,os\nsys.path.insert(0,'source')\nfrom disktest import workflow\nprint('samestat',os.path.samestat(os.fstat(0),os.fstat(1)),'foreground',os.tcgetpgrp(0)==os.getpgrp(),flush=True)\nworkflow.require_terminal()\nprint('accepted')\"\"\"\npid,fd=pty.fork()\nif pid==0:\n    for n in [\"/dev/tty\",\"/proc/self/fd/1\",os.ttyname(1)]:\n        with open(n,'rb') as f:\n            print(n,flush=True)\n            print('child',subprocess.call([sys.executable,'-IBS','-c',text],stdin=f),flush=True)\n    os._exit(0)\nwhile True:\n    try: b=os.read(fd,65536)\n    except OSError: break\n    if not b:break\n    print(b.decode(),end='')\nos.waitpid(pid,0)\n",
+    "menu.py": "from pathlib import Path\nimport contextlib,json,os,sys,subprocess,tempfile,zipfile\nfrom unittest.mock import patch\nsys.path.insert(0,str(Path.cwd()))\nfrom tests.engine import measure_terminals as m\nscripts=Path(__file__).resolve().parent\nm.SCRIPT=scripts/\"route.py\"\noutputs=[]\ndef mark(label):\n    outputs.append(label); print(label,flush=True)\n@contextlib.contextmanager\ndef term(key,entry,*args):\n    with patch.dict(os.environ,HOME=str(home),TMPDIR=str(home),XDG_STATE_HOME=str(home/'state'),XDG_CONFIG_HOME=str(home/'config'),TERM='xterm-256color',PATH=os.defpath):\n        t=m.Terminal(str(home),1,args=(str(entry),*args))\n        t.resize(92,33)\n        try:\n            if not args:\n                intro=t.expect(b\"Choose [Q]\")\n                assert b\"0.9.0-rc.20\" in intro and b\"Physical drives\" in intro and b\"Install\" in intro\n            yield t\n        except BaseException:\n            print('at',key,repr(t.pending[-350:]),flush=True)\n            raise\n        finally:t.close()\ndef command(name,cmd):\n    r=subprocess.run(cmd,env=dict(HOME=str(home),TMPDIR=str(home),XDG_STATE_HOME=str(home/'state'),XDG_CONFIG_HOME=str(home/'config'),TERM=\"dumb\",PATH=os.defpath),stdin=subprocess.DEVNULL,capture_output=True,timeout=45)\n    assert r.returncode==0,(name,r.returncode,r.stderr[-240:]);mark(name)\n    return r.stdout\nwith tempfile.TemporaryDirectory() as d:\n    base=Path(d)\n    built=scripts/sys.argv[1]\n    with zipfile.ZipFile(next(built.glob(\"*.zip\"))) as z:z.extractall(base/'installer')\n    subprocess.run(['tar','--zstd','-xf',next(built.glob('*.tar.zst')),'-C',d],check=True)\n    for key,entry in (('checkout',Path.cwd()/'run.py'),('pyz',next(built.glob('*.pyz'))),('installer',next((base/'installer').glob('*/run.py'))),('source',next(base.glob('*/run.py')))):\n        home=base/('home-'+key);home.mkdir(mode=0o700)\n        for route,answer,expect,rc in [(\"quit\",b\"q\",None,0),(\"invalid\",b\"7\",b\"Unknown choice\",2),(\"physical denied\",b\"1\",b\"Continue [y/N]\",0),(\"system denied\",b\"6\",b\"Continue [y/N]\",0),(\"settings\",b\"4\",b\"Current settings\",0),(\"setup cancelled\",b\"5\",b\"Type APPLY\",0)]:\n            with term(key,entry) as t:\n                t.send(answer+b\"\\n\")\n                if expect:\n                    part=t.expect(expect)\n                    if answer in (b'1',b'6',b'5'): t.send(b\"\\n\")\n                t.wait_for_exit(rc)\n                assert not (home/'.local/bin/disktest').exists()\n                mark(key+' '+route)\n        with term(key,entry) as t:\n            t.send(b\"2\\n\")\n            t.prepare()\n            t.pause()\n            action='end' if key in ('installer','source') else 'resume'\n            t.send((action+'\\n').encode())\n            report=t.finish(action)\n            mark(key+' interrupted demo '+action+' '+report['result'])\n        with term(key,entry) as t:\n            t.send(b\"5\\n\"); t.expect(b\"Type APPLY\"); t.send(b\"APPLY\\n\")\n            t.expect(b\"committed\"); t.wait_for_exit(0)\n            mark(key+' menu setup')\n        cmd=home/'.local/bin/disktest'\n        assert command(key+' installed version',[cmd,'--version'])==b'disktest 0.9.0-rc.20\\n'\n        assert json.loads(command(key+' doctor',[cmd,'doctor','--smoke','--json']))[\"status\"]=='observed'\n        with term(key,cmd) as t:\n            t.send(b\"2\\n\"); t.prepare(); t.send(b\"yes\\n\"); t.finish('none')\n            mark(key+' installed demo PASS')\nprint('passed',len(outputs),flush=True)\n",
+    "route.py": "import sys,os\nentry=sys.argv[1]\nif entry.endswith((\".py\",\".pyz\")):\n    os.execv(sys.executable,[sys.executable,\"-IBS\",*sys.argv[1:]])\nos.execv(entry,sys.argv[1:])\n"
+  },
+  "checks": {
+    "controls": {
+      "command": "python3 -IB -c 'import sys, unittest; sys.path.insert(0,\".\"); unittest.main(module=None)' -v tests.engine.test_delivery_result tests.engine.test_operator_io tests.engine.test_output_contract tests.engine.test_output_storage tests.engine.test_operator_files tests.engine.test_live_interrupt tests.engine.test_review_controls tests.engine.test_order_menu tests.engine.test_controls tests.engine.test_operator_fields",
+      "seconds": 92.727,
+      "max_rss_kib": 40352,
+      "output_bytes": 21733,
+      "code": 0,
+      "tests": "Ran 106 tests in 92.069s OK"
+    },
+    "parallel": {
+      "command": "python3 -IB -c 'import sys, unittest; sys.path.insert(0,\".\"); unittest.main(module=None)' -v tests.engine.test_parallel_custody tests.engine.test_held_terminals tests.engine.test_parallel_sessions",
+      "seconds": 34.414,
+      "max_rss_kib": 40352,
+      "output_bytes": 1932,
+      "code": 0,
+      "tests": "Ran 10 tests in 33.917s OK"
+    },
+    "entry": {
+      "command": "python3 -IB -c 'import sys, unittest; sys.path.insert(0,\".\"); unittest.main(module=None)' -v tests.engine.test_application tests.engine.test_operator_entry tests.engine.test_distribution_entry tests.engine.test_installer_closure tests.engine.test_install_sources tests.engine.test_installed_orders tests.engine.test_install_locations tests.engine.test_operator_guides tests.engine.test_revised_report tests.engine.test_retained_report tests.engine.test_export",
+      "seconds": 126.712,
+      "max_rss_kib": 42760,
+      "output_bytes": 14888,
+      "code": 0,
+      "tests": "Ran 79 tests in 125.830s OK"
+    },
+    "build-direct": {
+      "command": "python3 -B tools/build_formats.py --output-dir ../operator-tests/build-direct --expect-version 0.9.0-rc.20",
+      "seconds": 2.588,
+      "max_rss_kib": 51544,
+      "output_bytes": 18088,
+      "code": 0
+    },
+    "build": {
+      "command": "python3 -B tools/build_formats.py --output-dir ../operator-tests/build --expect-version 0.9.0-rc.20",
+      "seconds": 2.946,
+      "max_rss_kib": 51548,
+      "output_bytes": 18088,
+      "code": 0
+    },
+    "menus": {
+      "command": "python3 -IB ../operator-tests/menu.py build-direct",
+      "seconds": 42.515,
+      "max_rss_kib": 27648,
+      "output_bytes": 954,
+      "code": 0,
+      "observed": "checkout quit\ncheckout invalid\ncheckout physical denied\ncheckout system denied\ncheckout settings\ncheckout setup cancelled\ncheckout interrupted demo resume PASS\ncheckout menu setup\ncheckout installed version\ncheckout doctor\ncheckout installed demo PASS\npyz quit\npyz invalid\npyz physical denied\npyz system denied\npyz settings\npyz setup cancelled\npyz interrupted demo resume PASS\npyz menu setup\npyz installed version\npyz doctor\npyz installed demo PASS\ninstaller quit\ninstaller invalid\ninstaller physical denied\ninstaller system denied\ninstaller settings\ninstaller setup cancelled\ninstaller interrupted demo end No grade\ninstaller menu setup\ninstaller installed version\ninstaller doctor\ninstaller installed demo PASS\nsource quit\nsource invalid\nsource physical denied\nsource system denied\nsource settings\nsource setup cancelled\nsource interrupted demo end No grade\nsource menu setup\nsource installed version\nsource doctor\nsource installed demo PASS\npassed 44"
+    },
+    "original-handoff": {
+      "command": "python3 -IB ../operator-tests/bridge-original.py",
+      "seconds": 1.453,
+      "max_rss_kib": 27604,
+      "output_bytes": 136,
+      "code": 0,
+      "observed": "real PTY child exit 42 setup exit 0\nsame terminal False foreground True\nrefused native orders require one visible foreground terminal"
+    },
+    "tty": {
+      "command": "python3 -IB ../operator-tests/tty.py",
+      "seconds": 0.573,
+      "max_rss_kib": 18432,
+      "output_bytes": 521,
+      "code": 0,
+      "observed": "samestat false, true, true. Foreground true in all three. Child exits 1, 0, 0."
+    },
+    "traversal": {
+      "command": "python3 -IB ../operator-tests/traversal.py",
+      "seconds": 0.42,
+      "max_rss_kib": 25028,
+      "output_bytes": 64,
+      "code": 0,
+      "observed": "default 0o700\n0o600 PermissionError 13\n0o711 system Preferences"
+    },
+    "modes": {
+      "command": "python3 -IBS ../operator-tests/modes.py",
+      "seconds": 13.125,
+      "max_rss_kib": 26604,
+      "output_bytes": 40,
+      "code": 0,
+      "observed": "{\"sessions\": 12, \"total_bytes\": 140142}"
+    },
+    "managed": {
+      "command": "python3 -IBS ../operator-tests/managed.py",
+      "seconds": 14.103,
+      "max_rss_kib": 34432,
+      "output_bytes": 60,
+      "code": 0,
+      "observed": "{\"sessions\": 8, \"bytes_on_disk\": 346157, \"pss_KiB\": 279714}"
+    },
+    "sweep": {
+      "command": "python3 -IBS ../operator-tests/sweep.py",
+      "seconds": 0.689,
+      "max_rss_kib": 21424,
+      "output_bytes": 50,
+      "code": 0,
+      "observed": "{'PASS': 122, 'incomplete': 98, 'FAIL': 112} 0 []"
+    },
+    "cross": {
+      "command": "python3 -IBS ../operator-tests/cross.py",
+      "seconds": 11.691,
+      "max_rss_kib": 22608,
+      "output_bytes": 52,
+      "code": 0,
+      "observed": "Counter({'FAIL': 4848, None: 3411, 'PASS': 26}) 0 0"
+    },
+    "projection": {
+      "command": "python3 -IBS ../operator-tests/projection.py",
+      "seconds": 83.625,
+      "max_rss_kib": 27296,
+      "output_bytes": 137,
+      "code": 0,
+      "observed": "{\"native_rows\": 48, \"report_bytes\": 114112, \"private_bytes\": 330864, \"verified\": 20, \"rejected\": 55, \"log_bytes\": 30504, \"sessions\": 16}"
+    }
+  },
+  "local_sha256sums_digest": "bd2e80fd5cc581fbc69c52bc985aedf4bcd047cad33a41b946b3b7fa711def20"
+}

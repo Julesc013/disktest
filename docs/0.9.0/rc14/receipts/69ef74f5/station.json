@@ -1,0 +1,451 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.20",
+  "source_commit": "69ef74f586036d25b2f1d0777265aaf6cd32bd02",
+  "tree": "96d560be064d44d0b3deb58bf596e3cbdef1c055",
+  "runtime_tree_sha256": "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879",
+  "fingerprint": "8029882f0ea8f1b2ec65f5eb351f99a1e37f15c3c11bef3ed09837aed48addc1",
+  "tracked_inputs": 3843,
+  "date": "2026-12-30 10:16:21 AEDT",
+  "interpreter": "CPython 3.12.16",
+  "platform": "Linux x86_64",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/station_rc20",
+    "source_commit": "69ef74f586036d25b2f1d0777265aaf6cd32bd02",
+    "independent": true
+  },
+  "decisions": {
+    "G2": {
+      "status": "passed",
+      "summary": "All four entry formats agreed on 81 setup inputs. Settings previews stayed read-only. Twelve settings pairs persisted. Stale edits, invalid profiles and changed or on-target folders were refused. The temporary station retained access to the operator settings under umask 077."
+    },
+    "G3": {
+      "status": "passed",
+      "summary": "Source and portable handoffs reached the real foreground terminal check on matched descriptors. Cancel, five malformed or mismatched selections and failed installation never launched the picker. Twelve simulated scans and five inspections preserved exclusion and change checks."
+    },
+    "G4": {
+      "status": "passed",
+      "summary": "The foreground child received Ctrl+C and resumed after 750 ms through both handoffs. All 72 simulated orders retained coverage across 1,454 interruption pairs. All 108 confirmed SSD faults closed, 72 missing health cases withheld grades and uncertain writes retained their exact pending ranges."
+    }
+  },
+  "notes": "Rechecked 69ef74f5 after rejecting 24858fcb. That first handoff lost terminal identity, directory search access after dropping privilege and a paused process. The revised route inherits matching PTY descriptors, adds traversal for the active release and lets the foreground child handle interrupts. The two commits have identical source/disktest contents. Ten handoff trials used the built manifest, real framing, real private files and a real user-scope installation. Sudo and the network response were replaced. The final picker command was replaced with require_terminal, operator_files.operator and a synthetic foreground child. Verified the permission bits on every relevant directory and storage marker. This did not test an actual UID change.",
+  "distinct_methods": 206,
+  "costs": {
+    "seconds": 375.164,
+    "max_rss_kib": 53944,
+    "captured_bytes": 40919,
+    "scope": "Sum of monotonic run times, largest Linux wait4 maximum RSS and cumulative stdout and stderr bytes for included runs. Build and review excluded."
+  },
+  "reproduction": "Use a clean read-only checkout at source_commit, an ordinary Linux account, Python and zstd. Create an adjacent scratch folder ../stationchecks. Save each inline source there using its check key as the filename. Build the local manifest and payloads with the build command from the checkout. Run each recorded command there with fresh temporary HOME and TMPDIR, XDG_STATE_HOME=$HOME/state and XDG_CONFIG_HOME=$HOME/config, TERM=dumb, LC_ALL=C.UTF-8. For each stdin_ref feed the indicated JSON string to the interpreter after checking its UTF-8 SHA-256. No real target, login or privileged command is needed.",
+  "build_command": "python3 -IBS -c 'import sys,runpy;sys.path.insert(0,\"tools\");sys.argv=[\"build_formats.py\",\"--expect-version\",\"0.9.0-rc.20\",\"--output-dir\",\"../stationchecks/69ef74f5\"];runpy.run_path(\"tools/build_formats.py\",run_name=\"__main__\")'",
+  "checks": {
+    "advisory": {
+      "command": "python3 -IBS -c 'import sys,unittest;sys.path.insert(0,\".\");unittest.main(module=None,verbosity=2)' tests.engine.test_inventory tests.test_launcher_090",
+      "exit": 0,
+      "seconds": 14.356,
+      "max_rss_kib": 28428,
+      "stdout_bytes": 0,
+      "stderr_bytes": 9096,
+      "methods": 48,
+      "verdict": "OK"
+    },
+    "check": {
+      "command": "python3 -IBS tools/guest/test_check.py",
+      "exit": 0,
+      "seconds": 0.693,
+      "max_rss_kib": 32416,
+      "stdout_bytes": 0,
+      "stderr_bytes": 102,
+      "methods": 4,
+      "verdict": "OK"
+    },
+    "entry": {
+      "command": "python3 -IBS -c 'import sys,unittest;sys.path.insert(0,\".\");unittest.main(module=None,verbosity=2)' tests.engine.test_distribution_entry tests.engine.test_install_locations tests.engine.test_installed_orders tests.engine.test_install_sources tests.engine.test_installer_closure",
+      "exit": 0,
+      "seconds": 35.271,
+      "max_rss_kib": 42768,
+      "stdout_bytes": 212,
+      "stderr_bytes": 9124,
+      "methods": 46,
+      "verdict": "OK"
+    },
+    "freshG2": {
+      "command": "python3 -IBS -c 'import sys,unittest;sys.path.insert(0,\".\");unittest.main(module=None,verbosity=2)' tests.engine.test_defaults tests.engine.test_operator_account tests.engine.test_settings_menu tests.engine.test_operator_files",
+      "exit": 0,
+      "seconds": 42.693,
+      "max_rss_kib": 27764,
+      "stdout_bytes": 0,
+      "stderr_bytes": 5975,
+      "methods": 28,
+      "verdict": "OK"
+    },
+    "freshG3": {
+      "command": "python3 -IBS -c 'import sys,unittest;sys.path.insert(0,\".\");unittest.main(module=None,verbosity=2)' tests.engine.test_discovery tests.engine.test_station_recheck tests.engine.test_station_recovery tests.engine.test_station_picker",
+      "exit": 0,
+      "seconds": 172.995,
+      "max_rss_kib": 53944,
+      "stdout_bytes": 0,
+      "stderr_bytes": 8332,
+      "methods": 45,
+      "verdict": "OK"
+    },
+    "freshG4": {
+      "command": "python3 -IBS -c 'import sys,unittest;sys.path.insert(0,\".\");unittest.main(module=None,verbosity=2)' tests.engine.test_approval_gate tests.engine.test_bound_effects tests.engine.test_assessment tests.engine.test_final_evidence tests.engine.test_write_progress tests.engine.test_failure_closeout",
+      "exit": 0,
+      "seconds": 57.307,
+      "max_rss_kib": 33876,
+      "stdout_bytes": 0,
+      "stderr_bytes": 5738,
+      "methods": 32,
+      "verdict": "OK"
+    },
+    "p2": {
+      "command": "python3 -IB -",
+      "exit": 0,
+      "seconds": 7.953,
+      "max_rss_kib": 34632,
+      "stdout_bytes": 207,
+      "stderr_bytes": 0,
+      "stdin_ref": "docs/0.9.0/rc14/receipts/f97a7cae/station.json#/probes/p2/source",
+      "stdin_sha256": "50fdccbf5b20ded5062142782ef663f5747adbbae1d420e58bda00affe74b99e",
+      "result": {
+        "profile": [
+          186,
+          317,
+          12,
+          8,
+          6
+        ],
+        "cancel": [
+          0,
+          1,
+          8,
+          553
+        ],
+        "substitute": [
+          "OutputUnavailable",
+          2,
+          7,
+          1400
+        ],
+        "on_target": [
+          "PermissionError",
+          1,
+          7,
+          553
+        ],
+        "drop": [
+          0,
+          2,
+          56,
+          2440
+        ],
+        "retry": [
+          0,
+          2,
+          56,
+          2690
+        ]
+      }
+    },
+    "p3": {
+      "command": "python3 -IB -",
+      "exit": 0,
+      "seconds": 4.32,
+      "max_rss_kib": 32396,
+      "stdout_bytes": 546,
+      "stderr_bytes": 0,
+      "stdin_ref": "docs/0.9.0/rc14/receipts/f97a7cae/station.json#/probes/p3/source",
+      "stdin_sha256": "dfd045c365897e7425a6d0b593e56733e7654c4bf02873eb712237caed8736c3",
+      "result": {
+        "scan": {
+          "healthy": "offered",
+          "malformed": "ValueError",
+          "unknown-fs": "PermissionError",
+          "mounted": "excluded",
+          "swap-other": "offered",
+          "swap-target": "excluded",
+          "swap-unknown": "PermissionError",
+          "fd-target": "excluded",
+          "fd-scsi": "excluded",
+          "fd-bsg": "excluded",
+          "near": "offered",
+          "late": "PermissionError"
+        },
+        "acquire": {
+          "healthy": [
+            "inspected",
+            18,
+            16384
+          ],
+          "late-mount": [
+            "PermissionError",
+            15,
+            16384
+          ],
+          "late-swap": [
+            "PermissionError",
+            15,
+            16384
+          ],
+          "generation": [
+            "PermissionError",
+            15,
+            16384
+          ],
+          "policy": [
+            "BindingChanged",
+            3,
+            16384
+          ]
+        }
+      }
+    },
+    "p4": {
+      "command": "python3 -IB -",
+      "exit": 0,
+      "seconds": 13.079,
+      "max_rss_kib": 32932,
+      "stdout_bytes": 436,
+      "stderr_bytes": 0,
+      "stdin_ref": "docs/0.9.0/rc14/receipts/f97a7cae/station.json#/probes/p4/source",
+      "stdin_sha256": "4a6556d6b3201d7d7a0cdb460f06cdeb666388c0f851f4d69f28e7434e25c35b",
+      "result": {
+        "orders": 72,
+        "refused_tail": 27,
+        "interrupt_pairs": 1454,
+        "unsupported": [
+          3,
+          "PASS"
+        ],
+        "unknown": [
+          2,
+          "PASS"
+        ],
+        "replacement": [
+          1,
+          null
+        ],
+        "spare-9": [
+          "FAIL",
+          false
+        ],
+        "spare-10": [
+          "PASS",
+          true
+        ],
+        "spare-None": [
+          null,
+          false
+        ],
+        "budget": [
+          3,
+          1,
+          null
+        ],
+        "write1": [
+          1,
+          0,
+          [
+            0,
+            1024
+          ]
+        ],
+        "write3": [
+          3,
+          2048,
+          [
+            2048,
+            3072
+          ]
+        ],
+        "write0": [
+          8,
+          8192,
+          null
+        ],
+        "verify1": [
+          1,
+          0,
+          [
+            0,
+            8192
+          ]
+        ],
+        "verify3": [
+          3,
+          16384,
+          [
+            16384,
+            24576
+          ]
+        ],
+        "verify0": [
+          8,
+          65536,
+          null
+        ]
+      }
+    },
+    "p6": {
+      "command": "python3 -IB -",
+      "exit": 0,
+      "seconds": 1.54,
+      "max_rss_kib": 21376,
+      "stdout_bytes": 58,
+      "stderr_bytes": 0,
+      "stdin_ref": "docs/0.9.0/rc14/receipts/f97a7cae/station.json#/probes/p6/source",
+      "stdin_sha256": "c86a66e3a13cf3aecbf5de0a7052145b37bf0e1245b5e2827dc755ec05813f2c",
+      "result": {
+        "FAIL": 108,
+        "incomplete": 34,
+        "PASS": 4,
+        "missing": 72
+      }
+    },
+    "receipt": {
+      "command": "python3 -IBS tools/guest/test_receipt.py",
+      "exit": 0,
+      "seconds": 0.744,
+      "max_rss_kib": 23760,
+      "stdout_bytes": 0,
+      "stderr_bytes": 101,
+      "methods": 3,
+      "verdict": "OK"
+    },
+    "recheck.py": {
+      "command": "python3 -IBS ../stationchecks/recheck.py",
+      "exit": 0,
+      "seconds": 10.245,
+      "max_rss_kib": 28128,
+      "stdout_bytes": 395,
+      "stderr_bytes": 0,
+      "result": {
+        "cancel": [
+          0,
+          []
+        ],
+        "wrong": [
+          1,
+          []
+        ],
+        "edited": [
+          1,
+          []
+        ],
+        "mode": [
+          1,
+          []
+        ],
+        "mismatch": [
+          1,
+          []
+        ],
+        "truncated": [
+          1,
+          []
+        ],
+        "fail": [
+          2,
+          [
+            "REFUSED-INSTALL"
+          ]
+        ],
+        "setup": [
+          0,
+          [
+            "SYSTEM-PREVIEW"
+          ]
+        ],
+        "workshop": [
+          0,
+          [
+            "INSTALLED",
+            "TRAVERSAL",
+            "MATCHED-PTY",
+            "PREFERENCES",
+            "READY",
+            "PAUSED",
+            "RESUMED"
+          ]
+        ],
+        "portable": [
+          0,
+          [
+            "INSTALLED",
+            "TRAVERSAL",
+            "MATCHED-PTY",
+            "PREFERENCES",
+            "READY",
+            "PAUSED",
+            "RESUMED"
+          ]
+        ]
+      },
+      "source": "\"\"\"Only run as an ordinary user in an isolated checkout. No sudo, no target, no appliance.\"\"\"\nimport sys,os,pty,tempfile,subprocess,time,signal,select,runpy,json,io,urllib.request,hashlib,contextlib\nfrom pathlib import Path\nfrom unittest.mock import patch\nassert os.getuid()==os.geteuid()!=0\nhere=Path(__file__).resolve()\nroot=Path.cwd()\ncommit=subprocess.check_output(['git','rev-parse','HEAD']).decode().strip()\ndist=here.parent/commit[:8]\nmanifest=json.loads((dist/'DELIVERY_MANIFEST.json').read_text())\nassert manifest['commit']==commit\ndef controlled():\n    from disktest import workflow,operator_files,locations\n    workflow.require_terminal()\n    assert locations._installation()[0]=='user'\n    print('MATCHED-PTY',flush=True)\n    with operator_files.operator() as (settings,trace,files):\n        assert not trace.failed and trace.directory_fd is not None\n        trace.event(\"synthetic-prompt\")\n        trace.code=0\n    print('PREFERENCES',flush=True)\n    def pause(*_):\n        print('PAUSED',flush=True)\n        time.sleep(.75)\n        print('RESUMED',flush=True)\n        sys.exit(0)\n    signal.signal(signal.SIGINT,pause)\n    print(\"READY\",flush=True);time.sleep(3);sys.exit(2)\ndef supervisor():\n    exact=subprocess.call\n    mode=sys.argv[2]\n    code=sys.argv[3]\n    assert os.geteuid()!=0\n    os.environ['SUDO_UID']=str(os.getuid())\n    os.umask(0o077)\n    snapshot=Path(sys.argv[-1])\n    assert snapshot.stat().st_mode & 0o077==0\n    if mode=='mode':snapshot.chmod(0o644)\n    if mode=='mismatch':os.environ[\"SUDO_UID\"]=str(os.getuid()+1)\n    if mode=='truncated':snapshot.write_bytes(snapshot.read_bytes()[:-1])\n    sys.argv=['-c',*sys.argv[4:]]\n    def call(args,**kwargs):\n        args=list(map(str,args))\n        if 'setup' in args:\n            assert args[3:6]==['setup','--scope','system']\n            if mode=='setup':\n                assert '--prefix' not in args and '--apply' not in args\n                print('SYSTEM-PREVIEW',flush=True)\n                return 0\n            assert '--prefix' in args and '--apply' in args\n            args[5]='user'\n            prefix=Path(args[args.index('--prefix')+1])\n            assert str(prefix.resolve()).startswith('/tmp/disktest-session-')\n            result=exact(args,**kwargs)\n            assert result==0\n            if mode=='fail':\n                print('REFUSED-INSTALL',flush=True)\n                return 2\n            return result\n        assert args[1:]==['--workshop']\n        prefix=Path(args[0]).parents[1]\n        current=json.loads((prefix/'share/disktools/disktest.json').read_text())\n        version=prefix/current['active_version_directory']\n        assert current['version']==manifest['version']\n        print('INSTALLED',flush=True)\n        assert not (prefix.parent/'source').stat().st_mode & 0o077\n        for parent in (prefix.parent,prefix,prefix/'share',prefix/'share/disktest',prefix/'share/disktest/versions',version,version/'source',version/'source/disktest'):\n            assert parent.stat().st_mode & 0o077==0o011\n        assert (version/'storage-scope').stat().st_mode & 0o777==0o644\n        print('TRAVERSAL',flush=True)\n        return exact([sys.executable,'-IBS',str(here),'terminal',str(version/'source')],**kwargs)\n    if mode=='wrong':manifest['version']='0.9.0-rc.18'\n    if mode=='edited':manifest['installation_hashes']['install.py']='a'*64\n    with patch.object(urllib.request,'urlopen',return_value=io.BytesIO(json.dumps(manifest).encode())), patch.object(subprocess,'call',side_effect=call):\n        exec(code,{})\ndef start(mode):\n    entry=runpy.run_path(str(root/'run.py') if mode!='portable' else str(next(dist.glob('*.pyz'))))\n    run=subprocess.run\n    def fake(args,**kw):\n        assert args[0]=='/usr/bin/sudo'\n        script=args.index('-c')+1\n        return run([sys.executable,'-IBS',str(here),'supervisor',mode,*args[script:]],**kw)\n    with patch.object(subprocess,'run',side_effect=fake):\n        raise SystemExit(entry['_dispatch']([]))\ndef witness(mode):\n    pid,fd=pty.fork()\n    if not pid:\n        try:start(mode)\n        except SystemExit as e:os._exit(e.code or 0)\n        except BaseException as e:\n            print(type(e).__name__,str(e),flush=True)\n            os._exit(101)\n    data=b'';phase=0;deadline=time.monotonic()+24\n    while time.monotonic()<deadline:\n        if not select.select([fd],[],[],.25)[0]:continue\n        try:b=os.read(fd,8192)\n        except OSError:break\n        if not b:break\n        data+=b\n        if phase==0 and b'Choose [Q]' in data:\n            os.write(fd,b'6\\n' if mode=='setup' else b'1\\n')\n            phase+=1\n        if phase==1 and b'Continue [y/N]?' in data:\n            os.write(fd,b'n\\n' if mode=='cancel' else b'y\\n')\n            phase+=1\n        if phase==2 and b'READY' in data:\n            os.write(fd,b'\\x03');phase+=1\n    os.close(fd)\n    st=os.waitpid(pid,0)[1]\n    events=[name for name in ['SYSTEM-PREVIEW','REFUSED-INSTALL','INSTALLED','TRAVERSAL','MATCHED-PTY','PREFERENCES','READY','PAUSED','RESUMED','PermissionError','KeyboardInterrupt'] if name.encode() in data]\n    if os.environ.get('STATION_TRACE'):print(mode,data[-500:],file=sys.stderr)\n    return [os.waitstatus_to_exitcode(st),events]\nif __name__=='__main__':\n    if sys.argv[1:2]==['terminal']:\n        sys.path.insert(0,sys.argv[2])\n        controlled()\n    elif sys.argv[1:2]==['supervisor']:supervisor()\n    else:\n        result={mode:witness(mode) for mode in ['cancel','wrong','edited','mode','mismatch','truncated','fail','setup','workshop','portable']}\n        print(json.dumps(result))\n        for name in ['wrong','edited','mode','mismatch','truncated']: assert result[name]==[1,[]]\n        for name in ['workshop','portable']:assert result[name]==[0,['INSTALLED','TRAVERSAL','MATCHED-PTY','PREFERENCES','READY','PAUSED','RESUMED']]\n        assert result['cancel']==[0,[]] and result['fail']==[2,['REFUSED-INSTALL']] and result['setup']==[0,['SYSTEM-PREVIEW']]\n"
+    },
+    "route_profiles.py": {
+      "command": "python3 -IBS ../stationchecks/route_profiles.py",
+      "exit": 0,
+      "seconds": 11.662,
+      "max_rss_kib": 20608,
+      "stdout_bytes": 403,
+      "stderr_bytes": 0,
+      "result": {
+        "source": {
+          "station_inputs": 81,
+          "preview_preserves_settings": true,
+          "pipe_or_invalid_controls": 4
+        },
+        "portable": {
+          "station_inputs": 81,
+          "preview_preserves_settings": true,
+          "pipe_or_invalid_controls": 4
+        },
+        "ZIP": {
+          "station_inputs": 81,
+          "preview_preserves_settings": true,
+          "pipe_or_invalid_controls": 4
+        },
+        "sdist": {
+          "station_inputs": 81,
+          "preview_preserves_settings": true,
+          "pipe_or_invalid_controls": 4
+        }
+      },
+      "source": "import sys,os,subprocess,runpy,hashlib,tempfile,json,tarfile,zipfile\nfrom pathlib import Path\nassert os.getuid()==os.geteuid()!=0\nroot=Path.cwd()\nrev=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()\ndist=Path(__file__).resolve().parent/rev[:8]\nmeta=json.loads((dist/'DELIVERY_MANIFEST.json').read_text())\nassert meta['commit']==rev\ndef digest(data):return hashlib.sha256(data).hexdigest()\ndef check(args,expected=0):\n    p=subprocess.run(args,capture_output=True,stdin=subprocess.DEVNULL,timeout=30)\n    assert p.returncode==expected,(p.returncode,p.stderr[:100])\n    return p.stdout\nwith tempfile.TemporaryDirectory() as temp:\n    t=Path(temp)\n    with zipfile.ZipFile(next(dist.glob('*-python.zip'))) as z:z.extractall(t)\n    check([\"tar\",\"--zstd\",\"-xf\",str(next(dist.glob(\"*.tar.zst\"))),\"-C\",str(t)])\n    entries={\"source\":root/'run.py',\"portable\":next(dist.glob(\"*.pyz\")),\"ZIP\":next(t.glob(\"*-python/run.py\")),\"sdist\":next(t.glob(\"disktest-*/run.py\"))}\n    paths={}\n    for label,path in entries.items():\n        isolated=[sys.executable,'-IBS']\n        program=\"import hashlib,runpy,sys,json;d=runpy.run_path(sys.argv[1]); f=d['_station_files'](); print(json.dumps({k:hashlib.sha256(v).hexdigest() for k,v in f.items()}))\"\n        reported=json.loads(check([*isolated,'-c',program,str(path)]))\n        assert reported==meta['installation_hashes']\n        original=check([*isolated,str(path),'--settings','--json'])\n        changed=json.loads(check([*isolated,str(path),'--settings','--display','concise','--record','verbose','--preview','--json']))\n        assert changed[\"recording\"]==\"verbose\" and changed[\"display\"]==\"concise\"\n        check([*isolated,str(path),'--settings','--edit'],2)\n        after=check([*isolated,str(path),'--settings','--json'])\n        assert after==original\n        check([*isolated,str(path),'--workshop'],125)\n        check([*isolated,str(path),'--workshop','--demo'],2)\n        check([*isolated,str(path),'--workshop','example'],2)\n        paths[label]={\"station_inputs\":len(reported),\"preview_preserves_settings\":True,\"pipe_or_invalid_controls\":4}\n    print(json.dumps(paths))\n"
+    },
+    "scope.py": {
+      "command": "python3 -IBS ../stationchecks/scope.py",
+      "exit": 0,
+      "seconds": 2.306,
+      "max_rss_kib": 35848,
+      "stdout_bytes": 194,
+      "stderr_bytes": 0,
+      "result": {
+        ".py": {
+          "plain_or_system": 6,
+          "user_preview": 4,
+          "unsupported_system_combinations_refused": 4
+        },
+        ".pyz": {
+          "plain_or_system": 6,
+          "user_preview": 4,
+          "unsupported_system_combinations_refused": 4
+        }
+      },
+      "source": "\"\"\"Use a fake scope prompt. No sudo, no installation, no system destination access.\"\"\"\nfrom pathlib import Path\nimport sys,os,subprocess,runpy,io,json,tempfile,contextlib\nfrom unittest.mock import patch\nassert os.getuid()==os.geteuid()!=0\ncommit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()\ndist=Path(__file__).resolve().parent/commit[:8]\nresult={}\nfor entry in (Path.cwd()/'run.py',next(dist.glob('*.pyz'))):\n with patch.object(sys,'path',sys.path.copy()),patch.object(sys,'meta_path',sys.meta_path.copy()),contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):\n    origin=runpy.run_path(str(entry))\n    actual=runpy.run_path\n    calls=[]\n    def faker(*args,**kwargs):\n        d=actual(*args,**kwargs)\n        d['main'].__globals__['choose_setup_scope']=lambda _: 'system'\n        return d\n    def system(operation):\n        calls.append(operation)\n        return 77\n    commands=origin['_dispatch']\n    commands.__globals__['_system']=system\n    with patch.object(runpy,'run_path',side_effect=faker),patch.object(sys.stdin,'isatty',return_value=True),patch('builtins.input',side_effect=AssertionError('unexpected interactive action')):\n        for verb in ('setup','update'):\n            assert commands([verb])==77\n            for form in (['--scope','system'],['--scope=system']):\n                assert commands([verb,*form])==77\n            assert commands([verb,'--scope','user','--dry-run'])==0\n            assert commands([verb,'--scope','user','--non-interactive'])==0\n            assert commands([verb,'--scope','system','--prefix',os.environ['HOME']])==2\n            assert commands([verb,'--scope','system','--dry-run'])==2\n    assert calls==['setup']*6\n    assert not (Path.home()/'.local').exists()\n    result[entry.suffix]={\"plain_or_system\":len(calls),\"user_preview\":4,\"unsupported_system_combinations_refused\":4}\nprint(json.dumps(result))\n"
+    }
+  },
+  "limitations": "No actual sudo, system install, live network retrieval, virtual machine, device access, hardware qualification or stable-release approval. Tests use simulated hosts, regular files and disposable PTYs. A system policy that disallows execution from /tmp prevents the temporary route.",
+  "prior_rejection": {
+    "commit": "24858fcbbc39cad23660f9b24b6a71d682235d35",
+    "issues": [
+      "operator traversal",
+      "terminal identity",
+      "foreground interrupt"
+    ],
+    "status": "rechecked"
+  }
+}

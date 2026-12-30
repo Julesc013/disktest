@@ -1,0 +1,8 @@
+{
+ "independent_review":{"kind":"subagent","id":"/root/delivery23","source_commit":"5df66f09d365156a9ed477f4ae1c5781af185b35","independent":true},
+ "decision":"pass",
+ "scope":"Local RC23 package checks for supervised prerelease",
+ "commands":["python3 -B tools/build_formats.py --expect-version 0.9.0-rc.23 --output-dir $TEMP/out","cd $TEMP/out && sha256sum -c SHA256SUMS","python3 -IBS DiskTest-0.9.0-rc.23.pyz --version","python3 -IBS DiskTest-0.9.0-rc.23.pyz --scripted verify --report","python3 -IBS DiskTest-0.9.0-rc.23.pyz --device sdb1 </dev/null"],
+ "evidence":["Clean frozen checkout. All five local digests matched. Local PYZ SHA256 5a670068c174ca85cfd4dd30a5d22e9392e36c9f948e63c141d0086a8dfd688e.","Version 0.9.0-rc.23. Fictional Verify complete, PASS, 16384 bytes read back. Partition name rejected with exit 2."],
+ "limits":["No physical storage, sudo session, installed migration or public downloads tested in this review."]
+}

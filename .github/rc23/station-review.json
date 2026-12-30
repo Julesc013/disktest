@@ -1,0 +1,22 @@
+{
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/station23",
+    "source_commit": "5df66f09d365156a9ed477f4ae1c5781af185b35",
+    "independent": true
+  },
+  "decision": "pass",
+  "scope": "Operator-supervised, physically isolated direct SAS hotfix only",
+  "commands": [
+    "git diff f71adeed..HEAD -- source/disktest/{linux_station,sas_link,workshop}.py",
+    "python3 -B -m unittest tests.engine.test_{field23,sas_link,installed_orders}",
+    "python3 -B - <<'PY'\nfrom tests.engine.test_field23 import *\nfor ok,host,target,controller in [(False,LIVE,PORT,'mpt2sas'),(True,'5000abcde0123456',PORT,'mpt2sas'),(True,LIVE,SECOND,'mpt2sas'),(True,LIVE,PORT,'other')]:\n    lease=LinuxLease(dedicated=True)\n    lease.route=NS(peer=('naa.'+PORT,'naa.'+HOST,3))\n    lease.drive=NS(controller=controller)\n    lease.owner=NS(initial=NS(identity=NS(unit_id='naa.5000000000004444')))\n    lease.confirm_cable=lambda *args:ok\n    data=page(port(target=target,host=host))\n    try:lease._link(lambda name:NS(clean=True,payload=data))\n    except PermissionError:assert lease.live_peer is None\n    else:raise AssertionError\nPY"
+  ],
+  "evidence": [
+    "21 tests passed including matching live peer, connection drift, second connection, idle vendor tails and adverse sense controls.",
+    "Four separate checks rejected refused consent, a different address group, target substitution and unsupported controller without pinning a peer."
+  ],
+  "limits": [
+    "Matching high address bits cannot establish administrative ownership. Physical isolation and explicit technician confirmation are required. No hardware, elevated operations or end-to-end order exercised."
+  ]
+}

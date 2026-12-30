@@ -1,0 +1,118 @@
+DiskTest 0.9.0-rc.24 · eight overlapping SAS orders · 31 December 2026 AEDT
+Post-release software exercise only. File-backed emulated drives, no physical hardware.
+Guest test source 14e8ae5a086281601bd24ad0dbd62329b42cdc12
+Released program 11a9d4fa8cb56a92d3f567bf3351ef6c3ed2b693
+https://github.com/Julesc013/disktest/actions/runs/52779041768/job/163362912042
+Selected output from the completed guest job. Timestamps, terminal decoration, trailing whitespace and unrelated lines omitted. The control and full-order observations follow their original order. Device names and serials belong to the virtual station.
+
+[    7.359153] scsi host1: ioc0: LSISAS1068 A0, FwRev=01329200h, Ports=8, MaxQ=128, IRQ=22
+[    7.369480] mptsas: ioc0: attaching ssp device: fw_channel 0, fw_id 0, phy 0, sas_addr 0x5000abcd00000132
+[    7.377248] mptsas: ioc0: attaching ssp device: fw_channel 0, fw_id 1, phy 1, sas_addr 0x5000abcd00000141
+[    7.382629] mptsas: ioc0: attaching ssp device: fw_channel 0, fw_id 2, phy 2, sas_addr 0x5000abcd00000142
+[    7.387521] mptsas: ioc0: attaching ssp device: fw_channel 0, fw_id 3, phy 3, sas_addr 0x5000abcd00000143
+[    7.392321] mptsas: ioc0: attaching ssp device: fw_channel 0, fw_id 4, phy 4, sas_addr 0x5000abcd00000144
+[    7.397562] mptsas: ioc0: attaching ssp device: fw_channel 0, fw_id 5, phy 5, sas_addr 0x5000abcd00000145
+[    7.405554] mptsas: ioc0: attaching ssp device: fw_channel 0, fw_id 6, phy 6, sas_addr 0x5000abcd00000146
+[    7.410405] mptsas: ioc0: attaching ssp device: fw_channel 0, fw_id 7, phy 7, sas_addr 0x5000abcd00000147
+43df5037504d14767da631a50cece7f5890855f252a630f6e110c562aa901c65  /delivery/DiskTest-0.9.0-rc.24-source.zip
+913cde1b59aecf7470796ff0b706afa9ab81c7da82e9591afe94982ebb2b6c07  /delivery/DiskTest-0.9.0-rc.24.pyz
+Linux path sdo ['mptsas', 'sd']
+Linux path sdw ['ahci', 'sd']
+Linux path sdx ['sd', 'usb', 'usb-storage', 'xhci_hcd']
+Linux path nvme0n1 ['nvme']
+Eight verified SAS targets ['sdo', 'sdp', 'sdq', 'sdr', 'sds', 'sdt', 'sdu', 'sdv']
+Direct inspection and refusal passed.
+Busy ordinary mount refused without testing.
+Second order through alias refused before unmount.
+Independent verification passed for sda 512 zero
+Independent verification passed for sdb 4096 read
+Verified controller mptsas sdo zero 138412032
+Verified controller ahci sdw zero 142606336
+Verified controller usb-storage sdx zero 146800640
+Verified controller nvme nvme0n1 read 150994944
+Active swap retained.
+Interrupt settled and disclosed two skips
+Interrupt settled and disclosed End
+Ten peers completed before the throttled eleventh order. Independent bytes and logs verified.
+  Device     /dev/sdo   QEMU HARDDISK   LABSAS
+Continue without usable health [y/N] > y
+  Device     /dev/sdp   QEMU HARDDISK   LABPORT1
+Continue without usable health [y/N] > y
+  Device     /dev/sdq   QEMU HARDDISK   LABPORT2
+Continue without usable health [y/N] > y
+  Device     /dev/sdr   QEMU HARDDISK   LABPORT3
+Continue without usable health [y/N] > y
+  Device     /dev/sds   QEMU HARDDISK   LABPORT4
+Continue without usable health [y/N] > y
+  Device     /dev/sdt   QEMU HARDDISK   LABPORT5
+Continue without usable health [y/N] > y
+  Device     /dev/sdu   QEMU HARDDISK   LABPORT6
+Continue without usable health [y/N] > y
+  Device     /dev/sdv   QEMU HARDDISK   LABPORT7
+Continue without usable health [y/N] > y
+  Compared   1,048,576 bytes after remount
+  Verified   ext4 signature area, both GPT copies and child removed
+  Long zero   138,412,032 / 138,412,032 bytes
+  Drive        PASS
+  Warning — initial health and controller data unavailable
+  Warning — final health and controller data unavailable
+  Order        Complete
+Verified full SAS order sdo 138412032
+  Compared   1,048,576 bytes after remount
+  Verified   ext4 signature area, both GPT copies and child removed
+  Long zero   134,217,728 / 134,217,728 bytes
+  Drive        PASS
+  Warning — initial health and controller data unavailable
+  Warning — final health and controller data unavailable
+  Order        Complete
+Verified full SAS order sdp 134217728
+  Compared   1,048,576 bytes after remount
+  Verified   ext4 signature area, both GPT copies and child removed
+  Long zero   134,217,728 / 134,217,728 bytes
+  Drive        PASS
+  Warning — initial health and controller data unavailable
+  Warning — final health and controller data unavailable
+  Order        Complete
+Verified full SAS order sdq 134217728
+  Compared   1,048,576 bytes after remount
+  Verified   ext4 signature area, both GPT copies and child removed
+  Long zero   134,217,728 / 134,217,728 bytes
+  Drive        PASS
+  Warning — initial health and controller data unavailable
+  Warning — final health and controller data unavailable
+  Order        Complete
+Verified full SAS order sdr 134217728
+  Compared   1,048,576 bytes after remount
+  Verified   ext4 signature area, both GPT copies and child removed
+  Long zero   134,217,728 / 134,217,728 bytes
+  Drive        PASS
+  Warning — initial health and controller data unavailable
+  Warning — final health and controller data unavailable
+  Order        Complete
+Verified full SAS order sds 134217728
+  Compared   1,048,576 bytes after remount
+  Verified   ext4 signature area, both GPT copies and child removed
+  Long zero   134,217,728 / 134,217,728 bytes
+  Drive        PASS
+  Warning — initial health and controller data unavailable
+  Warning — final health and controller data unavailable
+  Order        Complete
+Verified full SAS order sdt 134217728
+  Compared   1,048,576 bytes after remount
+  Verified   ext4 signature area, both GPT copies and child removed
+  Long zero   134,217,728 / 134,217,728 bytes
+  Drive        PASS
+  Warning — initial health and controller data unavailable
+  Warning — final health and controller data unavailable
+  Order        Complete
+Verified full SAS order sdu 134217728
+  Compared   1,048,576 bytes after remount
+  Verified   ext4 signature area, both GPT copies and child removed
+  Long zero   134,217,728 / 134,217,728 bytes
+  Drive        PASS
+  Warning — initial health and controller data unavailable
+  Warning — final health and controller data unavailable
+  Order        Complete
+Verified full SAS order sdv 134217728
+Eight SAS orders overlapped on one controller. Independent bytes and logs verified.
+DISKTEST_SYNTHETIC_COMPLETE

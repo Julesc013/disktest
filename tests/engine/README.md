@@ -18,6 +18,18 @@ Run `python3 -IB -m unittest discover -s tests/engine -t . -v`. [bench.py](bench
 
 Check [command](test_command.py), [procedure](test_procedure.py), [transfer](test_media.py), [output](test_output.py), [health](test_health.py), [layout](test_filesystem.py) and [packaging](test_package.py) controls before changing any corresponding observation or policy. Keep the old API-dependent suite with its [original runtime](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.23/tests/engine).
 
+## Mixed-controller Linux guest
+
+Reproduce from the repository root in a disposable Linux environment with Docker and a working Debian package mirror for the image build. The running guest is offline. The container has no inherited device or host directory mounts. Use [the workflow](../../.github/workflows/direct-order.yml) for the current launch conditions.
+
+```sh
+set -o pipefail
+docker build -t direct-guest -f tests/engine/guest/Dockerfile .
+docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,noexec,size=2560m direct-guest | tee console
+```
+
+The harness first checks the synthetic station marker, inventory, QEMU models, capacities and driver ancestry. Failure before this point is a guest construction problem. The 14 virtio-scsi devices stay separate from eight SAS, one AHCI, one USB and one NVMe unit. The final stage exercises eight simultaneous orders, each on a separate synthetic SAS disk. Require eight `Verified full SAS order` lines, the final overlap confirmation and `DISKTEST_SYNTHETIC_COMPLETE`. Compare both guest package hashes with the [release evidence](../../docs/0.9.0/QUALIFICATION-STATUS.md#rc24-public-downloads) when checking the published release.
+
 ## Additional checks on the released application
 
 [Station population](test_population.py) supplies private block and mount observations with 0, 1, 8, 11, 16 and 24 disks. The last neighbour has lost its identity file. Each populated case compares a named disk with a live-root twin. The real Linux parser checks the simulated mounts and block graph. Initial name resolution, access to media and health use the file fixture. This covers direct selection independently of B15.

@@ -42,3 +42,35 @@ class DirectJourney(unittest.TestCase):
             self.assertTrue(submitted.before == submitted.after)
             self.assertNotIn("PASS", submitted.text)
             self.assertIn("DEMO-42", submitted.text)
+
+    def test_no_health_offers_stop_before_approval(self):
+        from dataclasses import replace
+        for choice, prepared in (("", 0), ("y", 1)):
+            job = Bench()
+            source = job.observe
+            job.observe = lambda *args: replace(source(*args), fields={}, gaps=("status",))
+            job.run(["fictional"], f"QA123456\nExample\ny\n{choice}\ny\n")
+            self.assertEqual(job.preparations, prepared)
+            self.assertEqual(job.text.count("Continue without usable health"), 1)
+            if prepared:
+                self.assertIn("Warning", job.text)
+                self.assertIn("PASS", job.text)
+            else:
+                self.assertNotIn("Start [y/N]", job.text)
+                self.assertTrue(job.before == job.after)
+
+    def test_missing_reference_and_bad_inputs(self):
+        for args in (["nonexistent"], [""], ["bad", "--device", "second"]):
+            job = Bench().run(args)
+            self.assertEqual(job.preparations, 0)
+            self.assertNotIn("PASS", job.text)
+            self.assertTrue(job.before == job.after)
+
+    def test_stale_use_or_conflicting_health_prevents_test(self):
+        from dataclasses import replace
+        job = Bench()
+        source = job.observe
+        job.observe = lambda *args: replace(source(*args), fields={}, gaps=("health identity mismatch",))
+        job.run(["fictional"])
+        self.assertEqual(job.preparations, 0)
+        self.assertNotIn("PASS", job.text)

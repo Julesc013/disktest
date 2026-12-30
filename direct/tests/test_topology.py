@@ -1,6 +1,8 @@
 """B02/B03/B04 · independent text from a fictional Linux namespace."""
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+import os
 from types import SimpleNamespace
 
 from disktest import device
@@ -32,3 +34,11 @@ class Relationships(unittest.TestCase):
         current = device.parse_mounts(["4 2 8:17 / /data rw - ext4 /dev/sdb1 rw"])
         changed = device.parse_mounts(["6 2 8:17 / /data rw - ext4 /dev/sdb1 rw"])
         self.assertNotEqual(current, changed)
+
+    def test_swap_file_and_partition(self):
+        def stat(path):
+            return (SimpleNamespace(st_mode=0o060660, st_rdev=os.makedev(8, 4)) if path.startswith("/dev")
+                    else SimpleNamespace(st_mode=0o100600, st_dev=os.makedev(8, 9)))
+        with patch.object(device.os, "stat", stat):
+            seen = device.swap_ids(["/dev/sda4 partition 2048 0 -2", "/home/swap file 128 0 -1"])
+            self.assertEqual(seen, {(8, 4), (8, 9)})

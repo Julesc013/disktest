@@ -5,6 +5,7 @@ import pwd
 import sys
 
 from . import engine
+from .drive_list import requested_device
 
 
 def _restore_operator():
@@ -36,7 +37,7 @@ def _restore_operator():
     env.update(HOME=entry.pw_dir, USER=entry.pw_name, LOGNAME=entry.pw_name)
 
 
-def _workshop(arguments):
+def _workshop(arguments,requested=None):
     """An exact, foreground-only request on an isolated system installation."""
     from .locations import _installation
     import termios
@@ -53,7 +54,7 @@ def _workshop(arguments):
                           "ordinary technician invoking its isolated command with sudo.\n")
             return 125
         from .workshop import supervised
-        return supervised(dedicated=True)
+        return supervised(dedicated=True,requested=requested) if requested else supervised(dedicated=True)
     except KeyboardInterrupt:
         write_message(sys.stderr, "Workshop interrupted. Check the session record before further work.\n")
         return 130
@@ -75,6 +76,12 @@ def main(argv=None):
         write_message(sys.stderr, "Physical drive selection requires a managed system installation. "
                       "From an ordinary terminal run sudo disktest. Use --inventory for metadata "
                       "or --demo for a fictional order.\n")
+        return 2
+    requested = requested_device(args)
+    if requested:
+        return _workshop(["--workshop"],requested)
+    if args[0].split("=",1)[0]=="--device":
+        print("Use --device sdb or /dev/sdb alone. No partitions or extra flags.",file=sys.stderr)
         return 2
     if any(arg.split("=",1)[0] == "--workshop" for arg in args):
         return _workshop(args)

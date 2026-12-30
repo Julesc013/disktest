@@ -131,7 +131,9 @@ def _frame(files):
 _HANDOFF = r"""
 import hashlib, json, os, re, signal, stat, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
-version, mode, payload = sys.argv[1:]
+version, mode, payload, *device = sys.argv[1:]
+if device and (mode!="workshop" or len(device)!=1 or not re.fullmatch(r"/dev/(?:(?:sd|hd|vd|xvd)[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)",device[0])):
+    sys.exit("Invalid device nomination.")
 if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?",version) or mode not in ("workshop","setup"):
     sys.exit("Expected a published DiskTest version and an explicit operation.")
 url = "https://github.com/Julesc013/disktest/releases/download/v"+version+"/DELIVERY_MANIFEST.json"
@@ -192,14 +194,14 @@ try:
             for directory,_,_ in os.walk(active/"source"):
                 Path(directory).chmod(0o711)
             Path(folder).chmod(0o711)
-            code = subprocess.call([str(prefix/"bin/disktest"),"--workshop"])
+            code = subprocess.call([str(prefix/"bin/disktest"),*(device or ["--workshop"])])
         sys.exit(code)
 except (OSError, KeyError, ValueError, TypeError) as error:
     sys.exit("DiskTest could not verify or start this release. Check the connection and the official download. "+str(error))
 """
 
 
-def _system(mode):
+def _system(mode, requested=None):
     import subprocess
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("Use a technician terminal for system setup and physical orders.",file=sys.stderr)
@@ -215,6 +217,8 @@ def _system(mode):
         snapshot.write(_frame(_station_files()))
         snapshot.flush()
         command = ["/usr/bin/sudo","--","/usr/bin/python3","-IBS","-c",_HANDOFF,VERSION,mode,snapshot.name]
+        if requested:
+            command.append(requested)
         previous = {}
         try:
             for sig in (signal.SIGINT, signal.SIGHUP, signal.SIGTERM):
@@ -263,6 +267,10 @@ def _dispatch(args):
             print("Unknown choice. No action taken.",file=sys.stderr)
             return 2
     if os.geteuid()!=0:
+        from disktest.drive_list import requested_device
+        requested = requested_device(args)
+        if requested:
+            return _system("workshop",requested)
         if args == ["--workshop"]:
             return _system("workshop")
         if args and args[0] in ("setup","update") and args[1:] in (["--scope","system"],["--scope=system"]):

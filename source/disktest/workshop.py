@@ -1,4 +1,4 @@
-"""Drive-first native intake. No catalogue, scripted consent or device argument."""
+"""Drive-first native intake. An exact device name can nominate but never approve."""
 import json
 import os
 from pathlib import Path
@@ -209,7 +209,7 @@ def _setup(host, trace):
     say("  Station settings saved for this boot. Checking drives again.")
 
 
-def _pick(host, trace, *, display="normal", message=""):
+def _pick(host, trace, *, display="normal", message="", requested=None):
     """Display what Linux sees. Only a new, admitted snapshot can select."""
     from . import menu
     from .console import capable, safe_text, wrapped
@@ -253,60 +253,74 @@ def _pick(host, trace, *, display="normal", message=""):
                         names=sorted(names), eligible=sorted(available), unavailable=sorted(unavailable))
         setup = (not failure and host.dedicated and bool(host.adapters)
                  and not os.path.lexists(LEASES/"initiators"))
-        choices = drive_choices(snapshot,unavailable)
+        from .drive_list import build
+        entries = build(host,snapshot,unavailable,sas_order.SYSFS,sas_order.PROC,bool(failure))
+        detail = False
+        normal = sum(not item.protected for item in entries)
+        shortcuts = drive_choices(snapshot,unavailable)
+        lookup = {item.path:i for i,item in enumerate(entries,1)}
+        choices = {word:(lookup[snapshot.rows[target-1].drive.path] if type(target) is int
+                         else lookup.get(target)) for word,target in shortcuts.items() if not word.isdecimal()}
         choices.update({k:k for k in ("exit","e","refresh","r","hidden","h")})
         if setup:
             choices["setup"] = "setup"
-        count = len(snapshot.rows)
-        detail = False
-        reasons = sorted({reason if "/dev/" not in reason else "Protected or unsupported device"
-                          for reason in unavailable.values()})
-        brief = []
-        for i, row in enumerate(snapshot.rows,1):
-            disk = row.drive
-            size = amount(disk.target.logical*disk.target.blocks,"B").split(" (")[0]
-            brief.append("%2d  %-13s %-5s %9s  %s  %s" %
-                         (i,disk.path,disk.transport,size,disk.model,disk.serial))
 
-        def lines(focus, width, height):
+        def lines(focus,width,height):
             width = max(1,width)
-            header = ["  Drive selection" if count else "  No drives available for testing"]
+            visible = entries[:count]
+            header = ["  Drive selection" if snapshot.rows else "  No drives available for testing"]
             if failure:
-                phase = ("Inventory incomplete." if getattr(host,"scan_stage","")=="inventory"
-                         else "Station check incomplete. %d detected." % len(names))
-                header.extend(wrapped("  "+phase+" Selection disabled.",width,False))
-                header.extend(wrapped("  "+failure,width,False))
-            if setup:
-                header.append("  Type setup to confirm dedicated initiators for this boot.")
-            rows = [("> " if focus == i else "  ")+safe_text(line) for i,line in enumerate(brief)]
-            if not rows and not failure and not unavailable:
-                rows.append("  No whole disks detected. Check connections, then refresh.")
-            hint = ("  Number | Name or arrows + Enter | Refresh | Exit" if count else "  Enter to refresh | Exit")
-            if width < len(hint):
-                hint = "  Name / # | Arrows + Enter | R | Exit" if count else "  Refresh | Exit"
-            footer = [hint]
-            if unavailable and not failure:
-                footer.insert(0,"  %d unavailable | Type hidden for reasons" % len(unavailable))
-            # A single-line clarification must never move or erase the list.
-            footer.extend(list(wrapped("  "+message,width,False)) or [""])
-            space = max(1, height-len(header)-len(footer)-2)
-            if len(rows)>space:
-                active = max(0,min(focus,len(rows)-1))
-                start = min(max(0,active-space//2),len(rows)-space)
-                footer.insert(0,"  Rows %d-%d of %d" % (start+1,start+space,len(rows)))
-                rows = rows[start:start+space]
-            page = [line[:width] for line in header+rows+footer]
-            if rich:
-                from .console import colour
-                page[0] = colour(sys.stdout,"warning" if failure else "heading",page[0])
-                for i,line in enumerate(page):
-                    if line.startswith("> "):
-                        page[i] = colour(sys.stdout,"choice",line)
+                header += list(wrapped("Station check incomplete. %d detected. Selection disabled."%len(names),width,False))
+                header += list(wrapped(failure,width,False))
+            elif setup:
+                header += list(wrapped("Choose a Setup disk or type setup to confirm the dedicated initiators for this boot.",width,False))
+            if detail:
+                header.append("  Unavailable drives included. System disks are protected.")
+            if visible:
+                header.append("")
+                header.append("   #  Device        State     Link   Capacity / model / reason" if width>=55
+                              else "   #  Device        State")
+            footer = ["", "  %d ready   %d hidden   H %s   R refresh   Exit" %
+                      (len(snapshot.rows),len(entries)-count,"hide" if detail else "show all")]
+            if count:
+                footer.append("  Number or name   Arrows + Enter")
+            else:
+                footer.append("  Enter to refresh | Exit")
+            footer += list(wrapped(message,width,False)) or [""]
+            space = max(1,height-len(header)-len(footer)-3)
+            start = max(0,min(focus,len(visible)-space))
+            if len(visible)>space:
+                footer.insert(0,"  Rows %d-%d of %d"%(start+1,start+space,len(visible)))
+            page = []
+            def add(text,role=""):
+                text = safe_text(text)[:width]
+                if rich and role:
+                    from .console import colour
+                    text = colour(sys.stdout,role,text)
+                page.append(text)
+            for pos,line in enumerate(header):
+                add(line,("warning" if failure else "heading") if not pos else "field")
+            for i,item in enumerate(visible[start:start+space],start):
+                description = item.description
+                if item.mounts:
+                    description = " ".join(item.mounts)+"  "+description
+                elif item.reason and not description:
+                    description = item.reason
+                text = ("%s%2d  %-13s %-9s %-6s %s" %
+                        ("> " if focus==i else "  ",i+1,item.path,item.status,item.bus,description))
+                add(text,"choice" if focus==i else ("success" if item.index else "warning"))
+            for line in footer:
+                add(line,"field" if not message else "warning")
             return page
 
         while True:
-            if rich:
-                reply,previous,columns = menu.drive_panel(lines,choices,count,previous=previous,columns=columns)
+            count = len(entries) if detail else normal
+            active = dict(choices)
+            active.update({str(i):i for i in range(1,count+1)})
+            if requested:
+                reply,requested = requested,None
+            elif rich:
+                reply,previous,columns = menu.drive_panel(lines,active,count,previous=previous,columns=columns)
             else:
                 say(*lines(0,4096,1<<20))
                 reply = ask("Select drive",hint="Enter for "+("1" if count else "Refresh")).strip().lower()
@@ -319,37 +333,37 @@ def _pick(host, trace, *, display="normal", message=""):
                 if display=="verbose":
                     finish()
                 break
-            if setup and reply=="setup":
+            if reply in ("hidden","h"):
+                detail = not detail
+                continue
+            choice = active.get(reply)
+            item = entries[choice-1] if type(choice) is int else None
+            if setup and (reply=="setup" or (item and item.status=="Setup")):
                 finish()
                 try:
                     _setup(host, trace)
-                except (OSError, ValueError) as exc:
+                except (OSError,ValueError) as exc:
                     message = "Setup failed. "+str(exc)
                 break
-            if reply in ("hidden","h") and not failure:
-                detail = not detail
-                message = ("Unavailable drives - "+" | ".join(reasons or ["None"])) if detail else ""
-                continue
-            choice = choices.get(reply)
             if failure:
                 reason, message = "scan-incomplete", "Resolve the station check, then Refresh."
-            elif reply not in choices:
-                reason = "not-listed"
-                message = "Choose a listed name or number." if count else "No eligible drive. Refresh to check again."
+            elif reply not in active:
+                reason, message = "not-listed", "Choose a listed name or number."
             elif choice is None:
                 reason, message = "ambiguous", "Ambiguous name. Enter more of the device name."
-            elif type(choice) is str:
-                reason, message = "excluded", "Drive unavailable. Type hidden for reasons."
+            elif item and not item.index:
+                reason = "excluded"
+                detail = detail or item.protected
+                message = "%s  %s  %s  %s"%(item.path,item.status," ".join(item.mounts),item.reason)
             else:
                 try:
-                    selected = host.select(snapshot, choice)
+                    selected = host.select(snapshot,item.index)
                 except (OSError,ValueError) as exc:
                     message = "Selection changed. "+str(exc)
                     trace.event("selection-refused",reason=str(exc))
                     break
                 finish()
                 return selected
-            # Record only the disposition of a submitted reply, never the typed text.
             trace.event("picker-refused",attempt=attempt,reason=reason)
 
 
@@ -357,7 +371,7 @@ class _InspectionRefused(PermissionError):
     """Pre-approval refusal. Return only after the entire attempt closes."""
 
 
-def supervised(*, dedicated=False):
+def supervised(*, dedicated=False, requested=None):
     """Separate the ordinary operator files from the system device owner. Open no devices before starting the file child."""
     from .operator_files import operator
     workflow.require_terminal()
@@ -368,15 +382,16 @@ def supervised(*, dedicated=False):
         # identity. A retry must reopen all four, never just the directory.
         with operator() as (defaults,trace,files), terminal_output():
             try:
-                trace.code = foreground(defaults,trace,files=files,dedicated=dedicated,message=message)
+                trace.code = foreground(defaults,trace,files=files,dedicated=dedicated,message=message,requested=requested)
                 return trace.code
             except _InspectionRefused as exc:
+                requested = None
                 trace.code = 3
                 message = str(exc)
 
 
-def foreground(defaults, trace, *, files=None, dedicated=False, message=""):
-    """Internal provider boundary. No scripted answers or caller-supplied device."""
+def foreground(defaults, trace, *, files=None, dedicated=False, message="", requested=None):
+    """Internal provider boundary. No scripted answers or caller-supplied device authority."""
     workflow.require_terminal()
     _require_host()
     if (dedicated or os.geteuid() == 0) and files is None:
@@ -391,7 +406,7 @@ def foreground(defaults, trace, *, files=None, dedicated=False, message=""):
     from .disposable import BindingChanged
     host = Workshop(directory,dedicated=dedicated)
     try:
-        selection = _pick(host, trace, display=defaults.display, message=message)
+        selection = _pick(host, trace, display=defaults.display, message=message, requested=requested)
     except KeyboardInterrupt:
         trace.event("cancelled", stage="picker", cause="interrupt")
         return 130

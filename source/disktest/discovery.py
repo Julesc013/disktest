@@ -184,7 +184,8 @@ def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys"), b
                 survey = None
             _require_fresh_observation(monotonic(), deadline)
             if survey is not None:
-                graph, drives, excluded = survey
+                graph, drives, excluded, nodes = survey
+                picker.observed = nodes,graph
                 result = picker.refresh(graph, drives)
                 picker.current = Inventory(result.rows, tuple(sorted(result.excluded+excluded)))
                 return picker.current
@@ -240,4 +241,4 @@ def _survey(fd, profiles, proc, sysfs, backing):
         return None
     if host._uses(final[1], proc/"swaps", records_dev, set(nodes.values())) != uses:
         raise PermissionError("host inventory changed during discovery")
-    return graph, drives, tuple(excluded)
+    return graph, drives, tuple(excluded), nodes

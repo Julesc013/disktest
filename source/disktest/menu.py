@@ -147,6 +147,9 @@ def _commands(fd, allowed, resized=None, *, draft=False, preview=None, number_ke
             word += key.decode("ascii").lower()
             # A bare number can only nominate an inspected row. Keep prefixes,
             # arrow edits, buffered lines and all consent prompts explicit.
+            if number_keys and word=="h" and "h" in allowed and not select.select([fd],[],[],0)[0]:
+                yield "h"
+                return
             if (number_keys and not moved and word.isdecimal() and type(allowed.get(word)) is int
                     and not any(k!=word and k.startswith(word) for k in allowed)
                     and not select.select([fd],[],[],0)[0]):

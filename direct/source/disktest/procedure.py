@@ -35,6 +35,7 @@ class Run:
         self.begin(phase.capitalize() + " health")
         device.recheck(self.target)
         value = health.observe(self.plan.device, phase, self.epoch, self.cmd)
+        device.recheck(self.target)
         if value.observed_id != self.plan.device.dev_id or "health identity mismatch" in value.gaps:
             raise Unsafe("The health observation identifies a different device")
         self.observations.append(value)

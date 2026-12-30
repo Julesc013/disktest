@@ -36,13 +36,15 @@ def parse_health(device, reply, phase, sequence, effect_epoch):
     if (not valid or (not smart and reply.code) or
             (smart and (reply.code & 3 or page.get("smartctl", {}) is None))):
         page = {}
-    fields, adverse = {}, []
+    fields, adverse, conflicts = {}, [], []
+    if smart and valid and reply.code != 127 and (reply.code & 3) and reply.code & 24:
+        conflicts.append("SMART reported faults together with an access error")
     status = mapping(page.get("smart_status")).get("passed")
     if type(status) is bool:
         fields["passed"] = status
     if status is False or (smart and valid and reply.code != 127 and not reply.code & 3 and reply.code & 8):
         adverse.append("Device reports failing SMART health")
-    if smart and page and reply.code & 16:
+    if smart and valid and not reply.code & 3 and reply.code & 16:
         adverse.append("SMART prefailure threshold reached")
     serial = page.get("serial_number")
     if serial and device.serial and str(serial).strip() != device.serial.strip():
@@ -71,7 +73,10 @@ def parse_health(device, reply, phase, sequence, effect_epoch):
         for attr in rows if isinstance(rows, list) else []:
             ident = number(mapping(attr).get("id"))
             if ident in ATA:
-                fields[ATA[ident]] = number(mapping(attr.get("raw")).get("value"))
+                value = number(mapping(attr.get("raw")).get("value"))
+                if ATA[ident] in fields and fields[ATA[ident]] != value:
+                    conflicts.append("Conflicting " + ATA[ident])
+                fields[ATA[ident]] = value
     elif reply.argv[0] == "sg_logs" and not reply.code and not reply.timed_out:
         required = ["passed", *SCSI]
         match = re.search(r"Total uncorrected errors\s*=\s*(\d+)", reply.out, re.I)
@@ -101,7 +106,7 @@ def parse_health(device, reply, phase, sequence, effect_epoch):
     optional = () if "power_on_time" in page else ("power-on time",)
     return Health(device.dev_id, phase, sequence, effect_epoch, fields,
                   reply.code if smart else None, tuple(k for k in required if k not in fields),
-                  tuple(adverse), optional)
+                  tuple(adverse), optional, tuple(conflicts))
 
 
 def queries(device):
@@ -130,21 +135,26 @@ def observe(device, phase, effect_epoch, commands):
         if "health identity mismatch" in part.gaps:
             log.say("  Device and health identities disagree", "warn")
             return part
-        if not part.fields and not part.adverse_evidence:
+        if not part.fields and not part.adverse_evidence and not part.conflicts:
             log.say("    No usable health values", "warn")
             if best is None:
                 best = part
             continue
         if best is None or not best.fields:
             previous = best.adverse_evidence if best else ()
-            best = replace(part, adverse_evidence=previous + part.adverse_evidence)
+            prior = best.conflicts if best else ()
+            best = replace(part, adverse_evidence=previous + part.adverse_evidence,
+                           conflicts=prior + part.conflicts)
         else:
+            conflicts = tuple("Conflicting " + k for k in part.fields.keys() & best.fields.keys()
+                              if part.fields[k] != best.fields[k])
             fields = {**part.fields, **best.fields}
             best = replace(best, fields=fields, gaps=tuple(k for k in best.gaps if k not in fields),
-                           adverse_evidence=best.adverse_evidence + part.adverse_evidence)
+                           adverse_evidence=best.adverse_evidence + part.adverse_evidence,
+                           conflicts=best.conflicts + part.conflicts + conflicts)
     for key, value in best.fields.items():
         log.say(f"    {key.replace('_', ' '):<28} {value}")
-    for item in best.adverse_evidence:
+    for item in best.adverse_evidence + best.conflicts:
         log.say("  " + item, "error")
     if best.fields.get("percentage_used", 0) >= WEAR_WARN:
         log.say("  Warning — elevated endurance usage", "warn")

@@ -48,3 +48,16 @@ class ControlFlow(unittest.TestCase):
         self.assertNotIn("PASS", job.text)
         self.assertIn("changed identity", job.text)
         self.assertEqual(job.code, 2)
+
+    def test_binding_lost_during_final_observation(self):
+        job = Bench()
+        original = job.verify
+        def verify(target):
+            if "final" in job.phases:
+                raise Unsafe("Replacement during final query")
+            original(target)
+        job.verify = verify
+        job.run(["fictional"])
+        self.assertIn("Replacement during final query", job.text)
+        self.assertNotIn("PASS", job.text)
+        self.assertEqual(job.code, 2)

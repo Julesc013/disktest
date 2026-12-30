@@ -11,6 +11,7 @@ def changes(observations):
     faults, unresolved, warnings = set(), set(), set()
     first = {}
     for snapshot in observations:
+        unresolved.update(snapshot.conflicts)
         fields = snapshot.fields
         if fields.get("pending", 0):
             unresolved.add("Unresolved pending sectors")

@@ -7,6 +7,8 @@ import sys
 import os
 import re
 import stat
+import struct
+import zlib
 import time
 import uuid
 
@@ -154,24 +156,84 @@ def active_boot_guids():
     return active
 
 
+def same_wwid(left, right):
+    def canonical(raw):
+        key = re.sub(r"^(?:0x|naa\.|eui\.)", "", (raw or "").strip().lower())
+        return key if len(key) >= 8 and key.strip("0-.") else None
+    return bool(canonical(left) and canonical(left) == canonical(right))
+
+
+def other_paths(disk):
+    if not disk.stable_id:
+        return
+    for root in Path("/sys/class/block").glob("*"):
+        if (root / "partition").exists() or root.name == disk.path.name:
+            continue
+        try:
+            other = read_id(root)
+        except (ValueError, OSError):
+            continue
+        props = values(Path("/run/udev/data") / ("b%d:%d" % other))
+        identifier = (optional(root / "wwid") or optional(root / "device/wwid")
+                      or props.get("E:ID_WWN"))
+        if other != disk.dev_id and same_wwid(disk.stable_id, identifier):
+            yield other
+
+
+def gpt_guids(fd, unit, size):
+    """Decode actual GPT entries even on a station without a running udev daemon."""
+    found = set()
+    entries = []
+    if unit not in (512, 4096) or size < 3*unit:
+        raise ValueError("Unknown GPT geometry")
+    for pos in (unit, size-unit):
+        header = bytearray(os.pread(fd, unit, pos))
+        if len(header) != unit:
+            raise ValueError("Short GPT observation")
+        if header[:8] != b"EFI PART":
+            continue
+        length, crc = struct.unpack_from("<II", header, 12)
+        header[16:20] = bytes(4)
+        if not 92 <= length <= unit or zlib.crc32(header[:length]) != crc:
+            raise ValueError("GPT header checksum mismatch")
+        lba, count, stride, expected = struct.unpack_from("<QIII", header, 72)
+        total = count*stride
+        if not (128 <= stride and 0 < total <= 4*1024*1024 and lba*unit + total <= size):
+            raise ValueError("Invalid GPT entry extent")
+        block = os.pread(fd, total, lba*unit)
+        if len(block) != total or zlib.crc32(block) != expected:
+            raise ValueError("GPT entry checksum mismatch")
+        entries.append(block)
+        for i in range(0, total, stride):
+            if any(block[i:i+16]):
+                found.add(str(uuid.UUID(bytes_le=block[i+16:i+32])))
+    if len(entries) == 2 and entries[0] != entries[1]:
+        raise ValueError("Contradictory GPT copies")
+    if not entries and os.pread(fd, 1, 450) == b"\xee":
+        raise ValueError("Protective MBR without readable GPT")
+    return found
+
+
 def protected_boot_ids(graph, issues):
+    active = set()
     try:
         guids = active_boot_guids()
-    except (OSError, ValueError) as exc:
-        issues.append(f"Cannot establish current EFI boot identity — {exc}")
-        return set()
-    active = set()
-    if guids:
+        if not guids:
+            return active
         for ident in graph:
-            part = node(ident)
-            if not (part / "partition").exists():
+            root = node(ident)
+            if (root / "partition").exists():
                 continue
-            props = values(Path("/run/udev/data") / ("b%d:%d" % ident))
-            entry = props.get("E:ID_PART_ENTRY_UUID")
-            if entry and entry.lower() in guids:
-                active.add(ident)
-            if not entry and not props:
-                issues.append(f"Cannot compare {part.name} with the current boot loader")
+            name = values(root / "uevent")["DEVNAME"]
+            unit = int((root / "queue/logical_block_size").read_text())
+            size = int((root / "size").read_text()) * 512
+            with (Path("/dev") / name).open("rb", buffering=0) as source:
+                if pair(os.fstat(source.fileno()).st_rdev) != ident:
+                    raise ValueError("Boot observation changed identity")
+                if guids & gpt_guids(source.fileno(), unit, size):
+                    active.add(ident)
+    except (OSError, KeyError, ValueError) as exc:
+        issues.append(f"Cannot establish current EFI boot identity — {exc}")
     return active
 
 
@@ -187,7 +249,14 @@ def swap_ids(lines):
 def inspect_use(disk):
     issues, conflicts = [], []
     graph = related(disk.dev_id)
+    for alias in other_paths(disk):
+        graph.update(related(alias))
+        conflicts.append(f"Multiple paths to the same device including {alias}. Use an exclusive unit.")
     members = frozenset(graph)
+    components = Path(disk.controller or "").parts
+    if any(item.startswith("rport-") or re.fullmatch(r"session[0-9]+", item)
+           for item in components):
+        conflicts.append("Remote storage needs external single-writer ownership evidence")
     root = node(disk.dev_id)
     # Virtual kernel files often report a length of zero. Always read their contents.
     rows = (PROC / "self/mountinfo").read_text(errors="surrogateescape").splitlines()
@@ -199,10 +268,15 @@ def inspect_use(disk):
     for row, mount in zip(rows, mounts):
         fs, source = row.partition(" - ")[2].split()[:2]
         if fs == "btrfs":
-            for member in Path("/sys/fs/btrfs").glob("*/devices/*/dev"):
-                if numbers(member.read_text().strip()) in members:
-                    conflicts.append("Active btrfs member")
-                    if mount.path in CRITICAL:
+            try:
+                mounted_id = pair(os.stat(unescape(source)).st_rdev)
+            except OSError:
+                mounted_id = None
+            for directory in Path("/sys/fs/btrfs").glob("*/devices"):
+                devices = {numbers(m.read_text().strip()) for m in directory.glob("*/dev")}
+                if devices & members:
+                    conflicts.append("Active btrfs member. Resolve all mounts before testing")
+                    if mount.path in CRITICAL and mounted_id in devices:
                         boot.add(disk.dev_id)
         if mount.dev_id not in members and source.startswith("/dev/"):
             try:
@@ -279,7 +353,7 @@ def check_writers(ids):
             continue
         for entry in files:
             try:
-                if not os.readlink(entry).startswith("/dev/"):
+                if not os.readlink(entry).startswith("/"):
                     continue
                 status = entry.stat()
                 if stat.S_ISBLK(status.st_mode) and pair(status.st_rdev) in ids:
@@ -304,6 +378,7 @@ def acquire_raw(target):
     if target.fd != -1:
         raise Unsafe("Raw descriptor already held")
     recheck(target)
+    check_writers(related(target.device.dev_id))
     fd = os.open(target.device.path, os.O_RDWR | os.O_EXCL | os.O_NOFOLLOW)
     try:
         if not same_target(target.device, fd):

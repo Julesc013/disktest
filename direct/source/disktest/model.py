@@ -61,6 +61,7 @@ class Health:
     gaps: Tuple[str, ...]
     adverse_evidence: Tuple[str, ...]
     optional: Tuple[str, ...] = ()
+    conflicts: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -61,3 +61,25 @@ class Relationships(unittest.TestCase):
                 self.assertIn(str(plan.part_id), device.gpt_guids(f.fileno(), logical, plan.size))
                 os.pwrite(f.fileno(), bytes(logical), logical)
                 self.assertIn(str(plan.part_id), device.gpt_guids(f.fileno(), logical, plan.size))
+
+    def test_raw_writer_need_not_be_under_dev(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from disktest.model import Unsafe
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "123456789/fd").mkdir(parents=True)
+            (root / "123456789/fdinfo").mkdir()
+            path = root / "123456789/fd/9"
+            path.touch()
+            (root / "123456789/fdinfo/9").write_text("flags:\t0100002\n")
+            real = Path.stat
+            def stat(p, *a, **kw):
+                if p == path:
+                    return SimpleNamespace(st_mode=0o060600, st_rdev=os.makedev(8, 17))
+                return real(p, *a, **kw)
+            with patch.object(device,"PROC",root), patch.object(Path, "stat", stat), \
+                    patch.object(device.os,"readlink",return_value="/tmp/special-block-node"):
+                device.check_writers({(8,18)})
+                with self.assertRaises(Unsafe):
+                    device.check_writers({(8,17)})

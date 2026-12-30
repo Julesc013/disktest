@@ -1,51 +1,154 @@
-"""One order. Run the approved sample, layout and long step, then assess."""
-from . import device, health, media
+"""One foreground order. Effects follow current evidence and the reviewed plan."""
+from dataclasses import dataclass, field
+import time
+
+from . import device, filesystem, health, media
 from .assessment import assess
-from .model import Unsafe
+from .command import Commands
+from .model import OpenTarget, Plan, Unsafe
+
+
+@dataclass
+class Run:
+    plan: Plan
+    target: OpenTarget
+    cmd: Commands
+    done: int = 0
+    verified: bool = False
+    settled: bool = True
+    uncertain: bool = False
+    incomplete: bool = False
+    epoch: int = 0
+    last_checkpoint: int = -1
+    observations: list = field(default_factory=list)
+
+    @property
+    def length(self):
+        return self.plan.device.capacity_bytes
+
+    def begin(self, name, skip=""):
+        status = "sample verified" if self.verified else "sample pending"
+        label = f"{self.target.device.path}   {status}   {self.done:,} / {self.length:,} long bytes"
+        self.cmd.begin(name, label, skip)
+
+    def checkpoint(self, phase):
+        self.begin(phase.capitalize() + " health")
+        device.recheck(self.target)
+        value = health.observe(self.plan.device, phase, self.epoch, self.cmd)
+        if value.observed_id != self.plan.device.dev_id or "health identity mismatch" in value.gaps:
+            raise Unsafe("The health observation identifies a different device")
+        self.observations.append(value)
+        self.last_checkpoint = self.epoch
+
+    def layout(self):
+        spec = filesystem.Layout(self.length, self.plan.device.logical_bytes)
+        child, attempted = None, False
+        self.begin("Create temporary partition", "Skip creation")
+        self.cmd.poll()
+        try:
+            if not self.cmd.end and not self.cmd.skip:
+                self.epoch += 1
+                attempted = True
+                child = filesystem.create_partition(self.target, spec, self.cmd)
+            self.cmd.poll(settled=True)
+            if self.cmd.skip or child is None:
+                self.incomplete = True
+            elif not self.cmd.end:
+                self.begin("Ext4 file test", "Skip file test")
+                self.epoch += 1
+                filesystem.exercise_filesystem(self.target, child, self.cmd)
+                self.cmd.poll(settled=True)
+                self.incomplete |= self.cmd.skip or self.cmd.end
+        except OSError as exc:
+            self.incomplete = True
+            self.cmd.log.say(f"  Filesystem step failed — {exc}", "error")
+            self.checkpoint("after failure")
+        self.begin("Remove temporary layout", "Skip cleanup")
+        self.cmd.poll()
+        if self.cmd.skip:
+            self.cmd.log.say("  Layout left in place. Conflicting raw writes suppressed.", "warn")
+            self.incomplete = True
+            return False
+        self.epoch += 1
+        clear = filesystem.clean_layout(self.target, spec, self.cmd, attempted)
+        self.incomplete |= not clear
+        return clear
+
+    def long_pass(self):
+        skips, failures = 0, 0
+        while self.done < self.length and not self.cmd.end:
+            self.begin("Full " + self.plan.order.mode,
+                       "Omit remaining long pass" if skips else "Defer long pass")
+            device.recheck(self.target)
+            start = self.done
+            self.epoch += 1
+            self.done, reply = media.transfer(self.target, (start, self.length),
+                                              self.plan.order.mode, self.cmd)
+            self.cmd.poll(settled=True)
+            if self.done == self.length:
+                if reply.code:
+                    raise OSError(f"Transfer returned {reply.code}. Check the final extent.")
+                return
+            if self.cmd.end:
+                return
+            if self.cmd.skip:
+                skips += 1
+                if skips == 2:
+                    self.cmd.log.say("  Remaining long pass omitted by operator", "warn")
+                    return
+                self.checkpoint("return")
+                continue
+            self.cmd.log.say(f"  Incomplete transfer at {self.done:,}, exit {reply.code}", "warn")
+            self.checkpoint("after failure")
+            if reply.code == 127 or reply.code == 125:
+                raise OSError("Transfer tool unavailable or invalid reply")
+            failures = 1 if self.done > start else failures + 1
+            delay = min(60, 2 ** min(failures-1, 6))
+            self.begin(f"Waiting {delay}s before retry", "Defer long pass" if not skips else "Omit remainder")
+            deadline = time.monotonic() + delay
+            while time.monotonic() < deadline:
+                self.cmd.poll()
+                if self.cmd.end or self.cmd.skip:
+                    break
+                time.sleep(0.1)
+            if self.cmd.skip:
+                skips += 1
+                if skips == 2:
+                    return
+
+    def execute_steps(self):
+        self.begin("Write and compare sample", "Skip sample")
+        device.recheck(self.target)
+        self.epoch += 1
+        media.sample(self.target, self.plan.sample, self.cmd)
+        self.verified = True
+        self.cmd.poll(settled=True)
+        if self.cmd.end:
+            return
+        if self.plan.layout and not self.layout():
+            return
+        self.long_pass()
 
 
 def execute(plan, target, commands):
     log = commands.log
-    length = plan.device.capacity_bytes
-    done, verified, settled, uncertain = 0, False, True, False
-    observations = [plan.initial_health]
-
-    def checkpoint(phase):
-        commands.begin(phase.capitalize() + " health", f"{done:,} / {length:,} long bytes")
-        current = health.observe(plan.device, phase, len(observations), commands)
-        observations.append(current)
-
+    run = Run(plan, target, commands, observations=[plan.initial_health])
     with commands.controls():
         try:
-            if plan.layout:
-                raise Unsafe("Layout handling pending")
-            commands.begin("Write and compare sample", "No sample confirmed", "Skip sample")
-            media.sample(target, plan.sample, commands)
-            verified = True
-            first_skip = True
-            while done < length and not commands.end:
-                commands.begin("Full " + plan.order.mode, f"{done:,} / {length:,}",
-                               "Defer long pass" if first_skip else "Omit remaining long pass")
-                done, reply = media.transfer(target, (done, length), plan.order.mode, commands)
-                commands.poll(settled=True)
-                if commands.end:
-                    break
-                if commands.skip and done < length:
-                    if not first_skip:
-                        break
-                    first_skip = False
-                    checkpoint("return")
-                elif reply.code or done != length:
-                    raise OSError("Transfer failed or ended early")
-        except (Unsafe, OSError) as exc:
-            settled = not isinstance(exc, Unsafe)
-            uncertain = True
-            log.say(f"  Stopped — {exc}", "error")
-        checkpoint("final")
-    result = assess(verified=verified, confirmed=done, requested=length,
-                    observations=observations, continued=plan.order.continued_without_health,
-                    settled=settled, uncertain=uncertain)
+            run.execute_steps()
+        except (Unsafe, OSError, ValueError) as exc:
+            run.uncertain = True
+            log.record("order-error", phase=commands.step, error=repr(exc))
+            log.say(f"  Stopped at {commands.step} — {exc}", "error")
+        try:
+            run.checkpoint("final")
+        except (Unsafe, OSError, ValueError) as exc:
+            run.settled = False
+            log.say(f"  Final health unavailable — {exc}", "error")
+    result = assess(verified=run.verified, confirmed=run.done, requested=run.length,
+                    observations=run.observations, continued=plan.order.continued_without_health,
+                    settled=run.settled, uncertain=run.uncertain, complete=not run.incomplete)
     log.heading("Assessment")
-    log.say(f"  Long {plan.order.mode}   {done:,} / {length:,} bytes")
-    log.say(f"  Sample       {plan.sample}   {'verified' if verified else 'unconfirmed'}")
+    log.say(f"  Long {plan.order.mode}   {run.done:,} / {run.length:,} bytes")
+    log.say(f"  Sample       {plan.sample}   {'verified' if run.verified else 'unconfirmed'}")
     return result

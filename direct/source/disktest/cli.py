@@ -63,11 +63,14 @@ def review(plan, log):
         log.say(f"  Unmount    {mount.path}")
     log.say(f"  Sample     Write, flush and compare bytes [{plan.sample[0]:,}, {plan.sample[1]:,})")
     if plan.layout:
-        log.say("  Layout     Replace partition table, test ext4 and remove partition and GPT")
+        log.say("  Layout     Replace table and both ends with a temporary GPT")
+        log.say("             Clear and use bytes [1,048,576, 68,157,440) for one ext4 partition")
+        log.say("             Write 1 MiB, flush, remount, compare, remove filesystem and GPT")
     else:
         log.say("  Layout     Too small for a temporary partition. No filesystem exercise.")
     action = "Read" if plan.order.mode == "read" else "Write zeros and flush"
     log.say(f"  Long       {action}   {disk.capacity_bytes:,} bytes")
+    log.say("  Retry      Resume known gaps only. Ctrl+C opens status and controls.")
     log.say("  Finish     Final health and assessment. No sanitisation claim.")
     mounts = ", ".join(str(m.path) for m in plan.use.mounts)
     release = f"Unmount {mounts} and " if mounts else ""

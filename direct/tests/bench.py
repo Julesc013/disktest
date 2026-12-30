@@ -49,6 +49,10 @@ class Bench:
         with self.image.open("r+b", buffering=0) as stream:
             yield OpenTarget(plan.device, stream.fileno(), -1, (0, LENGTH))
 
+    def verify(self, target):
+        if target.device.path != self.image or self.image.stat().st_size != LENGTH:
+            raise AssertionError("unexpected target")
+
     def run(self, args=(), answers="QA123456\nExample\ny\ny\n"):
         with TemporaryDirectory() as tmp, ExitStack() as stack:
             self.image = Path(tmp) / "fictional"
@@ -59,6 +63,7 @@ class Bench:
                                      (device, "prepare", self.prepare),
                                      (health, "observe", self.observe)):
                 stack.enter_context(patch.object(module, attr, fn))
+            stack.enter_context(patch.object(device, "recheck", self.verify))
             output = io.StringIO()
             stack.enter_context(redirect_stdout(output))
             stack.enter_context(redirect_stderr(output))

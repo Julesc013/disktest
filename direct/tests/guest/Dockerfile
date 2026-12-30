@@ -4,7 +4,7 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     coreutils cpio gzip linux-image-amd64
 COPY . /program/
 RUN cd /program && python3 -IBS tools/build.py /delivery && \
-    useradd -m -s /bin/bash technician && echo 'technician ALL=(ALL) NOPASSWD: /usr/bin/python3' >/etc/sudoers.d/bench && \
+    useradd -m -s /bin/bash technician && echo 'technician ALL=(ALL) NOPASSWD: /usr/bin/python3, /usr/bin/strace' >/etc/sudoers.d/bench && \
     install -m 0755 /program/tests/guest/init.sh /init && mkdir /image && bash tests/guest/pack.sh
 
 FROM debian:13-slim

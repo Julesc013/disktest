@@ -1,1 +1,216 @@
-"""Temporary layout exercise will require a bound partition."""
+"""One temporary GPT, an independently checked ext4 round trip, then cleanup."""
+from dataclasses import dataclass, field
+import fcntl
+import os
+from pathlib import Path
+import struct
+import tempfile
+import time
+import uuid
+import zlib
+
+from . import device, media
+from .model import Unsafe
+
+MIB = 1024 * 1024
+FIRST = MIB
+PART_BYTES = 64 * MIB
+FILE_BYTES = MIB
+TABLE_BYTES = 128 * 128
+BLKRRPART = 0x125F  # Linux _IO(0x12, 95)
+LINUX_DATA = uuid.UUID("0fc63daf-8483-4772-8e79-3d69d8477de4")
+
+
+@dataclass(frozen=True)
+class Layout:
+    size: int
+    sector: int
+    table_id: uuid.UUID = field(default_factory=uuid.uuid4)
+    part_id: uuid.UUID = field(default_factory=uuid.uuid4)
+
+    def parts(self):
+        """Protective MBR, primary and backup. All returned offsets are bytes."""
+        unit = self.sector
+        if unit not in (512, 4096) or self.size % unit or self.size < FIRST + PART_BYTES + MIB:
+            raise Unsafe("Temporary partition does not fit safely")
+        last = self.size // unit - 1
+        count = TABLE_BYTES // unit
+        mbr = bytearray(unit)
+        struct.pack_into("<B3sB3sII", mbr, 446, 0, b"\0\2\0", 0xee,
+                         b"\xff"*3, 1, min(last, 0xffffffff))
+        mbr[510:512] = b"\x55\xaa"
+        entries = bytearray(TABLE_BYTES)
+        struct.pack_into("<16s16sQQQ", entries, 0, LINUX_DATA.bytes_le, self.part_id.bytes_le,
+                         FIRST // unit, (FIRST+PART_BYTES)//unit - 1, 0)
+
+        def header(here, peer, array):
+            record = bytearray(unit)
+            struct.pack_into("<8sIIIIQQQQ16sQIII", record, 0,
+                             b"EFI PART", 65536, 92, 0, 0, here, peer, 2+count,
+                             last-1-count, self.table_id.bytes_le, array, 128, 128,
+                             zlib.crc32(entries))
+            struct.pack_into("<I", record, 16, zlib.crc32(record[:92]))
+            return bytes(record)
+
+        front = bytes(mbr) + header(1, last, 2) + entries
+        back = bytes(entries) + header(last, 1, last-count)
+        return ((self.size-len(back), back), (0, front))
+
+    def blank(self, fd):
+        return all(media.read_back(fd, offset, len(block)) == bytes(len(block))
+                   for offset, block in self.parts())
+
+
+def checked(commands, arguments, **kwargs):
+    result = commands.run(arguments, **kwargs)
+    if result.code or result.timed_out:
+        raise OSError(f"{arguments[0]} failed: {result.err.strip() or result.code}")
+    return result.out.strip()
+
+
+def write_checked(fd, start, data):
+    if os.pwrite(fd, data, start) != len(data):
+        raise OSError(f"Short metadata write at {start}")
+
+
+def clear_child(fd):
+    zeros = bytes(MIB)
+    for offset in range(FIRST, FIRST + PART_BYTES, MIB):
+        write_checked(fd, offset, zeros)
+
+
+def reread(target, commands):
+    commands.blocking("Refresh this disk's partition map", fcntl.ioctl, target.fd, BLKRRPART)
+
+
+def expected_child(target):
+    root = device.node(target.device.dev_id)
+    children = device.children(root)
+    if len(children) != 1:
+        raise Unsafe("Expected exactly one temporary partition")
+    part = children[0]
+    if (int((part / "partition").read_text()) != 1
+            or int((part / "start").read_text()) * 512 != FIRST
+            or int((part / "size").read_text()) * 512 != PART_BYTES):
+        raise Unsafe("Kernel partition does not match approved geometry")
+    ident = device.read_id(part)
+    path = Path("/dev") / part.name
+    if device.pair(path.stat().st_rdev) != ident:
+        raise Unsafe("Stale partition node")
+    return path, ident
+
+
+def create_partition(target, layout, commands):
+    device.recheck(target)
+    commands.log.say(f"  Create GPT {layout.table_id} and partition {layout.part_id}")
+    # Prepare this approved area before exposing an ext4 child. No stale filesystem mounts.
+    commands.blocking("Clear the 64 MiB temporary area", clear_child, target.fd)
+    for start, block in layout.parts():
+        commands.blocking(f"Write {len(block):,} GPT bytes at {start:,}",
+                          write_checked, target.fd, start, block)
+    media.persist(target, commands)
+    for start, block in layout.parts():
+        if media.read_back(target.fd, start, len(block)) != block:
+            raise Unsafe("GPT readback mismatch")
+    reread(target, commands)
+    child = expected_child(target)
+    commands.log.say(f"  Verified   Both table copies and {child[0]}", "ok")
+    return child
+
+
+def verify_child(target, child, fd):
+    device.recheck(target)
+    if child != expected_child(target) or device.pair(os.fstat(fd).st_rdev) != child[1]:
+        raise Unsafe("Temporary child changed")
+    if device.sequence(fd) != target.device.generation:
+        raise Unsafe("Temporary partition belongs to another disk")
+
+
+def file_check(directory, data, reading, commands):
+    name = directory / "DiskTest.bin"
+    if reading:
+        with name.open("rb", buffering=0) as stream:
+            if stream.read(len(data)+1) != data:
+                raise Unsafe("Remounted file length or content mismatch")
+        commands.log.say(f"  Compared   {len(data):,} bytes after remount", "ok")
+        return
+    with name.open("xb", buffering=0) as stream:
+        if stream.write(data) != len(data):
+            raise OSError("Short write to temporary file")
+        commands.log.say(f"  Wrote      {len(data):,} known bytes")
+        commands.blocking("Flush file", os.fsync, stream.fileno())
+    commands.log.say("  Closed     Temporary file")
+    directory_fd = os.open(directory, os.O_DIRECTORY)
+    try:
+        commands.blocking("Flush directory", os.fsync, directory_fd)
+    finally:
+        os.close(directory_fd)
+
+
+def exercise_filesystem(target, child, commands):
+    """Retain the order claim while transitioning from raw to filesystem access."""
+    if child != expected_child(target):
+        raise Unsafe("Temporary partition has changed")
+    device.close_raw(target)
+    scratch = Path(tempfile.mkdtemp(prefix="mount-", dir=commands.log.root))
+    fd = -1
+    try:
+        fd = os.open(child[0], os.O_RDONLY | os.O_NOFOLLOW)
+        verify_child(target, child, fd)
+        filesystem_id = str(uuid.uuid4())
+        ref = f"/proc/self/fd/{fd}"
+        commands.log.say(f"  Create ext4 on {child[0]} via {ref}")
+        checked(commands, ("mkfs.ext4", "-q", "-U", filesystem_id, "-E",
+                           "nodiscard,lazy_itable_init=0,lazy_journal_init=0", ref),
+                descriptors=(fd,))
+        actual = checked(commands, ("blkid", "-p", "-s", "UUID", "-o", "value", ref),
+                         descriptors=(fd,))
+        if actual != filesystem_id:
+            raise Unsafe("Formatted filesystem identity mismatch")
+        commands.log.say(f"  Verified   ext4 UUID {actual}", "ok")
+        data = os.urandom(FILE_BYTES)
+        for reading in (False, True):
+            if commands.end or commands.skip:
+                return
+            verify_child(target, child, fd)
+            commands.log.say("  Remount for comparison" if reading else "  Mount for writing")
+            options = "nodev,nosuid,noexec,nodiscard," + ("ro" if reading else "rw")
+            checked(commands, ("mount", "-i", "-c", "-t", "ext4", "-o", options, ref, str(scratch)),
+                    descriptors=(fd,))
+            try:
+                if device.pair(scratch.stat().st_dev) != child[1]:
+                    raise Unsafe("Unexpected mount source")
+                if not commands.end and not commands.skip:
+                    file_check(scratch, data, reading, commands)
+            finally:
+                checked(commands, ("umount", "-i", "--", str(scratch)))
+            if device.pair(scratch.stat().st_dev) == child[1]:
+                raise Unsafe("Temporary mount still active")
+    finally:
+        if fd >= 0:
+            os.close(fd)
+        # A failed unmount or an unrecognised object must survive for diagnosis.
+        if not scratch.is_mount():
+            scratch.rmdir()
+        device.acquire_raw(target)
+
+
+def clean_layout(target, layout, commands, attempted):
+    device.recheck(target)
+    if target.fd < 0:
+        raise Unsafe("Raw access not recovered after temporary mount")
+    if not attempted:
+        commands.log.say("  No temporary layout issued. Inspect existing state only.")
+        return layout.blank(target.fd) and not device.children(device.node(target.device.dev_id))
+    commands.blocking("Remove temporary ext4 and partition contents", clear_child, target.fd)
+    for start, block in layout.parts():
+        commands.blocking(f"Clear {len(block):,} GPT / MBR bytes at {start:,}",
+                          write_checked, target.fd, start, bytes(len(block)))
+    media.persist(target, commands)
+    reread(target, commands)
+    if not layout.blank(target.fd) or device.children(device.node(target.device.dev_id)):
+        raise Unsafe("GPT metadata or kernel partition remains")
+    if any(media.read_back(target.fd, FIRST, 4096)):
+        raise Unsafe("Temporary ext4 signature area still populated")
+    commands.log.say("  Verified   ext4 signature area, both GPT copies and child removed", "ok")
+    return True

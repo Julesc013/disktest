@@ -255,11 +255,15 @@ BLKGETDISKSEQ = 0x80081280  # Linux _IOR(0x12, 128, __u64)
 CLONE_NEWNS = 0x00020000
 
 
+def sequence(fd):
+    return int.from_bytes(fcntl.ioctl(fd, BLKGETDISKSEQ, bytes(8)), sys.byteorder)
+
+
 def same_target(device, fd):
     info = os.fstat(fd)
     if not stat.S_ISBLK(info.st_mode) or pair(info.st_rdev) != device.dev_id:
         return False
-    seq = int.from_bytes(fcntl.ioctl(fd, BLKGETDISKSEQ, bytes(8)), sys.byteorder)
+    seq = sequence(fd)
     return (seq == device.generation and resolve(str(device.path)) == device
             and os.lseek(fd, 0, os.SEEK_END) == device.capacity_bytes)
 
@@ -327,7 +331,6 @@ def private_mounts(commands):
 @contextmanager
 def prepare(plan, commands):
     disk = plan.device
-    raise Unsafe("Awaiting integrated guest verification. No changes made.")
     if os.geteuid() != 0:
         raise Unsafe("Physical work requires administrator access. Run this local copy with sudo.")
     if pair(commands.log.root.stat().st_dev) in plan.use.backing_ids:

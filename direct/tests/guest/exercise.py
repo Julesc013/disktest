@@ -27,9 +27,11 @@ def run(*args):
     subprocess.run(args, check=True, timeout=30)
 
 
-def launch(program, *args):
+def launch(program, *args, trace=False):
+    tracer = (["/usr/bin/strace", "-f", "-o", "/tmp/order.trace", "-e",
+               "trace=sync,syncfs,ioctl,connect"] if trace else [])
     child = pexpect.spawn("/usr/sbin/runuser",
-                          ["-u", "technician", "--", "/usr/bin/sudo", "-n",
+                          ["-u", "technician", "--", "/usr/bin/sudo", "-n", *tracer,
                            "/usr/bin/python3", "-IBS", str(program), *args],
                           encoding="utf-8", timeout=60, cwd="/tmp")
     child.logfile_read = sys.stdout
@@ -74,3 +76,35 @@ for program in (SOURCE, PYZ):
     decline.expect_exact("Declined")
     finish(decline, 2)
 print("Direct inspection and refusal passed.")
+
+run("mkdir", "-p", "/media/Data")
+run("mkfs.ext4", "-q", "-E", "nodiscard", "/dev/" + small)
+run("mount", "-o", "nodiscard", "/dev/" + small, "/media/Data")
+for program, target, mode in ((SOURCE, small, "zero"), (PYZ, large, "read")):
+    job = launch(program, "--mode", mode, target, trace=True)
+    approval(job)
+    job.sendline("y")
+    job.expect_exact("Verified   Both table copies")
+    job.expect_exact("Compared   1,048,576 bytes after remount")
+    job.expect_exact("both GPT copies and child removed")
+    job.expect_exact("167,772,160 of 167,772,160 bytes")
+    job.expect_exact("Final health")
+    job.expect_exact("PASS")
+    job.expect_exact("Order        Complete")
+    finish(job, 0)
+    trace = Path("/tmp/order.trace").read_text()
+    for bad in (" sync(", " syncfs(", "BLKDISCARD", "AF_INET"):
+        if bad in trace:
+            raise RuntimeError("Unscoped call: " + bad)
+    if list(Path("/sys/class/block", target).glob("*/partition")):
+        raise RuntimeError("Kernel partition remains")
+    with open("/dev/" + target, "rb") as stream:
+        if mode == "zero":
+            for index in range(160):
+                if stream.read(1048576) != bytes(1048576):
+                    raise RuntimeError("Nonzero extent after completed zero")
+        else:
+            stream.seek(80 * 1048576)
+            if stream.read(65536) == bytes(65536):
+                raise RuntimeError("Missing sample after completed read")
+    print("Independent verification passed for", target, sector(target), mode)

@@ -12,11 +12,22 @@ from trace_guard import check
 
 if "disktest_synthetic=1" not in Path("/proc/cmdline").read_text().split() or os.getppid() != 1:
     raise SystemExit("Requires the dedicated virtual station")
-if any(not Path("/sys/class/block", d, "device/model").read_text().strip().startswith("QEMU")
-       for d in ("sda", "sdb", "sdc")):
+all_units = sorted(p.name for p in Path("/sys/class/block").glob("sd?"))
+if len(all_units) != 14 or any(not Path("/sys/class/block", d, "device/model").read_text().strip().startswith("QEMU")
+       for d in all_units):
     raise SystemExit("Wrong synthetic target")
 
-names = ["sda", "sdb", "sdc"]
+def capacity(name):
+    return int(Path("/sys/class/block", name, "size").read_text()) * 512
+
+
+names = [d for d in all_units if capacity(d) == 160 * 1048576]
+peers = [d for d in all_units if capacity(d) == 2097664]
+limited, = [d for d in all_units if capacity(d) == 4194816]
+if len(peers) != 10:
+    raise RuntimeError("Missing peer devices")
+
+
 def sector(name):
     return int(Path("/sys/class/block", name, "queue/logical_block_size").read_text())
 
@@ -191,3 +202,37 @@ for first_skip in (True, False):
     finish(job, 2)
     check(Path("/tmp/order.trace").read_text())
     print("Interrupt settled and disclosed", "two skips" if first_skip else "End")
+
+# Eleven actual orders in distinct sudo sessions, each with its own log, claim and dd.
+# A four MiB device limited to 128 KiB/s needs over 30 s to write the long range.
+def waiting_order(target):
+    job = launch(PYZ, "--mode", "zero", target)
+    job.expect(r"Session   (/var/log/disktest/session-[a-z0-9_]+)")
+    log_dir = Path(job.match[1])
+    approval(job)
+    return job, log_dir
+
+
+def verify_zero(target, job, log_dir):
+    job.expect_exact("Order        Complete", timeout=120)
+    finish(job, 0)
+    evidence = (log_dir / "order.log").read_text()
+    assert "/dev/" + target in evidence and "Drive        PASS" in evidence
+    assert (log_dir / "debug.jsonl").stat().st_size > 0
+    assert Path("/dev/" + target).read_bytes() == bytes(capacity(target))
+
+
+slow, slow_dir = waiting_order(limited)
+others = [(d, *waiting_order(d)) for d in peers]
+assert len({log_dir for _, _, log_dir in others} | {slow_dir}) == 11
+slow.sendline("y")
+slow.expect_exact("Full zero")
+slow.expect_exact("status=progress")
+for _, job, _ in others:
+    job.sendline("y")
+for target, job, log_dir in others:
+    verify_zero(target, job, log_dir)
+if not slow.isalive() or "Order        Complete" in (slow_dir / "order.log").read_text():
+    raise RuntimeError("No overlap with the slow operation")
+verify_zero(limited, slow, slow_dir)
+print("Ten peers completed before the throttled eleventh order. Independent bytes and logs verified.")

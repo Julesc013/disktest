@@ -4,12 +4,15 @@ test "$(id -u)" != 0
 cd "$(mktemp -d)"
 # No host paths or devices. Both kernels and all test media are guest-local.
 drives=()
-for i in 0 1 2; do
+for i in {0..13}; do
+    length=160M
     block=512
     rate=""
     # Keep a real long read in flight long enough for a human-sized control input.
     if [[ "$i" == 1 ]]; then block=4096; rate=",bps_rd=16777216"; fi
-    truncate -s 160M "unit$i"
+    if (( i >= 3 )); then length=2097664; fi
+    if (( i == 13 )); then length=4194816; rate=",bps_wr=131072"; fi
+    truncate -s "$length" "unit$i"
     drives+=(-drive "id=d$i,file=unit$i,format=raw,if=none$rate"
              -device "scsi-hd,bus=scsi0.0,scsi-id=$i,drive=d$i,serial=DEMO0$i,logical_block_size=$block,physical_block_size=$block")
 done

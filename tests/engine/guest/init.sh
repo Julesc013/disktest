@@ -21,11 +21,11 @@ echo '127.0.0.1 localhost' > /etc/hosts
 hostname localhost
 while read -r driver; do insmod "$driver"; done < /drivers
 for n in {1..200}; do
-    [[ -b /dev/sdc && -c /dev/sg2 ]] && break
+    [[ -b /dev/sdn && -c /dev/sg13 ]] && break
     sleep 0.1
 done
-test -b /dev/sdc
-test -c /dev/sg2
+test -b /dev/sdn
+test -c /dev/sg13
 lsblk -o NAME,MAJ:MIN,MODEL,SERIAL,SIZE,LOG-SEC
 sha256sum /delivery/*
 cd /program

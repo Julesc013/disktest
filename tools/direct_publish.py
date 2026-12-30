@@ -20,7 +20,7 @@ LABELS = {PORTABLE: "Portable single file (Python)", SOURCE: "Runnable source (Z
 WITNESSES = ("Direct inspection and refusal passed.", "Busy ordinary mount refused without testing.",
              "Second order through alias refused before unmount.", "Active swap retained.",
              "Interrupt settled and disclosed two skips", "Interrupt settled and disclosed End",
-             "DISKTEST_SYNTHETIC_COMPLETE")
+             "Ten peers completed before the throttled eleventh order.", "DISKTEST_SYNTHETIC_COMPLETE")
 
 
 def smoke(directory):

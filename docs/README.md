@@ -2,6 +2,8 @@
 
 **Read and Extended SMART can include a destructive write sample.** Use [metadata inventory](../README.md#inspect-linux-metadata) if the disk must remain unchanged. [Select a physical drive](QUICKSTART.md#choose-a-real-drive) or explicitly [practise with a fictional drive](QUICKSTART.md#try-a-fictional-drive).
 
+**Planning the replacement?** [Start at the queue](../TODO.md#next-action) · [Function and file map](ARCHITECTURE.md) · [New operator example](0.9.0/rc14/WORKSHOP.md#restart-interface). The guides below apply to delivered versions.
+
 | Task | Guide |
 | --- | --- |
 | Download or manage the program | [Installation and rollback](INSTALLATION.md) |

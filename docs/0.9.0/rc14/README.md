@@ -1,5 +1,7 @@
 # DiskTest 0.9 RC14 design reference
 
+**30 December 2026 · [DiskTest 0.9 restart](../../../TODO.md#next-action).** This existing directory also holds the current planning records. Start with [the source map](../../ARCHITECTURE.md), [updated decisions](DECISIONS.md#restart-decisions) and [new acceptance examples](ACCEPTANCE.md#restart-examples). Use each page's restart section for the proposed application. Earlier sections and their receipts describe the original revisions.
+
 [TODO.md](../../../TODO.md) owns priorities and progress. The [handoff](HANDOFF.md) contains recovery commands. Read the [restart review](REVIEW.md) for observed faults and the [model record](../../../source/disktest/README.md) for the limits of the offline implementation. The [managed system command](../../../source/disktest/README.md#dedicated-workshop-entry) is exercised on an isolated virtual station. The [release list](https://github.com/Julesc013/disktest/releases) identifies delivered builds. Hardware qualification remains separate.
 
 [Procedure and policy](PROCEDURE.md) · [Execution and data](ENGINE.md) · [Workshop interface and resources](WORKSHOP.md) · [Acceptance](ACCEPTANCE.md) · [Decisions and sources](DECISIONS.md) · [Adjudication](ADJUDICATION.md) · [Fault families](FAULTS.md) · [Bench evidence](BENCH.md)

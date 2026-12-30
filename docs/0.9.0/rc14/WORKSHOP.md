@@ -1,6 +1,86 @@
-# Running eight terminals without losing the job
+# DiskTest workshop interface
 
 [Start](README.md) · [Execution design](ENGINE.md) · [Measured RC13 baseline](BASELINE.md) · [Acceptance](ACCEPTANCE.md)
+
+## Restart interface
+
+**30 December 2026 · W14-02/05/06 · A24–A28.** This is the proposed interaction for the [new procedure](PROCEDURE.md#restart-procedure). The [queue](../../../TODO.md#next-action) records implementation status. The earlier design below applies to its named generation. The following examples use fictional identifiers and demonstrate intent only.
+
+### First usable release
+
+A bare name, an absolute path or `--device` goes through one resolver. Without an argument ask once for the device. Reject conflicting arguments and blank input without choosing for the operator. `--inspect` asks only for observations. A typed protected disk automatically stops at the same inspection boundary. No discovery screen, cable count, forced wizard, trust checkbox, verbosity selector or requirement to know an internal state name.
+
+```text
+Device > sdb
+
+/dev/sdb     Example HDD     2 TB     serial DEMO-42     SAS
+Health       Initial evidence available
+In use       /media/bench/DATA
+
+Quality Order > QO123456
+Order brand [Example] >
+Save human log [y/N] > y
+
+This will erase DEMO-42 on /dev/sdb
+  Unmount /media/bench/DATA
+  Write and check the listed sample ranges
+  Create a temporary partition, exercise the filesystem and remove the layout
+  Write zeros to all 2,000,000,000,000 bytes and flush
+  Check the final layout and health
+
+Start [y/N] >
+```
+
+The fictional preview above abbreviates the sample and layout steps. A real preview must display actual sample addresses, all planned layout changes and specific return state. Include job details, device identity, cost in bytes, risks, omissions and any unmounts on the one review. Allow correction before Start. Keep a clearly labelled read-only choice separate from a Read order containing destructive samples. An inspection of a protected device can end with `This disk backs /home. Inspection only.` A failed request should fit in one meaningful line such as `Cannot unmount /media/bench/DATA — busy. Close the files there and retry preparation.` No invented remedy for an unknown cause.
+
+If relevant health methods are exhausted, show a compact summary and `Continue without usable health [y/N]`. At that point show any applicable workshop restrictions together. Offer correction, an explicitly permitted recorded override, another device or Stop. Another device starts fresh. A mandatory protection never offers Continue. See the [decision table](PROCEDURE.md#the-decision-before-testing).
+
+### During the order
+
+Keep reading the terminal in the parent. Ctrl+C shows the target, current operation, confirmed/expected bytes, pending retry or reason for waiting, provisional assessment and effects still open. Resume, Skip and End are plain words with a short key each. Use `Skip long read — return after health` for the first long Skip. On the resumed step use `Skip remaining long read for this order`. Adjust the operation name for Write or Verify. Suppress Skip where unavailable and say why if requested. End is labelled `End testing and assess`. Foreground controls do not imply the kernel has already stopped I/O. Show `Stopping — waiting for current write` until settlement is known. Display final evidence and leave it visible. Quitting is a separate explicit action.
+
+Example of an early assessment when no telemetry is available. Use one grade, a plain warning and the evidence actually obtained.
+
+```text
+PASS   Limited coverage — verified write and readback sample only
+       Warning — no device health or controller counters available
+       Full read incomplete. No long-pass bytes confirmed.
+       Health collection attempted before and after testing.
+       Operator chose to continue. Firmware condition unknown.
+       Order incomplete. Review outstanding return work.
+```
+
+If only some critical values are absent, list them in the warning. If only optional details are missing, use a note. See the [paired examples](ACCEPTANCE.md#independent-grading-examples).
+
+### Three destinations, one account of the order
+
+| Destination | What the technician gets | Limits |
+| --- | --- | --- |
+| Scrolling terminal | One compact style. Identify the action before touching the device. Show a short useful command and its meaningful result, or a plain summary of a long argument vector or JSON response. Include relevant measurements, units, changes, reason and next action. | No clear-screen, alternate buffer, old history erasure, dense JSON, artificial ETA or repeated headers. Wrap at narrow widths. Escape control bytes in device data. |
+| Human log | The same durable text as the screen, plus the actual argument list and useful command output when abbreviated on screen. Include all decisions, manual changes, progress summaries, failures and assessment. | One detail level, no per-line timestamps, ANSI or repeated carriage-return ticks. Suggest off until chosen. Replay early human facts exactly once on enable. Large machine responses receive a readable extract and a reference to the full private evidence. |
+| Private debug | Before selection open an off-target per-run file. Include the runtime identity, timestamps and monotonic durations, input phase, argument vector, native status and diagnostics, relevant raw tool responses, coverage, retries, exceptions and final disposition. | Restricted permissions, no raw media stream or credential capture. Propose `--debug-dir` and `--log-dir` with safe user defaults. Resolve the intended owner under elevation. Never let two jobs overwrite one another. Recheck the target does not back either directory before mutation. |
+
+A transfer forwards GNU `dd status=progress` from its diagnostic stream. One reader drains it and sends the current progress to the terminal, preserves errors and retains final or interrupted counts for the human record. End the live line before a prompt, durable fact or exit. Confirmed coverage comes from the transfer checks. No custom progress files or progress-bar package. Use plain summaries for redirected output. If private evidence cannot open or be safely retained, show the cause immediately. Keep inspection available. Withhold new changes that would lose required evidence and settle active work. A human export problem is a delivery issue. Leave the result on screen and offer recovery to another safe destination.
+
+### Later table
+
+Inventory every visible block object and identify its actual scope. Include whole disks, partitions, stacked devices, aliases, removable media and unknown transport. Group children and alternate paths under their parent where known. Distinguish an inspectable row from a testable extent. A partition does not acquire permission to overwrite its parent. An unsupported operation leaves a visible reason. Exclude live root and home members from normal choices and optionally show dim, unnumbered context. Explicit typing always allows safe inspection of those devices. A former boot drive stays visible. List data mounts such as `/media` alongside the device.
+
+| Priority | Connection | Tie and ambiguity rules |
+| --- | --- | --- |
+| 1 | SAS HBA, including ATA, SATA, IDE or SCSI behind it, then comparable directly attached ATA/SCSI family | Use actual host path first. A SCSI command set alone does not make an iSCSI, FC or USB path local SAS. Do not use an `sd` prefix as proof. |
+| 2 | Direct NVMe | Distinguish controller from namespace and retain the usable block reference. |
+| 3 | Fibre Channel | Group paths to the same unit without counting them as distinct media. |
+| 4 | iSCSI | Display the exposed unit and shared-use uncertainty where relevant. |
+| 5 | MMC and other directly attached flash | A medium described as flash does not override a known host attachment. |
+| 6 | Other, virtual or unknown | Keep these visible without inventing a transport. |
+| 7 | USB | A USB bridge remains in this group even when its payload reports SATA, SCSI or NVMe. |
+
+Use the observed host-facing path. For multiple paths display the group once with its paths, choose the first applicable rank for display only and expose ambiguity. Within groups use controller, numeric slot when available and natural device name. Assign stable 1-based numbers to choices. No limit of eight. H expands details without renumbering or granting access. Refresh is neutral. Down moves to the first selectable drive. Support complete numeric entry including 10 and above, exact path, arrows, Back and Enter. Never consume the first digit of a possible longer number as approval. Refresh, replacement or removal invalidates a stale choice. Recheck the selected identity before Start.
+
+Only after the interaction is proven, derive shared prompt handling from actual choices. Add one palette for consistent meaning, text labels as well as colour, optional human detail filters, terminal-width tests and a live view with scrolling fallback. Neither a colour setting nor the number of terminal rows can affect the procedure.
+
+## Earlier operator design through RC23
 
 **Proposed design.** Keep one ordinary process per selected device. One invocation can close and reopen attempts on that drive for as long as it lives. There is no mandatory service, global UI, global SQLite write lock or global wait for unrelated activity.
 

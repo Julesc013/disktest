@@ -20,7 +20,7 @@ Before handoff check the root links, run the recovery commands and compare open 
 
 ## Development workflow
 
-Integrate focused commits on `dev`. For RC20, fast-forward `main` to the exact sealed and authorised prerelease commit. Keep the latest stable release, tags, earlier candidate branches and published asset bytes unchanged.
+Integrate focused commits on `dev`. For the [0.9 restart](TODO.md#next-action), begin on an isolated branch and compare the [new cases](docs/0.9.0/rc14/ACCEPTANCE.md#restart-examples) before integration. Move `main` only for an exact reviewed and authorised release. Keep the latest stable release, tags, earlier candidate branches and published asset bytes unchanged.
 
 [The current application](source/disktest/README.md) lives in `source/disktest/`. Run `run.py` from the root. The [archived RC13 source](https://github.com/Julesc013/disktest/tree/96324e1034fe9fab13fee9b3ad503ff78c84dd06) and [failed verification](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md) supply historical comparisons. Preserve those records and the separate Adaptive LSBLK product. Follow the [engine contract](docs/0.9.0/rc14/ENGINE.md) when changing behaviour.
 

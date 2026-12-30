@@ -1,6 +1,64 @@
-# Engine design · choose work, preserve proof, keep going
+# DiskTest execution and evidence
 
 [Work queue](../../../TODO.md) · [Procedure](PROCEDURE.md) · [Bench and logs](WORKSHOP.md) · [Tests](ACCEPTANCE.md) · [Decision register](DECISIONS.md)
+
+## Restart control flow
+
+**30 December 2026 · W14-01/03/04/05.** The [function map](../../ARCHITECTURE.md#function-map) owns the split into files. The [procedure](PROCEDURE.md#restart-procedure) owns the meaning of success. The sketch below makes the branch points reviewable before writing code. The prior controller is a source of regression cases. Its abstractions are optional.
+
+### One ordinary call path
+
+```text
+main(argv)
+    start private diagnostics
+    resolve one reference, observe current use and take initial health
+    if protected or inspection requested, explain and return
+    read the order fields and present all applicable restrictions together
+    on correction or allowed exception, recompute the decision
+    on another device, close this order and begin a clean one
+    if permitted, complete the order, resolve and show one explicit plan
+    if excluded, stopped, declined or infeasible, explain and return
+    acquire the target claim, revalidate and perform approved preparation
+    execute that plan or record exactly where preparation stopped
+    settle effects, observe return state, request final health, assess
+    show assessment and delivery status, retain history, close safely
+```
+
+Every path closes the resources it actually owns, including partial preparation and failures before a child starts. Keep the claim until the last relevant actor settles. The parent controls one worker at a time, including any file flush that may block. Never wait for another order to finish. A vanished or replaced device permits no operation against the replacement. When the original device cannot yield final health, record that specific gap and report the available evidence. Refusal before Start does not pretend to be a failed run.
+
+### The only loop inside the order
+
+Walk a short ordered list. For each due step, test prerequisites against the approved plan and current facts. Run one applicable operation. Record one outcome, its evidence and any changed content. Keep an explicit list of remaining ranges and deferred operations. After the ordinary pass, revisit only eligible outstanding work. No parallel second scheduler, transport-specific procedure, menu transition graph or automatic command search.
+
+| Observed boundary | Transition | What must never follow |
+| --- | --- | --- |
+| Step not applicable | Record the reason and advance. A missing capability matters only if it leaves required proof outstanding. | Inventing an operator Skip or a PASS. |
+| Step completed | Record confirmed extent and evidence. Recheck health after a long pass and reconcile dependencies. | Counting attempted or merely displayed bytes. |
+| Recoverable failure | Record failed attempt and scope. Settle, observe health, retain gap with a reason and next useful time. Continue safe independent work. | Retrying every step on every tick or waiting behind a single bad optional command. |
+| Health observation itself failed | Store a gap and any usable fields. Retry on a distinct due opportunity if helpful. Continue only where the missing fact permits it. | Recursing into another health-on-failure observation or accepting stale health. |
+| Ordinary Skip | Record the requested step, settle, close its remaining work as deliberately omitted. Check actual layout independently. | Automatic retry of that step or implicit skip of its successor. |
+| Long Skip | Settle and record only confirmed work. First Skip queues its complement and checks health before return. Second Skip on resumed work permanently closes that gap as omitted. Recheck any affected return condition after resumed work. | Marking the entire long step complete or redoing its known-good prefix. |
+| End | Latch the request across retries, controls and late completions. Suppress dispatch, settle, reconcile only essential authorised effects, take final health and assess. | Automatic restart, new test, disappearance of output or program exit. |
+| Unsafe or unresolved worker | Acknowledge the control, show what is blocking, permit status and provisional assessment, wait for actual settlement. | Starting another conflicting operation, releasing a needed claim or announcing a clean stop. |
+| Nothing immediately due | Wait on the terminal, child, changed prerequisite or next useful time. No pointless retry. If done, take final health and assess. | Spinning indefinitely, turning a time budget into FAIL or silently exiting an incomplete order. |
+
+### Controls and health checkpoints
+
+The parent owns input and the child runs in a separately controlled process group. The signal handler only wakes the normal loop. Drain diagnostic pipes while taking input. Bind a choice to the active step and attempt, check for a concurrent completion, then apply it once. Resume from the same known state. Do not promise that opening status suspends kernel I/O. Keep terminal restoration and writer settlement independent. Reaping a process alone cannot prove deferred work, an outstanding kernel write or a device self-test has finished.
+
+Use an increasing effect counter to invalidate old observations. A checkpoint carries the observed identity, phase, sequence and effect counter. A failed attempt also requires a subsequent observation even if no successful write was recorded. Before retry or return, ensure the required checkpoint occurred after that boundary. If health remains unavailable, keep the gap and obey the approved evidence rule. Do not retry the missing observation recursively. The final observation is last. A subsequent change requires a new final observation and a new assessment. Adjacent obligations can share one actual observation when no work intervenes. Give it all the relevant reasons.
+
+### Worked data example
+
+An artificial 10,240-byte order has confirmed reads of `[0,4096)` and `[6144,10240)`. The requested read is 8,192 bytes complete with a 2,048-byte gap. After a long Skip, End may still assess it as partial. Otherwise check health, then request only `[4096,6144)` if still safe. A delayed progress line claiming 10,240 bytes cannot close the gap. A subsequent write to `[7168,8192)` invalidates proof of the former contents there. Keep historic read evidence separate from current content. A failed flush leaves persistence unknown even at exit code zero from a transfer.
+
+### One assessment
+
+Read the settled facts once. List unresolved effects and evidence exclusions. Apply only the reviewed grading rules. Keep the drive conclusion separate from completion, final contents and delivery. If sufficient attributable evidence establishes rejection, retain the reason despite unrelated uncertainty. Apply the [explicit health exceptions](PROCEDURE.md#evidence-and-disclosures) with the required note or warning. Withhold PASS if other required positive facts are missing. Apply RQ1, RQ5, RQ8 and RQ9. A verified sample can earn PASS if otherwise clear. Compute limited coverage and health disclosures independently. Print both where applicable. State any uncompleted order. A policy stop, a broken command and an actual media failure must remain distinguishable without examining a traceback.
+
+A small independent test can enumerate Skip, End, failure, success and a late completion at each boundary. Compare the resulting operation list, coverage and assessment to written examples. Add a full real entry-point run for each material change. Exhaustive checks on a finite test model do not prove arbitrary Linux behaviour or absence of all logic errors.
+
+## Previous engine through RC23
 
 **Current application, 21 December 2026.** The single active package is [source/disktest](../../../source/disktest). The [launcher](../../../run.py) enters the new engine. [The work agenda](../../../source/disktest/agenda.py) proposes safe actions and [the assessor](../../../source/disktest/assessment.py) derives condition separately. A verified sample can support a grade under an expressly approved profile for an omitted Read or Zero. The gap still appears and can be retried. [Current tests](../../../tests/engine) exercise the authored application. The older comparisons below describe their named inputs. No hardware writer is enabled.
 

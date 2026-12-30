@@ -2,6 +2,8 @@
 
 **Start with [TODO.md](TODO.md).** It is the only active plan for DiskTest 0.9 and the independent Adaptive LSBLK work. Read the [recovery commands](docs/0.9.0/rc14/HANDOFF.md) on current `dev` and inspect remote refs before editing. Follow the [planning rules](CONTRIBUTING.md#one-work-queue). Update existing records in place. No new per-candidate planning folders, competing lists or chat-only instructions. Use product and version names throughout.
 
+**0.9 restart, 30 December 2026.** For the replacement follow the [current decisions](docs/0.9.0/rc14/DECISIONS.md#restart-decisions), [source design](docs/ARCHITECTURE.md) and [paired examples](docs/0.9.0/rc14/ACCEPTANCE.md#restart-examples). Start on an isolated work branch. The earlier package and test command below apply to the earlier tree. Keep receipt history and current release protections. A simulated pass supplies no hardware or release authority.
+
 **RC14 application development.** Run `python3 -IB -m unittest discover -s tests/engine -t .` from the root. Use the single [authored application](source/disktest/README.md). Keep every test on fake hosts, scripted observations and disposable files. The prior controller is preserved in [Git](https://github.com/Julesc013/disktest/tree/archive/rc13-runtime). Its behaviour supplies historical witnesses only. Preserve concurrent work.
 
 ## How to change a decision

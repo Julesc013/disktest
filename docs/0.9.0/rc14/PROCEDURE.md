@@ -1,6 +1,174 @@
-# RC14 procedure and qualification contract
+# DiskTest procedure and qualification contract
 
 [Start](README.md) · [Engine](ENGINE.md) · [Open decisions](DECISIONS.md)
+
+## Restart procedure
+
+**30 December 2026 · W14-01/03/04/05 · A01–A23.** This contract supersedes incompatible RC14–RC23 behaviour for new development. [Queue](../../../TODO.md#next-action) · [Module owners](../../ARCHITECTURE.md#function-map) · [Operator decisions](DECISIONS.md#restart-decisions) · [Worked cases](ACCEPTANCE.md#restart-examples). Existing releases still behave as published. Use the confirmed workshop decisions when interpreting the examples.
+
+### First principles
+
+Three things decide what can run. First establish the physical and operating-system facts. Then apply workshop rules to the operations that are technically possible. Then ask the operator to approve the exact target and effects. A no from any one prevents that effect. Information collection and a supported unrelated step remain available. Keep a specific cause at the boundary that found it.
+
+**All transports start together.** A Linux block device gets the same discovery, inspection, order, generic read/write and assessment path whether attached to SAS, ATA, SATA, IDE, SCSI, NVMe, Fibre Channel, iSCSI, MMC, flash, USB, a bridge or a future transport. No prefix, controller model, bus whitelist, missing spare page, expected SAS address, vendor catalogue or number of reported ports decides basic admission. A different native health interface, a read-only device, unsupported geometry, a shared path or an ambiguous target can change the available operations. Name the affected operation and why. Do not silently substitute another test.
+
+### Select by name
+
+1. Ask once for a whole device, e.g. `sdb`, `/dev/nvme0n1` or `/dev/mmcblk0`, unless supplied as an argument. Resolve to a kernel block object without shell interpolation or scanning a menu. Distinguish a whole device from its children by topology. Linux names ending in a digit can be whole devices. Show the canonical path and enough stable identity to distinguish it. Never infer a target from blank input, sort order or a previous job.
+2. Read size in bytes, sector geometry, target identity, mount relationships, medium and health where available. Preserve partial results and the exact failed boundary. Gather optional vendor facts only when they can answer a named question. A generic inspection must never depend on a station-wide device survey succeeding.
+3. Compute system protection from the running environment. Resolve the mounts covering `/` and `/home`, including the root fallback if home is a directory on it. Starting at the live mount IDs and sources, follow actual backing relationships through partitions, device mapper, encryption, LVM, arrays, aliases, multi-device filesystems and layered storage. Protect all underlying devices, their active mappings and any overlapping candidate. A mount at `/home/user` or another critical path is an independent active-use check if it does not back `/home` itself. Never assume a lone major/minor identifies every backing member.
+4. An explicitly named running-system target returns an inspection and a short reason. No order, Start, unmount, write, test, diagnostic self-test, discard or workshop override is available there. Only genuinely observational collection is allowed. A disk containing an old OS which does not support the current system receives ordinary handling. A data automount at `/media/...` is not a system mount.
+5. Check for boot, swap, active arrays, mapped consumers, filesystem activity, open writers, private records and other real conflicts affecting this target. If root or use is unresolved, keep the inventory, state the missing evidence and withhold effects only for possible overlaps. A remote or virtual root, detached process or unknown sibling alone cannot condemn every disk. Avoid full scans of every thread’s open files on the normal inspection path. Where needed, use a narrow fresh check and classify the race before denying an effect.
+6. Distinguish the Linux I/O object from the promised unit of assessment. A LUN, RAID export or multipath device can be a valid block target. Deduplicate aliases and claim a single approved extent. Do not infer single-host ownership from one local path or claim to have certified inaccessible physical members. Require appropriate positive evidence of exclusive use before mutation on any shared setup. Do not introduce a generic cable, adapter or shared-host questionnaire.
+
+### The decision before testing
+
+Identify the selected disk, gather all relevant health observations and obtain the order reference and brand needed by the workshop rules. Omit order questions for a protected system target or inspection only. Once the facts are available, show all applicable problems together, strongest first. Do not stop after the first missing optional value. A routine eligible order goes straight to review.
+
+Offer **Correct details**, **Override** only for an expressly overridable rule, **Another device**, or **Stop** where applicable. For an accepted exception record the rule ID, matched value, reason, operator choice and affected order revision. Recompute the decision. Corrections invalidate stale rule exceptions and Start. A different device begins a clean order with new diagnostics and no inherited approval, evidence or coverage. No recursion, nested application or global force switch. A missing-health choice can never overrule a stronger restriction.
+
+| Observation | Action | What the operator can do |
+| --- | --- | --- |
+| This device backs live root or home | Inspection only. No effect. | Read the findings or choose another target. |
+| Ownership, access, identity or geometry prevents a particular effect | Explain the exact blocked operation. Keep safe observations. | Correct the cause and recheck or return. No blind force. |
+| The workshop rules exclude this order | State the actual rule and the data that matched it. | Correct the details, apply only an allowed recorded override, choose another target or stop. Continue cannot implicitly override a rule. |
+| Optional statistic absent but adequate evidence exists | Show the missing field once. | Proceed without a new question. |
+| Relevant health routes exhausted, no usable baseline | Summarise attempts and consequence once. Offer `Continue with missing health` or `Stop` with Stop as default. | Stop leaves the disk unchanged. Continue records an informed choice and leads to normal review and Start. It grants no additional effects or proof. |
+| Evidence and scope are sufficient | Proceed to normal review. | Edit or Start once. |
+
+### Health collection without a hardware whitelist
+
+Begin with a generic observational request where appropriate. Keep every valid field even on a partial reply. Distinguish a missing executable, denied access, a failed command, unsupported protocol, incomplete decoding, an unhealthy device and an unavailable statistic. Record what was attempted, why another query is relevant and why the search finished. The healthy path ends as soon as its required facts are satisfied.
+
+| Evidence about the selected device | Focused read-only candidate | Limit to check in the first implementation |
+| --- | --- | --- |
+| Auto-detected ATA, SCSI or NVMe | `smartctl -a -j` and relevant native fields. Use targeted output for an identified gap. | Interpret the status bit mask alongside the data. A known compliant bridge may justify a specific type such as SAT. No blind enumeration of device types. |
+| SCSI device or addressed LUN with supported log pages | Supported-page discovery and selected LOG SENSE reads via `sg_logs`. | Use read operations only. No counter resets. A reported volume may hide the physical devices. |
+| NVMe controller or namespace | `nvme smart-log` for the verified scope. | Label controller-wide evidence. Never attach unrelated namespace data to a different target. |
+| eMMC exposing accessible EXT_CSD | `mmc extcsd read` and applicable lifetime observations. | Verify the supported fields and units. Do not assume equivalent telemetry on an SD card or flash reader. |
+| Unknown, bridged or virtual device | Existing mapped health interface with proved association, otherwise report missing observations. | Neither a clean transfer nor identifying strings fabricate a firmware health result. Never query a neighbouring drive by guesswork. |
+
+Issue each justified query once per checkpoint, with bounded command waits and explicit reasons to retry a transient problem. A timeout never proves that a command has settled. Preserve failed attempts and distinguish invalid data from an actual failing response. If an ordinary check fails after Start, gather other relevant evidence, preserve the gap and apply the reviewed decision. A failed final request must still produce an assessment with its limitations. No new work is introduced by End.
+
+[smartctl](https://manpages.debian.org/trixie/smartmontools/smartctl.8.en.html) · [sg_logs](https://manpages.debian.org/trixie/sg3-utils/sg_logs.8.en.html) · [NVMe SMART log](https://manpages.debian.org/trixie/nvme-cli/nvme-smart-log.1.en.html) · [MMC tools](https://manpages.debian.org/trixie/mmc-utils/mmc.1.en.html). These are candidate interfaces. Their presence, correct binding and usefulness need tests on actual devices.
+
+### One approved order
+
+The intended order is inspection, Quality Order, order brand, optional human log, editable preview and explicit Start. Inspection-only is available before any destructive work. A review names the exact identity, intended operation, affected bytes, existing mounts, any data-loss risk, approved preparation and cleanup, possible retries, required evidence and requested return state. Changing the plan invalidates the old answer. Enter at Start defaults to No. Preserve the answer as history even if later permission expires.
+
+Ordinary mounted data remains selectable. Start may include the exact normal unmounts shown. Recheck identities and mount IDs, process approved data leaves deepest first, then verify the resulting state and obtain the required access. Do not detach unrelated child mounts, force or lazily detach busy volumes, disable swap or evict array members. If preparation partly succeeds, report what changed. No unlisted automatic remount or further destructive work. A per-target cooperative claim, checked operating-system access and a stable descriptor have separate purposes. A lock alone cannot prove exclusivity. Revalidate after slow interactions, before changing effects and when new events compromise identity. A replaced device needs new approval.
+
+### Ordinary sequence
+
+```text
+inspect target and obtain initial health
+if inspection only or protected, return the inspection
+read the order, combine any issues and resolve permitted choices
+review exactly what can change
+if Start was declined, return without changing the target
+prepare the approved target and confirm initial observations are current
+verify the authorised sample and record its scope
+create the temporary partition and exercise its filesystem
+evaluate layout cleanup independently, then run the long operation
+check health before returning to deferred or failed work
+resolve remaining safe work while End has not been requested
+settle active effects and reconcile approved return obligations
+collect fresh final health on the same device
+assess, explain the result and keep it available to the operator
+```
+
+The sketch shows the ordinary path. After each step handle its specific failure, request or partial result immediately. Use the reviewed order to place temporary filesystem work before the long operation where this avoids invalidating final data. A permanent Skip of cleanup leaves a visible obligation. No step may rely on an unverified or still-mounted child. No unapproved change can be smuggled into closeout.
+
+| Operation | Proposed default or boundary |
+| --- | --- |
+| Initial evidence | Try one generic local `smartctl -a -j` observation. Interpret applicable exit bits and returned fields. Preserve its native output and usable data. Add a targeted supported query only for a missing material fact. Health collection is mandatory. A particular page or protocol is not. |
+| Mode | For ordinary HDDs, full logical zero write plus persistence. For ordinary SSDs, full read plus disclosed bounded verified writes where approved. Choose by known medium and order, never bus. If unknown, obtain an explicit mode decision without defaulting to destructive Write. No implicit sample in a strictly read-only inspection. |
+| Functional check | For the prototype use known nonzero, sector-aligned locations on synthetic media, write, persist and compare independently. State the actual offsets, lengths and end treatment before hardware use. A read of a cached buffer alone cannot prove persistence. A partial sample earns only its verified extent. |
+| Temporary layout | Include temporary partition creation, filesystem exercise and cleanup as distinct skippable steps. Distinguish a missing partition from an unobserved result. Never run a dependent filesystem command against an unverified child. Evaluate cleanup independently even if creation never ran, was skipped or partially changed the parent. |
+| Layout cleanup | Observe the actual parent, descendants, expected identity, approved scope and signatures. If deliberately skipped, record the existing state and any unmet requirement without making the change. If already clear, record the independent observation. If partially changed, remove only approved remnants once safe, persist and verify. If scope is uncertain or an active writer remains, preserve the evidence and mark the obligation outstanding. Never infer authority to remove arbitrary pre-existing partitions. |
+| Long work | One GNU `dd` method for ordinary transfers. Keep native progress separate from confirmation. Read, written, persisted and compared extents remain different facts. An early EOF, a short transfer or an unconfirmed tail never completes the requested interval. No mandatory full reread to claim a persisted write. |
+| Discard | Off in 0.9. Do not schedule, probe destructively or silently re-enable discard based on transport, flash media, a previous preference or optional cleanup. Consider it later as an approved policy action. |
+| Return | Blank layout, bytes left in place, persisted zeros, verified zeros, a verified pattern and sanitisation are distinct claims. Confirm only the promised state. A late change invalidates conflicting byte coverage and the previous final observation. |
+
+### Temporary partition and file test
+
+The following effects must be declared before Start. For the prototype, use one temporary GPT partition and one ext4 filesystem on a disposable target as a proposed test case. Keep the choice replaceable. A destination may specify a different final state. A Read order with this exercise is destructive.
+
+1. **Create partition.** Record current layout, verify the approved parent and range, make the planned temporary layout and identify the exact resulting child by observed parent, extent and identity. Wait only for the relevant device change. Never wait for every device on the host to become quiet. If creation was skipped or failed, do not select an existing partition as a substitute.
+2. **Exercise filesystem.** Create only the approved temporary filesystem with discard disabled. Mount it privately in this order's directory. Verify the mounted source and path. Write a deterministic nonzero file of a declared length, verify the write count, request persistence on that file descriptor, and sync its directory entry where required. Close, fully unmount, verify release, mount the same filesystem again and check length and every byte against independently generated expectations. Unmount and verify release. A successful remount comparison proves this file round trip. It does not prove a whole-device readback, cache independence or loss-of-power survival.
+3. **Remove layout.** Observe the parent even if steps 1 or 2 were skipped or partially failed. Independently reconcile only the approved changes. A deliberate Skip of removal records the outstanding layout. Never perform the skipped removal through a cleanup callback. Any further operation that would overwrite this layout must have been separately disclosed and approved. Confirm actual final contents after the last effect.
+
+All three are individually skippable. Skipping a step never skips settlement of work already started. In particular, releasing an application-owned mount is distinct from deleting a partition. After Skip, End, failure or interrupted remount, settle the worker and safely release the owned mount. If busy or uncertain, keep the conflict visible and prevent overlapping raw work. A step that cannot run because no verified child exists is recorded as unavailable with that reason. Continue independent safe operations.
+
+### Isolation with ten or more orders
+
+Give each process an independent claim, session directory, control terminal and private mount scope with propagation contained. A verified child is used only in its order. Avoid holding an exclusive parent open in a way that makes the approved child impossible to mount. Where the kernel requires a transition, retain the order claim, settle the previous access, revalidate the same parent and use, and acquire appropriate access for the new phase. Recheck after releasing child access and before bulk I/O. Test the transition in the actual guest.
+
+Use file-scoped `fsync` or equivalent targeted persistence for the temporary file. For bulk output, require an end-of-write persistence request for that target descriptor with the result recorded independently. Keep potentially blocking operations in that order's worker while the parent reads controls. Do not call global `sync`, drop host caches, wait on all udev events, use an all-device lock, reset a shared controller or serialise unrelated jobs. A blocked persistence request leaves that job pending. A timeout, SIGKILL request or second Ctrl+C cannot turn uncertain writes into finished work.
+
+Shared disks, controllers, host memory pressure and the kernel can still couple latency. Measure the unaffected jobs against their baseline, including a stalled file flush, one busy unmount and an unrelated hotplug. Count actual progress while the fault remains outstanding. Record the longest control delay per terminal and any collateral wait. [Linux file persistence](https://man7.org/linux/man-pages/man2/fsync.2.html) · [System-wide and filesystem sync](https://man7.org/linux/man-pages/man2/sync.2.html) · [Mount namespaces](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html).
+
+### Native execution
+
+An OS command has one owner and a checked argument vector. Capture launch failures even when there is no process. Preserve the real stderr, exit status or signal, duration, exact identity and counts. Never let a human-output parser or the last progress refresh decide success. Interpret the native result and compare it against requested boundaries and independent observations.
+
+Use an inherited checked descriptor for bulk I/O where supported, separate data from diagnostics and keep the controlling terminal in the parent. Choose an aligned integer block size and integer count for the contiguous part. Submit any smaller aligned tail explicitly. For a byte length `L` and aligned chunk `B`, compute `count, tail = divmod(L, B)`. Only the requested range may change. Reject impossible alignment and unexpected extension. Verify the deployed tool and flags on disposable files and guests. State the active request if an interruption leaves its precise status unknown. A child returning zero does not prove all bytes moved. Generic data transfers must not branch on controller model.
+
+### Stop, skip and health ordering
+
+- **Unskippable.** Initial inspection and initial health, final health and assessment cannot be marked skipped. Abort before approval is always available. Missing evidence, unavailable commands and an unsafe target are real outcomes, never synthetic successes. A terminal assessment remains possible when a health attempt failed or cannot safely address the target.
+- **Ordinary Skip.** Bind to the displayed operation. Once safe, preserve confirmed work, record skipped remainder, suppress its automatic retry and advance. Skipping a predecessor does not automatically skip independent cleanup. If the step has already ended, show its actual outcome and do not skip the following step.
+- **Long Skip.** On the first request defer the outstanding portion of the long operation. Keep its settled progress and identify any uncertain extent. Run eligible intervening work, check health and return to the missing range unless End intervenes. Label the first choice as a deferral. On the resumed step label the second as permanent. The second accepted Skip closes the remaining long work for this order, preserves the partial evidence and proceeds to the remaining sequence. Count accepted requests on the same logical step, never retries, key repeats or stale input. Never replay an uncertain write or implicitly substitute a fresh full pass.
+- **Failure.** Record the exact error and partial effects, settle, then check health before returning to failed work. Collect a health checkpoint between failed attempts, including successive failures on different operations. A failing health check records its own failure. It cannot recursively call another checkpoint. Use bounded backoff and fresh observations. Continue unrelated approved work where safe.
+- **Health barriers.** Obtain a current checkpoint before revisiting skipped-long or failed work. A successful resumed long pass requires another health observation. After the last material operation and any cleanup, request final health directly before assessment. One observation may fulfil adjacent requirements only if its timing, identity and scope satisfy both and nothing intervenes. Keep the checkpoint purpose explicit. A cached first inspection is never final health.
+- **End.** Stop scheduling ordinary work and retries immediately. Request safe settlement of any active worker, carry out only essential previously approved closeout that can safely finish, capture final health if possible and go straight to assessment. No new principal pass, retry cycle or implicit quit. An unresolved worker keeps the session in a visible pending state. A provisional assessment can report uncertainty without pretending the worker exited.
+
+Repeated automatic recovery must have a reason, a meaningful next observation and a wake time. Never turn attempts or elapsed time into a media fault. Record the specific precondition for re-entry. If the device truly changes, do not apply any former approval to the replacement. No repeated full-host interrogation during routine progress.
+
+### Assess what actually happened
+
+Assess the observed device, the requested job, the final contents and delivery separately. Distinguish a successful step, a failed attempt, deliberate skip, pending retry, unavailable evidence and unneeded work. Keep explicit exclusions. Never turn a failed launch, denied access, temporary host fault, missing vendor page or parser error alone into a drive FAIL. Confirm attributable adverse evidence under the resolved rule and retain it until that specific rule is satisfied. A new clean observation alone cannot erase it.
+
+Early End or a permanent long Skip permits a limited-coverage drive PASS when a verified write and independent readback sample supports it and no disqualifying evidence remains. The health disclosures below apply independently. State the verified sample extent, actual long coverage, missing work and delivery condition. This is the ordinary drive grade with a scope statement. A partial order remains partial.
+
+The ordinary clean case can finish automatically after all requirements and delivery checks settle. Otherwise show the strongest supported assessment and what remains. Continue useful authorised checks after adverse findings. No unbounded destructive replay to obtain a PASS. An explicit End always enters assessment. A manual exit after review is distinct from End. No automatic HOLD or FAST drive grade. A shortened test or an unverified required return condition keeps the order incomplete. Record which observations succeeded separately from completion of the approved I/O.
+
+### Evidence and disclosures
+
+**Always attempt initial and final health. Grade with the evidence actually available.** Use the best available error and warning indicators from the selected device and correctly attributable controller observations. If a relevant method fails, keep useful fields and try justified alternatives. When no usable source remains at intake, present the [Continue or Stop decision](#the-decision-before-testing). The order must disclose gaps again at assessment. Missing data never implies a healthy firmware reading.
+
+#### First decide what the evidence supports
+
+| Observed facts | Outcome | Required disclosure |
+| --- | --- | --- |
+| Protected target, denied order or no Start | No test verdict | Inspection or intake decision, reason and next choice. |
+| Target changed, or activity still outstanding | No new final claim from unbound or unsettled evidence | Last known identity, worker, open effects and unresolved extent. Preserve any established finding on the original target. |
+| Established disqualifying evidence under the reviewed rule | FAIL | Attribute the fault or serviceability rule. No amount of missing information, scope reduction or later generic clean summary can erase it. Continue useful safe investigation. |
+| Required functional evidence absent, inconclusive or contradicted | Insufficient evidence | Identify the failed or missing proof. A command or parser failure alone cannot condemn the disk. |
+| Qualifying functional evidence with no disqualifying finding | PASS | Apply every relevant disclosure below. A verified write, successful persistence and independent readback sample can establish the functional minimum even after early End. No assumption that a read alone proves a write. |
+
+#### Then attach coverage and health independently
+
+| Dimension | Observed facts | What accompanies PASS |
+| --- | --- | --- |
+| Coverage | Long operation completed to its actual specification | Identify whether the proof was read, persisted write or comparison. |
+| Coverage | Long operation partial or omitted, verified sample sufficient | **Limited coverage.** Give the sample location and length, confirmed long bytes, gaps and unfinished work. The full order remains incomplete. |
+| Health | Adequate initial and fresh final evidence with no relevant missing fields | Report the actual findings. |
+| Health | All essential indicators available and acceptable, optional values missing | **Note.** Name missing optional fields. |
+| Health | Some critical indicators missing | **Warning.** List missing critical values and affected checkpoints. Show the values actually obtained. |
+| Health | No usable device health or attributable controller counters | **Warning.** State that health is unknown, what was attempted and the operator's choice where applicable. No claim of healthy SMART. |
+
+**The dimensions combine.** A verified sample can earn PASS after early End even when all telemetry is unavailable. Print both limited coverage and the health warning beside the grade in the terminal and human log. The same combination applies to incomplete critical values with a list of those gaps. The assessment may conclude the drive passes while the requested procedure or return state remains incomplete. Keep the delivery decision visible. A skipped, failed or unavailable sample with no equivalent verified proof cannot use this exception.
+
+Record a real adverse result before applying any disclosure. Distinguish a genuine absence, denied access, unavailable tool or broken decoder from a measured zero. Log software defects as defects. Do not reclassify a fault-bearing response as an unsupported page. If a response may contain an unresolved contradictory finding, address that uncertainty directly. An output warning cannot resolve it.
+
+**Evidence mapping.** For each critical indicator store name, unit, value or reason unavailable, source scope and checkpoint. Separate percentage used, remaining life and spare capacity. Keep path errors and non-medium counter deltas distinct from attributable media deterioration. A shared controller's general status cannot stand in for health of each disk. The policy owns a short mapping of applicable critical fields. Missing inapplicable vendor fields generate no warning. A note, warning and limited-coverage statement qualify one grade and introduce no new grades.
+
+**Technical references.** [Linux mount IDs and backing fields](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html) · [lsblk and repeated devices](https://man7.org/linux/man-pages/man8/lsblk.8.html) · [multipath namespaces](https://docs.kernel.org/admin-guide/nvme-multipath.html) · [open and busy-device behaviour](https://man7.org/linux/man-pages/man2/open.2.html) · [normal unmount](https://man7.org/linux/man-pages/man8/umount.8.html) · [SMART device types and exit mask](https://manpages.debian.org/trixie/smartmontools/smartctl.8.en.html) · [GNU dd on Debian](https://manpages.debian.org/trixie/coreutils/dd.1.en.html) · [ext filesystem discard at creation](https://manpages.debian.org/trixie/e2fsprogs/mke2fs.8.en.html) · [XFS discard at creation](https://manpages.debian.org/trixie/xfsprogs/mkfs.xfs.8.en.html) · [scope of signature removal](https://man7.org/linux/man-pages/man8/wipefs.8.html). The Linux interfaces inform the design. Actual behaviour must be proved on the supported station.
+
+## Earlier procedure through RC23
+
+The following describes the prior design. Where it conflicts with the restart, the contract above controls new development.
 
 This is the design for the rewrite. **Workshop direction** records the requested behaviour. **Proposed** marks an engineering choice or conservative interim rule. A pending policy cannot grant new authority. The acceptance cases use artificial devices and explicit test-only values.
 

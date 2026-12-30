@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## Replacement status on 30 December 2026
+
+**Design only.** The [restart queue](../../TODO.md#next-action) and [new examples](rc14/ACCEPTANCE.md#restart-examples) express expected behaviour. RC23 field evidence reached approval and then stopped at baseline. Selection alone did not demonstrate the procedure. No replacement source, device run, transfer evidence, independent approval or new publication is claimed. Keep earlier results scoped to the revisions that earned them.
+
 ## RC20 public downloads
 
 [RC20](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.20) passed the [33-job candidate workflow](https://github.com/Julesc013/disktest/actions/runs/52640440868) at [d32136ae](https://github.com/Julesc013/disktest/commit/d32136ae2fc656fc0ad548ba07356a4fcaa459a0). The [public verification and independent G10 decision](rc14/receipts/publication-d32136ae/README.md) cover all seven files. The interactive repeat includes an edited RC15 to RC20 upgrade. Physical, technician and stable acceptance remain open.

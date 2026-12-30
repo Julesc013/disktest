@@ -1,5 +1,47 @@
 # DiskTest 0.9 application handoff
 
+## Restart checkout
+
+**30 December 2026 · W14-01–08 · [Start at the first unchecked journey](../../../TODO.md#next-action).** Read the [decision updates](DECISIONS.md#restart-decisions), [source map](../../ARCHITECTURE.md), [procedure](PROCEDURE.md#restart-procedure), [controls](ENGINE.md#restart-control-flow), [interface](WORKSHOP.md#restart-interface) and [first cases](ACCEPTANCE.md#restart-examples). These describe new development. Historical sections below remain evidence about named revisions.
+
+**Known inputs.** The last reviewed pre-plan `dev` was [48564c21](https://github.com/Julesc013/disktest/commit/48564c2103b91da2d04dcef8edd47bfe0601afe4). The shipped RC23 source was [5df66f09](https://github.com/Julesc013/disktest/commit/5df66f09d365156a9ed477f4ae1c5781af185b35). Start at the current plan-bearing `origin/dev` after checking intervening work. Never reset another checkout to either reference.
+
+```sh
+git status --short --branch
+git fetch --no-tags origin dev main
+git rev-parse HEAD origin/dev origin/main
+git log -5 --oneline origin/dev
+git worktree list
+```
+
+Read current `AGENTS.md` and `TODO.md` from `origin/dev`. Inspect any existing restart branch first. If no such work exists, create a fresh isolated branch and worktree from the current plan commit. Example for a new checkout only.
+
+```sh
+git worktree add -b work/0.9/direct-order ../disktest-direct-order origin/dev
+cd ../disktest-direct-order
+python3 -IB tools/check_public_markdown.py --version 0.9.0-rc.23
+python3 -IB docs/0.9.0/rc14/cases/check_ranges.py
+python3 -IB -m unittest discover -s tests/engine -t . -p test_delivery_links.py
+```
+
+Use the matching historical version for those document checks. The range examples describe earlier arithmetic and refusals. Their output cannot establish that the replacement works.
+
+### First implementation commit
+
+1. Inspect release triggers before pushing. Record the source SHA. Define B01 with an independent expected transcript, native command observations, exact disposable target offsets and external byte checks. Use normal process entry and a test-only Linux boundary. No host block devices, hardware permissions, setup, network or fallback to a demonstration target.
+2. Run the same input with all B01 transport labels and with the adverse B02 and B03 cases. Capture the first divergence, operation, native reason and any forbidden effect. Commit those failing witnesses before changing behaviour. A failure caused solely by a missing test module is insufficient.
+3. Replace the old authored package only on the isolated branch. Bring up the smallest direct path, including private diagnostics, actual subprocess work on disposable files, final health and assessment. Add the remaining cases in [queue order](../../../TODO.md#implementation-and-verification). Do not import an old launcher or supervisor merely to start. Retain behaviours only where current evidence supports them.
+4. Keep the source entry and built archive on one package. Compare the same order and refusal after each material change. Maintain small detailed commits with the first remaining failure, exact check and limitations. Verify the branch tip after pushing. If time expires, preserve the branch and last reproducible state.
+5. Keep the archived runtime, past qualification evidence and Adaptive LSBLK separate. Reconcile build, documentation, test discovery and release scripts before integration. No obsolete test may silently call the old program. Keep automatic publication disabled for experiments. Independent release review and real bench acceptance remain separate.
+
+### What the previous investigation established
+
+The RC23 workshop record included an accepted order followed by loss of authority at baseline roughly 12 seconds after approval. There was no credited long transfer. The underlying exception at that transition was not retained. Other attempts exposed missing process descriptors. Scripted observations reproduced the ability of an unrelated disappearing descriptor to block a baseline. Preserve a real writer as the adverse control. Neither a new menu nor a generic catch-and-continue fixes both cases.
+
+The first execution error needs its actual failing boundary, operation, target snapshot, status or error, elapsed time, last completed fact, unresolved effect and next action. Record these before converting to a high-level outcome. Keep customer identifiers, raw sessions, order text, photographs and device captures private. Never publish raw media.
+
+## Historical handoffs through RC23
+
 Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on current `dev`. The queue owns the order and status of every job. This page explains how to resume, reproduce the evidence and check a completed change. The [findings](REVIEW.md), [decisions](DECISIONS.md), [engine contracts](ENGINE.md#integration-decisions-after-the-restart-review) and [acceptance cases](ACCEPTANCE.md) are in the same checkout.
 
 **Review input, 29 December 2026.** The launcher uses the single `source/disktest` package. Keep the controller archive and release authority separate from this application.
@@ -37,7 +79,7 @@ python3 -IB docs/0.9.0/rc14/cases/check_ranges.py
 
 **First full path.** Retain [installed operator input](https://github.com/Julesc013/disktest/blob/8d7a935f38259489ebce7d1e5975914ebbfec466/tools/guest/terminal.py) and the [independent image checks](https://github.com/Julesc013/disktest/blob/8d7a935f38259489ebce7d1e5975914ebbfec466/tools/guest/boot.sh#L112-L158). Exercise orderread with designation and Refresh, orderwrite, ordersat, ordersatbad, orderssd, orderbusy, orderpeer, orderpause, ordersmart and orderfault. Retain independent controller counters, neighbouring image hashes, post-shutdown target bytes and opposite-grade rejection. Add the verified temporary entry to that journey. Do not replace real terminal interaction with a supplied device or automatic consent. An unpublished candidate cannot prove the public online handoff. Record any controlled substitution, then repeat on the actual published bytes.
 
-**Release boundary.** Reconcile the final source with the current version, [active queue](../../../TODO.md#next-action), application fingerprint, required evidence and supported paths. Run the complete suite, package checks, clean and edited upgrades, rollback and companion checks. Review one frozen application independently for station, operator and delivery behaviour. Use the [development workflow](../../../.github/workflows/workshop.yml) for engineering checks. The [main candidate workflow](../../../.github/workflows/candidate.yml) can publish. Never use it to probe a change. Follow the release protocol only with explicit release authority. Keep any unverified hardware claim open.
+**Release boundary.** Reconcile the final source with the current version, [active queue](../../../TODO.md#next-action), application fingerprint, required evidence and supported paths. Run the complete suite, package checks, clean and edited upgrades, rollback and companion checks. Review one frozen application independently for station, operator and delivery behaviour. Use the [development workflow](https://github.com/Julesc013/disktest/blob/48564c2103b91da2d04dcef8edd47bfe0601afe4/.github/workflows/workshop.yml) for engineering checks. The [main candidate workflow](https://github.com/Julesc013/disktest/blob/48564c2103b91da2d04dcef8edd47bfe0601afe4/.github/workflows/candidate.yml) can publish. Never use it to probe a change. Follow the release protocol only with explicit release authority. Keep any unverified hardware claim open.
 
 ## RC20 delivery checkpoint
 

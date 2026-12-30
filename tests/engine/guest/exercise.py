@@ -1,5 +1,6 @@
 """Run exclusively in the offline, file-backed guest from boot.sh."""
 from pathlib import Path
+import errno
 import fcntl
 import json
 import os
@@ -15,7 +16,7 @@ if "disktest_synthetic=1" not in Path("/proc/cmdline").read_text().split() or os
     raise SystemExit("Requires the dedicated virtual station")
 sysfs = Path("/sys/class/block")
 candidates = sorted(p.name for p in sysfs.glob("sd?")) + ["nvme0n1"]
-if len(candidates) != 25 or any(not (sysfs / d / "device/model").read_text().strip().startswith("QEMU")
+if len(candidates) != 26 or any(not (sysfs / d / "device/model").read_text().strip().startswith("QEMU")
                                 for d in candidates):
     raise SystemExit("Wrong synthetic target")
 
@@ -42,9 +43,10 @@ if len(sas) != 8 or sorted(capacity(d) // 1048576 for d in sas) != [128]*7 + [13
     raise SystemExit("Expected eight file-backed disks on the same virtual HBA")
 print("Eight verified SAS targets", sas)
 all_units = sorted(set(candidates) - set(extra.values()) - set(sas))
-if len(all_units) != 14 or any("virtio_scsi" not in drivers_for(d) for d in all_units):
-    raise SystemExit("Missing original synthetic SCSI station")
+if len(all_units) != 15 or any("virtio_scsi" not in drivers_for(d) for d in all_units):
+    raise SystemExit("Missing synthetic SCSI station")
 names = [d for d in all_units if capacity(d) == 160 * 1048576]
+fault, = [d for d in all_units if capacity(d) == 32 * 1048576]
 peers = [d for d in all_units if capacity(d) == 2097664]
 limited, = [d for d in all_units if capacity(d) == 4194816]
 if len(peers) != 10:
@@ -133,6 +135,65 @@ def approval(child):
         child.expect_exact("Start [y/N]")
 
 
+# Check the negative control independently, before approving a single order.
+bad_byte = 8 * 1048576
+with open("/dev/" + fault, "rb", buffering=0) as probe:
+    assert len(os.pread(probe.fileno(), 4096, 0)) == 4096
+    try:
+        os.pread(probe.fileno(), 4096, bad_byte)
+    except OSError as error:
+        if error.errno != errno.EIO:
+            raise
+    else:
+        raise RuntimeError("Expected Linux EIO at the injected sector")
+    assert len(os.pread(probe.fileno(), 4096, capacity(fault) // 2)) == 4096
+print("Verified isolated kernel EIO", fault, bad_byte)
+
+
+def fault_order():
+    """Even a verified write/readback sample cannot cancel a transfer error."""
+    job = launch(PYZ, "--mode", "read", fault, trace=True)
+    directory = session(job)
+    approval(job)
+    job.sendline("y")
+    for delay in (1, 2):
+        job.expect_exact("Incomplete transfer at")
+        job.expect_exact("After failure health")
+        job.expect_exact(f"Waiting {delay}s before retry")
+    job.sendcontrol("c")
+    job.expect_exact("End testing and assess [E]")
+    job.sendline("e")
+    job.expect_exact("Final health")
+    job.expect_exact("Drive        Insufficient evidence")
+    job.expect_exact("Unresolved transfer error")
+    job.expect_exact("Order        Incomplete")
+    job.expect_exact("Enter to close")
+    job.sendline("")
+    finish(job, 2)
+    check(Path("/tmp/order.trace").read_text())
+    rows = [json.loads(row) for row in (directory / "debug.jsonl").read_text().splitlines()]
+    record, = [r for r in rows if r["kind"] == "order-outcome"]
+    assert record["ended"] and record["grade"] is None and not record["complete"]
+    assert record["sample_verified"] and record["final_observed"] and record["long_attempts"] == 2
+    assert [r["phase"] for r in rows if r["kind"] == "health"] == [
+        "initial", "after failure", "after failure", "final"]
+    start, end = record["long_confirmed"]
+    total = capacity(fault)
+    assert start == 0 and 0 < end <= bad_byte
+    assert record["long_outstanding"] == [end, total]
+    attempts = [r for r in rows if r["kind"] == "return" and r["argv"][0] == "dd"]
+    assert len(attempts) == 2
+    for attempt, offset in zip(attempts, (0, end)):
+        assert attempt["status"] > 0 and not attempt["cancelled"]
+        assert "Input/output error" in attempt["stderr"]
+        assert f"count={total - offset}" in attempt["argv"]
+    history = "".join(r["text"] + "\n" for r in rows if r["kind"] == "human")
+    assert history == (directory / "order.log").read_text()
+    assert f"Outstanding  [{end:,}, {total:,}) bytes" in history
+    print("Verified persistent read error and retry", fault, end, total)
+
+
+fault_order()
 run("mkfs.ext4", "-q", "-E", "nodiscard", "/dev/" + system)
 run("mkdir", "-p", "/boot")
 run("mount", "-o", "nodiscard", "/dev/" + system, "/boot")

@@ -16,6 +16,18 @@ for i in {0..13}; do
     drives+=(-drive "id=d$i,file=unit$i,format=raw,if=none$rate"
              -device "scsi-hd,bus=scsi0.0,scsi-id=$i,drive=d$i,serial=DEMO0$i,logical_block_size=$block,physical_block_size=$block")
 done
+# A persistent read fault at 8 MiB on one additional private 32 MiB image.
+# Keep the 16 MiB sample, the end of the image and every other device usable.
+truncate -s 32M fault.img
+cat >read-fault.conf <<'RULE'
+[inject-error]
+event = "read_aio"
+iotype = "read"
+errno = "5"
+sector = "16384"
+RULE
+drives+=(-drive "id=fault,file=blkdebug:read-fault.conf:fault.img,format=raw,if=none,rerror=report"
+         -device "scsi-hd,bus=scsi0.0,scsi-id=14,drive=fault,serial=LABFAULT")
 # Four independent controllers. File size identifies the expected path, never the letter.
 for item in sas:132 sata:136 usb:140 nvme:144; do
     name=${item%:*}
@@ -44,3 +56,4 @@ for driver in mptsas ahci usb-storage nvme; do
 done
 grep -q '^Eight SAS orders overlapped on one controller' console
 grep -q '^Verified resumed read against kernel offsets ' console
+grep -q '^Verified persistent read error and retry ' console

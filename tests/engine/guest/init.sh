@@ -21,13 +21,13 @@ echo '127.0.0.1 localhost' > /etc/hosts
 hostname localhost
 while read -r driver; do insmod "$driver"; done < /drivers
 for n in {1..400}; do
-    [[ -b /dev/sdx && -c /dev/sg23 && -b /dev/nvme0n1 ]] && break
+    [[ -b /dev/sdy && -c /dev/sg24 && -b /dev/nvme0n1 ]] && break
     sleep 0.1
 done
 dmesg | grep -Ei "sas|mpt|scsi host|ioc[0-9]|Fusion" || true
 lsblk -o NAME,MAJ:MIN,MODEL,SERIAL,SIZE,LOG-SEC
-test -b /dev/sdx
-test -c /dev/sg23
+test -b /dev/sdy
+test -c /dev/sg24
 test -b /dev/nvme0n1
 sha256sum /delivery/*
 cd /program

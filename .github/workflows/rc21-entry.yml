@@ -1,0 +1,68 @@
+name: RC21 fresh source ZIP and portable upgrade
+on:
+  push:
+    branches: [work/rc21/physical-station]
+    paths: [.github/workflows/rc21-entry.yml]
+permissions:
+  contents: read
+jobs:
+  public-entry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the public releases and generated source ZIP without a checkout
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -O 'https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.21/DELIVERY_MANIFEST.json'
+          echo 'dc342176fba4fd53cea7f315c8fb5d100e2b5b2f16418939834c67bbb83c4217  DELIVERY_MANIFEST.json' | sha256sum -c -
+          curl -fsSL --retry 3 -O 'https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.21/DiskTest-0.9.0-rc.21-python.zip'
+          echo 'f43e73547eb708de8afac0f4557c7ae5e0f618ec2c4d1e8c76de57542f939470  DiskTest-0.9.0-rc.21-python.zip' | sha256sum -c -
+          curl -fsSL --retry 3 -O 'https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.21/DiskTest-0.9.0-rc.21.pyz'
+          echo '860fb3e77d21d018d8b747835e63087f6f99d6f028f9be482d9095ecf87dd275  DiskTest-0.9.0-rc.21.pyz' | sha256sum -c -
+          curl -fsSL --retry 3 -O 'https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.21/disktest-0.9.0rc21.tar.zst'
+          echo '248b70e46167421dd86a9ccc673a115c7f1a7fbb4eb2d737033d737290a78514  disktest-0.9.0rc21.tar.zst' | sha256sum -c -
+          curl -fsSL --retry 3 -O 'https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.20/DiskTest-0.9.0-rc.20.pyz'
+          echo '9e38f7f92f3f793b1b7949d0040f8613da826a5938ce761b067dc9c8d1737c2c  DiskTest-0.9.0-rc.20.pyz' | sha256sum -c -
+          curl -fsSL --retry 3 -o tag.zip 'https://github.com/Julesc013/disktest/archive/refs/tags/v0.9.0-rc.21.zip'
+          unzip -q tag.zip -d tag
+          unzip -q DiskTest-0.9.0-rc.21-python.zip -d installer
+          mkdir project
+          tar --zstd -xf disktest-0.9.0rc21.tar.zst -C project
+      - name: Compare privileged staging inputs, simulate a Read and exercise clean user installs
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          export HOME="$RUNNER_TEMP/launch"
+          mkdir -p "$HOME"
+          python3 -IBS - <<'PY'
+          import json,hashlib,glob,pathlib
+          record=json.load(open("DELIVERY_MANIFEST.json"))
+          assert record["commit"]=="52d5859a1bfa9739858e446cf8b31788d253322e"
+          hashes=record["installation_hashes"]
+          for name in ["tag","installer","project"]:
+              base,=pathlib.Path(name).glob("*/run.py")
+              for key,h in hashes.items():
+                  assert hashlib.sha256((base.parent/key).read_bytes()).hexdigest()==h,key
+              print(name,len(hashes),"identical installation inputs")
+          PY
+          for group in tag installer project; do
+            entry=( "$group"/*/run.py )
+            python3 -IBS "${entry[0]}" --version | grep -F '0.9.0-rc.21'
+            python3 -IBS "${entry[0]}" --scripted read --report > "$RUNNER_TEMP/report"
+            grep -F 'Procedure  complete' "$RUNNER_TEMP/report"
+            grep -F 'Result  PASS' "$RUNNER_TEMP/report"
+            python3 -IBS "${entry[0]}" setup --scope user --prefix "$HOME/$group site" --apply
+            "$HOME/$group site/bin/disktest" --version | grep -F '0.9.0-rc.21'
+          done
+      - name: Upgrade the previous public PYZ and verify the new managed command
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/migration"
+          mkdir -p "$HOME"
+          for rc in 20 21; do
+            python3 -IBS "DiskTest-0.9.0-rc.$rc.pyz" setup --scope user --prefix "$HOME/.local" --apply
+            "$HOME/.local/bin/disktest" --version | grep -F "0.9.0-rc.$rc"
+          done
+          "$HOME/.local/bin/disktest" --scripted verify --report > "$RUNNER_TEMP/final"
+          grep -F 'Procedure  complete' "$RUNNER_TEMP/final"
+          grep -F 'Result  PASS' "$RUNNER_TEMP/final"

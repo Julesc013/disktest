@@ -1,5 +1,7 @@
 # DiskTest 0.9 work plan
 
+**RC23 field hotfix** — W14-03/04, A04/A09. Replay the two field refusals after selection. Confirm one direct cable, pin the live peer and reject changes, concurrent links or active diagnostics. Preserve boot disk protection and explicit Start. Treat SSD capability gaps and complete hardware validation as open.
+
 **[RC22 station hotfix](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.22)** · [Source f71adeed](https://github.com/Julesc013/disktest/commit/f71adeed805b02870449c6a2a81d02ce8d0f0daa) · [Focused delivery checks](https://github.com/Julesc013/disktest/actions/runs/52673198044) · [RC23 execution order](#next-action)
 
 **[RC21 published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.21) · [RC23 execution order](#next-action) · [Station trial](#physical-confirmation-after-publication) · [Release governance](#release-governance-and-scope)**

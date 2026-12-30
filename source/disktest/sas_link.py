@@ -33,12 +33,16 @@ def require_ports(transport, peer, ports, unit):
 def quiet(data):
     """Require a current empty response. Unknown descriptors may signal work."""
     sense = decode_sense(data)
-    if (sense.status != "ok" or sense.timing != "current"
-            or (sense.key, sense.asc, sense.ascq) != (0, 0, 0)):
+    if (sense.status != "ok" or sense.timing != "current" or sense.key != 0
+            or sense.progress_numerator is not None or sense.fixed_flags or sense.information is not None):
         return False
-    return (not any(data[1:7]) and not any(data[8:])
-            and ((data[0] == 0x70 and len(data) in (14, 18))
-                 or (data[0] == 0x72 and len(data) == 8)))
+    if data[0] == 0x72:
+        return len(data)==8 and not any(data[1:])
+    # Fixed sense ends its standard fields at byte 17. Vendor bytes after
+    # that point and the FRU identifier do not indicate a running command.
+    return (data[0]==0x70 and (len(data)==14 or len(data)>=18)
+            and not any(data[1:7]+data[8:12]+data[15:18])
+            and (sense.asc,sense.ascq) in ((0,0),(0x5e,1)))
 
 
 def progressing(data):

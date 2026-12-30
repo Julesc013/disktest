@@ -14,7 +14,7 @@ from verify_published_release import PublicationError, smoke_entries
 def measure():
     with TemporaryDirectory() as home:
         folder = Path(home)/"download"
-        version = "0.9.0-rc.22"
+        version = "0.9.0-rc.23"
         manifest = build_formats(ROOT, folder, version)
         def hashes():
             return {path.name:sha256(path.read_bytes()).hexdigest() for path in folder.iterdir()}

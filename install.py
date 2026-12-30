@@ -1650,7 +1650,7 @@ def choose_setup_scope(products, prefixes=None):
 
 
 def main(argv=None, *, default_source=None, system_setup=None):
-    example = "0.9.0-rc.22"  # Help is available before any source is selected.
+    example = "0.9.0-rc.23"  # Help is available before any source is selected.
     parser = argparse.ArgumentParser(
         usage="%(prog)s [action] [TAG_OR_PATH] [options]",
         formatter_class=argparse.RawDescriptionHelpFormatter,

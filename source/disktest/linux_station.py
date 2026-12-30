@@ -378,6 +378,8 @@ class LinuxLease:
     def __init__(self, expected=None, *, dedicated=False, bench=None):
         self.dedicated = dedicated
         self.bench = bench
+        self.confirm_cable = None
+        self.live_peer = None
         self.expected = expected
         self._reset_observations()
 
@@ -561,7 +563,7 @@ class LinuxLease:
             # Refresh the target port before reading any health fields.
             reply = before("ports")
             if (not reply.clean or self.port_map is None or
-                    sas_link.confirm(reply.payload,self.route.peer,self.port_map,before,
+                    sas_link.confirm(reply.payload,self.live_peer or self.route.peer,self.port_map,before,
                                      unit=self.owner.initial.identity.unit_id) != self.port_map):
                 raise PermissionError("changed connection before the health measurement")
             self._observe_link_errors(reply.payload)
@@ -577,11 +579,24 @@ class LinuxLease:
         ports = read("ports")
         if not ports.clean:
             raise ValueError("SAS port query did not complete cleanly")
-        current = sas_link.confirm(ports.payload, self.route.peer, self.port_map, read,
-                                   unit=self.owner.initial.identity.unit_id)
-        # Even a quiet second phy permits an independent initiator between
-        # observations. Never infer isolation from zero received blocks.
-        if self.dedicated and len(current.ports) != 1:
+        expected = self.live_peer or self.route.peer
+        unit = self.owner.initial.identity.unit_id
+        # Dedicated direct HBA only. Linux may expose the controller address
+        # on each PHY while the disk observes the individual port address.
+        # Bind the exact live peer once. Never re-learn it during the order.
+        if self.dedicated and self.confirm_cable and self.live_peer is None:
+            active, rows = sas_link.survey(ports.payload)
+            if len(rows)>2 or active[0]!=expected[0] or active[1]==unit:
+                raise PermissionError("Selected target port changed")
+            if active!=expected:
+                if (self.drive.controller.lower() not in ("mpt2sas","mpt3sas")
+                        or active[1][:-1]!=expected[1][:-1]):
+                    raise PermissionError("Different SAS initiator")
+            if (len(rows)>1 or active!=expected) and not self.confirm_cable(expected,active):
+                raise PermissionError("Direct cable not confirmed")
+            self.live_peer = expected = active
+        current = sas_link.confirm(ports.payload, expected, self.port_map, read,unit=unit)
+        if self.dedicated and len(current.ports)!=1 and not self.live_peer:
             raise PermissionError("dedicated station requires a single-port SAS target")
         self._observe_link_errors(ports.payload)
         return sense, current

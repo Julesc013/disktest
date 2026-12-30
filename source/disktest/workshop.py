@@ -87,6 +87,14 @@ def _station(row, profile, link, *, dedicated=False, bench=None):
         counts.append(proposed.procedure.evidence_records(
             target.blocks,proposed.surface,checkpoint//target.logical))
     lease = LinuxLease(link, dedicated=dedicated, bench=bench)
+    if dedicated and row.drive.transport=="SAS":
+        def confirm_cable(expected,active):
+            say("  "+row.drive.path+"  "+row.drive.model+"  "+row.drive.serial,
+                "  Adapter "+expected[1]+"   Live port "+active[1],
+                "  Continue only if this disk has one cable to this dedicated HBA",
+                "  and no other host or writer. This does not start the test.",role="warning")
+            return workflow.confirmation("Single connection",hint="Type YES to confirm | Enter cancels")=="yes"
+        lease.confirm_cable = confirm_cable
     return sas_order.Station(profile,rules,checkpoint,reservation_bytes(min(counts)),lease)
 
 
@@ -346,6 +354,8 @@ def _pick(host, trace, *, display="normal", message="", requested=None):
                 finish()
                 try:
                     _setup(host, trace)
+                    if item and os.path.lexists(LEASES/"initiators"):
+                        requested = item.path
                 except (OSError,ValueError) as exc:
                     message = "Setup failed. "+str(exc)
                 break

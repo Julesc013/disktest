@@ -156,9 +156,10 @@ def inspect_disk(item,trace):
             or item.status in ("Busy","Unknown")):
         return
     allow_read = item.status=="Inspect" and not item.protected and not item.mounts
-    options = "Health" + (" | Read entire disk" if allow_read else "") + " | Enter returns"
+    options = "H Health" + (" | R Read entire disk" if allow_read else "") + " | Enter returns"
     say("  Diagnostics only. No writes, qualification or grade.",role="note")
     word = confirmation("Diagnostic",hint=options)
+    word = {"h":"health","r":"read"}.get(word,word)
     read = allow_read and word=="read"
     if not read and word!="health":
         return

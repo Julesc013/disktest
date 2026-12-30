@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""DiskTwin 0.1.0+audit.2 — standalone test build for Linux drive fixtures.
+"""DiskTwin 0.2.0 — capture Linux drive metadata for offline fixtures.
 
-    sudo python3 disktwin_checked.py /dev/sdb
-    sudo python3 disktwin_checked.py           # numbered list or manual path
-    sudo python3 disktwin_checked.py /dev/sg3 -o /var/tmp
-    python3 disktwin_checked.py --station      # separate host topology snapshot
+    sudo python3 disktwin.py /dev/sdb
+    sudo python3 disktwin.py                 # numbered list or manual path
+    sudo python3 disktwin.py /dev/sg3 -o /var/tmp
+    python3 disktwin.py --station            # separate host topology snapshot
+    python3 disktwin.py --verify capture.tar.zst
 
 Writes one private .tar.zst to the current directory or -o. Use a separate
 output filesystem. The archive includes serial numbers, command arguments,
@@ -16,10 +17,13 @@ lsscsi, udev and util-linux. Compression uses zstd or libzstd.so.1. If it
 fails, keep the printed raw directory. Ctrl+C packages work collected so far.
 
 No user sectors are requested. Information queries can wake a drive or affect
-controller counters. No self-tests, repairs, settings changes or health grading.
+controller counters. Use --linux-only on fragile hardware to avoid protocol
+probes including READ CAPACITY(16). No self-tests, repairs or settings changes.
+Diagnostic logs can include private vendor data. Keep archives off the target.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -34,7 +38,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "0.1.0+audit.2"
+VERSION = "0.2.0"
 SYS = Path("/sys")
 DEV = Path("/dev")
 
@@ -103,7 +107,7 @@ def list_devices():
     return [(DEV / entry.name.replace("!", "/"), "") for entry in children(SYS / "class/block")]
 
 
-def select_device():
+def select_device(with_identity=False):
     rows = list_devices()
     shown = []
     notice("DiskTwin", VERSION, "· Linux block devices")
@@ -127,14 +131,15 @@ def select_device():
                 if not 0 <= i < len(rows):
                     raise ValueError("No such number. Enter a listed number or a device path.")
                 path = rows[i][0]
-                if identify(path) != shown[i]:
+                selected = identify(path)
+                if selected != shown[i]:
                     raise ValueError("Device changed since listing. Enter its current path.")
             elif answer:
                 path = Path(answer) if "/" in answer else DEV / answer
-                identify(path)
+                selected = identify(path)
             else:
                 continue
-            return path
+            return (path, selected) if with_identity else path
         except (OSError, ValueError, RuntimeError) as exc:
             notice(exc)
 
@@ -180,6 +185,154 @@ def execute(folder, record, timeout):
         record.update(returncode=proc.returncode if proc else None,
                       seconds=round(time.monotonic() - started, 6))
     return out
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hash_stream(stream)
+
+
+def hash_stream(stream):
+    h = hashlib.sha256()
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        h.update(chunk)
+    return h.hexdigest()
+
+
+def json_object(path):
+    try:
+        value = json.loads(read(path))
+        return value if isinstance(value, dict) else {}
+    except (ValueError, RecursionError):
+        return {}
+
+
+def positive(value):
+    if type(value) is int:
+        return value if value > 0 else None
+    if isinstance(value, str) and re.fullmatch(r"[0-9]{1,32}", value):
+        return int(value) or None
+    return None
+
+
+def make_fixture(folder, log):
+    """Preserve competing observations and never invent geometry for missing media."""
+    good = {p["stdout"] for p in log["probes"] if p["status"] == "ok"
+            and not p.get("identity_uncertain")}
+    warnings = log["warnings"]
+    smart = json_object(folder / "smart/json.out")
+    for field, names in (("serial", ("serial_number",)), ("model", ("model_name", "scsi_model_name"))):
+        for name in names:
+            value = smart.get(name)
+            if isinstance(value, str) and value.strip():
+                value = value.strip()
+                if field == "serial" and log.get(field) and log[field] != value:
+                    warnings.append("SMART and Linux serials differ. Check bridge and drive identity.")
+                    log["linux_serial"] = log[field]
+                log[field] = value
+                break
+
+    def raw(label):
+        if label + ".out" in good:
+            return (folder / (label + ".out")).read_bytes()
+        return b""
+
+    observations = []
+    namespaces = {}
+    def add(source, size, sector):
+        if size and sector:
+            observations.append(dict(source=source, size_bytes=size, logical_sector_bytes=sector))
+
+    if "raid_endpoint" not in log:
+        for n, width in ((16, 8), (10, 4)):
+            data = raw("scsi/capacity-" + str(n))
+            if len(data) != (32 if n == 16 else 8):
+                continue
+            last = int.from_bytes(data[:width], "big")
+            sector = int.from_bytes(data[width:width + 4], "big")
+            if last != (1 << (8 * width)) - 1:
+                add(f"read-capacity-{n}", (last + 1) * sector, sector)
+        serial = raw("scsi/vpd-80")
+        if len(serial) >= 4 and serial[1] == 128 and int.from_bytes(serial[2:4], "big") == len(serial)-4:
+            log["vpd_serial"] = serial[4:].decode(errors="replace").strip(" \t\r\n\0")
+            log["serial"] = log.get("serial") or log["vpd_serial"]
+        for file in sorted(good):
+            match = re.fullmatch(r"nvme/id-ns(?:-(\d+))?-raw.out", file)
+            if not match:
+                continue
+            data = (folder / file).read_bytes()
+            if len(data) == 4096:
+                index = (data[26] & 15) | ((data[26] >> 1) & 48)
+                shift = data[130 + index * 4]
+                blocks = int.from_bytes(data[:8], "little")
+                if 9 <= shift <= 31 and blocks:
+                    namespaces[match[1] or "selected"] = dict(size_bytes=blocks << shift,
+                                                              logical_sector_bytes=1 << shift)
+        if len(namespaces) == 1:
+            ns = next(iter(namespaces.values()))
+            add("nvme-identify", ns["size_bytes"], ns["logical_sector_bytes"])
+        sysfs = folder / "linux/sysfs"
+        size = positive(read(sysfs / "disk/size"))
+        add("linux", 512 * size if size else None, positive(read(sysfs / "queue/logical_block_size")))
+    cap = smart.get("user_capacity")
+    if isinstance(cap, dict) and not (log["character"] and namespaces):
+        add("smartctl", positive(cap.get("bytes")), positive(smart.get("logical_block_size")))
+    if len({(o["size_bytes"], o["logical_sector_bytes"]) for o in observations}) > 1:
+        warnings.append("Conflicting capacities or sector sizes. Review fixture.json before replay.")
+    if not observations and not namespaces:
+        warnings.append("No reliable capacity and sector size pair was returned.")
+    if log.get("vpd_serial") and log.get("serial") != log["vpd_serial"]:
+        warnings.append("VPD and selected serial differ. Confirm the physical drive.")
+    fixture = dict(schema=1, media="zero-filled", media_included=False,
+                   model=log.get("model"), serial=log.get("serial"), wwid=log.get("wwid"),
+                   geometry=observations[0] if observations else None,
+                   observations=observations, namespaces=namespaces,
+                   requested=log["requested"], endpoint=log["device"],
+                   smart_type=log["smart_type"], interrupted=log["interrupted"])
+    (folder / "fixture.json").write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
+
+
+def verify(path):
+    """Stream a trusted 0.2 archive. Never extract or execute recorded arguments."""
+    if not path.is_file():
+        raise ValueError("Supply a regular .tar.zst archive")
+    seen = {}
+    log = None
+    root = None
+    if not shutil.which("zstd"):
+        raise ValueError("--verify needs the zstd command. Capture can use libzstd alone.")
+    with subprocess.Popen(["zstd", "-qdc", "--", str(path.resolve())], stdout=subprocess.PIPE) as proc:
+        with proc.stdout as stream:
+            with tarfile.open(mode="r|", fileobj=stream) as tar:
+                for item in tar:
+                    head, _, name = item.name.partition("/")
+                    if root is None:
+                        root = head
+                    if not head or head != root or ".." in Path(item.name).parts:
+                        raise ValueError("Invalid archive layout")
+                    if item.isdir():
+                        continue
+                    if not item.isfile() or not name or name in seen:
+                        raise ValueError("Invalid or duplicate archive member")
+                    with tar.extractfile(item) as src:
+                        if name == "manifest.json":
+                            if log is not None:
+                                raise ValueError("Duplicate manifest")
+                            log = json.load(src)
+                        else:
+                            seen[name] = hash_stream(src)
+            while stream.read(1024 * 1024):
+                pass
+        if proc.wait():
+            raise ValueError("Zstandard integrity check failed")
+    if not isinstance(log, dict) or not seen or seen != log.get("files"):
+        raise ValueError("Missing or mismatched file hashes. Supply a DiskTwin 0.2 archive.")
+    if log.get("device") and "fixture.json" not in seen:
+        raise ValueError("Missing fixture.json")
+    notice("Verified", len(seen), "payload files.", log.get("model", "Station"), log.get("serial", ""))
+    for note in log.get("errors", []) + log.get("warnings", []):
+        notice("Review:", note)
+    return 1 if log.get("interrupted") else 0
 
 
 def write_tar(folder, stream):
@@ -238,9 +391,42 @@ def archive(folder):
     return target
 
 
-def capture(path, output, timeout):
+def backing(base, seen=None):
+    """Resolve partitions and stacked Linux block devices for output checks."""
+    seen = set() if seen is None else seen
+    base = base.resolve()
+    if base in seen:
+        return seen
+    seen.add(base)
+    if (base / "partition").exists():
+        backing(base.parent, seen)
+    for entry in children(base / "slaves"):
+        backing(entry, seen)
+    return seen
+
+
+def check_destination(base, output):
+    parent = output.resolve()
+    while not parent.exists() and parent != parent.parent:
+        parent = parent.parent
+    dev = parent.stat().st_dev
+    mount = SYS / "dev/block" / f"{os.major(dev)}:{os.minor(dev)}"
+    if mount.exists():
+        origin = backing(base)
+        for peer in children(base / "device/block") + children(base):
+            if peer.parent.name == "block" or re.fullmatch(r"nvme\d+(c\d+)?n\d+", peer.name):
+                backing(peer, origin)
+        if origin & backing(mount):
+            raise ValueError("Output appears to be on the selected drive. Use -o on separate storage.")
+
+
+def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnostics=False, selected=None):
     original = identify(path) if path else None
     node, base, key = original or (None, None, None)
+    if selected and selected != original:
+        raise ValueError("Device changed after selection. Select it again.")
+    if node:
+        check_destination(base, output)
     device_name = re.sub(r"[^a-zA-Z0-9.-]+", "_", node.name)[:48] if node else "station"
     prefix = datetime.now().strftime("%Y%m%d-%H%M%S_") + device_name
     output.mkdir(parents=True, exist_ok=True)
@@ -249,7 +435,8 @@ def capture(path, output, timeout):
     log = dict(disktwin=VERSION, started=timestamp(), kernel=os.uname().release,
                python=sys.version, requested=str(path) if path else None,
                device=str(node) if node else None, sysfs=str(base) if base else None,
-               identity=key, timeout=timeout, probes=[], errors=[])
+               identity=key, timeout=timeout, probes=[], errors=[], warnings=[],
+               linux_only=linux_only, smart_type=smart_type, diagnostics=diagnostics)
     tools = set()
     peers = {}
 
@@ -284,6 +471,8 @@ def capture(path, output, timeout):
         result = execute(folder, record, timeout)
         if not available(peer):
             record["identity_uncertain"] = True
+        if record.get("unsettled"):
+            raise InterruptedError("Helper still in kernel I/O. No further probes will be issued.")
         if record["status"] == "timeout":
             notice("Timed out:", label)
         try:
@@ -321,6 +510,10 @@ def capture(path, output, timeout):
             except OSError:
                 probe[stream + "_bytes"] = None
     if node:
+        try:
+            make_fixture(folder, log)
+        except (OSError, ValueError, TypeError, OverflowError, IndexError, RecursionError) as exc:
+            log["warnings"].append(f"Could not summarise geometry: {exc}")
         name = "_".join(filter(None, (log.get("model"), log.get("serial") or log.get("wwid"))))
         if name:
             safe = re.sub(r"[^a-zA-Z0-9.-]+", "_", name).strip("_")[:120]
@@ -331,13 +524,13 @@ def capture(path, output, timeout):
     for error in log["errors"]:
         notice(error)
     if node:
-        warnings = log["warnings"] = []
+        warnings = log["warnings"]
         try:
             info = json.loads(read(folder / "smart/json.out"))
         except (ValueError, RecursionError):
             info = {}
-        if not isinstance(info, dict) or not any(info.get(k) for k in (
-                "model_name", "scsi_product", "serial_number", "user_capacity", "smart_status")):
+        if not linux_only and (not isinstance(info, dict) or not any(info.get(k) for k in (
+                "model_name", "scsi_product", "serial_number", "user_capacity", "smart_status"))):
             warnings.append("No usable SMART identity in JSON. Check the text reports and raw responses.")
         if not (log.get("serial") or log.get("wwid")):
             warnings.append("No serial or WWID in the manifest. Confirm the identity before disconnecting.")
@@ -345,10 +538,13 @@ def capture(path, output, timeout):
             warnings.append("A query timed out, showed help or lost its device. Inspect manifest.json.")
         for warning in warnings:
             notice("CHECK:", warning)
-    (folder / "manifest.json").write_text(json.dumps(log, indent=2) + "\n")
+    notice("Saving capture in", folder)
+    log["files"] = {str(p.relative_to(folder)): digest(p) for p in sorted(folder.rglob("*"))
+                    if p.is_file() and not p.is_symlink()}
+    (folder / "manifest.json").write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
     n = sum(p["status"] == "ok" for p in log["probes"])
     notice(f"{n}/{len(log['probes'])} commands returned zero. Packing all results.")
-    if node and not any(p.get("stdout_bytes") for p in log["probes"]
+    if node and not linux_only and not any(p.get("stdout_bytes") for p in log["probes"]
                         if p["stdout"].startswith(("smart/", "scsi/", "ata/", "nvme/"))):
         notice("No protocol output. Check permissions and installed tools before returning the drive.")
     try:
@@ -650,6 +846,8 @@ def collect(node, base, folder, log, run, peers):
     except (OSError, RuntimeError, ValueError) as exc:
         log["errors"].append(f"Linux metadata: {exc}")
         block, generic, props = None, None, {}
+    if log["linux_only"]:
+        return
     target = block or node
     sg = generic or (node if log["character"] else target)
     is_nvme = target.name.startswith("nvme")
@@ -715,26 +913,32 @@ def station(folder, log, run):
 
 
 def main():
-    cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+                                  allow_abbrev=False)
     cli.add_argument("device", nargs="?", type=Path, help="device path (omit to choose)")
     cli.add_argument("--station", action="store_true", help="capture host topology only")
+    cli.add_argument("--verify", type=Path, metavar="ARCHIVE", help="offline check of a 0.2 archive (needs zstd)")
+    cli.add_argument("--linux-only", action="store_true", help="omit SMART and device protocol commands")
     cli.add_argument("-o", "--output", type=Path, default=Path.cwd(), help="output directory")
     cli.add_argument("--timeout", type=int, default=60, help="seconds per command (default 60, 0 disables)")
     cli.add_argument("--version", action="version", version="DiskTwin " + VERSION)
     args = cli.parse_args()
-    if args.timeout < 0 or (args.station and args.device):
-        cli.error("use a nonnegative timeout and either a device or --station")
+    if args.timeout < 0 or sum(map(bool, (args.station, args.device, args.verify))) > 1:
+        cli.error("use a nonnegative timeout and one of a device, --verify or --station")
     os.umask(0o077)
     try:
-        path = args.device
+        if args.verify:
+            return verify(args.verify)
+        path, selected = args.device, None
         if not args.station and path is None:
-            path = select_device()
-            if path is None:
+            choice = select_device(with_identity=True)
+            if choice is None:
                 return 0
-        return capture(path, args.output, args.timeout)
+            path, selected = choice
+        return capture(path, args.output, args.timeout, linux_only=args.linux_only, selected=selected)
     except KeyboardInterrupt:
         return 130
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, ValueError, RuntimeError, tarfile.TarError, EOFError, TypeError) as exc:
         notice("DiskTwin:", exc)
         return 1
 

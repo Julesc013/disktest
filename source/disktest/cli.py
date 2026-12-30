@@ -52,6 +52,7 @@ def read_order(disk, mode, log):
     if not mode:
         mode = log.ask("Unknown medium — choose read or zero (both erase data) > ").lower()
     save = yes(log.ask("Save human log [y/N] > "))
+    log.save_requested = save
     return Order(ref, brand, mode, save)
 
 

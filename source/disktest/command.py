@@ -152,7 +152,9 @@ class Commands:
                             self.progress = lines[-1] if lines else ""
                             if not self.waiting:
                                 self.log.progress(self.progress)
-                            del buffer[:-4096]
+                            # Retire superseded dd updates, never the early diagnostics.
+                            if len(buffer) > 4096:
+                                buffer[:] = re.sub(rb"\r[ \t]*[0-9]+ bytes? [^\r\n]*(?=\r)", b"", buffer)
                         if len(buffer) + len(block) > MAX_REPLY:
                             overflow = True
                         else:
@@ -198,7 +200,7 @@ class Commands:
             label += " (output truncated)"
         self.log.say("    " + label, "warn" if code or expired or overflow else "")
         lines = stderr_text.strip().splitlines()
-        if code or expired or overflow or not progress:
+        if len(lines) > 1:
             detail = [line for line in lines[:-1]
                       if line and not (progress and re.match(r"^\s*\d+ bytes? ", line))]
             if len(detail) > 20:

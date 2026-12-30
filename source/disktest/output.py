@@ -32,6 +32,7 @@ class Output:
         self.screen = screen or sys.stdout
         self.color = terminal_style(self.screen)
         self.human = None
+        self.save_requested = False
         self.early = []
         self.pending = False
         self.delivery_failed = False
@@ -158,6 +159,9 @@ class Output:
         return answer.strip()
 
     def close(self):
+        # Cancellation during intake may precede the normal review/commit point.
+        if self.save_requested and self.early is not None:
+            self.enable_log(True)
         if self.human:
             try:
                 self.human.close()

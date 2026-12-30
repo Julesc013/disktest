@@ -260,3 +260,40 @@ class WorkshopHealth(unittest.TestCase):
         reply = Completion(("smartctl", "-i", "-j"), 0, raw, "")
         page = health.parse_health(replace(self.disk, serial=None), reply, "initial", 0, 0)
         self.assertIn("health identity mismatch", page.gaps)
+
+    def test_containers_with_similar_values_of_different_types_are_not_identical(self):
+        from itertools import permutations
+        disk = replace(self.disk, medium="HDD", transport="sas")
+        for a, b in (("false", "0"), ("true", "1"), ("false", "0.0")):
+            for left, right in permutations((a, b)):
+                raw = ('{"smart_status":{"passed":%s},"smart_status":{"passed":%s},'
+                       '"scsi_grown_defect_list":0,"scsi_error_counter_log":{'
+                       '"read":{"total_uncorrected_errors":0},"write":{"total_uncorrected_errors":0}}}'
+                       % (left, right))
+                page = health.parse_health(disk, Completion(("smartctl",), 0, raw, ""), "initial", 0, 0)
+                self.assertTrue(page.conflicts, (left, right))
+                self.assertNotIn("passed", page.fields)
+                self.assertIsNone(assess(verified=True, requested=10, confirmed=10,
+                                  observations=[page, replace(page, phase="final")]).grade)
+                adverse = health.parse_health(disk, Completion(("smartctl",), 8, raw, ""), "initial", 0, 0)
+                self.assertTrue(adverse.adverse_evidence)
+        for tail, expect in (("false", True), ("0", False)):
+            raw = ('{"ata_smart_attributes":{"table":[{"id":197,"raw":{"value":false}}]},'
+                   '"ata_smart_attributes":{"table":[{"id":197,"raw":{"value":%s}}]}}' % tail)
+            page = health.parse_health(disk, Completion(("smartctl",), 0, raw, ""), "final", 1, 1)
+            self.assertEqual(not page.conflicts, expect)
+
+    def test_duplicate_alias_and_canonical_name_exclude_the_same_counter(self):
+        disk = replace(self.disk, transport="nvme")
+        for field, alias, value in (("percentage_used", "percent_used", 100),
+                                    ("available_spare", "avail_spare", 1),
+                                    ("available_spare_threshold", "spare_thresh", 10)):
+            for key in (field, alias):
+                cmd = Mock(end=False)
+                original = {"nvme_smart_health_information_log": {field: value}}
+                raw = '{"%s":%d,"%s":%d}' % (key, value, key, value - 1)
+                cmd.run.side_effect = [response(original), Completion(("nvme",), 0, raw, "")]
+                page = health.observe(disk, "final", 1, cmd)
+                self.assertIn("Conflicting " + field, page.conflicts)
+                self.assertNotIn(field, page.fields)
+                self.assertFalse(page.adverse_evidence)

@@ -123,81 +123,94 @@ class Layout(unittest.TestCase):
                 filesystem.wait_for_child(target)
             self.assertEqual(observe.call_count, 1)
 
-    def test_cleanup_checks_remaining_gpt_ownership_on_each_resume(self):
+    def test_creation_and_cleanup_check_gpt_and_child_before_each_copy(self):
+        from itertools import product
         from types import SimpleNamespace
         from unittest.mock import Mock, patch
         from disktest.model import Unsafe
-        size = 160 * 1024 * 1024
-        for sector in (512, 4096):
-            for swap in (0, 1, 2):
-                with self.subTest(sector=sector, swap=swap), tempfile.TemporaryFile() as f:
-                    f.truncate(size)
-                    ours, other = (filesystem.Layout(size, sector) for _ in range(2))
-                    fd = f.fileno()
-                    def install(layout):
-                        for pos, data in layout.parts():
-                            os.pwrite(fd, data, pos)
-                        os.fsync(fd)
-                    install(ours)
-                    target = SimpleNamespace(fd=fd, device=SimpleNamespace(dev_id=(42, 1)))
-                    cmd = Mock(skip=False, end=False)
-                    writes = []
-                    def dispatch(label, action, *args, **options):
-                        if action is filesystem.write_checked:
-                            writes.append(args[1])
-                            action(*args)
-                    def resume():
-                        if swap == len(writes)+1:
-                            install(other)
-                        return False
-                    cmd.stop_requested.side_effect = resume
-                    cmd.blocking.side_effect = dispatch
-                    with (patch.object(filesystem, "expected_child"), patch.object(filesystem, "device") as dev):
-                        dev.children.return_value = []
-                        if swap:
-                            with self.assertRaisesRegex(Unsafe, "ownership"):
-                                filesystem.clean_layout(target, ours, cmd, True)
-                            other.require_own(fd)
-                            self.assertEqual(len(writes), swap-1)
-                        else:
-                            self.assertTrue(filesystem.clean_layout(target, ours, cmd, True))
-                            self.assertTrue(ours.blank(fd))
+        size = 160 * filesystem.MIB
+        for sector, create, change, index in product(
+                (512, 4096), (False, True), ("none", "gpt", "ext4"), (0, 1)):
+            with self.subTest(sector=sector, create=create, change=change, index=index), tempfile.TemporaryFile() as f:
+                f.truncate(size)
+                ours, other = (filesystem.Layout(size, sector) for _ in range(2))
+                fd = f.fileno()
+                child = ("fixture1", (42, 2))
+                target = SimpleNamespace(fd=fd, device=SimpleNamespace(dev_id=(42, 1)))
+                cmd = Mock(skip=False, end=False)
+                writes, cleared = [], []
 
-    def test_creation_preserves_replacement_between_gpt_copies(self):
-        from types import SimpleNamespace
-        from unittest.mock import Mock, patch
-        from disktest.model import Unsafe
-        size = 160 * 1024 * 1024
-        for sector in (512, 4096):
-            for swap in (False, True):
-                with self.subTest(sector=sector, swap=swap), tempfile.TemporaryFile() as f:
-                    f.truncate(size)
-                    ours, other = (filesystem.Layout(size, sector) for _ in range(2))
-                    fd = f.fileno()
-                    target = SimpleNamespace(fd=fd, device=SimpleNamespace(dev_id=(42, 1)))
-                    cmd = Mock(skip=False, end=False)
-                    writes = []
-                    def dispatch(label, action, *args, **options):
-                        if action is filesystem.write_checked:
-                            action(*args)
-                            writes.append(args[1])
-                    def resume():
-                        if swap and len(writes) == 1:
-                            for offset, data in other.parts():
-                                os.pwrite(fd, data, offset)
+                def install(layout):
+                    for pos, data in layout.parts():
+                        os.pwrite(fd, data, pos)
+                    os.fsync(fd)
+
+                def dispatch(label, action, *args, **options):
+                    if action is filesystem.clear_child:
+                        cleared.append(True)
+                    if action is filesystem.write_checked:
+                        action(*args)
+                        writes.append(args[1])
+
+                def resume():
+                    if cleared and len(writes) == index:
+                        if change == "gpt":
+                            install(other)
+                        if change == "ext4":
+                            os.pwrite(fd, b"\x53\xef", filesystem.FIRST + 1080)
+                            os.pwrite(fd, other.fs_id.bytes, filesystem.FIRST + 1128)
                             os.fsync(fd)
-                        return False
-                    cmd.stop_requested.side_effect = resume
-                    cmd.blocking.side_effect = dispatch
-                    child = ("fixture1", (42, 2))
-                    with (patch.object(filesystem, "wait_for_child", return_value=child),
-                          patch.object(filesystem, "device")):
-                        if swap:
-                            with self.assertRaisesRegex(Unsafe, "ownership"):
-                                filesystem.create_partition(target, ours, cmd)
-                            other.require_own(fd)
-                            self.assertEqual(len(writes), 1)
-                        else:
-                            self.assertEqual(filesystem.create_partition(target, ours, cmd), child)
+                    return False
+
+                if not create:
+                    install(ours)
+                cmd.stop_requested.side_effect = resume
+                cmd.blocking.side_effect = dispatch
+                with (patch.object(filesystem, "expected_child", return_value=child),
+                      patch.object(filesystem, "device") as dev):
+                    dev.children.return_value = []
+                    def perform():
+                        if create:
+                            return filesystem.create_partition(target, ours, cmd)
+                        return filesystem.clean_layout(target, ours, cmd, True)
+                    if change == "none":
+                        result = perform()
+                        self.assertEqual(len(writes), 2)
+                        if create:
+                            self.assertEqual(result, child)
                             ours.require_own(fd)
                             self.assertEqual(target.backing_ids, {(42, 1), (42, 2)})
+                        else:
+                            self.assertTrue(result and ours.blank(fd))
+                    else:
+                        with self.assertRaises(Unsafe):
+                            perform()
+                        self.assertEqual(len(writes), index)
+                        if change == "gpt":
+                            other.require_own(fd)
+                        else:
+                            other.require_filesystem(fd)
+
+    def test_unexpected_ext4_marker_stops_format_after_resume(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        from disktest.model import Unsafe
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryFile() as disk:
+            from pathlib import Path
+            disk.truncate(160 * filesystem.MIB)
+            layout = filesystem.Layout(160 * filesystem.MIB, 512)
+            child = (Path(tmp, "child"), (42, 2))
+            child[0].touch()
+            target = SimpleNamespace(claim_fd=disk.fileno())
+            cmd = Mock()
+            cmd.log.root = Path(tmp)
+            cmd.run.side_effect = AssertionError("Format reached after foreign marker")
+            def resume():
+                os.pwrite(disk.fileno(), b"\x53\xef", filesystem.FIRST + 1080)
+                return False
+            cmd.stop_requested.side_effect = resume
+            with (patch.object(filesystem, "expected_child", return_value=child),
+                  patch.object(filesystem, "verify_child"), patch.object(filesystem, "device")):
+                with self.assertRaises(Unsafe):
+                    filesystem.exercise_filesystem(target, child, layout, cmd)
+                cmd.run.assert_not_called()

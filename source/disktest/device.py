@@ -341,17 +341,22 @@ def require_same_use(disk, expected, mounts):
                      + ". ".join(reasons) + ". Review again.")
 
 
-def release_mounts(disk, expected, commands):
+def release_mounts(target, expected, commands):
+    disk = target.device
     pending = expected.mounts
-    require_same_use(disk, expected, pending)
-    while pending:
+    while True:
+        if not same_target(disk, target.claim_fd):
+            raise Unsafe("Disk changed during preparation. Check mounts already released.")
+        require_same_use(disk, expected, pending)
+        check_writers(expected.backing_ids)
+        if not pending:
+            return
         mount = pending[0]
         reply = commands.run(("umount", "-i", "--", str(mount.path)), writes=True)
         if reply.code or reply.timed_out:
             raise Unsafe(f"Cannot release {mount.path}. Close active users and review again.")
         commands.log.say(f"  Released   {mount.path}", "ok")
         pending = pending[1:]
-        require_same_use(disk, expected, pending)
 
 
 BLKGETDISKSEQ = 0x80081280  # Linux _IOR(0x12, 128, __u64)
@@ -394,16 +399,23 @@ def check_writers(ids):
                 continue
 
 
-def recheck(target, *, allow_mount=False):
+def confirm_claim(target):
     if not same_target(target.device, target.claim_fd):
         raise Unsafe("Disk changed after approval")
+    check_writers(target.backing_ids)
+
+
+def recheck(target, *, mounted=None):
+    confirm_claim(target)
     use = inspect_use(target.device)
     reasons = policy.use_issues(use)
-    if use.mounts and not allow_mount:
-        reasons.append("mounted at " + ", ".join(str(m.path) for m in use.mounts))
+    if use.backing_ids != target.backing_ids:
+        reasons.append(f"backing devices changed to {sorted(use.backing_ids)}")
+    if [(m.dev_id, m.path) for m in use.mounts] != ([mounted] if mounted else []):
+        reasons.append("unexpected mount state — " +
+                       (", ".join(str(m.path) for m in use.mounts) or "no expected mount"))
     if reasons:
         raise Unsafe("Active target use changed. " + ". ".join(reasons) + ". No further writes.")
-    check_writers(use.backing_ids)
 
 
 def acquire_raw(target):
@@ -442,7 +454,7 @@ def prepare(plan, commands):
     if pair(commands.log.root.stat().st_dev) in plan.use.backing_ids:
         raise Unsafe("Choose a log directory outside the selected device")
     claim = os.open(disk.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    target = OpenTarget(disk, -1, claim, (0, disk.capacity_bytes))
+    target = OpenTarget(disk, -1, claim, (0, disk.capacity_bytes), plan.use.backing_ids)
     try:
         try:
             fcntl.flock(claim, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -451,14 +463,11 @@ def prepare(plan, commands):
         if not same_target(disk, claim):
             raise Unsafe("Disk changed before preparation")
         health.confirm_unit(plan, commands)
-        if not same_target(disk, claim):
-            raise Unsafe("Disk changed during confirmation. No mounts released.")
-        check_writers(plan.use.backing_ids)
-        release_mounts(disk, plan.use, commands)
+        release_mounts(target, plan.use, commands)
         if plan.layout:
             private_mounts(commands)
         acquire_raw(target)
-        check_writers(plan.use.backing_ids)
+        recheck(target)
         commands.log.say("  Confirmed   Original disk, unmounted, exclusive raw access", "ok")
         yield target
     finally:

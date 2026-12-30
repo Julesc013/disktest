@@ -92,6 +92,7 @@ class OpenTarget:
     fd: int
     claim_fd: int
     allowed: Span
+    backing_ids: FrozenSet[DeviceId]
 
 
 class Unsafe(RuntimeError):

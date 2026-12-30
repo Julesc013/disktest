@@ -25,7 +25,7 @@ class ByteEvidence(unittest.TestCase):
         log = Output(temp.name, io.StringIO())
         self.addCleanup(log.close)
         self.io = Commands(log)
-        self.disk = OpenTarget(bench.resolve("fictional"), self.fd, -1, (0, LENGTH))
+        self.disk = OpenTarget(bench.resolve("fictional"), self.fd, -1, (0, LENGTH), frozenset({(42, 1)}))
 
     def test_short_success_is_not_a_complete_read(self):
         os.ftruncate(self.fd, LENGTH-512)

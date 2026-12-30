@@ -99,13 +99,13 @@ class Run:
         while self.done < self.length and not self.cmd.end:
             self.begin("Full " + self.plan.order.mode,
                        "Omit remaining long pass" if skips else "Defer long pass")
-            device.recheck(self.target)
             if self.cmd.stop_requested():
                 if self.cmd.end or skips:
                     return
                 skips += 1
                 self.checkpoint("return")
                 continue
+            device.recheck(self.target)
             self.cmd.log.require_debug()
             start = self.done
             self.epoch += 1
@@ -172,7 +172,6 @@ class Run:
 
     def execute_steps(self):
         self.begin("Write and compare sample", "Skip sample")
-        device.recheck(self.target)
         self.epoch += 1
         self.verified = media.sample(self.target, self.plan.sample, self.cmd)
         if not self.verified:
@@ -201,6 +200,7 @@ def execute(plan, target, commands):
         except (Unsafe, OSError, ValueError) as exc:
             run.settled = False
             log.say(f"  Final health unavailable — {exc}", "error")
+        commands.poll(settled=True)
     result = assess(verified=run.verified, confirmed=run.done, requested=run.length,
                     observations=run.observations, continued=plan.order.continued_without_health,
                     settled=run.settled, uncertain=run.uncertain or run.transfer_error or log.debug_failed,

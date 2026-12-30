@@ -127,28 +127,32 @@ def wait_for_child(target):
             if time.monotonic() >= deadline:
                 raise Unsafe(f"Temporary partition did not appear — {exc}") from exc
             time.sleep(CHILD_POLL)
-            device.recheck(target)
 
 
 def create_partition(target, layout, commands):
-    device.recheck(target)
     commands.log.say(f"  Create GPT {layout.table_id} and partition {layout.part_id}")
     # Prepare this approved area before exposing an ext4 child. No stale filesystem mounts.
     commands.log.require_debug()
     if commands.stop_requested():
         return None
+    device.recheck(target)
     commands.blocking("Clear the 64 MiB temporary area", clear_child, target.fd, writes=True)
     for start, block in layout.parts():
         if commands.stop_requested():
             media.persist(target, commands)
             return None
         commands.log.require_debug()
+        # The two GPT copies can disagree until both writes have settled.
+        device.confirm_claim(target)
         commands.blocking(f"Write {len(block):,} GPT bytes at {start:,}",
                           write_checked, target.fd, start, block, writes=True)
     media.persist(target, commands)
     layout.require_own(target.fd)
     reread(target, commands)
     child = wait_for_child(target)
+    target.backing_ids = frozenset({target.device.dev_id, child[1]})
+    device.recheck(target)
+    layout.require_own(target.fd)
     commands.log.say(f"  Verified   Both table copies and {child[0]}", "ok")
     return child
 
@@ -190,13 +194,13 @@ def exercise_filesystem(target, child, layout, commands):
     if child != expected_child(target):
         raise Unsafe("Temporary partition has changed")
     device.close_raw(target)
-    scratch = Path(tempfile.mkdtemp(prefix="mount-", dir=commands.log.root))
+    scratch = Path(tempfile.mkdtemp(prefix="mount-", dir=commands.log.root)).resolve()
     fd = -1
     try:
         fd = os.open(child[0], os.O_RDONLY | os.O_NOFOLLOW)
-        verify_child(target, child, fd, layout)
         if commands.stop_requested():
             return False
+        verify_child(target, child, fd, layout)
         filesystem_id = str(layout.fs_id)
         ref = f"/proc/self/fd/{fd}"
         commands.log.say(f"  Create ext4 on {child[0]} via {ref}")
@@ -210,12 +214,10 @@ def exercise_filesystem(target, child, layout, commands):
         commands.log.say(f"  Verified   ext4 UUID {actual}", "ok")
         data = os.urandom(FILE_BYTES)
         for reading in (False, True):
-            if commands.end or commands.skip:
+            if commands.stop_requested():
                 return True
             verify_child(target, child, fd, layout)
             layout.require_filesystem(target.claim_fd)
-            if commands.stop_requested():
-                return True
             commands.log.say("  Remount for comparison" if reading else "  Mount for writing")
             options = "nodev,nosuid,noexec,nodiscard," + ("ro" if reading else "rw")
             checked(commands, ("mount", "-i", "-c", "-t", "ext4", "-o", options, ref, str(scratch)),
@@ -224,6 +226,8 @@ def exercise_filesystem(target, child, layout, commands):
                 if device.pair(scratch.stat().st_dev) != child[1]:
                     raise Unsafe("Unexpected mount source")
                 if not commands.stop_requested():
+                    device.recheck(target, mounted=(child[1], scratch))
+                    layout.require_filesystem(target.claim_fd)
                     file_check(scratch, data, reading, commands)
             finally:
                 checked(commands, ("umount", "-i", "--", str(scratch)))
@@ -258,6 +262,7 @@ def clean_layout(target, layout, commands, owned, formatted=False):
         if commands.skip:
             media.persist(target, commands)
             return False
+        device.confirm_claim(target)
         commands.blocking(f"Clear {len(block):,} GPT / MBR bytes at {start:,}",
                           write_checked, target.fd, start, bytes(len(block)), writes=True)
     media.persist(target, commands)
@@ -266,5 +271,7 @@ def clean_layout(target, layout, commands, owned, formatted=False):
         raise Unsafe("GPT metadata or kernel partition remains")
     if any(media.read_back(target.fd, FIRST, 4096)):
         raise Unsafe("Temporary ext4 signature area still populated")
+    target.backing_ids = frozenset({target.device.dev_id})
+    device.recheck(target)
     commands.log.say("  Verified   ext4 signature area, both GPT copies and child removed", "ok")
     return True

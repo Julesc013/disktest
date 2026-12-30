@@ -75,6 +75,7 @@ class BeforeStart(unittest.TestCase):
                 with (patch("os.geteuid", return_value=0),
                       patch.object(device, "same_target", return_value=True),
                       patch.object(device, "check_writers"),
+                      patch.object(device, "inspect_use", return_value=plan.use),
                       patch.object(device, "acquire_raw") as acquire,
                       patch.object(device, "release_mounts") as release):
                     if serial == "UNIT-A":

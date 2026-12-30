@@ -47,7 +47,7 @@ class Bench:
         if self.system or self.conflict or plan.device.path != self.image:
             raise AssertionError("Unexpected effect on a forbidden target")
         with self.image.open("r+b", buffering=0) as stream:
-            yield OpenTarget(plan.device, stream.fileno(), -1, (0, LENGTH))
+            yield OpenTarget(plan.device, stream.fileno(), -1, (0, LENGTH), plan.use.backing_ids)
 
     def verify(self, target):
         if target.device.path != self.image or self.image.stat().st_size != LENGTH:

@@ -1,0 +1,103 @@
+name: Publish DiskTwin 0.1
+on:
+  push:
+    branches: ['release/disktwin-0.1.0']
+    paths: ['.github/workflows/disktwin-0.1.0.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-disktwin
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Julesc013/disktest' && github.ref == 'refs/heads/release/disktwin-0.1.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Verify pinned standalone bytes and publish the independent distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'DiskTwin 0.1'
+          TAG: 'disktwin-v0.1.0'
+          VERSION: '0.1.0'
+          SOURCE: 'ed7f809051ecf207036bfa86b8a4690a65ee98f5'
+          DIGEST: 'a9992f3c053fdf411e1b9afd23462c70fa513aeafc88d7f1055a12eccd88ec8c'
+          CHECKS: >-
+            {"scope":"Historical baseline reproduced on disposable Linux QEMU devices. No physical media tested.","archives":8,"manifest_probes":390,"zero_status":306,"known_issues":["7 of 7 device SMART JSON files contained option errors","Partial SCSI pages and tool-dependent usage output","Incomplete NVMe CLI coverage"],"recommendation":"Use 0.2 for new captures"}
+          NOTES: |-
+            This historical build captures Linux disk identification, geometry, SMART output and available device responses for offline fixtures. Keep it for reproducing earlier captures. Use DiskTwin 0.2 for new workshop inventories.
+
+            **Known capture defects.** SMART JSON contains an argument error with smartmontools 7.3 and 7.4. Some SCSI utilities can emit usage text or partial log records despite a successful exit. Some NVMe and older Linux utility calls are incompatible. Plaintext reports and ATA replay data may still be usable. Archive creation alone cannot establish completeness or health.
+
+            ### Files
+
+            The standalone Python file and the ZIP contain the same original 0.1.0 source. The ZIP also contains these notes. Check SHA256SUMS and VALIDATION.json for integrity and the limits of the virtual tests.
+
+            ### Handling
+
+            Use separate storage and keep inventory files private. The collector requests metadata and does not create a sector image. Protocol queries may wake a disk, change counters or upset faulty firmware. This version has no output-on-target guard. No physical drives were tested. DiskTest and Adaptive LSBLK are unchanged.
+
+            Source commit [ed7f809051ec](https://github.com/Julesc013/disktest/commit/ed7f809051ecf207036bfa86b8a4690a65ee98f5). Python file SHA-256 `a9992f3c053fdf411e1b9afd23462c70fa513aeafc88d7f1055a12eccd88ec8c`.
+        run: |
+          set -euo pipefail
+          base="repos/$GITHUB_REPOSITORY"
+          test "$GITHUB_REPOSITORY" = 'Julesc013/disktest'
+          test "$GITHUB_REF" = "refs/heads/release/disktwin-$VERSION"
+          test "$(gh api "$base/commits/$SOURCE" --jq .sha)" = "$SOURCE"
+          if gh api "$base/git/ref/tags/$TAG" >/dev/null 2>err; then echo "Existing tag. Stopping."; exit 1; fi
+          grep -q '404' err
+          if gh api "$base/releases/tags/$TAG" >/dev/null 2>err; then echo "Existing release. Stopping."; exit 1; fi
+          grep -q '404' err
+          previous=$(gh api "$base/releases/latest" --jq .tag_name)
+          test -n "$previous"
+          mkdir dist
+          cd dist
+          gh api "$base/contents/source/disktwin/disktwin.py?ref=$SOURCE" -H 'Accept: application/vnd.github.raw+json' > disktwin.py
+          echo "$DIGEST  disktwin.py" | sha256sum -c -
+          python3 -IB - <<'PY'
+          import os, json, hashlib, subprocess, sys, zipfile
+          from pathlib import Path
+
+          env = os.environ
+          def sha(data):
+              return hashlib.sha256(data).hexdigest()
+          src = Path("disktwin.py")
+          version = env["VERSION"]
+          source = src.read_bytes()
+          assert sha(source) == env["DIGEST"]
+          compile(source, str(src), "exec")
+          assert subprocess.check_output([sys.executable, "-IB", str(src), "--version"]).decode().strip() == "DiskTwin " + version
+          assert subprocess.run([sys.executable, "-IB", str(src), "/dev/null"], capture_output=True).returncode == 1
+          assert subprocess.run([sys.executable, "-IB", str(src)], input=b"q\n", capture_output=True).returncode == 0
+          receipt = json.loads(env["CHECKS"])
+          receipt.update(version=version, source_commit=env["SOURCE"], sha256=sha(source),
+                         release_checks=["Python compilation", "exact version", "reject regular character device", "picker quit", "ZIP round trip"])
+          Path("VALIDATION.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+          archive = "DiskTwin-" + version + ".zip"
+          with zipfile.ZipFile(archive, "w") as z:
+              for name, data in (("disktwin.py", source), ("README.md", env["NOTES"].encode())):
+                  entry=zipfile.ZipInfo(name, date_time=(2026, 12, 31, 0, 0, 0))
+                  entry.create_system=3
+                  entry.external_attr=(0o100755 if name==src.name else 0o100644)<<16
+                  z.writestr(entry, data)
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None and z.read(src.name)==source
+          files=[src.name, archive, "VALIDATION.json"]
+          Path("SHA256SUMS").write_text("".join(sha(Path(n).read_bytes())+"  "+n+"\n" for n in files))
+          PY
+          sha256sum -c SHA256SUMS
+          jq -n --arg tag "$TAG" --arg name "$TITLE" --arg target "$SOURCE" --arg notes "$NOTES" \
+            '{tag_name:$tag,name:$name,target_commitish:$target,body:$notes,draft:true,prerelease:false,make_latest:"false"}' > ../new.json
+          id=$(gh api "$base/releases" --method POST --input ../new.json --jq .id)
+          test -n "$id"
+          for file in disktwin.py "DiskTwin-$VERSION.zip" VALIDATION.json SHA256SUMS; do
+            asset=$(gh api --method POST "https://uploads.github.com/$base/releases/$id/assets?name=$file" -H 'Content-Type: application/octet-stream' --input "$file" --jq .id)
+            gh api "$base/releases/assets/$asset" -H 'Accept: application/octet-stream' > ../received
+            cmp "$file" ../received
+          done
+          echo '{"draft":false,"prerelease":false,"make_latest":"false"}' | gh api "$base/releases/$id" --method PATCH --input - --jq .html_url
+          test "$(gh api "$base/commits/$TAG" --jq .sha)" = "$SOURCE"
+          test "$(gh api "$base/releases/latest" --jq .tag_name)" = "$previous"

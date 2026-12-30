@@ -15,8 +15,8 @@ concurrency:
 
 jobs:
   application:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Publish DiskTest prerelease '))
-    uses: ./.github/workflows/workshop.yml
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Publish DiskTest prerelease 0.9.0-rc.24'))
+    uses: ./.github/workflows/direct-order.yml
   publish:
     needs: application
     runs-on: ubuntu-24.04
@@ -32,65 +32,27 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - run: bash .github/ubuntu_packages.sh delivery
-      - name: Rebuild exact candidate and bind all qualification receipts
+      - name: Verify readiness and reproduce the guest downloads
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           python -B tools/release_readiness.py --check
-          gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/receipts" \
-            --pattern 'offline-matrix' --pattern 'guest-*' --pattern 'operator-journeys'
-          python -B tools/qualify_candidate.py --evidence-root "$RUNNER_TEMP/receipts" \
-            --commit "$GITHUB_SHA" --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            --output dist
-          gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/expected" --name private-qualification
-          cmp dist/SHA256SUMS "$RUNNER_TEMP/expected/rehearsal/SHA256SUMS"
-          version=$(python -I -S -B run.py --version | cut -d ' ' -f 2)
-          python -B tools/publish_release.py --repo "$GH_REPO" --directory dist \
-            --commit "$GITHUB_SHA" --notes "docs/RELEASE_${version}.md" \
-            --source-branch "$GITHUB_REF_NAME" --prerelease --publish \
-            --report-json evidence/candidate-publication.json
-      - name: Retain exact candidate publication receipt
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: candidate-publication
-          path: evidence/candidate-publication.json
-          retention-days: 30
-          if-no-files-found: ignore
-  verify-publication:
-    needs: publish
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.12'
-      - name: Install source encoder and managed shell for downloaded archives
-        run: (command -v zstd && command -v zsh) || bash .github/ubuntu_packages.sh delivery
-      - name: Independently verify fresh public downloads and preserve RC5
+          gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/receipt" --name direct-build
+          gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/guest" --name direct-guest
+          python -B tools/direct_publish.py --prepare "$RUNNER_TEMP/delivery" \
+            --compare "$RUNNER_TEMP/receipt" --console "$RUNNER_TEMP/guest/console" --publish
+      - name: Retrieve and compare the published files from a clean directory
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          python -B tools/verify_published_release.py \
-            --repo "$GH_REPO" --commit "$GITHUB_SHA" \
-            --directory "$RUNNER_TEMP/public-download" \
-            --preserve-receipt docs/0.9.0/rc5/receipts/publication-f97f8f3/postpublication-verification.json \
-            --report-json evidence/postpublication-verification.json
-      - name: Retain public-download verification receipt
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: candidate-public-verification
-          path: evidence/postpublication-verification.json
-          retention-days: 90
-          if-no-files-found: error
+          set -euo pipefail
+          gh release download v0.9.0-rc.24 --dir "$RUNNER_TEMP/public"
+          python -B tools/direct_publish.py --prepare "$RUNNER_TEMP/rebuilt" --compare "$RUNNER_TEMP/public"
+          cd "$RUNNER_TEMP/public"
+          sha256sum -c SHA256SUMS
+          python -IBS DiskTest-0.9.0-rc.24.pyz --version
+          unzip -q DiskTest-0.9.0-rc.24-source.zip -d source-copy
+          python -IBS source-copy/run.py --version

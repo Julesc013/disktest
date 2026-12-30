@@ -27,6 +27,7 @@ done
 test -b /dev/sdc
 test -c /dev/sg2
 lsblk -o NAME,MAJ:MIN,MODEL,SERIAL,SIZE,LOG-SEC
+sha256sum /delivery/*
 cd /program
 python3 -IB tests/engine/guest/exercise.py
 echo DISKTEST_SYNTHETIC_COMPLETE

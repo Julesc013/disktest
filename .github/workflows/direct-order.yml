@@ -10,17 +10,61 @@ permissions:
 
 jobs:
   files:
-    name: Direct CLI and disposable files
+    name: Direct CLI and disposable files on Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14']
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Exercise only the replacement
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Exercise the current application
         run: |
-          python3 -IB -m unittest discover -s tests/engine -t . -v
+          set -euo pipefail
+          /usr/bin/time -v python3 -IB -m unittest discover -s tests/engine -t . -v 2>&1 | tee "$RUNNER_TEMP/engine.txt"
+          grep -Fqx 'OK (skipped=1)' "$RUNNER_TEMP/engine.txt"
+          grep -F "skipped 'B15 pending future menu'" "$RUNNER_TEMP/engine.txt"
           python3 -IB tests/engine/fixtures/gpt_probe.py
+
+  delivery:
+    name: Offline packaging, repository and companion
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Inspect source and record companion checks
+        run: |
+          set -euo pipefail
+          python -B tools/check_public_markdown.py --version 0.9.0-rc.24
+          python -B tools/release_readiness.py --fingerprint
+          if grep -q '"status": "passed"' docs/0.9.0/rc5/RELEASE-READINESS.json; then
+            python -B tools/release_readiness.py --check
+          fi
+          python -B tools/verify_companion.py
+          python -B tools/qualify_companion.py --output "$RUNNER_TEMP/companion.json"
+          python -B tools/direct_publish.py --prepare "$RUNNER_TEMP/rehearsal"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: direct-build
+          path: ${{ runner.temp }}/rehearsal
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: companion-verification
+          path: ${{ runner.temp }}/companion.json
+          if-no-files-found: error
 
   kernel:
     name: Offline SCSI station
@@ -37,6 +81,9 @@ jobs:
           set -euo pipefail
           docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
             --tmpfs /tmp:rw,nosuid,nodev,noexec,size=768m direct-guest | tee console
+      - name: Compare guest payloads with a clean build
+        run: |
+          python3 -B tools/direct_publish.py --prepare "$RUNNER_TEMP/kernel-build" --console console
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

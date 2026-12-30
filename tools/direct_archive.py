@@ -11,11 +11,11 @@ def pack(path, files, launcher=False):
     with path.open("xb") as stream:
         if launcher:
             stream.write(b"#!/usr/bin/env python3\n")
-        with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_STORED) as archive:
             for name, content in sorted(files.items()):
                 info = zipfile.ZipInfo(name)
                 info.external_attr = 0o100644 << 16
-                archive.writestr(info, content, compress_type=zipfile.ZIP_DEFLATED)
+                archive.writestr(info, content, compress_type=zipfile.ZIP_STORED)
     if launcher:
         path.chmod(0o755)
 

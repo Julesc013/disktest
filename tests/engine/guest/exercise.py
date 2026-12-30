@@ -12,15 +12,30 @@ from trace_guard import check
 
 if "disktest_synthetic=1" not in Path("/proc/cmdline").read_text().split() or os.getppid() != 1:
     raise SystemExit("Requires the dedicated virtual station")
-all_units = sorted(p.name for p in Path("/sys/class/block").glob("sd?"))
-if len(all_units) != 14 or any(not Path("/sys/class/block", d, "device/model").read_text().strip().startswith("QEMU")
-       for d in all_units):
+sysfs = Path("/sys/class/block")
+candidates = sorted(p.name for p in sysfs.glob("sd?")) + ["nvme0n1"]
+if len(candidates) != 18 or any(not (sysfs / d / "device/model").read_text().strip().startswith("QEMU")
+                                for d in candidates):
     raise SystemExit("Wrong synthetic target")
 
 def capacity(name):
     return int(Path("/sys/class/block", name, "size").read_text()) * 512
 
 
+# Assert distinct kernel drivers before preparing any disk. The device order varies by boot.
+extra = {}
+for driver, mib in (("mptsas", 132), ("ahci", 136), ("usb-storage", 140), ("nvme", 144)):
+    unit, = (d for d in candidates if capacity(d) == mib * 1048576)
+    parents = (sysfs / unit).resolve().parents
+    drivers = {(p / "driver").resolve().name for p in parents if (p / "driver").is_symlink()}
+    print("Linux path", unit, sorted(drivers))
+    if driver not in drivers:
+        raise RuntimeError(f"Expected {driver} with {mib} MiB, got {drivers}")
+    extra[driver] = unit
+all_units = sorted(set(candidates) - set(extra.values()))
+if len(all_units) != 14 or any("virtio_scsi" not in {(p/"driver").resolve().name
+        for p in (sysfs / d).resolve().parents if (p/"driver").is_symlink()} for d in all_units):
+    raise SystemExit("Missing original synthetic SCSI station")
 names = [d for d in all_units if capacity(d) == 160 * 1048576]
 peers = [d for d in all_units if capacity(d) == 2097664]
 limited, = [d for d in all_units if capacity(d) == 4194816]
@@ -128,14 +143,29 @@ with alias.open("rb") as claim:
     assert marker.read_bytes() == b"must survive"
 print("Second order through alias refused before unmount.")
 
-for program, target, mode in ((SOURCE, small, "zero"), (PYZ, large, "read")):
+orders = [(SOURCE, small, "zero"), (PYZ, large, "read")]
+for driver, target in extra.items():
+    # A mounted USB data volume must remain selectable. Inspection cannot detach it.
+    if driver == "usb-storage":
+        run("mkdir", "-p", "/media/USB")
+        run("mkfs.ext4", "-q", "-E", "nodiscard", "/dev/" + target)
+        run("mount", "-o", "nodiscard", "/dev/" + target, "/media/USB")
+    inspect = launch(PYZ, "--inspect", "--device", target)
+    inspect.expect_exact("Inspection only")
+    finish(inspect, 0)
+    if driver == "usb-storage" and not Path("/media/USB").is_mount():
+        raise RuntimeError("USB inspection detached a mounted volume")
+    orders.append((PYZ, target, "read" if driver == "nvme" else "zero"))
+
+for program, target, mode in orders:
+    amount = capacity(target)
     job = launch(program, "--mode", mode, target, trace=True)
     approval(job)
     job.sendline("y")
     job.expect_exact("Verified   Both table copies")
     job.expect_exact("Compared   1,048,576 bytes after remount")
     job.expect_exact("both GPT copies and child removed")
-    job.expect_exact("167,772,160 of 167,772,160 bytes")
+    job.expect_exact(f"{amount:,} of {amount:,} bytes")
     job.expect_exact("Final health")
     job.expect_exact("PASS")
     job.expect_exact("Order        Complete")
@@ -149,14 +179,20 @@ for program, target, mode in ((SOURCE, small, "zero"), (PYZ, large, "read")):
         raise RuntimeError("Kernel partition remains")
     with open("/dev/" + target, "rb") as stream:
         if mode == "zero":
-            for index in range(160):
+            for index in range(amount // 1048576):
                 if stream.read(1048576) != bytes(1048576):
                     raise RuntimeError("Nonzero extent after completed zero")
         else:
-            stream.seek(80 * 1048576)
+            stream.seek(amount // 2)
             if stream.read(65536) == bytes(65536):
                 raise RuntimeError("Missing sample after completed read")
-    print("Independent verification passed for", target, sector(target), mode)
+    if target in all_units:
+        print("Independent verification passed for", target, sector(target), mode)
+    else:
+        driver, = (name for name, disk in extra.items() if target == disk)
+        if driver == "usb-storage" and Path("/media/USB").is_mount():
+            raise RuntimeError("USB release incomplete")
+        print("Verified controller", driver, target, mode, amount)
 
 # A current swap entry remains active. Swap belongs to the harness, never to DiskTest.
 run("umount", "/boot")

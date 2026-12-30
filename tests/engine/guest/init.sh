@@ -21,12 +21,13 @@ echo '127.0.0.1 localhost' > /etc/hosts
 hostname localhost
 while read -r driver; do insmod "$driver"; done < /drivers
 for n in {1..200}; do
-    [[ -b /dev/sdn && -c /dev/sg13 ]] && break
+    [[ -b /dev/sdq && -c /dev/sg16 && -b /dev/nvme0n1 ]] && break
     sleep 0.1
 done
-test -b /dev/sdn
-test -c /dev/sg13
 lsblk -o NAME,MAJ:MIN,MODEL,SERIAL,SIZE,LOG-SEC
+test -b /dev/sdq
+test -c /dev/sg16
+test -b /dev/nvme0n1
 sha256sum /delivery/*
 cd /program
 python3 -IB tests/engine/guest/exercise.py

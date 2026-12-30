@@ -16,8 +16,23 @@ for i in {0..13}; do
     drives+=(-drive "id=d$i,file=unit$i,format=raw,if=none$rate"
              -device "scsi-hd,bus=scsi0.0,scsi-id=$i,drive=d$i,serial=DEMO0$i,logical_block_size=$block,physical_block_size=$block")
 done
-timeout 360 qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 1536 -smp 2 \
+# Four independent controllers. File size identifies the expected path, never the letter.
+for item in sas:132 sata:136 usb:140 nvme:144; do
+    name=${item%:*}
+    truncate -s "${item#*:}M" "$name.img"
+    drives+=(-drive "id=drive-$name,file=$name.img,format=raw,if=none")
+done
+drives+=(-device mptsas1068,id=hba
+         -device scsi-hd,drive=drive-sas,bus=hba.0,serial=LABSAS
+         -device ide-hd,drive=drive-sata,bus=ide.0,serial=LABSATA
+         -device qemu-xhci,id=xhci
+         -device usb-storage,drive=drive-usb,bus=xhci.0,serial=LABUSB
+         -device nvme,drive=drive-nvme,serial=LABNVME)
+timeout 510 qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 1536 -smp 2 \
     -display none -serial stdio -monitor none -nic none -nodefaults -no-reboot \
     -kernel /image/kernel -initrd /image/root.gz -append 'console=ttyS0 rdinit=/init quiet disktest_synthetic=1 panic=1' \
     -device virtio-scsi-pci,id=scsi0 "${drives[@]}" | tee console
 grep -q '^DISKTEST_SYNTHETIC_COMPLETE' console
+for driver in mptsas ahci usb-storage nvme; do
+    grep -q "^Verified controller $driver " console
+done

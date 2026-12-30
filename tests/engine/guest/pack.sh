@@ -4,7 +4,7 @@ cd /
 test -d /image
 cp /boot/vmlinuz-* /image/kernel
 kernel=$(basename /lib/modules/*)
-for driver in virtio_pci virtio_scsi sg sd_mod ext4 loop; do
+for driver in virtio_pci virtio_scsi sg sd_mod ext4 loop mptsas ahci xhci_pci usb_storage nvme; do
     modprobe -S "$kernel" --show-depends "$driver"
 done | awk '/^insmod / { print $2 }' | xargs -r -n1 readlink -f | awk '!seen[$0]++' >/drivers
 {

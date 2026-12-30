@@ -1,0 +1,39 @@
+DiskTest 0.9.0-rc.24 | independent station review | 31 December 2026 AEDT
+Reviewer ID /root/station_gate | kind subagent | independent true
+Frozen source_commit 437fd73a1175387694ca68222b4c033e6dec1bcd
+Scope defined in docs/0.9.0/QUALIFICATION-STATUS.md under RC24 software review.
+
+R5-G3 PASS
+R5-G4 PASS
+
+These decisions cover direct software evaluation of this frozen input. No remaining blocker was observed in the assigned gates.
+
+Independent local commands at the frozen root
+
+git rev-parse HEAD
+git diff 40efdc5781b88318d60a30fc6e76e35eaf5a51f3 HEAD -- run.py source/disktest tests/engine
+python3 --version
+python3 -IB run.py --version
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -IB tests/engine/fixtures/gpt_probe.py
+git --no-optional-locks status --porcelain
+
+HEAD matched the frozen SHA above. Python 3.12.16 reported DiskTest 0.9.0-rc.24. The suite ran 75 tests in 10.783 seconds. 74 passed and B15, the future menu, was the only skip. The worktree stayed clean. The runtime changes from the preceding freeze were confined to command.py and output.py. I checked the revised Ctrl+C input and the ordering of recorded answers, diagnostic failures and end-of-input evidence.
+
+R5-G3 direct startup and selection
+
+The suite exercised bare and explicit targets, inspection, conflicting arguments, missing helpers, mounted data, swap, boot aliases, active-use changes and the protected twin of each of 19 simulated attachments. In an independent Bench replay through --device with a private temporary file, blank Start, EOF and explicit refusal each left every byte unchanged, proposed zero preparations and returned 2. The positive control proposed one preparation and returned 0. Replay of the human lines from the diagnostic stream matched the displayed transcript in all four cases.
+
+My separate synthetic sysfs and procfs checks restricted the 8:16 alias of root 8:0 with a shared WWID. Changing to distinct WWIDs allowed 8:16 while protecting 8:0. A separate active btrfs data volume remained a use conflict without inheriting the system designation. In 160 MiB private images at both 512 and 4096 byte sectors, the current EFI partition UUID was protected with no udev lookup, an unrelated old UUID did not block and corrupt GPT metadata raised an inspection issue. Both /dev and other local alias paths exposed an observed writer on 8:17.
+
+R5-G4 operation and custody
+
+I reran the Python reproducer from docs/0.9.0/rc5/receipts/rc24/station-83cda896.txt verbatim in this tree. With synthetic process information the read-only control proposed one transfer and credited the simulated 2,097,664 bytes. The writer introduced after preparation was rejected before dispatch with zero proposed transfers and zero credited bytes. A further change from read-only to writable during final health rejected the observation and blocked a subsequent transfer on 42:1. Keeping the writer on unrelated 42:2 allowed both. Separately, losing identity before or during final health yielded exit 2 without PASS. The unchanged control returned 0.
+
+I simulated a Ctrl+C choice followed by EOF before sample and before the long operation. In both cases the initial and final observations were retained, the order returned 2, no long dd ran and the human transcript matched the display. EOF before sample left the image unchanged. EOF after sample preserved the effects already made. The suite also covered real dd transfers against regular files, short EOF, a sparse tail beyond 8 GiB, failed flush, late control input, native failure, retry, and failure of the diagnostic destination on a write announcement.
+
+At both sector sizes I exercised clean_layout using real operations on separate 160 MiB temporary files with mocked kernel observations. Matching GPT bytes and expected ext4 signature and UUID allowed cleanup. Substitution of a different GPT of identical geometry, substitution of the filesystem UUID and unexpected nonzero child content each prevented cleanup. All six negative trials retained their child marker and GPT header. The six-image independent GPT probe confirmed that arrays left behind can have the same empty signature report as a blank image.
+
+Evidence limits
+
+I did not boot a guest locally or independently attest hosted run 52774601330. No physical disks or elevated operations were used. Regular files and synthetic observations establish behaviour at the exercised boundaries. They do not prove physical persistence, transport firmware accuracy, complete exclusion of later races, remote ownership or overnight reliability. Exact-candidate guest results, actual hardware acceptance and stable qualification are separate evidence.

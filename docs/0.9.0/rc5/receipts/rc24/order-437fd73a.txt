@@ -1,0 +1,44 @@
+DiskTest 0.9 RC24 independent software recheck, 31 December 2026 AEDT
+Reviewer /root/order_gate (subagent). Independent of implementation.
+Frozen source 437fd73a1175387694ca68222b4c033e6dec1bcd
+
+R5-G1 PASS
+R5-G2 PASS
+R5-G5 PASS
+R5-G8 PASS
+
+Scope and reproducibility
+
+These decisions apply only to the direct software evaluation defined for this candidate in docs/0.9.0/QUALIFICATION-STATUS.md. I tested the named frozen root, leaving it unchanged. git rev-parse HEAD returned the full SHA above. git status -sb was clean before and after review. git diff 40efdc57 HEAD -- source/disktest tests/engine identified changes to control input and output ordering, EOF, and their regression checks. Previous candidate results supplied counterexamples. All checks credited below refer to this source.
+
+Local Python 3.12.16. python3 -IB -m unittest discover -s tests/engine -t . -v ran 75 tests in 10.923 s. 74 passed. B15 was skipped as the planned future menu. A Python subprocess wrapper using time.monotonic and resource.getrusage(RUSAGE_CHILDREN) measured 11.341 s total elapsed and 38,892 KiB peak RSS. I ran additional python3 -IB - observations from the frozen root using sys.path.insert(0,str(Path.cwd())) and tests.engine.bench. Media were disposable regular files and synthetic device observations. I used no elevated access or physical drives and did not run the guest harness on the host.
+
+G1 and G5 · transcript, consent and recovery
+
+I ran the exact PTY script recorded in docs/0.9.0/rc5/receipts/rc24/order-40efdc57.txt against this commit. It returned SIGTERM, cancelled=True, and identical 223-byte screen and file after CRLF normalisation. The answer was no longer followed by a delayed prompt.
+
+I independently drove cli.main with one echoing PTY for keyboard and screen, using the Bench observation and preparation boundary, a 2,097,664-byte temporary file, a local log directory, --mode zero and export enabled. The driver answered the prompts only when visible, signalling the application after progress on the interruption cases. I repeated all four cases with NO_COLOR and a styled xterm-256color. After normalising CRLF and excluding only transient progress and terminal styling, the terminal, order.log and the reconstructed human rows of debug.jsonl agreed in all eight runs. No clear-screen sequence was observed. The displayed command, assessment, warnings and answers were retained.
+
+Blank Start returned 2 without changing the file. End at a 512-byte confirmed prefix returned 2 with final health, limited PASS and an incomplete order. Two Skips at consecutive 512-byte prefixes returned 2 with a return checkpoint, fresh final health and limited PASS at 1,024 bytes. A complete Zero used real dd and returned 0 with every byte independently checked. Representative transcript sizes in this setup were 852, 2,024, 2,734 and 1,577 bytes respectively.
+
+I repeated OSError(28) injection on the debug stream at the sample heading, sample action and long action. Both sample cases preserved every byte, exit 2 and withheld PASS. Loss before the long action permitted no long transfer. The storage warning was present in the surviving export, with exact terminal equality. A human-only write failure produced exit 2 and an intact matching diagnostic transcript including the failure. The suite checked simultaneous sink failure without recursion. EOF at the order, brand or Start prompt preserved that prompt in the remaining transcript and caused zero preparations. Mock dispatch controls confirmed no affected write after a failed helper launch record, temporary file announcement, clear announcement or GPT header announcement. A helper reporting Input/output error, a record count and a byte summary retained all three lines on screen and in export. A mock path containing newline, ESC and carriage return stayed within one escaped confirmation line.
+
+G2 and G5 · request, health, proof and control outcome
+
+I repeated the native 512-byte prefix child with output error and exit 1, supplying End during persistence or Skip during both persistence calls. At 512 and 1,024 credited bytes respectively, both returned insufficient evidence, limited coverage and exit 2. A child that sent itself SIGTERM without our cancellation was also ineligible for PASS. A synthetic short exit 1 concurrent with End did not pass. Late control input at a completed health step could not skip the next attempt. End during mock layout preparation did not issue a GPT header. Loss of binding during the final observation withheld PASS.
+
+For the cancellation twin, a real Python child wrote a sector to the inherited temporary descriptor, emitted progress and slept. SIGINT to the test application, followed by S or E on its PTY, caused the recorded SIGTERM cancellation. One Skip returned to the remaining 2,097,152 bytes and finished by actual dd. End and two Skips earned disclosed sample results. Across four stops in this timing repetition, signal to choices was 0.099 to 0.104 s. Key to helper return was 0.098 to 0.103 s. A suspended or stuck kernel operation has no such timing guarantee.
+
+No mode for an unknown medium caused no preparation. Explicit Read and Zero succeeded. A fixed 3PAR restriction, empty override reason and editing after an override could not reuse permission. An explicitly overridable test rule with a fresh reason proceeded. With no health, Stop made no change and Continue still needed Start. The latter complete order reported both health warnings. Partial data, wear at 100 percent, rising SCSI read errors, explicit failing health and substituted final serial produced exits 0, 1, 1, 1 and 2 respectively. SMART status 16 survived an unreadable page. Mixed status 10, conflicting ATA 197 entries and conflicting smartctl and sg_logs read counts could not earn PASS.
+
+In a further matched assessment case, the sample was verified on the temporary file and cancellation with zero long bytes was simulated. Missing health with Continue and partial health each retained limited coverage, separate initial and final warnings and an incomplete order with exit 2. An explicit adverse finding in the same case instead produced FAIL and exit 1.
+
+G8 · integration and observed costs
+
+Separate ordinary file runs of Bench().run(["--device","/dev/fictional","--mode",mode]) each returned 0 and paired the launched argv to its receipt. Read changed only [1048576,1114112) and Zero cleared all 2,097,664 bytes. Elapsed samples were 0.214 and 0.350 s. The respective debug records were 6,776 and 7,045 bytes. Another eleven-worker run held one operation behind a simulated stall. All ten peers completed separate dd if=/dev/zero bs=4096 count=2 operations and descriptor-local fsync while the held worker remained blocked, in 0.307 s. Eleven distinct sessions and exact file contents verified after release in 0.314 s total.
+
+Hosted cross-check and limits
+
+I inspected the jobs of GitHub Actions run 52774601330. All six succeeded. Job 163347781913 checked out the reviewed SHA and ran 75 tests under Python 3.12 with one skip in 11.266 s. Offline SCSI guest job 163347781684 checked out the same SHA and recorded direct inspection and refusal, a busy ordinary mount and a second order through an alias refused, active swap retained, independent 512-byte-sector Zero and 4096-byte-sector Read verification, two Skips and End, and ten peers completing before the throttled eleventh. The guest verified distinct contents and logs. I read these current hosted records directly.
+
+The hosted station used emulated drives. Local timings are observed samples. The software checks do not establish actual HBA behaviour, real firmware attribution, overnight performance, workshop acceptance, public-download integrity or stable release readiness. No blocker remained in the four assigned candidate software gates.

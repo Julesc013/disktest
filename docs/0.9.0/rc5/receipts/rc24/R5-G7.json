@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.24",
+  "runtime_tree_sha256": "71114a6d32edf3088ccc6215b3054e08482fb75eae25ec975898234ef4a3999a",
+  "gate": "R5-G7",
+  "status": "passed",
+  "summary": "Declared software compatibility, clean starts and explicit exclusions.",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/delivery_gate",
+    "source_commit": "437fd73a1175387694ca68222b4c033e6dec1bcd",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc5/receipts/rc24/delivery-437fd73a.txt",
+      "sha256": "0ce1c82f9f2edbf406b52ba2b67e1c708cee71cf944634d2d9ca578014873928"
+    }
+  ]
+}

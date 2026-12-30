@@ -126,6 +126,8 @@ class BeforeStart(unittest.TestCase):
             with patch.object(device, "inspect_use", return_value=changed):
                 with self.assertRaisesRegex(Unsafe, why):
                     device.require_same_use(disk, use, ())
-                with patch.object(device, "same_target", return_value=True):
+                with (patch.object(device, "same_target", return_value=True),
+                      patch.object(device, "check_writers") as writers):
                     with self.assertRaisesRegex(Unsafe, why):
-                        device.recheck(Mock(device=disk))
+                        device.recheck(Mock(device=disk, backing_ids=use.backing_ids))
+                    writers.assert_called_once_with(use.backing_ids)

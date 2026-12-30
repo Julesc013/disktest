@@ -200,3 +200,17 @@ class WorkshopHealth(unittest.TestCase):
         disk = replace(self.disk, medium="HDD", transport="sas")
         snapshot = health.observe(disk, "final", 1, cmd)
         self.assertEqual(snapshot.fields.get("pending"), 2)
+
+    def test_same_phase_conflict_removes_either_counter_before_grading(self):
+        disk = replace(self.disk, transport="nvme")
+        for first, second in ((3, 100), (100, 3)):
+            cmd = Mock(end=False)
+            cmd.run.side_effect = [
+                response({"nvme_smart_health_information_log": {"percentage_used": first}}),
+                Completion(("nvme", "smart-log"), 0, '{"percent_used":%d}' % second, "")]
+            data = health.observe(disk, "initial", 0, cmd)
+            self.assertIn("Conflicting percentage_used", data.conflicts)
+            self.assertNotIn("percentage_used", data.fields)
+            self.assertFalse(data.adverse_evidence)
+            self.assertIsNone(assess(verified=True, requested=10, confirmed=10,
+                              observations=[data, replace(data, phase="final")]).grade)

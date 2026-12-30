@@ -1,4 +1,4 @@
-name: RC21 disposable Linux station probes
+name: RC21 single-root private mount station probes
 on:
   push:
     branches: [work/rc21/physical-station]
@@ -21,7 +21,7 @@ jobs:
           test "$(git rev-parse v0.9.0-rc.21^{commit})" = 52d5859a1bfa9739858e446cf8b31788d253322e
           git diff --exit-code v0.9.0-rc.21 HEAD -- source run.py install.py tools/disktest_launcher.py tools/inventory_custody.py
           bash tools/guest/build.sh
-      - name: Boot four synthetic stations in two pairs, with kernel isolation and external byte checks
+      - name: Boot a private namespace on a mounted root with an eligible drive and an occupied drive
         run: |
           set -euo pipefail
           trial() {
@@ -32,12 +32,8 @@ jobs:
             return "$rc"
           }
           failed=0
-          trial orderread & a=$!
+          trial ordersat & a=$!
           trial orderbusy & b=$!
           wait "$b" || failed=1
-          trial ordersat & c=$!
           wait "$a" || failed=1
-          trial orderfault & d=$!
-          wait "$c" || failed=1
-          wait "$d" || failed=1
           exit "$failed"

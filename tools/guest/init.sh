@@ -3,6 +3,18 @@
 set -euo pipefail
 test "$$" = 1
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 HOME=/root TERM=dumb
+# Compare with the earlier bare initramfs. Give the OS a single mounted
+# root before mounting proc, sysfs, tmpfs and other descendants.
+if [[ ${1-} != mounted ]]; then
+    mkdir -p /station-root
+    exec python3 -IBS -c 'import os,ctypes
+lib=ctypes.CDLL(None,use_errno=True)
+if lib.mount(b"/",b"/station-root",None,4096,None):
+    raise OSError(ctypes.get_errno(),"bind OS root")
+os.chroot("/station-root")
+os.chdir("/")
+os.execv("/init",["/init","mounted"])'
+fi
 mkdir -p /proc /sys /dev /run
 mount -t proc proc /proc
 mode=$(sed -n 's/.* disktest_guest=\([a-z0-9]*\)\( .*\)\?$/\1/p' /proc/cmdline)
@@ -83,7 +95,7 @@ elif [[ $mode == terminal || $mode == order* ]]; then
         mkdir -p "$jail"
     fi
     isolate=()
-    if [[ $mode == ordersat ]]; then
+    if [[ $mode == ordersat || $mode == orderbusy ]]; then
         isolate=(unshare --mount --propagation private)
     fi
     "${isolate[@]}" python3 -IBS -c 'import os, time, sys
@@ -99,6 +111,19 @@ time.sleep(600)' "$jail" &
     test -e "$jail/ready"
     test "$(wc -c < "/proc/$confined/task/$confined/mountinfo")" = 0
     echo 'Restricted service root has an empty mount table'
+    python3 -IBS - "$confined" <<'PYOBS'
+import os,sys,struct
+sys.path.insert(0,"/bench/source")
+from disktest import linux_view as v
+task = v.Path("/proc")/sys.argv[1]
+with (task/"ns/mnt").open("rb",buffering=0) as held:
+    assert not os.path.samestat((task/"ns/mnt").stat(),os.stat("/proc/self/ns/mnt"))
+    count,ns = v._namespace_info(held.fileno())
+    data=bytearray((count+2)*8)
+    n=v._mount_call(458,ns,2**64-1,0,data,count+2)
+    print("Foreign mount count",count,"listed",n,"host rows",len(open("/proc/self/mountinfo").readlines()),flush=True)
+    print("Foreign backing",v._foreign_mounts(held.fileno()),flush=True)
+PYOBS
     home=/var/lib/disktest/technician
     install -d -m 700 -o technician -g technician "$home"
     mount --bind "$home" /home/technician

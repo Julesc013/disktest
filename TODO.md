@@ -102,7 +102,7 @@ Keep runtime 2.0 and the 2.0.0 distribution intact. [Independent release contrac
 
 - [ ] [#4](https://github.com/Julesc013/disktest/issues/4) · Compare the call path, number of decisions, source size, duplicate work, observation counts and measured cost against the old controller.
 - [x] [#12](https://github.com/Julesc013/disktest/issues/12) · Recover both discussion transcripts and the text archive. [Reconcile earlier claims and check the structured evidence](docs/WORK_0.9.0.md#historical-log-archive-and-prior-requirements) without importing customer data or old verdicts.
-- [ ] W14-03/05 · Reconstruct uncertain plain-text error and unusual geometry cases from the archive with synthetic identities. Establish the observation scope before deriving an expected action.
+- [x] W14-03/05 · [Reconstruct legacy I/O errors and geometry reports](docs/WORK_0.9.0.md#what-the-older-errors-mean) with invented devices and independent byte checks. Keep original device grades unknown.
 - [ ] [#6](https://github.com/Julesc013/disktest/issues/6) · Maintainer decision on licence terms and scope remains open.
 
 ## Completed work

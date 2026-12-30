@@ -114,6 +114,22 @@ class WorkshopHealth(unittest.TestCase):
         self.assertFalse(snapshot.fields)
         self.assertFalse(snapshot.adverse_evidence)
 
+    def test_read_log_error_retains_available_values_and_real_failing_status(self):
+        # B05. An optional READ LOG error can coexist with usable SMART data.
+        data = ata(22)
+        data["smartctl"] = {"messages": [{"severity": "error",
+                                          "string": "READ LOG failed with Input/output error"}]}
+        for code in (4, 4 | 8):
+            with self.subTest(code=code):
+                commands = Mock(end=False)
+                commands.run.return_value = response(data, code)
+                snapshot = health.observe(self.disk, "initial", 0, commands)
+                self.assertEqual(snapshot.fields["percentage_used"], 22)
+                self.assertEqual(snapshot.status_bits, code)
+                self.assertEqual(bool(snapshot.adverse_evidence), bool(code & 8))
+                self.assertTrue(any("READ LOG failed" in call.args[0]
+                                    for call in commands.log.say.call_args_list))
+
     def test_a_fallback_must_not_hide_smart_warning_bits(self):
         partial = {"device": {"protocol": "ATA"}, "smart_status": {"passed": True}}
         commands = Mock(end=False)

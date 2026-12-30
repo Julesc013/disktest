@@ -1,5 +1,6 @@
 """B07–12. Verify order evidence independently of the wording on screen."""
 import json
+import sys
 import unittest
 from unittest.mock import Mock, patch
 
@@ -62,6 +63,54 @@ class OrderEvidence(unittest.TestCase):
             self.assertEqual(result["long_confirmed"], [0, LENGTH if clean else 0])
             if not clean:
                 self.assertIn("Check remaining layout", job.text)
+
+    def test_native_io_error_cannot_borrow_a_progress_count(self):
+        # B07 and B10. A diagnostic can mention the entire request even if no
+        # byte crossed the descriptor. Never count progress text as coverage.
+        original = Commands.run
+        for mode in ("read", "zero"):
+            for count in (0, 512):
+                def run(commands, argv, **kwargs):
+                    if argv[0] != "dd":
+                        return original(commands, argv, **kwargs)
+                    operation = f"os.read(0, {count})" if mode == "read" else f"os.write(1, bytes({count}))"
+                    script = ("import os; " + operation +
+                              f"; os.write(2, b'Input/output error\\n{LENGTH} bytes copied'); "
+                              "raise SystemExit(1)")
+                    result = original(commands, (sys.executable, "-IBS", "-c", script), **kwargs)
+                    commands.end = True
+                    return result
+
+                with self.subTest(mode=mode, count=count), patch.object(Commands, "run", run):
+                    job = Bench().run(["--mode", mode, "fictional"])
+                    event = self.receipt(job)
+                    self.assertIn("    Input/output error", job.text.splitlines())
+                    self.assertEqual(event["long_confirmed"], [0, count])
+                    self.assertEqual(event["long_outstanding"], [count, LENGTH])
+                    self.assertTrue(event["sample_verified"] and event["final_observed"])
+                    self.assertIsNone(event["grade"])
+                    self.assertEqual(job.code, 2)
+                    prefix = bytes(count) if mode == "zero" else job.before[:count]
+                    self.assertEqual(job.after[:1024], prefix + job.before[count:1024])
+
+    def test_failed_table_read_is_not_a_successful_skip_or_a_drive_failure(self):
+        # B08. A cleanup result controls what can follow a failed layout attempt.
+        for cleared in (False, True):
+            with (self.subTest(cleared=cleared), patch.object(policy, "LAYOUT_MIN", 1),
+                  patch("shutil.which", return_value="/example/helper"),
+                  patch.object(filesystem, "create_partition", side_effect=OSError(5, "Input/output error")),
+                  patch.object(filesystem, "exercise_filesystem") as exercise,
+                  patch.object(filesystem, "clean_layout", return_value=cleared) as cleanup):
+                job = Bench().run(["fictional"])
+                result = self.receipt(job)
+                exercise.assert_not_called()
+                cleanup.assert_called_once()
+                self.assertIn("Input/output error", job.text)
+                self.assertEqual(job.phases, ["initial", "after failure", "final"])
+                self.assertEqual(result["long_confirmed"], [0, LENGTH if cleared else 0])
+                self.assertFalse(result["complete"])
+                self.assertIsNone(result["grade"])
+                self.assertEqual(job.code, 2)
 
     def test_identity_loss_never_claims_a_final_measurement(self):
         job = Bench()

@@ -28,6 +28,23 @@ class BeforeStart(unittest.TestCase):
         self.assertIn("unsupported logical sector geometry", job.text)
         self.assertNotIn("Quality Order", job.text)
 
+    def test_health_cannot_make_an_unusable_linux_capacity_writable(self):
+        # W14-03 / B04. A controller can identify media Linux cannot address.
+        for size, sector, expected in ((0, 512, "insufficient room"),
+                                       (520 * 4096, 520, "unsupported logical sector geometry"),
+                                       (512 * 4096, 512, "Quality Order")):
+            with self.subTest(size=size, sector=sector):
+                job = Bench()
+                resolve = job.resolve
+                job.resolve = lambda ref: replace(resolve(ref), capacity_bytes=size, logical_bytes=sector)
+                job.run(["fictional"], "")
+                self.assertEqual(job.phases, ["initial"])
+                self.assertIn(expected, job.text)
+                if expected != "Quality Order":
+                    self.assertNotIn("Quality Order", job.text)
+                self.assertEqual(job.preparations, 0)
+                self.assertTrue(job.before == job.after)
+
     def test_unseen_review_or_unavailable_requested_export_cannot_start(self):
         for when in ("review", "export", "neither"):
             job = Bench()

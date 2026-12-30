@@ -40,6 +40,19 @@ A second run used the first and last response in stored order per file and unit,
 
 The remaining text contains mixed native output, fragments and discussion. No claim of complete reconstruction, chronological order, independent device counts or blanket hardware support follows. Keep unusual geometry and input/output error cases for independent reconstruction with invented identities.
 
+### What the older errors mean
+
+In the distinct historical texts, four 520-byte mentions came from two records containing both controller and capacity tool observations. Five input/output error strings came from three records. They included a transfer write, a partition-table read, two read diagnostics from a previous transfer tool and one ATA log request. Repeated strings can refer to the same event. The archive cannot identify the cause of each error or establish a grade.
+
+| Reconstructed boundary | Independent control |
+| --- | --- |
+| [Linux cannot expose a usable extent](../tests/engine/test_start.py) | A positive initial health reply still cannot authorise zero visible capacity or a 520-byte sector. The aligned 512-byte control reaches the order prompt. |
+| [Partition metadata read fails](../tests/engine/test_receipt.py) | Omit the filesystem attempt and obtain fresh health. Independently verified cleanup permits further nonconflicting work. Without that evidence, the raw transfer stays suppressed. Neither result turns the host error into a drive grade. |
+| [Read or write fails with a misleading transfer count](../tests/engine/test_receipt.py) | A real helper moves zero or 512 bytes through a private file descriptor, reports a whole transfer on stderr and fails. End must retain the error and exact remaining interval. An independent read checks the image prefix. |
+| [A firmware log query fails](../tests/engine/test_workshop_health.py) | Keep the useful values, error message and status bits. A partial reply with a simultaneous failing health bit still carries adverse evidence. |
+
+The examples are synthetic controls for the current procedure. They do not run obsolete tools or classify an original disk. The adverse controls are suitable for normal development without the private records.
+
 ### Where the orders diverge
 
 In the earlier RC23 material three refusals explicitly involved disappearing process descriptors. The approved order contains only a broad identity or exclusivity error and cannot be attributed to the same cause. No count in that recording proves an unchanged disk. The [new reproduction](https://github.com/Julesc013/disktest/commit/f5b721726d39843d088b6a290d0938a6801352f8) separates disappearance during link, status or flag lookup from a live writable descriptor or denied access. The latter two remain blockers. The [guest](https://github.com/Julesc013/disktest/actions/runs/52812619432/job/163477981119) independently held a real writer and changed a mount during review. Both refusals preserved a marker file on the mounted synthetic target.

@@ -82,7 +82,11 @@ elif [[ $mode == terminal || $mode == order* ]]; then
         jail=/dev/shm/restricted
         mkdir -p "$jail"
     fi
-    python3 -IBS -c 'import os, time, sys
+    isolate=()
+    if [[ $mode == ordersat ]]; then
+        isolate=(unshare --mount --propagation private)
+    fi
+    "${isolate[@]}" python3 -IBS -c 'import os, time, sys
 os.chroot(sys.argv[1])
 os.chdir("/")
 open("/ready", "x").close()

@@ -1,0 +1,43 @@
+name: RC21 disposable Linux station probes
+on:
+  push:
+    branches: [work/rc21/physical-station]
+    paths: [.github/workflows/rc21-sample.yml]
+permissions:
+  contents: read
+jobs:
+  samples:
+    if: github.repository == 'Julesc013/disktest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Bind unchanged application and installer, build isolated Debian guest
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse v0.9.0-rc.21^{commit})" = 52d5859a1bfa9739858e446cf8b31788d253322e
+          git diff --exit-code v0.9.0-rc.21 HEAD -- source run.py install.py tools/disktest_launcher.py tools/inventory_custody.py
+          bash tools/guest/build.sh
+      - name: Boot four synthetic stations in two pairs, with kernel isolation and external byte checks
+        run: |
+          set -euo pipefail
+          trial() {
+            local rc=0
+            docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
+              --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m disktest-guest "$1" > "$RUNNER_TEMP/$1" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/$1"
+            return "$rc"
+          }
+          failed=0
+          trial orderread & a=$!
+          trial orderbusy & b=$!
+          wait "$b" || failed=1
+          trial ordersat & c=$!
+          wait "$a" || failed=1
+          trial orderfault & d=$!
+          wait "$c" || failed=1
+          wait "$d" || failed=1
+          exit "$failed"

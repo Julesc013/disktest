@@ -1,12 +1,16 @@
 """Linux identity, target-local topology and current-use observations."""
+from contextlib import contextmanager
 from pathlib import Path
+import ctypes
+import fcntl
+import sys
 import os
 import re
 import stat
 import time
 import uuid
 
-from .model import Device, Mount, Use, Unsafe
+from .model import Device, Mount, OpenTarget, Use, Unsafe
 
 SYS = Path("/sys/dev/block")
 PROC = Path("/proc")
@@ -226,5 +230,124 @@ def inspect_use(disk):
                mounted, tuple(conflicts), tuple(issues))
 
 
+def require_same_use(disk, expected, mounts):
+    current = inspect_use(disk)
+    if (current.mounts != mounts or current.backing_ids != expected.backing_ids
+            or current.system_ids or current.swap_ids or current.holders
+            or current.conflicts or current.unknowns):
+        raise Unsafe(f"Active use or mount identity changed for {disk.path}. Review again.")
+
+
+def release_mounts(disk, expected, commands):
+    pending = expected.mounts
+    require_same_use(disk, expected, pending)
+    while pending:
+        mount = pending[0]
+        reply = commands.run(("umount", "-i", "--", str(mount.path)))
+        if reply.code or reply.timed_out:
+            raise Unsafe(f"Cannot release {mount.path}. Close active users and review again.")
+        commands.log.say(f"  Released   {mount.path}", "ok")
+        pending = pending[1:]
+        require_same_use(disk, expected, pending)
+
+
+BLKGETDISKSEQ = 0x80081280  # Linux _IOR(0x12, 128, __u64)
+CLONE_NEWNS = 0x00020000
+
+
+def same_target(device, fd):
+    info = os.fstat(fd)
+    if not stat.S_ISBLK(info.st_mode) or pair(info.st_rdev) != device.dev_id:
+        return False
+    seq = int.from_bytes(fcntl.ioctl(fd, BLKGETDISKSEQ, bytes(8)), sys.byteorder)
+    return (seq == device.generation and resolve(str(device.path)) == device
+            and os.lseek(fd, 0, os.SEEK_END) == device.capacity_bytes)
+
+
+def check_writers(ids):
+    """Ignore unrelated vanished fd entries. Reject an observed writable alias."""
+    for task in PROC.glob("[0-9]*"):
+        if task.name == str(os.getpid()):
+            continue
+        try:
+            files = list((task / "fd").iterdir())
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        for entry in files:
+            try:
+                if not os.readlink(entry).startswith("/dev/"):
+                    continue
+                status = entry.stat()
+                if stat.S_ISBLK(status.st_mode) and pair(status.st_rdev) in ids:
+                    info = (task / "fdinfo" / entry.name).read_text()
+                    flags = next((s[6:].strip() for s in info.splitlines() if s.startswith("flags:")), "")
+                    if not flags or int(flags, 8) & os.O_ACCMODE:
+                        raise Unsafe(f"Competing writer on target — process {task.name}")
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+
+
+def recheck(target, *, allow_mount=False):
+    if not same_target(target.device, target.claim_fd):
+        raise Unsafe("Disk changed after approval")
+    use = inspect_use(target.device)
+    if (use.system_ids or use.swap_ids or use.holders or use.conflicts or use.unknowns
+            or use.mounts and not allow_mount):
+        raise Unsafe("Active target use changed. No further writes.")
+
+
+def acquire_raw(target):
+    if target.fd != -1:
+        raise Unsafe("Raw descriptor already held")
+    recheck(target)
+    fd = os.open(target.device.path, os.O_RDWR | os.O_EXCL | os.O_NOFOLLOW)
+    try:
+        if not same_target(target.device, fd):
+            raise Unsafe("Exclusive open returned a different device")
+        target.fd = fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def close_raw(target):
+    if target.fd >= 0:
+        fd, target.fd = target.fd, -1
+        os.close(fd)
+
+
+def private_mounts(commands):
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.unshare(CLONE_NEWNS):
+        raise OSError(ctypes.get_errno(), "Cannot isolate the order's mount namespace")
+    if commands.run(("mount", "--make-rprivate", "/")).code:
+        raise Unsafe("Cannot isolate temporary mount propagation")
+
+
+@contextmanager
 def prepare(plan, commands):
-    raise Unsafe("Physical preparation pending")
+    disk = plan.device
+    raise Unsafe("Awaiting integrated guest verification. No changes made.")
+    if os.geteuid() != 0:
+        raise Unsafe("Physical work requires administrator access. Run this local copy with sudo.")
+    if pair(commands.log.root.stat().st_dev) in plan.use.backing_ids:
+        raise Unsafe("Choose a log directory outside the selected device")
+    claim = os.open(disk.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    target = OpenTarget(disk, -1, claim, (0, disk.capacity_bytes))
+    try:
+        fcntl.flock(claim, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if not same_target(disk, claim):
+            raise Unsafe("Disk changed before preparation")
+        check_writers(plan.use.backing_ids)
+        release_mounts(disk, plan.use, commands)
+        if plan.layout:
+            private_mounts(commands)
+        acquire_raw(target)
+        check_writers(plan.use.backing_ids)
+        commands.log.say("  Confirmed   Original disk, unmounted, exclusive raw access", "ok")
+        yield target
+    finally:
+        try:
+            close_raw(target)
+        finally:
+            os.close(claim)

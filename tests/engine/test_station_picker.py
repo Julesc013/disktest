@@ -323,7 +323,7 @@ class Operator(TestCase):
                         self.assertNotIn(b"/dev/sdb",before)
                         details = t.expect(b"Select drive")
                         self.assertIn(b"Unavailable drives",details)
-                        self.assertNotIn(b"/dev/sdb",details)
+                        self.assertIn(b"/dev/sdb",details)
                     t.send(b"refresh\n")
                     t.expect(b"Select drive")
                     t.send(b"exit\n" if branch=="exit" else b"1\n")

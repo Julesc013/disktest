@@ -12,6 +12,8 @@
 
 ## Next action
 
+**RC22 emergency intake hotfix · W14-01/03/06/08 · A04–A06, A24–A31.** Pause the broader plan. RC21 enumerated eleven devices and rendered only an aggregate exclusion. Show non-system disks before test eligibility, include protected disks on H without renumbering, accept explicit device nominations and explain the individual next action. Retain separate authority and settlement checks. Test missing adapter setup, mounted targets, stale identity and independent controller paths. Defer the larger redesign to RC23.
+
 **RC21 is published for a supervised physical trial.** [Downloads](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.21) · [Evidence and omissions](docs/0.9.0/rc14/receipts/publication-52d5859a/README.md) · [Baseline and replay commands](docs/0.9.0/rc14/HANDOFF.md#rc21-baseline-for-rc22). The previous release failed before a drive was selected. Confirm the first newly reached stage on the original station. A successful build or a fictional PASS cannot close that field question.
 
 **RC22 · W14-01 through W14-08 · A01–A31.** Protect the first complete operator journey through every change. Start with [station and procedure](#physical-station-recovery). Progress [offline operation and migration](#disktest-09-rc22-setup-plan), [operator output](#operator-experience-after-the-station-repair) and [release governance](#release-governance-and-scope) against the same observations. Work from the latest dev and reconcile concurrent changes. Use small, independently revertible commits with a failing example and an opposing control before each behavioural change. A new blocking station trace takes priority over visual or installer restructuring.

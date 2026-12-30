@@ -11,6 +11,12 @@ Arguments = Tuple[str, ...]
 
 
 @dataclass(frozen=True)
+class TargetRequest:
+    reference: str
+    inspect_only: bool  # Applies even to a device that could be tested.
+
+
+@dataclass(frozen=True)
 class Device:
     path: Path
     dev_id: DeviceId

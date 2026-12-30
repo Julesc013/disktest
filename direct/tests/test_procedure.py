@@ -14,6 +14,7 @@ class ControlFlow(unittest.TestCase):
     def test_health_between_retries(self):
         """B10. Require health before return, between failures, after resumed work and at assessment.
 
+        Repeated retries retain complete evidence without growing an in-memory attempt log.
         Fail the checkpoint itself and inject a final change. No recursion or stale health.
         """
         self.skipTest("B10 pending implementation")

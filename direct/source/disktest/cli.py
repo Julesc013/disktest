@@ -2,7 +2,7 @@
 
 from typing import Optional, Sequence
 
-from .model import Attempt, Control, Device, Emit, Health, Order, Plan, Restriction, Result
+from .model import Attempt, Control, Device, Emit, Health, Order, Plan, Restriction, Result, TargetRequest
 
 
 def main(argv: Sequence[str]) -> int:
@@ -10,8 +10,8 @@ def main(argv: Sequence[str]) -> int:
     raise SystemExit("DiskTest planning scaffold only. No inspection or testing was attempted.")
 
 
-def read_target(argv: Sequence[str]) -> str:
-    """Accept exactly one name or path, otherwise ask once. Never infer a target."""
+def read_target(argv: Sequence[str]) -> TargetRequest:
+    """Keep --inspect with a supplied or prompted name. Never infer a target."""
     raise NotImplementedError("B01")
 
 
@@ -25,8 +25,8 @@ def resolve_restrictions(reasons: Sequence[Restriction], choices: Sequence[str])
     raise NotImplementedError("B05/B06")
 
 
-def review(plan: Plan) -> bool:
-    """One default-No Start for this exact revision, unmount list and effects."""
+def review(plan: Plan) -> Optional[Plan]:
+    """Return only the exact plan approved at Start. Otherwise return None."""
     raise NotImplementedError("B04/B06")
 
 

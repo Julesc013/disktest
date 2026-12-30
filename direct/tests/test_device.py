@@ -21,6 +21,7 @@ class DeviceUse(unittest.TestCase):
     def test_mounted_data_and_consent(self):
         """B04. Observe mounted USB data without prompting. Require one reviewed destructive Start.
 
+        A previous Yes must not apply to a revised plan. Empty input means No.
         Refusal, a new child, changed mount ID or busy release must prevent the write.
         """
         self.skipTest("B04 pending implementation")

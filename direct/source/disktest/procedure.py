@@ -1,7 +1,7 @@
 """B01/B09/B10. One order loop, one active attempt and a short pending list."""
 
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from .command import Commands
 from .model import Attempt, Control, Fact, Health, OpenTarget, Plan, Result, Step
@@ -16,8 +16,8 @@ class Run:
     commands: Commands
     active: Optional[Attempt]
     pending: List[Step]
-    attempts: List[Attempt]
-    facts: List[Fact]
+    latest_attempt: Dict[str, Attempt]  # Per step. Full history goes to private evidence.
+    facts: List[Fact]  # Assessment summaries and unresolved evidence only.
     last_health: Health
     effect_epoch: int
     long_skip_count: int

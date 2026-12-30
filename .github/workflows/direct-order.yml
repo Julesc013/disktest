@@ -81,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
-            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=1536m direct-guest | tee console
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=2560m direct-guest | tee console
       - name: Compare guest payloads with a clean build
         run: |
           python3 -B tools/direct_publish.py --prepare "$RUNNER_TEMP/kernel-build" --console console

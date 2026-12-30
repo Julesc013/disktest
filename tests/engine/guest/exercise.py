@@ -14,7 +14,7 @@ if "disktest_synthetic=1" not in Path("/proc/cmdline").read_text().split() or os
     raise SystemExit("Requires the dedicated virtual station")
 sysfs = Path("/sys/class/block")
 candidates = sorted(p.name for p in sysfs.glob("sd?")) + ["nvme0n1"]
-if len(candidates) != 18 or any(not (sysfs / d / "device/model").read_text().strip().startswith("QEMU")
+if len(candidates) != 25 or any(not (sysfs / d / "device/model").read_text().strip().startswith("QEMU")
                                 for d in candidates):
     raise SystemExit("Wrong synthetic target")
 
@@ -23,18 +23,25 @@ def capacity(name):
 
 
 # Assert distinct kernel drivers before preparing any disk. The device order varies by boot.
+def drivers_for(unit):
+    parents = (sysfs / unit).resolve().parents
+    return {(p / "driver").resolve().name for p in parents if (p / "driver").is_symlink()}
+
+
 extra = {}
 for driver, mib in (("mptsas", 132), ("ahci", 136), ("usb-storage", 140), ("nvme", 144)):
     unit, = (d for d in candidates if capacity(d) == mib * 1048576)
-    parents = (sysfs / unit).resolve().parents
-    drivers = {(p / "driver").resolve().name for p in parents if (p / "driver").is_symlink()}
+    drivers = drivers_for(unit)
     print("Linux path", unit, sorted(drivers))
     if driver not in drivers:
         raise RuntimeError(f"Expected {driver} with {mib} MiB, got {drivers}")
     extra[driver] = unit
-all_units = sorted(set(candidates) - set(extra.values()))
-if len(all_units) != 14 or any("virtio_scsi" not in {(p/"driver").resolve().name
-        for p in (sysfs / d).resolve().parents if (p/"driver").is_symlink()} for d in all_units):
+sas = sorted(d for d in candidates if "mptsas" in drivers_for(d))
+if len(sas) != 8 or sorted(capacity(d) // 1048576 for d in sas) != [128]*7 + [132]:
+    raise SystemExit("Expected eight file-backed disks on the same virtual HBA")
+print("Eight verified SAS targets", sas)
+all_units = sorted(set(candidates) - set(extra.values()) - set(sas))
+if len(all_units) != 14 or any("virtio_scsi" not in drivers_for(d) for d in all_units):
     raise SystemExit("Missing original synthetic SCSI station")
 names = [d for d in all_units if capacity(d) == 160 * 1048576]
 peers = [d for d in all_units if capacity(d) == 2097664]
@@ -250,12 +257,20 @@ def waiting_order(target):
 
 
 def verify_zero(target, job, log_dir):
-    job.expect_exact("Order        Complete", timeout=120)
+    job.expect_exact("Order        Complete", timeout=240)
     finish(job, 0)
     evidence = (log_dir / "order.log").read_text()
     assert "/dev/" + target in evidence and "Drive        PASS" in evidence
     assert (log_dir / "debug.jsonl").stat().st_size > 0
-    assert Path("/dev/" + target).read_bytes() == bytes(capacity(target))
+    total = capacity(target)
+    assert f"Long zero   {total:,} / {total:,} bytes" in evidence
+    with open("/dev/" + target, "rb") as stream:
+        for offset in range(0, total, 1048576):
+            assert stream.read(1048576) == bytes(min(total-offset, 1048576))
+    if total >= 128 * 1048576:
+        assert "Compared   1,048,576 bytes after remount" in evidence
+        assert "both GPT copies and child removed" in evidence
+        assert not list((sysfs / target).glob("*/partition"))
 
 
 slow, slow_dir = waiting_order(limited)
@@ -272,3 +287,24 @@ if not slow.isalive() or "Order        Complete" in (slow_dir / "order.log").rea
     raise RuntimeError("No overlap with the slow operation")
 verify_zero(limited, slow, slow_dir)
 print("Ten peers completed before the throttled eleventh order. Independent bytes and logs verified.")
+
+# All ports share the emulated SAS adapter. Keep a nonzero witness at the end
+# of each synthetic image outside the sample and temporary filesystem.
+for unit in sas:
+    with open("/dev/" + unit, "r+b", buffering=0) as image:
+        image.seek(capacity(unit) - 1048576)
+        assert image.write(b"Z" * 4096) == 4096
+        os.fsync(image.fileno())
+
+batch = [(unit, *waiting_order(unit)) for unit in sas]
+assert len({directory for _, _, directory in batch}) == 8
+for _, session, _ in batch:
+    session.sendline("y")
+for _, session, _ in batch:
+    session.expect_exact("Write and compare sample", timeout=90)
+if not all(session.isalive() for _, session, _ in batch):
+    raise RuntimeError("SAS sessions did not overlap")
+for unit, session, directory in batch:
+    verify_zero(unit, session, directory)
+    print("Verified full SAS order", unit, capacity(unit))
+print("Eight SAS orders overlapped on one controller. Independent bytes and logs verified.")

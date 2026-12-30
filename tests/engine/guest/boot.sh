@@ -28,7 +28,13 @@ drives+=(-device mptsas1068,id=hba
          -device qemu-xhci,id=xhci
          -device usb-storage,drive=drive-usb,bus=xhci.0,serial=LABUSB
          -device nvme,drive=drive-nvme,serial=LABNVME)
-timeout 510 qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 1536 -smp 2 \
+# Occupy the other seven ports of the same guest HBA with separate private images.
+for i in {1..7}; do
+    truncate -s 128M "sas$i.img"
+    drives+=(-drive "id=port$i,file=sas$i.img,format=raw,if=none"
+             -device "scsi-hd,drive=port$i,bus=hba.0,scsi-id=$i,lun=0,serial=LABPORT$i,wwn=0x5000abcd0000014$i")
+done
+timeout 690 qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 1536 -smp 2 \
     -display none -serial stdio -monitor none -nic none -nodefaults -no-reboot \
     -kernel /image/kernel -initrd /image/root.gz -append 'console=ttyS0 rdinit=/init quiet disktest_synthetic=1 panic=1' \
     -device virtio-scsi-pci,id=scsi0 "${drives[@]}" | tee console
@@ -36,3 +42,4 @@ grep -q '^DISKTEST_SYNTHETIC_COMPLETE' console
 for driver in mptsas ahci usb-storage nvme; do
     grep -q "^Verified controller $driver " console
 done
+grep -q '^Eight SAS orders overlapped on one controller' console

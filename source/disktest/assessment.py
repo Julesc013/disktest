@@ -3,7 +3,8 @@ from .model import Result
 
 
 # A counter of zero is evidence. A missing value contributes no comparison.
-MEDIA_ERRORS = ("media_errors", "read_uncorrected", "write_uncorrected", "offline_uncorrectable")
+MEDIA_ERRORS = ("media_errors", "read_uncorrected", "write_uncorrected",
+                "verify_uncorrected", "offline_uncorrectable")
 REMAPS = ("grown_defects", "reallocated")
 
 

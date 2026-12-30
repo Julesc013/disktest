@@ -88,3 +88,18 @@ class Layout(unittest.TestCase):
             target = SimpleNamespace(fd=f.fileno())
             self.assertIsNone(filesystem.create_partition(target, layout, commands))
             self.assertTrue(layout.blank(f.fileno()))
+
+    def test_skip_before_format_does_not_leave_a_fictitious_ext4_owner(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        from disktest.procedure import Run
+        target = SimpleNamespace(device=SimpleNamespace(path="unit"))
+        plan = SimpleNamespace(device=SimpleNamespace(capacity_bytes=160 * 1048576, logical_bytes=512))
+        cmd = Mock(skip=False, end=False)
+        cmd.stop_requested.return_value = False
+        job = Run(plan, target, cmd)
+        with patch.object(filesystem, "create_partition", return_value=("child", 1)), \
+                patch.object(filesystem, "exercise_filesystem", return_value=False), \
+                patch.object(filesystem, "clean_layout", return_value=True) as clean:
+            self.assertTrue(job.layout())
+            self.assertFalse(clean.call_args.args[-1])

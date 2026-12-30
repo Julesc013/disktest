@@ -83,3 +83,32 @@ class HealthObservations(unittest.TestCase):
                                Completion(("sg_logs","--page=2"),0,"Total uncorrected errors = 0","")]
         snapshot = health.observe(replace(self.disk,path=Path("sdx")), "final", 3, cmd)
         self.assertTrue(snapshot.conflicts or snapshot.fields.get("read_uncorrected") == 11)
+
+    def test_detect_serial_replacement_behind_same_bridge(self):
+        from dataclasses import replace
+        from disktest.assessment import assess
+        disk = replace(self.disk, serial=None, transport="usb")
+        readings = [health.parse_health(disk, response({"serial_number":serial,
+                     "smart_status":{"passed":True}}), phase, i, i)
+                    for i, (serial, phase) in enumerate((("AAA", "initial"), ("BBB", "final")))]
+        result = assess(verified=True, confirmed=10, requested=10, observations=readings)
+        self.assertIsNone(result.grade)
+        self.assertIn("identity", " ".join(result.reasons))
+
+    def test_overflow_signal_or_no_smart_program_cannot_fabricate_a_fault(self):
+        for status in (125, 127, -9):
+            result = self.parse({}, status)
+            self.assertFalse(result.adverse_evidence)
+            self.assertFalse(result.conflicts)
+
+    def test_fallback_keeps_critical_gaps_and_marks_an_identity_conflict(self):
+        from dataclasses import replace
+        cmd = Mock()
+        cmd.end = False
+        cmd.run.side_effect = [response({"serial_number":"A", "smart_status":{"passed":True}}),
+                               response({"serial_number":"B", "smart_status":{"passed":True}}),
+                               Completion(("sg_logs","--page=3"),1,"","unsupported"),
+                               Completion(("sg_logs","--page=2"),1,"","unsupported")]
+        state = health.observe(replace(self.disk, path=Path("sdx"), serial=None, transport="usb"),
+                               "initial", 0, cmd)
+        self.assertIn("health identity mismatch",state.gaps)

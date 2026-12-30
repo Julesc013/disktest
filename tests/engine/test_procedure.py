@@ -67,3 +67,17 @@ class ControlFlow(unittest.TestCase):
         self.assertNotIn("PASS", job.text)
         self.assertIn("Unresolved", job.text)
         self.assertEqual(job.code, 2)
+
+    def test_control_at_last_preflight_can_stop_before_dd(self):
+        from disktest.command import Commands
+        submitted = Bench()
+        original = Commands.begin
+        def begin(cmd, step, status, skip_text=""):
+            original(cmd, step, status, skip_text)
+            if step.startswith("Full "):
+                cmd.interrupted = True
+        with patch.object(Commands, "begin", begin), patch("select.select",return_value=([1],[],[])):
+            submitted.run(["fictional"], "QO123456\nExample\ny\ny\ne\n")
+        self.assertNotIn("$ dd ", submitted.text)
+        self.assertIn("Limited coverage", submitted.text)
+        self.assertIn("Final health", submitted.text)

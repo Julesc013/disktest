@@ -1,0 +1,25 @@
+{
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/operator21",
+    "source_commit": "52d5859a1bfa9739858e446cf8b31788d253322e",
+    "independent": true
+  },
+  "decision": "pass",
+  "commands": [
+    "git rev-parse HEAD && git status --short",
+    "git diff d32136ae -- source/disktest/{menu,workshop,picker}.py",
+    "python3 -B -m unittest -v tests.engine.test_station_recovery tests.engine.test_intake_views tests.engine.test_mount_coverage.RestrictedService.test_one_key_selects_only_an_unambiguous_number tests.engine.test_station_picker.Selection tests.engine.test_station_picker.Neighbours tests.engine.test_installed_orders tests.engine.test_station_picker.Operator.test_real_picker_refresh_hidden_drives_decline_and_complete_verify",
+    "python3 -B - <<'PY'\nimport os,pty,sys,select,subprocess,termios,fcntl,struct\nmaster,slave=pty.openpty()\nfcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack(\"HHHH\",24,100,0,0))\nrun=subprocess.Popen([sys.executable,\"-B\",\"-c\",'from tests.engine.test_station_recovery import _terminal; _terminal(\"normal\")'],env=dict(os.environ,TERM=\"xterm-256color\"),stdin=slave,stdout=slave,stderr=slave,start_new_session=True,preexec_fn=lambda:fcntl.ioctl(0,termios.TIOCSCTTY,0))\nos.close(slave)\ndef until(delimiter):\n    raw=b\"\"\n    while delimiter not in raw:\n        assert select.select([master],[],[],3)[0],raw\n        try: raw+=os.read(master,8192)\n        except OSError as e: raise AssertionError(raw) from e\n    return raw\ntry:\n    assert b'/dev/' not in until(b'Select drive [Refresh]')\n    os.write(master,b'2\\n')\n    assert b'Resolve the station' in until(b'Select drive [Refresh]')\n    os.write(master,b'r\\n')\n    until(b'Select drive [Refresh]')\n    os.write(master,b'r\\n')\n    until(b'Select drive [1]')\n    os.write(master,b'2')\n    assert b'Selected /dev/sdc' in until(b'Selected /dev/sdc')\n    assert run.wait(timeout=4)==0\n    print(\"PASS: blocked selection during failed scan, two refreshes, bare 2 via PTY, no open or write\")\nfinally:\n    if run.poll() is None: run.kill();run.wait()\n    os.close(master)\nPY"
+  ],
+  "evidence": [
+    "All 50 selected tests passed in 57.440 s including the simulated terminal selection, decline, full Verify, site-policy Read, continued operation with a lost report or log, and final evidence checks.",
+    "The initial focus is row 1 when available and Refresh with no eligible rows. Moving Down from Refresh reaches row 1. Only admitted rows have focus. Standalone numbers apply only in the drive selector. Ambiguous prefixes wait for disambiguation.",
+    "Independent foreground PTY simulation refused 2 during failure, then accepted bare 2 after two refreshes with no target open or write. The initial test harness needed a controlling terminal. The corrected command supplies one.",
+    "Tested mixed HBA and native attachments in forward and reverse order, busy exclusions, ambiguous and expired choices, declined selection, lost safety checks, retained terminal panel, colour and plain output."
+  ],
+  "limits": [
+    "Synthetic topology, simulated host, pseudo-terminals and disposable regular files only. No physical devices or technician sudo. Reviewed the operator path, not all target safety internals, package delivery, performance or full terminal matrix.",
+    "Controller grouping uses observed transport and recognised driver names. There is no newly enabled physical USB or NVMe order path."
+  ]
+}

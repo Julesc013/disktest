@@ -1,0 +1,41 @@
+{
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/delivery21",
+    "source_commit": "52d5859a1bfa9739858e446cf8b31788d253322e",
+    "independent": true
+  },
+  "decision": "pass",
+  "scope": "RC21 frozen source and focused delivery checks",
+  "commands": [
+    "python3 -B tools/build_formats.py --expect-version 0.9.0-rc.21 --output-dir $OUT",
+    "(cd $OUT && sha256sum -c SHA256SUMS)",
+    "python3 -B -m unittest tests.engine.test_distribution_entry tests.engine.test_candidate_history tests.engine.test_candidate_promotion",
+    "python3 -IBS ENTRY --version and python3 -IBS ENTRY --scripted read --report for checkout, PYZ, installer ZIP and source archive",
+    "python3 -IBS $PYZ setup --scope user --prefix $HOME/rc --no-inventory --apply with disposable HOME",
+    "$HOME/rc/bin/disktest --version and $HOME/rc/bin/disktest --scripted verify --report",
+    "python3 -IBS $PYZ setup --scope user --prefix $HOME/fail --expected-sha256 $(printf '0%.0s' {1..64}) --apply"
+  ],
+  "evidence": {
+    "python": "3.12.16",
+    "runtime_tree_sha256": "52b333b85d06900a5174c0531a060a4522b25178a6f031999fca3c36532e32ad",
+    "local_build_sha256": {
+      "DiskTest-0.9.0-rc.21-python.zip": "f43e73547eb708de8afac0f4557c7ae5e0f618ec2c4d1e8c76de57542f939470",
+      "DiskTest-0.9.0-rc.21.pyz": "860fb3e77d21d018d8b747835e63087f6f99d6f028f9be482d9095ecf87dd275",
+      "disktest-0.9.0rc21-py3-none-any.whl": "2be67be4fbaa7f6de0f10f56b3af2afcaaa9ca2cab83a6fa7b75ef1a1da21709",
+      "disktest-0.9.0rc21.tar.zst": "248b70e46167421dd86a9ccc673a115c7f1a7fbb4eb2d737033d737290a78514"
+    },
+    "findings": [
+      "All five checksums verified. Manifest matches reviewed source. Wheel integrity and version verified.",
+      "7 focused tests passed, including rejected temporary verification and cancellation.",
+      "All four entries identified RC21 and completed scripted Read with PASS.",
+      "Managed installation committed 87 files and reported RC21. Scripted Verify passed with 16384 bytes read back.",
+      "Mismatched supplied checksum was refused with exit 2 and no destination created.",
+      "Compared with RC20, run.py unchanged and install.py changes the help example only."
+    ]
+  },
+  "limits": [
+    "No physical devices, elevated execution or real workshop test.",
+    "Excluded full compatibility, migration and guest matrix. Wheel execution, release automation and public downloads outside this source review."
+  ]
+}

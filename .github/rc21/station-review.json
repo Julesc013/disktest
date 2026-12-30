@@ -1,0 +1,30 @@
+{
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/station21",
+    "source_commit": "52d5859a1bfa9739858e446cf8b31788d253322e",
+    "independent": true
+  },
+  "decision": "pass",
+  "scope": "RC21 hotfix only. Restricted task mount coverage and target exclusion.",
+  "commands": [
+    "git diff d32136ae HEAD -- source/disktest/linux_view.py",
+    "python3 -B -m unittest -v tests.engine.test_mount_coverage tests.engine.test_station_recovery.Observation tests.engine.test_station_recovery.HeldObservation tests.engine.test_station_mounts",
+    "python3 -B - <<'PYTEST'\nfrom tests.engine.test_station_picker import private_station\nfrom tests.engine.test_station_recovery import service\nfrom unittest.mock import patch\nfrom disktest import linux_view as v\nimport errno,struct\nwith private_station() as (host,root,image,opens):\n    peer=service(root,'ns2')\n    for num in (errno.ENOSYS, errno.EPERM, errno.EINVAL):\n        with patch.object(v,'_root_mount',return_value=7), patch.object(v,'_namespace_info',side_effect=OSError(num,'unavailable')):\n            try: host.refresh()\n            except ValueError as e: assert 'different mount namespace - errno '+str(num) in str(e)\n            else: raise AssertionError('missing kernel interface supplied permission')\n            assert not host.picker.current\n    assert not opens and not any(image.read_bytes())\nprint('three independent unavailable-kernel negative controls passed')\nPYTEST"
+  ],
+  "evidence": [
+    "18 simulated tests passed in 4.405 s. Coverage includes a separate local filesystem, a complete foreign namespace, foreign target and partition use, stale mount list, replaced root, revoked authority and late mounts.",
+    "Three added negative scenarios passed. Missing kernel support, denied access and invalid ioctl all kept stale selection invalid with no image opened or changed.",
+    "Reviewed the ABI layout, masks and namespace mount count against Linux v6.12 sources."
+  ],
+  "sources": [
+    "https://github.com/torvalds/linux/blob/v6.12/fs/namespace.c",
+    "https://github.com/torvalds/linux/blob/v6.12/fs/nsfs.c",
+    "https://github.com/torvalds/linux/blob/v6.12/include/uapi/linux/mount.h",
+    "https://github.com/torvalds/linux/blob/v6.12/include/uapi/linux/nsfs.h"
+  ],
+  "limits": [
+    "No physical hardware, live namespace calls, elevated session, performance or full release assessment. The original workstation cause is unconfirmed.",
+    "Unsupported or inaccessible private namespace interfaces and unresolved backing remain station-wide refusals. In particular a private namespace can expose the base filesystem name fuse without a subtype even for desktop services."
+  ]
+}

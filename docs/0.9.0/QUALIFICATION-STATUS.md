@@ -1,5 +1,19 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC24 public downloads
+
+**31 December 2026 AEDT.** [DiskTest 0.9 RC24](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) is a prerelease for supervised evaluation on a dedicated station. [Exact source](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.24) · [Release decisions](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.24/docs/0.9.0/rc5/RELEASE-READINESS.json) · [Candidate workflow](https://github.com/Julesc013/disktest/actions/runs/52775972945) · [Public delivery and independent G10](rc5/receipts/rc24/G10.txt).
+
+The third review at [437fd73a](https://github.com/Julesc013/disktest/actions/runs/52774601330) passed [order and output](rc5/receipts/rc24/order-437fd73a.txt), [station](rc5/receipts/rc24/station-437fd73a.txt) and [delivery](rc5/receipts/rc24/delivery-437fd73a.txt). The [sealed revision](https://github.com/Julesc013/disktest/commit/11a9d4fa8cb56a92d3f567bf3351ef6c3ed2b693) adds only those decisions, their evidence and the register. Both [development qualification](https://github.com/Julesc013/disktest/actions/runs/52775436622) and [publication](https://github.com/Julesc013/disktest/actions/runs/52775972945) reproduced the payload. On each Python version from 3.11 through 3.14 the release suite recorded 74 passes and one planned B15 menu skip. The guest exercised real kernel operations on emulated SCSI devices only. G11, A32 and the [first supervised physical evaluation](../PHYSICAL_QUALIFICATION.md) remain open.
+
+| Public asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [DiskTest-0.9.0-rc.24-source.zip](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.24/DiskTest-0.9.0-rc.24-source.zip) | 87,637 | `43df5037504d14767da631a50cece7f5890855f252a630f6e110c562aa901c65` |
+| [DiskTest-0.9.0-rc.24.pyz](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.24/DiskTest-0.9.0-rc.24.pyz) | 81,816 | `913cde1b59aecf7470796ff0b706afa9ab81c7da82e9591afe94982ebb2b6c07` |
+| [SHA256SUMS](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.24/SHA256SUMS) | 189 | `230892b4e59c33cf2e5fd0b231be86852bac4bc92ac05fe51e4b0ddaa4f93898` |
+
+GitHub reported `immutable=false`. These hashes describe the public files at verification time. Each row of the [earlier inventory](rc5/receipts/rc24/prior-public.json) gives tag, release ID, prerelease flag and a list of asset names, IDs, digests and lengths. The prior 39 published releases retained the same IDs and prerelease status. All 202 earlier assets retained the same names, IDs, lengths and GitHub-reported digests. A [separate companion release](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.1.0) appeared during the development window on its own source. The latest stable DiskTest release remained [0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5). This comparison used metadata for older releases. The candidate workflow freshly downloaded and compared the three RC24 files. The open register on `dev` is deliberate. The tag retains the sealed register for the exact published input.
+
 ## RC24 software review
 
 **31 December 2026 AEDT.** Direct orders from the offline source ZIP, a tagged checkout or a PYZ are the candidate scope. The former selector, upgrade and installer lifecycle, wheel, self-tests, previous settings and other interfaces are outside this release. Preserved historical results are evidence about the releases that produced them. They confer no acceptance on the direct application. The [implementation record](../WORK_0.9.0.md#31-december-2026--direct-linux-order) identifies the first successful journeys, failures and subsequent corrections.

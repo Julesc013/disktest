@@ -1,0 +1,38 @@
+DiskTest 0.9 RC24 independent post-publication review
+31 December 2026 AEDT
+Reviewer /root/delivery_gate
+Repository Julesc013/disktest
+Released source 11a9d4fa8cb56a92d3f567bf3351ef6c3ed2b693
+Reviewed software input 437fd73a1175387694ca68222b4c033e6dec1bcd
+https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24
+https://github.com/Julesc013/disktest/actions/runs/52775972945/job/163354510592
+
+G10 PASS for RC24 delivery, public downloads and preservation of prior published identities
+
+I verified the GitHub tag and main refs each pointed directly to the released source above at review time. The public release 504097397 was published at 02:05:33 AEDT on 31 December 2026. It was a published prerelease titled DiskTest 0.9 RC24 with the expected target commit and three uploaded assets. The release body matched the checked-out docs/RELEASE_0.9.0-rc.24.md exactly. I checked each filename, label, size, download URL and SHA-256. GitHub reports immutable=false. This review records observed identities and bytes at the time of the check.
+
+Public asset ID, SHA-256, bytes and filename
+972343387  43df5037504d14767da631a50cece7f5890855f252a630f6e110c562aa901c65  87637  DiskTest-0.9.0-rc.24-source.zip
+972343910  913cde1b59aecf7470796ff0b706afa9ab81c7da82e9591afe94982ebb2b6c07  81816  DiskTest-0.9.0-rc.24.pyz
+972344458  230892b4e59c33cf2e5fd0b231be86852bac4bc92ac05fe51e4b0ddaa4f93898    189  SHA256SUMS
+
+Independent source and evidence checks
+
+I ran git rev-parse HEAD and git status --porcelain in a clean detached checkout. git diff from 437fd73a showed only the readiness register, nine decisions and three attached reviews. I independently checked all nine decisions referenced the full reviewed input, the reviews were declared independent and each evidence file contained the corresponding PASS line and matched its SHA-256. The attached distribution receipt matched my original byte for byte. python3 -B tools/release_readiness.py --check passed R5-G1 through R5-G9 with the same binding as the publication job.
+
+Tracked input digest c6d9a0978895cad052277b6b872b403c9add3596bdf7d4c96821ba279cf885c3
+Register SHA-256 004b2ab173879c381bc71cb3c51b8b384f5f803524d9098c6dcb4faf82ce270a
+
+I independently rebuilt with python3 -IBS tools/direct_archive.py DIR using Python 3.12.16 and 3.13.5, then python3 -B tools/direct_publish.py --prepare DIR using a new destination. diff, cmp and sha256sum -c SHA256SUMS passed. Both complete member sets and ZIP integrity checks passed. All 14 runtime modules in both archives matched the released Git blobs. I exercised 20 launch checks across both formats and interpreters with isolated -IBS startup, empty PATH and read-only application files. Version and help succeeded. Conflicting targets, an invalid mode and inspecting a regular file outside /dev each gave status 2. Six adverse delivery checks correctly refused missing, extra or changed files, wrong guest hashes, absent journey markers and missing full transfer records.
+
+Hosted download and replay checks
+
+I checked all seven jobs in run 52775972945, attempt 1, a successful push on main at the exact released commit. Job 163352446011 recorded matching archive hashes. I independently used the guest console section of job 163352445447, with CI timestamps stripped, in direct_publish.py --prepare DIR --compare RECEIPTS --console LOG. The input hashes, required journeys, two full synthetic device verifications and file comparisons passed.
+
+I inspected the publish job commands, results and the comparison code. Job 163354510592 recorded published_verified and make_latest=false. After publication it ran gh release download v0.9.0-rc.24 into a fresh directory, rebuilt in another directory and compared all three files byte for byte, including the checksum file. The subsequent sha256sum -c SHA256SUMS reported OK twice. python -IBS on the downloaded PYZ and extracted source-copy/run.py with --version each reported DiskTest 0.9.0-rc.24. The fresh binary downloads were performed by the hosted job. My independent inputs were the public API metadata, hosted logs and my own sealed-source rebuild. I did not download the binary assets a second time.
+
+Historical checks and scope
+
+I paginated the GitHub releases API in groups of ten. I compared the result with the supplied prepublication snapshot, SHA-256 d29a3a73df8b754a5ae2dcb29239a3b96e1f59e25df4207a20534ff80080efac. All 39 prior tags, release IDs, prerelease flags and all 202 asset names, IDs, SHA-256 digests and lengths matched. The current 41 releases and 207 assets include RC24 and the separate alsblk-v2.1.0 release 504086408 with two assets. All 38 available local tag refs, including the new RC24 tag, matched GitHub. For the two historical DiskTwin tags without local tag refs, current remote targets agree with their release target commits. The prior snapshot did not contain commit IDs. The previous latest recorded by the publisher and the current releases/latest API both gave v0.8.5, ID 468526072. The stable tag still points to bb5dda89f516231fb27edff3dd56f7c3e63a52c2.
+
+This is a delivery decision. Historical preservation was checked against metadata rather than downloading old binaries again. I used temporary files only, performed no physical or elevated operation and changed no repository or remote state. G11, A32, physical, operator and company acceptance remain open.

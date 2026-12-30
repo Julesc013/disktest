@@ -1,6 +1,6 @@
 # DiskTest architecture
 
-**30 December 2026 · Target design for the 0.9 restart.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. No new runtime has shipped.
+**31 December 2026 · RC24 implementation.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. No new runtime has shipped.
 
 ## Design from the finished program backwards
 
@@ -18,116 +18,40 @@ A technician can name any Linux block device or eventually choose it from a tabl
 
 ## Small source tree
 
-The tree below is relative to `direct/` on `work/0.9/direct-order`. This is the temporary project root while the old release stays independently reproducible. The new package has its own ordinary `source/disktest/` path. At cutover replace the root application, tests and packaging together, remove temporary nesting and verify the same source path in each delivery format. Never import or select the old controller. Keep only the repository-root queue.
-
-```text
-run.py                           source entry
-source/disktest/
-    __init__.py                  package identity
-    __main__.py                  package and archive entry
-    cli.py                       ordinary questions, preview and Start
-    model.py                     shared records and type aliases
-    device.py                    discovery, identity, active use and claims
-    command.py                   one child process and control loop
-    health.py                    native health collection and interpretation
-    policy.py                    workshop defaults and reviewed plan
-    media.py                     concrete sample, transfer and layout operations
-    filesystem.py                temporary filesystem and file comparison
-    procedure.py                 sequence, control decisions and retries
-    assessment.py                pure grading and outstanding claims
-    output.py                    human lines, raw debug records and progress
-tests/
-    fixtures/                    intake, grades, menu and GPT observation
-    test_fixtures.py             consistency of hand-authored cases
-    test_scaffold.py             temporary disabled-entry checks
-    test_journey.py              actual entry point to summary
-    test_device.py               mounts, graph, identity and concurrency
-    test_command.py              real subprocess and PTY boundaries
-    test_media.py                temporary files and independent byte oracle
-    test_filesystem.py           owned mounts, persistence and independent comparison
-    test_health.py               actual response shapes and counter deltas
-    test_policy.py               order resolution and conditional overrides
-    test_procedure.py            sequencing, controls and checkpoints
-    test_assessment.py           status and independent disclosures
-    test_output.py               retained screen, operator and private records
-    test_package.py              clean disconnected launch from real artefacts
-    test_picker.py               future menu witness only
-tools/build.py                   deterministic PYZ from the same package
-README.md                        local scope and test command
-tests/README.md                  evidence levels and first test
-```
-
-The planning scaffold records the proposed boundaries at the owner’s request. Implement only the functions the next verified journey uses. Keep unneeded picker, settings and setup code out. Remove unused declarations as the route becomes clear. A small single-purpose function can stay next to its only caller. A second use or distinct, independently testable reason to change justifies moving it. Do not make a class for each step or a file for each bus. Keep the released documentation, historical evidence and independent companion outside the new runtime.
+[run.py](../run.py) adds only the local source directory and calls [cli.main](../source/disktest/cli.py). The [archive builder](../tools/direct_archive.py) packages the same imported modules. The [single earlier design](https://github.com/Julesc013/disktest/blob/775277289acd55e12d0ddec7057c9cb503d3c00e/docs/ARCHITECTURE.md) preserves the function proposals before development.
 
 ## Function map
 
-These are the [actual planning outlines](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct/source/disktest). Their type annotations describe the proposed inputs and outputs. Their operational bodies are deliberately unavailable. Use the current checkout for exact signatures.
-
-| Owner | Functions or records | Check here first |
+| Boundary | Actual owner | Where to look first |
 | --- | --- | --- |
-| `run.py`, `__main__.py`, `cli.py` | `main`, `read_target`, `read_order`, `resolve_restrictions`, `review`, `ask_control`, `show_result` | Wrong reference, unclear question, stale answer or multiple confirmations. No changes to media. |
-| `model.py` | Shared value types below. Use a reason code and disposition for each `Restriction`. | Confused identity, scope, unit, attempt or meaning of an unknown value. |
-| `device.py` | `resolve`, `related`, `protect`, `inspect_use`, `same_target`, `claim`, `prepare`, `recheck` | Unexpected exclusion, incorrect ancestry, unresolved boot member, busy mount, stale identity or access conflict. |
-| `command.py` | `Commands.run`, `drain`, `request_stop`, `settle` | Actual argv, pipes, worker lifetime, OS errors, signals or pending settlement. |
-| `health.py` | `observe`, `next_query`, `parse_health`, `compare_health`, `missing_indicators` | Missing fields, source association, status interpretation, native units or stale observations. |
-| `policy.py` | `defaults`, `check_intake`, `resolve_order`, `allowed_effect` | Order brand, site decision, overridable rule, approved scope and required evidence. No OS probes. |
-| `media.py` | `sample`, `transfer`, `persist`, `compare`, `observe_layout`, `create_partition`, `clean_layout` | Identity of the controlled extent, alignment, tail, byte coverage, flush, actual GPT or remaining signatures. |
-| `filesystem.py` | `exercise_filesystem`, `create_ext4`, `mount_private`, `write_known_file`, `flush_file`, `unmount_owned`, `compare_file` | Wrong child, wrong mount, short file, flush error, remount, comparison or release failure. |
-| `procedure.py` | `Run`, `execute`, `attempt`, `apply_control`, `checkpoint`, `revisit`, `finish` | Step order, retry, late input, missing health, unresolved effect or early assessment. |
-| `assessment.py` | `assess`, `outstanding`, `covered`, `disclosures` | Unjustified verdict, wrong interval union, missing warning or conflation of device and delivery. |
-| `output.py` | `Style`, `Output`, `open_run`, `emit`, `human_line`, `terminal_style`, `progress`, `enable_log`, `close_run` | Layout, command line, redaction, private trace, late transcript or retained progress summary. |
-| `tools/build.py` | `build` | Distribution contains the wrong files, uses another interpreter environment or imports from a prior installation. |
-
-One `Commands` object carries the control callback and evidence emitter for one order. Only this boundary starts external tools. The procedure decides what may run next. Long native calls such as a file flush run in a controlled worker so the parent can acknowledge input. Acknowledgement leaves outstanding effects open. Never dispatch another conflicting operation until settlement is established. Simple in-process actions emit observations directly. Test code supplies a device boundary to the same program. It must never maintain a second procedure.
-
-### Where settings belong
-
-Keep one named source for values that a technician might want changed. A repeated literal in two unrelated files is a design review prompt. A documented protocol constant stays beside the decoder. Exposing a setting requires an identified use and a test. Avoid a universal settings registry.
-
-| Change | First owner | Later extension |
-| --- | --- | --- |
-| Palette, heading style, field alignment and colour detection | `output.Style` and `terminal_style` | Resolve saved choices with terminal capability and plain output. Keep field labels readable without colour. |
-| Timestamps, command presentation, measurements and routine detail | One `human_line` yielding logical lines | Later allow per-field selection for terminal or human export from the same fact. Never hide approval, faults or assessment limitations. Keep raw evidence separate. |
-| Sample spans, file size, partition extent, return state and limits | Typed policy defaults and the reviewed `Plan` | Add validated workshop data only when needed. Never treat an example file size in documentation as a physical default. |
-| Critical health indicators and thresholds | Workshop policy for rules, native parser for meaning and units | New health fields do not require a new procedure. An unknown value never becomes zero. |
-| Time budgets, progress refresh and retry delay | Local named values at the single loop that uses them | Use monotonic durations. Expose a knob only after measuring the normal and stalled cases. |
-| Hardware geometry, identities and current system protection | Fresh evidence at the device boundary | Never a user preference. No stored approval or menu position can disable it. |
-
-**Output invariant.** Form one durable sequence with real commands and meaningful internal operations. The terminal decorates it and owns transient progress. The file receives those same logical lines. The private stream stores original observations. Test with and without colour, delayed export and redirected output. Capture the operation list as well as text to prove the renderer cannot drive the procedure.
+| Reference, order, health decision, editable preview, Start | [cli.py](../source/disktest/cli.py) | `read_target`, `intake`, `read_order`, `review` |
+| Live identity, connected storage, current use and claim | [device.py](../source/disktest/device.py) | `resolve`, `related`, `inspect_use`, `prepare`, `recheck` |
+| Explicit workshop decisions | [policy.py](../source/disktest/policy.py) | `check_intake`, `resolve_order` |
+| SMART, protocol fallbacks and contradictions | [health.py](../source/disktest/health.py) | `queries`, `observe`, `parse_health` |
+| Current attempt, health checkpoints and remaining interval | [procedure.py](../source/disktest/procedure.py) | `Run.execute_steps`, `Run.layout`, `Run.long_pass`, `execute` |
+| Commands, control and settlement | [command.py](../source/disktest/command.py) | `Commands.run`, `blocking`, `poll`, `stop_requested` |
+| Aligned byte effects | [media.py](../source/disktest/media.py) | `sample`, `read_back`, `transfer`, `persist` |
+| Temporary partition, ext4 and cleanup | [filesystem.py](../source/disktest/filesystem.py) | `Layout.parts`, `expected_child`, `exercise_filesystem`, `clean_layout` |
+| Independent verdict | [assessment.py](../source/disktest/assessment.py) | `changes`, `assess` |
+| One transcript and native diagnostics | [output.py](../source/disktest/output.py) | `Output.say`, `record`, `ask`, `enable_log`, `progress` |
 
 ## Data and variable names
 
-Prefer frozen dataclasses, small enums, ordinary lists, sets and dictionaries. Fields describe concepts and need not all become public classes. Seconds are monotonic durations, bytes are non-negative integers, addresses are zero-based and ranges exclude the end. Native counters always carry source and units. `None` means unknown. Never use it as a synonym for zero.
+[model.py](../source/disktest/model.py) defines the records. A `Device` describes the observed Linux disk, generation, identifiers, controller path and geometry. `Use` separates system and swap membership, held consumers, named ordinary mounts, conflicts and gaps. An `Order` contains the entered facts. A `Plan` binds them to the device, use, baseline health, sample and intended layout. Editing creates another review. A plan alone cannot open the writer.
 
-| Value | Fields and ownership |
-| --- | --- |
-| `TargetRequest` | Keep `reference` and `inspect_only` together for argument and prompted input. Inspection always returns before order entry, even for eligible drives. |
-| `Device` | `path`, `dev_id` as major/minor, `generation` where supplied, `stable_id`, `model`, `serial`, `capacity_bytes`, `logical_bytes`, `physical_bytes`, `medium`, `transport`, `controller`. A name or serial alone never authorises reuse. |
-| `Graph`, `Use` | Adjacency sets keyed by kernel device ID, `backing_ids`, `mounts`, `system_ids`, `holders`, `swap_ids`, `conflicts`, `unknowns`. Attach an observation time. Keep a snapshot per relevant check. |
-| `Order`, `Policy` | `reference`, `brand`, `requested_mode`, `return_state`, `save_log`, `accepted_exceptions`, `continued_without_health`. Explicit site values such as `discard_enabled`, `sample_spans`, `wear_warn_used`, `wear_reject_used` and approved substitutes. No field can disable system protection. |
-| `Plan` | `revision`, `device`, `order`, resolved `mode`, `steps`, `effects`, `mounts_to_release`, `required_proof`, `initial_health`, `required_end_state`, `file_test_bytes` and `policy_snapshot`. Review returns that same plan after an explicit Start, otherwise `None`. Never reuse a Yes with another revision. Revalidate the live binding, mounts and effects before acting. |
-| `OpenTarget` | Owned descriptor, validated identity, claim and allowed byte extent. Close exactly once after all related workers settle. Never put a live fd or reusable approval into a saved order. |
-| `Step`, `Attempt` | Unique `step_id`, `kind`, optional `span`, `attempt_no`, `started_ns`, `finished_ns`, `outcome`, `reason`, `retry_at_ns`. Two attempts can belong to one step. A skip names one step, never an index into a changing display. |
-| `Completion` | `argv`, `launched`, `exit_code` or `signal`, `errno`, `output_refs`, `bytes_reported`, `settled`. Preserve original exception and attempted phase even when no child ran. |
-| `Health` | `observed_id`, `sequence`, `effect_epoch`, `phase`, `fields`, `status_bits`, `gaps` and `adverse_evidence`. Keep source and units inside the observed fields. Record later resolutions as additional facts. A later clean page cannot erase a previous finding. |
-| `Run` | Local `active`, `pending`, `latest_attempt` by step, summary `facts`, `effect_epoch`, `last_health`, `long_skip_count`, `end_requested`, `stop_pending`. Stream previous attempts to the private evidence file. Keep only necessary assessment facts in memory, including unresolved faults. Track open effects separately from ordinary outstanding steps. No process-global current drive. |
-| `Mount`, `FileProof` | Per-order `mount_id`, `dev_id`, `path`, `namespace`, `child_id`, `first_mount`, `second_mount`, `expected_bytes`, `bytes_written`, `flush_confirmed`, `bytes_compared`, `matched`, `released`. Preserve exact failure phase. |
-| `Fact`, `Result` | Sequence, timing, stage, operation, detail, reason, original argv and typed observation. Result carries `grade`, `basis`, `limited_coverage`, `missing_critical`, `missing_optional`, `remaining`, `content`, `procedure_status` and `delivery_status`. A delivery problem cannot change the drive verdict. |
+After Start, `OpenTarget.claim_fd` remains held across the order. `fd` is the exclusive raw descriptor or -1 during the filesystem handoff. The temporary partition, table and filesystem have distinct random identifiers. The application rechecks the approved disk and kernel child rather than constructing a child name with a suffix. Command results arrive as `Completion`. `Health` keeps the queried phase, target, available counters, absent fields and adverse or contradictory findings. `Result` separates the drive grade from order completion.
 
 ## Algorithms and costs
 
-- **Identity and use.** Resolve the exact reference directly. Build the necessary block-device relationships once per relevant observation. Walk parents and backing devices with a visited set. Traversal costs O(V + E) time and O(V + E) storage for the observed graph. Include partitions, mapped stacks, disk aliases and multi-device backing. Never equate a convenient display tree with proved ownership.
-- **Later table.** Apply [visibility](0.9.0/rc14/PROCEDURE.md#system-backing-and-mounted-data) before numbering. Sort by actual controller group, controller identity, verified location where available and natural-order kernel name, with device ID as the final tie-break. Use [the connector rules](0.9.0/rc14/WORKSHOP.md#sas-connector-order). O(N log N). Cache numbers against the current identity snapshot. H changes visibility only. Explicit refresh detects substitutions and invalidates stale input.
-- **Coverage.** Keep sorted disjoint half-open intervals per target, operation and written-data generation. An ordinary uninterrupted traversal has one confirmed prefix. Split around failed intervals. Merge only matching adjacent or overlapping proof. Compute the complement inside the approved extent by one forward sweep. Start with O(K) insertion and gap scan for K fragments and no per-sector object. If fragmentation becomes material, batch adjacent updates and measure before changing structure. No list proportional to drive capacity.
-- **Retry.** Keep a small ordered list of incomplete steps with reason and next useful check. At each boundary run the first safe, due step. If none can proceed, wait for input, child state or the nearest deadline. O(S) for S outstanding steps. No scheduler framework, repeated full-disk rescans or timer verdicts.
-- **Tools.** One owned child at a time. Monitor control input and output pipes with `selectors` or an equivalent small Linux loop. Bound progress buffering, stream debug records and raw bodies to off-target files and hold only summaries and unresolved evidence in memory. Never accumulate a disk-sized payload or replay every historic record on every tick.
-- **Concurrency.** One application instance per job. Distinct targets do not share a queue. Reject overlapping claims through aliases. No in-process lock is evidence that another host has relinquished a LUN.
+1. Resolve one kernel object. Walk the connected block graph with a visited map, checking partitions and holders. Compare local stable IDs for possible alternate paths. Read actual mount contents, parse live swap and check current boot evidence. The graph walk is linear in visited devices and edges. Checks for other paths and open writers additionally examine visible kernel entries. Those observations cannot guarantee exclusion of remote writers.
+2. Validate a byte range as an aligned half-open interval before touching it. Compare a persisted random midpoint sample using a direct block read. For the long operation pass the already-open descriptor to one dd process. Read its shared offset after exit and acknowledge write coverage only after the scoped flush. The remaining interval is [confirmed, capacity). Progress text is provisional.
+3. Store the temporary GPT arrays and headers as fixed-size records. Read both back, refresh the kernel view of this device and check the actual child. Ext4 uses nodiscard, a private mount namespace and one known file. Flush the file and directory, unmount, mount read-only, compare and release. Reacquire raw ownership and verify cleanup. No system-wide sync or guessed device name is required.
+4. The main process owns controls. A helper has its own process group. A single blocking native call may run in a worker so status remains responsive. Wait for return before a dependent operation. Recheck health before returning to a deferred range and after failed attempts. Repeated gaps back off. An unresolved transfer error cannot become a limited PASS.
+5. Evaluate the observations once for the final assessment. A missing route and a positive adverse finding have different consequences. Emit plain lines to the optional log and screen. Apply terminal effects only at display time. Each order has separate evidence with no shared application queue.
 
 ## Review budget
 
-Estimate for the first implementation on 30 December 2026. The source entry and CLI use roughly 120–180 lines, model 80–130, device relations and access 210–340, command and controls 150–250, health 100–190, policy 80–130, media 160–300, procedure 150–260, assessment 80–150 and output 100–190. Total **1,230–2,120 readable runtime lines** for that core. The confirmed mount, file persistence, second mount, comparison and release sequence adds an estimated 140–260 lines. The revised target is **1,370–2,380 runtime lines**. Tests, fixtures, packaging and documentation are separate. Use this estimate for review and measure the actual code separately. Revisit the allocation if unusual ownership or a measured edge case requires more code. Never compress logic to hit a number.
-
-**Measured scaffold.** At [1c25af47](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) the package has 605 source lines including declarations, comments, spacing and disabled operations. The source entry adds 10. The model alone occupies 197 lines, above the first estimate. The previous overall range remains an aspiration. Assess actual executed responsibilities, code size, calls before first useful I/O and adverse cases at each checkpoint. Remove unused structures before adding another layer. Do not interpret scaffold size as percentage complete.
+The working application occupies about two thousand Python source lines including comments and spacing. The automated controls are separate. Count with `wc -l run.py source/disktest/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc24-software-review) separately from fixture timings.
 
 ## Growing without replacing the procedure
 
@@ -153,30 +77,30 @@ An order has one session owner, one resolved policy and one assessment. The [ope
 
 | Boundary | Responsibility |
 | --- | --- |
-| [Entry](../source/disktest/bootstrap.py) and [workflow](../source/disktest/workflow.py) | Select the authorised interface. Keep rehearsal, inventory and the installed workshop entry distinct. |
-| [Discovery](../source/disktest/discovery.py) and [station](../source/disktest/linux_station.py) | Identify the actual attachment, exclusions, use and ownership. Keep the descriptors and access guard through review. |
-| [Intake](../source/disktest/intake.py) and [policy](../source/disktest/policy.py) | Bind current observations, requested operations, write limits and the proposed end state to a preview. Require explicit approval of its effects. |
-| [Session](../source/disktest/session.py) and [agenda](../source/disktest/agenda.py) | Select work from outstanding obligations and the state of submitted effects. Skip removes the named method. Independent work can still run. |
-| [Execution](../source/disktest/execution.py) and [coverage](../source/disktest/coverage.py) | Record the request and settle only confirmed ranges. Track reads, writes, persistence and comparison separately. |
-| [Health](../source/disktest/health_provider.py) and [assessment](../source/disktest/assessment.py) | Keep observations attributable to the held target. Reassess the current evidence and identify gaps. No earlier grade grants permission for another effect. |
-| [Report](../source/disktest/report.py) and [files](../source/disktest/operator_files.py) | Present the condition and unfinished work independently. Keep private evidence separate from delivery of an operator copy. |
+| [Entry](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/bootstrap.py) and [workflow](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/workflow.py) | Select the authorised interface. Keep rehearsal, inventory and the installed workshop entry distinct. |
+| [Discovery](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/discovery.py) and [station](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/linux_station.py) | Identify the actual attachment, exclusions, use and ownership. Keep the descriptors and access guard through review. |
+| [Intake](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/intake.py) and [policy](../source/disktest/policy.py) | Bind current observations, requested operations, write limits and the proposed end state to a preview. Require explicit approval of its effects. |
+| [Session](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/session.py) and [agenda](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/agenda.py) | Select work from outstanding obligations and the state of submitted effects. Skip removes the named method. Independent work can still run. |
+| [Execution](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/execution.py) and [coverage](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/coverage.py) | Record the request and settle only confirmed ranges. Track reads, writes, persistence and comparison separately. |
+| [Health](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/health_provider.py) and [assessment](../source/disktest/assessment.py) | Keep observations attributable to the held target. Reassess the current evidence and identify gaps. No earlier grade grants permission for another effect. |
+| [Report](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/report.py) and [files](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/operator_files.py) | Present the condition and unfinished work independently. Keep private evidence separate from delivery of an operator copy. |
 
 ## Which observation can a command use?
 
 | Decision | Evidence and lifetime | What invalidates it |
 | --- | --- | --- |
-| Show the picker | The latest [inventory](../source/disktest/discovery.py) can explain missing and excluded drives. A row alone cannot authorise a command. | Refresh or a changed selection requires a new inspection. |
-| Hold the device | [Custody](../source/disktest/linux_owner.py) checks every visible thread, including its own mount view and open descriptors. Each directory handle lives for one walk. The opening and closing inventories must agree. | A retired peer discards a partial view. A live unreadable entry, changed scope, competing owner or expired observation stops admission. |
+| Show the picker | The latest [inventory](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/discovery.py) can explain missing and excluded drives. A row alone cannot authorise a command. | Refresh or a changed selection requires a new inspection. |
+| Hold the device | [Custody](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/linux_owner.py) checks every visible thread, including its own mount view and open descriptors. Each directory handle lives for one walk. The opening and closing inventories must agree. | A retired peer discards a partial view. A live unreadable entry, changed scope, competing owner or expired observation stops admission. |
 | Inspect health | An isolated group of observation-only queries can use the host survey immediately after the guard starts. Each request still checks guard and handles. A closing survey confirms the group. | No group extends to an effect, a replacement or a later rescan. |
-| Pin outputs | The [binding](../source/disktest/binding.py) returns the graph just checked against this target and lease. The same operation uses it to verify output storage. | Changed identity, use, ownership or output directory prevents proceeding. |
-| Submit and settle work | The [session](../source/disktest/session.py) accounts separately for a short read, a failed comparison, a missing persistence barrier and an unresolved effect. See the [transition comparison](../tests/engine/measure_transitions.py). | An unsettled writer prevents dependent work. A host refusal cannot supply a media failure. Final assessment needs current evidence. |
+| Pin outputs | The [binding](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/binding.py) returns the graph just checked against this target and lease. The same operation uses it to verify output storage. | Changed identity, use, ownership or output directory prevents proceeding. |
+| Submit and settle work | The [session](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/session.py) accounts separately for a short read, a failed comparison, a missing persistence barrier and an unresolved effect. See the [transition comparison](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/tests/engine/measure_transitions.py). | An unsettled writer prevents dependent work. A host refusal cannot supply a media failure. Final assessment needs current evidence. |
 
-For a slow launch, compare discovery and inspection times in the private trace. The [synthetic load measurement](../tests/engine/measure_startup.py) separates selection from acquisition and output checks. Its processes use independent mock stations. It cannot measure simultaneous physical throughput.
+For a slow launch, compare discovery and inspection times in the private trace. The [synthetic load measurement](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/tests/engine/measure_startup.py) separates selection from acquisition and output checks. Its processes use independent mock stations. It cannot measure simultaneous physical throughput.
 
 ## Why the distinctions matter
 
-A short write establishes only a prefix. A complete write can still need persistence. A fresh health reading may confirm a stable count without identifying which defect changed. A rejected disk can finish its remaining checks. A sound disk may have a valid sample assessment and an outstanding long operation. The [regression examples](../tests/engine/test_order_obligations.py) test these decisions at the session boundary.
+A short write establishes only a prefix. A complete write can still need persistence. A fresh health reading may confirm a stable count without identifying which defect changed. A rejected disk can finish its remaining checks. A sound disk may have a valid sample assessment and an outstanding long operation. The [regression examples](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/tests/engine/test_order_obligations.py) test these decisions at the session boundary.
 
-The [SAS capture](../source/disktest/sas_capture.py) can record a missing history observation while continuing to track a previously accepted test. The original command remains authoritative. Losing the attachment or observing contradictory identity is a different event. The [SAT path](../source/disktest/sat_capture.py) supplies protocol-specific observations to the same order.
+The [SAS capture](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/sas_capture.py) can record a missing history observation while continuing to track a previously accepted test. The original command remains authoritative. Losing the attachment or observing contradictory identity is a different event. The [SAT path](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/sat_capture.py) supplies protocol-specific observations to the same order.
 
 [Design and acceptance examples](0.9.0/rc14/README.md) · [Qualification](PERFORMANCE.md) · [Engineering record](WORK_0.9.0.md)

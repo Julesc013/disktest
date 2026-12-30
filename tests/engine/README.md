@@ -10,13 +10,13 @@ Start in [the repository root](../../README.md). [B01–B15](../../docs/0.9.0/rc
 - [assessment.json](fixtures/assessment.json) gives eleven grading witnesses and a zero-long-byte case. Check grade and disclosure text independently of order completion, current contents and delivery.
 - [menu.json](fixtures/menu.json) declares the intended ordering, H-only rows and exclusions. It is future evidence. Do not build this menu in front of direct input.
 
-## First development test
+## Reproduce the direct order
 
-1. Replace B01's skip. Keep the normal entry and real argument handling. Substitute only device observations, access and tool responses in a test harness outside the application. No hidden production flags, launcher fallbacks or host devices. Give an external test driver a fresh ordinary file with nonzero bytes and sentinel regions.
-2. Independently prescribe the target identity, typed answers, expected effects, exact requested interval, return state and outcome. Drive the normal input. Compare the recorded command sequence, actual changed bytes, preserved sentinels, final observations and both copies of the durable transcript. Do not call the implementation's grading, range or formatting functions to manufacture expected answers.
-3. Change one fact. B02 supplies a system alias. B03 supplies a vanished unrelated descriptor, then a real conflicting writer or substitution. Observe no target operation in the forbidden cases. Record the first unexpected transition with prior event, input, expected effect, observed effect and native error. A missing test import is an invalid witness.
-4. Commit the failing witness before the correction. Implement the narrowest working sequence, re-run unchanged positive and adverse inputs and check the diff. Expand the proof to a real child on disposable files, then an offline isolated guest with synthetic devices. Record the evidence level with each result. Never treat a fixture label as physical compatibility.
-5. Replace each remaining skip in the file that owns the behaviour. Split tests when a failure has more than one plausible cause. Capture stderr, exit status, clocks, binding, command count, pending work and artifacts independently. Keep full known-answer tests alongside adversarial cases. Keep time simulation separate from observed latency.
+Run `python3 -IB -m unittest discover -s tests/engine -t . -v`. [bench.py](bench.py) substitutes only controlled observations and access in the local journey. Its targets are regular files. The application executes GNU dd and compares actual bytes. [The device tests](test_device.py) and [topology tests](test_topology.py) isolate rejection decisions. [The assessment tests](test_assessment.py) use known answers independent of the command runner.
+
+[The guest exercise](guest/exercise.py) is only for the offline station launched by [CI](../../.github/workflows/direct-order.yml). It requires its dedicated virtual kernel flag, a specific file-backed hardware inventory and PID 1 as its parent. Use the container and QEMU command in the workflow, never launch the internal script on a station. Its PTYs exercise ordinary account to sudo, both packages, boot, active swap, named data mounts, busy mounts, competing claims, direct transfers, GPT and ext4, two Skips, End and competing orders. [The trace guard](guest/trace_guard.py) distinguishes a capability query from a discard request. A regular-file pass cannot establish these kernel behaviours.
+
+Check [command](test_command.py), [procedure](test_procedure.py), [transfer](test_media.py), [output](test_output.py), [health](test_health.py), [layout](test_filesystem.py) and [packaging](test_package.py) controls before changing any corresponding observation or policy. Keep the old API-dependent suite with its [original runtime](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.23/tests/engine).
 
 ## Independent GPT observation
 

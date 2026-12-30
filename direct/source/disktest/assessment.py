@@ -2,6 +2,42 @@
 from .model import Result
 
 
+# A counter of zero is evidence. A missing value contributes no comparison.
+MEDIA_ERRORS = ("media_errors", "read_uncorrected", "write_uncorrected", "offline_uncorrectable")
+REMAPS = ("grown_defects", "reallocated")
+
+
+def changes(observations):
+    faults, unresolved, warnings = set(), set(), set()
+    first = {}
+    for snapshot in observations:
+        fields = snapshot.fields
+        if fields.get("pending", 0):
+            unresolved.add("Unresolved pending sectors")
+        for name in MEDIA_ERRORS + REMAPS:
+            if name not in fields:
+                continue
+            current = fields[name]
+            original = first.setdefault(name, current)
+            if current > original:
+                reason = f"{name} increased from {original} to {current}"
+                if name in REMAPS or fields.get("controller_scope"):
+                    unresolved.add(reason + " — stability or device attribution unproved")
+                else:
+                    faults.add(reason)
+            elif current < original:
+                unresolved.add(f"{name} changed to a lower counter. Check identity and scope")
+            elif current:
+                warnings.add(f"Existing {name} count {current}")
+        if fields.get("percentage_used", 0) >= 50:
+            warnings.add(f"Endurance used {fields['percentage_used']}%")
+        if fields.get("critical_warning", 0):
+            warnings.add(f"NVMe warning bits {fields['critical_warning']}")
+        if snapshot.status_bits is not None and snapshot.status_bits & 224:
+            warnings.add("SMART reports historical threshold, log or self-test findings")
+    return sorted(faults), sorted(unresolved), sorted(warnings)
+
+
 def assess(*, verified, confirmed, requested, observations, continued=False,
            settled=True, start=True, complete=True, uncertain=False):
     if not start:
@@ -9,7 +45,12 @@ def assess(*, verified, confirmed, requested, observations, continued=False,
     if not 0 <= confirmed <= requested:
         raise ValueError("Invalid coverage")
     adverse = sorted({fault for snapshot in observations for fault in snapshot.adverse_evidence})
-    reasons = list(adverse)
+    faults, unresolved, warnings = changes(observations)
+    adverse.extend(faults)
+    reasons = list(adverse) + unresolved + warnings
+    uncertain |= bool(unresolved)
+    if observations and any(h.observed_id != observations[0].observed_id for h in observations):
+        settled = False
     grade = "FAIL" if adverse else None
     if not settled:
         reasons.append("Pending settlement or lost target binding")

@@ -86,6 +86,8 @@ def parse_health(device, reply, phase, sequence, effect_epoch):
             if match:
                 fields[field] = int(match[1], 16) or None
     fields = {key: value for key, value in fields.items() if value is not None}
+    if fields and (nvme or proto == "NVME"):
+        fields["controller_scope"] = True
     if fields.get("percentage_used", 0) >= WEAR_LIMIT:
         adverse.append("Endurance limit reached (percent used)")
     if fields.get("critical_warning", 0) & 0x0D:

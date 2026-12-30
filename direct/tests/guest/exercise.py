@@ -5,6 +5,8 @@ import subprocess
 import sys
 
 import pexpect
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from trace_guard import check
 
 if "disktest_synthetic=1" not in Path("/proc/cmdline").read_text().split() or os.getppid() != 1:
     raise SystemExit("Requires the dedicated virtual station")
@@ -96,9 +98,7 @@ for program, target, mode in ((SOURCE, small, "zero"), (PYZ, large, "read")):
     for line in trace.splitlines():
         if any(key in line for key in ("execve(", " sync(", " syncfs(", "BLKDISCARD", "AF_INET")):
             print("TRACE", line[:250])
-    for bad in (" sync(", " syncfs(", "BLKDISCARD", "AF_INET"):
-        if bad in trace:
-            raise RuntimeError("Unscoped call: " + bad)
+    check(trace)
     if list(Path("/sys/class/block", target).glob("*/partition")):
         raise RuntimeError("Kernel partition remains")
     with open("/dev/" + target, "rb") as stream:

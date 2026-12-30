@@ -43,3 +43,14 @@ class Layout(unittest.TestCase):
                 for offset, payload in plan.parts():
                     os.pwrite(f.fileno(), bytes(len(payload)), offset)
                 self.assertTrue(plan.blank(f.fileno()))
+
+    def test_discard_query_and_operation_are_distinct(self):
+        from .guest.trace_guard import check
+        prefix = '250 execve("/usr/sbin/mkfs.ext4") = 0\n'
+        check(prefix + "250 ioctl(3, BLKDISCARDZEROES, [0]) = 0")
+        for call in ("BLKDISCARD", "BLKSECDISCARD", "FITRIM", "AF_INET6"):
+            with self.assertRaises(RuntimeError):
+                check(prefix + f"250 ioctl(3, {call}, [0]) = 0")
+        for op in ("sync", "syncfs"):
+            with self.assertRaises(RuntimeError):
+                check(prefix + f"250 ioctl(3, BLKGETSIZE64, [0]) = 0\n250 {op}(3)")

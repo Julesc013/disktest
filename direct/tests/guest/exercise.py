@@ -12,6 +12,13 @@ if any(not Path("/sys/class/block", d, "device/model").read_text().strip().start
        for d in ("sda", "sdb", "sdc")):
     raise SystemExit("Wrong synthetic target")
 
+names = ["sda", "sdb", "sdc"]
+def sector(name):
+    return int(Path("/sys/class/block", name, "queue/logical_block_size").read_text())
+
+large, = (d for d in names if sector(d) == 4096)
+small, system = (d for d in names if sector(d) == 512)
+print("Synthetic roles", large, small, system)
 PYZ, = Path("/delivery").glob("*.pyz")
 SOURCE = Path("/program/run.py")
 
@@ -48,20 +55,20 @@ def approval(child):
         child.expect_exact("Start [y/N]")
 
 
-run("mkfs.ext4", "-q", "-E", "nodiscard", "/dev/sdc")
+run("mkfs.ext4", "-q", "-E", "nodiscard", "/dev/" + system)
 run("mkdir", "-p", "/boot")
-run("mount", "-o", "nodiscard", "/dev/sdc", "/boot")
+run("mount", "-o", "nodiscard", "/dev/" + system, "/boot")
 for program in (SOURCE, PYZ):
-    protected = launch(program, "sdc")
+    protected = launch(program, system)
     protected.expect_exact("Inspection only")
     finish(protected, 0)
-    inspect = launch(program, "--inspect", "--device", "/dev/sdb")
+    inspect = launch(program, "--inspect", "--device", "/dev/" + large)
     inspect.expect_exact("4096 B sectors")
     inspect.expect_exact("Inspection only")
     finish(inspect, 0)
     decline = launch(program)
     decline.expect_exact("Device > ")
-    decline.sendline("sda")
+    decline.sendline(small)
     approval(decline)
     decline.sendline("")
     decline.expect_exact("Declined")

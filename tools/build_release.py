@@ -57,7 +57,7 @@ def clean_snapshot(root, expected_commit=None):
 
 
 ALSBLK_INPUTS = ("source/alsblk/", "releases/alsblk/", "tests/alsblk/", "tests/fixtures/alsblk/",
-                 "tests/delivery/alsblk/", "tests/integration/alsblk/", "docs/alsblk/", "tools/measure/alsblk/")
+                 "tests/delivery/alsblk/", "tests/integration/alsblk/", "docs/alsblk/", "tools/measure/alsblk/", "tools/alsblk/")
 
 
 def adaptive_input(path):

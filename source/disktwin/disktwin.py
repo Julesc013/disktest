@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""DiskTwin 0.1.0 — capture Linux drive metadata for offline fixtures.
+"""DiskTwin 0.1.0+audit.2 — standalone test build for Linux drive fixtures.
 
-    sudo python3 disktwin.py /dev/sdb
-    sudo python3 disktwin.py                  # numbered lsblk list or manual path
-    sudo python3 disktwin.py /dev/sg3 -o /var/tmp
-    python3 disktwin.py --station             # separate host topology snapshot
+    sudo python3 disktwin_checked.py /dev/sdb
+    sudo python3 disktwin_checked.py           # numbered list or manual path
+    sudo python3 disktwin_checked.py /dev/sg3 -o /var/tmp
+    python3 disktwin_checked.py --station      # separate host topology snapshot
 
 Writes one private .tar.zst to the current directory or -o. Use a separate
 output filesystem. The archive includes serial numbers, command arguments,
@@ -34,7 +34,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.1.0+audit.2"
 SYS = Path("/sys")
 DEV = Path("/dev")
 
@@ -152,11 +152,17 @@ def execute(folder, record, timeout):
     proc = None
     try:
         with out.open("wb") as stdout, err.open("wb") as stderr:
+            env = dict(os.environ, LC_ALL="C")
+            env.pop("SG3_UTILS_OLD_OPTS", None)
             proc = subprocess.Popen(record["argv"], stdin=subprocess.DEVNULL,
                                     stdout=stdout, stderr=stderr, start_new_session=True,
-                                    env=dict(os.environ, LC_ALL="C"))
+                                    env=env)
             code = proc.wait(timeout=timeout or None)
             record["status"] = "ok" if code == 0 else "nonzero"
+            if not code and record["argv"][0].startswith("sg_"):
+                # Several releases print help for an unknown flag and return 0.
+                if re.search(r"(?im)unrecognized option|^usage: sg_", read(err)):
+                    record.update(status="usage", error="Utility printed help instead of data")
     except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
         record["status"] = "timeout" if isinstance(exc, subprocess.TimeoutExpired) else "interrupted"
         if proc is not None:
@@ -324,6 +330,21 @@ def capture(path, output, timeout):
                 log["errors"].append(f"Kept original capture name: {exc}")
     for error in log["errors"]:
         notice(error)
+    if node:
+        warnings = log["warnings"] = []
+        try:
+            info = json.loads(read(folder / "smart/json.out"))
+        except (ValueError, RecursionError):
+            info = {}
+        if not isinstance(info, dict) or not any(info.get(k) for k in (
+                "model_name", "scsi_product", "serial_number", "user_capacity", "smart_status")):
+            warnings.append("No usable SMART identity in JSON. Check the text reports and raw responses.")
+        if not (log.get("serial") or log.get("wwid")):
+            warnings.append("No serial or WWID in the manifest. Confirm the identity before disconnecting.")
+        if any(p["status"] in ("timeout", "usage") or p.get("identity_uncertain") for p in log["probes"]):
+            warnings.append("A query timed out, showed help or lost its device. Inspect manifest.json.")
+        for warning in warnings:
+            notice("CHECK:", warning)
     (folder / "manifest.json").write_text(json.dumps(log, indent=2) + "\n")
     n = sum(p["status"] == "ok" for p in log["probes"])
     notice(f"{n}/{len(log['probes'])} commands returned zero. Packing all results.")
@@ -355,7 +376,8 @@ ID_WWN ID_WWN_WITH_EXTENSION ID_SCSI_SERIAL ID_PATH ID_PATH_TAG ID_ATA ID_SCSI
 ID_USB_DRIVER ID_USB_MODEL ID_USB_VENDOR ID_USB_SERIAL ID_NVME_SUBSYSTEM_NQN
 ID_ATA_ROTATION_RATE_RPM ID_ATA_FEATURE_SET_SMART ID_ATA_FEATURE_SET_SMART_ENABLED
 ID_ATA_SATA ID_ATA_SATA_SIGNAL_RATE_GEN1 ID_ATA_SATA_SIGNAL_RATE_GEN2
-ID_ATA_SATA_SIGNAL_RATE_GEN3 ID_ATA_WRITE_CACHE ID_DRIVE_FLASH_SSD""".split()
+ID_ATA_SATA_SIGNAL_RATE_GEN3 ID_ATA_WRITE_CACHE ID_ATA_WRITE_CACHE_ENABLED
+ID_ATA_READ_LOOKAHEAD ID_ATA_READ_LOOKAHEAD_ENABLED ID_DRIVE_FLASH_SSD""".split()
 GEOMETRY = "NAME,MAJ:MIN,TYPE,SIZE,RO,LOG-SEC,PHY-SEC"
 
 
@@ -393,6 +415,15 @@ def linux(node, base, folder, log, run, peers):
         elif entry == disk or entry.parent.name == "block":
             child = path
     block = child if (base != disk or log["character"]) else node
+    if block and re.fullmatch(r"nvme\d+", device.name):
+        # Use the namespace's actual controller, never guess from the number.
+        ctrl = DEV / device.name
+        try:
+            identity = identify(ctrl)
+            if identity[1] == device:
+                peers[ctrl] = identity
+        except (OSError, ValueError, RuntimeError):
+            pass
     log["interfaces"] = {str(p): str(i[1]) for p, i in peers.items()}
     log["aliases"] = [str(p) for group in ("by-id", "by-path")
                       for p in children(DEV / "disk" / group)
@@ -420,9 +451,13 @@ def linux(node, base, folder, log, run, peers):
         log[attr] = read(kdisk / attr) or read(device / attr)
     if block:
         run("linux/lsblk", "lsblk", "-abdo", GEOMETRY, block)
-        run("linux/topology", "lsblk", "--properties-by", "udev,none", "-abJdo",
-            GEOMETRY + ",KNAME,PATH,HCTL,VENDOR,MODEL,REV,SERIAL,WWN,TRAN,ROTA,RM,"
-            "MIN-IO,OPT-IO,ALIGNMENT,DISC-GRAN,DISC-MAX,ZONED,SUBSYSTEMS", block)
+        columns = (GEOMETRY + ",KNAME,PATH,HCTL,VENDOR,MODEL,REV,TRAN,ROTA,RM,"
+                   "MIN-IO,OPT-IO,ALIGNMENT,DISC-GRAN,DISC-MAX,ZONED,SUBSYSTEMS")
+        options = []
+        if "--properties-by" in read(run("linux/lsblk-help", "lsblk", "--help")):
+            options = ["--properties-by", "udev,none"]
+            columns += ",SERIAL,WWN"
+        run("linux/topology", "lsblk", *options, "-abJdo", columns, block)
         run("linux/blockdev", "blockdev", "--report", block)
         run("linux/geometry", "blockdev", "-v", "--getsize64", "--getss", "--getpbsz",
             "--getsz", "--getro", "--getiomin", "--getioopt", "--getalignoff",
@@ -430,7 +465,7 @@ def linux(node, base, folder, log, run, peers):
     props = run("linux/udev", "udevadm", "info", "--query=property",
                 "--property=" + ",".join(PROPERTIES), "--name", block or node)
     values = dict(line.split("=", 1) for line in read(props).splitlines() if "=" in line)
-    log["serial"] = log["serial"] or values.get("ID_SERIAL_SHORT", "")
+    log["serial"] = log["serial"] or values.get("ID_SCSI_SERIAL") or values.get("ID_SERIAL_SHORT", "")
     log["model"] = log["model"] or values.get("ID_MODEL", "")
     if re.fullmatch(r"\d+:\d+:\d+:\d+", device.name):
         log["hctl"] = device.name
@@ -486,11 +521,11 @@ def scsi(sg, target, run):
     for label, query in (
         ("inquiry", "sg_inq --long"),
         ("capacity", "sg_readcap --readonly"),
-        ("capacity-10", "sg_readcap --readonly --10 --raw"),
+        ("capacity-10", "sg_readcap --readonly --raw"),
         ("capacity-16", "sg_readcap --readonly --16 --raw"),
         ("capacity-long", "sg_readcap --readonly --16"),
         ("vpd", "sg_vpd --all --long"),
-        ("modes", "sg_modes --ALL --multiple -HHHH"),
+        ("modes", "sg_modes --page=63,255 -HHH"),
         ("modes-basic", "sg_modes --all --raw"),
         ("modes-six", "sg_modes --six --all --raw"),
         ("settings", "sdparm --readonly --all --long"),
@@ -499,7 +534,7 @@ def scsi(sg, target, run):
     ):
         run("scsi/" + label, *query.split(), sg)
     for control in range(4):
-        run(f"scsi/modes-{control}", "sg_modes", "--ALL", f"--control={control}", "--raw", sg)
+        run(f"scsi/modes-{control}", "sg_modes", "--page=63,255", f"--control={control}", "--raw", sg)
 
     # Ask for pages individually. One unsupported page must not hide later ones.
     vpd = run("scsi/vpd-00", "sg_vpd", "--page=0", "--raw", sg)
@@ -514,22 +549,36 @@ def scsi(sg, target, run):
     logs = {(p, 0) for p in directory_bytes(plain, 0)}
     logs.update(zip(pairs[::2], pairs[1::2]))
     if not logs:
-        run("scsi/logs-hex", "sg_logs", "--readonly", "--ALL", "-HHHHH", sg)
-    if not any(page == 15 for page, _ in logs):
-        run("scsi/logs", "sg_logs", "--readonly", "--ALL", "-lll", sg)
+        run("scsi/logs-hex", "sg_logs", "--readonly", "-lll", "-HHH", sg)
+    # A blind all-pages retry can include application client data. Decode
+    # only the pages we asked for, from the saved data, without another I/O.
     for page, sub in sorted(logs):
         if 0 < page <= 0x3f and page != 0x0f:  # skip application client data
-            run(f"scsi/log-{page:02x}-{sub:02x}", "sg_logs", "--readonly",
-                f"--page=0x{page:x},0x{sub:x}", "--raw", sg)
+            label = f"scsi/log-{page:02x}-{sub:02x}"
+            option = f"--page=0x{page:x},0x{sub:x}"
+            # sg3_utils 1.48 can return just a parameter for a single -r.
+            raw = run(label, "sg_logs", "--readonly", option, "--raw", "--raw", sg)
+            if raw.exists() and raw.stat().st_size:
+                data = raw.read_bytes()
+                if (len(data) < 4 or data[0] & 63 != page or data[1] != sub
+                        or len(data) != 4 + int.from_bytes(data[2:4], "big")):
+                    notice("Incomplete log response, retrying in hex:", label)
+                    run(label + "-hex", "sg_logs", "--readonly", option, "-HHH", sg)
+                else:
+                    run(label + "-decoded", "sg_logs", "--raw", "--in=" + str(raw))
 
 
-def nvme(target, base, run):
+def nvme(target, base, run, peers):
     notice("Recording NVMe controller, namespace and health data")
 
     def query(name, *options, suffix=""):
         label = "nvme/" + name + suffix
-        run(label + "-raw", "nvme", name, target, *options, "-o", "binary")
-        text = read(run(label, "nvme", name, target, *options, "-o", "json"))
+        device = target
+        if name in ("supported-log-pages", "sanitize-log", "effects-log"):
+            device = next((p for p in peers if re.fullmatch(r"nvme\d+", p.name)), target)
+        if name != "list-ns":  # nvme-cli 2.3 and 2.13 reject binary lists
+            run(label + "-raw", "nvme", name, device, *options, "-o", "binary")
+        text = read(run(label, "nvme", name, device, *options, "-o", "json"))
         try:
             obj = json.loads(text)
             return obj if isinstance(obj, dict) else {}
@@ -552,15 +601,23 @@ def nvme(target, base, run):
         namespaces = sorted(s for s in ids if re.fullmatch(r"[0-9]{1,10}", s) and 0 < int(s) < 0xffffffff)
     else:
         # Namespace device numbering need not equal the on-device NSID.
-        info = read(run("nvme/get-ns-id", "nvme", "get-ns-id", target, "-o", "json"))
-        match = re.search(r'"nsid"\s*:\s*(\d+)', info)
+        info = read(run("nvme/get-ns-id", "nvme", "get-ns-id", target))
+        match = re.search(r'(?:namespace-id|"nsid")\s*:\s*(\d+)', info, re.I)
         namespaces = [read(disk / "nsid") or (match[1] if match else "")]
     groups = set()
+    command_sets = set()
     for ns in namespaces:
         args = ["-n", ns] if re.fullmatch(r"[0-9]{1,10}", ns) else []
         suffix = "-" + ns if args else ""
         details = query("id-ns", *args, suffix=suffix)
-        query("ns-descs", *args, suffix=suffix)
+        descriptors = query("ns-descs", *args, suffix=suffix).get("ns-descs")
+        for item in descriptors if isinstance(descriptors, list) else []:
+            csi = str(item.get("csi")) if isinstance(item, dict) else ""
+            if re.fullmatch(r"[0-9]{1,3}", csi) and int(csi) <= 255:
+                command_sets.add(int(csi))
+        if args:
+            run("nvme/feature-05" + suffix, "nvme", "get-feature", target,
+                "-f", "5", *args, "-H")
         if args and (not isinstance(ctrl.get("lpa"), int) or ctrl["lpa"] & 1):
             query("smart-log", *args, suffix=suffix)
         group = details.get("endgid")
@@ -568,11 +625,18 @@ def nvme(target, base, run):
             groups.add(group)
     for group in sorted(groups):
         query("endurance-log", "-g", str(group), suffix=f"-{group}")
-    for name in ("fw-log", "self-test-log", "supported-log-pages", "effects-log"):
-        query(name)
+    query("fw-log")
+    if type(ctrl.get("oacs")) is not int or ctrl["oacs"] & 16:
+        query("self-test-log")
+    if type(ctrl.get("ver")) is not int or ctrl["ver"] >= 0x20000:
+        query("supported-log-pages")
+    for csi in sorted(command_sets or {0}):
+        query("effects-log", f"--csi={csi}", suffix=("-" + str(csi)) if csi else "")
     if ctrl.get("sanicap"):
         query("sanitize-log", "--rae")
-    for feature in (1, 2, 4, 5, 6, 7, 8, 11, 12):
+    for feature in (1, 2, 4, 6, 7, 8, 11, 12):
+        if feature == 12 and ctrl.get("apsta") == 0:
+            continue
         run(f"nvme/feature-{feature:02x}", "nvme", "get-feature", target, "-f", str(feature), "-H")
 
 
@@ -590,17 +654,17 @@ def collect(node, base, folder, log, run, peers):
     sg = generic or (node if log["character"] else target)
     is_nvme = target.name.startswith("nvme")
     if is_nvme:
-        nvme(target, base, run)
+        nvme(target, base, run, peers)
     notice("Recording SMART reports for", target)
     extended = run("smart/extended", "smartctl", "-x", target)
     basic = run("smart/basic", "smartctl", "-a", target)
-    run("smart/json", "smartctl", "-x", "-jov", target)
     report = read(extended) + "\n" + read(basic)
     for field, pattern in (("serial", "Serial Number"), ("model", "Device Model|Model Number|Product")):
         match = re.search(rf"(?im)^(?:{pattern}):[ \t]*(.+)$", report)
         if match and not log[field]:
             log[field] = match[1].strip()
     if is_nvme:
+        run("smart/json", "smartctl", "-x", "--json=ov", target)
         run("nvme/transactions", "smartctl", "-r", "nvmeioctl,2", "-x", target)
         return
     if sg != target:
@@ -616,10 +680,14 @@ def collect(node, base, folder, log, run, peers):
             report += "\n" + sat
             is_ata = True
             options = ["-d", "sat"]
+        elif "Unknown USB bridge" in report:
+            options = ["-d", "scsi"]
+            run("smart/scsi", "smartctl", *options, "-x", target)
+    run("smart/json", "smartctl", *options, "-x", "--json=ov", target)
     if is_ata:
         ata(target, sg, options, report, run)
     if is_scsi:
-        run("scsi/transactions", "smartctl", "-r", "scsiioctl,2", "-x", sg)
+        run("scsi/transactions", "smartctl", "-d", "scsi", "-r", "scsiioctl,4", "-x", sg)
         scsi(sg, target, run)
     if re.search(r"\b(?:seagate|ST\d{3,})", vendor + " " + log["model"] + " " + report, re.I):
         run("smart/farm", "smartctl", *options, "-l", "farm", target)

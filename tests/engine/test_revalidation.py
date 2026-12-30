@@ -150,3 +150,61 @@ class Revalidate(unittest.TestCase):
             filesystem.create_partition(target, Mock(), cmd)
         self.assertEqual(timeline, ["resume", "observe"])
         cmd.blocking.assert_not_called()
+
+    def test_private_mount_replacement_is_neither_used_nor_detached(self):
+        for event in ("none", "new ID", "wrong source", "changed before release", "skip", "wrong at mount"):
+            with self.subTest(event=event), TemporaryDirectory() as tmp, TemporaryDirectory() as area:
+                job = Bench()
+                job.image = Path(tmp, "fictional")
+                disk = job.resolve("fictional")
+                child = (Path(tmp, "child"), (42, 2))
+                child[0].touch()
+                members = frozenset({disk.dev_id, child[1]})
+                target = Mock(device=disk, backing_ids=members)
+                cmd, layout = Mock(skip=False), Mock(fs_id="expected")
+                cmd.log.root = Path(area)
+                mounted, compared, detached = [], [], []
+
+                def run(argv, **kwargs):
+                    if argv[0] == "mount":
+                        ident = (42, 9) if event == "wrong at mount" else child[1]
+                        mounted.append(Mount(104+len(detached), ident, Path(argv[-1]), "station"))
+                    elif argv[0] == "umount":
+                        detached.append(mounted.pop().mount_id)
+                    return Completion(argv, 0, "expected" if argv[0] == "blkid" else "", "")
+
+                def pause():
+                    if mounted:
+                        if event == "new ID":
+                            mounted[0] = replace(mounted[0], mount_id=999)
+                        if event == "wrong source":
+                            mounted[0] = replace(mounted[0], dev_id=(42, 9), mount_id=999)
+                        cmd.skip = event == "skip"
+                    return cmd.skip
+
+                def exercise(*_):
+                    compared.append(mounted[0].mount_id)
+                    if event == "changed before release":
+                        mounted[0] = replace(mounted[0], mount_id=999)
+
+                def observe(_):
+                    return replace(job.use(disk), backing_ids=members, mounts=tuple(mounted))
+
+                cmd.run.side_effect = run
+                cmd.stop_requested.side_effect = pause
+                with (patch.object(filesystem, "expected_child", return_value=child),
+                      patch.object(filesystem, "verify_child"),
+                      patch.object(filesystem, "require_clear_signature"),
+                      patch.object(filesystem, "file_check", exercise),
+                      patch.object(device, "pair", side_effect=lambda _: mounted[0].dev_id if mounted else (1, 1)),
+                      patch.object(device, "close_raw"), patch.object(device, "acquire_raw"),
+                      patch.object(device, "confirm_claim"), patch.object(device, "inspect_use", observe)):
+                    if event in ("none", "skip"):
+                        self.assertTrue(filesystem.exercise_filesystem(target, child, layout, cmd))
+                        self.assertEqual(compared, [104, 105] if event == "none" else [])
+                        self.assertEqual(detached, [104, 105] if event == "none" else [104])
+                    else:
+                        with self.assertRaises(Unsafe):
+                            filesystem.exercise_filesystem(target, child, layout, cmd)
+                        self.assertEqual(compared, [104] if event == "changed before release" else [])
+                        self.assertEqual(detached, [])

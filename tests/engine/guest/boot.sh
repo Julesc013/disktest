@@ -43,3 +43,4 @@ for driver in mptsas ahci usb-storage nvme; do
     grep -q "^Verified controller $driver " console
 done
 grep -q '^Eight SAS orders overlapped on one controller' console
+grep -q '^Verified resumed read against kernel offsets ' console

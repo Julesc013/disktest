@@ -13,6 +13,23 @@ from disktest.output import Output
 from .bench import Bench, LENGTH
 
 
+class ReturnWitness(unittest.TestCase):
+    def test_join_requires_one_descriptor_in_one_process_on_the_right_disk(self):
+        from .guest.trace_guard import check_resume
+        first = ("lseek(8</dev/sdx>, 0, SEEK_SET) = 0\n"
+                 "lseek(8</dev/sdx>, 0, SEEK_CUR) = 4096\n")
+        last = ("lseek(8</dev/sdx>, 4096, SEEK_SET) = 4096\n"
+                "lseek(8</dev/sdx>, 0, SEEK_CUR) = 16384\n")
+        check_resume([first + last], "/dev/sdx", 16384, 4096)
+        for trace in ([first, last], [first + last.replace("8<", "7<")],
+                      [first + last.replace("sdx", "sdy")],
+                      [first + last.replace("4096", "0")],
+                      [first + last.replace("4096", "8192")],
+                      [first + last.replace("16384", "12288")]):
+            with self.subTest(trace=trace), self.assertRaises(RuntimeError):
+                check_resume(trace, "/dev/sdx", 16384, 4096)
+
+
 class ByteEvidence(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()

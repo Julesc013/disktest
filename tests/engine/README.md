@@ -41,7 +41,9 @@ docker build -t direct-guest -f tests/engine/guest/Dockerfile .
 docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,noexec,size=2560m direct-guest | tee console
 ```
 
-The harness first checks the synthetic station marker, inventory, QEMU models, capacities and driver ancestry. Failure before this point is a guest construction problem. The 14 virtio-scsi devices stay separate from eight SAS, one AHCI, one USB and one NVMe unit. The final stage exercises eight simultaneous orders, each on a separate synthetic SAS disk. Require eight `Verified full SAS order` lines, the final overlap confirmation and `DISKTEST_SYNTHETIC_COMPLETE`. Compare both guest package hashes with the [release evidence](../../docs/0.9.0/QUALIFICATION-STATUS.md#rc25-software-review) when checking the published release.
+The harness first checks the synthetic station marker, inventory, QEMU models, capacities and driver ancestry. Failure before this point is a guest construction problem. The 14 virtio-scsi devices stay separate from eight SAS, one AHCI, one USB and one NVMe unit. The SAS stage exercises eight simultaneous orders, each on a separate synthetic SAS disk. Require eight `Verified full SAS order` lines, the final overlap confirmation and `DISKTEST_SYNTHETIC_COMPLETE`. Compare both guest package hashes with the [release evidence](../../docs/0.9.0/QUALIFICATION-STATUS.md#rc25-software-review) when checking the published release.
+
+After the 27 orders used for the release, `dev` adds a return test on a throttled 4K-sector read. Send Skip at the first progress report and Resume after the return health check. Compare both command lengths and the final receipt with the [per-process kernel offsets](guest/trace_guard.py). Require `Verified resumed read against kernel offsets` with the confirmed prefix, remainder and total. A prefix from one process and a matching suffix from another must fail even if the sums agree.
 
 ## Workshop regressions
 

@@ -9,7 +9,7 @@ import sys
 
 import pexpect
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from trace_guard import check
+from trace_guard import check, check_resume
 
 if "disktest_synthetic=1" not in Path("/proc/cmdline").read_text().split() or os.getppid() != 1:
     raise SystemExit("Requires the dedicated virtual station")
@@ -75,9 +75,13 @@ def run(*args):
     subprocess.run(args, check=True, timeout=30)
 
 
-def launch(program, *args, trace=False):
+def launch(program, *args, trace=False, offsets=False):
     tracer = (["/usr/bin/strace", "-f", "-o", "/tmp/order.trace", "-e",
                "trace=sync,syncfs,ioctl,connect,execve"] if trace else [])
+    if offsets:
+        # Separate processes so another helper cannot complete a partial seek sequence.
+        tracer = ["/usr/bin/strace", "-ff", "-y", "-o", "/tmp/resume.trace", "-e",
+                  "trace=sync,syncfs,ioctl,connect,execve,lseek"]
     child = pexpect.spawn("/usr/sbin/runuser",
                           ["-u", "technician", "--", "/usr/bin/sudo", "-n", *tracer,
                            "/usr/bin/python3", "-IBS", str(program), *args],
@@ -363,3 +367,36 @@ for unit, job, directory in batch:
     print("Verified full SAS order", unit, capacity(unit))
 print("Eight SAS orders overlapped on one controller. Independent bytes and logs verified.")
 print("Independent assessment records matched all 27 completed and interrupted sessions.")
+
+
+# Supplement the 27 release orders with a real return to the first unread byte.
+job = launch(PYZ, large, "--mode", "read", offsets=True)
+directory = session(job)
+approval(job)
+job.sendline("y")
+for menu, choice in (("Defer long pass [S]", "s"), ("Omit remaining long pass [S]", "r")):
+    job.expect_exact("Full read")
+    job.expect_exact("status=progress")
+    job.expect(r"[0-9]+ bytes \(")
+    job.sendcontrol("c")
+    job.expect_exact(menu)
+    job.sendline(choice)
+    if choice == "s":
+        job.expect_exact("Return health")
+job.expect_exact("Final health")
+job.expect_exact("Order        Complete")
+finish(job, 0)
+total = capacity(large)
+check_record(directory, total)
+records = [json.loads(line) for line in (directory / "debug.jsonl").read_text().splitlines()]
+assert [r["phase"] for r in records if r["kind"] == "health"] == ["initial", "return", "final"]
+first, second = [r for r in records if r["kind"] == "return" and r["argv"][0] == "dd"]
+assert first["cancelled"] and not second["cancelled"] and second["status"] == 0
+assert f"count={total}" in first["argv"]
+remaining, = [int(arg[6:]) for arg in second["argv"] if arg.startswith("count=")]
+boundary = total - remaining
+assert boundary % sector(large) == 0
+traces = [p.read_text() for p in Path("/tmp").glob("resume.trace.*")]
+check("\n".join(traces))
+check_resume(traces, "/dev/" + large, total, boundary)
+print("Verified resumed read against kernel offsets", boundary, remaining, total)

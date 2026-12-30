@@ -73,11 +73,15 @@ Use the smallest relevant tests while developing. Keep commit messages specific 
 - [ ] Revisit the [installation design](docs/0.9.0/rc14/ENGINE.md#installation-and-activation) and [setup examples](docs/0.9.0/rc14/ACCEPTANCE.md#setup-acceptance) only after the core works. User, system, movable and custom scopes. Optional online provenance, honest verification states, explicit setup policy overrides and scripts. Setup cannot grant device access. No legacy migration obligation.
 - [ ] Separate maintenance from runtime. Stage locally, check the new copy, switch one activation record, retain a known-good rollback, preserve modifications and test failures at every boundary. Include independent setup update, repair, recovery, relocation, safe removal and true net cleanup accounting. Keep configuration and reports separate. Test offline, restricted temporary directories, concurrency, interrupted activation and actual generated packages.
 
-## Adaptive LSBLK 2.1
+## alsblk 2.1
 
-Keep runtime 2.0 and the 2.0.0 distribution intact. [Independent release contract](CONTRIBUTING.md#adaptive-lsblk-release-contract). No dependency for testing a drive.
+The independent Adaptive LSBLK branch starts at [dev a2602c50](https://github.com/Julesc013/disktest/commit/a2602c50735a11074514f1d37e85ca91d3be3890). Leave DiskTest development and the 2.0.0 archive intact. [Release contract](CONTRIBUTING.md#alsblk-release-contract).
 
-- [ ] Standalone offline setup and maintenance, native argument passthrough, aliases, settings, live mode and fallback. Reproduce the reported live interaction before changing it. Protect the existing archive. Qualify and publish independently only after separate approval.
+- [x] Reproduce 2.0 output in a six-row PTY with 18 synthetic disks. The redirect/snapshot control passes. Live writes into the primary buffer and fails the temporary-screen assertion.
+- [ ] Keep live frames entirely in an alternate screen. Clip bottom rows, react to resize without querying, restore terminal state and print just one complete fresh snapshot on Ctrl+C. Bound the last collection and identify any stale fallback.
+- [ ] Keep native arguments and plain layouts. Fix text cuts and width churn, add bold names, optional accents and short arrival highlights. Preserve original config and aliases.
+- [ ] Deliver an independent Python file and two-member setup ZIP. No automatic shell aliases. Qualify and release from this branch only. Leave the repository latest pointer unchanged.
+- [ ] Consider a package-manager recipe under the command name alsblk after release. Keep larger changes tied to measured needs.
 
 ## Open repository issues
 

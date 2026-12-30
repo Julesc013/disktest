@@ -65,3 +65,19 @@ class DeviceUse(unittest.TestCase):
             with self.assertRaises(Unsafe):
                 device.release_mounts(disk, use, commands)
         self.assertEqual(commands.run.call_count, 1)
+
+    def test_new_writer_after_acquisition_blocks_next_operation(self):
+        from types import SimpleNamespace
+        bench = Bench()
+        bench.image = Path("fictional")
+        disk = bench.resolve("fictional")
+        state = bench.use(disk)
+        with patch.object(device, "same_target", return_value=True), \
+                patch.object(device, "inspect_use", return_value=state), \
+                patch.object(device, "check_writers", side_effect=[None, Unsafe("Competing writer")]) as check:
+            target = SimpleNamespace(device=disk, claim_fd=91)
+            device.recheck(target)
+            with self.assertRaisesRegex(Unsafe, "Competing writer"):
+                device.recheck(target)
+            self.assertEqual(check.call_count, 2)
+            check.assert_called_with(state.backing_ids)

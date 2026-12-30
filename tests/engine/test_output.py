@@ -53,3 +53,37 @@ class OperatorOutput(unittest.TestCase):
         self.assertIn("Assessment", job.text)
         self.assertNotIn("PASS", job.text)
         self.assertEqual(job.code, 2)
+
+    def test_debug_failed_on_write_announcement_must_prevent_that_write(self):
+        original = Output.say
+        def say(log, text, tone=""):
+            if text.startswith("  Write 65,536 sample bytes"):
+                log.debug.close()
+                log.debug = open("/dev/full", "w", buffering=1)
+            original(log, text, tone)
+        with patch.object(Output, "say", say):
+            job = Bench().run(["fictional"])
+        self.assertIn("No new test writes", job.text)
+        self.assertTrue(job.before == job.after, "Sample written after diagnostic failure")
+        self.assertNotIn("PASS", job.text)
+        self.assertEqual(job.code, 2)
+
+    def test_multiline_mount_cannot_inject_a_second_prompt(self):
+        from disktest.output import visible
+        self.assertNotIn("\n", visible("/media/ok\nERASE somebody else?"))
+
+    def test_failure_explanation_survives_the_progress_summary(self):
+        from disktest.command import Commands
+        import sys
+        with TemporaryDirectory() as tmp:
+            screen = io.StringIO()
+            log = Output(tmp, screen)
+            log.enable_log(True)
+            script = Path(tmp) / "simulate.py"
+            script.write_text("import sys\nprint('dd: error reading: Input/output error\\n1+0 records in"
+                              "\\n4096 bytes copied',file=sys.stderr)\nsys.exit(1)\n")
+            result = Commands(log).run([sys.executable, "-IB", script], progress=True)
+            log.close()
+            self.assertEqual(result.code, 1)
+            self.assertIn("Input/output error",screen.getvalue())
+            self.assertEqual(screen.getvalue(),(log.root/"order.log").read_text())

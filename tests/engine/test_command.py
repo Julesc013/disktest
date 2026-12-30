@@ -39,6 +39,7 @@ class WorkerControl(unittest.TestCase):
                 thread.join()
                 self.assertTrue(cmd.skip)
                 self.assertEqual(result.code, -signal.SIGTERM)
+                self.assertTrue(result.cancelled)
                 self.assertLess(time.monotonic()-begin, 4)
                 cmd.begin("Next step", "New attempt", "Skip this step")
                 self.assertFalse(cmd.skip)

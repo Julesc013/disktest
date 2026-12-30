@@ -81,3 +81,20 @@ class ControlFlow(unittest.TestCase):
         self.assertNotIn("$ dd ", submitted.text)
         self.assertIn("Limited coverage", submitted.text)
         self.assertIn("Final health", submitted.text)
+
+    def test_native_error_or_short_success_racing_end_cannot_pass(self):
+        for code in (0, 1, -9, -15):
+            def fault(target, span, mode, commands):
+                commands.end = True
+                return 512, Completion(("dd",), code, "", "short or failed without our cancellation")
+            with self.subTest(status=code), patch("disktest.media.transfer", fault):
+                job = Bench().run(["fictional"])
+                self.assertEqual(job.code, 2)
+                self.assertIn("Final health", job.text)
+                self.assertNotIn("PASS", job.text)
+                self.assertIn("Unresolved", job.text)
+
+    def test_native_error_on_second_skip_cannot_pass(self):
+        _, job = self.run_actions("skip", "skip")
+        self.assertNotIn("PASS", job.text)
+        self.assertIn("Unresolved", job.text)

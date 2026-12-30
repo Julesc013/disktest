@@ -925,7 +925,7 @@ class Planner:
             raise InstallError("Conflicting application packages")
         package = roots[1] if roots[1].exists() else roots[0]
         if (package / "procedure.py").is_file() and not (package / "engine.py").exists():
-            raise InstallError("DiskTest 0.9 RC24 runs directly with python3 -IBS run.py or its PYZ. "
+            raise InstallError("This DiskTest package runs directly with python3 -IBS run.py or its PYZ. "
                                "This installer manages older releases and Adaptive LSBLK.")
         if (package / "engine.py").is_file():
             if package.is_symlink() or not all((package / name).is_file() for name in

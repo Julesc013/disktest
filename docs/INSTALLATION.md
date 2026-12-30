@@ -2,14 +2,14 @@
 
 ## Choose a distribution
 
-Choose one [RC24 release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) asset. The `.pyz` is a single runnable Python file. The source ZIP extracts to `run.py`, the application and the operator guide. A checkout at the release tag also runs from the root. No DiskTest installation, package manager, online activation, GitHub account, companion tool or separate hash file is required to use the program. Only run trusted software with administrator privileges. Optional `SHA256SUMS` checks file consistency against a trusted copy.
+Choose one [RC25 release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.25) asset. The `.pyz` is a single runnable Python file. The source ZIP extracts to `run.py`, the application and the operator guide. A checkout at the release tag also runs from the root. No DiskTest installation, package manager, online activation, GitHub account, companion tool or separate hash file is required to use the program. Only run trusted software with administrator privileges. Optional `SHA256SUMS` checks file consistency against a trusted copy.
 
 ```sh
-python3 -IBS DiskTest-0.9.0-rc.24.pyz --version
+python3 -IBS DiskTest-0.9.0-rc.25.pyz --version
 python3 -IBS run.py --version
 ```
 
-Use the command matching the selected distribution. Confirm it reports `DiskTest 0.9.0-rc.24`. For physical inspection use [the quick start](QUICKSTART.md). The application does not silently elevate your account or install a system command. The earlier management scripts do not activate this application. To remove a standalone copy, retain any needed logs separately and remove only that copy.
+Use the command matching the selected distribution. Confirm it reports `DiskTest 0.9.0-rc.25`. For physical inspection use [the quick start](QUICKSTART.md). The application does not silently elevate your account or install a system command. The earlier management scripts do not activate this application. To remove a standalone copy, retain any needed logs separately and remove only that copy.
 
 ## Workshop station checklist
 
@@ -20,6 +20,6 @@ Use the command matching the selected distribution. Confirm it reports `DiskTest
 
 ## Install the independent companion
 
-Adaptive LSBLK is optional and has its own unchanged [2.0.0 distribution](../releases/alsblk/2.0.0). The repository's legacy installer can preview an independent installation from the original archive. In a full checkout use `python3 -IBS install.py --product lsblk-auto --lsblk-package releases/alsblk/2.0.0/lsblk-auto-2.0.zip`. This management path has no role in DiskTest RC24 device selection. Use the guide at the exact earlier tag for older managed products.
+Adaptive LSBLK is optional and has its own unchanged [2.0.0 distribution](../releases/alsblk/2.0.0). The repository's legacy installer can preview an independent installation from the original archive. In a full checkout use `python3 -IBS install.py --product lsblk-auto --lsblk-package releases/alsblk/2.0.0/lsblk-auto-2.0.zip`. This management path has no role in DiskTest RC25 device selection. Use the guide at the exact earlier tag for older managed products.
 
 [Current operator guide](../README.md) · [Earlier guide through RC23](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/docs/INSTALLATION.md)

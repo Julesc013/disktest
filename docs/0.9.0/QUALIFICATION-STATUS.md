@@ -1,5 +1,13 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC25 software review
+
+**31 December 2026 AEDT.** This candidate tests the [direct Linux order](../../README.md) from the source ZIP and PYZ. The [review questions](#rc24-software-review) continue to apply to each new input. A prior decision or a passing development run cannot qualify a later revision. The [register](rc5/RELEASE-READINESS.json) at the exact release tag binds the independent decisions. Development uses an open register until review has finished.
+
+[B01–B14](rc14/ACCEPTANCE.md#restart-examples) cover one typed target, use, health, authority, effects, settlement, delivery and operational limits. The [offline guest](../../tests/engine/guest/exercise.py) requires 27 independent order records, two interrupted orders within that set, eight concurrent synthetic SAS jobs, a separate group of eleven, real command execution and protected or changed-use controls. The [packaging check](../../tools/direct_publish.py) compares the guest archives against a clean build and rejects missing, duplicate or short SAS results.
+
+B15, G11 and A32 remain open. There is no numbered picker, managed installation, migration, physical validation or stable approval in this candidate. The [first bench protocol](../PHYSICAL_QUALIFICATION.md) requires one independently identified disposable target, a read-only inspection and a declined review before any locally authorised order.
+
 ## RC24 public downloads
 
 **31 December 2026 AEDT.** [DiskTest 0.9 RC24](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) is a prerelease for supervised evaluation on a dedicated station. [Exact source](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.24) · [Release decisions](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.24/docs/0.9.0/rc5/RELEASE-READINESS.json) · [Candidate workflow](https://github.com/Julesc013/disktest/actions/runs/52775972945) · [Public delivery and independent G10](rc5/receipts/rc24/G10.txt).

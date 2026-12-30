@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   application:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Publish DiskTest prerelease 0.9.0-rc.24'))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Publish DiskTest prerelease 0.9.0-rc.25'))
     uses: ./.github/workflows/direct-order.yml
   publish:
     needs: application
@@ -49,10 +49,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          gh release download v0.9.0-rc.24 --dir "$RUNNER_TEMP/public"
+          gh release download v0.9.0-rc.25 --dir "$RUNNER_TEMP/public"
           python -B tools/direct_publish.py --prepare "$RUNNER_TEMP/rebuilt" --compare "$RUNNER_TEMP/public"
           cd "$RUNNER_TEMP/public"
           sha256sum -c SHA256SUMS
-          python -IBS DiskTest-0.9.0-rc.24.pyz --version
-          unzip -q DiskTest-0.9.0-rc.24-source.zip -d source-copy
+          python -IBS DiskTest-0.9.0-rc.25.pyz --version
+          unzip -q DiskTest-0.9.0-rc.25-source.zip -d source-copy
           python -IBS source-copy/run.py --version

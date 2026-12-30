@@ -1,7 +1,8 @@
-"""Bind the RC24 archive pair to the guest and reuse the reviewed publication transaction."""
+"""Bind the RC25 archive pair to the guest and reuse the reviewed publication transaction."""
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -12,7 +13,7 @@ from direct_archive import build
 from publish_release import file_info, publish_preflighted, require
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.9.0-rc.24"
+VERSION = "0.9.0-rc.25"
 PORTABLE = "DiskTest-" + VERSION + ".pyz"
 SOURCE = "DiskTest-" + VERSION + "-source.zip"
 LABELS = {PORTABLE: "Portable single file (Python)", SOURCE: "Runnable source (ZIP)",
@@ -49,6 +50,10 @@ def prepare(directory, console=None):
     if console is not None:
         for witness in WITNESSES:
             require(witness in console, "Guest missing " + witness)
+        receipts = re.findall(r"^Verified full SAS order (sd[a-z]+) ([0-9]+)\r?$", console, re.M)
+        require(len({name for name, _ in receipts}) == 8 and
+                sorted(int(size) for _, size in receipts) == [128 * 1048576] * 7 + [132 * 1048576],
+                "Expected eight distinct full SAS order receipts with the approved capacities")
         require(console.count("Independent verification passed for") == 2 and
                 " 512 zero" in console and " 4096 read" in console, "Missing full device check")
     with (directory / "SHA256SUMS").open("x", encoding="ascii") as stream:
@@ -70,7 +75,7 @@ def publish(directory):
     commit = clean_snapshot(ROOT, os.environ["GITHUB_SHA"])
     require(os.environ["GITHUB_REF"] == "refs/heads/main", "Only the current main commit can publish")
     notes = ROOT / ("docs/RELEASE_" + VERSION + ".md")
-    meta = dict(version=VERSION, tag="v" + VERSION, commit=commit, title="DiskTest 0.9 RC24",
+    meta = dict(version=VERSION, tag="v" + VERSION, commit=commit, title="DiskTest 0.9 RC25",
                 notes=file_info(notes), body=notes.read_text(encoding="utf-8"), root=str(ROOT),
                 files={name: file_info(directory / name, label) for name, label in LABELS.items()},
                 prerelease=True, make_latest=False)

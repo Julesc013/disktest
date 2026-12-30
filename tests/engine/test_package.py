@@ -29,7 +29,7 @@ class OfflinePackage(unittest.TestCase):
                     product = cwd / "run.py"
                 result = subprocess.run([sys.executable, "-IBS", product, "--version"],
                                         cwd=cwd, env={}, capture_output=True, text=True, check=True)
-                self.assertEqual(result.stdout.strip(), "DiskTest 0.9.0-rc.24")
+                self.assertEqual(result.stdout.strip(), "DiskTest 0.9.0-rc.25")
 
     def test_publication_cannot_accept_missing_duplicate_or_short_sas_receipts(self):
         root = Path(__file__).resolve().parents[2]

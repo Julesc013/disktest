@@ -1,7 +1,7 @@
 name: DiskTest direct order
 on:
   push:
-    branches: [work/rc24/guest, dev]
+    branches: [work/rc25/guest, dev]
   workflow_dispatch:
   workflow_call:
 
@@ -48,7 +48,7 @@ jobs:
       - name: Inspect source and record companion checks
         run: |
           set -euo pipefail
-          python -B tools/check_public_markdown.py --version 0.9.0-rc.24
+          python -B tools/check_public_markdown.py --version 0.9.0-rc.25
           python -B tools/release_readiness.py --fingerprint
           if grep -q '"status": "passed"' docs/0.9.0/rc5/RELEASE-READINESS.json; then
             python -B tools/release_readiness.py --check

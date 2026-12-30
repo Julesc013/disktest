@@ -7,7 +7,7 @@ python3 -IBS run.py --version
 sudo python3 -IBS run.py --inspect /dev/sdX
 ```
 
-Substitute the intended whole-device name. The version must be `0.9.0-rc.24`. Inspection has no Start and requests no unmount. Confirm the disk identity, capacity, current use and health. A diagnostic file is created on the station.
+Substitute the intended whole-device name. The version must be `0.9.0-rc.25`. Inspection has no Start and requests no unmount. Confirm the disk identity, capacity, current use and health. A diagnostic file is created on the station. Check the reported tools and writer status where shown. A successful inspection is a read-only observation and grants no permission to test.
 
 **Every order erases data, including Read.** For a dedicated disposable device only, start `sudo python3 -IBS run.py`. Enter the name, order and brand. Choose the optional log. Review the [exact effects](WORKSHOP_PROCEDURE.md). Press Enter to decline. Type `edit` to correct the order. Use Yes only when the complete plan is authorised. See [control and recovery](RUN_RECOVERY.md) before leaving the job.
 

@@ -31,7 +31,7 @@ class PlanningBoundary(unittest.TestCase):
                     [sys.executable, *flags, "--version"], cwd=directory, input="", env={},
                     text=True, capture_output=True, timeout=5, check=True,
                 )
-                self.assertEqual(result.stdout.strip(), "DiskTest 0.9.0-rc.24")
+                self.assertEqual(result.stdout.strip(), "DiskTest 0.9.0-rc.25")
                 self.assertEqual(result.stderr, "")
             self.assertEqual(list(Path(cwd).iterdir()), [])
 

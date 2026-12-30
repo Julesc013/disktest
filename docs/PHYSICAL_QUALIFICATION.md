@@ -14,8 +14,8 @@
 Use the downloaded file directly. These two commands check the version and request inspection. At the device prompt enter the independently identified whole disk. The inspection command has no Start prompt.
 
 ```sh
-python3 -IBS DiskTest-0.9.0-rc.24.pyz --version
-sudo python3 -IBS DiskTest-0.9.0-rc.24.pyz --inspect
+python3 -IBS DiskTest-0.9.0-rc.25.pyz --version
+sudo python3 -IBS DiskTest-0.9.0-rc.25.pyz --inspect
 ```
 
 Compare the reported capacity and identity with the device label, controller mapping and a separate local inventory. Disk letters can change on a reboot. A drive may be identified by a kernel number when a bridge withholds its serial. Never treat the number or a similar model name alone as proof of bay identity. If the mapping is uncertain, stop at inspection.
@@ -28,7 +28,7 @@ For an authorised preview use the [direct order](../README.md#start-a-destructiv
 | Inspection only | Keep the stated reason and current topology. Do not take a second path around a protection. |
 | No health data | Compare independent read-only SMART or controller observations. Continuing can earn a functional PASS with a warning. It leaves firmware health unknown. |
 | Start declined | Expect no unmount or test write. Diagnostic records on the station still exist. |
-| Started, then stopped | Keep the last operation, native error and last confirmed extent. Check the current mounts and layout before retrying. Do not assume no write occurred. |
+| Started, then stopped | Keep the last operation, native error and last confirmed extent. Look for `approved`, `order-error` and `order-outcome` events. An approval can precede a preparation refusal with no assessment. Check the current mounts and layout before retrying. Do not assume no write occurred. |
 | Drive PASS | Check that Order is Complete, the confirmed count equals capacity, the sample and remounted file compared successfully, cleanup was verified and the final observation was attempted. Record all warnings. |
 | Order Incomplete or an outstanding writer | Never count it as full qualification. Establish that the prior writer has settled before any conflicting use. |
 

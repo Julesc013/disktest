@@ -37,6 +37,8 @@ RC4_BASELINE = "v0.9.0-rc.4"
 RC4_COMMIT = "ab611498f3c0c3a3e660eca3ac373bc44a391170"
 RC7_COMMIT = "002ef53ffe07167a6334713125ac702bafb2b03f"
 RC8_COMMIT = "840b189a5555903ac989dfbb03f5909ce1127898"
+RC20_COMMIT = "d32136ae2fc656fc0ad548ba07356a4fcaa459a0"
+RC20_RUNTIME_SHA256 = "33802a109b2e402b3bf6cd7b075540f531bf4543ec1e425e2088e00c89e06879"
 RC19_COMMIT = "8d7a935f38259489ebce7d1e5975914ebbfec466"
 RC19_RUNTIME_SHA256 = "f1df2541035fb3a3cafec424ea3b77c3b8af6d9a4500a37dc92a1988c06d6e62"
 RC18_COMMIT = "afc3364070cf15d91c1fee1544459ab5254437a6"
@@ -67,13 +69,14 @@ PREDECESSOR_RUNTIME = {"0.9.0-rc.10": RC9_RUNTIME_SHA256, "0.9.0-rc.11": RC10_RU
                        "0.9.0-rc.14": RC13_RUNTIME_SHA256, "0.9.0-rc.15": RC14_RUNTIME_SHA256,
                        "0.9.0-rc.16": RC15_RUNTIME_SHA256, "0.9.0-rc.17": RC16_RUNTIME_SHA256,
                        "0.9.0-rc.18": RC17_RUNTIME_SHA256, "0.9.0-rc.19": RC18_RUNTIME_SHA256,
-                       "0.9.0-rc.20": RC19_RUNTIME_SHA256}
+                       "0.9.0-rc.20": RC19_RUNTIME_SHA256, "0.9.0-rc.21": RC20_RUNTIME_SHA256}
 # These reviewed producers use the RC10 source layout and schema-four verification.
 RC10_LAYOUT = frozenset(("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12", "0.9.0-rc.13"))
 MANAGED_UPGRADES = (("0.9.0-rc.4",RC4_COMMIT), ("0.9.0-rc.15",RC15_COMMIT),
                     ("0.9.0-rc.16",RC16_COMMIT), ("0.9.0-rc.17",RC17_COMMIT),
-                    ("0.9.0-rc.18",RC18_COMMIT), ("0.9.0-rc.19",RC19_COMMIT))
+                    ("0.9.0-rc.18",RC18_COMMIT), ("0.9.0-rc.19",RC19_COMMIT), ("0.9.0-rc.20",RC20_COMMIT))
 WORKSHOP_PREDECESSORS = {
+    "0.9.0-rc.21": ("0.9.0-rc.20", RC20_COMMIT),
     "0.9.0-rc.20": ("0.9.0-rc.19", RC19_COMMIT),
     "0.9.0-rc.19": ("0.9.0-rc.18", RC18_COMMIT),
     "0.9.0-rc.18": ("0.9.0-rc.17", RC17_COMMIT),
@@ -99,7 +102,8 @@ def workshop_predecessor(version):
             "0.9.0-rc.17": ("0.9.0-rc.16", RC16_COMMIT, RC16_RUNTIME_SHA256),
             "0.9.0-rc.18": ("0.9.0-rc.17", RC17_COMMIT, RC17_RUNTIME_SHA256),
             "0.9.0-rc.19": ("0.9.0-rc.18", RC18_COMMIT, RC18_RUNTIME_SHA256),
-            "0.9.0-rc.20": ("0.9.0-rc.19", RC19_COMMIT, RC19_RUNTIME_SHA256)}
+            "0.9.0-rc.20": ("0.9.0-rc.19", RC19_COMMIT, RC19_RUNTIME_SHA256),
+            "0.9.0-rc.21": ("0.9.0-rc.20", RC20_COMMIT, RC20_RUNTIME_SHA256)}
     if version in pins:
         old, commit, digest = pins[version]
         if previous != (old, commit) or PREDECESSOR_RUNTIME.get(version) != digest:

@@ -16,7 +16,7 @@ class Receipt(TestCase):
         sys.path.insert(0, str(ROOT/"source"))
         from disktest.version import VERSION
 
-        old = "0.9.0-rc.19"
+        old = "0.9.0-rc.20"
         sequence = (old,old,VERSION,VERSION,old,VERSION,VERSION,VERSION)
         def exercise(replies):
             observed = iter(replies)
@@ -36,7 +36,7 @@ class Receipt(TestCase):
             with patch.object(installed,"manage") as manage, patch.object(installed,"invoke",invoke), \
                     patch.object(installed,"recover_entry"), patch("builtins.print"), patch.object(Path,"exists",return_value=False):
                 installed.system_upgrade()
-            self.assertEqual(manage.call_args_list[0].kwargs["installer"],"/bench/rc19/install.py")
+            self.assertEqual(manage.call_args_list[0].kwargs["installer"],"/bench/rc20/install.py")
             self.assertIsNone(next(observed,None))
 
         exercise(sequence)

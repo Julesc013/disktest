@@ -8,7 +8,7 @@ DiskTest checks the condition of an eligible drive and records which work it com
 
 ## Open DiskTest
 
-From an ordinary Linux terminal use `python3 -IBS DiskTest-0.9.0-rc.20.pyz` or run `python3 -IBS run.py` inside a checkout, extracted installer or source folder. Use 2 for a fictional drive, 3 for inventory, 4 for settings, 5 for user setup or 6 for system setup. System setup and temporary physical selection verify the local program online and ask for sudo. See [installation](INSTALLATION.md) for offline use.
+From an ordinary Linux terminal use `python3 -IBS DiskTest-0.9.0-rc.21.pyz` or run `python3 -IBS run.py` inside a checkout, extracted installer or source folder. Use 2 for a fictional drive, 3 for inventory, 4 for settings, 5 for user setup or 6 for system setup. System setup and temporary physical selection verify the local program online and ask for sudo. See [installation](INSTALLATION.md) for offline use.
 
 ## Choose a real drive
 

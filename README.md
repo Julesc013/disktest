@@ -2,7 +2,7 @@
 
 [Latest stable download](https://github.com/Julesc013/disktest/releases/latest) · [Stable user guide](https://github.com/Julesc013/disktest/blob/367e59f98f16512a678aa194628821c87a4e5681/README.md) · [All releases](https://github.com/Julesc013/disktest/releases)
 
-**DiskTest 0.9 RC20 for Linux** · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported drives](docs/SUPPORT_MATRIX.md) · [Operator guides](docs/README.md) · [Downloads](https://github.com/Julesc013/disktest/releases)
+**DiskTest 0.9 RC21 for Linux** · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported drives](docs/SUPPORT_MATRIX.md) · [Operator guides](docs/README.md) · [Downloads](https://github.com/Julesc013/disktest/releases)
 
 DiskTest checks the condition of a drive and records exactly what the order proved. An ordinary HDD defaults to a full zero pass. An eligible SSD defaults to a full read. You can choose Read, Write, Verify or a supported firmware self-test in the preview.
 
@@ -10,9 +10,9 @@ DiskTest checks the condition of a drive and records exactly what the order prov
 
 ## Start from one download
 
-In a Linux terminal run `python3 -IBS DiskTest-0.9.0-rc.20.pyz` from the download directory. For the installer ZIP or source archive, extract it and run `python3 -IBS run.py` inside the folder. The same command works from a checkout. Choose a fictional drive, inventory, settings, physical selection or setup. Only system installation and physical selection require administrator approval.
+In a Linux terminal run `python3 -IBS DiskTest-0.9.0-rc.21.pyz` from the download directory. For the installer ZIP or source archive, extract it and run `python3 -IBS run.py` inside the folder. The same command works from a checkout. Choose a fictional drive, inventory, settings, physical selection or setup. Only system installation and physical selection require administrator approval.
 
-To [install or update](docs/INSTALLATION.md) use the new download's menu or append `setup --scope user` or `setup --scope system`. Use the new copy first when an older installer refuses the update. An installed RC20 accepts `disktest setup PATH` and `disktest update PATH`. No separate checksum download is needed.
+To [install or update](docs/INSTALLATION.md) use the new download's menu or append `setup --scope user` or `setup --scope system`. Use the new copy first when an older installer refuses the update. An installed RC21 accepts `disktest setup PATH` and `disktest update PATH`. No separate checksum download is needed.
 
 On the approval screen, Change lets you revise the plan. Cancel discards those edits. Recheck the overwrite warning each time. At review, compare the approved work with the confirmed byte counts. A **Sample + health only** result leaves the long operation unfinished. See [how to read a result](docs/QUICKSTART.md#decide-what-you-can-sign-off).
 

@@ -170,16 +170,16 @@ sys.path.insert(0,'tools')
 from check_application_matrix import validate_userspace, ReceiptError, unique_lane
 from pathlib import Path
 from tempfile import TemporaryDirectory
-manifest = dict(commit="a"*40, runtime_tree_sha256="b"*64, version="0.9.0-rc.20",
-    files={"DiskTest-0.9.0-rc.20-python.zip":{"sha256":"c"*64},
-           "DiskTest-0.9.0-rc.20.pyz":{"sha256":"d"*64}})
+manifest = dict(commit="a"*40, runtime_tree_sha256="b"*64, version="0.9.0-rc.21",
+    files={"DiskTest-0.9.0-rc.21-python.zip":{"sha256":"c"*64},
+           "DiskTest-0.9.0-rc.21.pyz":{"sha256":"d"*64}})
 checks = []
 for kind in ("source","pyz","installed"):
     for fixture,mode in (("hdd","verify"), ("hpe-ssd","read"), ("sas-direct","smart"),
                          ("sas-direct-ssd","auto")):
-        text = ("DiskTest 0.9 RC20   OFFLINE   Private session report v2\n"
+        text = ("DiskTest 0.9 RC21   OFFLINE   Private session report v2\n"
                 "Fictional target and injected provider evidence. No hardware qualification.\n"
-                f"Session  {len(checks)+1:032x}  DiskTest 0.9 RC20 offline\n"
+                f"Session  {len(checks)+1:032x}  DiskTest 0.9 RC21 offline\n"
                 "Interpreter  cpython 3.13.5\n"
                 f"Long step  {mode}  Principal transfer  0 bytes\n"
                 "Approved  revision 1\npost  ok\n")
@@ -377,7 +377,7 @@ sys.path.insert(0,"tools")
 from check_application_matrix import check_delivery, ReceiptError
 from validation_lanes import RC4_COMMIT, RC15_COMMIT, RC16_COMMIT, RC17_COMMIT, RC18_COMMIT, RC19_COMMIT
 from delivery_formats import payload_names
-version = "0.9.0-rc.20"
+version = "0.9.0-rc.21"
 formats = payload_names(version)
 files = {name:dict(bytes=9,sha256=str(n)*64) for n,name in enumerate(formats.values(),1)}
 manifest = dict(commit="a"*40,version=version,runtime_tree_sha256="b"*64,formats=formats,files=files)

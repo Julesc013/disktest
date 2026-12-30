@@ -191,11 +191,11 @@ def verify_candidate_baseline(client, repository, root, snapshot_path, *, promot
     require(sorted(actual, key=lambda r: r["name"]) == sorted(snapshot["assets"], key=lambda r: r["name"]),
             "Prior candidate assets or labels changed")
     require(tag_commit(client, repository, snapshot["tag"]) == snapshot["commit"], "Prior candidate tag changed")
-    from validation_lanes import RC17_COMMIT, RC18_COMMIT, RC19_COMMIT
-    published = {"v0.9.0-rc.17": RC17_COMMIT, "v0.9.0-rc.18": RC18_COMMIT, "v0.9.0-rc.19": RC19_COMMIT}
+    from validation_lanes import RC17_COMMIT, RC18_COMMIT, RC19_COMMIT, RC20_COMMIT
+    published = {"v0.9.0-rc.17": RC17_COMMIT, "v0.9.0-rc.18": RC18_COMMIT, "v0.9.0-rc.19": RC19_COMMIT, "v0.9.0-rc.20": RC20_COMMIT}
     pin = published.get(snapshot["tag"])
-    # RC17 also has a distinct untagged branch. RC18 and RC19 used main only.
-    if pin in (RC18_COMMIT, RC19_COMMIT):
+    # RC17 also has a distinct untagged branch. RC18 through RC20 used main only.
+    if pin in (RC18_COMMIT, RC19_COMMIT, RC20_COMMIT):
         require(snapshot["release_branch"] is None, "Unexpected candidate release branch")
     else:
         branch = snapshot["release_branch"] if pin else snapshot["commit"]
@@ -216,13 +216,13 @@ def verify_candidate_baseline(client, repository, root, snapshot_path, *, promot
 
 
 def preserved_candidates(client, repository, root, version, commit=None):
-    """Keep the original sources, releases and branch tips for RC7 through RC19."""
-    match = re.fullmatch(r"0\.9\.0-rc\.(8|9|1[0-9]|20)", version)
+    """Keep the original sources, releases and branch tips for RC7 through RC20."""
+    match = re.fullmatch(r"0\.9\.0-rc\.(8|9|1[0-9]|20|21)", version)
     if not match:
         return {}
     number = int(match.group(1))
     options = {}
-    if number in (17, 18, 19, 20):
+    if number in (17, 18, 19, 20, 21):
         options["promoted"] = (verify_promotion(client, repository, root, commit), commit)
     def baseline(prior):
         generation = min(prior+1, 14)
@@ -239,10 +239,10 @@ def predecessor_runtime(previous):
 
 
 def application_entries(directory, manifest, root):
-    """Check the supplied RC20 files with the same offline journeys used before publication."""
+    """Check the supplied RC21 files with the same offline journeys used before publication."""
     from validation_lanes import MANAGED_UPGRADES
     current = clean_snapshot(root)
-    names = payload_names("0.9.0-rc.20")
+    names = payload_names("0.9.0-rc.21")
     directory = Path(directory).resolve(strict=True)
     require(manifest.get("commit")==current and manifest.get("formats")==names,
             "Wrong application revision or formats")
@@ -292,7 +292,7 @@ def application_entries(directory, manifest, root):
 
 def smoke_entries(directory, manifest, version, root=ROOT):
     require(os.geteuid() != 0, "Public wheel verification must use an ordinary account")
-    if version=="0.9.0-rc.20":
+    if version=="0.9.0-rc.21":
         return application_entries(directory, manifest, root)
     results = []
     with tempfile.TemporaryDirectory(prefix="disktest-public-smoke-") as temporary:
@@ -406,7 +406,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     release = client.api("repos/" + repository + "/releases/tags/" + tag)
     rows = check_metadata(release, repository, version, commit)
     require(tag_commit(client, repository, tag) == commit, "Published tag differs from the exact checkout")
-    promotion = commit if version == "0.9.0-rc.20" else None
+    promotion = commit if version == "0.9.0-rc.21" else None
     preserved = preserve_previous(client, repository, preserve_receipt, promotion, root) if preserve_receipt else None
     candidates = preserved_candidates(client, repository, root, version, commit)
     require(not directory.exists(), "Use a new empty download destination")
@@ -428,7 +428,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     require(remote_release(client, repository, local)["state"] == "published", "Release changed during download")
     readiness = check_readiness(root, version)
     from validation_lanes import text_transcripts
-    if version=="0.9.0-rc.20":
+    if version=="0.9.0-rc.21":
         # local_release checked all terminal groups and CLI replay receipts.
         record = json.loads((directory/"VALIDATION.json").read_text(encoding="utf-8"))
         screen = dict(foreground=record["foreground"],
@@ -455,7 +455,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
             "release_id": release["id"], "release_url": release["html_url"], "published_at": release["published_at"],
             "prerelease": release["prerelease"], "draft": False, "github_immutable_flag": release["immutable"],
             "assets": assets, "anonymous_public_downloads": True, "readiness": readiness,
-            **({"application_journeys":screen} if version=="0.9.0-rc.20" else
+            **({"application_journeys":screen} if version=="0.9.0-rc.21" else
                {"screen_contracts":screen["closed_screen_contracts"]}),
             "preserved_release": preserved,
             "independent_exact_rebuild_and_validation": True, "check_results": results,

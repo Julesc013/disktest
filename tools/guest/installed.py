@@ -104,8 +104,8 @@ def system_upgrade():
     shell_env = account+["/usr/bin/env","HOME="+str(HOME),"PATH=/usr/local/bin:/usr/bin:/bin"]
     sys.path.insert(0,"/bench/source")
     from disktest.version import VERSION
-    previous = "0.9.0-rc.19"
-    old = "/bench/rc19"
+    previous = "0.9.0-rc.20"
+    old = "/bench/rc20"
     def version(expected):
         observed = invoke(*account,ENTRY,"--version").strip()
         assert observed=="disktest "+expected,(expected,observed)
@@ -127,7 +127,7 @@ def system_upgrade():
     assert state["scope"] == "system" and state["products"][0]["version"] == VERSION
     preview = json.loads(invoke(ENTRY,"upgrade","/bench","--json"))
     assert preview["status"] == "preview" and not preview["writes_performed"]
-    print("DISKTEST direct status and upgrade preview verified after RC19 manager",flush=True)
+    print("DISKTEST direct status and upgrade preview verified after RC20 manager",flush=True)
     rollback = ("--transaction",change["transaction"])
     manage("rollback","preview",*rollback)
     version(VERSION)
@@ -149,7 +149,7 @@ def system_upgrade():
     version(VERSION)
     manage("uninstall","committed","--apply")
     assert not Path(ENTRY).exists()
-    print("DISKTEST VERIFIED SYSTEM RC19 upgrade rollback reupgrade Bash dash Zsh fish",flush=True)
+    print("DISKTEST VERIFIED SYSTEM RC20 upgrade rollback reupgrade Bash dash Zsh fish",flush=True)
 
 
 def check_install():

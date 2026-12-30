@@ -73,6 +73,12 @@ with patch.object(check,"verify_candidate_baseline",side_effect=lambda *args:arg
     assert previous["main_commit"] == previous["commit"] == RC19_COMMIT
     assert previous["release_branch"] is None and len(previous["assets"]) == 7
     assert workshop_predecessor("0.9.0-rc.20") == ("0.9.0-rc.19", RC19_COMMIT)
+    from validation_lanes import RC20_COMMIT
+    with patch.object(check,"verify_promotion",return_value="f"*40), patch.object(check,"verify_candidate_baseline",side_effect=lambda *args,**kw:args[-1]):
+        hotfix = check.preserved_candidates(None,"unused",Path.cwd(),"0.9.0-rc.21","a"*40)
+        assert hotfix == dict(selected, preserved_rc20="docs/0.9.0/rc14/receipts/rc20-public-baseline.json")
+    assert json.loads(Path(hotfix["preserved_rc20"]).read_text())["commit"] == RC20_COMMIT
+    assert workshop_predecessor("0.9.0-rc.21") == ("0.9.0-rc.20", RC20_COMMIT)
     old = check.preserved_candidates(None,"unused",Path.cwd(),"0.9.0-rc.13")
     assert len(old)==6 and "preserved_rc13" not in old
 baseline = json.loads(Path(paths["preserved_rc13"]).read_text())
@@ -128,7 +134,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0,"tools")
 import publish_release as publish
 import verify_published_release as verify
-version = "0.9.0-rc.20"
+version = "0.9.0-rc.21"
 local = dict(version=version, tag="v"+version, prerelease=True, make_latest=False, files={},
              title="fictional", notes={"path":"unused"}, commit="0"*40, root=str(Path.cwd()))
 for changed in (0,1,2,None):

@@ -78,3 +78,24 @@ class WorkshopHealth(unittest.TestCase):
             if count == 2:
                 self.assertEqual(commands.run.call_args.args[0][0], "smartctl")
                 self.assertEqual(commands.run.call_args.args[0][-1], "sdexample")
+
+    def test_json_access_problem_survives_an_empty_health_page(self):
+        data = {"smartctl": {"messages": [
+            {"severity": "error", "string": "fictional transport rejected the request"},
+            {"severity": "info", "string": "unrelated detail"}]}}
+        commands = Mock(end=False)
+        commands.run.side_effect = [response(data, 2),
+                                    response({}, 2), response({}, 2)]
+        snapshot = health.observe(self.disk, "initial", 0, commands)
+        text = " ".join(call.args[0] for call in commands.log.say.call_args_list)
+        self.assertIn("fictional transport rejected the request", text)
+        self.assertNotIn("unrelated detail", text)
+        self.assertFalse(snapshot.fields)
+        self.assertFalse(snapshot.adverse_evidence)
+
+    def test_a_fallback_must_not_hide_initial_smart_warning_bits(self):
+        partial = {"device": {"protocol": "ATA"}, "smart_status": {"passed": True}}
+        commands = Mock(end=False)
+        commands.run.side_effect = [response(partial, 0), response(ata(3), 64)]
+        snapshot = health.observe(self.disk, "initial", 0, commands)
+        self.assertEqual(snapshot.status_bits, 64)

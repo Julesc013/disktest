@@ -88,6 +88,31 @@ class BeforeStart(unittest.TestCase):
                         release.assert_not_called()
                         acquire.assert_not_called()
 
+    def test_inspection_reports_a_writer_without_preparing_or_unmounting(self):
+        with (patch("disktest.device.os.geteuid", return_value=0),
+              patch("disktest.device.check_writers", side_effect=Unsafe("Competing writer on target")) as check):
+            job = Bench().run(["--inspect", "fictional"], "")
+            check.assert_called_once_with(frozenset({(42, 1)}))
+        self.assertIn("Competing writer on target", job.text)
+        self.assertIn("Inspection only", job.text)
+        self.assertEqual(job.preparations, 0)
+        self.assertTrue(job.before == job.after)
+
+    def test_serial_mismatch_and_missing_units_stay_distinct(self):
+        from disktest.health import confirm_unit
+        job = Bench()
+        job.image = Path("fictional")
+        disk = job.resolve("fictional")
+        initial = replace(job.observe(disk, "initial"), unit_serial=disk.serial)
+        plan = policy.resolve_order(disk, job.use(disk), initial, Order("Q", "B", "zero", False))
+        cmd = Mock()
+        cmd.run.return_value = Completion(("smartctl",), 0, '{"serial_number":"different"}', "")
+        with self.assertRaisesRegex(Unsafe, "changed"):
+            confirm_unit(plan, cmd)
+        cmd.run.return_value = Completion(("smartctl",), 2, "{}", "")
+        with self.assertRaisesRegex(Unsafe, "re-read"):
+            confirm_unit(plan, cmd)
+
     def test_recheck_identifies_the_use_that_changed(self):
         bench = Bench()
         bench.image = Path("fictional")

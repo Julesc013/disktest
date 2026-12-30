@@ -18,6 +18,7 @@ class Run:
     settled: bool = True
     uncertain: bool = False
     incomplete: bool = False
+    transfer_error: bool = False
     epoch: int = 0
     last_checkpoint: int = -1
     observations: list = field(default_factory=list)
@@ -92,6 +93,7 @@ class Run:
             if self.done == self.length:
                 if reply.code:
                     raise OSError(f"Transfer returned {reply.code}. Check the final extent.")
+                self.transfer_error = False
                 return
             if self.cmd.end:
                 return
@@ -102,6 +104,7 @@ class Run:
                     return
                 self.checkpoint("return")
                 continue
+            self.transfer_error = True
             self.cmd.log.say(f"  Incomplete transfer at {self.done:,}, exit {reply.code}", "warn")
             self.checkpoint("after failure")
             if reply.code == 127 or reply.code == 125:
@@ -153,7 +156,8 @@ def execute(plan, target, commands):
             log.say(f"  Final health unavailable — {exc}", "error")
     result = assess(verified=run.verified, confirmed=run.done, requested=run.length,
                     observations=run.observations, continued=plan.order.continued_without_health,
-                    settled=run.settled, uncertain=run.uncertain, complete=not run.incomplete)
+                    settled=run.settled, uncertain=run.uncertain or run.transfer_error,
+                    complete=not run.incomplete)
     log.heading("Assessment")
     log.say(f"  Long {plan.order.mode}   {run.done:,} / {run.length:,} bytes")
     log.say(f"  Sample       {plan.sample}   {'verified' if run.verified else 'unconfirmed'}")

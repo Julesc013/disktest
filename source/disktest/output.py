@@ -1,4 +1,5 @@
 """One human transcript and separate off-target diagnostics."""
+import io
 import json
 import os
 from pathlib import Path
@@ -27,7 +28,7 @@ def default_dir():
 
 
 class Output:
-    def __init__(self, directory, screen=None):
+    def __init__(self, directory, screen=None, *, defer=False):
         self.screen = screen or sys.stdout
         self.color = terminal_style(self.screen)
         self.human = None
@@ -36,10 +37,27 @@ class Output:
         self.delivery_failed = False
         self.debug_failed = False
         self.directory = Path(directory or default_dir()).resolve()
+        self.debug = io.StringIO()
+        self.root = None
+        self.selected = False
+        self.record("started", pid=os.getpid())
+        if not defer:
+            self.attach(())
+
+    def attach(self, backing_ids):
+        """Keep launch evidence in memory until the destination passes the target check."""
+        from .model import Unsafe
+        ancestor = self.directory
+        while not ancestor.exists() and ancestor.parent != ancestor:
+            ancestor = ancestor.parent
+        dev = ancestor.stat().st_dev
+        if (os.major(dev), os.minor(dev)) in backing_ids:
+            raise Unsafe("Choose a log directory outside the selected device")
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.root = Path(tempfile.mkdtemp(dir=self.directory, prefix="session-"))
+        early = self.debug.getvalue()
         self.debug = (self.root / "debug.jsonl").open("x", encoding="utf8", buffering=1)
-        self.record("started", pid=os.getpid())
+        self.debug.write(early)
 
     def record(self, kind, **fields):
         row = dict(time_ns=time.time_ns(), monotonic_ns=time.monotonic_ns(), kind=kind, **fields)

@@ -1,10 +1,11 @@
 """The direct path asks for one device, observes it and offers one Start."""
 import argparse
 from dataclasses import replace
+import shutil
 import sys
 
 from . import VERSION, device, health, policy, procedure
-from .command import Commands
+from .command import Commands, SYSTEM_PATH
 from .model import Order, TargetRequest, Unsafe
 from .output import Output
 
@@ -83,7 +84,10 @@ def review(plan, log):
 def intake(req, args, commands):
     log = commands.log
     disk = device.resolve(req.reference)
+    log.selected = True
     use = device.inspect_use(disk)
+    log.attach(use.backing_ids if not use.system_ids or args.log_dir else ())
+    log.say(f"Session   {log.root}")
     log.heading("Inspection")
     log.say(f"  Device     {disk.path}   {disk.model or 'Unknown'}   {disk.serial or ''}")
     log.say(f"  Capacity   {disk.capacity_bytes:,} bytes   {disk.logical_bytes} B sectors")
@@ -123,7 +127,16 @@ def intake(req, args, commands):
             if not yes(log.ask("Continue without usable health [y/N] > ")):
                 return 2
             order = replace(order, continued_without_health=True)
-        plan = review(policy.resolve_order(disk, use, baseline, order), log)
+        proposed = policy.resolve_order(disk, use, baseline, order)
+        helpers = ["dd"]
+        if proposed.layout:
+            helpers.extend(("mount", "umount", "mkfs.ext4", "blkid"))
+        elif use.mounts:
+            helpers.append("umount")
+        missing = [name for name in helpers if not shutil.which(name, path=SYSTEM_PATH)]
+        if missing:
+            raise Unsafe("Required tools missing before Start — " + ", ".join(missing))
+        plan = review(proposed, log)
         if plan == "edit":
             continue
         log.enable_log(order.save_log)
@@ -148,19 +161,27 @@ def main(argv):
     args = arguments(argv)
     while True:
         try:
-            log = Output(args.log_dir)
+            log = Output(args.log_dir, defer=True)
         except OSError as exc:
             print(f"Cannot open diagnostic log — {exc}", file=sys.stderr)
             return 2
         try:
             log.say("DiskTest " + VERSION, "title")
-            log.say(f"Session   {log.root}")
             result = intake(read_target(args, log), args, Commands(log))
         except (OSError, Unsafe, ValueError, EOFError, KeyboardInterrupt) as exc:
             log.record("stopped", error=repr(exc))
             log.say(f"Stopped — {str(exc) or type(exc).__name__}", "error")
             result = 2
         finally:
+            if log.root is None:
+                if not args.log_dir and not log.selected:
+                    try:
+                        log.attach(())
+                        log.say(f"Session   {log.root}")
+                    except OSError as exc:
+                        log.say(f"Could not save startup diagnostics — {exc}", "warn")
+                else:
+                    log.say("Log storage could not be confirmed. Startup diagnostics unavailable.", "warn")
             log.close()
         if result != "another":
             return result if not log.delivery_failed else 2

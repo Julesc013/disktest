@@ -58,3 +58,5 @@ grep -q '^Eight SAS orders overlapped on one controller' console
 grep -q '^Verified resumed read against kernel offsets ' console
 grep -q '^Verified persistent read error and retry ' console
 grep -q '^Indexed guest sessions .* including 29 assessments' console
+grep -q '^Confirmed typed source order with default HDD mode ' console
+grep -q '^Confirmed eight typed PYZ orders with default HDD mode' console

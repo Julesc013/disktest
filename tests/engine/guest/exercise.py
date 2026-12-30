@@ -92,6 +92,14 @@ def launch(program, *args, trace=False, offsets=False):
     return child
 
 
+def type_device(program, name, *, trace=False):
+    """Start the download exactly as a technician would, with no order arguments."""
+    job = launch(program, trace=trace)
+    job.expect_exact("Device > ")
+    job.sendline(name)
+    return job
+
+
 def finish(child, status):
     child.expect(pexpect.EOF)
     child.close()
@@ -206,9 +214,7 @@ for program in (SOURCE, PYZ):
     inspect.expect_exact("Required tools found")
     inspect.expect_exact("Inspection only")
     finish(inspect, 0)
-    decline = launch(program)
-    decline.expect_exact("Device > ")
-    decline.sendline(small)
+    decline = type_device(program, small)
     approval(decline)
     decline.sendline("")
     decline.expect_exact("Declined")
@@ -281,9 +287,14 @@ for driver, target in extra.items():
 
 for program, target, mode in orders:
     amount = capacity(target)
-    job = launch(program, "--mode", mode, target, trace=True)
+    if program == SOURCE:
+        job = type_device(program, "/dev/" + target, trace=True)
+    else:
+        job = launch(program, "--mode", mode, target, trace=True)
     directory = session(job)
     approval(job)
+    if program == SOURCE:
+        assert "Write zeros and flush" in job.before and "/dev/" + target in job.before
     job.sendline("y")
     job.expect_exact("Verified   Both table copies")
     job.expect_exact("Compared   1,048,576 bytes after remount")
@@ -294,6 +305,9 @@ for program, target, mode in orders:
     job.expect_exact("Order        Complete")
     finish(job, 0)
     check_record(directory, amount)
+    if program == SOURCE:
+        assert "Device > /dev/" + target in (directory / "order.log").read_text()
+        print("Confirmed typed source order with default HDD mode", target)
     trace = Path("/tmp/order.trace").read_text()
     for line in trace.splitlines():
         if any(key in line for key in ("execve(", " sync(", " syncfs(", "BLKDISCARD", "AF_INET")):
@@ -368,9 +382,14 @@ for first_skip in (True, False):
 # Eleven actual orders in distinct sudo sessions, each with its own log, claim and dd.
 # A four MiB device limited to 128 KiB/s needs over 30 s to write the long range.
 def waiting_order(target):
-    job = launch(PYZ, "--mode", "zero", target)
+    if target in sas:
+        job = type_device(PYZ, target)
+    else:
+        job = launch(PYZ, "--mode", "zero", target)
     log_dir = session(job)
     approval(job)
+    if target in sas:
+        assert "Write zeros and flush" in job.before and "/dev/" + target in job.before
     return job, log_dir
 
 
@@ -379,6 +398,8 @@ def verify_zero(target, job, log_dir):
     finish(job, 0)
     evidence = (log_dir / "order.log").read_text()
     assert "/dev/" + target in evidence and "Drive        PASS" in evidence
+    if target in sas:
+        assert "Device > " + target + "\n" in evidence
     assert (log_dir / "debug.jsonl").stat().st_size > 0
     total = capacity(target)
     check_record(log_dir, total)
@@ -426,6 +447,7 @@ if not all(job.isalive() for _, job, _ in batch):
 for unit, job, directory in batch:
     verify_zero(unit, job, directory)
     print("Verified full SAS order", unit, capacity(unit))
+print("Confirmed eight typed PYZ orders with default HDD mode")
 print("Eight SAS orders overlapped on one controller. Independent bytes and logs verified.")
 print("Independent assessment records matched all 27 completed and interrupted sessions.")
 

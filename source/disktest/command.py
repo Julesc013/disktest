@@ -68,7 +68,8 @@ class Commands:
             if not settled and not select.select([sys.stdin], [], [], 0)[0]:
                 return
             try:
-                choice = self.log.ask("Control [R] > ").lower()
+                # The choices already prompt for input. The terminal may have echoed it.
+                choice = self.log.ask("").lower()
             except EOFError:
                 choice = "end"
             self.waiting = False

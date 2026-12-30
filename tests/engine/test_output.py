@@ -111,3 +111,19 @@ class OperatorOutput(unittest.TestCase):
             self.assertIn("Diagnostic storage unavailable", screen.getvalue())
             self.assertIn("Human log unavailable", screen.getvalue())
             self.assertTrue(log.delivery_failed)
+
+    def test_export_full_matches_remaining_diagnostic_transcript(self):
+        import json
+        with TemporaryDirectory() as directory:
+            screen = io.StringIO()
+            log = Output(directory, screen)
+            log.enable_log(True)
+            log.human.close()
+            log.human = open("/dev/full", "w", buffering=1)
+            log.say("Current observation")
+            log.close()
+            rows = [json.loads(item) for item in (log.root / "debug.jsonl").read_text().splitlines()]
+            lines = [item["text"] for item in rows if item["kind"] == "human"]
+            self.assertEqual(lines, screen.getvalue().splitlines())
+            self.assertEqual(lines[0], "Current observation")
+            self.assertTrue(log.delivery_failed)

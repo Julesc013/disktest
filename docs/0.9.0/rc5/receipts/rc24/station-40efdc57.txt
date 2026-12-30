@@ -1,0 +1,47 @@
+DiskTest 0.9.0-rc.24 | independent station recheck | 31 December 2026 AEDT
+Reviewer ID /root/station_gate | kind subagent | independent true
+Frozen source_commit 40efdc5781b88318d60a30fc6e76e35eaf5a51f3
+Compared with rejected source 83cda8965033a7d23ed088379d5c41572909251e
+Scope defined in docs/0.9.0/QUALIFICATION-STATUS.md under RC24 software review.
+
+R5-G3 PASS for direct startup and selection.
+R5-G4 PASS for operation and custody on the controlled software evaluation path.
+The observed writer blocker in the first freeze is resolved. These decisions apply only to the corrected input.
+
+Independent local commands at the frozen repository root
+
+git rev-parse HEAD
+git diff 83cda8965033a7d23ed088379d5c41572909251e HEAD -- run.py source/disktest tests/engine docs/0.9.0/QUALIFICATION-STATUS.md
+python3 --version
+python3 -IB run.py --version
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -IB tests/engine/fixtures/gpt_probe.py
+git --no-optional-locks status --porcelain
+
+The input matched the full commit above. Python 3.12.16 reported DiskTest 0.9.0-rc.24. The suite ran 71 tests in 12.061 seconds. 70 passed. B15, the deferred menu, was the only skip. No worktree changes were observed. The six-image GPT probe confirmed that missing recognised signatures can conceal residual GPT entry arrays.
+
+Correction and independent counterexample retest
+
+I reran the Python block in docs/0.9.0/rc5/receipts/rc24/station-83cda896.txt verbatim against this frozen root. The synthetic descriptor and transfer proposal exercise the actual writer check and long-pass controller. Results were as follows.
+
+0100000 clear
+would start 1 credited 2097664
+0100002 rejected by stand-alone check Competing writer on target — process 99999999
+refused Competing writer on target — process 99999999
+would start 0 credited 0
+
+The rejected input proposed the transfer in both cases. The corrected device.recheck now calls check_writers on current backing IDs. It covers both reacquisition and phase boundaries, including after a final observation. In a further probe I changed the descriptor flags from 0100000 to 0100002 during a synthetic final health query. An observed writer on target 42:1 yielded zero accepted observations and zero long-pass launches. Changing only the writer's device number to unrelated 42:2 allowed one observation and one simulated transfer, as expected. Neither test opened a physical target.
+
+R5-G3 evidence
+
+Direct startup, prompted inspection, explicit argument and --device, refusal, order intake and protected twins of 19 synthetic attachments were exercised. The suite covers mounted data, stale mount IDs, layered boot aliases, active swap and refusal before effects. In additional temporary synthetic sysfs and procfs trees, the 8:16 alias of a root disk at 8:0 was restricted when their WWIDs matched. Distinct WWIDs protected only 8:0. A separate btrfs data mount correctly remained a use conflict without inheriting the btrfs root designation. A writable 8:17 alias was caught at both a /dev path and an unrelated local node path. On private 160 MiB images with mocked boot identity, protected_boot_ids matched the live partition UUID, ignored an old UUID and raised a blocking inspection issue for a corrupt GPT header on both 512 and 4096 byte logical sectors.
+
+R5-G4 evidence
+
+I verified the writer correction, replacement checks around final health and the changed boundaries for diagnostics, transfer cancellation, partial native errors and filesystem errors. Injecting binding loss before or during the final observation changed a clean exit 0 into an incomplete exit 2 without PASS. The suite exercised real dd against disposable regular files, short EOF, flush failure, a bounded sparse tail beyond 8 GiB, failed prefixes racing End, retries and the distinction between a requested stop and a native failure.
+
+Additional private 160 MiB cleanup probes at both sector sizes used synthetic kernel observations and real file reads and writes. Matching GPT bytes and expected ext4 signature and UUID allowed cleanup. A different GPT of identical geometry, a different filesystem UUID and nonzero unexpected child content each blocked cleanup. The marker and header survived all six negative trials. I reviewed the guest controls for boot, busy mount, competing alias, active swap, GPT and remounted ext4, independent bytes, discarded-operation checks and concurrent peers.
+
+Limits
+
+No guest was booted locally, no physical hardware was tested and no elevated operations were performed. I did not independently attest hosted run 52773337983. Guest success on the exact candidate is separate evidence. Simulated writer and identity changes establish controller decisions at observation points. They cannot guarantee absence of a later race, another host, unreported aliases, controller-specific faults or physical persistence. Use a dedicated station with exclusive ownership. No operator, field, endurance, stable or publication decision is implied.

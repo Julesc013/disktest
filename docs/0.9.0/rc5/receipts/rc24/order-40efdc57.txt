@@ -1,0 +1,78 @@
+DiskTest 0.9 RC24 independent software review, 31 December 2026 AEDT
+Reviewer /root/order_gate (subagent). Independent of implementation.
+Frozen source 40efdc5781b88318d60a30fc6e76e35eaf5a51f3
+Compared with 83cda8965033a7d23ed088379d5c41572909251e
+Disposition REJECT pending human transcript parity. Original transfer, diagnostics dispatch and multiline error findings corrected.
+
+R5-G1 REJECT. The shared PTY control prompt follows the answer. A healthy human sink also misses the diagnostic storage failure warning. Both differ from the written B12 requirement in docs/0.9.0/rc14/WORKSHOP.md, One human transcript.
+R5-G2 PASS within the direct software scope. No erroneous positive grade from the simultaneous interruption and native errors retested.
+R5-G5 PASS for controls, settlement, visible assessment and consent. The exact text mismatch above is assigned to G1.
+R5-G8 PASS for observed disposable journeys and parallel progress. No real drive, controller, operator, long-duration or stable acceptance.
+
+Inputs and commands
+
+git rev-parse HEAD returned the full source above. git status -sb showed a clean detached worktree before and after testing. I examined git diff 83cda896 HEAD -- source/disktest tests/engine. python3 -IB -m unittest discover -s tests/engine -t . -v ran 71 tests in 14.619 s with 70 passed and B15 future menu skipped. The Python subprocess wrapper using time.monotonic and resource.getrusage(RUSAGE_CHILDREN) measured 15.561 s elapsed and 38,912 KiB peak RSS. I also ran python3 -IB - from the root with sys.path.insert(0,str(Path.cwd())) and the tests.engine.bench fixture. No elevated or physical operations were performed.
+
+I verified six successful jobs on GitHub Actions run 52773337983. Python 3.12 job 163343435369 checked out this exact source, running 71 tests in 11.282 s with one skip. Offline guest job 163343435033 checked out this source and showed direct inspection, decline, busy mount and alias refusal, independently verified 512-byte-sector Zero and 4096-byte-sector Read, retained active swap, two Skips, End, and ten peers finishing before the throttled eleventh. I read the guest evidence without launching its internal harness.
+
+G1 control transcript reproduction
+
+Use one PTY for both input and output with ordinary echo. The following harmless reproducer uses only a temporary log, PTY and a sleep helper. The recorded screen was normalised for CRLF only. Execute from the frozen root.
+
+python3 -IB - <<'PY'
+import os, pty, select, signal, sys, tempfile, threading, time
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, str(Path.cwd()))
+from tests.engine import bench
+from disktest.command import Commands
+from disktest.output import Output
+with tempfile.TemporaryDirectory() as folder:
+    master, slave = pty.openpty()
+    with os.fdopen(os.dup(slave), "w", encoding="utf8") as screen, os.fdopen(slave) as tty, patch("sys.stdin", tty), patch.dict(os.environ, {"NO_COLOR":"1"}):
+        log = Output(folder, screen)
+        log.enable_log(True)
+        cmd = Commands(log)
+        cmd.begin("active", "ready", "Skip this step")
+        def control():
+            time.sleep(0.3)
+            os.kill(os.getpid(), signal.SIGINT)
+            limit = time.monotonic()+3
+            while not cmd.waiting and time.monotonic() < limit:
+                time.sleep(0.004)
+            os.write(master, b"e\n")
+        with cmd.controls():
+            sender = threading.Thread(target=control)
+            sender.start()
+            result = cmd.run(("sleep","9"), timeout=4, interruptible=True)
+            sender.join()
+        log.close()
+        raw = b""
+        while select.select([master], [], [], 0)[0]:
+            raw += os.read(master, 65536)
+        saved = (log.root / "order.log").read_text()
+        observed = raw.decode("utf8").replace("\r\n", "\n")
+        print(result.code, result.cancelled, repr(saved), repr(observed))
+        assert saved == observed
+    os.close(master)
+PY
+
+Observed SIGTERM with cancelled=True. The terminal showed the echoed e on its own line, followed by Control [R] > Stopping. In order.log the e appeared after Control [R] > and Stopping began its own line. The answer and action were preserved but were on different lines. The poll loop emits the prompt only after select reports available input. A process-local simulation passing an empty string to ask only for this control produced identical 223-byte records. No reviewed source was changed by that simulation.
+
+Other G1 observations
+
+A diagnostic stream wrapper raised OSError(28) when the sample heading or Write 65,536 sample bytes was written. Both cases now left the file byte-for-byte unchanged, returned 2, retained a final assessment and withheld PASS. The same wrapper on the long action suppressed the long write. A separate observation used mock writer callbacks and a throwaway file to inject launch-record, temporary file, 64 MiB clear and GPT header diagnostic errors. The affected operations were not dispatched. The three-line helper error from the previous review now reported Input/output error, record count and byte summary on both screen and human log. A synthetic mount path with newline, ESC and carriage return remained escaped within one Start line. Blank input declined.
+
+During the failed sample announcement the screen reported Diagnostic storage unavailable and No new test writes. The surviving order.log omitted that warning. Repeat by wrapping the existing debug stream immediately after Output.attach. Raise OSError(28,"diagnostic disk full") in write(line) when "Write 65,536 sample bytes" occurs, delegate everything else, run Bench().run(["fictional"]) and compare job.text with job.logs[0]. The only difference was the warning. A separate human-only failure was announced on screen with exit 2 and retained independent proof. Its warning preceded the affected line on screen and followed it in debug. EOF at the Start prompt with no answer resulted in no operation but omitted the unfinished prompt prefix in the debug human rows.
+
+G2 and G5 comparisons
+
+I repeated the native 512-byte prefix child from the previous review. An exit 1 after that prefix, followed by End during persistence, returned Insufficient evidence and exit 2. Two such attempts interrupted with Skip likewise withheld PASS at 1024 bytes. A helper terminating itself with SIGTERM without a matching cancellation request did not earn PASS. A scripted short exit 1 arriving with End likewise failed to qualify. These observations close the prior simultaneous-error finding.
+
+The positive twin used the real Commands.run with an isolated Python child writing 512 bytes to the held regular file descriptor, emitting a progress line and sleeping. After progress I sent SIGINT to the local test process and provided E or S through a PTY after the choices appeared. The child exited by SIGTERM and the native return record indicated cancelled=True in all four observed stops. End and two Skips yielded disclosed limited PASS, incomplete order and exit 2 at 512 and 1024 bytes respectively. A single Skip returned through health to the remaining 2097152 bytes using real dd, then a full zero file and exit 0. In that repetition the signal-to-choices intervals were 0.102 to 0.105 s and key-to-helper-return intervals were 0.110 to 0.164 s. These are individual timing samples.
+
+A stale answer after a completed health step did not skip a successor. End during mock GPT preparation issued no new header. Rebinding during final observation withheld PASS. Blank Start, fixed 3PAR and editing to that restriction all refused without changes. Missing data after Continue, partial data, wear at 100 percent, a rising SCSI read error count, explicit failing health and substituted final serial yielded exits 0, 0, 1, 1, 1, 2 respectively. SMART status 16 survived malformed pages. Mixed status 10, duplicate opposing ATA 197 entries and conflicting SMART versus sg_logs counters did not pass.
+
+G8 measured outcomes
+
+Read on 2097664 temporary bytes changed only [1048576,1114112), Zero cleared every byte. The two full jobs took 0.026 and 0.021 s, with exact plain transcript equality and launch-to-return argv matches. An additional eleven-worker test held one worker behind a simulated blocked operation. Ten independent file-local dd and fsync pairs completed in 0.077 s while the held worker remained pending. All eleven separate sessions and 8192-byte files verified after release in 0.283 s total. The hosted guest also established separate-process overlap. These are software observations only.

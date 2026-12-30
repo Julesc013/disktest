@@ -70,7 +70,7 @@ class Output:
 
     def lose_debug(self, exc):
         self.debug_failed = self.delivery_failed = True
-        self._print(f"Diagnostic storage unavailable — {exc}. No new test writes.", "error")
+        self.say(f"Diagnostic storage unavailable — {exc}. No new test writes.", "error")
 
     def require_debug(self):
         if self.debug_failed:
@@ -86,14 +86,17 @@ class Output:
             self.delivery_failed = True
 
     def _save(self, line):
-        self.record("human", text=line)
+        export_failure = None
         if self.early is not None:
             self.early.append(line)
         if self.human:
             try:
                 self.human.write(line + "\n")
             except OSError as exc:
-                self.export_error(exc)
+                export_failure = exc
+        self.record("human", text=line)
+        if export_failure and self.human:
+            self.export_error(export_failure)
 
     def export_error(self, exc):
         self.delivery_failed = True
@@ -127,8 +130,8 @@ class Output:
         if self.pending:
             self._print("\r" + " " * 76 + "\r", end="")
             self.pending = False
-        self._save(line)
         self._print(line, tone)
+        self._save(line)
 
     def heading(self, title):
         self.say("")
@@ -139,7 +142,8 @@ class Output:
         self._print(prompt, end="")
         answer = sys.stdin.readline()
         if not answer:
-            self.say("Input closed")
+            self._print("Input closed")
+            self._save(prompt + "Input closed")
             raise EOFError
         answer = answer.rstrip("\r\n")
         if not sys.stdin.isatty():
@@ -153,7 +157,9 @@ class Output:
                 self.human.close()
             except OSError as exc:
                 self.export_error(exc)
+            self.human = None
         try:
             self.debug.close()
         except OSError as exc:
-            self.lose_debug(exc)
+            if not self.debug_failed:
+                self.lose_debug(exc)

@@ -1,0 +1,36 @@
+DiskTest 0.9 RC24 independent software recheck
+31 December 2026 AEDT
+Reviewer /root/delivery_gate
+Repository Julesc013/disktest
+Frozen input 40efdc5781b88318d60a30fc6e76e35eaf5a51f3
+Run https://github.com/Julesc013/disktest/actions/runs/52773337983
+Scope docs/0.9.0/QUALIFICATION-STATUS.md, RC24 software review
+
+I checked git rev-parse HEAD and git status --porcelain before and after my tests. The checkout was clean. I compared all 18 changed files with 83cda896, including the earlier rejected reviews, application corrections, new controls, qualification notes and package metadata. I wrote temporary builds, controls and evidence outside the checkout. I ran no elevated commands or physical device operations. I used the GitHub run record and job logs for the hosted results. Run 52773337983 was a push on dev with the exact frozen head and six successful jobs on attempt 1.
+
+R5-G6 PASS for direct source and PYZ delivery
+
+I independently built each archive with python3 -IBS tools/direct_archive.py DIR using Python 3.12.16 and 3.13.5. I repeated python3 -B tools/direct_publish.py --prepare DIR and verified the receipts with sha256sum -c SHA256SUMS. diff and cmp found identical outputs. Both archives passed ZIP CRC checks. The two sets of 14 runtime module contents matched git show HEAD for each tracked source file. The only other members were the PYZ entry point or the source archive's run.py and README.md. I checked their contents as well.
+
+SHA-256, size and exact filename
+800f90d0275a8ed325bd557b4d3e07910f092f8d66055b36108d7d118808c4f9  87326 bytes  DiskTest-0.9.0-rc.24-source.zip
+dd7389af1568fcc3c3173778a802f42c9611a040c9793d149b7568c1821fe681  81505 bytes  DiskTest-0.9.0-rc.24.pyz
+56886fb336836581fbaaa43137c96f63fc6210879f8fd6172ed7c2fb2e32805f    189 bytes  SHA256SUMS
+
+The two archive hashes matched the hosted delivery job 163343435063 and guest job 163343435033. I successfully reran direct_publish.py --prepare DIR --compare RECEIPTS --console LOG using the guest section of the downloaded job log with CI timestamps stripped. I separately tested six adverse cases. direct_publish.compare refused a missing PYZ, an extra file and one appended ZIP byte. direct_publish.prepare refused an incorrect guest hash, missing journey markers, and markers without the two full transfer results.
+
+The reviewed candidate and direct-order workflow, direct archive and publication scripts and transaction guard were unchanged. The marked main path requires successful jobs, an unconditional readiness check, same-run build and guest evidence, and a clean rebuild. It sets prerelease and leaves latest unchanged. It then downloads the published files separately and verifies the bytes, checksums and versions. I ran python3 -B tools/release_readiness.py --fingerprint on 3,611 tracked inputs excluding the register. It returned 508320caad3367d1b375fcc8b2bb7fb54eb4bb8cc2ecf8e65ec4715938dda258. The open register correctly refused --check with a missing or stale fingerprint. The final evidence and register seal require their own exact recheck.
+
+R5-G7 PASS for the exercised software environments
+
+I ran python3 -IB -m unittest discover -s tests/engine -t . -v. Of 71 cases, 70 passed and B15, the future picker, was the only skip. Hosted Python 3.11, 3.12, 3.13 and 3.14 jobs 163343434797, 163343435369, 163343434829 and 163343434562 each reported 71 tests and one skip. The separate companion run passed 143 checks. I confirmed pyproject.toml requires Python >=3.11. Calling the legacy build_wheel and build_sdist entry points produced the direct_archive.py guidance with no files written in either destination.
+
+I ran 20 isolated -IBS startup cases across both distributions on Python 3.12 and 3.13. Paths included spaces and non-ASCII characters, files and app directories were read-only, PATH was empty and the working directory was independent of the checkout. Version and help succeeded. Conflicting device inputs, --inspect of a regular file outside /dev and an invalid mode each produced the expected explanation and exit 2, with no traceback.
+
+The offline Debian 13 guest log records independent checks on both 512-byte Zero and 4,096-byte Read, a refused busy mount and alias, retained swap, two long Skips, End, and ten peers finishing before a throttled eleventh. These observations cover emulated SCSI devices. Physical media, controller behavior and other Linux environments remain unqualified.
+
+R5-G9 PASS for current instructions and evidence
+
+I reran python3 -B tools/check_public_markdown.py --version 0.9.0-rc.24 and rendered docs/RELEASE_0.9.0-rc.24.md using pandoc --from=gfm --to=plain --wrap=none. I checked the active guide, support matrix, direct launch instructions, destructive warnings, outcomes, recovery, limitations and evaluation boundary against the amended code and hosted observations. The qualification update identifies the first freeze and the independent G1, G2, G4 and G5 rejections accurately. The earlier terminal gallery example is retained as a specimen of an incomplete run. Its byte values were checked against job 163334293477 in my previous review. The current guides distinguish information-only inspection from destructive Read and Zero, and an order's actual coverage from a limited PASS.
+
+This receipt applies only to the frozen source above. Check that any subsequent seal changes only the intended evidence and register and rerun readiness and qualification against that seal. The receipt does not authorize publication on its own. G10 covers the actual public files and prior release preservation after publication. G11, A32, operator acceptance and physical qualification remain open.

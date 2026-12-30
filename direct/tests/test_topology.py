@@ -42,3 +42,22 @@ class Relationships(unittest.TestCase):
         with patch.object(device.os, "stat", stat):
             seen = device.swap_ids(["/dev/sda4 partition 2048 0 -2", "/home/swap file 128 0 -1"])
             self.assertEqual(seen, {(8, 4), (8, 9)})
+
+    def test_wwid_twins_exclude_same_disk_but_not_serial_lookalikes(self):
+        self.assertFalse(device.same_wwid(None, None))
+        self.assertFalse(device.same_wwid("0x0000000000000000", "0x0000000000000000"))
+        self.assertTrue(device.same_wwid("naa.5000C500ABCD4321", "0x5000c500abcd4321"))
+        self.assertFalse(device.same_wwid("5000c500abcd4321", "5000c500abcd4322"))
+
+    def test_live_uuid_detected_directly_without_udev(self):
+        from disktest.filesystem import Layout
+        import tempfile
+        for logical in (512, 4096):
+            plan = Layout(160 * 1048576, logical)
+            with tempfile.TemporaryFile() as f:
+                f.truncate(plan.size)
+                for pos, block in plan.parts():
+                    os.pwrite(f.fileno(), block, pos)
+                self.assertIn(str(plan.part_id), device.gpt_guids(f.fileno(), logical, plan.size))
+                os.pwrite(f.fileno(), bytes(logical), logical)
+                self.assertIn(str(plan.part_id), device.gpt_guids(f.fileno(), logical, plan.size))

@@ -66,3 +66,20 @@ class HealthObservations(unittest.TestCase):
         self.assertFalse(self.parse({"nvme_smart_health_information_log":{"media_errors": -1}}).fields)
         self.assertFalse(self.parse({"nvme_smart_health_information_log":{"media_errors": True}}).fields)
         self.assertTrue(self.parse({"smart_status":{"passed": False}}, 8).adverse_evidence)
+
+    def test_threshold_failure_survives_missing_page(self):
+        self.assertTrue(self.parse({}, 16).adverse_evidence)
+        mixed = self.parse({"smart_status": {"passed":False}}, 10)
+        self.assertTrue(mixed.adverse_evidence or mixed.conflicts)
+        self.assertFalse(self.parse({}, 127).adverse_evidence)
+
+    def test_contradiction_at_one_checkpoint(self):
+        from dataclasses import replace
+        data = {"smart_status":{"passed":True}, "scsi_grown_defect_list":0,
+                "scsi_error_counter_log":{"read":{"total_uncorrected_errors":0}}}
+        cmd = Mock()
+        cmd.run.side_effect = [response(data), Completion(("sg_logs","--page=3"),0,
+                               "Total uncorrected errors = 11",""),
+                               Completion(("sg_logs","--page=2"),0,"Total uncorrected errors = 0","")]
+        snapshot = health.observe(replace(self.disk,path=Path("sdx")), "final", 3, cmd)
+        self.assertTrue(snapshot.conflicts or snapshot.fields.get("read_uncorrected") == 11)

@@ -54,3 +54,37 @@ class Layout(unittest.TestCase):
         for op in ("sync", "syncfs"):
             with self.assertRaises(RuntimeError):
                 check(prefix + f"250 ioctl(3, BLKGETSIZE64, [0]) = 0\n250 {op}(3)")
+
+    def test_foreign_geometry_twin_cannot_be_cleaned(self):
+        from disktest.model import Unsafe
+        size = 160 * 1024 * 1024
+        a = filesystem.Layout(size, 512)
+        b = filesystem.Layout(size, 512)
+        with tempfile.TemporaryFile() as f:
+            f.truncate(size)
+            for offset, payload in b.parts():
+                os.pwrite(f.fileno(), payload, offset)
+            b.require_own(f.fileno())
+            with self.assertRaises(Unsafe):
+                a.require_own(f.fileno())
+            os.pwrite(f.fileno(), b"X", size-1024)
+            with self.assertRaises(Unsafe):
+                b.require_own(f.fileno())
+
+    def test_no_new_header_after_end_during_preparation(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch, Mock
+        size = 160 * 1024 * 1024
+        layout = filesystem.Layout(size, 512)
+        commands = Mock(end=False, skip=False)
+        def operation(label, fn, *args):
+            if fn is filesystem.clear_child:
+                commands.end = True
+            else:
+                return fn(*args)
+        commands.blocking.side_effect = operation
+        with tempfile.TemporaryFile() as f, patch.object(filesystem.device, "recheck"):
+            f.truncate(size)
+            target = SimpleNamespace(fd=f.fileno())
+            self.assertIsNone(filesystem.create_partition(target, layout, commands))
+            self.assertTrue(layout.blank(f.fileno()))

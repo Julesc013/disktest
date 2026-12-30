@@ -28,18 +28,28 @@ def protected(use):
     return ""
 
 
-def check_intake(disk, use, order):
-    rules = [Restriction("use", reason) for reason in use.conflicts + use.unknowns]
+def use_issues(use):
+    issues = list(use.conflicts + use.unknowns)
     if protected(use):
-        rules.append(Restriction("system", protected(use)))
-    if order.brand.strip().upper() in {"EMC", "3PAR", "SUN"}:
-        rules.append(Restriction("specialist", "This order brand requires specialist handling"))
+        issues.append(protected(use))
     if use.holders:
-        rules.append(Restriction("holder", "active mapped consumers"))
+        issues.append(f"active mapped consumers {sorted(use.holders)}")
+    return issues
+
+
+def device_rules(disk, use):
+    rules = [Restriction("use", reason) for reason in use_issues(use)]
     if disk.logical_bytes not in SUPPORTED_SECTORS or disk.capacity_bytes % disk.logical_bytes:
         rules.append(Restriction("sector", "unsupported logical sector geometry"))
     if disk.capacity_bytes < 4 * SAMPLE_BYTES:
         rules.append(Restriction("size", "insufficient room for the sample"))
+    return rules
+
+
+def check_intake(disk, use, order):
+    rules = device_rules(disk, use)
+    if order.brand.strip().upper() in {"EMC", "3PAR", "SUN"}:
+        rules.append(Restriction("specialist", "This order brand requires specialist handling"))
     for prefix, brand, rule in RULES:
         if order.reference.startswith(prefix) and order.brand.casefold() == brand.casefold():
             if not rule.overridable or rule.code not in order.exceptions:

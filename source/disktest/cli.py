@@ -1,6 +1,7 @@
 """The direct path asks for one device, observes it and offers one Start."""
 import argparse
 from dataclasses import replace
+import os
 import shutil
 import sys
 
@@ -56,7 +57,8 @@ def read_order(disk, mode, log):
 
 def review(plan, log):
     disk = plan.device
-    label = f"{disk.path}  {disk.serial or disk.stable_id or disk.dev_id}"
+    ident = plan.initial_health.unit_serial or disk.serial or disk.stable_id or disk.dev_id
+    label = f"{disk.path}  {ident}"
     log.heading("Review and Start")
     log.say(f"  Order      {plan.order.reference}   {plan.order.brand}")
     log.say(f"  ERASE      {label}   {disk.model or ''}   {disk.capacity_bytes:,} bytes", "warn")
@@ -81,6 +83,15 @@ def review(plan, log):
     return plan if yes(answer) else None
 
 
+def missing_tools(disk, use):
+    helpers = ["dd"]
+    if disk.capacity_bytes >= policy.LAYOUT_MIN:
+        helpers.extend(("mount", "umount", "mkfs.ext4", "blkid"))
+    elif use.mounts:
+        helpers.append("umount")
+    return [name for name in helpers if not shutil.which(name, path=SYSTEM_PATH)]
+
+
 def intake(req, args, commands):
     log = commands.log
     disk = device.resolve(req.reference)
@@ -92,17 +103,33 @@ def intake(req, args, commands):
     log.say(f"  Device     {disk.path}   {disk.model or 'Unknown'}   {disk.serial or ''}")
     log.say(f"  Capacity   {disk.capacity_bytes:,} bytes   {disk.logical_bytes} B sectors")
     log.say(f"  Medium     {disk.medium or 'Unknown'}   {disk.transport or ''}")
+    if disk.stable_id:
+        log.say(f"  Stable ID  {disk.stable_id}")
     log.say("  Mounted    " + (", ".join(str(m.path) for m in use.mounts) or "None observed"))
     log.record("inspection", device=disk, use=use)
     baseline = health.observe(disk, "initial", 0, commands)
     if "health identity mismatch" in baseline.gaps:
         raise Unsafe("Resolve the conflicting health identity before testing")
-    reason = policy.protected(use)
-    for problem in use.conflicts + use.unknowns:
-        log.say("  " + problem, "warn")
-    if req.inspect_only or reason or use.conflicts or use.unknowns:
-        log.say("Inspection only" + (" — " + reason if reason else ""))
-        return 0 if reason or req.inspect_only else 2
+    rules = policy.device_rules(disk, use)
+    for rule in rules:
+        log.say("  " + rule.reason, "warn")
+    if rules:
+        log.say("Inspection only — " + rules[0].reason)
+        return 0 if policy.protected(use) or req.inspect_only else 2
+    missing = missing_tools(disk, use)
+    if missing:
+        log.say("  Required tools missing before Start — " + ", ".join(missing), "warn")
+    if req.inspect_only:
+        if not missing:
+            log.say("  Required tools found. Order rules and exclusive access still need checking.")
+        if not baseline.fields:
+            log.say("  A test would require approval to continue without health.", "warn")
+        if os.geteuid() != 0:
+            log.say("  Physical work requires administrator access.")
+        log.say("Inspection only — no changes requested")
+        return 0
+    if missing:
+        return 2
     while True:
         order = read_order(disk, args.mode, log)
         restrictions = policy.check_intake(disk, use, order)
@@ -128,14 +155,6 @@ def intake(req, args, commands):
                 return 2
             order = replace(order, continued_without_health=True)
         proposed = policy.resolve_order(disk, use, baseline, order)
-        helpers = ["dd"]
-        if proposed.layout:
-            helpers.extend(("mount", "umount", "mkfs.ext4", "blkid"))
-        elif use.mounts:
-            helpers.append("umount")
-        missing = [name for name in helpers if not shutil.which(name, path=SYSTEM_PATH)]
-        if missing:
-            raise Unsafe("Required tools missing before Start — " + ", ".join(missing))
         plan = review(proposed, log)
         if plan == "edit":
             continue
@@ -143,7 +162,12 @@ def intake(req, args, commands):
         if plan is None:
             log.say("Declined. No device changes.")
             return 2
+        if log.delivery_failed:
+            raise Unsafe("Review or transcript unavailable. Start approval cancelled.")
         break
+    log.record("approved", mode=order.mode, device=str(disk.path), generation=disk.generation,
+               mount_ids=[m.mount_id for m in use.mounts], sample=plan.sample,
+               layout=plan.layout, without_health=order.continued_without_health)
     log.require_debug()
     with device.prepare(plan, commands) as target:
         result = procedure.execute(plan, target, commands)

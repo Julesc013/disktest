@@ -3,7 +3,7 @@ import json
 import re
 from dataclasses import replace
 
-from .model import Health
+from .model import Health, Unsafe
 
 WEAR_WARN = 50
 WEAR_LIMIT = 100
@@ -150,6 +150,26 @@ def extra_queries(device, first):
             yield ("smartctl", "-a", "-j", "-d", "sat", path)
         for page in ("3", "2"):
             yield ("sg_logs", "--page=" + page, path)
+
+
+def confirm_unit(plan, commands):
+    """Re-read the unit, particularly when Linux identifies only a bridge."""
+    expected = plan.initial_health.unit_serial
+    if not expected:
+        return
+    device = plan.device
+    options = [()]
+    if device.transport == "usb":
+        options.append(("-d", "sat"))
+    for extra in options:
+        reply = commands.run(("smartctl", "-i", "-j", *extra, str(device.path)), timeout=TIMEOUT)
+        current = parse_health(device, reply, "confirmation", 0, 0)
+        if current.unit_serial == expected:
+            commands.log.say(f"  Confirmed   Drive unit serial {expected}", "ok")
+            return
+        if current.unit_serial or "health identity mismatch" in current.gaps:
+            raise Unsafe("Drive unit serial changed. No mounts released. Inspect again.")
+    raise Unsafe("Cannot re-read the approved unit serial. No mounts released. Inspect again.")
 
 
 def observe(device, phase, effect_epoch, commands):

@@ -12,6 +12,7 @@ import zlib
 import time
 import uuid
 
+from . import health, policy
 from .model import Device, Mount, OpenTarget, Use, Unsafe
 
 SYS = Path("/sys/dev/block")
@@ -329,10 +330,15 @@ def inspect_use(disk):
 
 def require_same_use(disk, expected, mounts):
     current = inspect_use(disk)
-    if (current.mounts != mounts or current.backing_ids != expected.backing_ids
-            or current.system_ids or current.swap_ids or current.holders
-            or current.conflicts or current.unknowns):
-        raise Unsafe(f"Active use or mount identity changed for {disk.path}. Review again.")
+    reasons = policy.use_issues(current)
+    if current.mounts != mounts:
+        reasons.append("mounts changed to " + (", ".join(
+            f"{m.path} (id {m.mount_id})" for m in current.mounts) or "none"))
+    if current.backing_ids != expected.backing_ids:
+        reasons.append(f"backing devices changed to {sorted(current.backing_ids)}")
+    if reasons:
+        raise Unsafe(f"Active use or mount identity changed for {disk.path}. "
+                     + ". ".join(reasons) + ". Review again.")
 
 
 def release_mounts(disk, expected, commands):
@@ -392,9 +398,11 @@ def recheck(target, *, allow_mount=False):
     if not same_target(target.device, target.claim_fd):
         raise Unsafe("Disk changed after approval")
     use = inspect_use(target.device)
-    if (use.system_ids or use.swap_ids or use.holders or use.conflicts or use.unknowns
-            or use.mounts and not allow_mount):
-        raise Unsafe("Active target use changed. No further writes.")
+    reasons = policy.use_issues(use)
+    if use.mounts and not allow_mount:
+        reasons.append("mounted at " + ", ".join(str(m.path) for m in use.mounts))
+    if reasons:
+        raise Unsafe("Active target use changed. " + ". ".join(reasons) + ". No further writes.")
     check_writers(use.backing_ids)
 
 
@@ -442,6 +450,9 @@ def prepare(plan, commands):
             raise Unsafe(f"Another session holds {disk.path}. No mounts released.") from exc
         if not same_target(disk, claim):
             raise Unsafe("Disk changed before preparation")
+        health.confirm_unit(plan, commands)
+        if not same_target(disk, claim):
+            raise Unsafe("Disk changed during confirmation. No mounts released.")
         check_writers(plan.use.backing_ids)
         release_mounts(disk, plan.use, commands)
         if plan.layout:

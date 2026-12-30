@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DiskTwin 0.2.0 — capture Linux drive metadata for offline fixtures.
+"""DiskTwin 0.3.0 — capture Linux drive metadata for offline fixtures.
 
     sudo python3 disktwin.py /dev/sdb
     sudo python3 disktwin.py                 # numbered list or manual path
@@ -39,7 +39,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 SYS = Path("/sys")
 DEV = Path("/dev")
 
@@ -75,9 +75,18 @@ def identify(path):
         raise ValueError(f"{path} is not a block device, SCSI generic or NVMe controller")
     number = f"{os.major(st.st_rdev)}:{os.minor(st.st_rdev)}"
     link = SYS / "dev" / kind / number
-    base = link.resolve()
+    base = link.resolve(strict=True)
     disk = base.parent if (base / "partition").exists() else base
-    return node, base, (number, st.st_ino, read(disk / "diskseq"))
+    generation = read(disk / "diskseq")
+    if kind == "char":
+        # A generic character node can survive replacement of its paired disk.
+        device = (base / "device").resolve()
+        paired = children(device / "block") if not node.name.startswith("nvme") else [
+            p for p in children(base) if re.fullmatch(r"nvme\d+(?:c\d+)?n\d+", p.name)]
+        generation = tuple((p.name, read(p / "dev"), read(p / "diskseq")) for p in paired)
+        if not generation:
+            generation = (read(device / "wwid"), read(base / "serial"), base.stat().st_ino)
+    return node, base, (number, st.st_ino, generation, disk.stat().st_ino)
 
 
 def list_devices():
@@ -165,7 +174,10 @@ def execute(folder, record, timeout):
                                     env=env)
             code = proc.wait(timeout=timeout or None)
             record["status"] = "ok" if code == 0 else "nonzero"
-            if not code and record["argv"][0].startswith("sg_"):
+            tool = Path(record["argv"][0]).name
+            if tool.startswith("sg_") and code == 33:
+                record.update(status="timeout", error="sg3_utils device timeout")
+            if not code and tool.startswith("sg_"):
                 # Several releases print help for an unknown flag and return 0.
                 if re.search(r"(?im)unrecognized option|^usage: sg_", read(err)):
                     record.update(status="usage", error="Utility printed help instead of data")
@@ -216,21 +228,38 @@ def positive(value):
     return None
 
 
+def usable(record):
+    """A SMART error or health bit can coexist with valid identification fields."""
+    if not record or record.get("identity_uncertain") or record.get("unsettled"):
+        return False
+    code = record.get("returncode")
+    return record["status"] == "ok" or (
+        record["status"] == "nonzero" and record.get("argv", [])[:1] == ["smartctl"]
+        and type(code) is int and 0 < code < 256 and not code & 3)
+
+
 def make_fixture(folder, log):
     """Preserve competing observations and never invent geometry for missing media."""
     good = {p["stdout"] for p in log["probes"] if p["status"] == "ok"
             and not p.get("identity_uncertain")}
     warnings = log["warnings"]
-    smart = {} if any(p.get("identity_uncertain") and p["stdout"] == "smart/json.out"
-                      for p in log["probes"]) else json_object(folder / "smart/json.out")
+    smart = {}
+    if any(p["stdout"] == "smart/json.out" and usable(p) for p in log["probes"]):
+        smart = json_object(folder / "smart/json.out")
+    candidate = smart.get("serial_number")
+    if isinstance(candidate, str) and candidate.strip() and log.get("serial") and log["serial"] != candidate.strip():
+        log["smart_serial"] = candidate.strip()
+        log["identity_conflict"] = True
+        warnings.append("Conflicting serials. SMART fields excluded from replay.")
+        smart = {}
+    status = smart.get("smart_status")
+    passed = status.get("passed") if isinstance(status, dict) else None
+    log["smart_passed"] = passed if isinstance(passed, bool) else None
     for field, names in (("serial", ("serial_number",)), ("model", ("model_name", "scsi_model_name"))):
         for name in names:
             value = smart.get(name)
             if isinstance(value, str) and value.strip():
                 value = value.strip()
-                if field == "serial" and log.get(field) and log[field] != value:
-                    warnings.append("SMART and Linux serials differ. Check bridge and drive identity.")
-                    log["linux_serial"] = log[field]
                 log[field] = value
                 break
 
@@ -284,15 +313,24 @@ def make_fixture(folder, log):
     cap = smart.get("user_capacity")
     if isinstance(cap, dict) and not (log["character"] and namespaces):
         add("smartctl", positive(cap.get("bytes")), positive(smart.get("logical_block_size")))
-    if len({(o["size_bytes"], o["logical_sector_bytes"]) for o in observations}) > 1:
+    conflict = len({(o["size_bytes"], o["logical_sector_bytes"]) for o in observations}) > 1
+    if conflict:
         warnings.append("Conflicting capacities or sector sizes. Review fixture.json before replay.")
     if not observations and not namespaces:
         warnings.append("No reliable capacity and sector size pair was returned.")
     if log.get("vpd_serial") and log.get("serial") != log["vpd_serial"]:
         warnings.append("VPD and selected serial differ. Confirm the physical drive.")
+        log["identity_conflict"] = True
+    unresolved = bool(log.get("identity_conflict") or log.get("namespace_conflict"))
+    log["coverage"] = dict(
+        identity="conflict" if unresolved else "observed" if log.get("serial") or log.get("wwid") else "missing",
+        geometry="conflict" if conflict else "unresolved" if unresolved else "observed" if observations else
+                 "per-namespace" if namespaces else "missing",
+        health="observed" if log["smart_passed"] is not None else "unavailable")
     fixture = dict(schema=1, media="zero-filled", media_included=False,
                    model=log.get("model"), serial=log.get("serial"), wwid=log.get("wwid"),
-                   geometry=observations[0] if observations else None,
+                   coverage=log["coverage"], smart_passed=log["smart_passed"],
+                   geometry=observations[0] if observations and not (conflict or unresolved) else None,
                    observations=observations, namespaces=namespaces,
                    requested=log["requested"], endpoint=log["device"],
                    smart_type=log["smart_type"], interrupted=log["interrupted"],
@@ -352,7 +390,8 @@ def verify(path):
         for key in ("stdout", "stderr"):
             name = record.get(key)
             if (not isinstance(name, str) or name in streams or key + "_bytes" not in record
-                    or sizes.get(name) != record[key + "_bytes"]):
+                    or type(record[key + "_bytes"]) is not int or name not in sizes
+                    or sizes[name] != record[key + "_bytes"]):
                 raise ValueError("Inconsistent probe output record")
             streams.add(name)
     if log.get("device"):
@@ -787,7 +826,8 @@ def directory_bytes(path, subpage, *, logs=False):
             if len(header) == 4 and header[1] == subpage:
                 size = int.from_bytes(header[2:], "big")
                 data = source.read(size)
-                if len(data) != size or (logs and header[0] & 63) or (subpage == 255 and size % 2):
+                if (len(data) != size or source.read(1) or (logs and header[0] & 63)
+                        or (subpage == 255 and size % 2)):
                     return b""
                 return data
     except OSError:
@@ -893,11 +933,18 @@ def diagnostic_logs(device, ctrl, run, log):
             last = [int.from_bytes(header[i:i+2], "little") for i in (8, 10, 12)]
             if lpa & 64:
                 last.append(int.from_bytes(header[16:20], "little"))
+            present = [n for n in last if n]
+            if present != sorted(present) or 0xffffffff in last:
+                log["warnings"].append(f"Inconsistent {name} data area boundaries. Kept header only.")
+                continue
             length = (1 + max(last)) * 512
         if length <= 512:
             continue
         if not lpa & 4:
             log["warnings"].append("No extended log offsets advertised for " + name)
+            continue
+        if length > shutil.disk_usage(first.parent).free:
+            log["warnings"].append(f"{name} needs {length} bytes. Insufficient staging space.")
             continue
         for offset in range(512, length, 1024 * 1024):
             if not fetch(f"{offset:012x}", offset, min(1024 * 1024, length - offset)):
@@ -976,8 +1023,15 @@ def nvme(target, base, run, peers, log):
         # Namespace device numbering need not equal the on-device NSID.
         info = read(run("nvme/get-ns-id", "nvme", "get-ns-id", target))
         match = re.search(r'(?:namespace-id|"nsid")\s*:\s*(\d+)', info, re.I)
-        nsid = positive(read(disk / "nsid")) or (positive(match[1]) if match else None)
-        namespaces = [str(nsid) if nsid and nsid < 0xffffffff else ""]
+        kernel = positive(read(disk / "nsid"))
+        reported = positive(match[1]) if match else None
+        nsid = kernel or reported
+        if ((kernel and reported and kernel != reported) or not nsid or nsid >= 0xffffffff):
+            log["namespace_conflict"] = True
+            log["warnings"].append(f"Unresolved namespace ID (Linux {kernel}, tool {reported}). "
+                                   "Skipping namespace-specific reads.")
+            nsid = None
+        namespaces = [str(nsid)] if nsid else []
     groups = set()
     command_sets = set()
     for ns in namespaces:

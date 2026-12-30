@@ -72,14 +72,16 @@ Every operation sends one ordered record to `output.py`. Format the durable huma
 
 ### What an operator should see
 
-Illustrative excerpt from a successful disposable run. The names are symbolic. The command names are candidates pending isolation checks. A real session must substitute the exact tools, flags, target and counts it used. This is a display example, not a command recipe.
+Proposed transcript for a successful disposable run. This example has not run. The names are symbolic. The command names are candidates pending isolation checks. A real session must substitute the exact tools, flags, target and counts it used. Treat it as a display example only.
 
 ```text
 Temporary layout
   Create GPT and one partition
-    $ sfdisk … <approved disk>
+    $ sfdisk --no-tell-kernel … <approved disk>
     Input    GPT, one aligned partition, approved range
-    OK       Parent and new partition verified
+    OK       On-disk layout verified
+    $ blockdev --rereadpt <approved disk>
+    OK       Kernel partition matches expected parent and range
 
 Ext4 file test
   Create ext4
@@ -87,7 +89,7 @@ Ext4 file test
     OK       Filesystem identity recorded
 
   Mount for writing
-    $ mount … <verified partition> <private directory>
+    $ mount -t ext4 -o nodiscard … <verified partition> <private directory>
     OK       Mount source verified
 
   Write known file
@@ -99,7 +101,7 @@ Ext4 file test
   Unmount and mount again
     $ umount <private directory>
     OK       First mount released
-    $ mount … <verified partition> <private directory>
+    $ mount -t ext4 -o nodiscard … <verified partition> <private directory>
     OK       Same filesystem, new mount
 
   Compare known file
@@ -110,9 +112,23 @@ Ext4 file test
 
 Remove temporary layout
   Check ownership and current use
-  Remove ext4 signature from the verified child
-  Remove partition and GPT from the verified parent
-  Check primary and backup GPT areas and kernel view
+    OK       Same child, unmounted, no outstanding writer
+
+  Remove filesystem signature
+    $ wipefs --no-act … <verified partition>
+    Found    Expected ext4 signature
+    clear    Approved signature bytes on this child
+    check    Persisted and verified
+
+  Remove partition and table
+    $ sfdisk --no-tell-kernel --delete … <approved disk> <owned slot>
+    OK       Entry gone from both copies
+    clear    Both GPT headers, both entry arrays and protective MBR
+    check    Persisted and read back all approved ranges
+    $ blockdev --rereadpt <approved disk>
+    OK       Child absent from kernel view
+    $ wipefs --no-act … <approved disk>
+    OK       No remaining table signature
 ```
 
 Each cleanup command also gets an actual argument line and a result. Keep a failed substep on screen before describing its consequence. No global “exercising filesystem” placeholder. Test redirected output, resizing, a log enabled late, a command failure mid-line, disk-full export, broken terminal pipe and loss of a required private record. A failed required evidence destination blocks new changes that would be unrecorded. Settle existing effects first.

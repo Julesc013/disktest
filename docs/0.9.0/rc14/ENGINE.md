@@ -13,13 +13,15 @@ The [visibility and mount rules](PROCEDURE.md#system-backing-and-mounted-data) d
 ```text
 main(argv)
     start private diagnostics
-    resolve one reference, observe current use and take initial health
+    read one reference and preserve any request for inspection only
+    resolve the reference, observe current use and take initial health
     if system backing, active swap or inspection requested, explain and return
     read the order fields and present all applicable restrictions together
     on correction or allowed exception, recompute the decision
     on another device, close this order and begin a clean one
     if permitted, complete the order, resolve and show one explicit plan
     if excluded, stopped, declined or infeasible, explain and return
+    take only the plan returned from Start on this exact review
     acquire the target claim, revalidate and perform approved preparation
     execute that plan or record exactly where preparation stopped
     settle effects, observe return state, request final health, assess

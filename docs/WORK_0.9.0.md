@@ -2,6 +2,34 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## Direct order planning checkpoint
+
+**30 December 2026 · W14-01–08 · B01–B15.** The work branch `work/0.9/direct-order` starts at [a0a437d8](https://github.com/Julesc013/disktest/commit/a0a437d8a28ade51d06bb1586503b70585945958). [e4dfe4f4](https://github.com/Julesc013/disktest/commit/e4dfe4f444d18cd91c7a0d3f7e9c8dcd36784900) records the final operator choices and adverse cases. [3ad43ea8](https://github.com/Julesc013/disktest/commit/3ad43ea8a5e20debc44f2d0cf779407c8f26e773) introduces the self-contained [source and test outlines](https://github.com/Julesc013/disktest/tree/3ad43ea8a5e20debc44f2d0cf779407c8f26e773/direct). [1c25af47](https://github.com/Julesc013/disktest/commit/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9) keeps inspection intent with the reference, binds Start to the plan shown and limits the proposed per-step history in memory. The repository-root launcher and the historical guest build still select the previous application. The [handoff](0.9.0/rc14/HANDOFF.md#restart-checkout) separates the two. No direct-order implementation, guest qualification, hardware run or release occurred.
+
+| Check on the new tree | Observed result | Limit |
+| --- | --- | --- |
+| From `direct/` run `python3 -IB -m unittest discover -s tests -t . -v` | Python 3.12.16 and 3.13.5 each discovered 23, with 7 passing and 16 explicitly skipped. | Four structure or refusal checks and three fixture checks. All product journeys remain pending. |
+| Review independent inputs | 19 attachment cases and 16 use conditions, 11 B11 decisions and a zero-byte control, 19 picker rows with 11 normal choices. | These are expected examples. No application combinations have run. |
+| Inspect source | 605 lines including 59 function and method outlines in the proposed application package. This counts types, comments and empty operations. All 31 Python files under `direct/` parsed with the Python 3.8 grammar option. | Parsing alone proves neither interpreter support nor suitability of the final size. |
+| From `direct/` run `python3 -IB tests/fixtures/gpt_probe.py` | Six separate 32 MiB regular files. SHA-256 before and after inspection was unchanged for each. | Synthetic 512-byte geometry and util-linux `wipefs` 2.41.5. No block devices, ext4 or destructive operations. |
+
+### A negative signature scan can conceal remaining GPT entries
+
+The [independent experiment](https://github.com/Julesc013/disktest/blob/3ad43ea8a5e20debc44f2d0cf779407c8f26e773/direct/tests/fixtures/gpt_probe.py) creates known combinations in private temporary files. It queries each with `wipefs --no-act --json --output OFFSET,TYPE` and reads the backup header and a partition entry directly. Results on this host were as follows.
+
+| Supplied structures | Signatures reported | Backup header marker | Backup entry marker |
+| --- | --- | --- | --- |
+| Protective MBR and both GPT copies | GPT at 0x200 and 0x1fffe00, PMBR at 0x1fe | Yes | Yes |
+| Protective MBR and backup only | GPT at 0x1fffe00, PMBR at 0x1fe | Yes | Yes |
+| Backup only | GPT at 0x1fffe00 | Yes | Yes |
+| Both entry arrays alone | None | No | Yes |
+| Protective MBR alone | PMBR at 0x1fe | No | No |
+| Blank | None | No | No |
+
+The fourth and sixth cases return the same signature list. B08 therefore requires reading back the approved metadata ranges as well as checking the child signature and kernel partition view. The offsets above belong to these fixtures only. This experiment says nothing about secure erasure.
+
+**Unverified boundaries.** The [SAS ordering research](0.9.0/rc14/WORKSHOP.md#sas-connector-order) cannot establish a physical left-to-right mapping for an unseen station. The [helper review](0.9.0/rc14/PROCEDURE.md#candidate-linux-methods-and-isolation-checks) found paths through libfdisk that can issue system-wide sync. Confirm actual binaries with descendant tracing and ten unaffected peers while one job stalls. No timing or isolation claim follows from source review. Resume at the [first development change](../TODO.md#next-action) after owner approval.
+
 ## RC21 station hotfix
 
 30 December 2026 AEDT · W14-01/03/04/05/06/08 · A04–A31. [RC21](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.21) is a scoped prerelease for supervised physical trials. See the [evidence, omissions and independent reviews](0.9.0/rc14/receipts/publication-52d5859a/README.md). The first missing fact on RC19 was complete mount observation. That refusal preceded selection and any command to the chosen drive. RC21 can account for more restricted roots without suppressing hidden uses. It excludes unverified choices, prioritises SAS HBAs including SATA on the card, retains the last selector panel and accepts unambiguous drive numbers.

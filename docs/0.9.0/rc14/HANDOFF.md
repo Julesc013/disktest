@@ -2,37 +2,42 @@
 
 ## Restart checkout
 
-**30 December 2026 · W14-01–08 · [Start at the first unchecked journey](../../../TODO.md#next-action).** Read the [decision updates](DECISIONS.md#restart-decisions), [source map](../../ARCHITECTURE.md), [procedure](PROCEDURE.md#restart-procedure), [controls](ENGINE.md#restart-control-flow), [interface](WORKSHOP.md#restart-interface) and [first cases](ACCEPTANCE.md#restart-examples). These describe new development. Historical sections below remain evidence about named revisions.
+**30 December 2026 · W14-01–08.** Resume on `work/0.9/direct-order`. It descends from [the approved plan at a0a437d8](https://github.com/Julesc013/disktest/commit/a0a437d8a28ade51d06bb1586503b70585945958). The [reviewed decisions](DECISIONS.md#restart-decisions) and [application outlines](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) include the final clarifications. [TODO.md](../../../TODO.md#next-action) is the only active queue. The [first cases](ACCEPTANCE.md#restart-examples) and [procedure](PROCEDURE.md#restart-procedure) specify expected behaviour. Qualification results require execution.
 
-**Known inputs.** The last reviewed pre-plan `dev` was [48564c21](https://github.com/Julesc013/disktest/commit/48564c2103b91da2d04dcef8edd47bfe0601afe4). The shipped RC23 source was [5df66f09](https://github.com/Julesc013/disktest/commit/5df66f09d365156a9ed477f4ae1c5781af185b35). Start at the current plan-bearing `origin/dev` after checking intervening work. Never reset another checkout to either reference.
+### Get the correct files
+
+Use a fresh checkout or resume the existing branch after inspecting changes. Do not recreate the work branch from an older `dev` or reset an existing worktree. The repository-root `run.py`, `source/disktest`, `install.py` and `tests/engine` belong to RC23 until cutover.
 
 ```sh
+git clone --single-branch --branch work/0.9/direct-order https://github.com/Julesc013/disktest.git disktest-direct
+cd disktest-direct
 git status --short --branch
-git fetch --no-tags origin dev main
-git rev-parse HEAD origin/dev origin/main
-git log -5 --oneline origin/dev
-git worktree list
+git rev-parse HEAD
+git log -4 --oneline
+git ls-remote --heads origin dev main work/0.9/direct-order disktwin
 ```
 
-Read current `AGENTS.md` and `TODO.md` from `origin/dev`. Inspect any existing restart branch first. If no such work exists, create a fresh isolated branch and worktree from the current plan commit. Example for a new checkout only.
+Read `AGENTS.md`, `TODO.md` and `direct/README.md`. Check intervening changes before editing. Branch-only documentation links into the new code use GitHub because the current release archive excludes that tree. Use the checked-out files when developing.
 
 ```sh
-git worktree add -b work/0.9/direct-order ../disktest-direct-order origin/dev
-cd ../disktest-direct-order
-python3 -IB tools/check_public_markdown.py --version 0.9.0-rc.23
-python3 -IB docs/0.9.0/rc14/cases/check_ranges.py
-python3 -IB -m unittest discover -s tests/engine -t . -p test_delivery_links.py
+cd direct
+python3 -IB -m unittest discover -s tests -t . -v
+python3 -IB tests/fixtures/gpt_probe.py
 ```
 
-Use the matching historical version for those document checks. The range examples describe earlier arithmetic and refusals. Their output cannot establish that the replacement works.
+At the planning checkpoint the direct suite has seven passing structure and input checks and sixteen deliberately pending behaviours. The separate GPT experiment needs Linux `wipefs`. It accepts no target. The disabled entry will refuse all invocations. Do not treat that message, the experiment or the previous suite as an implemented journey.
 
 ### First implementation commit
 
-1. Inspect release triggers before pushing. Record the source SHA. Define B01 with an independent expected transcript, native command observations, exact disposable target offsets and external byte checks. Use normal process entry and a test-only Linux boundary. No host block devices, hardware permissions, setup, network or fallback to a demonstration target.
-2. Run the same input with all B01 transport labels and with the adverse B02 and B03 cases. Capture the first divergence, operation, native reason and any forbidden effect. Commit those failing witnesses before changing behaviour. A failure caused solely by a missing test module is insufficient.
-3. Replace the old authored package only on the isolated branch. Bring up the smallest direct path, including private diagnostics, actual subprocess work on disposable files, final health and assessment. Add the remaining cases in [queue order](../../../TODO.md#implementation-and-verification). Do not import an old launcher or supervisor merely to start. Retain behaviours only where current evidence supports them.
-4. Keep the source entry and built archive on one package. Compare the same order and refusal after each material change. Maintain small detailed commits with the first remaining failure, exact check and limitations. Verify the branch tip after pushing. If time expires, preserve the branch and last reproducible state.
-5. Keep the archived runtime, past qualification evidence and Adaptive LSBLK separate. Reconcile build, documentation, test discovery and release scripts before integration. No obsolete test may silently call the old program. Keep automatic publication disabled for experiments. Independent release review and real bench acceptance remain separate.
+1. On owner Go, replace the explicit skip in `direct/tests/test_journey.py` with B01. Use `direct/tests/fixtures/intake.json` and supply target observations from the test boundary. Use the actual argument reader and order sequence. A fake identity must terminate at a disposable regular file that the harness owns. No host block devices or runtime demo switch. Include B02 and B03 from `test_device.py`. Run from `direct/` using `python3 -IB -m unittest discover -s tests -t . -p test_journey.py -v` and the full direct suite.
+2. Require a meaningful failure at the first missing operation, with expected command, observed action, original error and forbidden effect. Missing imports or solely observing the planning refusal are insufficient. Capture the expected script of external observations, justifiable actions, ranges and checks independently. Commit the failing witness on the work branch and push it before the correction.
+3. Wire the smallest structure that carries a typed reference through initial facts, policy, one reviewed Start, one covered extent, final health and assessment. Replace the relevant `NotImplementedError` bodies. Remove each temporary refusal assertion when its replacement case is live. Recheck the unmodified positive and adverse inputs. Keep the import-origin test.
+4. Follow the [implementation order](../../../TODO.md#implementation-and-verification) to include mounted data, interruptions, GPT, ext4, per-order isolation and packaging. Preserve the last known-good commit and first unexpected transition after each increment. Keep unanswered hardware-specific issues visible.
+5. Before interpreting a guest result, verify the guest actually received `direct/source/disktest` or the corresponding newly built PYZ. The [old build script](https://github.com/Julesc013/disktest/blob/a0a437d8a28ade51d06bb1586503b70585945958/tools/guest/build.sh) explicitly archives the old root application. Verify the exact loaded package origin and contents, run the same journey and adverse controls using only synthetic targets, and distinguish elapsed, simulated and tool evidence. Avoid dispatching an old release workflow as a replacement test.
+
+### Cutover and recovery
+
+The work tree is independently testable. No release workflow automatically runs for a push to this branch. Do not point the public launcher at unfinished source. At cutover replace the root runtime and its matching test/build inputs together, remove the temporary nesting, recheck actual imports from an empty directory and repeat the complete order with identical evidence. Retain prior revisions in Git. Keep Adaptive LSBLK, DiskTwin, unrelated work and past releases separate. No old test discovery or release packaging may silently pick a different program. Independent prerelease review, owner authorisation and physical acceptance are separate.
 
 ### What the previous investigation established
 

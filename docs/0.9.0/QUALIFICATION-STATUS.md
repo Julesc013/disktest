@@ -2,7 +2,7 @@
 
 ## Replacement status on 30 December 2026
 
-**Design only.** The [restart queue](../../TODO.md#next-action) and [new examples](rc14/ACCEPTANCE.md#restart-examples) express expected behaviour. RC23 field evidence reached approval and then stopped at baseline. Selection alone did not demonstrate the procedure. No replacement source, device run, transfer evidence, independent approval or new publication is claimed. Keep earlier results scoped to the revisions that earned them.
+**Design only.** The [restart queue](../../TODO.md#next-action) and [new examples](rc14/ACCEPTANCE.md#restart-examples) express expected behaviour. RC23 field evidence reached approval and then stopped at baseline. Selection alone did not demonstrate the procedure. The [planning scaffold](../WORK_0.9.0.md#direct-order-planning-checkpoint) contains typed outlines and pending tests. Seven structure and fixture checks passed on each tested interpreter. Sixteen cases remain skipped. No replacement device run, transfer evidence, independent approval or new publication is claimed. Keep earlier results scoped to the revisions that earned them.
 
 ## RC20 public downloads
 

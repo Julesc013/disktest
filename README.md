@@ -1,5 +1,7 @@
 # DiskTest
 
+**Development branch · planning only.** The [new outlines and test inputs](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) live under `direct/`. Start with [the queue](TODO.md#next-action) and [checkout instructions](docs/0.9.0/rc14/HANDOFF.md#restart-checkout). The repository-root launcher and guide below still describe RC23. No new disk-testing build has been released.
+
 [Latest stable download](https://github.com/Julesc013/disktest/releases/latest) · [Stable user guide](https://github.com/Julesc013/disktest/blob/367e59f98f16512a678aa194628821c87a4e5681/README.md) · [All releases](https://github.com/Julesc013/disktest/releases)
 
 **DiskTest 0.9 RC23 for Linux** · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported drives](docs/SUPPORT_MATRIX.md) · [Operator guides](docs/README.md) · [Downloads](https://github.com/Julesc013/disktest/releases)

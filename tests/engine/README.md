@@ -19,6 +19,18 @@ Run `python3 -IB -m unittest discover -s tests/engine -t . -v`. [bench.py](bench
 
 Check [command](test_command.py), [procedure](test_procedure.py), [transfer](test_media.py), [output](test_output.py), [health](test_health.py), [layout](test_filesystem.py) and [packaging](test_package.py) controls before changing any corresponding observation or policy. Keep the old API-dependent suite with its [original runtime](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.23/tests/engine).
 
+## Test the downloaded program
+
+Use a trusted checkout that builds the same application and README as the release. Run these checks unprivileged from the root. Supply one exact filename per command. The first command covers the checkout, launcher and builder. The other two compare the supplied file with a fresh build before loading it and exercise the runtime suite with the package as the import source.
+
+```sh
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.25.pyz
+python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.25-source.zip
+```
+
+The [replay](fixtures/packed_suite.py) uses a private copy of the checked bytes. It checks the application import paths, reports the module count and rejects an unexpected skip. Only `test_package` and `test_scaffold` run solely in checkout discovery because they inspect or build that tree. The package replay uses synthetic observations and temporary files. The separate guest exercises the real launchers and kernel operations.
+
 ## Mixed-controller Linux guest
 
 Reproduce from the repository root in a disposable Linux environment with Docker and a working Debian package mirror for the image build. The running guest is offline. The container has no inherited device or host directory mounts. Use [the workflow](../../.github/workflows/direct-order.yml) for the current launch conditions.

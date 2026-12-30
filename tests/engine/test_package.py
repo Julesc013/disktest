@@ -31,6 +31,22 @@ class OfflinePackage(unittest.TestCase):
                                         cwd=cwd, env={}, capture_output=True, text=True, check=True)
                 self.assertEqual(result.stdout.strip(), "DiskTest 0.9.0-rc.25")
 
+    def test_download_replay_rejects_a_changed_copy_before_import(self):
+        root = Path(__file__).resolve().parents[2]
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            subprocess.run([sys.executable, "-IBS", root / "tools/direct_archive.py", directory],
+                           check=True, env={}, timeout=10)
+            for file in directory.iterdir():
+                with self.subTest(name=file.name):
+                    file.write_bytes(file.read_bytes() + b"changed")
+                    result = subprocess.run(
+                        [sys.executable, "-IBS", root / "tests/engine/fixtures/packed_suite.py", file],
+                        cwd=directory, env={}, capture_output=True, text=True, timeout=10)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Download differs", result.stderr)
+                    self.assertNotIn("Ran ", result.stderr)
+
     def test_publication_cannot_accept_missing_duplicate_or_short_sas_receipts(self):
         root = Path(__file__).resolve().parents[2]
         sys.path.insert(0, str(root / "tools"))

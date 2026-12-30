@@ -56,6 +56,11 @@ jobs:
           python -B tools/verify_companion.py
           python -B tools/qualify_companion.py --output "$RUNNER_TEMP/companion.json"
           python -B tools/direct_publish.py --prepare "$RUNNER_TEMP/rehearsal"
+      - name: Exercise both verified packages in isolated interpreters
+        run: |
+          set -euo pipefail
+          python -IBS tests/engine/fixtures/packed_suite.py "$RUNNER_TEMP"/rehearsal/*.pyz
+          python -IBS tests/engine/fixtures/packed_suite.py "$RUNNER_TEMP"/rehearsal/*-source.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: direct-build

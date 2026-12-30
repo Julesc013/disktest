@@ -9,6 +9,31 @@
 3. Start with `--inspect`. Compare the label, capacity, identity, mounted volumes and native health with an independent observation. Confirm that the running system and active swap cannot reach Start. Stop on any disagreement.
 4. Decline a preview first. Confirm there was no release of data mounts or target write. Only the technician with local authority decides whether a destructive run should proceed.
 
+## What counts as a useful first result
+
+Use the downloaded file directly. These two commands check the version and request inspection. At the device prompt enter the independently identified whole disk. The inspection command has no Start prompt.
+
+```sh
+python3 -IBS DiskTest-0.9.0-rc.24.pyz --version
+sudo python3 -IBS DiskTest-0.9.0-rc.24.pyz --inspect
+```
+
+Compare the reported capacity and identity with the device label, controller mapping and a separate local inventory. Disk letters can change on a reboot. A drive may be identified by a kernel number when a bridge withholds its serial. Never treat the number or a similar model name alone as proof of bay identity. If the mapping is uncertain, stop at inspection.
+
+For an authorised preview use the [direct order](../README.md#start-a-destructive-order), choose to retain the human log and press Enter at Start. Check the target and its mounts are unchanged. To proceed after verifying that refusal, begin a fresh order, recheck the identity and read the exact erasure and unmount request. **Both modes destroy data.** No automatic restoration of a previous partition or data mount is promised.
+
+| What the technician sees | What to verify or retain |
+| --- | --- |
+| Device or identity differs | Stop. Compare WWID, unit serial, controller mapping and size. Keep the actual reported identity private. |
+| Inspection only | Keep the stated reason and current topology. Do not take a second path around a protection. |
+| No health data | Compare independent read-only SMART or controller observations. Continuing can earn a functional PASS with a warning. It leaves firmware health unknown. |
+| Start declined | Expect no unmount or test write. Diagnostic records on the station still exist. |
+| Started, then stopped | Keep the last operation, native error and last confirmed extent. Check the current mounts and layout before retrying. Do not assume no write occurred. |
+| Drive PASS | Check that Order is Complete, the confirmed count equals capacity, the sample and remounted file compared successfully, cleanup was verified and the final observation was attempted. Record all warnings. |
+| Order Incomplete or an outstanding writer | Never count it as full qualification. Establish that the prior writer has settled before any conflicting use. |
+
+Keep `debug.jsonl`, `order.log` if selected and the terminal buffer in the private job record. The session path is printed during intake. Use [the failure checklist](DIAGNOSTICS_AND_LIMITS.md#first-divergence) to separate the first unexpected event from subsequent cleanup messages.
+
 ## Suggested first cases
 
 Use an ordinary dedicated SAS HDD and then a separate SSD. Record first and last confirmed bytes, post-flush state, ext4 comparison, final partition state, warnings and health changes. Independently verify the intended outcome. A zero write and a read order have different postconditions. A sample pass alone does not count as full coverage. Keep a separate case for a known adverse unit. Exercise interruption on expendable media under supervision. Never manufacture an error by disconnecting an active target.

@@ -178,6 +178,10 @@ print("Second order through alias refused before unmount.")
 
 # Neither an additional live writer nor a changed mount set may inherit a review.
 with alias.open("r+b", buffering=0):
+    check_writer = launch(PYZ, "--inspect", small)
+    check_writer.expect_exact("Writer check blocked")
+    check_writer.expect_exact("Competing writer on target")
+    finish(check_writer, 0)
     held = launch(PYZ, small)
     approval(held)
     held.sendline("y")

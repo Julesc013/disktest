@@ -42,12 +42,18 @@ def ata_wear(page):
                     yield value
 
 
-def parse_health(device, reply, phase, sequence, effect_epoch):
+def parse_health(device, reply, phase, sequence, effect_epoch, log=None):
     try:
         page = mapping(json.loads(reply.out))
     except (ValueError, RecursionError):
         page = {}
     smart = reply.argv[0] == "smartctl"
+    if log is not None and smart:
+        messages = mapping(page.get("smartctl")).get("messages")
+        for item in messages if isinstance(messages, list) else ():
+            text = mapping(item).get("string")
+            if isinstance(text, str) and item.get("severity") in ("warning", "error"):
+                log.say("    " + text[:300], "warn")
     valid = (not reply.timed_out and not reply.helper_error and 0 <= reply.code <= 255
              and (reply.code not in (125, 127) or bool(page)))
     if (not valid or (not smart and reply.code) or
@@ -131,7 +137,7 @@ def parse_health(device, reply, phase, sequence, effect_epoch):
         required.append("percentage_used")
     optional = () if "power_on_time" in page else ("power-on time",)
     return Health(device.dev_id, phase, sequence, effect_epoch, fields,
-                  reply.code if smart else None, tuple(k for k in required if k not in fields),
+                  reply.code if smart and valid else None, tuple(k for k in required if k not in fields),
                   tuple(adverse), optional, tuple(conflicts), serial)
 
 
@@ -163,7 +169,7 @@ def confirm_unit(plan, commands):
         options.append(("-d", "sat"))
     for extra in options:
         reply = commands.run(("smartctl", "-i", "-j", *extra, str(device.path)), timeout=TIMEOUT)
-        current = parse_health(device, reply, "confirmation", 0, 0)
+        current = parse_health(device, reply, "confirmation", 0, 0, commands.log)
         if current.unit_serial == expected:
             commands.log.say(f"  Confirmed   Drive unit serial {expected}", "ok")
             return
@@ -176,13 +182,16 @@ def observe(device, phase, effect_epoch, commands):
     log = commands.log
     log.say("  Collect " + phase + " device health", "action")
     best = None
+    status_bits = None
     unit = None
     queries = [("smartctl", "-a", "-j", str(device.path))]
     for index, argv in enumerate(queries):
         if index and (not best.gaps or commands.end and phase != "final"):
             break
         reply = commands.run(argv, timeout=TIMEOUT)
-        part = parse_health(device, reply, phase, effect_epoch, effect_epoch)
+        part = parse_health(device, reply, phase, effect_epoch, effect_epoch, log)
+        if part.status_bits is not None and not part.status_bits & 3:
+            status_bits = (status_bits or 0) | part.status_bits
         if index == 0:
             queries.extend(extra_queries(device, part))
         if part.unit_serial:
@@ -211,11 +220,13 @@ def observe(device, phase, effect_epoch, commands):
             best = replace(best, fields=fields, gaps=tuple(k for k in best.gaps if k not in fields),
                            adverse_evidence=best.adverse_evidence + part.adverse_evidence,
                            conflicts=best.conflicts + part.conflicts + conflicts)
-    best = replace(best, unit_serial=unit)
+    best = replace(best, unit_serial=unit, status_bits=status_bits)
     for key, value in best.fields.items():
         log.say(f"    {key.replace('_', ' '):<28} {value}")
     for item in best.adverse_evidence + best.conflicts:
         log.say("  " + item, "error")
+    if status_bits and status_bits & 224:
+        log.say("  SMART reports historical threshold, log or self-test findings", "warn")
     if best.fields.get("percentage_used", 0) >= WEAR_WARN:
         log.say("  Warning — elevated endurance usage", "warn")
     if best.gaps:

@@ -55,6 +55,9 @@ class Bench:
 
     def run(self, args=(), answers="QA123456\nExample\ny\ny\n"):
         with TemporaryDirectory() as tmp, ExitStack() as stack:
+            # Respect tests that supply their own synthetic process and mount tree.
+            if device.PROC == Path("/proc"):
+                stack.enter_context(patch.object(device, "PROC", Path(tmp) / "proc"))
             self.image = Path(tmp) / "fictional"
             self.before = b"X" * LENGTH
             self.image.write_bytes(self.before)

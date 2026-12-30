@@ -126,6 +126,13 @@ def intake(req, args, commands):
             log.say("  A test would require approval to continue without health.", "warn")
         if os.geteuid() != 0:
             log.say("  Physical work requires administrator access.")
+        else:
+            try:
+                device.check_writers(use.backing_ids)
+            except (OSError, Unsafe, ValueError) as exc:
+                log.say(f"  Writer check blocked — {exc}", "warn")
+            else:
+                log.say("  No competing local writer observed. Access will be rechecked at Start.")
         log.say("Inspection only — no changes requested")
         return 0
     if missing:

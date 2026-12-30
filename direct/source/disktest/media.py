@@ -1,41 +1,80 @@
-"""B07/B08. Raw media, layout and byte evidence. No live commands here yet."""
+"""Checked offsets, exact byte receipts and descriptor-scoped persistence."""
+import fcntl
+import mmap
+import os
+import stat
 
-from typing import Tuple
+from .model import Unsafe
 
-from .command import Commands
-from .model import Completion, Device, OpenTarget, Plan, Span
-
-
-def sample(target: OpenTarget, span: Span, commands: Commands) -> Tuple[Span, ...]:
-    """Require approved write, targeted persistence and independent comparison."""
-    raise NotImplementedError("B07")
+BLOCK_BYTES = 4 * 1024 * 1024
 
 
-def transfer(target: OpenTarget, span: Span, mode: str, commands: Commands) -> Completion:
-    """Issue an aligned request including its tail. Verify counts separately."""
-    raise NotImplementedError("B07")
+def check_range(target, span):
+    start, end = span
+    if not (target.allowed[0] <= start < end <= target.allowed[1]):
+        raise Unsafe("Range outside approved target")
+    if start % target.device.logical_bytes or end % target.device.logical_bytes:
+        raise Unsafe("Unaligned transfer")
 
 
-def persist(target: OpenTarget, commands: Commands) -> None:
-    """Confirm the selected target only. Never request a global barrier."""
-    raise NotImplementedError("B07/B13")
+def read_back(fd, offset, count):
+    """Request uncached block-device readback. Fail explicitly if unavailable."""
+    if stat.S_ISREG(os.fstat(fd).st_mode):
+        os.posix_fadvise(fd, offset, count, os.POSIX_FADV_DONTNEED)
+        return os.pread(fd, count, offset)
+    flags = fcntl.fcntl(fd, fcntl.F_GETFL)
+    with mmap.mmap(-1, count) as page:
+        fcntl.fcntl(fd, fcntl.F_SETFL, flags | os.O_DIRECT)
+        try:
+            length = os.preadv(fd, [page], offset)
+            return page[:length]
+        finally:
+            fcntl.fcntl(fd, fcntl.F_SETFL, flags)
 
 
-def compare(target: OpenTarget, span: Span, expected: bytes, commands: Commands) -> bool:
-    """Check the bounded sample independently, including length and final byte."""
-    raise NotImplementedError("B07")
+def persist(target, commands):
+    commands.blocking("Flush the selected device", os.fsync, target.fd)
 
 
-def observe_layout(target: OpenTarget, commands: Commands) -> Tuple[str, ...]:
-    """Check signatures, both GPT copies, entry arrays and kernel child view."""
-    raise NotImplementedError("B08")
+def sample(target, span, commands):
+    check_range(target, span)
+    start, end = span
+    payload = os.urandom(end - start)
+    count = commands.blocking(f"Write {len(payload):,} sample bytes at {start:,}",
+                              os.pwrite, target.fd, payload, start)
+    persist(target, commands)
+    if count != len(payload):
+        raise OSError(f"Short sample write at {start}: {count} bytes")
+    observed = commands.blocking("Read back the sample", read_back, target.fd, start, count)
+    if len(observed) != count:
+        raise OSError(f"Short sample read: {len(observed)} of {count}")
+    if observed != payload:
+        raise Unsafe("Sample comparison mismatch — investigate storage path")
+    commands.log.say(f"  Verified   [{start:,}, {end:,})", "ok")
 
 
-def create_partition(target: OpenTarget, plan: Plan, commands: Commands) -> Device:
-    """Create GPT and one partition. Verify the actual child before returning."""
-    raise NotImplementedError("B08")
-
-
-def clean_layout(target: OpenTarget, plan: Plan, commands: Commands) -> None:
-    """Reinspect after any creation outcome. Reconcile only approved remnants."""
-    raise NotImplementedError("B08")
+def transfer(target, span, mode, commands):
+    """The parent and dd share an open file description, including its offset."""
+    check_range(target, span)
+    start, end = span
+    writing = mode == "zero"
+    if not writing and mode != "read":
+        raise Unsafe("Invalid mode")
+    os.lseek(target.fd, start, os.SEEK_SET)
+    args = ("dd", f"bs={BLOCK_BYTES}", "iflag=fullblock,count_bytes",
+            f"count={end-start}", "status=progress")
+    path = target.device.path
+    if writing:
+        args += ("if=/dev/zero",)
+        streams = {"stdout": target.fd, "description": f"  > {path} (held fd at {start})"}
+    else:
+        args += ("of=/dev/null",)
+        streams = {"stdin": target.fd, "description": f"  < {path} (held fd at {start})"}
+    reply = commands.run(args, interruptible=True, progress=True, **streams)
+    offset = os.lseek(target.fd, 0, os.SEEK_CUR)
+    if not start <= offset <= end or offset % target.device.logical_bytes:
+        raise Unsafe(f"Uncertain transfer position {offset}")
+    if writing and offset > start:
+        persist(target, commands)
+    commands.log.say(f"  {'Persisted' if writing else 'Read'}   {offset-start:,} of {end-start:,} bytes")
+    return offset, reply

@@ -1,31 +1,168 @@
-"""B07/B09/B12. The sole subprocess boundary. No command is enabled."""
+"""The only external-command boundary. All helpers own a separate process group."""
+from concurrent.futures import ThreadPoolExecutor, wait
+from contextlib import contextmanager
+import os
+import selectors
+import shlex
+import signal
+import subprocess
+import sys
+import time
 
-from dataclasses import dataclass
-from subprocess import Popen
-from typing import Callable, Mapping, Optional
+from .model import Completion, Unsafe
 
-from .model import Arguments, Completion, Control, Emit
+POLL_SECONDS = 0.1
+MAX_REPLY = 4 * 1024 * 1024
+SYSTEM_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
 
 
-@dataclass(frozen=True)
 class Commands:
-    """One per order. Long helpers share the same control and evidence callbacks."""
+    def __init__(self, log):
+        self.log = log
+        self.interrupted = False
+        self.end = False
+        self.skip = False
+        self.step = ""
+        self.status = ""
+        self.skip_text = ""
+        self.waiting = False
+        self.progress = ""
 
-    control: Callable[[], Optional[Control]]
-    emit: Emit
+    def interrupt(self, number, frame):
+        self.interrupted = True
 
-    def run(self, argv: Arguments, *, streams: Mapping[str, int]) -> Completion:
-        """Show real arguments first. Keep data descriptors separate from diagnostics."""
-        raise NotImplementedError("B07/B12")
+    @contextmanager
+    def controls(self):
+        old = signal.signal(signal.SIGINT, self.interrupt)
+        try:
+            yield
+        finally:
+            signal.signal(signal.SIGINT, old)
 
-    def drain(self, child: Popen) -> None:
-        """Drain stdout and stderr while the terminal remains responsive."""
-        raise NotImplementedError("B09/B12")
+    def begin(self, step, status, skip_text=""):
+        self.step, self.status, self.skip_text = step, status, skip_text
+        self.skip = False
+        self.progress = ""
+        self.log.heading(step)
 
-    def request_stop(self, child: Popen) -> None:
-        """Signal only the relevant worker. A request is never proof of settlement."""
-        raise NotImplementedError("B09")
+    def poll(self, settled=False):
+        if self.interrupted:
+            self.interrupted = False
+            self.log.heading("Order status")
+            self.log.say(f"  {self.step}   {self.status}")
+            if self.progress:
+                self.log.say("  Last progress (unconfirmed)   " + self.progress)
+            if self.end or self.skip:
+                self.log.say("  Waiting for the current operation to settle.", "warn")
+                return
+            choices = "Resume [R]"
+            if self.skip_text and not settled:
+                choices += "   " + self.skip_text + " [S]"
+            self.log.say(choices + "   End testing and assess [E]")
+            self.waiting = True
+        if self.waiting:
+            import select
+            if not settled and not select.select([sys.stdin], [], [], 0)[0]:
+                return
+            try:
+                choice = self.log.ask("Control [R] > ").lower()
+            except EOFError:
+                choice = "end"
+            self.waiting = False
+            if choice in ("e", "end"):
+                self.end = True
+            elif choice in ("s", "skip"):
+                if self.skip_text and not settled:
+                    self.skip = True
+                else:
+                    self.log.say("No step skipped. This action is complete or required.", "warn")
+            if self.end or self.skip:
+                self.log.say("Stopping — waiting for the current operation to settle.", "warn")
 
-    def settle(self, child: Popen) -> Completion:
-        """Reap and preserve native results. Device effects require their own proof."""
-        raise NotImplementedError("B07/B09")
+    def blocking(self, label, fn, *args):
+        """Wait for a real return, including when the kernel is slow to finish."""
+        self.log.say("  " + label, "action")
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            task = pool.submit(fn, *args)
+            while not task.done():
+                wait([task], timeout=POLL_SECONDS)
+                self.poll()
+            result = task.result()
+        self.log.say("    OK   " + label, "ok")
+        return result
+
+    def run(self, argv, *, stdin=None, stdout=None, descriptors=(), timeout=None,
+            progress=False, interruptible=False, description=""):
+        argv = tuple(map(str, argv))
+        self.log.say("  $ " + shlex.join(argv) + description, "action")
+        self.log.record("launch", argv=argv)
+        started = time.monotonic()
+        try:
+            child = subprocess.Popen(
+                argv, stdin=subprocess.DEVNULL if stdin is None else stdin,
+                stdout=subprocess.PIPE if stdout is None else stdout, stderr=subprocess.PIPE,
+                env={"LC_ALL": "C", "PATH": SYSTEM_PATH}, start_new_session=True,
+                pass_fds=tuple(descriptors))
+        except OSError as exc:
+            self.log.say(f"    Cannot start {argv[0]} — {exc}", "warn")
+            self.log.record("launch-error", errno=exc.errno, error=str(exc))
+            return Completion(argv, 127, "", str(exc))
+        out, err = bytearray(), bytearray()
+        deadline = started + timeout if timeout else None
+        expired, stopping, overflow = False, False, False
+        try:
+            with selectors.DefaultSelector() as ready:
+                if child.stdout:
+                    ready.register(child.stdout, selectors.EVENT_READ, out)
+                ready.register(child.stderr, selectors.EVENT_READ, err)
+                while ready.get_map() or child.poll() is None:
+                    if not ready.get_map():
+                        time.sleep(POLL_SECONDS)
+                    for key, _ in ready.select(POLL_SECONDS):
+                        block = os.read(key.fd, 65536)
+                        if not block:
+                            ready.unregister(key.fileobj)
+                            continue
+                        buffer = key.data
+                        if progress and buffer is err:
+                            lines = block.decode(errors="replace").strip().splitlines()
+                            self.progress = lines[-1] if lines else ""
+                            if not self.waiting:
+                                self.log.progress(self.progress)
+                            del buffer[:-4096]
+                        if len(buffer) + len(block) > MAX_REPLY:
+                            overflow = True
+                        else:
+                            buffer.extend(block)
+                    if self.step:
+                        self.poll()
+                    expired = expired or bool(deadline and time.monotonic() >= deadline)
+                    cancel = interruptible and (self.skip or self.end)
+                    if (expired or cancel or overflow) and not stopping and child.poll() is None:
+                        stopping = True
+                        os.killpg(child.pid, signal.SIGTERM)
+                        self.log.say("    Waiting for helper to finish", "warn")
+                    if expired and child.poll() is None and time.monotonic() > deadline + 2:
+                        os.killpg(child.pid, signal.SIGKILL)
+                code = child.wait()
+        finally:
+            if child.poll() is None:
+                child.terminate()
+                child.wait()
+            if child.stdout:
+                child.stdout.close()
+            child.stderr.close()
+        if overflow:
+            err.extend(b"\nHelper exceeded reply limit")
+        stdout_text, stderr_text = (b.decode(errors="replace") for b in (out, err))
+        self.log.record("return", argv=argv, status=code, elapsed=time.monotonic() - started,
+                        timed_out=expired, overflow=overflow, stdout=stdout_text, stderr=stderr_text)
+        label = f"exit {code}" if code >= 0 else f"signal {-code}"
+        if expired:
+            label += " (timeout)"
+        if overflow:
+            label += " (output truncated)"
+        self.log.say("    " + label, "warn" if code or expired or overflow else "")
+        if stderr_text.strip():
+            self.log.say("    " + stderr_text.strip().splitlines()[-1])
+        return Completion(argv, 125 if overflow else code, stdout_text, stderr_text, expired)

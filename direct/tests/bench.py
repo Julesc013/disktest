@@ -2,7 +2,6 @@
 from contextlib import contextmanager, ExitStack, redirect_stdout, redirect_stderr
 import io
 import json
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch

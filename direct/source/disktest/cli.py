@@ -1,40 +1,151 @@
-"""B01/B04/B06. One human input path. Do not call the old launcher."""
+"""The direct path asks for one device, observes it and offers one Start."""
+import argparse
+from dataclasses import replace
+import sys
 
-from typing import Optional, Sequence
-
-from .model import Attempt, Control, Device, Emit, Health, Order, Plan, Restriction, Result, TargetRequest
-
-
-def main(argv: Sequence[str]) -> int:
-    """Stop before arguments, prompts, logs, subprocesses or device discovery."""
-    raise SystemExit("DiskTest planning scaffold only. No inspection or testing was attempted.")
-
-
-def read_target(argv: Sequence[str]) -> TargetRequest:
-    """Keep --inspect with a supplied or prompted name. Never infer a target."""
-    raise NotImplementedError("B01")
+from . import VERSION, device, health, policy, procedure
+from .command import Commands
+from .model import Order, TargetRequest, Unsafe
+from .output import Output
 
 
-def read_order(device: Device, health: Health) -> Order:
-    """Quality Order, editable order brand and optional human transcript."""
-    raise NotImplementedError("B06")
+def arguments(argv):
+    parser = argparse.ArgumentParser(prog="disktest", description="Inspect or qualify one Linux disk.")
+    parser.add_argument("name", nargs="?")
+    parser.add_argument("--device")
+    parser.add_argument("--inspect", action="store_true", help="collect information only")
+    parser.add_argument("--log-dir", help="private log directory outside the disk under test")
+    parser.add_argument("--mode", choices=("read", "zero"),
+                        help="both procedures include destructive verification")
+    parser.add_argument("--version", action="version", version="DiskTest " + VERSION)
+    args = parser.parse_args(argv)
+    if args.name is not None and args.device is not None:
+        parser.error("Supply one device")
+    return args
 
 
-def resolve_restrictions(reasons: Sequence[Restriction], choices: Sequence[str]) -> str:
-    """Offer only decisions allowed for these specific intake findings."""
-    raise NotImplementedError("B05/B06")
+def read_target(argv, log=None):
+    args = arguments(argv) if isinstance(argv, (list, tuple)) else argv
+    name = args.device if args.device is not None else args.name
+    if name is None:
+        name = log.ask("Device > ")
+    if not name.strip():
+        raise Unsafe("No device selected")
+    return TargetRequest(name.strip(), args.inspect)
 
 
-def review(plan: Plan) -> Optional[Plan]:
-    """Return only the exact plan approved at Start. Otherwise return None."""
-    raise NotImplementedError("B04/B06")
+def yes(answer):
+    return answer.lower() in ("yes", "y")
 
 
-def ask_control(active: Optional[Attempt], long_skip_count: int) -> Control:
-    """Bind a choice to the displayed attempt and name the effect of Skip."""
-    raise NotImplementedError("B09")
+def read_order(disk, mode, log):
+    ref = log.ask("Quality Order > ")
+    if not ref:
+        raise Unsafe("An order reference is required")
+    brand = log.ask("Order brand > ")
+    if not brand:
+        raise Unsafe("An order brand is required")
+    if not mode:
+        mode = {"SSD": "read", "HDD": "zero"}.get(disk.medium)
+    if not mode:
+        mode = log.ask("Unknown medium — choose read or zero (both erase data) > ").lower()
+    save = yes(log.ask("Save human log [y/N] > "))
+    return Order(ref, brand, mode, save)
 
 
-def show_result(result: Result, emit: Emit) -> None:
-    """Retain the verdict, independent disclosures and delivery state."""
-    raise NotImplementedError("B11/B12")
+def review(plan, log):
+    disk = plan.device
+    label = f"{disk.path}  {disk.serial or disk.stable_id or disk.dev_id}"
+    log.heading("Review and Start")
+    log.say(f"  Order      {plan.order.reference}   {plan.order.brand}")
+    log.say(f"  ERASE      {label}   {disk.model or ''}   {disk.capacity_bytes:,} bytes", "warn")
+    for mount in plan.use.mounts:
+        log.say(f"  Unmount    {mount.path}")
+    log.say(f"  Sample     Write, flush and compare bytes [{plan.sample[0]:,}, {plan.sample[1]:,})")
+    if plan.layout:
+        log.say("  Layout     Replace partition table, test ext4 and remove partition and GPT")
+    else:
+        log.say("  Layout     Too small for a temporary partition. No filesystem exercise.")
+    action = "Read" if plan.order.mode == "read" else "Write zeros and flush"
+    log.say(f"  Long       {action}   {disk.capacity_bytes:,} bytes")
+    log.say("  Finish     Final health and assessment. No sanitisation claim.")
+    mounts = ", ".join(str(m.path) for m in plan.use.mounts)
+    release = f"Unmount {mounts} and " if mounts else ""
+    answer = log.ask(f"{release}ERASE {label}? Start [y/N] or edit > ")
+    if answer.lower() == "edit":
+        return "edit"
+    return plan if yes(answer) else None
+
+
+def intake(req, args, commands):
+    log = commands.log
+    disk = device.resolve(req.reference)
+    use = device.inspect_use(disk)
+    log.heading("Inspection")
+    log.say(f"  Device     {disk.path}   {disk.model or 'Unknown'}   {disk.serial or ''}")
+    log.say(f"  Capacity   {disk.capacity_bytes:,} bytes   {disk.logical_bytes} B sectors")
+    log.say(f"  Medium     {disk.medium or 'Unknown'}   {disk.transport or ''}")
+    log.say("  Mounted    " + (", ".join(str(m.path) for m in use.mounts) or "None observed"))
+    log.record("inspection", device=disk, use=use)
+    baseline = health.observe(disk, "initial", 0, commands)
+    reason = policy.protected(use)
+    for problem in use.conflicts + use.unknowns:
+        log.say("  " + problem, "warn")
+    if req.inspect_only or reason or use.conflicts or use.unknowns:
+        log.say("Inspection only" + (" — " + reason if reason else ""))
+        return 0 if reason or req.inspect_only else 2
+    while True:
+        order = read_order(disk, args.mode, log)
+        restrictions = policy.check_intake(disk, use, order)
+        if restrictions:
+            for rule in restrictions:
+                log.say(f"  {rule.code}   {rule.reason}", "warn")
+            answer = log.ask("Edit, another device, or Stop [stop] > ").lower()
+            if answer == "edit":
+                continue
+            if answer == "another":
+                return "another"
+            return 2
+        if not baseline.fields:
+            if not yes(log.ask("Continue without usable health [y/N] > ")):
+                return 2
+            order = replace(order, continued_without_health=True)
+        plan = review(policy.resolve_order(disk, use, baseline, order), log)
+        if plan == "edit":
+            continue
+        log.enable_log(order.save_log)
+        if plan is None:
+            log.say("Declined. No device changes.")
+            return 2
+        break
+    with device.prepare(plan, commands) as target:
+        result = procedure.execute(plan, target, commands)
+    log.say("  Drive        " + (result.grade or "Insufficient evidence"),
+            "ok" if result.grade == "PASS" else "warn")
+    for message in result.reasons:
+        log.say("  " + message, "warn")
+    log.say("  Order        " + ("Complete" if result.complete else "Incomplete"))
+    return result.code
+
+
+def main(argv):
+    args = arguments(argv)
+    while True:
+        try:
+            log = Output(args.log_dir)
+        except OSError as exc:
+            print(f"Cannot open diagnostic log — {exc}", file=sys.stderr)
+            return 2
+        try:
+            log.say("DiskTest " + VERSION, "title")
+            log.say(f"Session   {log.root}")
+            result = intake(read_target(args, log), args, Commands(log))
+        except (OSError, Unsafe, ValueError, EOFError, KeyboardInterrupt) as exc:
+            log.record("stopped", error=repr(exc))
+            log.say(f"Stopped — {str(exc) or type(exc).__name__}", "error")
+            result = 2
+        finally:
+            log.close()
+        if result != "another":
+            return result if not log.delivery_failed else 2
+        args.name = args.device = None

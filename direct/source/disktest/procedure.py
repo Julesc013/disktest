@@ -1,55 +1,51 @@
-"""B01/B09/B10. One order loop, one active attempt and a short pending list."""
-
-from dataclasses import dataclass
-from typing import Dict, List, Optional
-
-from .command import Commands
-from .model import Attempt, Control, Fact, Health, OpenTarget, Plan, Result, Step
+"""One order. Run the approved sample, layout and long step, then assess."""
+from . import device, health, media
+from .assessment import assess
+from .model import Unsafe
 
 
-@dataclass
-class Run:
-    """Order-local state. Never recover permissions from persisted evidence."""
+def execute(plan, target, commands):
+    log = commands.log
+    length = plan.device.capacity_bytes
+    done, verified, settled, uncertain = 0, False, True, False
+    observations = [plan.initial_health]
 
-    plan: Plan
-    target: OpenTarget
-    commands: Commands
-    active: Optional[Attempt]
-    pending: List[Step]
-    latest_attempt: Dict[str, Attempt]  # Per step. Full history goes to private evidence.
-    facts: List[Fact]  # Assessment summaries and unresolved evidence only.
-    last_health: Health
-    effect_epoch: int
-    long_skip_count: int
-    end_requested: bool
-    stop_pending: bool
+    def checkpoint(phase):
+        commands.begin(phase.capitalize() + " health", f"{done:,} / {length:,} long bytes")
+        current = health.observe(plan.device, phase, len(observations), commands)
+        observations.append(current)
 
-
-def execute(plan: Plan, target: OpenTarget, commands: Commands) -> Result:
-    """Walk the approved order. Preserve outstanding effects and final health."""
-    raise NotImplementedError("B01/B09")
-
-
-def attempt(run: Run, step: Step) -> Attempt:
-    """Recheck scope, bind one attempt and preserve the actual failure boundary."""
-    raise NotImplementedError("B03/B10")
-
-
-def apply_control(run: Run, choice: Control) -> None:
-    """Reject stale controls. Defer the first long Skip, honour the second permanently."""
-    raise NotImplementedError("B09")
-
-
-def checkpoint(run: Run, phase: str) -> Health:
-    """Observe before revisit, between failures and after work without recursion."""
-    raise NotImplementedError("B10")
-
-
-def revisit(run: Run, now_ns: int) -> Optional[Step]:
-    """Select the first due independent gap. Never restart deliberately omitted work."""
-    raise NotImplementedError("B09/B10")
-
-
-def finish(run: Run, reason: str) -> Result:
-    """Settle, reconcile authorised effects, obtain final health and assess."""
-    raise NotImplementedError("B10/B11")
+    with commands.controls():
+        try:
+            if plan.layout:
+                raise Unsafe("Layout handling pending")
+            commands.begin("Write and compare sample", "No sample confirmed", "Skip sample")
+            media.sample(target, plan.sample, commands)
+            verified = True
+            first_skip = True
+            while done < length and not commands.end:
+                commands.begin("Full " + plan.order.mode, f"{done:,} / {length:,}",
+                               "Defer long pass" if first_skip else "Omit remaining long pass")
+                done, reply = media.transfer(target, (done, length), plan.order.mode, commands)
+                commands.poll(settled=True)
+                if commands.end:
+                    break
+                if commands.skip and done < length:
+                    if not first_skip:
+                        break
+                    first_skip = False
+                    checkpoint("return")
+                elif reply.code or done != length:
+                    raise OSError("Transfer failed or ended early")
+        except (Unsafe, OSError) as exc:
+            settled = not isinstance(exc, Unsafe)
+            uncertain = True
+            log.say(f"  Stopped — {exc}", "error")
+        checkpoint("final")
+    result = assess(verified=verified, confirmed=done, requested=length,
+                    observations=observations, continued=plan.order.continued_without_health,
+                    settled=settled, uncertain=uncertain)
+    log.heading("Assessment")
+    log.say(f"  Long {plan.order.mode}   {done:,} / {length:,} bytes")
+    log.say(f"  Sample       {plan.sample}   {'verified' if verified else 'unconfirmed'}")
+    return result

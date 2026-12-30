@@ -1,4 +1,4 @@
-"""Temporary checks of the planning boundary. Retire at B01 implementation."""
+"""Import and launch boundaries from a clean directory."""
 
 import importlib
 import inspect
@@ -15,27 +15,17 @@ PACKAGE = SOURCE / "disktest"
 
 
 class PlanningBoundary(unittest.TestCase):
-    def test_source_launch_refuses_before_input(self):
+    def test_version_from_fresh_directory(self):
         with TemporaryDirectory() as cwd:
-            result = subprocess.run(
-                [sys.executable, "-IB", str(ROOT / "run.py")],
-                cwd=cwd, input="", text=True, capture_output=True, timeout=5,
-            )
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("planning scaffold", result.stderr)
-            self.assertNotIn("Traceback", result.stderr)
-            self.assertEqual(result.stdout, "")
+            for flags, directory in ((["-IBS", str(ROOT / "run.py")], cwd),
+                                     (["-BS", "-m", "disktest"], SOURCE)):
+                result = subprocess.run(
+                    [sys.executable, *flags, "--version"], cwd=directory, input="", env={},
+                    text=True, capture_output=True, timeout=5, check=True,
+                )
+                self.assertEqual(result.stdout.strip(), "DiskTest 0.9.0-rc.24")
+                self.assertEqual(result.stderr, "")
             self.assertEqual(list(Path(cwd).iterdir()), [])
-
-    def test_package_launch_refuses_before_input(self):
-        result = subprocess.run(
-            [sys.executable, "-BS", "-m", "disktest"],
-            cwd=SOURCE, input="", env={}, text=True, capture_output=True, timeout=5,
-        )
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("planning scaffold", result.stderr)
-        self.assertNotIn("Traceback", result.stderr)
-        self.assertEqual(result.stdout, "")
 
     def test_imports_and_annotations_belong_to_this_tree(self):
         sys.path.insert(0, str(SOURCE))

@@ -1,1 +1,2 @@
-"""DiskTest direct-order design. No operating-system access at import."""
+"""DiskTest portable station."""
+VERSION = "0.9.0-rc.24"

@@ -1,58 +1,122 @@
-"""B12. One human record, optional terminal styling and a private debug stream."""
-
-from dataclasses import dataclass
+"""One human transcript and separate off-target diagnostics."""
+import json
+import os
 from pathlib import Path
-from typing import Optional, TextIO, Tuple
-
-from .model import Fact, Result
-
-
-@dataclass(frozen=True)
-class Style:
-    """Presentation choices live here. They cannot affect the reviewed plan."""
-
-    heading: str
-    action: str
-    success: str
-    warning: str
-    error: str
-    reset: str
+import pwd
+import sys
+import tempfile
+import time
 
 
-@dataclass
+PALETTE = {"title": "1", "action": "36", "ok": "32", "warn": "33", "error": "31"}
+
+
+def visible(value):
+    return "".join(ch if ch.isprintable() or ch == "\n" else f"\\u{ord(ch):04x}"
+                   for ch in str(value))
+
+
+def terminal_style(screen):
+    return (screen.isatty() and os.getenv("TERM") != "dumb" and not os.getenv("NO_COLOR"))
+
+
+def default_dir():
+    if os.geteuid() == 0:
+        return Path("/var/log/disktest")
+    return Path(pwd.getpwuid(os.getuid()).pw_dir) / ".local/state/disktest/logs"
+
+
 class Output:
-    screen: TextIO
-    debug: TextIO
-    human: Optional[TextIO]
-    style: Style
+    def __init__(self, directory, screen=None):
+        self.screen = screen or sys.stdout
+        self.color = terminal_style(self.screen)
+        self.human = None
+        self.early = []
+        self.pending = False
+        self.delivery_failed = False
+        self.directory = Path(directory or default_dir()).resolve()
+        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.root = Path(tempfile.mkdtemp(dir=self.directory, prefix="session-"))
+        self.debug = (self.root / "debug.jsonl").open("x", encoding="utf8", buffering=1)
+        self.record("started", pid=os.getpid())
 
-    def emit(self, fact: Fact) -> None:
-        """Record privately, then send the same durable lines to both human sinks."""
-        raise NotImplementedError("B12")
+    def record(self, kind, **fields):
+        row = dict(time_ns=time.time_ns(), monotonic_ns=time.monotonic_ns(), kind=kind, **fields)
+        self.debug.write(json.dumps(row, default=str) + "\n")
 
-    def progress(self, chunk: bytes) -> None:
-        """Keep transient native progress separate from permanent summaries."""
-        raise NotImplementedError("B12")
+    def _print(self, line, tone="", end="\n"):
+        if self.color and tone:
+            line = f"\033[{PALETTE[tone]}m{line}\033[0m"
+        try:
+            print(line, end=end, file=self.screen, flush=True)
+        except OSError:
+            self.delivery_failed = True
 
-    def enable_log(self, path: Path) -> None:
-        """Open a safe off-target file and replay earlier human lines once."""
-        raise NotImplementedError("B12")
+    def _save(self, line):
+        self.record("human", text=line)
+        if self.early is not None:
+            self.early.append(line)
+        if self.human:
+            try:
+                self.human.write(line + "\n")
+            except OSError as exc:
+                self.export_error(exc)
 
-    def close_run(self, result: Result) -> None:
-        """Record delivery status, preserve the terminal and close owned handles."""
-        raise NotImplementedError("B12")
+    def export_error(self, exc):
+        self.delivery_failed = True
+        if self.human:
+            try:
+                self.human.close()
+            except OSError:
+                pass
+        self.human = None
+        self.say(f"Human log unavailable — {exc}", "error")
 
+    def enable_log(self, enabled):
+        if self.early is None:
+            return
+        lines, self.early = self.early, None
+        if enabled:
+            try:
+                self.human = (self.root / "order.log").open("x", encoding="utf8", buffering=1)
+                for line in lines:
+                    self.human.write(line + "\n")
+            except OSError as exc:
+                self.export_error(exc)
 
-def open_run(debug_dir: Path, screen: TextIO) -> Output:
-    """Initialise private evidence before device input."""
-    raise NotImplementedError("B12")
+    def progress(self, line):
+        if self.screen.isatty():
+            self._print("\r" + visible(line)[:76].ljust(76), end="")
+            self.pending = True
 
+    def say(self, text, tone=""):
+        line = visible(text)
+        if self.pending:
+            self._print("\r" + " " * 76 + "\r", end="")
+            self.pending = False
+        self._save(line)
+        self._print(line, tone)
 
-def human_line(fact: Fact) -> Tuple[str, ...]:
-    """Render once, including real arguments, internal actions and their outcomes."""
-    raise NotImplementedError("B12")
+    def heading(self, title):
+        self.say("")
+        self.say(title, "title")
 
+    def ask(self, prompt):
+        self._print(prompt, end="")
+        answer = sys.stdin.readline()
+        if not answer:
+            self.say("Input closed")
+            raise EOFError
+        answer = answer.rstrip("\r\n")
+        if not sys.stdin.isatty():
+            self._print(visible(answer))
+        self._save(prompt + visible(answer))
+        return answer.strip()
 
-def terminal_style(screen: TextIO) -> Style:
-    """Select a basic palette or plain text for NO_COLOR and unsuitable outputs."""
-    raise NotImplementedError("B12")
+    def close(self):
+        if self.human:
+            try:
+                self.human.close()
+            except OSError as exc:
+                self.export_error(exc)
+        self.debug.close()

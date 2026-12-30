@@ -1,26 +1,40 @@
-"""B07/B11. Pure evaluation. No process, filesystem or terminal operations."""
-
-from typing import Sequence, Tuple
-
-from .model import Fact, Health, Plan, Result, Span
+"""Assessment is a pure function of evidence, never of printed messages."""
+from .model import Result
 
 
-def assess(plan: Plan, facts: Sequence[Fact]) -> Result:
-    """Separate condition, requested completion, contents and delivery."""
-    raise NotImplementedError("B11")
+def assess(*, verified, confirmed, requested, observations, continued=False,
+           settled=True, start=True, complete=True, uncertain=False):
+    if not start:
+        return Result(None, ("No Start approval",), False)
+    if not 0 <= confirmed <= requested:
+        raise ValueError("Invalid coverage")
+    adverse = sorted({fault for snapshot in observations for fault in snapshot.adverse_evidence})
+    reasons = list(adverse)
+    grade = "FAIL" if adverse else None
+    if not settled:
+        reasons.append("Pending settlement or lost target binding")
+    elif uncertain:
+        reasons.append("Unresolved transfer error or verification gap")
+    elif not verified:
+        reasons.append("Insufficient proof — no verified write and readback sample")
+    elif len(observations) < 2 or observations[0].phase != "initial" or observations[-1].phase != "final":
+        reasons.append("Missing mandatory health observation")
+    elif not observations[0].fields and not continued:
+        reasons.append("No approval to continue without health")
+    elif not adverse:
+        grade = "PASS"
 
-
-def outstanding(plan: Plan, facts: Sequence[Fact]) -> Tuple[str, ...]:
-    """Identify absent proof and unmet return obligations without inventing faults."""
-    raise NotImplementedError("B11")
-
-
-def covered(required: Span, confirmed: Sequence[Span]) -> Tuple[Span, ...]:
-    """Return disjoint confirmed ranges for one identity, operation and generation."""
-    raise NotImplementedError("B07")
-
-
-def disclosures(limited: bool, health: Sequence[Health],
-                required: Tuple[str, ...]) -> Tuple[str, ...]:
-    """Combine limited coverage and missing health. Keep genuine findings intact."""
-    raise NotImplementedError("B11")
+    if confirmed != requested:
+        reasons.append(f"Limited coverage — {requested-confirmed:,} long bytes outstanding")
+    for snapshot in observations:
+        if not snapshot.fields:
+            reasons.append(f"Warning — {snapshot.phase} health and controller data unavailable")
+        elif snapshot.gaps:
+            reasons.append(f"Warning — {snapshot.phase} missing critical values: " +
+                           ", ".join(snapshot.gaps))
+        elif snapshot.optional:
+            reasons.append(f"Note — {snapshot.phase} missing optional values: " +
+                           ", ".join(snapshot.optional))
+    done = (complete and settled and not uncertain and verified and confirmed == requested
+            and grade is not None)
+    return Result(grade, tuple(dict.fromkeys(reasons)), done)

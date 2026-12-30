@@ -117,12 +117,11 @@ def create_partition(target, layout, commands):
     commands.log.say(f"  Create GPT {layout.table_id} and partition {layout.part_id}")
     # Prepare this approved area before exposing an ext4 child. No stale filesystem mounts.
     commands.log.require_debug()
-    if commands.skip or commands.end:
+    if commands.stop_requested():
         return None
     commands.blocking("Clear the 64 MiB temporary area", clear_child, target.fd)
     for start, block in layout.parts():
-        commands.poll()
-        if commands.skip or commands.end:
+        if commands.stop_requested():
             media.persist(target, commands)
             return None
         commands.log.require_debug()
@@ -178,7 +177,7 @@ def exercise_filesystem(target, child, layout, commands):
         fd = os.open(child[0], os.O_RDONLY | os.O_NOFOLLOW)
         verify_child(target, child, fd, layout)
         if commands.stop_requested():
-            return
+            return False
         filesystem_id = str(layout.fs_id)
         ref = f"/proc/self/fd/{fd}"
         commands.log.say(f"  Create ext4 on {child[0]} via {ref}")
@@ -193,11 +192,11 @@ def exercise_filesystem(target, child, layout, commands):
         data = os.urandom(FILE_BYTES)
         for reading in (False, True):
             if commands.end or commands.skip:
-                return
+                return True
             verify_child(target, child, fd, layout)
             layout.require_filesystem(target.claim_fd)
             if commands.stop_requested():
-                return
+                return True
             commands.log.say("  Remount for comparison" if reading else "  Mount for writing")
             options = "nodev,nosuid,noexec,nodiscard," + ("ro" if reading else "rw")
             checked(commands, ("mount", "-i", "-c", "-t", "ext4", "-o", options, ref, str(scratch)),
@@ -205,12 +204,13 @@ def exercise_filesystem(target, child, layout, commands):
             try:
                 if device.pair(scratch.stat().st_dev) != child[1]:
                     raise Unsafe("Unexpected mount source")
-                if not commands.end and not commands.skip:
+                if not commands.stop_requested():
                     file_check(scratch, data, reading, commands)
             finally:
                 checked(commands, ("umount", "-i", "--", str(scratch)))
             if device.pair(scratch.stat().st_dev) == child[1]:
                 raise Unsafe("Temporary mount still active")
+        return True
     finally:
         if fd >= 0:
             os.close(fd)
@@ -236,6 +236,7 @@ def clean_layout(target, layout, commands, owned, formatted=False):
     device.check_writers(device.related(target.device.dev_id))
     commands.blocking("Remove temporary ext4 and partition contents", clear_child, target.fd)
     for start, block in layout.parts():
+        commands.stop_requested()
         if commands.skip:
             media.persist(target, commands)
             return False

@@ -32,7 +32,8 @@ def parse_health(device, reply, phase, sequence, effect_epoch):
     except (ValueError, RecursionError):
         page = {}
     smart = reply.argv[0] == "smartctl"
-    valid = not reply.timed_out and 0 <= reply.code <= 255
+    valid = (not reply.timed_out and not reply.helper_error and 0 <= reply.code <= 255
+             and (reply.code not in (125, 127) or bool(page)))
     if (not valid or (not smart and reply.code) or
             (smart and (reply.code & 3 or page.get("smartctl", {}) is None))):
         page = {}
@@ -46,8 +47,9 @@ def parse_health(device, reply, phase, sequence, effect_epoch):
         adverse.append("Device reports failing SMART health")
     if smart and valid and not reply.code & 3 and reply.code & 16:
         adverse.append("SMART prefailure threshold reached")
-    serial = page.get("serial_number")
-    if serial and device.serial and str(serial).strip() != device.serial.strip():
+    value = page.get("serial_number")
+    serial = (value.strip() or None) if isinstance(value, str) else None
+    if serial and device.serial and serial != device.serial.strip():
         # Bridges can report another identity. Never assume a matching observation.
         return Health(device.dev_id, phase, sequence, effect_epoch, {}, None,
                       ("health identity mismatch",), ())
@@ -77,13 +79,13 @@ def parse_health(device, reply, phase, sequence, effect_epoch):
                 if ATA[ident] in fields and fields[ATA[ident]] != value:
                     conflicts.append("Conflicting " + ATA[ident])
                 fields[ATA[ident]] = value
-    elif reply.argv[0] == "sg_logs" and not reply.code and not reply.timed_out:
+    elif reply.argv[0] == "sg_logs" and not reply.code and valid:
         required = ["passed", *SCSI]
         match = re.search(r"Total uncorrected errors\s*=\s*(\d+)", reply.out, re.I)
         if match:
             op = "read" if "--page=3" in reply.argv else "write"
             fields[op + "_uncorrected"] = number(match[1])
-    elif reply.argv[0] == "mmc" and not reply.code and not reply.timed_out:
+    elif reply.argv[0] == "mmc" and not reply.code and valid:
         required = ["pre_eol", "life_a", "life_b"]
         for field, name in zip(required, ("PRE_EOL_INFO", "DEVICE_LIFE_TIME_EST_TYP_A",
                                           "DEVICE_LIFE_TIME_EST_TYP_B")):
@@ -106,7 +108,7 @@ def parse_health(device, reply, phase, sequence, effect_epoch):
     optional = () if "power_on_time" in page else ("power-on time",)
     return Health(device.dev_id, phase, sequence, effect_epoch, fields,
                   reply.code if smart else None, tuple(k for k in required if k not in fields),
-                  tuple(adverse), optional, tuple(conflicts))
+                  tuple(adverse), optional, tuple(conflicts), serial)
 
 
 def queries(device):
@@ -127,18 +129,18 @@ def observe(device, phase, effect_epoch, commands):
     log = commands.log
     log.say("  Collect " + phase + " device health", "action")
     best = None
+    unit = None
     for index, argv in enumerate(queries(device)):
         if index and (not best.gaps or commands.end and phase != "final"):
             break
         reply = commands.run(argv, timeout=TIMEOUT)
         part = parse_health(device, reply, phase, effect_epoch, effect_epoch)
-        if not index and not device.serial:
-            try:
-                serial = mapping(json.loads(reply.out)).get("serial_number")
-            except (ValueError, RecursionError):
-                serial = None
-            if isinstance(serial, str) and serial and reply.code >= 0 and not reply.code & 3:
-                log.say(f"    Reported unit serial         {serial}")
+        if part.unit_serial:
+            if unit and unit != part.unit_serial:
+                part = replace(part, fields={}, gaps=("health identity mismatch",))
+            elif not unit and not device.serial:
+                log.say(f"    Reported unit serial         {part.unit_serial}")
+            unit = part.unit_serial
         if "health identity mismatch" in part.gaps:
             log.say("  Device and health identities disagree", "warn")
             return part
@@ -159,6 +161,7 @@ def observe(device, phase, effect_epoch, commands):
             best = replace(best, fields=fields, gaps=tuple(k for k in best.gaps if k not in fields),
                            adverse_evidence=best.adverse_evidence + part.adverse_evidence,
                            conflicts=best.conflicts + part.conflicts + conflicts)
+    best = replace(best, unit_serial=unit)
     for key, value in best.fields.items():
         log.say(f"    {key.replace('_', ' '):<28} {value}")
     for item in best.adverse_evidence + best.conflicts:

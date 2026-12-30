@@ -77,6 +77,7 @@ class Layout(unittest.TestCase):
         size = 160 * 1024 * 1024
         layout = filesystem.Layout(size, 512)
         commands = Mock(end=False, skip=False)
+        commands.stop_requested.side_effect = lambda: commands.skip or commands.end
         def operation(label, fn, *args):
             if fn is filesystem.clear_child:
                 commands.end = True
@@ -87,6 +88,7 @@ class Layout(unittest.TestCase):
             f.truncate(size)
             target = SimpleNamespace(fd=f.fileno())
             self.assertIsNone(filesystem.create_partition(target, layout, commands))
+            self.assertTrue(commands.end)
             self.assertTrue(layout.blank(f.fileno()))
 
     def test_skip_before_format_does_not_leave_a_fictitious_ext4_owner(self):

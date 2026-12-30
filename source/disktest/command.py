@@ -118,7 +118,7 @@ class Commands:
         except OSError as exc:
             self.log.say(f"    Cannot start {argv[0]} — {exc}", "warn")
             self.log.record("launch-error", errno=exc.errno, error=str(exc))
-            return Completion(argv, 127, "", str(exc))
+            return Completion(argv, 127, "", str(exc), helper_error=True)
         out, err = bytearray(), bytearray()
         deadline = started + timeout if timeout else None
         expired, overflow = False, False
@@ -185,4 +185,4 @@ class Commands:
         self.log.say("    " + label, "warn" if code or expired or overflow else "")
         if stderr_text.strip():
             self.log.say("    " + stderr_text.strip().splitlines()[-1])
-        return Completion(argv, 125 if overflow else code, stdout_text, stderr_text, expired)
+        return Completion(argv, 125 if overflow else code, stdout_text, stderr_text, expired, overflow)

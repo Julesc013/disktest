@@ -62,6 +62,7 @@ class Health:
     adverse_evidence: Tuple[str, ...]
     optional: Tuple[str, ...] = ()
     conflicts: Tuple[str, ...] = ()
+    unit_serial: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -103,6 +104,7 @@ class Completion:
     out: str
     err: str
     timed_out: bool = False
+    helper_error: bool = False
 
 
 @dataclass(frozen=True)

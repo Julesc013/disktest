@@ -52,6 +52,8 @@ def assess(*, verified, confirmed, requested, observations, continued=False,
     uncertain |= bool(unresolved)
     if observations and any(h.observed_id != observations[0].observed_id for h in observations):
         settled = False
+    if len({h.unit_serial for h in observations if h.unit_serial}) > 1:
+        return Result(None, ("Health identity changed across observations",), False)
     grade = "FAIL" if adverse else None
     if not settled:
         reasons.append("Pending settlement or lost target binding")

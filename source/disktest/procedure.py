@@ -37,7 +37,9 @@ class Run:
         device.recheck(self.target)
         value = health.observe(self.plan.device, phase, self.epoch, self.cmd)
         device.recheck(self.target)
-        if value.observed_id != self.plan.device.dev_id or "health identity mismatch" in value.gaps:
+        if (value.observed_id != self.plan.device.dev_id or "health identity mismatch" in value.gaps
+                or value.unit_serial and any(h.unit_serial and h.unit_serial != value.unit_serial
+                                             for h in self.observations)):
             raise Unsafe("The health observation identifies a different device")
         self.observations.append(value)
         self.last_checkpoint = self.epoch
@@ -57,8 +59,7 @@ class Run:
                 self.begin("Ext4 file test", "Skip file test")
                 self.epoch += 1
                 if not self.cmd.stop_requested():
-                    filesystem.exercise_filesystem(self.target, child, spec, self.cmd)
-                    formatted = True
+                    formatted = filesystem.exercise_filesystem(self.target, child, spec, self.cmd)
                 self.cmd.poll(settled=True)
                 self.incomplete |= self.cmd.skip or self.cmd.end
         except OSError as exc:
@@ -82,8 +83,12 @@ class Run:
             self.begin("Full " + self.plan.order.mode,
                        "Omit remaining long pass" if skips else "Defer long pass")
             device.recheck(self.target)
-            if self.cmd.end:
-                return
+            if self.cmd.stop_requested():
+                if self.cmd.end or skips:
+                    return
+                skips += 1
+                self.checkpoint("return")
+                continue
             self.cmd.log.require_debug()
             start = self.done
             self.epoch += 1

@@ -56,7 +56,7 @@ def identify(path):
     if stat.S_ISBLK(st.st_mode):
         kind = "block"
     elif stat.S_ISCHR(st.st_mode) and re.fullmatch(
-            r"/dev/(sg\d+|bsg/\d+:\d+:\d+:\d+|nvme\d+)", str(node)):
+            re.escape(str(DEV)) + r"/(sg\d+|bsg/\d+:\d+:\d+:\d+|nvme\d+)", str(node)):
         kind = "char"
     else:
         raise ValueError(f"{path} is not a block device, SCSI generic or NVMe controller")
@@ -223,8 +223,15 @@ def capture(path, output, timeout):
                device=str(node) if node else None, sysfs=str(base) if base else None,
                identity=key, timeout=timeout, probes=[], errors=[])
     tools = set()
+    peers = {}
 
-    def check():
+    def check(target=None):
+        if target in peers:
+            try:
+                if identify(target) != peers[target]:
+                    raise InterruptedError("Identity changed")
+            except (OSError, RuntimeError, ValueError) as exc:
+                raise InterruptedError(f"Lost associated device {target}: {exc}") from exc
         if path:
             try:
                 if identify(path) == original:
@@ -235,7 +242,7 @@ def capture(path, output, timeout):
             raise InterruptedError(f"Lost {path}: {reason}")
 
     def run(label, *argv):
-        check()
+        check(argv[-1])
         tool = argv[0]
         record = dict(argv=list(map(str, argv)), started=timestamp(),
                       stdout=label + ".out", stderr=label + ".err")
@@ -244,11 +251,11 @@ def capture(path, output, timeout):
         if record["status"] == "timeout":
             notice("Timed out:", label)
         try:
-            check()
+            check(argv[-1])
         except InterruptedError:
             record["identity_uncertain"] = True
             raise
-        if tool not in tools:
+        if tool not in tools and not label.startswith("versions/"):
             tools.add(tool)
             if record["status"] == "missing":
                 notice("Unavailable:", tool)
@@ -260,7 +267,7 @@ def capture(path, output, timeout):
     code = 0
     try:
         if node:
-            collect(node, base, folder, log, run)
+            collect(node, base, folder, log, run, peers)
         else:
             station(folder, log, run)
         check()
@@ -271,6 +278,11 @@ def capture(path, output, timeout):
         log["errors"].append(f"{type(exc).__name__}: {exc}")
         code = 1
     log.update(finished=timestamp(), interrupted=bool(code))
+    if node:
+        name = "_".join(filter(None, (log.get("model"), log.get("serial") or log.get("wwid"))))
+        if name:
+            safe = re.sub(r"[^a-zA-Z0-9.-]+", "_", name).strip("_")[:120]
+            folder = folder.rename(folder.with_name(folder.name + "_" + safe))
     for error in log["errors"]:
         notice(error)
     (folder / "manifest.json").write_text(json.dumps(log, indent=2) + "\n")
@@ -284,15 +296,134 @@ def capture(path, output, timeout):
     return code
 
 
-def collect(node, base, folder, log, run):
-    run("linux/lsblk", "lsblk", "-abdno", "NAME,MAJ:MIN,TYPE,SIZE,RO,LOG-SEC,PHY-SEC", node)
-    run("smart/extended", "smartctl", "-x", node)
-    run("smart/basic", "smartctl", "-a", node)
+BLOCK_ATTRS = """dev size diskseq capability alignment_offset discard_alignment
+ext_range hidden inflight partition range removable ro start stat wwid uuid
+nsid nuse nguid eui metadata_bytes pi_type queue_depth""".split()
+DEVICE_ATTRS = """vendor model rev firmware_rev serial wwid type state timeout
+device_blocked queue_depth queue_type scsi_level sas_address sas_device_handle
+enclosure_identifier id iocounterbits ioerr_cnt iodone_cnt iorequest_cnt
+eh_timeout inquiry vpd_pg0 vpd_pg80 vpd_pg83 vpd_pg89 vpd_pgb0 vpd_pgb1 vpd_pgb2
+protection_type protection_mode transport address cntlid subsysnqn
+numa_node kato sqsize reset_count dctype cntrltype
+current_link_speed current_link_width max_link_speed max_link_width
+manufacturer product idVendor idProduct bcdDevice speed""".split()
+PROPERTIES = """DEVNAME DEVTYPE DEVPATH MAJOR MINOR DISKSEQ ID_BUS ID_TYPE
+ID_MODEL ID_MODEL_ENC ID_VENDOR ID_VENDOR_ENC ID_REVISION ID_SERIAL ID_SERIAL_SHORT
+ID_WWN ID_WWN_WITH_EXTENSION ID_SCSI_SERIAL ID_PATH ID_PATH_TAG ID_ATA ID_SCSI
+ID_USB_DRIVER ID_USB_MODEL ID_USB_VENDOR ID_USB_SERIAL ID_NVME_SUBSYSTEM_NQN
+ID_ATA_ROTATION_RATE_RPM ID_ATA_FEATURE_SET_SMART ID_ATA_FEATURE_SET_SMART_ENABLED
+ID_ATA_SATA ID_ATA_SATA_SIGNAL_RATE_GEN1 ID_ATA_SATA_SIGNAL_RATE_GEN2
+ID_ATA_SATA_SIGNAL_RATE_GEN3 ID_ATA_WRITE_CACHE ID_DRIVE_FLASH_SSD""".split()
+GEOMETRY = "NAME,MAJ:MIN,TYPE,SIZE,RO,LOG-SEC,PHY-SEC"
+
+
+def snapshot(src, fields, dest, log):
+    # Only known metadata attributes. Never walk arbitrary sysfs symlinks.
+    for name in set(fields):
+        entry = src / name
+        try:
+            if entry.is_symlink() or not entry.is_file():
+                continue
+            data = entry.read_bytes()
+        except OSError as exc:
+            log["errors"].append(f"{entry}: {exc}")
+            continue
+        dest.mkdir(parents=True, exist_ok=True)
+        (dest / name).write_bytes(data)
+
+
+def linux(node, base, folder, log, run, peers):
+    disk = base.parent if (base / "partition").exists() else base
+    device = (disk / "device").resolve()
+    generic = child = None
+    # Follow only links belonging to this exact SCSI address or partition.
+    for entry in [disk, *children(device / "scsi_generic"), *children(device / "block")]:
+        path = DEV / entry.name.replace("!", "/")
+        try:
+            identity = identify(path)
+            if identity[1] != entry.resolve() or path == node:
+                continue
+        except (OSError, RuntimeError, ValueError):
+            continue
+        peers[path] = identity
+        if re.fullmatch(r"sg\d+", path.name):
+            generic = path
+        elif stat.S_ISBLK(path.stat().st_mode):
+            child = path
+    block = child if (base != disk or log["character"]) else node
+    log["interfaces"] = {str(p): str(i[1]) for p, i in peers.items()}
+    log["aliases"] = [str(p) for group in ("by-id", "by-path")
+                      for p in children(DEV / "disk" / group)
+                      if Path(os.path.realpath(p)) in (node, *peers)]
+    root = folder / "linux/sysfs"
+    if base != disk:
+        snapshot(base, BLOCK_ATTRS, root / "partition", log)
+    kdisk = peers[block][1] if block in peers else disk
+    snapshot(kdisk, BLOCK_ATTRS + DEVICE_ATTRS, root / "disk", log)
+    for name in ("queue", "integrity", "queue/iosched"):
+        src = kdisk / name
+        snapshot(src, [p.name for p in children(src)], root / name, log)
+    log["links"] = {}
+    for name in ("holders", "slaves"):
+        log["links"][name] = [p.name for p in children(kdisk / name)]
+    for name in ("driver", "subsystem", "device"):
+        log["links"][name] = os.path.realpath(device / name) if (device / name).exists() else None
+    snapshot(device, DEVICE_ATTRS, root / "device", log)
+    for parent in device.parents:
+        if (parent / "subsystem").is_symlink():
+            sub = (parent / "subsystem").resolve().name
+            if sub in ("pci", "usb", "nvme", "sas_device", "sas_phy", "fc_remote_ports"):
+                snapshot(parent, DEVICE_ATTRS, root / "parents" / parent.name, log)
+    for attr in ("model", "serial", "wwid"):
+        log[attr] = read(kdisk / attr) or read(device / attr)
+    if block:
+        run("linux/lsblk", "lsblk", "-abdo", GEOMETRY, block)
+        run("linux/topology", "lsblk", "--properties-by", "udev,none", "-abJdo",
+            GEOMETRY + ",KNAME,PATH,HCTL,VENDOR,MODEL,REV,SERIAL,WWN,TRAN,ROTA,RM,"
+            "MIN-IO,OPT-IO,ALIGNMENT,DISC-GRAN,DISC-MAX,ZONED,SUBSYSTEMS", block)
+        run("linux/blockdev", "blockdev", "--report", block)
+        run("linux/geometry", "blockdev", "-v", "--getsize64", "--getss", "--getpbsz",
+            "--getsz", "--getro", "--getiomin", "--getioopt", "--getalignoff",
+            "--getmaxsect", "--getbsz", "--getra", "--getdiscardzeroes", block)
+    props = run("linux/udev", "udevadm", "info", "--query=property",
+                "--property=" + ",".join(PROPERTIES), "--name", block or node)
+    values = dict(line.split("=", 1) for line in read(props).splitlines() if "=" in line)
+    log["serial"] = log["serial"] or values.get("ID_SERIAL_SHORT", "")
+    log["model"] = log["model"] or values.get("ID_MODEL", "")
+    if re.fullmatch(r"\d+:\d+:\d+:\d+", device.name):
+        log["hctl"] = device.name
+        run("linux/scsi", "lsscsi", "-gt", device.name)
+        run("linux/protection", "lsscsi", "-g", "--protection", "--protmode", device.name)
+    return block, generic, values
+
+
+def collect(node, base, folder, log, run, peers):
+    log["character"] = stat.S_ISCHR(node.stat().st_mode)
+    block, generic, props = linux(node, base, folder, log, run, peers)
+    target = block or node
+    run("smart/extended", "smartctl", "-x", target)
+    run("smart/basic", "smartctl", "-a", target)
 
 
 def station(folder, log, run):
-    run("linux/devices", "lsblk", "-abpo", "NAME,MAJ:MIN,TYPE,SIZE,RO,LOG-SEC,PHY-SEC")
+    run("linux/devices", "lsblk", "-abpo", GEOMETRY)
     run("linux/scsi", "lsscsi", "-gt")
+    run("linux/controllers", "lspci", "-nnk")
+    run("linux/drivers", "lsmod")
+    for tool in ("smartctl", "sg_inq", "sg_logs", "sg_modes", "nvme", "hdparm", "sdparm", "zstd"):
+        flag = {"nvme": "version", "hdparm": "-V"}.get(tool, "--version")
+        run("versions/" + tool, tool, flag)
+    log["os"] = read(Path("/etc/os-release"))
+    log["terminal"] = os.environ.get("TERM")
+    log["mounts"] = []
+    for line in read(Path("/proc/self/mountinfo")).splitlines():
+        pre, sep, post = line.partition(" - ")
+        fields = pre.split()
+        if sep and len(fields) >= 6 and post.split():
+            # Omit sources, credentials, options and customer path names.
+            log["mounts"].append(dict(id=fields[0], parent=fields[1], device=fields[2],
+                                      type=post.split()[0], root=fields[4] == "/",
+                                      readonly="ro" in fields[5].split(",")))
 
 
 def main():

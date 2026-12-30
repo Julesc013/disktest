@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 """DiskTwin 0.3.0 — capture Linux drive metadata for offline fixtures.
 
-    sudo python3 disktwin.py /dev/sdb
+    sudo python3 disktwin.py /dev/sdb /dev/sdc /dev/nvme0n1
     sudo python3 disktwin.py                 # numbered list or manual path
     sudo python3 disktwin.py /dev/sg3 -o /var/tmp
     python3 disktwin.py --station            # separate host topology snapshot
     python3 disktwin.py --verify capture.tar.zst
 
-Writes one private .tar.zst to the current directory or -o. Use a separate
-output filesystem. The archive includes serial numbers, command arguments,
+Writes a private .tar.zst per target and a batch JSON index. Use a separate
+output filesystem with space for staging, a tar and the compressed capture. The archive includes serial numbers, command arguments,
 raw responses and errors. See manifest.json for failures and missing tools.
 A successful capture is not a drive health verdict.
 
 Optional Linux tools: smartmontools, sg3-utils, nvme-cli, hdparm, sdparm,
 lsscsi, udev and util-linux. Compression uses zstd or libzstd.so.1. If it
-fails, keep the printed raw directory. Ctrl+C packages work collected so far.
+fails, keep the printed raw directory. Ctrl+C preserves partial evidence.
+Each timeout gets one retry after recovery if the same target is still safe.
+Only explicitly selected drives run. The five-minute target is advisory.
 
 No user sectors are requested. Information queries can wake a drive or affect
 controller counters. Use --linux-only on fragile hardware to avoid protocol
@@ -26,13 +28,14 @@ Diagnostic logs can include private vendor data. Keep archives off the target.
 import argparse
 import contextlib
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 import hashlib
 import json
 import os
 import re
 import shutil
 import signal
+import fcntl
 import stat
 import subprocess
 import sys
@@ -92,36 +95,64 @@ def identify(path):
     return node, base, (number, st.st_ino, generation, disk.stat().st_ino)
 
 
-def list_devices():
-    # No filesystem columns. Use raw mode to escape spaces inside device names.
-    for columns, options in [
-        ("PATH,TYPE,SIZE,TRAN,MODEL,SERIAL", ["--properties-by", "udev,none"]),
-        ("NAME,TYPE,SIZE", []),
-    ]:
-        try:
-            result = subprocess.run(["lsblk", "-anrpo", columns, *options],
-                                    capture_output=True, timeout=10)
-        except (OSError, subprocess.TimeoutExpired):
-            break
-        rows = []
-        for line in result.stdout.splitlines():
-            fields = line.split(maxsplit=1)
-            if not fields:
+def list_devices(schedule=None):
+    """Keep lsblk order. Do not request filesystem or partition content."""
+    schedule = schedule or Schedule()
+    host = schedule.lane("selector")
+    with tempfile.TemporaryDirectory(prefix="disktwin-menu-") as work:
+        for columns, options in [
+            ("PATH,TYPE,SIZE,TRAN,MODEL,SERIAL", ["--properties-by", "udev,none"]),
+            ("NAME,TYPE,SIZE", []),
+        ]:
+            record = host.call(Path(work), columns.split(",")[0],
+                               ["lsblk", "-anrpo", columns, *options], [])
+            if record["status"] == "missing":
+                break
+            if not usable(record):
                 continue
-            name = re.sub(rb"\\x([0-9a-fA-F]{2})",
-                          lambda m: bytes([int(m[1], 16)]), fields[0])
-            path = Path(os.fsdecode(name))
-            if not path.is_absolute():
-                path = DEV / path
-            rows.append((path, fields[1].replace(b"\\x20", b" ").decode(errors="replace") if len(fields) > 1 else ""))
-        if rows:
-            return rows
+            rows = []
+            for line in (Path(work) / record["stdout"]).read_bytes().splitlines():
+                fields = line.split(maxsplit=1)
+                if not fields:
+                    continue
+                name = re.sub(rb"\\x([0-9a-fA-F]{2})", lambda m: bytes([int(m[1], 16)]), fields[0])
+                if b"\0" in name:
+                    continue
+                path = Path(os.fsdecode(name))
+                detail = fields[1].replace(b"\\x20", b" ").decode(errors="replace") if len(fields) > 1 else ""
+                rows.append((path if path.is_absolute() else DEV / path, detail))
+            if rows:
+                return rows
     notice("lsblk unavailable or empty. Showing sysfs names if available.")
     return [(DEV / entry.name.replace("!", "/"), "") for entry in children(SYS / "class/block")]
 
 
-def select_device(with_identity=False):
-    rows = list_devices()
+def choices(answer, rows, shown):
+    selected = []
+    for part in answer.split(","):
+        value = part.strip()
+        match = re.fullmatch(r"([0-9]+)(?:-([0-9]+))?", value)
+        if match:
+            start = int(match[1])
+            end = int(match[2] or start)
+            if not 1 <= start <= end <= len(rows):
+                raise ValueError("Select numbers in the displayed range.")
+            for index in range(start - 1, end):
+                path = rows[index][0]
+                current = identify(path)
+                if current != shown[index]:
+                    raise ValueError(f"{path} changed since listing. Check its current path.")
+                selected.append((path, current))
+        elif value:
+            path = Path(value) if "/" in value else DEV / value
+            selected.append((path, identify(path)))
+        else:
+            raise ValueError("Empty selection.")
+    return selected
+
+
+def select_devices(schedule):
+    rows = list_devices(schedule)
     shown = []
     notice("DiskTwin", VERSION, "· Linux block devices")
     for i, (path, detail) in enumerate(rows, 1):
@@ -132,27 +163,15 @@ def select_device(with_identity=False):
         notice(f"{i:3}. {path}  {detail}")
     while True:
         try:
-            print("Device number or path (q to quit): ", end="", file=sys.stderr, flush=True)
+            print("Numbers, ranges or paths (e.g. 1-3,5,/dev/sg9 · q to quit): ",
+                  end="", file=sys.stderr, flush=True)
             answer = input().strip()
+            if answer.lower() in ("q", "quit"):
+                return []
+            if answer:
+                return choices(answer, rows, shown)
         except EOFError:
-            return None
-        if answer.lower() in ("q", "quit"):
-            return None
-        try:
-            if answer.isdecimal():
-                i = int(answer) - 1
-                if not 0 <= i < len(rows):
-                    raise ValueError("No such number. Enter a listed number or a device path.")
-                path = rows[i][0]
-                selected = identify(path)
-                if selected != shown[i]:
-                    raise ValueError("Device changed since listing. Enter its current path.")
-            elif answer:
-                path = Path(answer) if "/" in answer else DEV / answer
-                selected = identify(path)
-            else:
-                continue
-            return (path, selected) if with_identity else path
+            return []
         except (OSError, ValueError, RuntimeError) as exc:
             notice(exc)
 
@@ -602,7 +621,11 @@ def publish(temp, target):
         if os.geteuid() == 0 and "SUDO_UID" in os.environ:
             os.fchown(f.fileno(), int(os.environ["SUDO_UID"]), -1)
         os.fsync(f.fileno())
-    os.link(temp, target)
+    # Prefer atomic no-replace rename on filesystems without hard links (e.g. exFAT).
+    import ctypes
+    rename = getattr(ctypes.CDLL(None, use_errno=True), "renameat2", None)
+    if rename is None or rename(-100, os.fsencode(temp), -100, os.fsencode(target), 1) != 0:
+        os.link(temp, target)
     fd = os.open(target.parent, os.O_DIRECTORY | os.O_RDONLY)
     try:
         os.fsync(fd)
@@ -636,17 +659,73 @@ def archive(folder, lane=None, records=None):
     return target
 
 
+def disk_of(base):
+    if (base / "partition").exists():
+        return base.parent
+    if re.fullmatch(r"sg\d+|\d+:\d+:\d+:\d+", base.name):
+        pair = children(base / "device/block")
+        if len(pair) == 1:
+            return pair[0].resolve()
+    return base
+
+
+def physical_key(disk):
+    # Multipath endpoints with a standard logical-unit designator share a claim.
+    wwid = read(disk / "wwid") or read(disk / "device/wwid")
+    if re.fullmatch(r"(?i)(?:naa\.|eui\.|uuid\.)[a-f0-9-]{16,}", wwid) and not re.fullmatch(
+            r"[0-]+", wwid.split(".", 1)[1]):
+        return wwid.lower()
+    if re.fullmatch(r"sg\d+|\d+:\d+:\d+:\d+", disk.name):
+        return str((disk / "device").resolve())
+    return str(disk)
+
+
+def controller(disk):
+    # Use the innermost PCI function. Unknown paths share a conservative queue.
+    ids = re.findall(r"/([0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7])(?=/|$)", str(disk) + "/")
+    return ids[-1] if ids else "unknown"
+
+
+def owners(path):
+    """Identify backing devices or a positively identified memory/network filesystem."""
+    dev = path.stat().st_dev
+    number = f"{os.major(dev)}:{os.minor(dev)}"
+    mount = SYS / "dev/block" / number
+    if mount.exists():
+        return [mount.resolve(strict=True)]
+    for line in read(Path("/proc/self/mountinfo")).splitlines():
+        before, _, after = line.partition(" - ")
+        fields, info = before.split(), after.split()
+        if len(fields) < 5 or fields[2] != number or len(info) < 2:
+            continue
+        if info[0] in ("tmpfs", "ramfs", "rootfs", "nfs", "nfs4", "cifs", "9p", "virtiofs"):
+            return []
+        if info[0] == "btrfs":
+            devices = [read(q / "dev") for fs in children(SYS / "fs/btrfs")
+                       for q in children(fs / "devices")]
+            if devices and all(n and (SYS / "dev/block" / n).exists() for n in devices):
+                return [(SYS / "dev/block" / n).resolve(strict=True) for n in devices]
+        if info[0] in ("fuseblk", "fuse.exfat") and info[1].startswith("/dev/"):
+            return [identify(Path(info[1]))[1]]
+    raise ValueError(f"Cannot resolve backing storage for {path}. Use -o on separate station storage.")
+
+
 def backing(base, seen=None):
-    """Resolve partitions and stacked Linux block devices for output checks."""
     seen = set() if seen is None else seen
-    base = base.resolve()
+    base = disk_of(base.resolve(strict=True))
     if base in seen:
         return seen
     seen.add(base)
-    if (base / "partition").exists():
-        backing(base.parent, seen)
-    for entry in children(base / "slaves"):
-        backing(entry, seen)
+    slaves = base / "slaves"
+    if slaves.is_dir():
+        for entry in slaves.iterdir():
+            backing(entry, seen)
+    if (base / "loop").is_dir():
+        source = Path(read(base / "loop/backing_file"))
+        if not source.is_absolute():
+            raise ValueError("Unresolved loop backing file")
+        for entry in owners(source):
+            backing(entry, seen)
     return seen
 
 
@@ -654,20 +733,20 @@ def check_destination(base, output):
     parent = output.resolve()
     while not parent.exists() and parent != parent.parent:
         parent = parent.parent
-    dev = parent.stat().st_dev
-    mount = SYS / "dev/block" / f"{os.major(dev)}:{os.minor(dev)}"
-    if mount.exists():
-        origin = backing(base)
-        disk = base.parent if (base / "partition").exists() else base
-        if re.fullmatch(r"nvme\d+(c\d+)?n\d+", disk.name):
-            for sibling in children(disk.parent):
-                if re.fullmatch(r"nvme\d+(c\d+)?n\d+", sibling.name):
-                    backing(sibling, origin)
-        for peer in children(base / "device/block") + children(base):
-            if peer.parent.name == "block" or re.fullmatch(r"nvme\d+(c\d+)?n\d+", peer.name):
-                backing(peer, origin)
-        if origin & backing(mount):
-            raise ValueError("Output appears to be on the selected drive. Use -o on separate storage.")
+    destinations = {disk for d in owners(parent) for disk in backing(d)}
+    if not destinations:
+        return
+    origin = backing(base)
+    for disk in list(origin):
+        if re.fullmatch(r"nvme\d+(?:c\d+)?n\d+", disk.name):
+            origin.add(disk.parent)
+        for peer in children(disk / "device/block"):
+            backing(peer, origin)
+    for disk in destinations:
+        if re.fullmatch(r"nvme\d+(?:c\d+)?n\d+", disk.name) and disk.parent in origin:
+            raise ValueError("Output shares the selected NVMe controller.")
+    if origin & destinations or set(map(physical_key, origin)) & set(map(physical_key, destinations)):
+        raise ValueError("Output is on a selected drive. Use -o on separate station storage.")
 
 
 TRANSPORT_CLASSES = ("scsi_host", "sas_device", "sas_end_device", "sas_phy", "sas_port",
@@ -1402,22 +1481,133 @@ def backend(value):
     raise argparse.ArgumentTypeError("use sat, sat,12, sat,16, scsi, megaraid,0..127 or cciss,0..15")
 
 
+def claim(stack, name):
+    """Use the same kernel lock across invocations, independent of output directory."""
+    directory = Path("/dev/shm") if Path("/dev/shm").is_dir() else Path("/run")
+    path = directory / ("disktwin-" + hashlib.sha256(os.fsencode(name)).hexdigest() + ".lock")
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+        stack.callback(os.close, fd)
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError(f"Invalid lock file {path}")
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        raise ValueError(f"Cannot reserve {name} for this batch: {exc}") from exc
+
+
+def write_index(batch, output, rows):
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    path = output / f"DiskTwin-{stamp}-{batch.work.name[-8:]}.json"
+    doc = dict(disktwin=VERSION, finished=timestamp(), seconds=time.monotonic() - batch.schedule.started,
+               targets=rows)
+    temp = batch.work / "index.json"
+    temp.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    publish(temp, path)
+    notice("Batch index", path)
+
+
+def run_batch(args, selections, schedule):
+    output = args.output.resolve()
+    rows, jobs, seen = [], [], {}
+    for path, selected in selections:
+        result = dict(requested=str(path) if path else None, integrity="unsealed", code=1)
+        rows.append(result)
+        try:
+            selected = selected or (identify(path) if path else None)
+            if selected:
+                node, base, _ = selected
+                disk = disk_of(base)
+                key = physical_key(disk)
+                route = controller(disk)
+                if args.smart_type and node.name.startswith("nvme"):
+                    raise ValueError("--smart-type applies to ATA, SCSI and RAID targets")
+                if key in seen:
+                    result.update(alias_of=seen[key], integrity="alias", code=0)
+                    notice(path, "shares a target with", seen[key])
+                    continue
+                seen[key] = str(path)
+                result.update(device=str(node), route=route)
+                notice(path, "·", key, "· controller", route)
+            else:
+                route = "station"
+            jobs.append((path, selected, result, route))
+        except (OSError, ValueError, RuntimeError) as exc:
+            result["error"] = str(exc)
+            notice(path, exc)
+    if not jobs:
+        return 1
+    # Check every target before the first mkdir, including targets later in the list.
+    for path, selected, _, _ in jobs:
+        if selected:
+            if identify(path) != selected:
+                raise ValueError(f"Device changed before output preflight: {path}")
+            check_destination(selected[1], output)
+    with contextlib.ExitStack() as stack:
+        for key in sorted(set(seen) | {"route-" + j[3] for j in jobs if j[1]}):
+            claim(stack, key)
+        output.mkdir(parents=True, exist_ok=True)
+        work = stack.enter_context(tempfile.TemporaryDirectory(prefix=".disktwin-", dir=output))
+        batch = Batch(Path(work), schedule)
+        stack.enter_context(batch.pool)
+        workers = stack.enter_context(ThreadPoolExecutor(max_workers=min(20, len(jobs))))
+
+        def worker(path, selected, result, route):
+            started = time.monotonic()
+            try:
+                result["code"] = capture(path, output, args.timeout, selected=selected, batch=batch,
+                                         linux_only=args.linux_only, smart_type=args.smart_type,
+                                         diagnostics=args.diagnostics, result=result, route=route)
+            except Exception as exc:
+                result["error"] = f"{type(exc).__name__}: {exc}"
+                notice(path, result["error"], "Staging", result.get("staging", "not created"))
+            result["seconds"] = time.monotonic() - started
+            return result
+
+        pending = {workers.submit(worker, *job) for job in jobs}
+        while pending:
+            try:
+                done, pending = wait(pending, timeout=15, return_when=FIRST_COMPLETED)
+                for future in done:
+                    result = future.result()
+                    if result.get("archive"):
+                        print(result["archive"], flush=True)
+                if pending:
+                    elapsed = time.monotonic() - schedule.started
+                    notice(f"{len(pending)} remaining · {elapsed:.0f}s",
+                           "· over 5 min, preserving coverage" if elapsed >= 300 else "")
+            except KeyboardInterrupt:
+                schedule.cancel.set()
+                notice("Stopping probes. Keeping completed evidence.")
+        if not args.station:
+            write_index(batch, output, rows)
+        for row in rows:
+            notice(row["requested"] or "station", row["integrity"], row.get("coverage", ""),
+                   "retries", row.get("retries", 0))
+    if schedule.cancel.is_set():
+        return 130
+    return int(any(r["code"] for r in rows))
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                   allow_abbrev=False)
-    cli.add_argument("device", nargs="?", type=Path, help="device path (omit to choose)")
+    cli.add_argument("device", nargs="*", type=Path, help="device paths (omit to choose)")
     cli.add_argument("--station", action="store_true", help="capture host topology only")
-    cli.add_argument("--verify", type=Path, metavar="ARCHIVE", help="offline check of a 0.2 archive (needs zstd)")
+    cli.add_argument("--verify", type=Path, metavar="ARCHIVE", help="offline check of a 0.2 or 0.3 archive")
     cli.add_argument("--linux-only", action="store_true", help="omit SMART and device protocol commands")
     cli.add_argument("--diagnostics", action="store_true",
                      help="include available NVMe telemetry and persistent event bodies (may be sensitive)")
     cli.add_argument("--smart-type", type=backend, help="sat, sat,12, sat,16, scsi, megaraid,N or cciss,N")
-    cli.add_argument("-o", "--output", type=Path, default=Path.cwd(), help="output directory")
-    cli.add_argument("--timeout", type=int, default=60, help="seconds per command (default 60, 0 disables)")
+    cli.add_argument("-o", "--output", type=Path, default=Path.cwd(), help="separate station output directory")
+    cli.add_argument("--timeout", type=int, default=60, help="seconds per attempt (default 60, 0 disables)")
+    cli.add_argument("--gap", type=float, default=1, help="seconds after each command per drive (default 1)")
+    cli.add_argument("--jobs", type=int, default=8, help="maximum concurrent helpers (1-20, default 8)")
     cli.add_argument("--version", action="version", version="DiskTwin " + VERSION)
     args = cli.parse_args()
-    if args.timeout < 0 or sum(map(bool, (args.station, args.device, args.verify))) > 1:
-        cli.error("use a nonnegative timeout and one of a device, --verify or --station")
+    if not 0 <= args.gap <= threading.TIMEOUT_MAX or not 1 <= args.jobs <= 20:
+        cli.error("use a finite nonnegative gap and 1 to 20 jobs")
+    if not 0 <= args.timeout <= threading.TIMEOUT_MAX or sum(map(bool, (args.station, args.device, args.verify))) > 1:
+        cli.error("use a nonnegative timeout and one of device paths, --verify or --station")
     if (args.station or args.verify) and (args.linux_only or args.smart_type or args.diagnostics):
         cli.error("device options require a device capture")
     if args.linux_only and (args.smart_type or args.diagnostics):
@@ -1425,17 +1615,18 @@ def main():
     os.umask(0o077)
     try:
         if args.verify:
-            return verify(args.verify)
-        path, selected = args.device, None
-        if not args.station and path is None:
-            choice = select_device(with_identity=True)
-            if choice is None:
+            return verify(args.verify, args.timeout)
+        schedule = Schedule(args.timeout, args.gap, args.jobs)
+        if args.station:
+            choices = [(None, None)]
+        elif args.device:
+            choices = [(p, None) for p in args.device]
+        else:
+            choices = select_devices(schedule)
+            if not choices:
                 return 0
-            path, selected = choice
-        if args.smart_type and path.resolve().name.startswith("nvme"):
-            cli.error("--smart-type applies to ATA, SCSI and RAID targets")
-        return capture(path, args.output, args.timeout, linux_only=args.linux_only,
-                       smart_type=args.smart_type, selected=selected, diagnostics=args.diagnostics)
+            schedule.started = time.monotonic()
+        return run_batch(args, choices, schedule)
     except KeyboardInterrupt:
         return 130
     except (OSError, ValueError, RuntimeError, tarfile.TarError, EOFError, TypeError, OverflowError) as exc:

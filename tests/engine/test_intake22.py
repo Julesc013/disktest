@@ -51,3 +51,22 @@ class Intake(TestCase):
         for bad in (b"",OSError("read failed")):
             with patch("os.pread",side_effect=[b"1234",bad]), self.assertRaises(OSError):
                 read_surface(9,8,lambda *_:None)
+
+
+class HiddenPreview(TestCase):
+    def test_typed_hidden_drive_does_not_index_the_visible_menu(self):
+        from contextlib import nullcontext
+        import os
+        from disktest import menu
+
+        def commands(*args, preview, **kw):
+            preview("sdc")
+            yield "sdc"
+
+        with patch.object(menu, "_input", return_value=nullcontext((0,None))), \
+                patch.object(menu, "_commands", commands), \
+                patch("os.get_terminal_size", return_value=os.terminal_size((80,24))), \
+                patch.object(menu, "_redraw"):
+            word, panel, _ = menu.drive_panel(lambda *args: [], {"sda":1,"sdb":2,"sdc":3}, 1)
+        self.assertEqual(word, "sdc")
+        self.assertNotIn("Exit", str(panel))

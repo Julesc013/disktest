@@ -88,6 +88,8 @@ def intake(req, args, commands):
     log.say("  Mounted    " + (", ".join(str(m.path) for m in use.mounts) or "None observed"))
     log.record("inspection", device=disk, use=use)
     baseline = health.observe(disk, "initial", 0, commands)
+    if "health identity mismatch" in baseline.gaps:
+        raise Unsafe("Resolve the conflicting health identity before testing")
     reason = policy.protected(use)
     for problem in use.conflicts + use.unknowns:
         log.say("  " + problem, "warn")
@@ -100,12 +102,20 @@ def intake(req, args, commands):
         if restrictions:
             for rule in restrictions:
                 log.say(f"  {rule.code}   {rule.reason}", "warn")
-            answer = log.ask("Edit, another device, or Stop [stop] > ").lower()
+            override = all(rule.overridable for rule in restrictions)
+            options = "Edit, another device, " + ("override, " if override else "")
+            answer = log.ask(options + "or Stop [stop] > ").lower()
             if answer == "edit":
                 continue
             if answer == "another":
                 return "another"
-            return 2
+            if answer != "override" or not override:
+                return 2
+            note = log.ask("Override reason > ")
+            if not note:
+                return 2
+            order = replace(order, exceptions=tuple(rule.code for rule in restrictions))
+            log.record("override", order=order, reason=note)
         if not baseline.fields:
             if not yes(log.ask("Continue without usable health [y/N] > ")):
                 return 2

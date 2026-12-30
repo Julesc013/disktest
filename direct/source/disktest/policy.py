@@ -32,6 +32,8 @@ def check_intake(disk, use, order):
     rules = [Restriction("use", reason) for reason in use.conflicts + use.unknowns]
     if protected(use):
         rules.append(Restriction("system", protected(use)))
+    if order.brand.strip().upper() in {"EMC", "3PAR", "SUN"}:
+        rules.append(Restriction("specialist", "This order brand requires specialist handling"))
     if use.holders:
         rules.append(Restriction("holder", "active mapped consumers"))
     if disk.logical_bytes not in SUPPORTED_SECTORS or disk.capacity_bytes % disk.logical_bytes:

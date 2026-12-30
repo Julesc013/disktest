@@ -1,5 +1,6 @@
 """B05. Captured shapes with no personal or manufacturer identifiers."""
 import json
+from pathlib import Path
 import unittest
 from unittest.mock import Mock
 
@@ -15,7 +16,7 @@ def response(data, code=0):
 class HealthObservations(unittest.TestCase):
     def setUp(self):
         self.disk = Bench()
-        self.disk.image = "fixture"
+        self.disk.image = Path("fixture")
         self.disk = self.disk.resolve("fictional")
 
     def parse(self, data, code=0):

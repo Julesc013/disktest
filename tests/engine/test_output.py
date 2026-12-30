@@ -127,3 +127,28 @@ class OperatorOutput(unittest.TestCase):
             self.assertEqual(lines, screen.getvalue().splitlines())
             self.assertEqual(lines[0], "Current observation")
             self.assertTrue(log.delivery_failed)
+
+    def test_interrupted_start_keeps_the_displayed_prompt(self):
+        with TemporaryDirectory() as tmp, patch("sys.stdin") as keyboard:
+            screen = io.StringIO()
+            output = Output(tmp, screen)
+            output.enable_log(True)
+            keyboard.readline.side_effect = KeyboardInterrupt()
+            with self.assertRaises(KeyboardInterrupt):
+                output.ask("Start [y/N] > ")
+            output.say("Stopped")
+            output.close()
+            self.assertIn("Start [y/N]", screen.getvalue())
+            self.assertEqual(screen.getvalue(), (output.root / "order.log").read_text())
+
+    def test_successful_command_keeps_multiline_stderr(self):
+        import sys
+        from disktest.command import Commands
+        with TemporaryDirectory() as tmp:
+            screen = io.StringIO()
+            output = Output(tmp, screen)
+            result = Commands(output).run((sys.executable, "-IBS", "-c",
+                "import sys; print('Warn', file=sys.stderr); print('OK', file=sys.stderr)"))
+            output.close()
+            self.assertEqual(result.code, 0)
+            self.assertIn("    Warn\n    OK\n", screen.getvalue())

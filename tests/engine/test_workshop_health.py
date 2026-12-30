@@ -6,6 +6,7 @@ from unittest.mock import Mock
 
 from disktest import health
 from disktest.assessment import assess
+from disktest.model import Completion
 from .bench import Bench
 from .test_health import response
 
@@ -131,3 +132,49 @@ class WorkshopHealth(unittest.TestCase):
         self.assertEqual(result.fields["verify_uncorrected"], 7)
         self.assertNotIn("pending", result.fields)
         self.assertIn("pending defects", result.optional)
+
+    def test_threshold_comparison_is_independent_of_page_boundaries(self):
+        for split in (True, False):
+            for spare, expected in ((1, "FAIL"), (10, "PASS")):
+                values = {"critical_warning": 0, "media_errors": 0, "percentage_used": 3,
+                          "available_spare": spare}
+                if not split:
+                    values["available_spare_threshold"] = 10
+                commands = Mock(end=False)
+                page = {"device": {"protocol": "NVMe"}, "nvme_smart_health_information_log": values}
+                commands.run.side_effect = [response(page), Completion(
+                    ("nvme", "smart-log"), 0, '{"spare_thresh":10}', "")]
+                data = health.observe(replace(self.disk, transport="nvme"), "initial", 0, commands)
+                result = assess(verified=True, requested=10, confirmed=10,
+                                observations=[data, replace(data, phase="final")])
+                self.assertEqual(result.grade, expected, (split, spare))
+
+    def test_scsi_supplement_retains_counter_without_protocol_header(self):
+        base = scsi()
+        del base["scsi_pending_defects"]
+        cmd = Mock(end=False)
+        cmd.run.side_effect = [response(base), response({"scsi_pending_defects": {"count": 2},
+                                   "scsi_percentage_used_endurance_indicator": 100})]
+        snapshot = health.observe(replace(self.disk, transport="sas"), "initial", 0, cmd)
+        self.assertEqual(snapshot.fields.get("pending"), 2)
+        self.assertTrue(snapshot.adverse_evidence)
+
+    def test_out_of_range_byte_fields_never_manufacture_a_drive_failure(self):
+        for field, value in (("available_spare_threshold", 101), ("available_spare", 101),
+                             ("percentage_used", 256), ("critical_warning", 257)):
+            result = self.parse({"nvme_smart_health_information_log": {field: value}})
+            self.assertNotIn(field, result.fields)
+            self.assertFalse(result.adverse_evidence)
+        self.assertFalse(self.parse({"device": {"protocol": "SCSI"},
+                                     "scsi_percentage_used_endurance_indicator": 256}).adverse_evidence)
+        self.assertTrue(self.parse({"nvme_smart_health_information_log": {
+            "percentage_used": 0, "percent_used": 100}}).conflicts)
+
+    def test_sg_logs_requires_complete_decimal_fields_and_finds_conflicts(self):
+        def parse(text):
+            reply = Completion(("sg_logs", "--page=3"), 0, "Total uncorrected errors = " + text, "")
+            return health.parse_health(self.disk, reply, "initial", 1, 1)
+        self.assertEqual(parse("0").fields["read_uncorrected"], 0)
+        for raw in ("0x10", "3.98", "1oops", "-1"):
+            self.assertFalse(parse(raw).fields)
+        self.assertTrue(parse("0\nTotal uncorrected errors = 14").conflicts)

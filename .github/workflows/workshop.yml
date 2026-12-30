@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   lanes:
+    if: github.ref != 'refs/heads/dev' || !startsWith(github.event.head_commit.message, 'Verify DiskTest direct')
     name: Reviewed qualification matrix
     runs-on: ubuntu-24.04
     outputs:

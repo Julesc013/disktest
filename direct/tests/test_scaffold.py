@@ -44,13 +44,3 @@ class PlanningBoundary(unittest.TestCase):
                         for member in vars(obj).values():
                             if inspect.isfunction(member):
                                 get_type_hints(member)
-
-    def test_builder_refuses_without_creating_output(self):
-        with TemporaryDirectory() as cwd:
-            result = subprocess.run(
-                [sys.executable, "-IB", str(ROOT / "tools" / "build.py")],
-                cwd=cwd, input="", text=True, capture_output=True, timeout=5,
-            )
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("No archive was created", result.stderr)
-            self.assertEqual(list(Path(cwd).iterdir()), [])

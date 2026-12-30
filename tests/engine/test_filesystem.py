@@ -105,3 +105,20 @@ class Layout(unittest.TestCase):
                 patch.object(filesystem, "clean_layout", return_value=True) as clean:
             self.assertTrue(job.layout())
             self.assertFalse(clean.call_args.args[-1])
+
+    def test_wait_for_new_child_never_retries_a_conflicting_geometry(self):
+        from disktest.model import Unsafe
+        from unittest.mock import patch, Mock
+        target = Mock()
+        right = ("fictional1", (42, 2))
+        with (patch.object(filesystem, "expected_child",
+                           side_effect=[FileNotFoundError("node pending"), right]) as observe,
+              patch.object(filesystem.device, "recheck")):
+            self.assertEqual(filesystem.wait_for_child(target), right)
+            self.assertEqual(observe.call_count, 2)
+        with (patch.object(filesystem, "expected_child",
+                           side_effect=[Unsafe("wrong geometry"), right]) as observe,
+              patch.object(filesystem.device, "recheck")):
+            with self.assertRaisesRegex(Unsafe, "wrong geometry"):
+                filesystem.wait_for_child(target)
+            self.assertEqual(observe.call_count, 1)

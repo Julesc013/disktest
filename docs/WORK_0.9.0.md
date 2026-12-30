@@ -8,6 +8,40 @@ Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff
 
 The [RC19 release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.19) and [successful workflow](https://github.com/Julesc013/disktest/actions/runs/52621974413) establish software delivery. They do not establish a usable station. The [RC20 setup snapshot](https://github.com/Julesc013/disktest/commit/69ef74f586036d25b2f1d0777265aaf6cd32bd02) leaves the RC19 host mount resolver, picker and station admission code unchanged. Keep identifiers, raw traces and the photograph outside the repository. See the [queue](../TODO.md#physical-station-recovery).
 
+### What changed and what did not
+
+| Release | Source and observed scope |
+| --- | --- |
+| RC15 | [Physical entry and first-boot designation](https://github.com/Julesc013/disktest/commit/f92d251caf977d545e94e62875d58c3b58d8337f) made the managed selector reachable. |
+| RC16 | [Anonymous RPC and NFS service mounts](https://github.com/Julesc013/disktest/commit/9f4095b8f5881b2c1e5af3bfe6c160c91b7719a0) addressed a filesystem classification error. A zero-byte task table is a different condition. |
+| RC17 | [Restricted task roots](https://github.com/Julesc013/disktest/commit/dd1d947ed0e71426b6cdb84734d9e343c9f0d731) added a narrow covering view. [Blocked rows](https://github.com/Julesc013/disktest/commit/183fe5fe2a9e2c31303ab30e5970eb7b2167bfe7) deliberately exposed passive names and gave them arrow positions. [Attempt diagnostics](https://github.com/Julesc013/disktest/commit/796db904a248b3c755719ba6299d228918a9dafd) recorded scan outcomes. |
+| RC18 | [Preflight and menu changes](https://github.com/Julesc013/disktest/commit/5ac6e47c5796af6941f0b243b1610f676dddcb23) and [peer descriptor handling](https://github.com/Julesc013/disktest/commit/85b915192d403abc75ce931fd0161f8eeb2c18fa) improved adjacent stages. |
+| RC19 and RC20 publication input | RC19 concentrated on controls, output and settlement. The [RC20 input](https://github.com/Julesc013/disktest/commit/d32136ae2fc656fc0ad548ba07356a4fcaa459a0) changes distribution. Extracting the function source from the RC17, RC18, RC19 and RC20 trees gave identical text for `_covered_root`, `_survey`, picker `_key` and `drive_panel`. The physical `_pick` function is identical from RC18 through the RC20 input. A later release exposing this failure need not have introduced it. |
+
+The RC19 [guest start](https://github.com/Julesc013/disktest/blob/8d7a935f38259489ebce7d1e5975914ebbfec466/tools/guest/init.sh#L72-L106) explicitly creates a live empty task view and checks its size. Its restricted directory shares the guest's mount namespace and filesystem. It proves one accepted case. The field event did not record which coverage predicate was missing. A second filesystem, another namespace, an unproved root and a changing task require different controls. Manual health retrieval tests a different prerequisite from establishing a safe, exclusive target. Neither the system disk's identity nor permission to select it follows from the photographed dash-prefixed rows.
+
+### Station branch checks
+
+**Engineering only, 30 December 2026 AEDT · Python 3.12.16.** The [first regression commit](https://github.com/Julesc013/disktest/commit/decd4df2926af149a2ea6b42c835538fbd21bea0) exposed nine failing assertions among 19 test methods, including subtests. The same 19 passed with the diagnostics and picker changes. The initial new Verify fixture incorrectly expected a zero-filled result. Verify leaves a session pattern. The corrected test checks the session locator and independently reopens the report. The separate direct-order controls compare patterned data.
+
+The [terminal changes](https://github.com/Julesc013/disktest/commit/7ee9d68a99322254754de5d2861f16a3e74e3ac9) passed 67 focused tests in 69.887 s. The [second witness](https://github.com/Julesc013/disktest/commit/1e81edf82d7381184b24389542b63e1077e41851) found five refused replies across two observations with no diagnostic disposition. The [correction](https://github.com/Julesc013/disktest/commit/15ef07fd22a49330075a665867232e275e69cfbd) preserves the attempt and category only. The managed terminal check follows scan failure, refused input, a restored fictional table, fresh scan, selection, acquisition, approval, Verify, saved report and diagnostic close. The table was deliberately restored by the harness. A persistently empty field view remains unproved.
+
+| Suite | Test methods | unittest duration | Peak RSS, process / largest child |
+| --- | --- | --- | --- |
+| Final focused picker, input, operator files, station, output and Skip boundary | 72 passed | 93.899 s | 51,544 / 51,380 KiB |
+| Wider controls, Linux custody, direct and SAT orders, adverse evidence, interruption, station continuity and topology | 229 passed | 753.485 s | 57,552 / 54,228 KiB |
+
+The wider run started at the first picker correction before the final reply diagnostic. The final focused run checked the later input. The suites used separate modules, with no reported skips. These are engineering comparisons across changes. No full application run on a frozen candidate, booted guest, actual elevation, physical drive trial or release was performed in this work. The merge of the RC20 publication input changed no tests or runtime files. The application review on that input does not extend to the station changes.
+
+Reproduce the measured selections from the repository root in Bash. The first six-module run omitted the later Skip module. The measured runner used `unittest.main` with the repository inserted at the front of the isolated path, verbosity enabled and process and child maxima recorded via `resource.getrusage`.
+
+```bash
+python3 -IB -c 'import sys,unittest;sys.path.insert(0,".");unittest.main(module=None)' -v tests.engine.test_{station_recovery,station_picker,intake_views,station_mounts,installed_orders,output_contract,skip_boundary}
+python3 -IB -c 'import sys,unittest;sys.path.insert(0,".");unittest.main(module=None)' -v tests.engine.test_{controls,direct_conflict,direct_order,direct_recovery,direct_ssd,health_gaps,held_terminals,linux_owner,linux_station,linux_view,live_interrupt,order_menu,review_controls,sas_link,sas_protection,sat_order,station_continuity,station_diagnostics,station_geometry,station_recheck,topology}
+```
+
+**Maintenance baseline.** Count newline characters in the 66 tracked Python files under `source/disktest`, excluding its simulation directory. RC19 had 22,022 lines and the RC20 publication input 22,023. This branch has 22,037 lines and 1,008,251 bytes. Four runtime files changed, adding 72 lines and deleting 58. The initial health line in `workflow.conduct` formats both counters as integers while the common `echo.health_text` can express missing data. Native SAS presently requires complete inspection counters. Reuse the common representation before expanding the accepted input set. This is a maintenance risk with no evidence that the field attempt reached it.
+
 ## 30 December 2026 AEDT · RC20 distribution
 
 [Failing cases](https://github.com/Julesc013/disktest/commit/13312740cc437186654081a9b3d5d7d7592405be) isolated three failures. The [installer](https://github.com/Julesc013/disktest/commit/e87bd045ccc3fb25691ec0ac4b5fa98cecf73598) preserves whole changed predecessor directories and strictly checks shared files. [Entry controls](https://github.com/Julesc013/disktest/commit/ae90c2b8d6071bd762da842851935c4ee3e44341) precede the [portable menu and administrative handoff](https://github.com/Julesc013/disktest/commit/e02d59f0337cf5d3a67a2601f93ff3cdd24e96ab). Do not apply the remaining RC21 design to this release.

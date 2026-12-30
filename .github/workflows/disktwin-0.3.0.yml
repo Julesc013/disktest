@@ -1,0 +1,149 @@
+name: Publish DiskTwin 0.3
+on:
+  push:
+    branches: ['release/disktwin-0.3.0']
+    paths: ['.github/workflows/disktwin-0.3.0.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-disktwin
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Julesc013/disktest' && github.ref == 'refs/heads/release/disktwin-0.3.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Verify pinned standalone bytes and publish the independent distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'DiskTwin 0.3'
+          TAG: 'disktwin-v0.3.0'
+          VERSION: '0.3.0'
+          SOURCE: '13f014e3c9383fd9ad1853aa9198df019194e349'
+          DIGEST: 'c591a1b82f48bd9fdafaf3c8735c0a3caec16a45750d408e6b368bfd64b8698f'
+          CHECKS: >-
+            {"scope":"Software validation on disposable files and emulated hardware. No physical media.","date_melbourne":"2026-12-31","standalone_tests":{"suite":"python3 -IB tests/disktwin.py","sha256":"fbce7359a225ed7620e24fbd5722e03286a1e2e1c413ddf65a1956e075deae11","passed":{"3.12.16":23,"3.13.5":23}},"independent_review":{"kind":"subagent","id":"/root/review","independent":true,"source_commit":"13f014e3c9383fd9ad1853aa9198df019194e349","decision":"passed","controls":24,"review_sha256":"620a07f8a2c3e5d30e25658e4efec46e4269657fa68b79fab8432cce935f12cf","areas":["NVMe subsystem output and identity","USB bridge and SCSI eligibility","controller clocks and concurrency","retry timing","no overwrite and libzstd"]},"guest":{"platform":"Linux 6.12.117 Debian 13, QEMU TCG, 1 vCPU, 2 GiB guest memory. Default selector-independent CLI batch.","targets":"4 SATA, 8 virtual SCSI across two controllers, 1 scsi_debug, 4 USB, 3 NVMe. Includes two 4 TiB disks, 4Kn and namespace IDs 1, 9 and 17.","tools":["smartctl 7.4","sg3_utils 1.48","nvme-cli 2.13","util-linux 2.41.5","zstd 1.5.7"],"results":{"sha256":"c591a1b82f48bd9fdafaf3c8735c0a3caec16a45750d408e6b368bfd64b8698f","elapsed_cli":171.93,"index_elapsed":167.412045638,"status":{"ok":710,"nonzero":163},"by_family":{"linux":135,"smart":65,"ata":24,"scsi":442,"versions":15,"nvme":192},"unique_shared":16,"minimum_gap":1.0022682700000018,"peak_devices_and_pack":7,"peak_per_route":1,"peak_archive":2,"verified":20,"health_available":8,"unchanged_counter_sets":20,"payload_files":4348,"archive_bytes":597891},"checks":["20 independent identities, capacities and logical sector sizes","decompression, file hashes, output lengths, zero-filled fixtures and namespace IDs","no known utility argument errors","route overlap and spacing","read, write and discard completion and sector counters before and after"]},"native_process_replay":{"scope":"20 jobs each. Simulated identification and subprocess outputs, real waits, scheduling, compression and verification. Derived command chains from earlier guest profiles.","clean":{"mode":"clean","sha256":"c591a1b82f48bd9fdafaf3c8735c0a3caec16a45750d408e6b368bfd64b8698f","elapsed":76.55247326999961,"counts":{"ok":962},"peak":{"all":8,"0000:00:01.0":1,"0000:00:02.0":1,"0000:00:03.0":1,"0000:00:04.0":1,"0000:00:05.0":1,"0000:00:07.0":1,"0000:00:06.0":1,"0000:00:08.0":1,"archive":2},"gap":1.0001659819990891,"verified":20},"faults":{"mode":"faults","sha256":"c591a1b82f48bd9fdafaf3c8735c0a3caec16a45750d408e6b368bfd64b8698f","elapsed":170.58281372099918,"counts":{"ok":960,"missing":1,"timeout":3},"peak":{"all":8,"0001:00:01.0":1,"0001:00:02.0":1,"0001:00:03.0":1,"0001:00:04.0":1,"0001:00:05.0":1,"0001:00:07.0":1,"0001:00:06.0":1,"0001:00:08.0":1,"archive":2},"gap":1.0002175890003855,"verified":20},"timeout_result":"First stalled operation timed out twice. A second operation recovered on retry. Two retries total. All markers were checked per target."},"extra_checks":["40 prior 0.2 archives verified","conflicting process refused","station capture and verification without CLI tools","interrupted station capture retained a verifiable partial archive","picker quit and invalid input"],"limitations":["This is not a hardware qualification or a percentile claim. Elapsed times are individual runs in a shared environment.","Controller passthrough and firmware effects are not all visible in Linux block counters. Unknown bridges may return limited information.","Physical SAS, FC, RAID, native nonstandard sectors, large telemetry, hot swaps, physical bridge behavior and sustained workshop performance remain unverified."]}
+          NOTES: |-
+            Capture one or more Linux drives in a single run. Each selected target gets a verified Zstandard archive for offline fixture work. The batch index records timing, identity, coverage, skipped requests, retries and errors. Media is described as zero-filled. DiskTwin does not copy user sectors, emulate a running disk or grade its health.
+
+            ### Run on the station
+
+            Download `disktwin.py` or unpack the ZIP. Use Python 3 on Linux and a separate station filesystem with space for staging, an uncompressed tar and the compressed archive. For broad coverage on Debian, install `zstd smartmontools sg3-utils nvme-cli hdparm sdparm util-linux udev lsscsi pciutils kmod`. There are no pip dependencies. The collector can use libzstd when the zstd executable is unavailable.
+
+            Replace the example paths with the drives you intend to inventory.
+
+            ```sh
+            mkdir -p "$HOME/twins"
+            sudo python3 disktwin.py -o "$HOME/twins" /dev/sdb /dev/sdc /dev/nvme0n1
+            ```
+
+            Omit the device paths for the numbered picker. Enter a number, a range, a path, or a comma-separated combination such as `1-4,7,/dev/sg22`. Review the displayed mappings. A generic SCSI number does not identify a block-device letter. DiskTwin records recognised aliases together. It never automatically selects the whole station.
+
+            ### Defaults and recovery
+
+            - Each drive waits at least one second between helper invocations. Other controllers can make progress during the wait. Up to 20 target jobs share eight active helper slots, with one device command per detected route and at most two concurrent archive jobs.
+            - The default deadline is 60 seconds per attempt. A confirmed timeout gets one retry after at least three seconds, provided the original request has settled, the device is unchanged and the route is available. A second timeout leaves a warning and the collector continues independent work. Ordinary nonzero exits do not trigger blind retries.
+            - Use `--jobs`, `--timeout` and `--gap` to adjust the defaults. A zero timeout disables the deadline. The five-minute target is advisory. Collection continues past it. Ctrl+C stops new probes and attempts to preserve partial results.
+            - The collector verifies the candidate against the sealed tar, manifest and payload hashes before publication. Keep the printed raw directory if storage, compression or verification fails. There is no configured archive size limit.
+
+            ### Read the results
+
+            Standard output lists published archive paths. Progress and the index location go to standard error. Run `python3 disktwin.py --verify /path/to/capture.tar.zst` for offline verification of 0.2 and 0.3 archives. Verification uses temporary space for the decompressed tar. An integrity check does not authenticate the source or prove sufficient coverage.
+
+            Open `fixture.json` for geometry, identity and namespace observations. Review `manifest.json` for raw command paths, both output streams, timings, exclusions and contradictions. The batch index separates successful publication from the reported SMART status. A null SMART status means unknown. Confirm the serial, capacity, logical sector size and required health records before returning each drive.
+
+            Capture returns zero when the jobs finish without a blocking error. Missing tools, unsupported pages and unavailable health can still leave coverage incomplete. A failed target, conflicting identity or geometry, or exhausted timeout gives a nonzero batch result. An interrupted capture returns 130 on Ctrl+C. Published evidence from other targets is retained.
+
+            ### Transport and safety
+
+            - The default includes Linux topology and geometry, supported SMART and ATA histories, SCSI inquiry, capacity, mode and log pages, and NVMe controller, namespace, feature and health information where available. DiskTwin withholds conflicting geometry and excludes timed-out output from selected fixture fields.
+            - Unknown USB bridges get conservative discovery without speculative SAT variants, extended capacity or VPD scans. Use `--smart-type` only with a known backend. Supported selections are `sat`, `sat,12`, `sat,16`, `scsi`, `megaraid,N` and `cciss,N`. Specify the verified controller endpoint and member index for RAID. No member scan is performed.
+            - `--linux-only` skips explicit protocol queries. `--station` captures host topology separately. `--diagnostics` requests eligible existing NVMe telemetry and persistent event bodies. These may be sensitive and slow. Opaque vendor pages and application-client data are excluded from page walks.
+            - DiskTwin requests information only. It does not initiate tests, change settings, generate telemetry, reset, write user media, repair, discard, format or erase. Queries can wake drives, affect counters or event state, or upset faulty firmware. Linux kernel stalls can outlast user-space deadlines. Destination checks cannot prove independence behind every array, mount or adapter. Keep output on independent storage and treat it as private.
+
+            ### Validation
+
+            See `VALIDATION.json` for the exact build, tests and timings. The 20-drive runs used software-emulated Linux devices and synthetic subprocess chains. Physical controllers, firmware and workshop throughput remain unqualified. This standalone release does not change DiskTest, its installer or Adaptive LSBLK.
+
+            Source commit [13f014e3c938](https://github.com/Julesc013/disktest/commit/13f014e3c9383fd9ad1853aa9198df019194e349). Python file SHA-256 `c591a1b82f48bd9fdafaf3c8735c0a3caec16a45750d408e6b368bfd64b8698f`.
+        run: |
+          set -euo pipefail
+          base="repos/$GITHUB_REPOSITORY"
+          test "$GITHUB_REPOSITORY" = 'Julesc013/disktest'
+          test "$GITHUB_REF" = "refs/heads/release/disktwin-$VERSION"
+          test "$(gh api "$base/commits/$SOURCE" --jq .sha)" = "$SOURCE"
+          if gh api "$base/git/ref/tags/$TAG" >/dev/null 2>err; then echo "Existing tag. Stopping."; exit 1; fi
+          grep -q '404' err
+          if gh api "$base/releases/tags/$TAG" >/dev/null 2>err; then echo "Existing release. Stopping."; exit 1; fi
+          grep -q '404' err
+          previous=$(gh api "$base/releases/latest" --jq .id)
+          test "$previous" = 468526072
+          test "$(gh api "$base/releases/$previous" --jq .tag_name)" = v0.8.5
+          mkdir dist
+          cd dist
+          gh api "$base/contents/source/disktwin/disktwin.py?ref=$SOURCE" -H 'Accept: application/vnd.github.raw+json' > disktwin.py
+          echo "$DIGEST  disktwin.py" | sha256sum -c -
+          mkdir -p ../checked/source/disktwin ../checked/tests
+          cp disktwin.py ../checked/source/disktwin/
+          gh api "$base/contents/tests/disktwin.py?ref=$SOURCE" -H 'Accept: application/vnd.github.raw+json' > ../checked/tests/disktwin.py
+          echo "fbce7359a225ed7620e24fbd5722e03286a1e2e1c413ddf65a1956e075deae11  ../checked/tests/disktwin.py" | sha256sum -c -
+          (cd ../checked && env -u GH_TOKEN python3 -IB tests/disktwin.py)
+          env -u GH_TOKEN python3 -IB - <<'PY'
+          import os, json, hashlib, subprocess, sys, zipfile
+          from pathlib import Path
+
+          env = os.environ
+          def sha(data):
+              return hashlib.sha256(data).hexdigest()
+          src = Path("disktwin.py")
+          version = env["VERSION"]
+          source = src.read_bytes()
+          assert sha(source) == env["DIGEST"]
+          compile(source, str(src), "exec")
+          assert subprocess.check_output([sys.executable, "-IB", str(src), "--version"]).decode().strip() == "DiskTwin " + version
+          assert subprocess.run([sys.executable, "-IB", str(src), "/dev/null"], capture_output=True).returncode == 1
+          assert subprocess.run([sys.executable, "-IB", str(src)], input=b"q\n", capture_output=True).returncode == 0
+          receipt = json.loads(env["CHECKS"])
+          receipt.update(version=version, source_commit=env["SOURCE"], sha256=sha(source),
+                         release_checks=["Python compilation", "exact version", "reject regular character device", "picker quit", "ZIP round trip", "standalone regression suite"])
+          Path("VALIDATION.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+          archive = "DiskTwin-" + version + ".zip"
+          with zipfile.ZipFile(archive, "w") as z:
+              for name, data in (("disktwin.py", source), ("README.md", env["NOTES"].encode())):
+                  entry=zipfile.ZipInfo(name, date_time=(2026, 12, 31, 0, 0, 0))
+                  entry.create_system=3
+                  entry.external_attr=(0o100755 if name==src.name else 0o100644)<<16
+                  z.writestr(entry, data)
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None and z.read(src.name)==source
+          files=[src.name, archive, "VALIDATION.json"]
+          Path("SHA256SUMS").write_text("".join(sha(Path(n).read_bytes())+"  "+n+"\n" for n in files))
+          PY
+          sha256sum -c SHA256SUMS
+          jq -n --arg tag "$TAG" --arg name "$TITLE" --arg target "$SOURCE" --arg notes "$NOTES" \
+            '{tag_name:$tag,name:$name,target_commitish:$target,body:$notes,draft:true,prerelease:false,make_latest:"false"}' > ../new.json
+          id=$(gh api "$base/releases" --method POST --input ../new.json --jq .id)
+          test -n "$id"
+          for file in disktwin.py "DiskTwin-$VERSION.zip" VALIDATION.json SHA256SUMS; do
+            asset=$(gh api --method POST "https://uploads.github.com/$base/releases/$id/assets?name=$file" -H 'Content-Type: application/octet-stream' --input "$file" --jq .id)
+            gh api "$base/releases/assets/$asset" -H 'Accept: application/octet-stream' > ../received
+            cmp "$file" ../received
+          done
+          test "$(gh api "$base/releases/latest" --jq .id)" = "$previous"
+          echo '{"draft":false,"prerelease":false,"make_latest":"false"}' | gh api "$base/releases/$id" --method PATCH --input - --jq .html_url
+          # Some GitHub instances promote an edited draft on publication.
+          # Reassert only the recorded stable release if this exact draft displaced it.
+          for pass in 1 2 3 4 5; do
+            current=$(gh api "$base/releases/latest" --jq .id)
+            if test "$current" = "$previous"; then break; fi
+            test "$current" = "$id"
+            test "$(gh api "$base/releases/$previous" --jq .tag_name)" = v0.8.5
+            gh api "$base/releases/$previous" --method PATCH -f make_latest=true --jq .html_url
+            sleep 2
+          done
+          test "$(gh api "$base/commits/$TAG" --jq .sha)" = "$SOURCE"
+          test "$(gh api "$base/releases/latest" --jq .id)" = "$previous"

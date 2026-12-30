@@ -1,84 +1,60 @@
-# DiskTest
+# DiskTest 0.9 RC24
 
-**Development branch · planning only.** The [new outlines and test inputs](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) live under `direct/`. Start with [the queue](TODO.md#next-action) and [checkout instructions](docs/0.9.0/rc14/HANDOFF.md#restart-checkout). The repository-root launcher and guide below still describe RC23. No new disk-testing build has been released.
+DiskTest runs one Linux storage qualification order from a local Python file. RC24 is a prerelease for controlled evaluation on dedicated stations. The direct CLI replaces the earlier drive picker and installation requirement.
 
-[Latest stable download](https://github.com/Julesc013/disktest/releases/latest) · [Stable user guide](https://github.com/Julesc013/disktest/blob/367e59f98f16512a678aa194628821c87a4e5681/README.md) · [All releases](https://github.com/Julesc013/disktest/releases)
+**Use inspection first.** Both Read and Zero orders erase data. Read writes a verification sample and ordinarily replaces the partition table, creates a temporary filesystem and removes it. Only `--inspect` requests information alone. Never run an order against a device whose contents must survive.
 
-**DiskTest 0.9 RC23 for Linux** · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported drives](docs/SUPPORT_MATRIX.md) · [Operator guides](docs/README.md) · [Downloads](https://github.com/Julesc013/disktest/releases)
+## Run one local copy
 
-DiskTest checks the condition of a drive and records exactly what the order proved. An ordinary HDD defaults to a full zero pass. An eligible SSD defaults to a full read. You can choose Read, Write, Verify or a supported firmware self-test in the preview.
-
-**Approving a physical order can erase data, including during Read or Extended SMART.** Every qualification needs a verified write sample. For metadata only, use inventory. Use `--demo` for a fictional rehearsal.
-
-## Start from one download
-
-In a Linux terminal run `python3 -IBS DiskTest-0.9.0-rc.23.pyz` from the download directory. For the installer ZIP or source archive, extract it and run `python3 -IBS run.py` inside the folder. The same command works from a checkout. Choose a fictional drive, inventory, settings, physical selection or setup. Only system installation and physical selection require administrator approval.
-
-To [install or update](docs/INSTALLATION.md) use the new download's menu or append `setup --scope user` or `setup --scope system`. Use the new copy first when an older installer refuses the update. An installed RC23 accepts `disktest setup PATH` and `disktest update PATH`. No separate checksum download is needed.
-
-On the approval screen, Change lets you revise the plan. Cancel discards those edits. Recheck the overwrite warning each time. At review, compare the approved work with the confirmed byte counts. A **Sample + health only** result leaves the long operation unfinished. See [how to read a result](docs/QUICKSTART.md#decide-what-you-can-sign-off).
-
-## Select a physical drive
-
-Run `sudo /usr/local/bin/disktest` from a technician terminal. Only eligible drives appear. An unambiguous number can select immediately. Use Enter for an ambiguous number or after arrows, a short name or a listed path. See [picker troubleshooting](docs/QUICKSTART.md#if-the-picker-stops). Check the model, serial and capacity against the label. If prompted on a dedicated station, type `setup` to review the local adapters for this boot. Confirm only the approved connections. Setup rescans without starting an order. Check [exclusions](docs/SUPPORT_MATRIX.md) if the drive is absent. [Upgrade an existing system installation](docs/INSTALLATION.md#upgrade-a-workshop-station).
-
-The temporary physical route verifies the local program online and starts a private system copy for the session. Both routes require a [designated station](docs/INSTALLATION.md#workshop-station-checklist). Software checks use synthetic observations, disposable files and virtual hardware. Physical compatibility remains unverified.
-
-Choose literal [order and brand defaults](source/disktest/README.md#order-and-brand-defaults) with `--settings --edit`. The order starts with editable `QO`. The default reference format accepts free text.
-
-## Try it without a drive
-
-As an ordinary user in the checkout or the extracted installer ZIP, use a Python 3 interpreter with isolated startup.
+Use a trusted local checkout or extract the source ZIP. From its directory, check the version and inspect a named disk.
 
 ```sh
 python3 -IBS run.py --version
-python3 -IBS run.py --help
-python3 -IBS run.py --demo
+sudo python3 -IBS run.py --inspect /dev/sdX
 ```
 
-The guided run uses a disposable file and fictional hardware responses. Select the listed drive. Edit the white `QO` prefill with Backspace and the cursor keys, or press Enter for an optional blank reference and again to accept an unambiguous observed maker. At `Yes │ [No] │ Change │ Exit`, Enter on No leaves the screen unchanged. Left then Enter approves the displayed rehearsal. Right then Enter opens Change. On Verify, Write and Compare each progress from 0 to 100% against their own confirmed bytes. To run a fictional order without prompts, choose a workload and print its report.
+Alternatively, use only the portable file.
 
 ```sh
-python3 -IBS run.py --scripted verify --report
-python3 -IBS run.py --fixture sas-direct --scripted write --tail-sample --report
-python3 -IBS run.py --fixture sas-direct-ssd --scripted read --report
-python3 -IBS run.py --fixture sas-direct-pi2 --scripted verify --tail-sample --report
+python3 -IBS DiskTest-0.9.0-rc.24.pyz --version
+sudo python3 -IBS DiskTest-0.9.0-rc.24.pyz --inspect /dev/sdX
 ```
 
-The direct examples issue real aligned I/O against a private file. Their controller, namespace, firmware and telemetry are simulated. The guided interface supports Ctrl+C for a live assessment and controls. A condition grade and procedure completion are separate. A sample-based PASS retains its omitted work and never certifies a zeroed disk.
+Replace `sdX` with the intended whole disk. A bare name, an absolute device path, or `--device` uses the same input. Omit the name to type it at the prompt. Check the version printed by the exact file. An existing `disktest` shell command might still point to an older installation.
 
-Orders and metadata inventory automatically retain a private diagnostic under `~/.local/state/disktest/logs` for an ordinary account unless XDG or a saved override selects another path. Zstandard level 3 is preferred, with gzip fallback. Operator text logging remains an independent option. See [controls, colours and recovery](source/disktest/README.md#scrolling-console-and-automatic-diagnostics).
+**No setup, internet, checksum download or prior installation is needed.** Use a local Linux system with Python 3.11 or newer, GNU coreutils, util-linux including mount and blkid, e2fsprogs, a working sudo environment or administrator account, procfs, sysfs and kernel disk sequence support. Have smartmontools available. Additional read-only sources include sg3-utils, nvme-cli and mmc-utils where applicable. Missing health information is reported. A drive with no usable telemetry requires a separate decision to continue.
 
-## Inspect Linux metadata
+## Start a destructive order
+
+Use a dedicated, disposable disk with exclusive ownership. Keep the program, logs and working directory on different storage. Stop external automounters and concurrent storage managers. Do not test storage shared with another host or accessible through an unaccounted alternate path. A local device lock cannot exclude a second computer.
 
 ```sh
-python3 -IBS run.py --inventory
-python3 -IBS run.py --inventory --json
+sudo python3 -IBS DiskTest-0.9.0-rc.24.pyz
 ```
 
-Inventory reads Linux block and SCSI metadata without opening a disk. A unit without a block queue can still appear with unknown geometry. Look for warnings about an incomplete list. If an attachment changes, rescan before relying on its details. NVMe namespace IDs appear alongside their observed parent. A disk name, an ID or a reported protection type never authorises a command. Inventory accepts no target path and cannot be combined with a simulated order.
+1. Type the whole device. Inspect its identity, byte capacity, mounted volumes and available health.
+2. Enter the Quality Order reference and order brand. Choose whether to save the human transcript.
+3. Review the complete plan. The default is a persisted zero write for rotational media and a read with destructive verification for nonrotational media. Select `--mode read` or `--mode zero` explicitly if required. Inspect the chosen mode, particularly on bridges and arrays.
+4. Start defaults to No. One Yes approves releasing the listed data mounts and erasing the named disk. A refusal makes no changes to that disk. DiskTest never automatically remounts ordinary data volumes or disables swap.
+5. Ctrl+C during the test opens status and controls. Resume continues. Ordinary Skip omits a step after settlement. The first long Skip defers the balance and the second omits it. End settles current work and goes to assessment. An unresponsive kernel operation can delay settlement. Never unplug the disk while work is outstanding.
 
-## Save settings or a report
+Live root, home, boot, EFI and active swap members are inspection-only. A former operating system or unused EFI signature alone does not exclude a disk. Ambiguous identity, competing use, missing authority and unsafe geometry are reported separately. Do not override a suspected system overlap.
 
-```sh
-python3 -IBS run.py --settings
-python3 -IBS run.py --settings --help
-python3 -IBS run.py --settings --edit --preview
-python3 -IBS run.py --settings --display normal --record verbose --log-directory "$HOME" --preview
-python3 -IBS run.py --scripted read --save-report --keep-state
-```
+## Read the result
 
-Preferences default to `~/.config/disktest/preferences.json` and respect `XDG_CONFIG_HOME`. The application keeps compatible preferences through an upgrade. It never saves drive selection or consent. In the editor use Up and Down to select a field, Left and Right to change choices and Enter to edit a path. Remove `--preview` to save with Apply. Use [settings and private output](source/disktest/README.md#settings-and-private-output) for portable, per-user and system installations. A default scripted order keeps only its private diagnostic archive after a successful close.
+Read both **Drive** and **Order**. A qualifying verified sample can earn PASS with limited coverage even if the long operation was interrupted. Missing health carries a separate warning. A warning for absent health means that firmware condition remains unknown. PASS does not assert sanitisation or completion of an omitted operation. Exit 0 means complete with PASS, 1 indicates an adverse drive result and 2 indicates stopped or incomplete work. Information-only requests have their own successful exit.
 
-A requested report failure returns status 3 for a scripted order. The condition grade, full coverage and delivery status are separate. See [save and verify a report](docs/QUICKSTART.md#try-a-fictional-drive) for a complete example. A direct SAS fixture also needs `--keep-native` to retain its replies.
+The session directory is printed at startup. With sudo the default is `/var/log/disktest/`. Use `--log-dir PATH` to select another private location outside the target. Keep `debug.jsonl` private. It includes device and order information. The optional `order.log` retains the same human lines displayed during the run. Terminal colour and transient progress are separate. No session clears scrollback.
 
-## Development
+## Development and evidence
 
-[Application source](source/disktest) · [Active regression tests](tests/engine) · [Engineering results](docs/WORK_0.9.0.md) · [Recovery](docs/0.9.0/rc14/HANDOFF.md)
+[Work queue](https://github.com/Julesc013/disktest/blob/dev/TODO.md) · [Source](https://github.com/Julesc013/disktest/tree/dev/source/disktest) · [Qualification](https://github.com/Julesc013/disktest/blob/dev/docs/0.9.0/QUALIFICATION-STATUS.md) · [Releases](https://github.com/Julesc013/disktest/releases)
+
+Run the ordinary tests from a repository checkout. They use disposable files and synthetic observations. The separate guest runs only against file-backed emulated disks. A virtual test cannot establish compatibility with a particular workstation, HBA or firmware.
 
 ```sh
 python3 -IB -m unittest discover -s tests/engine -t . -v
-python3 -B -m tests.engine.measure_workshop
+python3 -IBS tools/direct_archive.py dist
 ```
 
-For release scope and remaining work, use the [work queue](TODO.md). [Adaptive LSBLK](https://github.com/Julesc013/disktest/tree/dev/docs/alsblk) is an independent companion.
+Earlier setup, menu, settings, upgrade, wheel and demo instructions apply to their original releases. The [RC23 tree and tests](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.23) remain available for comparison. Adaptive LSBLK is separate.

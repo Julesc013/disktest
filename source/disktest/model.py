@@ -1,229 +1,118 @@
-"""Facts at the boundary of a single session. All spans are half-open LBAs."""
-from dataclasses import dataclass, field
-from enum import Enum
-import re
-from typing import TYPE_CHECKING, Optional, Tuple
+"""Observed facts and immutable order values. All ranges are [start, end) in bytes."""
+from dataclasses import dataclass
+from pathlib import Path
+from typing import FrozenSet, Mapping, Optional, Tuple
 
-if TYPE_CHECKING:
-    from .assessment import CounterSample
-    from .session import Ticket
-
-ORDER_PREFIX = "QO"
-
-
-def valid_text(value, *, empty=False):
-    """One literal operator field. Paths and device policy are checked separately."""
-    return type(value) is str and value.isprintable() and (empty or bool(value.strip()))
-
-
-def observed_label(value):
-    """Inventory placeholders do not supply a suggested brand or a rule match."""
-    if (valid_text(value) and value.strip() == value
-            and value.casefold() not in ("-", "n/a", "unknown", "generic", "none")):
-        return value
-    return None
-
-
-def reference(value, mode="text"):
-    if not valid_text(value):
-        raise ValueError("Reference required")
-    if mode == "text":
-        return value
-    if mode == "qo" and re.fullmatch(r"(?:QO)?[0-9]{6}", value, re.I | re.ASCII):
-        return ORDER_PREFIX + value[-6:]
-    raise ValueError("Six digits after QO. Ctrl+U clears the field.")
-
-
-
+DeviceId = Tuple[int, int]
 Span = Tuple[int, int]
-LONG_STEPS = ("auto", "read", "write", "verify", "smart")
+Graph = Mapping[DeviceId, FrozenSet[DeviceId]]
 
 
 @dataclass(frozen=True)
-class Target:
-    identity: str
-    instance: int
-    brand: str
-    media: str
-    blocks: int
-    logical: int
-    pi: int
-    exclusive: bool
-    ordinary: bool
-    supported: bool
-    extended_self_test_supported: bool = False
-    # Media PI type and the independently established transfer path are
-    # separate facts. Ordinary I/O asserts no protected-data capability.
-    io_pi: int = 0
-    discard_supported: bool = False
-    short_self_test_supported: bool = False
-    model: Optional[str] = None
-    serial: Optional[str] = None
-    physical: Optional[int] = None
-
-    def matches(self, other, *, returning=False):
-        """Ordinary dataclass equality would treat integer 1 as True."""
-        if type(other) is not Target or type(other.instance) is not int or other.instance < 1:
-            return False
-        for field, expected in vars(self).items():
-            if returning and field == "instance":
-                continue
-            actual = getattr(other, field)
-            if type(actual) is not type(expected) or actual != expected:
-                return False
-        return True
-
-
-class LayoutState(str, Enum):
-    UNKNOWN = "unknown"
-    BLANK = "blank"
-    LABELLED = "labelled"
-    TEST_DATA = "test-data"
+class TargetRequest:
+    reference: str
+    inspect_only: bool
 
 
 @dataclass(frozen=True)
-class LayoutObservation:
-    """An intake observation scoped to the selected attachment."""
-
-    target: Target
-    state: LayoutState
-    fingerprint: Optional[str] = None
+class Device:
+    path: Path
+    dev_id: DeviceId
+    generation: Optional[int]
+    stable_id: Optional[str]
+    model: Optional[str]
+    serial: Optional[str]
+    capacity_bytes: int
+    logical_bytes: int
+    physical_bytes: int
+    medium: Optional[str]
+    transport: Optional[str]
+    controller: Optional[str]
 
 
 @dataclass(frozen=True)
-class Order:
-    number: Optional[str]
-    brand: str
-    allow_writes: bool
-    scratch: bool = False
-    discard: bool = False
-    long_step: str = "auto"
-    extended_self_test: bool = False
-    tail_sample: bool = False
-    short_self_test: bool = False
-    observed_brand: bool = False
+class Mount:
+    mount_id: int
+    dev_id: DeviceId
+    path: Path
+    namespace: str
+
+
+@dataclass(frozen=True)
+class Use:
+    observed_ns: int
+    backing_ids: FrozenSet[DeviceId]
+    system_ids: FrozenSet[DeviceId]
+    swap_ids: FrozenSet[DeviceId]
+    holders: FrozenSet[DeviceId]
+    mounts: Tuple[Mount, ...]
+    conflicts: Tuple[str, ...]
+    unknowns: Tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class Health:
-    non_medium: Optional[int]
-    media_errors: Optional[int]
-    life_left: Optional[int] = None
-    spare: Optional[int] = None
-    life_used: Optional[int] = None
-    source: Optional[str] = field(default=None, repr=False)
-    observation: Optional[str] = field(default=None, repr=False)
-    advisory: Optional[str] = field(default=None, repr=False)
-
-    def used_percent(self):
-        """Only calibrated percentages in the same scope and reporting period."""
-        left, used = self.life_left, self.life_used
-        if left is not None:
-            if type(left) is not int or not 0 <= left <= 100:
-                return None
-            if used is None:
-                return 100 - left
-            if used != 100 - left:
-                return None
-        return used if type(used) is int and 0 <= used <= 255 else None
+    observed_id: DeviceId
+    phase: str
+    sequence: int
+    effect_epoch: int
+    fields: Mapping[str, object]
+    status_bits: Optional[int]
+    gaps: Tuple[str, ...]
+    adverse_evidence: Tuple[str, ...]
+    optional: Tuple[str, ...] = ()
+    conflicts: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
-class Action:
-    method: str
-    reason: str
-    span: Optional[Span] = None
-    wake: Optional[int] = None
-    route: str = "primary"
-    needs_input: bool = False
-
-
-class SelfTestOutcome(Enum):
-    """Each outcome carries positive evidence that native activity is quiescent."""
-
-    PASSED = "passed"
-    MEDIA_FAILURE = "media-failure"
-    ABORTED = "aborted"
-    UNSUPPORTED = "unsupported"
-    UNATTRIBUTED = "unattributed"
+class Order:
+    reference: str
+    brand: str
+    mode: str
+    save_log: bool
+    continued_without_health: bool = False
+    exceptions: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
-class SelfTestReceipt:
-    """An attributable result or confirmed quiescence, tied to the issued ticket."""
-
-    ticket: "Ticket"
-    outcome: SelfTestOutcome
-
-    @property
-    def conclusive(self):
-        return self.outcome in (SelfTestOutcome.PASSED, SelfTestOutcome.MEDIA_FAILURE)
+class Plan:
+    device: Device
+    use: Use
+    initial_health: Health
+    order: Order
+    sample: Span
+    layout: bool
 
 
-@dataclass(frozen=True)
-class Content:
-    """Exact transfer digests. The issuing ticket binds method, span and approval."""
-    actual: str
-    reader: str
-    expected: Optional[str] = None
-    verifier: Optional[str] = None
-    path_checked: bool = False
-    target_fault: bool = False
+@dataclass
+class OpenTarget:
+    device: Device
+    fd: int
+    claim_fd: int
+    allowed: Span
 
-    def valid(self, comparison):
-        def label(value):
-            return type(value) is str and bool(re.fullmatch(r"[A-Za-z0-9_.-]{1,32}", value))
-        def digest(value):
-            return type(value) is str and bool(re.fullmatch("[0-9a-f]{64}", value))
-        if (not digest(self.actual) or not label(self.reader) or type(self.path_checked) is not bool
-                or type(self.target_fault) is not bool):
-            return False
-        if comparison:
-            return digest(self.expected) and label(self.verifier)
-        return self.expected is self.verifier is None and not self.path_checked and not self.target_fault
+
+class Unsafe(RuntimeError):
+    """The current plan cannot safely make the proposed change."""
 
 
 @dataclass(frozen=True)
-class Report:
-    """A settled observation. A progress report is never a receipt."""
-    target: Optional[Target]
-    result: str
-    health: Optional[Health] = None
-    hole: Optional[Span] = None
-    self_test: Optional[SelfTestReceipt] = None
-    # Synchronous fixtures sample inside the settling ticket. Buffered
-    # providers identify the ticket on which acquisition actually began.
-    captured_for: Optional["Ticket"] = None
-    # Non-empty only for a provider-confirmed unsubmitted residue.
-    unsubmitted: Optional[str] = None
-    counters: Optional["CounterSample"] = None
-    content: Optional[Content] = None
+class Completion:
+    argv: Tuple[str, ...]
+    code: int
+    out: str
+    err: str
+    timed_out: bool = False
 
 
 @dataclass(frozen=True)
-class Decision:
+class Result:
     grade: Optional[str]
-    missing: Tuple[str, ...]
-    failures: Tuple[str, ...]
-    sample_for: Optional[str] = None
+    reasons: Tuple[str, ...]
+    complete: bool
 
     @property
-    def complete(self):
-        """Only a fully satisfied passing order is eligible for automatic finish."""
-        return not self.missing and not self.failures and self.grade == "PASS"
-
-    @property
-    def work_status(self):
-        if self.complete:
-            return "complete"
-        if self.grade == "FAIL" and not self.missing:
-            return "no checks outstanding"
-        return "incomplete"
-
-    def explanation(self):
-        if self.sample_for:
-            return "Verified sample and current health, %s incomplete" % self.sample_for
-        return ", ".join(self.failures + self.missing) or "all required claims confirmed"
-
-    def procedure_status(self):
-        return "Procedure  " + self.work_status
+    def code(self):
+        if self.grade == "FAIL":
+            return 1
+        return 0 if self.complete and self.grade == "PASS" else 2

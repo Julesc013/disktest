@@ -18,10 +18,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Exercise only the replacement
-        working-directory: direct
         run: |
-          python3 -IB -m unittest discover -s tests -t . -v
-          python3 -IB tests/fixtures/gpt_probe.py
+          python3 -IB -m unittest discover -s tests/engine -t . -v
+          python3 -IB tests/engine/fixtures/gpt_probe.py
 
   kernel:
     name: Offline SCSI station
@@ -32,7 +31,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build guest from tracked replacement only
-        run: docker build -t direct-guest -f direct/tests/guest/Dockerfile direct
+        run: docker build -t direct-guest -f tests/engine/guest/Dockerfile .
       - name: Boot without host devices or network
         run: |
           set -euo pipefail

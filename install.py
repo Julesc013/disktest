@@ -1708,6 +1708,9 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
     parser.add_argument("--smoke", action="store_true", help="Doctor: also execute the verified installed version command")
     parser.add_argument("--json", action="store_true", help="Emit the preview/result as JSON")
     args = parser.parse_intermixed_args(argv)
+    if args.product != "lsblk-auto":
+        parser.error("DiskTest 0.9 RC24 runs directly. Use python3 -IBS run.py or its PYZ. "
+                     "This legacy setup entry is for --product lsblk-auto only.")
     if args.action == "update":
         args.action = "setup"
     interactive = not (args.non_interactive or args.dry_run or args.apply or args.json) and sys.stdin.isatty()

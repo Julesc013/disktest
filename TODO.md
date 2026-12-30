@@ -2,7 +2,7 @@
 
 ## Next action
 
-**31 December 2026 · Implementation in progress on `dev`.** [Approved starting tree](https://github.com/Julesc013/disktest/commit/775277289acd55e12d0ddec7057c9cb503d3c00e). Use `direct/` until cutover. [Failing witness](https://github.com/Julesc013/disktest/commit/158f693690be3276c76ea4f091ce7e35ac105d4d) and [first disposable journey](https://github.com/Julesc013/disktest/commit/a84f1a8c84f3dc178e0f9f2769043d51be908f2b). All nineteen attachment fixtures now enter the real command runner on bounded regular files. Protected counterparts do not prepare. Linux acquisition, health, control and guest testing remain open. The owner authorised the next prerelease subject to review. Existing physical and stable acceptance remain open.
+**31 December 2026 · Implementation in progress on `dev`.** [Approved starting tree](https://github.com/Julesc013/disktest/commit/775277289acd55e12d0ddec7057c9cb503d3c00e). Cutover complete on `dev`. Run `python3 -IB -m unittest discover -s tests/engine -t . -v` from the root. [Failing witness](https://github.com/Julesc013/disktest/commit/158f693690be3276c76ea4f091ce7e35ac105d4d) and [first disposable journey](https://github.com/Julesc013/disktest/commit/a84f1a8c84f3dc178e0f9f2769043d51be908f2b). All nineteen attachment fixtures now enter the real command runner on bounded regular files. Protected counterparts do not prepare. Recheck the root package and independent review findings. The owner authorised the next prerelease subject to review. Existing physical and stable acceptance remain open.
 
 **First complete guest.** [f8c0940e](https://github.com/Julesc013/disktest/commit/f8c0940e232f820312a56b5dc9e64ea67dd026ce) passed [the offline guest](https://github.com/Julesc013/disktest/actions/runs/52766632898/job/163320574622). Both source and PYZ reached inspection, active boot protection, declined Start, ext4 file comparison after remount, cleanup and final assessment. Verified a 512-sector 160 MiB zero order and a 4K-sector 160 MiB read order. Health unavailable in both cases. Preserve this witness at cutover. No hardware result follows from it.
 
@@ -10,7 +10,7 @@
 
 The [owner choices](docs/0.9.0/rc14/DECISIONS.md#owner-decisions-during-planning) control missing health, early assessment, separate layout steps, long Skip, site exceptions and concurrent file testing. [Final refinements](docs/0.9.0/rc14/ACCEPTANCE.md#additional-paired-checks-from-the-final-review) cover physical ordering, hidden devices, mounted approval, GPT, ext4 and the shared transcript.
 
-Use only the clean `direct/` application tree on the work branch. Preserve RC13 and RC23 for evidence, all tags, public assets, private workshop records and unrelated work. No old controller imports, migrating preferences or running two engines. Do not delete an installation or initialise a disk to begin development. All times below are engineering estimates. There is no release date or implied device authorisation.
+Use the replacement under `source/disktest/`. Preserve RC13 and RC23 for evidence, all tags, public assets, private workshop records and unrelated work. No old controller imports, migrating preferences or running two engines. Do not delete an installation or initialise a disk to begin development. All times below are engineering estimates. There is no release date or implied device authorisation.
 
 ### Minimum working path
 

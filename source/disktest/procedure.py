@@ -1,157 +1,160 @@
-"""Contracts of the offline providers. Data can restrict or reorder known routes."""
-from dataclasses import dataclass
-from functools import cached_property
-from types import MappingProxyType
-from typing import Tuple
+"""One foreground order. Effects follow current evidence and the reviewed plan."""
+from dataclasses import dataclass, field
+import time
+
+from . import device, filesystem, health, media
+from .assessment import assess
+from .command import Commands
+from .model import OpenTarget, Plan, Unsafe
 
 
-@dataclass(frozen=True)
-class Method:
-    proof: str
-    unit: str = "target"
-    effect: str = "observe"
-    alternate: bool = False
+@dataclass
+class Run:
+    plan: Plan
+    target: OpenTarget
+    cmd: Commands
+    done: int = 0
+    verified: bool = False
+    settled: bool = True
+    uncertain: bool = False
+    incomplete: bool = False
+    epoch: int = 0
+    last_checkpoint: int = -1
+    observations: list = field(default_factory=list)
 
     @property
-    def providers(self):
-        return ("primary", "alternate") if self.alternate else ("primary",)
+    def length(self):
+        return self.plan.device.capacity_bytes
 
+    def begin(self, name, skip=""):
+        status = "sample verified" if self.verified else "sample pending"
+        label = f"{self.target.device.path}   {status}   {self.done:,} / {self.length:,} long bytes"
+        self.cmd.begin(name, label, skip)
 
-SHORT_SELF_TEST = "short-self-test"
-EXTENDED_SELF_TEST = "extended-self-test"
-FIRMWARE = frozenset((SHORT_SELF_TEST, EXTENDED_SELF_TEST))
-METHODS = MappingProxyType({
-    "baseline": Method("initial-health", alternate=True),
-    "health": Method("setup-health", alternate=True),
-    "post": Method("final-health", alternate=True),
-    "monitor": Method("interim-health", alternate=True),
-    "wear": Method("endurance", alternate=True),
-    "label": Method("temporary-layout", effect="layout", alternate=True),
-    "clear": Method("layout-restoration", effect="layout"),
-    "verify": Method("end-layout"),
-    "activity": Method("actor-quiescence"),
-    "path": Method("path-correlation"),
-    "identify": Method("attachment"),
-    "probe": Method("barrier-investigation", "blocks"),
-    "localise": Method("reported-address", "blocks"),
-    "stability": Method("delayed-comparison", "blocks"),
-    "write": Method("sample-write", "blocks", "write"),
-    "flush": Method("persistence", "blocks", "barrier"),
-    "compare": Method("sample-comparison", "blocks"),
-    "zero": Method("whole-zero", "blocks", "write"),
-    "pattern": Method("whole-pattern", "blocks", "write"),
-    "read": Method("host-read", "blocks"),
-    "readback": Method("whole-comparison", "blocks"),
-    "discard": Method("deallocation", "blocks", "discard"),
-    SHORT_SELF_TEST: Method("short-native-completion", effect="firmware"),
-    EXTENDED_SELF_TEST: Method("native-completion", effect="firmware"),
-})
-# Live controls and settled evidence share the same upper bound.
-# The active attachment, scratch layout and probe can restrict it further.
-SKIPPABLE = frozenset(METHODS) - {"baseline", "flush", "clear", "verify", "post", "identify"}
-MUTATIONS = frozenset(k for k, v in METHODS.items() if v.effect in ("write", "layout", "discard"))
-DATA_WRITES = frozenset(k for k, v in METHODS.items() if v.effect == "write")
-HEALTH = frozenset(k for k, v in METHODS.items() if v.proof.endswith("-health") or v.proof == "endurance")
+    def checkpoint(self, phase):
+        self.begin(phase.capitalize() + " health")
+        device.recheck(self.target)
+        value = health.observe(self.plan.device, phase, self.epoch, self.cmd)
+        device.recheck(self.target)
+        if value.observed_id != self.plan.device.dev_id or "health identity mismatch" in value.gaps:
+            raise Unsafe("The health observation identifies a different device")
+        self.observations.append(value)
+        self.last_checkpoint = self.epoch
 
+    def layout(self):
+        spec = filesystem.Layout(self.length, self.plan.device.logical_bytes)
+        child, formatted = None, False
+        self.begin("Create temporary partition", "Skip creation")
+        try:
+            if not self.cmd.stop_requested():
+                self.epoch += 1
+                child = filesystem.create_partition(self.target, spec, self.cmd)
+            self.cmd.poll(settled=True)
+            if self.cmd.skip or child is None:
+                self.incomplete = True
+            elif not self.cmd.end:
+                self.begin("Ext4 file test", "Skip file test")
+                self.epoch += 1
+                if not self.cmd.stop_requested():
+                    filesystem.exercise_filesystem(self.target, child, spec, self.cmd)
+                    formatted = True
+                self.cmd.poll(settled=True)
+                self.incomplete |= self.cmd.skip or self.cmd.end
+        except OSError as exc:
+            self.incomplete = True
+            self.cmd.log.say(f"  Filesystem step failed — {exc}", "error")
+            self.checkpoint("after failure")
+        self.begin("Remove temporary layout", "Skip cleanup")
+        self.cmd.stop_requested()
+        if self.cmd.skip:
+            self.cmd.log.say("  Layout left in place. Conflicting raw writes suppressed.", "warn")
+            self.incomplete = True
+            return False
+        self.epoch += 1
+        clear = filesystem.clean_layout(self.target, spec, self.cmd, child is not None, formatted)
+        self.incomplete |= not clear
+        return clear
 
-def _overrides(data):
-    if type(data) is not dict:
-        raise ValueError("provider lists must be keyed by method")
-    for name, routes in sorted(data.items()):
-        if name not in METHODS or type(routes) is not list:
-            raise ValueError("unknown method or invalid route list")
-        spec = METHODS[name]
-        selected = []
-        for row in routes:
-            if type(row) is not dict or set(row) != {"route", "proof", "unit", "effect"}:
-                raise ValueError("need a complete provider contract")
-            route = row["route"]
-            if (route not in spec.providers or route in selected
-                    or (row["proof"], row["unit"], row["effect"]) != (spec.proof, spec.unit, spec.effect)):
-                raise ValueError("non-equivalent or duplicate provider for " + name)
-            selected.append(route)
-        yield name, tuple(selected)
-
-
-@dataclass(frozen=True)
-class Procedure:
-    required: Tuple[str, ...]
-    overrides: Tuple[Tuple[str, Tuple[str, ...]], ...]
-    principal_bytes: int
-    end_content: str
-    samples: Tuple[Tuple[int, int], ...]
-
-    @cached_property
-    def table(self):
-        return MappingProxyType(dict(self.overrides))
-
-    def routes(self, method):
-        return self.table.get(method, METHODS[method].providers)
-
-    def route(self, method, unavailable):
-        return next((route for route in self.routes(method) if (method, route) not in unavailable), None)
-
-    def evidence_records(self, blocks, surface, window=None, *, remaining=None, retained=()):
-        """Project settlement records for the clean path, including both sweeps.
-
-        Count runs arithmetically, even for terabytes. A revised order may
-        reuse confirmed work. An actual fault can still need additional space.
-        """
-        def checkpoints(spans):
-            return sum(1 + ((hi-lo-1)//window if window else 0) for lo, hi in spans)
-
-        def cost(method):
-            return 3 if method in MUTATIONS or method in FIRMWARE else 1
-
-        whole = ((0, blocks),)
-        records = 2  # approval and closing review
-        for method in self.required:
-            if method in ("write", "flush", "compare", "readback", surface) or method in retained:
+    def long_pass(self):
+        skips, failures = 0, 0
+        while self.done < self.length and not self.cmd.end:
+            self.begin("Full " + self.plan.order.mode,
+                       "Omit remaining long pass" if skips else "Defer long pass")
+            device.recheck(self.target)
+            if self.cmd.end:
+                return
+            self.cmd.log.require_debug()
+            start = self.done
+            self.epoch += 1
+            self.done, reply = media.transfer(self.target, (start, self.length),
+                                              self.plan.order.mode, self.cmd)
+            self.cmd.poll(settled=True)
+            if self.done == self.length:
+                if reply.code:
+                    raise OSError(f"Transfer returned {reply.code}. Check the final extent.")
+                return
+            if self.cmd.end:
+                return
+            if self.cmd.skip:
+                skips += 1
+                if skips == 2:
+                    self.cmd.log.say("  Remaining long pass omitted by operator", "warn")
+                    return
+                self.checkpoint("return")
                 continue
-            records += cost(method) + int(method == "label")  # path correlation
-        if remaining is None:
-            records += 5*len(self.samples)
-        else:
-            records += sum({"write":5, "flush":2, "compare":1}[stage]
-                           for stage in remaining.samples.values())
-            records += len(remaining.incidents)
-        if surface:
-            pending = whole if remaining is None else remaining.spans()
-            records += checkpoints(pending)*cost(surface)
-        if surface in ("pattern", "zero") and (remaining is None or
-                not remaining.coverage.covers("persisted", 0, blocks)):
-            records += 1
-        if "readback" in self.required:
-            gaps = whole if remaining is None else remaining.coverage.gaps("compared")
-            records += checkpoints(gaps)
-        return records
+            self.cmd.log.say(f"  Incomplete transfer at {self.done:,}, exit {reply.code}", "warn")
+            self.checkpoint("after failure")
+            if reply.code == 127 or reply.code == 125:
+                raise OSError("Transfer tool unavailable or invalid reply")
+            failures = 1 if self.done > start else failures + 1
+            delay = min(60, 2 ** min(failures-1, 6))
+            self.begin(f"Waiting {delay}s before retry", "Defer long pass" if not skips else "Omit remainder")
+            deadline = time.monotonic() + delay
+            while time.monotonic() < deadline:
+                self.cmd.poll()
+                if self.cmd.end or self.cmd.skip:
+                    break
+                time.sleep(0.1)
+            if self.cmd.skip:
+                skips += 1
+                if skips == 2:
+                    return
 
-    def blocked(self, unavailable):
-        return tuple(method for method in self.required if self.route(method, unavailable) is None)
+    def execute_steps(self):
+        self.begin("Write and compare sample", "Skip sample")
+        device.recheck(self.target)
+        self.epoch += 1
+        self.verified = media.sample(self.target, self.plan.sample, self.cmd)
+        if not self.verified:
+            self.incomplete = True
+            self.cmd.log.say("  No verified sample. Functional proof incomplete.", "warn")
+        self.cmd.poll(settled=True)
+        if self.cmd.end:
+            return
+        if self.plan.layout and not self.layout():
+            return
+        self.long_pass()
 
 
-def resolve(target, order, surface, readback, providers):
-    overrides = tuple(_overrides(providers))
-    required = ["baseline", "write", "flush", "compare", "verify", "post"]
-    if order.scratch:
-        required.extend(("label", "activity", "health", "clear"))
-    if surface in METHODS:
-        required.append(surface)
-    if readback:
-        required.append("readback")
-    if order.short_self_test:
-        required.append(SHORT_SELF_TEST)
-    if order.extended_self_test or surface is None:
-        required.append(EXTENDED_SELF_TEST)
-    if target.media == "ssd":
-        required.append("wear")
-    if order.discard:
-        required.append("discard")
-    end = "deallocated" if order.discard else surface if surface in ("pattern", "zero") else "sampled"
-    amount = 0
-    if surface and type(target.blocks) is int and type(target.logical) is int:
-        amount = target.blocks * target.logical * (1 + int(readback))
-    samples = ((0, 1),)
-    if order.tail_sample and type(target.blocks) is int and target.blocks >= 2:
-        samples += ((target.blocks - 1, target.blocks),)
-    return Procedure(tuple(required), overrides, amount, end, samples)
+def execute(plan, target, commands):
+    log = commands.log
+    run = Run(plan, target, commands, observations=[plan.initial_health])
+    with commands.controls():
+        try:
+            run.execute_steps()
+        except (Unsafe, OSError, ValueError) as exc:
+            run.uncertain = True
+            log.record("order-error", phase=commands.step, error=repr(exc))
+            log.say(f"  Stopped at {commands.step} — {exc}", "error")
+        try:
+            run.checkpoint("final")
+        except (Unsafe, OSError, ValueError) as exc:
+            run.settled = False
+            log.say(f"  Final health unavailable — {exc}", "error")
+    result = assess(verified=run.verified, confirmed=run.done, requested=run.length,
+                    observations=run.observations, continued=plan.order.continued_without_health,
+                    settled=run.settled, uncertain=run.uncertain, complete=not run.incomplete)
+    log.heading("Assessment")
+    log.say(f"  Long {plan.order.mode}   {run.done:,} / {run.length:,} bytes")
+    log.say(f"  Sample       {plan.sample}   {'verified' if run.verified else 'unconfirmed'}")
+    return result

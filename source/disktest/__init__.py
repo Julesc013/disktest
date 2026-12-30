@@ -1,1 +1,2 @@
-"""DiskTest for Linux. Order planning, drive assessment and evidence replay."""
+"""DiskTest portable station."""
+from .version import VERSION

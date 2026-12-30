@@ -59,14 +59,14 @@ def metadata_sources(script):
     """A complete ordinary package is authoritative; old one-file fixtures remain readable."""
     script = Path(script)
     package = package_directory(script.parent)
-    if (package / "engine.py").is_file():
+    if (package / "engine.py").is_file() or (package / "procedure.py").is_file():
         if not (package / "version.py").is_file():
             raise RuntimeError("Runtime package is incomplete: version.py is missing")
         scenario_source = package / "scenario_catalog.py"
         if not scenario_source.is_file():
             scenario_source = package / "simulation.py"
         if not scenario_source.is_file():
-            scenario_source = package / "engine.py"  # Immutable RC3 and historical fixtures.
+            scenario_source = package / ("engine.py" if (package / "engine.py").is_file() else "procedure.py")
         return package / "version.py", scenario_source
     return script, script
 

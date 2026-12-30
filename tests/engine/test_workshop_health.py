@@ -93,9 +93,41 @@ class WorkshopHealth(unittest.TestCase):
         self.assertFalse(snapshot.fields)
         self.assertFalse(snapshot.adverse_evidence)
 
-    def test_a_fallback_must_not_hide_initial_smart_warning_bits(self):
+    def test_a_fallback_must_not_hide_smart_warning_bits(self):
         partial = {"device": {"protocol": "ATA"}, "smart_status": {"passed": True}}
         commands = Mock(end=False)
         commands.run.side_effect = [response(partial, 0), response(ata(3), 64)]
         snapshot = health.observe(self.disk, "initial", 0, commands)
         self.assertEqual(snapshot.status_bits, 64)
+
+    def test_generic_scsi_is_followed_by_one_targeted_ssd_or_defects_query(self):
+        # smartctl -a does not include SCSI defects or SSD endurance logs.
+        generic = scsi()
+        del generic["scsi_pending_defects"]
+        for medium in ("HDD", "SSD"):
+            commands = Mock(end=False)
+            extra = {"device": {"protocol": "SCSI"}, "scsi_pending_defects": {"count": 1}}
+            if medium == "SSD":
+                extra["scsi_percentage_used_endurance_indicator"] = 100
+            commands.run.side_effect = [response(generic), response(extra)]
+            disk = replace(self.disk, medium=medium, transport="sas")
+            reading = health.observe(disk, "initial", 0, commands)
+            self.assertEqual(commands.run.call_count, 2)
+            argv = commands.run.call_args.args[0]
+            self.assertEqual(argv[0], "smartctl")
+            self.assertIn("defects", argv)
+            self.assertEqual("ssd" in argv, medium == "SSD")
+            self.assertEqual(reading.fields.get("pending"), 1)
+            self.assertEqual(bool(reading.adverse_evidence), medium == "SSD")
+
+    def test_unsupported_extra_scsi_page_keeps_existing_counters(self):
+        generic = scsi(verify=7)
+        del generic["scsi_pending_defects"]
+        cmd = Mock(end=False)
+        cmd.run.side_effect = [response(generic), response({}, 2)]
+        disk = replace(self.disk, medium="HDD", transport="sas")
+        result = health.observe(disk, "initial", 0, cmd)
+        self.assertEqual(cmd.run.call_count, 2)
+        self.assertEqual(result.fields["verify_uncorrected"], 7)
+        self.assertNotIn("pending", result.fields)
+        self.assertIn("pending defects", result.optional)

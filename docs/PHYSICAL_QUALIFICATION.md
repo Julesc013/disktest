@@ -14,8 +14,8 @@
 Use the downloaded file directly. These two commands check the version and request inspection. At the device prompt enter the independently identified whole disk. The inspection command has no Start prompt.
 
 ```sh
-python3 -IBS DiskTest-0.9.0-rc.25.pyz --version
-sudo python3 -IBS DiskTest-0.9.0-rc.25.pyz --inspect
+python3 -IBS DiskTest-0.9.0-rc.26.pyz --version
+sudo python3 -IBS DiskTest-0.9.0-rc.26.pyz --inspect
 ```
 
 Compare the reported capacity and identity with the device label, controller mapping and a separate local inventory. Disk letters can change on a reboot. A drive may be identified by a kernel number when a bridge withholds its serial. Never treat the number or a similar model name alone as proof of bay identity. If the mapping is uncertain, stop at inspection.

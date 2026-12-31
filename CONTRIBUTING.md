@@ -32,7 +32,7 @@ Check the current `dev` tip, read the [current design](docs/ARCHITECTURE.md) and
 ```sh
 python3 -IB -m unittest discover -s tests/engine -t . -v
 python3 -IB tests/engine/fixtures/gpt_probe.py
-python3 -B tools/check_public_markdown.py --version 0.9.0-rc.25
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.26
 python3 -B tools/direct_publish.py --prepare dist
 python3 -B tools/verify_companion.py
 python3 -B tools/qualify_companion.py --output evidence/companion.json
@@ -42,7 +42,7 @@ Use a fresh output directory. The last check expects a clean committed tree and 
 
 ## Review boundaries
 
-Use [the evidence map](docs/0.9.0/QUALIFICATION-STATUS.md#rc25-software-review) and compare an actual permitted order with its adverse twin. A real workshop order requires an independent hardware decision. Keep private identifiers and complete native diagnostics outside public commits.
+Use [the evidence map](docs/0.9.0/QUALIFICATION-STATUS.md#rc26-software-review) and compare an actual permitted order with its adverse twin. A real workshop order requires an independent hardware decision. Keep private identifiers and complete native diagnostics outside public commits.
 
 ## Reports and fixtures
 
@@ -68,7 +68,7 @@ For each new DiskTest prerelease gate, record the reviewer under `independent_re
 
 ## Releases
 
-Validate the exact commit and its runnable files. [The build](tools/direct_archive.py) emits the portable single file and source ZIP without build-time dependencies. The [candidate check](tools/direct_publish.py) creates optional checksums and checks the tested guest bytes. It uses the [immutable draft transaction](tools/publish_release.py) to verify the target commit, latest stable release, draft metadata and every asset.
+Validate the exact commit and its runnable files. [The build](tools/direct_archive.py) emits the portable single file, setup ZIP and curated source ZIP without build-time dependencies. The [candidate check](tools/direct_publish.py) creates optional checksums and checks the tested guest bytes. It uses the [immutable draft transaction](tools/publish_release.py) to verify the target commit, latest stable release, draft metadata and every asset.
 
 Record independent G1–G9 decisions on the frozen revision, then commit the evidence. `python3 -B tools/release_readiness.py --fingerprint` covers all tracked inputs except the register. Seal that register separately. Use `python3 -B tools/release_readiness.py --check` before promotion.
 

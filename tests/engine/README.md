@@ -15,21 +15,22 @@ Start in [the repository root](../../README.md). [B01–B15](../../docs/0.9.0/rc
 
 Run `python3 -IB -m unittest discover -s tests/engine -t . -v`. [bench.py](bench.py) substitutes only controlled observations and access in the local journey. Its targets are regular files. The application executes GNU dd and compares actual bytes. [The device tests](test_device.py) and [topology tests](test_topology.py) isolate rejection decisions. [The assessment tests](test_assessment.py) use known answers independent of the command runner.
 
-[The guest exercise](guest/exercise.py) is only for the offline station launched by [CI](../../.github/workflows/direct-order.yml). It requires its dedicated virtual kernel flag, a specific file-backed hardware inventory and PID 1 as its parent. Use the container and QEMU command in the workflow, never launch the internal script on a station. Its PTYs exercise ordinary account to sudo, both packages, boot, active swap, named data mounts, busy mounts, competing claims, direct transfers, GPT and ext4, two Skips, End and competing orders. [The trace guard](guest/trace_guard.py) distinguishes a capability query from a discard request. A regular-file pass cannot establish these kernel behaviours.
+[The guest exercise](guest/exercise.py) is only for the offline station launched by [CI](../../.github/workflows/direct-order.yml). It requires its dedicated virtual kernel flag, a specific file-backed hardware inventory and PID 1 as its parent. Use the container and QEMU command in the workflow, never launch the internal script on a station. Its PTYs exercise ordinary account to sudo, loose and installed entries, boot, active swap, named data mounts, busy mounts, competing claims, direct transfers, GPT and ext4, two Skips, End and competing orders. [The trace guard](guest/trace_guard.py) distinguishes a capability query from a discard request. A regular-file pass cannot establish these kernel behaviours.
 
 Check [command](test_command.py), [procedure](test_procedure.py), [transfer](test_media.py), [output](test_output.py), [health](test_health.py), [layout](test_filesystem.py) and [packaging](test_package.py) controls before changing any corresponding observation or policy. Keep the old API-dependent suite with its [original runtime](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.23/tests/engine).
 
 ## Test the downloaded program
 
-Use a trusted checkout that builds the same application and README as the release. Run these checks unprivileged from the root. Supply one exact filename per command. The first command covers the checkout, launcher and builder. The other two compare the supplied file with a fresh build before loading it and exercise the runtime suite with the package as the import source.
+Use a trusted checkout that builds the same application and README as the release. Run these checks unprivileged from the root. Supply one exact filename per command. The first command covers the checkout, launcher and builder. The other three compare the supplied file with a fresh build before loading it and exercise the runtime suite with the package as the import source.
 
 ```sh
 python3 -IB -m unittest discover -s tests/engine -t . -v
-python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.25.pyz
-python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.25-source.zip
+python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.26.pyz
+python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.26-source.zip
+python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.26-setup.zip
 ```
 
-The [replay](fixtures/packed_suite.py) uses a private copy of the checked bytes. It checks the application import paths, reports the module count and rejects an unexpected skip. Only `test_package` and `test_scaffold` run solely in checkout discovery because they inspect or build that tree. The package replay uses synthetic observations and temporary files. The separate guest exercises the real launchers and kernel operations.
+The [replay](fixtures/packed_suite.py) uses a private copy of the checked bytes. It checks the application import paths, reports the module count and rejects an unexpected skip. The package, scaffold, activation and setup modules run in checkout discovery. Publication tests require the full repository. [Setup controls](test_setup.py) build from curated files and use disposable prefixes. [Activation controls](test_activation.py) interrupt fresh installs and upgrades before repeating recovery. The package replay uses synthetic observations and temporary files. The separate guest exercises the real launchers and kernel operations.
 
 ## Mixed-controller Linux guest
 
@@ -41,7 +42,7 @@ docker build -t direct-guest -f tests/engine/guest/Dockerfile .
 docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,noexec,size=2560m direct-guest | tee console
 ```
 
-The harness first checks the synthetic station marker, inventory, QEMU models, capacities and driver ancestry. Failure before this point is a guest construction problem. The original 14 virtio-scsi devices and the additional fault device stay separate from eight SAS, one AHCI, one USB and one NVMe unit. For a full source order, type the absolute device path at the unmodified launcher’s prompt. For the eight simultaneous SAS orders, start each PYZ with no order arguments and type the kernel name. Check the proposed HDD default and device before accepting Start, then verify the stored input and final bytes. Require eight `Verified full SAS order` lines, the final overlap confirmation and `DISKTEST_SYNTHETIC_COMPLETE`. Compare both guest package hashes with the [release evidence](../../docs/0.9.0/QUALIFICATION-STATUS.md#rc25-software-review) when checking the published release.
+The harness first checks the synthetic station marker, inventory, QEMU models, capacities and driver ancestry. Failure before this point is a guest construction problem. The original 14 virtio-scsi devices and the additional fault device stay separate from eight SAS, one AHCI, one USB and one NVMe unit. For a full source order, type the absolute device path at the unmodified launcher’s prompt. For the eight simultaneous SAS orders, start each PYZ with no order arguments and type the kernel name. Check the proposed HDD default and device before accepting Start, then verify the stored input and final bytes. Require eight `Verified full SAS order` lines, the final overlap confirmation and `DISKTEST_SYNTHETIC_COMPLETE`. Compare both guest package hashes with the [release evidence](../../docs/0.9.0/QUALIFICATION-STATUS.md#rc26-software-review) when checking the published release.
 
 After the 27 orders used for the release, `dev` adds a return test on a throttled 4K-sector read. Send Skip at the first progress report and Resume after the return health check. Compare both command lengths and the final receipt with the [per-process kernel offsets](guest/trace_guard.py). Require `Verified resumed read against kernel offsets` with the confirmed prefix, remainder and total. A prefix from one process and a matching suffix from another must fail even if the sums agree.
 

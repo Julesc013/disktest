@@ -4,7 +4,7 @@
 
 ## Restart examples
 
-[Current tests](../../../tests/engine/README.md) · [What the candidate actually proves](../QUALIFICATION-STATUS.md#rc25-software-review). The examples are a design target. A case heading alone does not establish coverage of every proposed adverse variation.
+[Current tests](../../../tests/engine/README.md) · [What the candidate actually proves](../QUALIFICATION-STATUS.md#rc26-software-review). The examples are a design target. A case heading alone does not establish coverage of every proposed adverse variation.
 
 Use the [direct rules](DECISIONS.md#restart-decisions), [control flow](ENGINE.md#restart-control-flow) and [procedure](PROCEDURE.md#restart-procedure). W14, B and A numbers keep earlier witnesses traceable. Check actual results at the tested revision. A plan or an older pass cannot close a changed case.
 
@@ -94,7 +94,7 @@ Vary just the health dimension on a verified sample with zero long bytes. Confir
 
 ## Setup acceptance
 
-**W14-06/07/08 · Proposed for RC26.** Use the [product-local setup contract](ENGINE.md#installation-and-activation). These are acceptance cases, not completed tests. The [original S01–S20](https://github.com/Julesc013/disktest/blob/fe94c79c863d17a7993e0ec16ed2c2202032ec1e/docs/0.9.0/rc14/ACCEPTANCE.md#setup-acceptance) remain reproducible on their own inputs. S01–04 replace legacy migration obligations with preservation. S07, S14 and S16–20 follow direct entry and independent products. Retain the relevant adverse controls throughout.
+**W14-06/07/08 · RC26 software contract.** Use the [product-local setup contract](ENGINE.md#installation-and-activation). These are acceptance cases, not completed tests. The [original S01–S20](https://github.com/Julesc013/disktest/blob/fe94c79c863d17a7993e0ec16ed2c2202032ec1e/docs/0.9.0/rc14/ACCEPTANCE.md#setup-acceptance) remain reproducible on their own inputs. S01–04 replace legacy migration obligations with preservation. S07, S14 and S16–20 follow direct entry and independent products. Retain the relevant adverse controls throughout.
 
 | ID | Prove | Counterexample or boundary |
 | --- | --- | --- |

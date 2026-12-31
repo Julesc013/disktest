@@ -12,6 +12,6 @@
 | Identity no longer matches | Stop. Reconcile the physical unit independently before considering a new order. |
 | No usable health | Check permissions and tools and the specific provider error. A technician may continue after an explicit warning only if the device is otherwise eligible. |
 
-The direct package needs no installation recovery. For old managed installations use the documentation at the matching historical tag.
+A loose copy can inspect a damaged installation without running it. See [software recovery and removal](INSTALLATION.md#recovery-and-removal). Do not use software recovery to infer what a terminated order wrote. For old managed installations use the documentation at the matching historical tag.
 
 [Current operator guide](../README.md) · [Earlier guide through RC23](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/docs/RECOVERY.md)

@@ -12,7 +12,7 @@ Record the exact version, entry file, platform and kernel, transport, reported g
 
 ## Find a stop without sending a log
 
-The optional [event index](../tools/order_index.py) runs separately from the application, from a `dev` checkout. Give it one readable, private copy of an RC25 session. It reads standard input and needs no drive name, administrator access or network.
+The optional [event index](../tools/order_index.py) runs separately from the application, from the product source ZIP or a matching checkout. Give it one readable, private copy of an RC25 or RC26 session. It reads standard input and needs no drive name, administrator access or network.
 
 ```sh
 python3 -IBS tools/order_index.py < /path/to/private/copy/debug.jsonl
@@ -20,7 +20,7 @@ python3 -IBS tools/order_index.py < /path/to/private/copy/debug.jsonl
 
 Use the line number and elapsed seconds to locate the first unexpected event in the original. Check the nearby human lines for the exact action and diagnostic. A helper exit code can describe missing telemetry. Check the matching health observation before interpreting it. A launch without a return leaves execution uncertain. `approved` followed by `stopped` can mean preparation failed before an assessment. Check mounts and the actual disk state independently.
 
-The index prints recognised events, tool names, statuses, field counts and recorded ranges. It omits command arguments, free text and identifiers. Keep the index private too. Timing and capacity can still identify a job. An exit of 0 means the stream was indexed. It says nothing about authenticity, completeness or drive fitness. A broken line, mismatched helper pair or second session start returns 2. Preserve the original even when the end is missing.
+The index prints recognised events, tool names, statuses, field counts and recorded ranges. It omits command arguments, free text and identifiers. Keep the index private too. Timing and capacity can still identify a job. An exit of 0 means the stream was indexed. It says nothing about authenticity, completeness or drive fitness. A broken line, unsupported schema, mismatched helper pair or second session start returns 2. With RC26 the index checks session, sequence, selected identity, mode, operation numbers, flush records and contiguous coverage. It reports a missing last return, settlement, delivery or assessment separately. An incomplete stream can be useful even when no outcome is available. An earlier RC25 record has fewer checks. Preserve the original even when the end is missing.
 
 ## Reading the private event file
 
@@ -30,6 +30,9 @@ The index prints recognised events, tool names, statuses, field counts and recor
 | `launch` and `return` | Pair command arguments with the actual status, timeout, cancellation and captured text. A missing return requires investigation. |
 | `health` | Check phase, available fields, missing critical and optional items, conflicts and measured errors. A final observation can still lack telemetry. |
 | `approved` then `stopped` | Read the refusal. Confirming Start did not prove exclusive access. Check which, if any, approved mounts were released. |
+| `attempt`, `work-return`, `settled` | Match the requested remainder, returned helper, required target flush and observed descriptor offset. A zero-count GNU dd preflight before approval earns no coverage. |
+| `control`, `retry` | Check the action and whether a Skip was accepted. Follow the confirmed offset and delay. A scheduled retry adds no evidence of success. |
+| `delivery` | Check transcript state, loss and intended exit. Verify actual files and process status independently. |
 | `order-error` | Locate the operation that lost evidence or could not continue. Inspect the latest physical state before considering another operation. |
 | `order-outcome` | Compare `sample_verified`, `layout`, `long_attempts`, `long_confirmed`, `long_outstanding`, `final_observed`, `grade` and `complete`. A null grade means insufficient evidence. An absent record proves neither success nor an unchanged disk. |
 

@@ -2,7 +2,7 @@
 
 **Use `--inspect` for information alone.** Review [eligibility](SUPPORT_MATRIX.md) and the [station checklist](INSTALLATION.md#workshop-station-checklist). A Read order also destroys data.
 
-1. DiskTest resolves the named whole device and observes identity, active use and available SMART or controller data. A protected target stops after inspection.
+1. DiskTest resolves the named whole device and observes identity, active use and available SMART or controller data. A protected target stops after inspection. Before order entry an eligible privileged launch checks the GNU dd options using zero bytes between the system zero and null devices. No target bytes are used.
 2. Supply the Quality Order and brand. Choose the plain human log. Correct exclusions or stop. With no usable telemetry, Continue defaults to No. This decision never authorises a disk effect.
 3. Review the single Start, including the exact device, all mounts to release, intended erasure, offset ranges, temporary layout and long mode. A change of use or identity invalidates the review. No application resumes a previous approval.
 4. DiskTest claims the target, confirms the unit serial again when SMART supplied it, releases only approved data mounts, obtains raw access, writes a 64 KiB midpoint sample, flushes this device and reads back for comparison.
@@ -14,7 +14,7 @@
 
 DiskTest starts with `smartctl -a -j` on the named target. Additional queries depend on what the device reported. For SCSI this can include defects, background scan results and SSD endurance. ATA uses the pending defects log and standard device statistics. The [smartctl reference](https://manpages.debian.org/trixie/smartmontools/smartctl.8.en.html) describes the available pages and status bits. A rejected optional query leaves other valid observations available. Support varies by drive and bridge.
 
-The assessment compares uncorrected read, write and verify counts. An existing nonzero count is disclosed. New device-attributable uncorrected errors or exhausted endurance can produce FAIL. A pending sector or conflicting values prevent a clean PASS. Some NVMe data applies to a controller and cannot by itself attribute a change to a namespace. Absence of health has its own confirmation and warning. A successful order with no drive telemetry is a functional result with unknown firmware condition.
+The assessment compares uncorrected read, write and verify counts. An existing nonzero count is disclosed. When both NVMe sources report the temperature warning alone, it remains a warning. A contradictory or uncertain report needs review. New device-attributable uncorrected errors or exhausted endurance can produce FAIL. A pending sector or conflicting values prevent a clean PASS. Some NVMe data applies to a controller and cannot by itself attribute a change to a namespace. Absence of health has its own confirmation and warning. A successful order with no drive telemetry is a functional result with unknown firmware condition.
 
 [Detailed procedure and future cases](0.9.0/rc14/PROCEDURE.md#restart-procedure)
 

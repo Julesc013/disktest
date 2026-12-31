@@ -1,5 +1,13 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC26 software review
+
+**1 January 2027 AEDT.** This development candidate retains the [direct order](../../README.md). Use the [field controls](rc14/ACCEPTANCE.md#rc26-field-controls) for the order and [S01–S20](rc14/ACCEPTANCE.md#setup-acceptance) for distribution. The [register](rc5/RELEASE-READINESS.json) must bind the reviewed revision before promotion. Independent software review, owner approval, published-download checks and physical acceptance are separate decisions.
+
+**Revisions excluded from promotion.** The [first guest](https://github.com/Julesc013/disktest/actions/runs/52991797943) exposed a retry timing error after partial progress. [371f70fe](https://github.com/Julesc013/disktest/actions/runs/52992420991) corrected the error. All six [343eaafa jobs](https://github.com/Julesc013/disktest/actions/runs/52993853362) passed, including a complete installed synthetic order. Independent review still found control dispatch during revalidation, incomplete EFI matching, inconsistent health interpretation, diagnostic blind spots, package identity and repair defects. The [engineering record](../WORK_0.9.0.md#1-january-2027--rc26-field-corrections) describes the additional controls. Do not use these earlier artifacts for release.
+
+**What remains external.** The [guest](../../tests/engine/guest/exercise.py) uses emulated controllers and private backing files. Its command, kernel, failure and concurrency evidence cannot establish physical firmware compatibility. B15 is the 0.10 picker. G10 needs actual publication. G11 and A32 need [station evidence](../PHYSICAL_QUALIFICATION.md) and [stable acceptance](STABLE-ACCEPTANCE.md). The three anticipated HDD Zero records have not been evaluated. A recorded PASS alone cannot close the long write.
+
 ## RC25 software review
 
 **31 December 2026 AEDT.** This candidate tests the [direct Linux order](../../README.md) from the source ZIP and PYZ. The [review questions](#rc24-software-review) continue to apply to each new input. A prior decision or a passing development run cannot qualify a later revision. The [register](rc5/RELEASE-READINESS.json) at the exact release tag binds the independent decisions. Development uses an open register until review has finished.

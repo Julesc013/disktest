@@ -14,7 +14,7 @@ python3 -IB -m unittest discover -s tests/engine -t . -v
 python3 -IB tests/engine/fixtures/gpt_probe.py
 ```
 
-Compare with the [work queue](../../../TODO.md#next-action) and [RC25 record](../QUALIFICATION-STATUS.md#rc25-software-review). B15 is the only pending picker test. A failed, missing or unexpectedly skipped direct case requires a first-divergence report. Use [the hosted job](../../../.github/workflows/direct-order.yml) for file-backed SCSI tests. The guest init and exercise scripts are internal to that guest.
+Compare with the [work queue](../../../TODO.md#next-action) and [RC26 record](../QUALIFICATION-STATUS.md#rc26-software-review). B15 is the only pending picker test. A failed, missing or unexpectedly skipped direct case requires a first-divergence report. Use [the hosted job](../../../.github/workflows/direct-order.yml) for file-backed SCSI tests. The guest init and exercise scripts are internal to that guest.
 
 **For the prior failure** use [RC23](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.23). The reported order reached Start, then stopped at the baseline before the principal transfer. Regress the observable boundary using the direct path, without reintroducing its selector or cable question. Prior approvals and grades cannot be imported.
 

@@ -4,7 +4,7 @@
 
 ## Restart control flow
 
-**RC25 implementation.** [Follow the actual functions](../../ARCHITECTURE.md#function-map). The design below explains decisions and future substitutions. The implementation has one contiguous long interval, one current operation, one in-memory attempt owner and a direct CLI. There is no generic scheduler or restart from an old approval.
+**RC26 implementation.** [Follow the actual functions](../../ARCHITECTURE.md#function-map). The design below explains decisions and future substitutions. The implementation has one contiguous long interval, one current operation, one in-memory attempt owner and a direct CLI. There is no generic scheduler or restart from an old approval.
 
 **30 December 2026 · W14-01/03/04/05.** The [function map](../../ARCHITECTURE.md#function-map) owns the split into files. The [procedure](PROCEDURE.md#restart-procedure) owns the meaning of success. The sketch below makes the branch points reviewable before writing code. The prior controller is a source of regression cases. Its abstractions are optional.
 
@@ -79,13 +79,13 @@ Begin with a reader for existing diagnostics. If persistent continuation becomes
 
 ## Installation and activation
 
-**W14-06/07/08 · RC26 proposed contract.** [Scope and schedule](../../../TODO.md#offline-distribution-and-setup) · [S01–S20](ACCEPTANCE.md#setup-acceptance) · [Previous combined installer design](https://github.com/Julesc013/disktest/blob/fe94c79c863d17a7993e0ec16ed2c2202032ec1e/docs/0.9.0/rc14/ENGINE.md#installation-and-activation). This section supersedes the old combined manager. The public RC25 application remains a direct program without these commands.
+**W14-06/07/08 · RC26 contract.** [Scope and schedule](../../../TODO.md#offline-distribution-and-setup) · [S01–S20](ACCEPTANCE.md#setup-acceptance) · [Previous combined installer design](https://github.com/Julesc013/disktest/blob/fe94c79c863d17a7993e0ec16ed2c2202032ec1e/docs/0.9.0/rc14/ENGINE.md#installation-and-activation). This section supersedes the old combined manager. The public RC25 application remains a direct program without these commands.
 
 ### One interface
 
 A tiny first-argument router recognises exact maintenance verbs before importing the application. Empty input, an ordinary name or a device flag follow the direct route unchanged. Use `--device setup` to disambiguate an operand. Source, module, PYZ and managed commands reach one implementation in `source/disktest_setup/`. A broken application must leave maintenance reachable from intact media. Setup help and inspection never run drive discovery, start an order, request device privileges or create a test log.
 
-| Proposed action | Single responsibility |
+| Action | Single responsibility |
 | --- | --- |
 | `setup [SOURCE]`, `install`, `update`, `upgrade` | Resolve one local source. Explain first install, no-op or change. A download defaults to itself. An installed command asks for a source when ambiguous. |
 | `status`, `versions`, `verify [SOURCE]`, `compare SOURCE`, `doctor` | Read selection, actual executable, provider, state compatibility, drift and prerequisites. An explicit smoke uses application and setup identity only. Pin or unpin by exact instance in a separate confirmed change. |
@@ -106,7 +106,7 @@ Use ordinary functions. `resolve_source` produces a bounded snapshot, `inspect_p
 
 Use `--user` for `~/.local`, `--system` for `/usr/local`, `--portable DIR` for a movable relative installation and `--prefix DIR` for an explicitly owned destination. If offered, `--scope` and `--source` translate to the same plan. Reject contradictions. Loose execution never registers itself. A managed entry acts on its own resolved prefix. Show other PATH choices. Preserve package-owned files, edited aliases, unrelated links and unknown installations. Offer a separate prefix. Do not take over `/usr`.
 
-Display source, origin, verification, versions, scope, required authority, selected paths, cost, changes, preserved files, rollback and blockers. One default-No confirmation. Enter, EOF or interruption cannot approve. `--dry-run` makes no persistent change. JSON, non-interactive and redirected input preview unless a complete plan explicitly requests `--apply` or `--yes`. Keep machine output clean and diagnostics on stderr. Record cancellation separately. Proposed maintenance statuses are 0 success, preview or unchanged, 1 execution error, 2 usage, 3 integrity or policy, 4 busy or ambiguous, 5 recovery needed and 130 interruption. Drive-order codes stay separate.
+Display source, origin, verification, versions, scope, required authority, selected paths, cost, changes, preserved files, rollback and blockers. One default-No confirmation. Enter, EOF or interruption cannot approve. `--dry-run` makes no persistent change. JSON, non-interactive and redirected input preview unless a complete plan explicitly requests `--apply` or `--yes`. Keep machine output clean and diagnostics on stderr. Record cancellation separately. Maintenance statuses are 0 success, preview or unchanged, 1 execution error, 2 usage, 3 integrity or policy, 4 busy or ambiguous, 5 recovery needed and 130 interruption. Drive-order codes stay separate.
 
 ### Local verification
 

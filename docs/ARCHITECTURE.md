@@ -1,6 +1,6 @@
 # DiskTest architecture
 
-**31 December 2026 · RC25 implementation.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. [RC24](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) introduced the direct order. RC25 retains that entry point.
+**1 January 2027 · RC26 implementation.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. [RC24](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) introduced the direct order. RC26 keeps direct entry separate from software maintenance.
 
 ## Design from the finished program backwards
 
@@ -13,23 +13,26 @@ A technician can name any Linux block device or eventually choose it from a tabl
 | Different workshops, return conditions and test choices | Resolve an immutable plan from the job, observations and typed site values. | Ordinary typed defaults in one file. No general rule interpreter. |
 | Full, shortened, repeated and interrupted work | One explicit procedure handles a particular operation and its attempts. | One principal extent, explicit gaps, a short pending list and a single foreground worker. |
 | Multiple display styles, progress and audit | Emit a fact once. Format once for the human destinations, add native detail privately. | One screen style, one human log style, automatic private diagnostics and native `dd` progress. |
-| Several package formats and optional setup | All packages launch the same application. Installation owns no procedure logic. | Extracted source and a standard-library PYZ made from it, local prerequisites only. |
+| Several package formats and optional setup | All packages launch the same application. Installation owns no procedure logic. | Source, PYZ, the same PYZ inside the setup ZIP and a relocatable installed command. |
 | Parallel benches and independent review | One process per order, one target claim, one private run directory. | Start two concurrent disposable jobs, then stall one flush while ten peers keep running. Compare with sixteen jobs. |
 
 ## Small source tree
 
-[run.py](../run.py) adds only the local source directory and calls [cli.main](../source/disktest/cli.py). The [archive builder](../tools/direct_archive.py) packages the same imported modules. The [single earlier design](https://github.com/Julesc013/disktest/blob/775277289acd55e12d0ddec7057c9cb503d3c00e/docs/ARCHITECTURE.md) preserves the function proposals before development.
+[run.py](../run.py) adds the local source directory and calls [the router](../source/disktest_entry.py). A device request goes to [cli.main](../source/disktest/cli.py). Exact maintenance verbs go to the separate [setup entry](../source/disktest_setup/cli.py). The [archive builder](../tools/direct_archive.py) packages the same imported modules. The [single earlier design](https://github.com/Julesc013/disktest/blob/775277289acd55e12d0ddec7057c9cb503d3c00e/docs/ARCHITECTURE.md) preserves the function proposals before development.
 
 ## Function map
 
 | Boundary | Actual owner | Where to look first |
 | --- | --- | --- |
+| Package contents and local input identity | [payload.py](../source/disktest_setup/payload.py) | `resolve_source`, `identify`, `portable` |
+| Prefix inspection and read-only plan | [store.py](../source/disktest_setup/store.py) | `inspect_prefix`, `plan_change` |
+| Lock, stage, select, verify and recover | [transaction.py](../source/disktest_setup/transaction.py) | `apply_change`, `change`, `reconcile` |
 | Reference, order, health decision, editable preview, Start | [cli.py](../source/disktest/cli.py) | `read_target`, `intake`, `read_order`, `review` |
 | Live identity, connected storage, current use and claim | [device.py](../source/disktest/device.py) | `resolve`, `related`, `inspect_use`, `prepare`, `recheck` |
 | Explicit workshop decisions | [policy.py](../source/disktest/policy.py) | `device_rules`, `use_issues`, `check_intake`, `resolve_order` |
 | SMART, protocol fallbacks and contradictions | [health.py](../source/disktest/health.py) | `observe`, `parse_page`, `combine`, `evaluate`, `extra_queries`, `confirm_unit` |
 | Current attempt, health checkpoints and remaining interval | [procedure.py](../source/disktest/procedure.py) | `Run.execute_steps`, `Run.layout`, `Run.long_pass`, `Run.receipt`, `execute` |
-| Commands, control and settlement | [command.py](../source/disktest/command.py) | `Commands.run`, `blocking`, `poll`, `stop_requested` |
+| Commands, control and settlement | [command.py](../source/disktest/command.py) | `Commands.run`, `blocking`, `poll`, `stop_requested`, `ready` |
 | Aligned byte effects | [media.py](../source/disktest/media.py) | `sample`, `read_back`, `transfer`, `persist` |
 | Temporary partition, ext4 and cleanup | [filesystem.py](../source/disktest/filesystem.py) | `Layout.parts`, `wait_for_child`, `expected_child`, `exercise_filesystem`, `clean_layout` |
 | Independent verdict | [assessment.py](../source/disktest/assessment.py) | `changes`, `assess` |
@@ -57,7 +60,7 @@ After preparation, `Run` owns one confirmed prefix and one remaining interval. L
 
 ## Review budget
 
-The working application occupies about two thousand Python source lines including comments and spacing. The automated controls are separate. Count with `wc -l run.py source/disktest/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc25-software-review) separately from fixture timings.
+Measure the order code, entry and optional setup separately. Count comments and spacing with `wc -l run.py source/disktest/*.py source/disktest_entry.py source/disktest_setup/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc26-software-review) separately from fixture timings.
 
 ## Extending the evidence without another logger
 

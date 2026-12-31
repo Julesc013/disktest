@@ -201,3 +201,47 @@ class ControlFlow(unittest.TestCase):
         retries = [row for row in map(json.loads, job.debug[0].splitlines()) if row["kind"] == "retry"]
         self.assertEqual([(row["delay_s"], row["stalls"]) for row in retries], [(1, 0), (2, 1)])
         self.assertEqual(job.code, 0)
+
+    def test_control_during_the_last_binding_check_precedes_dispatch(self):
+        from disktest.command import Commands
+        for step in ("Write and compare sample", "Full zero"):
+            for decision in ("e", "r"):
+                with self.subTest(step=step, decision=decision):
+                    job = Bench()
+                    calls = []
+                    native = Commands.begin
+                    verify = job.verify
+
+                    def watch(cmd, *args, **kwargs):
+                        self.control = cmd
+                        native(cmd, *args, **kwargs)
+
+                    def check(target):
+                        verify(target)
+                        cmd = self.control
+                        if cmd.step == step:
+                            calls.append(cmd.step)
+                            if len(calls) == 1:
+                                cmd.interrupted = True
+
+                    job.verify = check
+                    with patch.object(Commands, "begin", watch), patch("select.select", return_value=([1], [], [])):
+                        job.run(["fictional"], "Q\nBrand\ny\ny\n" + decision + "\n")
+                    if decision == "e":
+                        self.assertNotIn("$ dd ", job.text)
+                        self.assertEqual(job.code, 2)
+                        if step.startswith("Write"):
+                            self.assertTrue(job.before == job.after)
+                    else:
+                        self.assertGreaterEqual(len(calls), 2)
+                        self.assertEqual(job.code, 0)
+
+    def test_skip_cannot_defer_an_invalid_transfer(self):
+        def failure(target, span, mode, cmd):
+            cmd.skip = True
+            return span[0], Completion(("dd",), 127, "", "missing", helper_error=True)
+        with patch("disktest.media.transfer", side_effect=failure) as transfer:
+            job = Bench().run(["fictional"])
+        self.assertEqual(transfer.call_count, 1)
+        self.assertIn("invalid reply", job.text)
+        self.assertNotIn("PASS", job.text)

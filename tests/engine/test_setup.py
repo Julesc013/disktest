@@ -117,3 +117,41 @@ class Distribution(unittest.TestCase):
         command.write_bytes(b"hand edited")
         self.run_json("uninstall", "--apply", code=4)
         self.assertEqual(command.read_bytes(), b"hand edited")
+
+    def test_outer_setup_pin_is_checked_against_the_named_zip(self):
+        setup, = self.media.glob("*-setup.zip")
+        outer = hashlib.sha256(setup.read_bytes()).hexdigest()
+        values = self.run_json("--expected-sha256", outer, "--verify", "required", entry=setup)
+        self.assertEqual(values["source"]["input_sha256"], outer)
+        self.assertEqual(values["outcome"], "preview")
+        self.run_json("--expected-sha256", "f"*64, entry=setup, code=3)
+        self.assertFalse(self.prefix.exists())
+
+    def test_preserve_changed_software_when_removing_then_reinstalling(self):
+        state = self.run_json("install", "--apply")["active"]
+        base = self.prefix / "share/disktest"
+        original = base / "instances" / state["app"] / "disktest.pyz"
+        original.write_bytes(b"local change")
+        self.run_json("uninstall", "--apply")
+        self.run_json("setup", "--apply")
+        self.assertEqual(original.read_bytes(), self.pyz.read_bytes())
+        self.assertIn(b"local change", [path.read_bytes() for path in base.rglob("*.pyz")])
+
+    def test_oversize_inactive_receipt_does_not_break_maintenance(self):
+        first = self.run_json("setup", "--apply")["active"]["app"]
+        (self.source / "source/disktest/version.py").write_text('VERSION = "0.9.0-rc.27"\n')
+        self.run_json("update", self.source, "--apply")
+        receipt = self.prefix / "share/disktest/instances" / first / "receipt.json"
+        receipt.write_bytes(b"x" * 1048577)
+        self.assertEqual(self.run_json("status")["instances"][first]["condition"], "changed")
+        self.run_json("rollback", "--apply", code=4)
+        self.run_json("cleanup", "--apply")
+        self.assertEqual(receipt.stat().st_size, 1048577)
+
+    def test_local_fixture_and_other_products_never_become_release_files(self):
+        fixture = self.source / "tests/engine/fixtures/local-only.json"
+        fixture.write_text("invented private data")
+        (self.source / "source/other-product.py").write_text("another product")
+        self.call([*PYTHON, self.source / "tools/direct_archive.py", self.root / "rebuilt"])
+        for path in self.media.iterdir():
+            self.assertTrue(path.read_bytes() == (self.root / "rebuilt" / path.name).read_bytes(), path.name)

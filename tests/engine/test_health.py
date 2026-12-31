@@ -149,3 +149,20 @@ class PartialPages(unittest.TestCase):
             page = health.parse_page(disk, replace(reply, argv=(exe,)), "initial", 0, 0)
             self.assertTrue(page.adverse_evidence)
             self.assertEqual((page.protocol, page.attachment), ("SCSI", "USB"))
+
+    def test_nvme_warning_has_the_same_meaning_via_both_tools(self):
+        disk = Bench(("unit", "pcie", "nvme", "SSD"))
+        disk.image = Path("nvme1n1")
+        disk = disk.resolve("fictional")
+        for bits in (0, 2, 4, 6, 16, 32):
+            page = {"critical_warning": bits}
+            smart = {"smart_status": {"passed": not bits, "nvme": {"value": bits}},
+                     "nvme_smart_health_information_log": page}
+            for reply in (response(smart, 8 if bits else 0), Completion(("nvme",), 0, json.dumps(page), "")):
+                h = health.parse_health(disk, reply, "initial", 1, 0)
+                self.assertEqual(bool(h.adverse_evidence or h.conflicts), bits not in (0, 2), (bits, h))
+        smart["smart_status"]["nvme"]["value"] = 2
+        self.assertTrue(health.parse_health(disk, response(smart, 8), "initial", 0, 0).conflicts)
+        self.assertTrue(health.parse_health(disk, response(smart, 127), "initial", 0, 0).conflicts)
+        missing = Completion(("smartctl",), 127, "", "missing", helper_error=True)
+        self.assertFalse(health.parse_health(disk, missing, "initial", 0, 0).conflicts)

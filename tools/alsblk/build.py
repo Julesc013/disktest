@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import io
+import json
 from pathlib import Path
 import re
 import stat
@@ -18,7 +19,7 @@ def digest(data):
 
 
 def payloads(source=SOURCE):
-    expected = {"alsblk.py", "setup.sh", "alsblk.example.conf"}
+    expected = {"alsblk.py", "setup.sh", "alsblk.example.conf", "__main__.py", "README.md"}
     actual = {p.name for p in source.iterdir() if p.name != "__pycache__"}
     if source.is_symlink() or actual != expected:
         raise ValueError("unexpected source tree")
@@ -32,16 +33,22 @@ def payloads(source=SOURCE):
         raise ValueError("ambiguous version or installer template")
     version = versions[0].decode("ascii")
     setup = setup.replace(b"\nexpected=source\n", b"\nexpected=" + digest(runtime).encode() + b"\n")
-    for data in (runtime, setup, (source / "alsblk.example.conf").read_bytes()):
+    members = {name: (source / name).read_bytes() for name in sorted(expected)}
+    members.update({"setup.sh": setup, "alsblk.py": runtime})
+    for data in members.values():
         if re.search(rb"adaptive[-_]?lsblk", data, re.I):
             raise ValueError("obsolete technical name in active product")
+    manifest = {key: dict(size=len(data), sha256=digest(data)) for key, data in members.items()}
+    members["manifest.json"] = (json.dumps(dict(product="alsblk", schema=1, files=manifest),
+                                           sort_keys=True, indent=2) + "\n").encode()
     archive = io.BytesIO()
     # Stored members make release bytes independent of the zlib version.
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as bundle:
-        for name, data in (("alsblk.py", runtime), ("setup.sh", setup)):
+        for name, data in sorted(members.items()):
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.create_system = 3
-            info.external_attr = (stat.S_IFREG | 0o755) << 16
+            mode = 0o755 if name in ("alsblk.py", "setup.sh") else 0o644
+            info.external_attr = (stat.S_IFREG | mode) << 16
             bundle.writestr(info, data)
     return version, {"alsblk.py": runtime, "alsblk-setup-v%s.zip" % version: archive.getvalue()}
 

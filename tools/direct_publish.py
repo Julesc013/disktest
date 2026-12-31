@@ -1,4 +1,4 @@
-"""Bind the RC25 archive pair to the guest and reuse the reviewed publication transaction."""
+"""Bind the RC26 distributions to the guest and reuse the reviewed publication transaction."""
 import argparse
 import json
 import os
@@ -13,12 +13,16 @@ from direct_archive import build
 from publish_release import file_info, publish_preflighted, require
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.9.0-rc.25"
+VERSION = "0.9.0-rc.26"
 PORTABLE = "DiskTest-" + VERSION + ".pyz"
 SOURCE = "DiskTest-" + VERSION + "-source.zip"
-LABELS = {PORTABLE: "Portable single file (Python)", SOURCE: "Runnable source (ZIP)",
+SETUP = "DiskTest-" + VERSION + "-setup.zip"
+LABELS = {SETUP: "Offline setup (ZIP)", PORTABLE: "Portable single file (Python)", SOURCE: "Runnable source (ZIP)",
           "SHA256SUMS": "Optional SHA-256 checksums"}
-WITNESSES = ("Direct inspection and refusal passed.", "Busy ordinary mount refused without testing.",
+WITNESSES = ("Verified offline user and system setup, independent launch and ordinary refusal.",
+             "Verified complete installed order and transcript.",
+             "Verified system removal after managed orders.",
+             "Direct inspection and refusal passed.", "Busy ordinary mount refused without testing.",
              "Competing writer refused before unmount.", "Changed mount set refused before unmount.",
              "Independent assessment records matched all 27 completed and interrupted sessions.",
              "Verified controller mptsas ", "Verified controller ahci ",
@@ -30,6 +34,7 @@ WITNESSES = ("Direct inspection and refusal passed.", "Busy ordinary mount refus
 
 
 def smoke(directory):
+    directory = directory.resolve()
     with tempfile.TemporaryDirectory() as tmp:
         with zipfile.ZipFile(directory / SOURCE) as z:
             z.extractall(tmp)
@@ -37,12 +42,16 @@ def smoke(directory):
             reply = subprocess.run(["python3", "-IBS", str(path), "--version"], cwd=tmp,
                                    check=True, timeout=15, capture_output=True, text=True)
             require(reply.stdout.strip() == "DiskTest " + VERSION, "Wrong version in " + path.name)
+        with zipfile.ZipFile(directory / SETUP) as z:
+            require(z.read("disktest.pyz") == (directory / PORTABLE).read_bytes(), "Setup payload differs")
+        subprocess.run(["python3", "-IBS", str(directory / SETUP), "--prefix", tmp, "--dry-run"],
+                       cwd=tmp, check=True, timeout=15, capture_output=True)
 
 
 def prepare(directory, console=None):
     build(directory)
     lines = []
-    for name in sorted((SOURCE, PORTABLE)):
+    for name in sorted((SOURCE, PORTABLE, SETUP)):
         value = digest((directory / name).read_bytes())
         lines.append(value + "  " + name + "\n")
         if console is not None:
@@ -75,7 +84,7 @@ def publish(directory):
     commit = clean_snapshot(ROOT, os.environ["GITHUB_SHA"])
     require(os.environ["GITHUB_REF"] == "refs/heads/main", "Only the current main commit can publish")
     notes = ROOT / ("docs/RELEASE_" + VERSION + ".md")
-    meta = dict(version=VERSION, tag="v" + VERSION, commit=commit, title="DiskTest 0.9 RC25",
+    meta = dict(version=VERSION, tag="v" + VERSION, commit=commit, title="DiskTest 0.9 RC26",
                 notes=file_info(notes), body=notes.read_text(encoding="utf-8"), root=str(ROOT),
                 files={name: file_info(directory / name, label) for name, label in LABELS.items()},
                 prerelease=True, make_latest=False)

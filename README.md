@@ -1,6 +1,6 @@
-# DiskTest 0.9 RC25
+# DiskTest 0.9 RC26
 
-DiskTest runs one Linux storage qualification order from a local Python file. RC25 is a prerelease for supervised evaluation on a dedicated station. Type a device directly. No menu or installation is required.
+DiskTest runs one Linux storage qualification order from a local Python file. RC26 is a development build for supervised evaluation on a dedicated station. Type a device directly. No menu or installation is required.
 
 **Use inspection first.** Both Read and Zero orders erase data. Read writes a verification sample and ordinarily replaces the partition table, creates a temporary filesystem and removes it. Only `--inspect` requests information alone. Never run an order against a device whose contents must survive.
 
@@ -16,8 +16,8 @@ sudo python3 -IBS run.py --inspect /dev/sdX
 Alternatively, use only the portable file.
 
 ```sh
-python3 -IBS DiskTest-0.9.0-rc.25.pyz --version
-sudo python3 -IBS DiskTest-0.9.0-rc.25.pyz --inspect
+python3 -IBS DiskTest-0.9.0-rc.26.pyz --version
+sudo python3 -IBS DiskTest-0.9.0-rc.26.pyz --inspect
 ```
 
 Replace `sdX` with the intended whole disk. A bare name, an absolute device path, or `--device` uses the same input. Omit the name to type it at the prompt. Check the version printed by the exact file. An existing `disktest` shell command might still point to an older installation.
@@ -31,7 +31,7 @@ Inspection reports the available identity, capacity, mounts and health. On a pot
 Use a dedicated, disposable disk with exclusive ownership. Keep the program, logs and working directory on different storage. Stop external automounters and concurrent storage managers. Do not test storage shared with another host or accessible through an unaccounted alternate path. A local device lock cannot exclude a second computer.
 
 ```sh
-sudo python3 -IBS DiskTest-0.9.0-rc.25.pyz
+sudo python3 -IBS DiskTest-0.9.0-rc.26.pyz
 ```
 
 1. Type the whole device. Inspect its identity, byte capacity, mounted volumes and available health.

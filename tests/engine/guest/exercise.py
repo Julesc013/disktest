@@ -61,7 +61,7 @@ small, system = (d for d in names if sector(d) == 512)
 print("Synthetic roles", large, small, system)
 PYZ, = Path("/delivery").glob("*.pyz")
 # Only use the distributed files for both CLI journeys.
-archive, = Path("/delivery").glob("*.zip")
+archive, = Path("/delivery").glob("*-source.zip")
 extracted = Path("/usr/local/Source with space")
 with zipfile.ZipFile(archive) as bundle:
     bundle.extractall(extracted)
@@ -143,6 +143,26 @@ def approval(child):
         child.expect_exact("Start [y/N]")
 
 
+# Install offline from read-only downloads on a noexec /tmp. Use the
+# ordinary account for user scope and a separate explicit sudo for system.
+SETUP, = Path("/delivery").glob("*-setup.zip")
+INSTALLED = Path("/usr/local/bin/disktest")
+technician = ["/usr/sbin/runuser", "-u", "technician", "--"]
+python = ["/usr/bin/python3", "-IBS"]
+run(*technician, *python, SOURCE, "install", "--user", "--apply")
+run(*technician, "/home/technician/.local/bin/disktest", "doctor", "--smoke")
+run(*technician, *python, PYZ, "uninstall", "--user", "--apply")
+run(*technician, "sudo", "-n", "/usr/bin/strace", "-f", "-o", "/tmp/setup.trace",
+    "-e", "trace=network,execve", *python, SETUP, "--system", "--apply")
+assert not any("AF_INET" in line for line in Path("/tmp/setup.trace").read_text().splitlines())
+run(*technician, INSTALLED, "--version")
+run(*technician, INSTALLED, "doctor", "--smoke")
+denial = subprocess.run([*technician, *python, PYZ, small], stdin=subprocess.DEVNULL,
+                        capture_output=True, text=True, timeout=30)
+assert denial.returncode == 2 and "Quality Order" not in denial.stdout, denial.stdout
+assert "administrator" in denial.stdout, denial.stdout
+print("Verified offline user and system setup, independent launch and ordinary refusal.")
+
 # Check the negative control independently, before approving a single order.
 bad_byte = 8 * 1048576
 with open("/dev/" + fault, "rb", buffering=0) as probe:
@@ -205,7 +225,7 @@ fault_order()
 run("mkfs.ext4", "-q", "-E", "nodiscard", "/dev/" + system)
 run("mkdir", "-p", "/boot")
 run("mount", "-o", "nodiscard", "/dev/" + system, "/boot")
-for program in (SOURCE, PYZ):
+for program in (SOURCE, PYZ, INSTALLED):
     protected = launch(program, system)
     protected.expect_exact("Inspection only")
     finish(protected, 0)
@@ -283,7 +303,7 @@ for driver, target in extra.items():
     finish(inspect, 0)
     if driver == "usb-storage" and not Path("/media/USB").is_mount():
         raise RuntimeError("USB inspection detached a mounted volume")
-    orders.append((PYZ, target, "read" if driver == "nvme" else "zero"))
+    orders.append((INSTALLED if driver == "ahci" else PYZ, target, "read" if driver == "nvme" else "zero"))
 
 for program, target, mode in orders:
     amount = capacity(target)
@@ -305,6 +325,8 @@ for program, target, mode in orders:
     job.expect_exact("Order        Complete")
     finish(job, 0)
     check_record(directory, amount)
+    if program == INSTALLED:
+        print("Verified complete installed order and transcript.")
     if program == SOURCE:
         assert "Device > /dev/" + target in (directory / "order.log").read_text()
         print("Confirmed typed source order with default HDD mode", target)
@@ -485,6 +507,9 @@ check_resume(traces, "/dev/" + large, total, boundary)
 print("Verified resumed read against kernel offsets", boundary, remaining, total)
 
 
+run(*technician, "sudo", "-n", *python, PYZ, "uninstall", "--system", "--apply")
+assert not INSTALLED.exists()
+print("Verified system removal after managed orders.")
 # The checkout-only reader sees just a finished stream. Keep all private text out.
 summaries = []
 for path in Path("/var/log/disktest").glob("session-*/debug.jsonl"):

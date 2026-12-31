@@ -1,38 +1,47 @@
-"""Reproducible self-contained source ZIP and directly executable Python archive."""
+"""Build one application as a portable PYZ, runnable setup ZIP and standalone source ZIP."""
 import argparse
+import json
 from pathlib import Path
-import re
-import zipfile
+import sys
 
 BASE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BASE / "source"))
+from disktest_setup.payload import FILES, pack, resolve_source
 
 
-def pack(path, files, launcher=False):
-    with path.open("xb") as stream:
-        if launcher:
-            stream.write(b"#!/usr/bin/env python3\n")
-        with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_STORED) as archive:
-            for name, content in sorted(files.items()):
-                info = zipfile.ZipInfo(name)
-                info.external_attr = 0o100644 << 16
-                archive.writestr(info, content, compress_type=zipfile.ZIP_STORED)
-    if launcher:
-        path.chmod(0o755)
+def source_files():
+    names = ["run.py", "README.md", "docs/INSTALLATION.md", "tools/direct_archive.py",
+             "tools/setup_entry.py", "tools/order_index.py", "tests/__init__.py"]
+    names.extend("source/" + name for name in FILES)
+    tests = BASE / "tests/engine"
+    for folder in (tests, tests / "fixtures", tests / "guest"):
+        for path in sorted(folder.iterdir()):
+            if path.name == "test_publication.py":
+                continue  # The GitHub release transaction is repository-only.
+            if path.suffix in (".py", ".json", ".sh", ".md") or path.name == "Dockerfile":
+                names.append(path.relative_to(BASE).as_posix())
+    for name in names:
+        path = BASE / name
+        if path.resolve() != path or not path.is_file():
+            raise ValueError(f"Expected an ordinary source file — {name}")
+        yield name, path.read_bytes()
 
 
 def build(out):
-    source = BASE / "source"
-    package = {f.relative_to(source).as_posix(): f.read_bytes()
-               for f in (source / "disktest").glob("*.py")}
-    version = re.search(rb'VERSION = "([^"]+)"', package["disktest/version.py"])[1].decode()
-    stem = "DiskTest-" + version
+    application = resolve_source(BASE)
+    files = dict(source_files())
+    stem = "DiskTest-" + application.info["version"]
+    setup = {"__main__.py": files["tools/setup_entry.py"], "disktest.pyz": application.data,
+             "manifest.json": json.dumps(application.info, sort_keys=True).encode(),
+             "INSTALLATION.md": files["docs/INSTALLATION.md"]}
     out.mkdir(exist_ok=True, parents=True)
-    pack(out / (stem + ".pyz"), {**package, "__main__.py": (
-        b"from disktest.cli import main\nimport sys\nraise SystemExit(main(sys.argv[1:]))\n")}, True)
-    files = {"source/" + f: body for f, body in package.items()}
-    for name in ("run.py", "README.md"):
-        files[name] = (BASE / name).read_bytes()
-    pack(out / (stem + "-source.zip"), files)
+    for suffix, data in ((".pyz", application.data), ("-setup.zip", pack(setup)),
+                         ("-source.zip", pack(files))):
+        path = out / (stem + suffix)
+        with path.open("xb") as stream:
+            stream.write(data)
+        if suffix == ".pyz":
+            path.chmod(0o755)
 
 
 if __name__ == "__main__":

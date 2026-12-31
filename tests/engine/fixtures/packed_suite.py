@@ -1,13 +1,14 @@
 """B14. Run software cases with imports bound to a verified copy of one download."""
 from pathlib import Path
 import sys
+import zipfile
 from tempfile import TemporaryDirectory
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[3]
-# These two modules explicitly build or load the checkout. Run them in discovery.
-CHECKOUT_TESTS = {"test_package", "test_scaffold"}
+# These modules explicitly build or load the checkout. Run them in discovery.
+CHECKOUT_TESTS = {"test_package", "test_scaffold", "test_publication", "test_setup", "test_activation"}
 
 
 def verify_download(download, folder):
@@ -24,6 +25,10 @@ def verify_download(download, folder):
     # Use the exact bytes checked above even if the original path later changes.
     package = folder / download.name
     package.write_bytes(data)
+    if package.name.endswith("-setup.zip"):
+        with zipfile.ZipFile(package) as archive:
+            package = folder / "disktest.pyz"
+            package.write_bytes(archive.read("disktest.pyz"))
     return package if package.suffix == ".pyz" else package / "source"
 
 

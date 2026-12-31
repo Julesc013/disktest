@@ -96,6 +96,14 @@ def runtime_files(root):
                 raise RuntimeError("Runtime package contains a symbolic link: " + str(path))
             if path.is_file():
                 files.append(path)
+    if (root / "source/disktest_entry.py").is_file():
+        files.append(root / "source/disktest_entry.py")
+        setup = root / "source/disktest_setup"
+        if setup.is_symlink() or not setup.is_dir():
+            raise RuntimeError("Setup source must be an ordinary directory")
+        files.extend(sorted(setup.glob("*.py")))
+        if any(p.is_symlink() for p in files):
+            raise RuntimeError("Linked runtime member")
     return tuple(files)
 
 

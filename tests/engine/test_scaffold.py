@@ -17,7 +17,8 @@ PACKAGE = SOURCE / "disktest"
 class PlanningBoundary(unittest.TestCase):
     def test_python_parses_including_guest_and_build_inputs(self):
         sources = [ROOT / "run.py", ROOT / "tools/direct_archive.py"]
-        for folder in (ROOT / "tests/engine", PACKAGE):
+        sources.extend((SOURCE / "disktest_entry.py", ROOT / "tools/setup_entry.py"))
+        for folder in (ROOT / "tests/engine", PACKAGE, SOURCE / "disktest_setup"):
             sources.extend(folder.rglob("*.py"))
         for path in sources:
             with self.subTest(file=path.name):
@@ -31,7 +32,7 @@ class PlanningBoundary(unittest.TestCase):
                     [sys.executable, *flags, "--version"], cwd=directory, input="", env={},
                     text=True, capture_output=True, timeout=5, check=True,
                 )
-                self.assertEqual(result.stdout.strip(), "DiskTest 0.9.0-rc.25")
+                self.assertEqual(result.stdout.strip(), "DiskTest 0.9.0-rc.26")
                 self.assertEqual(result.stderr, "")
             self.assertEqual(list(Path(cwd).iterdir()), [])
 

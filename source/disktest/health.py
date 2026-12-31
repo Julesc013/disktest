@@ -217,11 +217,8 @@ def combine(first, part):
     # Recompute the obligations after combining. A page that reports a
     # previously absent counter also identifies which other counters matter.
     pages = (first, part)
-    required = set().union(*(p.required or p.gaps for p in pages))
-    if any(p.required and "media error counters" not in p.required for p in pages):
-        required.discard("media error counters")
-        if not any("passed" in p.required and "media error counters" not in p.required for p in pages):
-            required.discard("passed")
+    profiles = [p.required for p in pages if p.required and "media error counters" not in p.required]
+    required = set().union(*(profiles or [p.required or p.gaps for p in pages]))
     conflicts = set(first.conflicts + part.conflicts)
     protocols = {p.protocol for p in pages if p.protocol}
     if len(protocols) > 1:
@@ -329,8 +326,4 @@ def observe(device, phase, effect_epoch, commands):
         log.say("  Warning — elevated endurance usage", "warn")
     if best.gaps:
         log.say("  Missing   " + ", ".join(best.gaps), "warn")
-    log.record("health", phase=phase, fields=dict(best.fields), gaps=best.gaps,
-               adverse=best.adverse_evidence, conflicts=best.conflicts, status=best.status_bits,
-               unit_serial=best.unit_serial, protocol=best.protocol, attachment=best.attachment, optional=best.optional,
-               effect_epoch=effect_epoch)
     return best

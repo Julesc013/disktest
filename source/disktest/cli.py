@@ -1,6 +1,6 @@
 """The direct path asks for one device, observes it and offers one Start."""
 import argparse
-from dataclasses import replace
+from dataclasses import asdict, replace
 import os
 import shutil
 import sys
@@ -61,10 +61,10 @@ def review(plan, log):
     ident = plan.initial_health.unit_serial or disk.serial or disk.stable_id or disk.dev_id
     label = f"{disk.path}  {ident}"
     log.heading("Review and Start")
-    log.say(f"  Order      {plan.order.reference}   {plan.order.brand}")
-    log.say(f"  ERASE      {label}   {disk.model or ''}   {disk.capacity_bytes:,} bytes", "warn")
+    log.field("Order", f"{plan.order.reference}   {plan.order.brand}")
+    log.field("ERASE", f"{label}   {disk.model or ''}   {disk.capacity_bytes:,} bytes", "warn")
     for mount in plan.use.mounts:
-        log.say(f"  Unmount    {mount.path}")
+        log.field("Unmount", mount.path)
     log.say(f"  Sample     Write, flush and compare bytes [{plan.sample[0]:,}, {plan.sample[1]:,})")
     if plan.layout:
         log.say("  Layout     Replace table and both ends with a temporary GPT")
@@ -108,16 +108,17 @@ def intake(req, args, commands):
     log.attach(use.backing_ids if not use.system_ids or args.log_dir else ())
     log.say(f"Session   {log.root}")
     log.heading("Inspection")
-    log.say(f"  Device     {disk.path}   {disk.model or 'Unknown'}   {disk.serial or ''}")
-    log.say(f"  Capacity   {disk.capacity_bytes:,} bytes   {disk.logical_bytes} B sectors")
-    log.say(f"  Medium     {disk.medium or 'Unknown'}")
+    log.field("Device", f"{disk.path}   {disk.model or 'Unknown'}   {disk.serial or ''}")
+    log.field("Capacity", f"{disk.capacity_bytes:,} bytes   {disk.logical_bytes} B sectors")
+    log.field("Medium", disk.medium or "Unknown")
     if disk.stable_id:
-        log.say(f"  Stable ID  {disk.stable_id}")
-    log.say("  Mounted    " + (", ".join(str(m.path) for m in use.mounts) or "None observed"))
-    log.record("inspection", device=disk, use=use)
+        log.field("Stable ID", disk.stable_id)
+    log.field("Mounted", ", ".join(str(m.path) for m in use.mounts) or "None observed")
+    log.record("inspection", device=asdict(disk), use=asdict(use))
     baseline = health.observe(disk, "initial", 0, commands)
-    log.say(f"  Attachment {baseline.attachment or 'Unknown'}")
-    log.say(f"  Protocol   {baseline.protocol or 'Unknown'}")
+    log.observed(baseline)
+    log.field("Attachment", baseline.attachment or "Unknown")
+    log.field("Protocol", baseline.protocol or "Unknown")
     if "health identity mismatch" in baseline.gaps:
         raise Unsafe("Resolve the conflicting health identity before testing")
     rules = policy.device_rules(disk, use)
@@ -187,7 +188,7 @@ def intake(req, args, commands):
         if log.delivery_failed:
             raise Unsafe("Review or transcript unavailable. Start approval cancelled.")
         break
-    log.record("approved", mode=order.mode, device=str(disk.path), generation=disk.generation,
+    log.record("approved", capacity=disk.capacity_bytes, mode=order.mode, device=str(disk.path), generation=disk.generation,
                mount_ids=[m.mount_id for m in use.mounts], sample=plan.sample,
                layout=plan.layout, without_health=order.continued_without_health)
     log.require_debug()
@@ -211,6 +212,7 @@ def main(argv):
         except OSError as exc:
             print(f"Cannot open diagnostic log — {exc}", file=sys.stderr)
             return 2
+        result = 2
         try:
             log.say("DiskTest " + VERSION, "title")
             result = intake(read_target(args, log), args, Commands(log))
@@ -228,7 +230,7 @@ def main(argv):
                         log.say(f"Could not save startup diagnostics — {exc}", "warn")
                 else:
                     log.say("Log storage could not be confirmed. Startup diagnostics unavailable.", "warn")
-            log.close()
+            log.close(result)
         if result != "another":
             return result if not log.delivery_failed else 2
         args.name = args.device = None

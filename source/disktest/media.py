@@ -85,5 +85,8 @@ def transfer(target, span, mode, commands):
         raise Unsafe(f"Uncertain transfer position {offset}")
     if writing and offset > start:
         persist(target, commands)
+    commands.log.record("settled", extent=(start, offset), status=reply.code,
+                        flush="returned" if writing and offset > start else "not required",
+                        cancelled=reply.cancelled)
     commands.log.say(f"  {'Persisted' if writing else 'Read'}   {offset-start:,} of {end-start:,} bytes")
     return offset, reply

@@ -7,6 +7,8 @@
 
 - Updated the [development sequence](docs/ROADMAP.md#development-sequence), [working rules](AGENTS.md#keep-the-direct-order-simple) and [queue](TODO.md#next-action) for the direct application and independent product delivery. The published RC25 commands and downloads are unchanged.
 
+- Label each diagnostic session, helper, return, operation, retry and settled extent. Keep the existing private reader compatible with RC25. Identify a lost transcript separately, preserve the log location on exit and stack long inspection labels on narrow terminals.
+
 ## DiskTest 0.9 RC25 · Drive evidence and inspection
 
 - Inspect a named device for required tools and visible competing writers. Identify a changed mount, target or holder and cancel Start after a lost review or unavailable requested export.

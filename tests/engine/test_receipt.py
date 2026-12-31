@@ -49,7 +49,7 @@ class OrderEvidence(unittest.TestCase):
     def test_creation_skipped_still_checks_cleanup_and_reports_remaining_layout(self):
         for clean in (False, True):
             with (patch.object(policy, "LAYOUT_MIN", 1),
-                  patch("shutil.which", return_value="/example/helper"),
+                  patch("disktest.cli.missing_tools", return_value=[]),
                   patch.object(filesystem, "create_partition", return_value=None),
                   patch.object(filesystem, "exercise_filesystem") as exercise,
                   patch.object(filesystem, "clean_layout", return_value=clean) as cleanup):
@@ -97,7 +97,7 @@ class OrderEvidence(unittest.TestCase):
         # B08. A cleanup result controls what can follow a failed layout attempt.
         for cleared in (False, True):
             with (self.subTest(cleared=cleared), patch.object(policy, "LAYOUT_MIN", 1),
-                  patch("shutil.which", return_value="/example/helper"),
+                  patch("disktest.cli.missing_tools", return_value=[]),
                   patch.object(filesystem, "create_partition", side_effect=OSError(5, "Input/output error")),
                   patch.object(filesystem, "exercise_filesystem") as exercise,
                   patch.object(filesystem, "clean_layout", return_value=cleared) as cleanup):

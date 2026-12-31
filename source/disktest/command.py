@@ -5,6 +5,7 @@ import os
 import re
 import selectors
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -46,6 +47,8 @@ class Commands:
         self.step, self.status, self.skip_text = step, status, skip_text
         self.skip = False
         self.progress = ""
+        self.log.operation += 1
+        self.log.record("step", step=step)
         self.log.heading(step)
 
     def poll(self, settled=False):
@@ -85,6 +88,8 @@ class Commands:
                              (", or S to skip" if self.skip_text and not settled else ""), "warn")
                 self.waiting = True
                 continue
+            self.log.record("control", step=self.step, settled=settled,
+                            action="end" if self.end else "skip" if self.skip else "resume")
             if self.end or self.skip:
                 self.log.say("Stopping — waiting for the current operation to settle.", "warn")
 
@@ -99,14 +104,21 @@ class Commands:
     def blocking(self, label, fn, *args, writes=False):
         """Wait for a real return, including when the kernel is slow to finish."""
         self.log.say("  " + label, "action")
+        self.log.record("work", label=label)
         if writes:
             self.log.require_debug()
+        started = time.monotonic()
         with ThreadPoolExecutor(max_workers=1) as pool:
             task = pool.submit(fn, *args)
             while not task.done():
                 wait([task], timeout=POLL_SECONDS)
                 self.poll()
-            result = task.result()
+            try:
+                result = task.result()
+            except Exception as exc:
+                self.log.record("work-error", label=label, error=repr(exc))
+                raise
+        self.log.record("work-return", label=label, elapsed=time.monotonic()-started)
         self.log.say("    OK   " + label, "ok")
         return result
 
@@ -114,19 +126,21 @@ class Commands:
             progress=False, interruptible=False, description="", writes=False):
         argv = tuple(map(str, argv))
         self.log.say("  $ " + shlex.join(argv) + description, "action")
-        self.log.record("launch", argv=argv)
-        if writes or argv[0] in ("dd", "mkfs.ext4", "mount"):
+        tool = os.path.basename(argv[0])
+        executable = shutil.which(argv[0], path=SYSTEM_PATH)
+        self.log.record("launch", argv=argv, tool=tool, executable=executable)
+        if writes or tool in ("dd", "mkfs.ext4", "mount"):
             self.log.require_debug()
         started = time.monotonic()
         try:
             child = subprocess.Popen(
-                argv, stdin=subprocess.DEVNULL if stdin is None else stdin,
+                argv, executable=executable, stdin=subprocess.DEVNULL if stdin is None else stdin,
                 stdout=subprocess.PIPE if stdout is None else stdout, stderr=subprocess.PIPE,
                 env={"LC_ALL": "C", "PATH": SYSTEM_PATH}, start_new_session=True,
                 pass_fds=tuple(descriptors))
         except OSError as exc:
             self.log.say(f"    Cannot start {argv[0]} — {exc}", "warn")
-            self.log.record("launch-error", errno=exc.errno, error=str(exc))
+            self.log.record("launch-error", argv=argv, errno=exc.errno, error=str(exc))
             return Completion(argv, 127, "", str(exc), helper_error=True)
         out, err = bytearray(), bytearray()
         deadline = started + timeout if timeout else None
@@ -190,7 +204,10 @@ class Commands:
             err.extend(b"\nHelper exceeded reply limit")
         stdout_text, stderr_text = (b.decode(errors="replace") for b in (out, err))
         cancelled = code < 0 and -code in requested_signals
+        reason = ("timeout" if expired else "overflow" if overflow else "debug failure" if self.log.debug_failed
+                  else "end" if self.end else "skip" if self.skip else None)
         self.log.record("return", argv=argv, status=code, cancelled=cancelled,
+                        stop_request=reason if stop_at is not None else None,
                         elapsed=time.monotonic() - started,
                         timed_out=expired, overflow=overflow, stdout=stdout_text, stderr=stderr_text)
         label = f"exit {code}" if code >= 0 else f"signal {-code}"

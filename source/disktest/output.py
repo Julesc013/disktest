@@ -1,4 +1,5 @@
 """One human transcript and separate off-target diagnostics."""
+from dataclasses import asdict
 import io
 import json
 import os
@@ -7,6 +8,9 @@ import pwd
 import sys
 import tempfile
 import time
+import uuid
+
+from .version import VERSION
 
 
 PALETTE = {"title": "1", "action": "36", "ok": "32", "warn": "33", "error": "31"}
@@ -31,6 +35,17 @@ class Output:
     def __init__(self, directory, screen=None, *, defer=False):
         self.screen = screen or sys.stdout
         self.color = terminal_style(self.screen)
+        self.width = 0
+        if self.screen.isatty():
+            try:
+                self.width = os.get_terminal_size(self.screen.fileno()).columns
+            except (OSError, AttributeError):
+                pass
+        self.progress_width = min(76, max(1, (self.width or 77) - 1))
+        self.session = uuid.uuid4().hex
+        self.sequence = self.operation = 0
+        self.origin = time.monotonic_ns()
+        self.screen_failed = self.export_failed = False
         self.human = None
         self.save_requested = False
         self.early = []
@@ -41,7 +56,7 @@ class Output:
         self.debug = io.StringIO()
         self.root = None
         self.selected = False
-        self.record("started", pid=os.getpid())
+        self.record("started", pid=os.getpid(), schema=2, version=VERSION, origin_ns=self.origin)
         if not defer:
             self.attach(())
 
@@ -61,13 +76,19 @@ class Output:
         self.debug.write(early)
 
     def record(self, kind, **fields):
-        row = dict(time_ns=time.time_ns(), monotonic_ns=time.monotonic_ns(), kind=kind, **fields)
         if self.debug_failed:
             return
+        self.sequence += 1
+        now = time.monotonic_ns()
+        row = dict(time_ns=time.time_ns(), monotonic_ns=now, elapsed_ns=now-self.origin,
+                   session=self.session, seq=self.sequence, operation=self.operation, kind=kind, **fields)
         try:
             self.debug.write(json.dumps(row, default=str) + "\n")
         except OSError as exc:
             self.lose_debug(exc)
+
+    def observed(self, value):
+        self.record("health", **asdict(value))
 
     def lose_debug(self, exc):
         self.debug_failed = self.delivery_failed = True
@@ -83,8 +104,8 @@ class Output:
             line = f"\033[{PALETTE[tone]}m{line}\033[0m"
         try:
             print(line, end=end, file=self.screen, flush=True)
-        except OSError:
-            self.delivery_failed = True
+        except (OSError, UnicodeError):
+            self.screen_failed = self.delivery_failed = True
 
     def _save(self, line):
         export_failure = None
@@ -100,7 +121,7 @@ class Output:
             self.export_error(export_failure)
 
     def export_error(self, exc):
-        self.delivery_failed = True
+        self.export_failed = self.delivery_failed = True
         if self.human:
             try:
                 self.human.close()
@@ -123,16 +144,25 @@ class Output:
 
     def progress(self, line):
         if self.screen.isatty():
-            self._print("\r" + visible(line)[:76].ljust(76), end="")
+            width = self.progress_width
+            self._print("\r" + visible(line)[:width].ljust(width), end="")
             self.pending = True
 
     def say(self, text, tone=""):
         line = visible(text)
         if self.pending:
-            self._print("\r" + " " * 76 + "\r", end="")
+            self._print("\r" + " " * self.progress_width + "\r", end="")
             self.pending = False
         self._print(line, tone)
         self._save(line)
+
+    def field(self, label, value, tone=""):
+        line = f"  {label:<11}{value}"
+        if self.width and len(line) > self.width:
+            self.say("  " + label, tone)
+            self.say("    " + str(value), tone)
+        else:
+            self.say(line, tone)
 
     def heading(self, title):
         self.say("")
@@ -158,7 +188,11 @@ class Output:
         self._save(prompt + visible(answer))
         return answer.strip()
 
-    def close(self):
+    def close(self, outcome=None):
+        if outcome is not None and self.root:
+            self.say(f"Session   {self.root}")
+            if self.delivery_failed:
+                self.say("  Delivery incomplete. Check the available records.", "warn")
         # Cancellation during intake may precede the normal review/commit point.
         if self.save_requested and self.early is not None:
             self.enable_log(True)
@@ -168,6 +202,10 @@ class Output:
             except OSError as exc:
                 self.export_error(exc)
             self.human = None
+        if outcome is not None:
+            export = "failed" if self.export_failed else "closed" if self.save_requested else "not requested"
+            self.record("delivery", human=export, screen_failed=self.screen_failed,
+                        intended_exit=2 if self.delivery_failed else outcome)
         try:
             self.debug.close()
         except OSError as exc:

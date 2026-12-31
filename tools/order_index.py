@@ -1,4 +1,4 @@
-"""Index one RC25 debug.jsonl on stdin. No device access, replay or grading."""
+"""Index one RC25 or RC26 debug.jsonl on stdin. No device access, replay or grading."""
 import json
 import sys
 
@@ -30,7 +30,7 @@ def describe(row):
             phase = "other"
         return f"{phase} health, {len(row['fields'])} fields, {len(row['gaps'])} gaps"
     if kind in ("launch", "return"):
-        tool = row["argv"][0]
+        tool = row["argv"][0].rsplit("/", 1)[-1]
         if tool not in HELPERS:
             tool = "other helper"
         if kind == "launch":
@@ -41,6 +41,13 @@ def describe(row):
         return f"{tool} exit {integer(row['status'])}{labels}"
     if kind == "launch-error":
         return f"launch error, errno {integer(row['errno'])}"
+    if kind == "settled":
+        return "settled " + extent(row["extent"])
+    if kind == "retry":
+        return f"retry from {integer(row['offset'])}, wait {integer(row['delay_s'])}s"
+    if kind == "delivery":
+        human = {"closed": "closed", "failed": "failed", "not requested": "not requested"}[row["human"]]
+        return f"human log {human}, intended exit {integer(row['intended_exit'])}"
     if kind == "order-outcome":
         grade = {None: "no grade", "PASS": "PASS", "FAIL": "FAIL"}[row["grade"]]
         if type(row["complete"]) is not bool:
@@ -49,12 +56,80 @@ def describe(row):
         remaining = row["long_outstanding"]
         tail = "" if remaining is None else ", outstanding " + extent(remaining)
         return f"recorded {grade}, complete {done}, confirmed {extent(row['long_confirmed'])}{tail}"
-    if kind != "human":
-        return "other event"
+    if kind not in ("human", "step", "work", "work-return"):
+        return kind if kind in ("attempt", "control", "sample", "work-error") else "other event"
+
+
+class Evidence:
+    """Check continuity independently. Never reconstruct an operator's verdict."""
+    def __init__(self, row):
+        self.session = row["session"]
+        self.time = row["monotonic_ns"]
+        self.disk = self.plan = self.attempt = self.reply = None
+        self.final = self.delivered = self.assessed = False
+        self.confirmed = self.attempts = 0
+        self.sample = False
+
+    def accept(self, row, line):
+        if (self.delivered or row["session"] != self.session or integer(row["seq"]) != line
+                or row["monotonic_ns"] < self.time):
+            raise ValueError
+        self.time = row["monotonic_ns"]
+        kind = row["kind"]
+        if kind == "inspection":
+            if self.disk:
+                raise ValueError
+            self.disk = row["device"]
+        elif kind == "approved":
+            disk = self.disk
+            if (self.plan or row["generation"] != disk["generation"] or row["device"] != disk["path"]
+                    or row["capacity"] != disk["capacity_bytes"]):
+                raise ValueError
+            self.plan = row
+        elif kind == "health":
+            if row["observed_id"] != self.disk["dev_id"]:
+                raise ValueError
+            self.final = row["phase"] == "final"
+        elif kind == "sample":
+            if row["extent"] != self.plan["sample"]:
+                raise ValueError
+            self.sample = row["verified"]
+        elif kind == "attempt":
+            self.attempts += 1
+            if (self.final or self.attempt or row["number"] != self.attempts
+                    or row["mode"] != self.plan["mode"]
+                    or row["extent"] != [self.confirmed, self.plan["capacity"]]):
+                raise ValueError
+            self.attempt = row
+            self.reply = None
+        elif kind in ("return", "launch-error") and row["argv"][0].split("/")[-1] == "dd":
+            if not self.attempt or row["operation"] != self.attempt["operation"]:
+                raise ValueError
+            self.reply = 125 if row.get("overflow") else row.get("status", 127)
+        elif kind == "settled":
+            start, end = row["extent"]
+            if (start != self.confirmed or not start <= end <= self.plan["capacity"]
+                    or self.attempt["operation"] != row["operation"]
+                    or self.reply is None or self.reply != row["status"]):
+                raise ValueError
+            if end > start and self.plan["mode"] == "zero" and row["flush"] != "returned":
+                raise ValueError
+            self.confirmed, self.attempt = end, None
+        elif kind == "order-outcome":
+            size = self.plan["capacity"]
+            remaining = [self.confirmed, size] if self.confirmed < size else None
+            if (self.assessed or row["long_confirmed"] != [0, self.confirmed]
+                    or row["long_outstanding"] != remaining or row["long_attempts"] != self.attempts
+                    or row["sample_verified"] != self.sample or row["final_observed"] != self.final
+                    or row["complete"] and (remaining or not self.final or not self.sample)):
+                raise ValueError
+            self.assessed = True
+        elif kind == "delivery":
+            self.delivered = True
 
 
 def index(stream):
-    first = pending = None
+    first = pending = evidence = None
     approved = assessed = False
     line = 0
     try:
@@ -66,6 +141,12 @@ def index(stream):
                 raise ValueError
             if line == 1:
                 first = clock
+                if "schema" in row:
+                    if row["schema"] != 2:
+                        raise ValueError
+                    evidence = Evidence(row)
+            if evidence:
+                evidence.accept(row, line)
             if kind == "launch":
                 if pending is not None:
                     raise ValueError
@@ -86,6 +167,10 @@ def index(stream):
         return 2
     if pending:
         print(f"No return recorded for launch at line {pending[0]}. Check the helper on the station.")
+    if evidence and evidence.attempt:
+        print("No settlement recorded for the last transfer.")
+    if not evidence or not evidence.delivered:
+        print("Delivery unknown. Check the original records.")
     if not approved:
         print("No approval recorded.")
     if not assessed:

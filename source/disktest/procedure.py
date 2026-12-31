@@ -40,6 +40,7 @@ class Run:
         device.recheck(self.target)
         value = health.observe(self.plan.device, phase, self.epoch, self.cmd)
         device.recheck(self.target)
+        self.cmd.log.observed(value)
         if (value.observed_id != self.plan.device.dev_id or "health identity mismatch" in value.gaps
                 or value.unit_serial and any(h.unit_serial and h.unit_serial != value.unit_serial
                                              for h in self.observations)):
@@ -95,7 +96,7 @@ class Run:
         return clear
 
     def long_pass(self):
-        skips, stalls = 0, 0
+        skips, stalls, failures = 0, 0, 0
         stalled_since = None
         while self.done < self.length and not self.cmd.end:
             self.begin("Full " + self.plan.order.mode,
@@ -111,6 +112,8 @@ class Run:
             start = self.done
             self.epoch += 1
             self.long_attempts += 1
+            self.cmd.log.record("attempt", number=self.long_attempts, extent=(start, self.length),
+                                mode=self.plan.order.mode)
             self.done, reply = media.transfer(self.target, (start, self.length),
                                               self.plan.order.mode, self.cmd)
             self.cmd.poll(settled=True)
@@ -133,13 +136,14 @@ class Run:
                 self.checkpoint("return")
                 continue
             self.checkpoint("after failure")
-            if reply.code == 127 or reply.code == 125:
+            if reply.helper_error or reply.code in (125, 126, 127):
                 raise OSError("Transfer tool unavailable or invalid reply")
             now = time.monotonic()
             stalls = 0 if self.done > start else stalls + 1
             if stalls <= 1:
                 stalled_since = now
-            delay = min(60, 2 ** min(max(stalls-1, 0), 6))
+            failures = 1 if self.done > start else failures + 1
+            delay = min(60, 2 ** min(failures - 1, 6))
             elapsed = now - stalled_since
             self.cmd.log.record("retry", offset=self.done, delay_s=delay, stalls=stalls,
                                 stalled_s=elapsed, status=reply.code, attempt=self.long_attempts)
@@ -184,6 +188,8 @@ class Run:
         self.begin("Write and compare sample", "Skip sample")
         self.epoch += 1
         self.verified = media.sample(self.target, self.plan.sample, self.cmd)
+        self.cmd.log.record("sample", verified=self.verified, extent=self.plan.sample,
+                            skipped=self.cmd.skip)
         if not self.verified:
             self.incomplete = True
             self.cmd.log.say("  No verified sample. Functional proof incomplete.", "warn")

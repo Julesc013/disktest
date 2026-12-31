@@ -40,6 +40,26 @@ class Recovery(unittest.TestCase):
         self.assertEqual(status, code, output.getvalue())
         return json.loads(output.getvalue())
 
+    def test_identity_refuses_a_link_swapped_after_python_loaded_the_script(self):
+        self.call("install")
+        with patch.object(app, "__file__", str(self.cmd)):
+            normal = io.StringIO()
+            with contextlib.redirect_stdout(normal):
+                self.assertEqual(app.main(["--auto-version"]), 0)
+            self.assertEqual(normal.getvalue().splitlines(), ["alsblk " + app.VERSION, str(self.cmd.resolve())])
+            # The loaded code stays at A while the command now resolves to B.
+            newer = self.raw.replace(b'VERSION = "2.2.0"', b'VERSION = "2.3.0"')
+            target = self.user.versions / hashlib.sha256(newer).hexdigest() / "alsblk.py"
+            target.parent.mkdir()
+            target.write_bytes(newer)
+            self.cmd.unlink()
+            self.cmd.symlink_to(target)
+            output = io.StringIO()
+            with self.assertRaisesRegex(RuntimeError, "changed during startup"), contextlib.redirect_stdout(output):
+                app.main(["--auto-version"])
+            self.assertEqual(output.getvalue(), "")
+            self.call("install", code=3)
+
     def test_integrity_repairs_and_locked_writer(self):
         self.call("install", "--sha256", "0" * 64, code=3)
         self.assertFalse(self.cmd.exists())
@@ -146,7 +166,7 @@ class Recovery(unittest.TestCase):
                             else:
                                 app.VERSION = "2.3.0"
                                 os._exit(app.maintenance(["install", "--user", "--apply", "--json"],
-                                                         self.raw + b"\n# synthetic release\n", SOURCE))
+                                                         self.raw.replace(b'VERSION = "2.2.0"', b'VERSION = "2.3.0"'), SOURCE))
                         except BaseException:
                             os._exit(90)
                         os._exit(0)

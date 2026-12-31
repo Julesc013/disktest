@@ -260,6 +260,10 @@ def select_devices(schedule):
             shown = [identity for _, _, identity, _ in view]
             notice("DiskTwin", VERSION, "·", "All block devices" if expanded else "Whole disks",
                    "·", len(rows), "shown ·", hidden, "hidden")
+            if hidden:
+                counts = {kind: sum(d[3] == kind for d in snapshot)
+                          for kind in ("loop", "partition", "virtual/other")}
+                notice("Hidden ·", " · ".join(f"{k} {n}" for k, n in counts.items() if n))
             width = shutil.get_terminal_size((120, 24)).columns
             for i, (path, detail) in enumerate(rows, 1):
                 prefix = f"{i:3}. {clean(path)}  "
@@ -288,6 +292,25 @@ def select_devices(schedule):
 
 def timestamp():
     return datetime.now(timezone.utc).isoformat()
+
+
+def describe_reply(folder, record):
+    """Annotate the transcript without dumping binary data or altering the saved streams."""
+    def sample(key):
+        try:
+            with (folder / record[key]).open("rb") as f:
+                return f.read(2048).decode("utf-8", "replace").strip()
+        except OSError:
+            return ""
+
+    stderr = sample("stderr") if record.get("stderr_bytes") else ""
+    if record["label"].endswith("-decoded") and record.get("status") == "ok":
+        if "unable to decode" in (sample("stdout") + stderr).lower():
+            record["quality"] = "hex-only"
+    if record.get("status") == "nonzero" and record.get("stdout_bytes"):
+        record["quality"] = "output retained"
+    message = record.get("error") or (stderr.splitlines()[0][:240] if stderr else "")
+    return " · ".join(x for x in (record.get("quality"), message) if x)
 
 
 def execute(folder, record, timeout, cancel=None):
@@ -462,7 +485,7 @@ class Lane:
                                   "· exit", record.get("returncode"), "·",
                                   f"{record.get('seconds', 0):.3f}s ·",
                                   record.get("stdout_bytes", 0), "B out /", record.get("stderr_bytes", 0),
-                                  "B err", record.get("error", ""))
+                                  "B err", describe_reply(folder, record))
                         if record.get("unsettled"):
                             raise InterruptedError("Unsettled helper. Preserving staging for " + label)
                         if check:
@@ -475,7 +498,7 @@ class Lane:
             if record["status"] != "timeout" or attempt == 2:
                 record["selected"] = usable(record)
                 return record
-            notice("Timeout on", self.route, label, "· one retry after recovery")
+            event(self.target, "RETRY", label, "· timeout on", self.route, "· one retry after recovery")
             record["selected"] = False
             for key in ("stdout", "stderr"):
                 name = "attempts/1/" + record[key]
@@ -763,6 +786,7 @@ def make_fixture(folder, log):
     fixture["evidence"] = facts
     log["readiness"] = fixture["readiness"] = readiness(fixture, facts)
     (folder / "fixture.json").write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
+    return fixture
 
 
 def libzstd(source, dest, compress):
@@ -887,6 +911,8 @@ def verify(path, timeout=60, as_json=False):
                 plain = convert(archive, Path(work), False, Schedule(timeout).lane("verify"), [])
                 code = validate(plain, summary=info)
             if batch:
+                if info["disktwin"] != index["disktwin"]:
+                    raise ValueError("Batch and archive versions disagree")
                 if row.get("smart_passed") is not None and type(row["smart_passed"]) is not bool:
                     raise ValueError("Invalid batch SMART status")
                 for key in ("device", "model", "serial", "requested", "coverage", "capture_id",
@@ -987,7 +1013,7 @@ def validate(plain, expected=None, summary=None):
     if summary is not None:
         summary.update({k: log.get(k) for k in ("device", "model", "serial", "requested", "coverage",
                                                "capture_id", "interrupted", "warnings", "exclusions", "smart_passed")})
-        summary.update(payloads=len(seen), attempts=len(probes))
+        summary.update(disktwin=version, payloads=len(seen), attempts=len(probes))
     if log.get("device"):
         if (not isinstance(fixture, dict) or fixture.get("schema") != 1
                 or fixture.get("media_included") is not False or fixture.get("media") != "zero-filled"
@@ -1237,7 +1263,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
     name = re.sub(r"[^a-zA-Z0-9.-]+", "_", node.name)[:48] if node else "station"
     prefix = datetime.now().strftime("%Y%m%d-%H%M%S_") + name + "_"
     folder = Path(tempfile.mkdtemp(prefix=prefix, dir=output.resolve()))
-    notice("Recording in", folder)
+    event(name, "START", path or "station", "· staging", folder)
     receipt = result if result is not None else {}
     receipt.update(staging=str(folder), packaging=[], route=route)
     lane = batch.schedule.lane(route, controller_clock(disk_of(base)) if base else None)
@@ -1296,7 +1322,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
                     flag = {"nvme": "version", "hdparm": "-V"}.get(tool, "--version")
                     versions[tool] = batch.shared("versions/" + tool, [tool, flag])
             if record["status"] == "timeout":
-                notice(name, label, "timed out twice. Continuing independent probes.")
+                event(name, "EXHAUSTED", label, "timed out twice. Continuing independent probes.")
             # Preserve raw failed streams without feeding them into later requests.
             value = folder / (record["stdout"] if usable(record) else ".unselected")
             last[label] = ("uncertain" if record.get("identity_uncertain") else record["status"], value)
@@ -1327,7 +1353,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
         notice(receipt["error"], folder)
         return code or 1
     if node:
-        make_fixture(folder, log)
+        fixture = make_fixture(folder, log)
         if not linux_only and log["smart_passed"] is None:
             log["warnings"].append("No confirmed SMART health status. Review raw reports.")
         if log["coverage"]["identity"] != "observed":
@@ -1350,6 +1376,14 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
         event(name, "EXCLUDE", msg)
     if node:
         event(name, "SUMMARY", log["readiness"])
+        if fixture:
+            event(name, "IDENTITY", log.get("model"), log.get("serial") or log.get("wwid") or "unknown",
+                  "· geometry", fixture.get("geometry"), "· coverage", log["coverage"])
+            facts = fixture["evidence"]
+            if facts["sas"]:
+                event(name, "SAS", facts["sas"])
+            if facts.get("nvme_controller_health"):
+                event(name, "NVME", facts["nvme_controller_health"])
     log["skipped"] = [p for p in records if p.get("attempt") == 0]
     log["probes"] = [p for p in records if p.get("attempt") != 0]
     log["helpers"] = {p["tool"]: p["argv"][0] if p["attempt"] else None
@@ -1370,8 +1404,9 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
     receipt.pop("staging")
     receipt.update(archive=str(target), integrity="verified", basename=target.name, capture_id=folder.name,
                    archive_bytes=target.stat().st_size, sha256=digest(target), readiness=log.get("readiness"))
-    notice(name, receipt["attempts"], "attempts,", receipt["skipped"], "skipped,",
-           receipt["nonzero"], "nonzero · verified", target)
+    event(name, "VERIFIED", receipt["attempts"], "attempts,", receipt["skipped"], "skipped,",
+          receipt["nonzero"], "nonzero ·", receipt["archive_bytes"], "B ·", target,
+          "· SHA-256", receipt["sha256"])
     if result is None:
         print(target, flush=True)
     return code
@@ -1502,6 +1537,7 @@ def linux(node, base, folder, log, run, peers):
             for getter in getters:
                 run("linux/" + getter, "blockdev", "--" + getter, block)
         if (not log["linux_only"] and not log["smart_type"]
+                and SYS / "devices/virtual/block" not in kdisk.parents
                 and read(kdisk / "queue/zoned") in ("host-aware", "host-managed")):
             run("linux/zones", "blkzone", "report", block)
             run("linux/zone-capacity", "blkzone", "capacity", block)
@@ -1518,7 +1554,7 @@ def linux(node, base, folder, log, run, peers):
 
 
 def ata(target, sg, options, report, run, member=False):
-    notice("Recording ATA identification, transactions and available logs")
+    event(target, "Recording ATA identification, transactions and available logs")
     run("ata/transactions", "smartctl", *options, "-r", "ataioctl,2", "-x", "-a", target)
     run("ata/identify", "smartctl", *options, "--identify=wb", target)
     if not member and not options:
@@ -1568,7 +1604,7 @@ def directory_bytes(path, subpage, *, logs=False):
 
 
 def scsi(sg, target, run, log):
-    notice("Recording SCSI inquiry, capacity, mode pages and log pages")
+    event(target, "Recording SCSI inquiry, capacity, mode pages and log pages")
     inquiry = run("scsi/inquiry-raw", "sg_inq", "--only", "--raw", sg)
     if sg != target and (run.status("scsi/inquiry-raw") != "ok" or not inquiry.exists()
                          or not inquiry.stat().st_size):
@@ -1632,7 +1668,7 @@ def scsi(sg, target, run, log):
                 data = raw.read_bytes()
                 if (len(data) < 4 or data[0] & 63 != page or data[1] != sub
                         or len(data) != 4 + int.from_bytes(data[2:4], "big")):
-                    notice("Incomplete log response, retrying in hex:", label)
+                    event(target, "Incomplete log response, retrying in hex", label)
                     run(label + "-hex", "sg_logs", "--readonly", option, "-HHH", sg)
                 else:
                     run(label + "-decoded", "sg_logs", "--raw", "--in=" + str(raw))
@@ -1703,7 +1739,7 @@ def diagnostic_logs(device, ctrl, run, log):
 
 
 def nvme(target, base, run, peers, log):
-    notice("Recording NVMe controller, namespace and health data")
+    event(target, "Recording NVMe controller, namespace and health data")
     controller = next((p for p in peers if re.fullmatch(r"nvme\d+", p.name)), target)
     raw = {}
 
@@ -1835,6 +1871,7 @@ def collect(node, base, folder, log, run, peers):
     log["character"] = stat.S_ISCHR(node.stat().st_mode)
     log.update(model="", serial="", wwid="")
     try:
+        event(node, "Recording Linux identity, geometry and transport")
         block, generic, props = linux(node, base, folder, log, run, peers)
     except InterruptedError:
         raise
@@ -1883,7 +1920,7 @@ def collect(node, base, folder, log, run, peers):
             log["errors"].append(f"NVMe metadata: {exc}")
     if log.get("namespace_conflict"):
         return
-    notice("Recording SMART reports for", target)
+    event(target, "Recording SMART reports")
     extended = run("smart/extended", "smartctl", *options, "-x", target)
     basic = run("smart/basic", "smartctl", *options, "-a", target)
     report = read(extended) + "\n" + read(basic)
@@ -1983,7 +2020,7 @@ def write_index(batch, output, rows):
     temp = batch.work / "index.json"
     temp.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
     publish(temp, path)
-    notice("Batch index", path)
+    event("batch", "INDEX", path)
 
 
 def run_batch(args, selections, schedule):
@@ -2056,6 +2093,8 @@ def run_batch(args, selections, schedule):
                 result["error"] = f"{type(exc).__name__}: {exc}"
                 notice(path, result["error"], "Staging", result.get("staging", "not created"))
             result["seconds"] = time.monotonic() - started
+            event(path or "station", "FINISH", result["integrity"], f"· {result['seconds']:.1f}s",
+                  "· code", result["code"])
             return result
 
         pending = {workers.submit(worker, *job) for job in jobs}
@@ -2168,6 +2207,8 @@ def main():
         return 130
     except (OSError, ValueError, RuntimeError, tarfile.TarError, EOFError, TypeError, OverflowError, AttributeError, KeyError, RecursionError) as exc:
         notice("DiskTwin:", exc)
+        if args.json:
+            print(json.dumps({"schema": 1, "archives": [], "error": str(exc)}))
         return 1
 
 

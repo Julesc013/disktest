@@ -109,6 +109,55 @@ class Lifecycle(unittest.TestCase):
         self.setup("uninstall", code=4)
         self.assertEqual(self.command.read_text(), "preserve")
 
+    def test_verify_pins_and_missing_receipts(self):
+        import shutil
+        self.setup("setup")
+        self.setup("verify", "--verify", "required", code=3)
+        self.setup("verify", "--expected-sha256", "0"*64, code=3)
+        self.setup("verify", "--expected-sha256", hashlib.sha256(self.script.read_bytes()).hexdigest())
+        shutil.rmtree(self.store/"instances"/self.state()["app"])
+        self.setup("repair", self.script)
+        self.assertIn("0.4.0", self.version())
+
+    def test_busy_relocation_and_pins(self):
+        import fcntl
+        self.setup("setup")
+        with (self.store/"lock").open() as f:
+            fcntl.flock(f, fcntl.LOCK_SH)
+            self.setup("uninstall", code=4)
+        key = self.state()["app"]
+        self.setup("versions", "--pin", key)
+        moved = self.home/"relocated"
+        self.prefix.rename(moved)
+        self.prefix, self.command, self.store = moved, moved/"bin/disktwin", moved/"share/disktwin"
+        self.assertIn("0.4.0", self.version())
+        self.setup("uninstall")
+        self.assertTrue((self.store/"instances"/key/"disktwin.py").exists())
+        self.assertFalse(self.command.exists())
+
+    def test_offline_and_bad_media(self):
+        bad = self.home/"bad.zip"
+        with zipfile.ZipFile(bad, "w") as z:
+            z.writestr("../escape", b"file")
+            z.writestr("__main__.py", b"raise SystemExit(73)")
+        self.setup("setup", bad, code=3)
+        self.assertFalse((self.home/"escape").exists())
+        self.setup("setup", "--offline")
+        self.setup("update", "--offline", entry=self.command, code=2)
+        self.setup("recover")
+        self.setup("recover")
+
+    def test_sibling_preservation_and_foreign_owner(self):
+        other = self.prefix/"bin/alsblk"
+        other.parent.mkdir(parents=True)
+        other.write_text("owned by someone else")
+        self.setup("setup")
+        self.setup("uninstall")
+        self.assertEqual(other.read_text(), "owned by someone else")
+        self.command.symlink_to(other)
+        self.setup("setup", code=4)
+        self.assertEqual(other.read_text(), "owned by someone else")
+
 
 if __name__ == "__main__":
     unittest.main()

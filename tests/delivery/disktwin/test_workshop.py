@@ -65,6 +65,13 @@ class Workshop(unittest.TestCase):
         with self.assertRaises(ValueError):
             dt.consistency(log, f)
 
+    def test_ambiguous_health(self):
+        for value in (True, False, None):
+            dt.consistency({}, {"smart_passed": value})
+        for value in ("false", 1, 0):
+            with self.assertRaises(ValueError):
+                dt.consistency({}, {"smart_passed": value})
+
     def test_routing(self):
         with patch.object(dt, "run_batch") as batch, patch.object(dt, "verify") as verify, \
                 patch.object(dt, "select_devices", side_effect=AssertionError):

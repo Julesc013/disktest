@@ -1,10 +1,8 @@
 """S10–11. Fail exactly one durable boundary and recover twice from loose media."""
 import fcntl
-import json
-import os
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
-import subprocess
-import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -17,6 +15,8 @@ class Activation(unittest.TestCase):
     def test_interrupt_and_converge(self):
         from disktest_setup import transaction
         from disktest_setup.cli import maintenance
+
+        self.enterContext(redirect_stdout(StringIO()))
 
         class Cut(BaseException):
             pass

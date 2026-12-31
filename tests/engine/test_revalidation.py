@@ -161,7 +161,7 @@ class Revalidate(unittest.TestCase):
                 child[0].touch()
                 members = frozenset({disk.dev_id, child[1]})
                 target = Mock(device=disk, backing_ids=members)
-                cmd, layout = Mock(skip=False), Mock(fs_id="expected")
+                cmd, layout = Mock(skip=False, end=False, waiting=False, interrupted=False), Mock(fs_id="expected")
                 cmd.log.root = Path(area)
                 mounted, compared, detached = [], [], []
 

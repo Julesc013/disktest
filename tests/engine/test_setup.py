@@ -1,6 +1,7 @@
 """S01–16. Exercise the actual command in a private, Git-free directory."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -155,3 +156,57 @@ class Distribution(unittest.TestCase):
         self.call([*PYTHON, self.source / "tools/direct_archive.py", self.root / "rebuilt"])
         for path in self.media.iterdir():
             self.assertTrue(path.read_bytes() == (self.root / "rebuilt" / path.name).read_bytes(), path.name)
+
+    def test_setup_only_does_not_follow_an_unchanged_app_or_block_two_repairs(self):
+        old = self.run_json("install", "--apply")["active"]["app"]
+        module = self.source / "source/disktest_setup/__init__.py"
+        module.write_text(module.read_text().replace('"1.0.0"', '"1.1.0"'))
+        state = self.run_json("update", self.source, "--setup-only", "--apply")["active"]
+        provider = state["setup"]
+        self.assertNotEqual(old, provider)
+        self.assertEqual(state["app"], old)
+        self.assertEqual(self.run_json("install", "--apply")["active"], state)
+        command = self.prefix / "bin/disktest"
+        self.assertEqual(self.call([command, "setup", "--version"]).strip(), "DiskTest setup 1.1.0")
+        base = self.prefix / "share/disktest/instances"
+        for key in (old, provider):
+            (base / key / "disktest.pyz").write_bytes(b"damaged")
+        first = self.run_json("repair", self.pyz, "--apply", code=5)
+        self.assertFalse(first["pending"])
+        self.assertEqual(first["instances"][old]["condition"], "intact")
+        self.assertEqual(first["instances"][provider]["condition"], "changed")
+        self.run_json("repair", self.source, "--apply")
+        self.run_json("doctor", "--smoke")
+        self.assertEqual(self.run_json("rollback", "--setup-only", "--apply")["active"]["setup"], old)
+
+    def test_explicit_overrides_have_limited_scope(self):
+        actual = hashlib.sha256(self.pyz.read_bytes()).hexdigest()
+        override = ("--expected-sha256", "0"*64, "--accept-mismatch", actual, "--force")
+        self.run_json("install", *override, "--verify", "required", "--apply", code=3)
+        self.run_json("install", "--system", "--apply", code=3 if os.geteuid() else 0)
+        if os.geteuid() == 0:
+            self.run_json("uninstall", "--apply")
+        state = self.run_json("install", *override, "--apply")
+        receipt = state["instances"][actual]
+        self.assertEqual(receipt["integrity"], "mismatch overridden")
+        self.assertIn(actual, receipt["exceptions"][0])
+        file = self.source / "source/disktest/version.py"
+        file.write_text('VERSION = "0.9.0-rc.25"\n')
+        self.run_json("upgrade", self.source, "--force", "--apply", code=3)
+        self.run_json("upgrade", self.source, "--allow-downgrade", "--apply")
+        self.run_json("rollback", "--apply")
+        self.assertEqual(self.run_json("status")["active"]["app"], actual)
+
+    def test_actual_managed_reader_blocks_replacement(self):
+        self.run_json("install", "--apply")
+        command = self.prefix / "bin/disktest"
+        with subprocess.Popen([command], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, cwd=self.root, env={"HOME": str(self.root)}) as job:
+            try:
+                import select
+                self.assertTrue(select.select([job.stdout], [], [], 10)[0])
+                self.assertIn(b"DiskTest 0.9.0-rc.26", job.stdout.read1(4096))
+                self.run_json("uninstall", "--apply", code=4)
+            finally:
+                job.communicate(b"\n", timeout=8)
+        self.run_json("uninstall", "--apply")

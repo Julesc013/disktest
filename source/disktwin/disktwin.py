@@ -519,6 +519,129 @@ def usable(record):
         and type(code) is int and 0 < code < 256 and not code & 3)
 
 
+FACT_FILES = frozenset({
+    "linux/sysfs/queue/physical_block_size", "linux/sysfs/disk/nsid", "linux/sysfs/device/rev",
+    "linux/sysfs/device/firmware_rev", "linux/sysfs/partition/start", "linux/sysfs/partition/size",
+    "scsi/inquiry-raw.out", "scsi/inquiry-raw-block.out", "nvme/id-ctrl-raw.out", "nvme/smart-log-raw.out",
+    *("scsi/log-" + p + ".out" for p in
+      ("11-00", "0d-00", "06-00", "02-00", "03-00", "05-00", "15-01", "15-00", "10-00", "2f-00"))
+})
+
+
+def log_parameters(data, page, sub):
+    """Reject truncated, wrong-page, duplicate and misframed LOG SENSE parameters."""
+    if (len(data) < 4 or data[0] & 63 != page or data[1] != sub
+            or sub and not data[0] & 64 or int.from_bytes(data[2:4], "big") != len(data)-4):
+        return {}
+    items = {}
+    pos = 4
+    while pos < len(data):
+        if len(data)-pos < 4:
+            return {}
+        key = int.from_bytes(data[pos:pos+2], "big")
+        size = data[pos+3]
+        pos += 4
+        if key in items or size > len(data)-pos:
+            return {}
+        items[key] = data[pos:pos+size]
+        pos += size
+    return items
+
+
+def observations(get, good):
+    """Same extraction for new captures and older read-only archives."""
+    def field(name):
+        return (get("linux/sysfs/" + name) or b"").decode(errors="replace").strip()
+
+    def raw(name):
+        return (get(name) or b"") if name in good else b""
+
+    sas, sources = {}, {}
+    facts = dict(schema=1, linux_nsid=positive(field("disk/nsid")),
+                 physical_sector_bytes=positive(field("queue/physical_block_size")),
+                 firmware=field("device/firmware_rev") or field("device/rev") or None,
+                 sas=sas, sources=sources)
+    if field("partition/start"):
+        facts["partition"] = {"start_512": field("partition/start"), "size_512": field("partition/size")}
+    for page, sub, key, metric in (
+            (0x11, 0, 1, "endurance_used_pct"), (0x0d, 0, 0, "temperature_c"),
+            (6, 0, 0, "non_medium_errors"), (2, 0, 6, "uncorrected_write"),
+            (3, 0, 6, "uncorrected_read"), (5, 0, 6, "uncorrected_verify"),
+            (0x15, 1, 0, "pending_defects"), (0x15, 0, 0, "power_on_minutes"),
+            (0x2f, 0, 0, "informational_asc_ascq"), (0x10, 0, 1, "self_test_results")):
+        name = f"scsi/log-{page:02x}-{sub:02x}.out"
+        params = log_parameters(raw(name), page, sub)
+        value = params.get(key, b"")
+        if page == 0x10:
+            result = [v[0] & 15 for k, v in sorted(params.items()) if 1 <= k <= 20 and len(v) == 16 and any(v)]
+            if not result:
+                continue
+        elif page == 0x2f and len(value) >= 2:
+            result = value[:2].hex()
+        elif page == 0x15 and len(value) >= 4:
+            result = int.from_bytes(value[:4], "big")
+        elif page == 0x11 and len(value) == 4:
+            result = value[3]
+        elif page == 0x0d and len(value) == 2 and value[1] != 255:
+            result = value[1]
+        elif page in (2, 3, 5, 6) and 1 <= len(value) <= 8:
+            result = int.from_bytes(value, "big")
+        else:
+            continue
+        sas[metric] = result
+        sources[metric] = name
+
+    ctrl = raw("nvme/id-ctrl-raw.out")
+    smart = raw("nvme/smart-log-raw.out")
+    facts["nvme_identify_controller"] = len(ctrl) == 4096 and any(ctrl)
+    if len(smart) == 512 and any(smart):
+        facts["nvme_controller_health"] = dict(critical_warning=smart[0], temperature_kelvin=int.from_bytes(
+            smart[1:3], "little") or None, spare_pct=smart[3], used_pct=smart[5],
+            power_on_hours=int.from_bytes(smart[128:144], "little"),
+            media_errors=int.from_bytes(smart[160:176], "little"))
+        sources["nvme_controller_health"] = "nvme/smart-log-raw.out"
+    inquiry = raw("scsi/inquiry-raw.out") or raw("scsi/inquiry-raw-block.out")
+    facts["scsi_inquiry"] = len(inquiry) >= 36 and len(inquiry) >= 5 + inquiry[4]
+    return facts
+
+
+def readiness(fixture, facts):
+    state = fixture.get("coverage") or {}
+    ok = (state.get("identity") == "observed" and state.get("geometry") == "observed"
+          and fixture.get("geometry") and not fixture.get("interrupted"))
+    health = fixture.get("smart_passed")
+    return dict(inventory="ready" if ok else "review",
+                sas_metrics=len(facts["sas"]), nvme_controller=facts["nvme_identify_controller"],
+                nvme_namespaces=sorted(fixture.get("namespaces", {})),
+                nvme_health="nvme_controller_health" in facts,
+                overall_smart="unknown" if health is None else "passed" if health else "failed")
+
+
+def consistency(log, fixture):
+    for key in ("coverage", "smart_passed", "wwid", "requested"):
+        if key in log and key in fixture and fixture[key] != log[key]:
+            raise ValueError("Fixture disagrees with manifest: " + key)
+    geometry = fixture.get("geometry")
+    coverage = fixture.get("coverage", {})
+    if not isinstance(coverage, dict):
+        raise ValueError("Invalid coverage")
+    if geometry is None:
+        if coverage.get("geometry") == "observed":
+            raise ValueError("Missing observed geometry")
+        return
+    if not isinstance(geometry, dict):
+        raise ValueError("Invalid geometry")
+    size, sector = geometry.get("size_bytes"), geometry.get("logical_sector_bytes")
+    if (type(size) is not int or type(sector) is not int or size <= 0 or sector <= 0 or size % sector
+            or coverage.get("geometry") in ("conflict", "unresolved", "missing")
+            or log.get("identity_conflict") or log.get("namespace_conflict")):
+        raise ValueError("Invalid or conflicting fixture geometry")
+    for other in fixture.get("observations", []):
+        if (not isinstance(other, dict) or other.get("size_bytes") != size
+                or other.get("logical_sector_bytes") != sector):
+            raise ValueError("Geometry disagrees with an observation")
+
+
 def make_fixture(folder, log):
     """Preserve competing observations and never invent geometry for missing media."""
     good = {p["stdout"] for p in log["probes"] if p["status"] == "ok"
@@ -549,11 +672,11 @@ def make_fixture(folder, log):
             return (folder / (label + ".out")).read_bytes()
         return b""
 
-    observations = []
+    geometry_sources = []
     namespaces = {}
     def add(source, size, sector):
         if size and sector:
-            observations.append(dict(source=source, size_bytes=size, logical_sector_bytes=sector))
+            geometry_sources.append(dict(source=source, size_bytes=size, logical_sector_bytes=sector))
 
     if "raid_endpoint" not in log:
         identify_ctrl = raw("nvme/id-ctrl-raw")
@@ -599,10 +722,10 @@ def make_fixture(folder, log):
     cap = smart.get("user_capacity")
     if isinstance(cap, dict) and not (log["character"] and namespaces):
         add("smartctl", positive(cap.get("bytes")), positive(smart.get("logical_block_size")))
-    conflict = len({(o["size_bytes"], o["logical_sector_bytes"]) for o in observations}) > 1
+    conflict = len({(o["size_bytes"], o["logical_sector_bytes"]) for o in geometry_sources}) > 1
     if conflict:
         warnings.append("Conflicting capacities or sector sizes. Review fixture.json before replay.")
-    if not observations and not namespaces:
+    if not geometry_sources and not namespaces:
         warnings.append("No reliable capacity and sector size pair was returned.")
     if log.get("vpd_serial") and log.get("serial") != log["vpd_serial"]:
         warnings.append("VPD and selected serial differ. Confirm the physical drive.")
@@ -612,17 +735,24 @@ def make_fixture(folder, log):
         log["smart_passed"] = None
     log["coverage"] = dict(
         identity="conflict" if unresolved else "observed" if log.get("serial") or log.get("wwid") else "missing",
-        geometry="conflict" if conflict else "unresolved" if unresolved else "observed" if observations else
+        geometry="conflict" if conflict else "unresolved" if unresolved else "observed" if geometry_sources else
                  "per-namespace" if namespaces else "missing",
         health="observed" if log["smart_passed"] is not None else "unavailable")
     fixture = dict(schema=1, media="zero-filled", media_included=False,
                    model=log.get("model"), serial=log.get("serial"), wwid=log.get("wwid"),
                    coverage=log["coverage"], smart_passed=log["smart_passed"],
-                   geometry=observations[0] if observations and not (conflict or unresolved) else None,
-                   observations=observations, namespaces=namespaces,
+                   geometry=geometry_sources[0] if geometry_sources and not (conflict or unresolved) else None,
+                   observations=geometry_sources, namespaces=namespaces,
                    requested=log["requested"], endpoint=log["device"],
                    smart_type=log["smart_type"], interrupted=log["interrupted"],
                    raid_endpoint=log.get("raid_endpoint"))
+    def saved(name):
+        path = folder / name
+        return path.read_bytes() if path.is_file() and path.stat().st_size <= 65540 else None
+
+    facts = observations(saved, good) if "raid_endpoint" not in log else observations({}.get, set())
+    fixture["evidence"] = facts
+    log["readiness"] = fixture["readiness"] = readiness(fixture, facts)
     (folder / "fixture.json").write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
 
 
@@ -697,16 +827,68 @@ def convert(source, work, compress, lane, records):
     return dest
 
 
-def verify(path, timeout=60):
-    """Check an archive offline. No extracted paths or recorded commands are used."""
+def verify(path, timeout=60, as_json=False):
+    """Read explicit inputs and sibling archives only, without executing archived commands."""
     if not path.is_file():
-        raise ValueError("Supply a regular .tar.zst archive")
-    with tempfile.TemporaryDirectory(prefix="disktwin-verify-") as work:
-        plain = convert(path, Path(work), False, Schedule(timeout).lane("verify"), [])
-        return validate(plain)
+        raise ValueError("Supply a regular .tar.zst archive or batch JSON")
+    batch = path.suffix.lower() == ".json"
+    rows = [{}]
+    if batch:
+        index = json_object(path)
+        rows = index.get("targets")
+        if (not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows)
+                or not re.fullmatch(r"0\.[234]\.\d+", str(index.get("disktwin", "")))):
+            raise ValueError("Unrecognised DiskTwin batch")
+    results = []
+    seen = set()
+    failed = False
+    for row in rows:
+        if row.get("alias_of"):
+            continue
+        info = {}
+        try:
+            archive = path
+            if batch:
+                name = row.get("basename") or Path(row.get("archive", "")).name
+                if not name or name != Path(name).name or not name.endswith(".tar.zst") or name in seen:
+                    raise ValueError("Missing, duplicate or unsafe archive reference")
+                seen.add(name)
+                archive = path.parent / name
+                if archive.is_symlink() or not archive.is_file():
+                    raise ValueError("Missing or linked sibling " + name)
+                if "sha256" in row:
+                    if archive.stat().st_size != row["archive_bytes"] or digest(archive) != row["sha256"]:
+                        raise ValueError("Batch archive size or digest mismatch")
+                else:
+                    notice("Legacy index without archive digest", name)
+            info["archive"] = str(archive)
+            with tempfile.TemporaryDirectory(prefix="disktwin-verify-") as work:
+                plain = convert(archive, Path(work), False, Schedule(timeout).lane("verify"), [])
+                code = validate(plain, summary=info)
+            if batch:
+                for key in ("device", "model", "serial", "requested", "coverage", "capture_id"):
+                    if (key in row or key == "device") and row.get(key) != info.get(key):
+                        raise ValueError("Index mismatch for " + key)
+            info["integrity"] = "verified"
+            failed |= bool(code)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, EOFError, tarfile.TarError,
+                OverflowError, RecursionError, RuntimeError) as exc:
+            if not batch and not as_json:
+                raise ValueError(str(exc)) from exc
+            info.update(integrity="error", error=str(exc))
+            notice("Cannot verify", row.get("requested", path), exc)
+            failed = True
+        results.append(info)
+    if not results:
+        raise ValueError("Empty archive selection")
+    if as_json:
+        print(json.dumps({"schema": 1, "archives": results}, sort_keys=True))
+    return int(failed)
 
 
-def validate(plain, expected=None):
+def validate(plain, expected=None, summary=None):
+    evidence = {}
+    journal = None
     seen, sizes = {}, {}
     log = fixture = root = None
     with tarfile.open(plain, mode="r:") as tar:
@@ -735,6 +917,16 @@ def validate(plain, expected=None):
                         data = src.read()
                         fixture = json.loads(data)
                         seen[name] = hashlib.sha256(data).hexdigest()
+                    elif name in FACT_FILES and item.size <= 65540:
+                        evidence[name] = src.read()
+                        seen[name] = hashlib.sha256(evidence[name]).hexdigest()
+                    elif name == "attempts.jsonl":
+                        h = hashlib.sha256()
+                        journal = []
+                        for line in src:
+                            h.update(line)
+                            journal.append(json.loads(line))
+                        seen[name] = h.hexdigest()
                     else:
                         seen[name] = hash_stream(src)
         tar.fileobj.seek(tar.offset)
@@ -742,7 +934,11 @@ def validate(plain, expected=None):
                 chunk.strip(b"\0") for chunk in iter(lambda: tar.fileobj.read(1048576), b"")):
             raise ValueError("Invalid tar trailer")
     if not isinstance(log, dict) or not seen or seen != log.get("files"):
-        raise ValueError("Missing or mismatched file hashes. Supply a DiskTwin 0.2 or 0.3 archive.")
+        raise ValueError("Missing or mismatched file hashes. Supply a supported DiskTwin archive.")
+    version = str(log.get("disktwin", ""))
+    if not ((re.fullmatch(r"0\.2\.\d+", version) and log.get("schema") in (None, 1)) or
+            (re.fullmatch(r"0\.[34]\.\d+", version) and log.get("schema") == 2)):
+        raise ValueError("Unsupported DiskTwin manifest schema")
     probes = log.get("probes")
     if not isinstance(probes, list) or (not probes and not log.get("interrupted") and not log.get("skipped")):
         raise ValueError("Missing probe records")
@@ -760,13 +956,33 @@ def validate(plain, expected=None):
                 continue
             if type(length) is not int or name not in sizes or sizes[name] != length:
                 raise ValueError("Inconsistent probe output record")
+    if version.startswith("0.4.") and not log.get("interrupted"):
+        if (not journal or [p for p in journal if p.get("attempt")] != probes or
+                [p for p in journal if not p.get("attempt")] != log.get("skipped", [])):
+            raise ValueError("Journal disagrees with manifest")
+    if summary is not None:
+        summary.update({k: log.get(k) for k in ("device", "model", "serial", "requested", "coverage",
+                                               "capture_id", "interrupted", "warnings", "exclusions")})
+        summary.update(payloads=len(seen), attempts=len(probes))
     if log.get("device"):
         if (not isinstance(fixture, dict) or fixture.get("schema") != 1
                 or fixture.get("media_included") is not False or fixture.get("media") != "zero-filled"
                 or fixture.get("endpoint") != log["device"]
                 or any(fixture.get(k) != log.get(k) for k in ("serial", "model", "interrupted"))):
             raise ValueError("Missing or inconsistent fixture.json")
+        consistency(log, fixture)
+        good = {p["stdout"] for p in probes if p["status"] == "ok" and not p.get("identity_uncertain")}
+        facts = observations(evidence.get, good) if not log.get("raid_endpoint") else observations({}.get, set())
+        ready = readiness(fixture, facts)
+        if version.startswith("0.4.") and (fixture.get("evidence") != facts
+                or log.get("readiness") != ready or fixture.get("readiness") != ready):
+            raise ValueError("Evidence disagrees with saved responses")
+        if summary is not None:
+            summary.update(readiness=ready, evidence=facts, geometry=fixture.get("geometry"))
         if expected is None:
+            notice("Evidence", ready)
+            if facts["sas"]:
+                notice("SAS", facts["sas"])
             notice("Device", log["device"], log.get("model"), log.get("serial") or log.get("wwid"))
             notice("Geometry", fixture.get("geometry"), "Coverage", fixture.get("coverage"))
     if expected is None:
@@ -1002,7 +1218,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
     receipt.update(staging=str(folder), packaging=[], route=route)
     lane = batch.schedule.lane(route, controller_clock(disk_of(base)) if base else None)
     lane.target = name
-    log = dict(disktwin=VERSION, schema=2, started=timestamp(), kernel=os.uname().release,
+    log = dict(disktwin=VERSION, schema=2, capture_id=folder.name, started=timestamp(), kernel=os.uname().release,
                python=sys.version, requested=str(path) if path else None, route=route,
                device=str(node) if node else None, sysfs=str(base) if base else None,
                identity=key, timeout=timeout, gap=batch.schedule.gap, probes=[], errors=[], warnings=[],
@@ -1105,7 +1321,11 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
             log.get("coverage", {}).get("geometry") == "conflict"):
         code = code or 1
     for msg in log["warnings"] + log["errors"]:
-        notice(name, msg)
+        event(name, "REVIEW", msg)
+    for msg in log["exclusions"]:
+        event(name, "EXCLUDE", msg)
+    if node:
+        event(name, "SUMMARY", log["readiness"])
     log["skipped"] = [p for p in records if p.get("attempt") == 0]
     log["probes"] = [p for p in records if p.get("attempt") != 0]
     log["helpers"] = {p["tool"]: p["argv"][0] if p["attempt"] else None
@@ -1124,7 +1344,8 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
         check_destination(base, output)
     target = archive(folder, lane, receipt["packaging"])
     receipt.pop("staging")
-    receipt.update(archive=str(target), integrity="verified")
+    receipt.update(archive=str(target), integrity="verified", basename=target.name, capture_id=folder.name,
+                   archive_bytes=target.stat().st_size, sha256=digest(target), readiness=log.get("readiness"))
     notice(name, receipt["attempts"], "attempts,", receipt["skipped"], "skipped,",
            receipt["nonzero"], "nonzero · verified", target)
     if result is None:
@@ -1832,11 +2053,15 @@ def run_batch(args, selections, schedule):
                 schedule.cancel.set()
                 notice("Stopping probes. Keeping completed evidence.")
         if not args.station:
+            for alias in (r for r in rows if r.get("alias_of")):
+                actual = next(r for r in rows if r["requested"] == alias["alias_of"])
+                alias.update(code=actual["code"], target_integrity=actual["integrity"])
             write_index(batch, output, rows)
         notice(f"Batch finished in {time.monotonic() - schedule.started:.1f}s")
         for row in rows:
             notice(row["requested"] or "station", row["integrity"], row.get("coverage", ""),
-                   "retries", row.get("retries", 0))
+                   "retries", row.get("retries", 0), "skips", row.get("skipped", 0),
+                   "errors", row.get("error", row.get("errors", [])), row.get("readiness", ""))
     if schedule.cancel.is_set():
         return 130
     return int(any(r["code"] for r in rows))
@@ -1847,7 +2072,8 @@ def main():
                                   allow_abbrev=False)
     cli.add_argument("device", nargs="*", type=Path, help="device paths (omit to choose)")
     cli.add_argument("--station", action="store_true", help="capture host topology only")
-    cli.add_argument("--verify", type=Path, metavar="ARCHIVE", help="offline check of a 0.2 or 0.3 archive")
+    cli.add_argument("--verify", type=Path, metavar="ARCHIVE", help="offline check of an archive or batch JSON")
+    cli.add_argument("--json", action="store_true", help="print machine-readable verification results")
     cli.add_argument("--linux-only", action="store_true", help="omit SMART and device protocol commands")
     cli.add_argument("--diagnostics", action="store_true",
                      help="include available NVMe telemetry and persistent event bodies (may be sensitive)")
@@ -1866,10 +2092,12 @@ def main():
         cli.error("device options require a device capture")
     if args.linux_only and (args.smart_type or args.diagnostics):
         cli.error("--linux-only omits SMART and diagnostic logs")
+    if args.json and not args.verify:
+        cli.error("--json requires --verify for offline evidence checks")
     os.umask(0o077)
     try:
         if args.verify:
-            return verify(args.verify, args.timeout)
+            return verify(args.verify, args.timeout, args.json)
         schedule = Schedule(args.timeout, args.gap, args.jobs)
         if args.station:
             choices = [(None, None)]
@@ -1883,7 +2111,7 @@ def main():
         return run_batch(args, choices, schedule)
     except KeyboardInterrupt:
         return 130
-    except (OSError, ValueError, RuntimeError, tarfile.TarError, EOFError, TypeError, OverflowError) as exc:
+    except (OSError, ValueError, RuntimeError, tarfile.TarError, EOFError, TypeError, OverflowError, AttributeError, KeyError, RecursionError) as exc:
         notice("DiskTwin:", exc)
         return 1
 

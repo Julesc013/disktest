@@ -24,7 +24,7 @@ Replace `sdX` with the intended whole disk. A bare name, an absolute device path
 
 Inspection reports the available identity, capacity, mounts and health. On a potential test disk it also checks the programs the order needs. Elevated inspection looks for current local writers. Stop if the label, unit serial or independent controller mapping disagrees. Inspection does not reserve a disk. Use the exact same file for the order.
 
-**No setup, internet, checksum download or prior installation is needed.** Use a local Linux system with Python 3.11 or newer, GNU coreutils, util-linux including mount and blkid, e2fsprogs, a working sudo environment or administrator account, procfs, sysfs and kernel disk sequence support. Have smartmontools available. Additional read-only sources include sg3-utils, nvme-cli and mmc-utils where applicable. Missing health information is reported. A drive with no usable telemetry requires a separate decision to continue.
+**No setup, internet, checksum download or prior installation is needed.** Use a local Linux system with Python 3.11–3.14, GNU coreutils, util-linux including mount and blkid, e2fsprogs, a working sudo environment or administrator account, procfs, sysfs and kernel disk sequence support. Have smartmontools available. Additional read-only sources include sg3-utils, nvme-cli and mmc-utils where applicable. Missing health information is reported. A drive with no usable telemetry requires a separate decision to continue.
 
 ## Optional offline setup
 

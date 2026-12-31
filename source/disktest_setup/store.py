@@ -191,7 +191,7 @@ def plan_change(args, view, package, launcher):
         if key not in known:
             result["add"] = key
             new["receipts"][key] = digest(encode(info))
-            changes.append("Stage verified local copy " + key)
+            changes.append("Stage local copy " + key)
         if args.setup_only:
             if new["setup"] != key:
                 new["previous_setup"] = new["setup"] if new["setup"] in good else None

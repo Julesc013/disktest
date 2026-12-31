@@ -20,6 +20,8 @@ python3 -IBS tools/order_index.py < /path/to/private/copy/debug.jsonl
 
 Use the line number and elapsed seconds to locate the first unexpected event in the original. Check the nearby human lines for the exact action and diagnostic. A helper exit code can describe missing telemetry. Check the matching health observation before interpreting it. A launch without a return leaves execution uncertain. `approved` followed by `stopped` can mean preparation failed before an assessment. Check mounts and the actual disk state independently.
 
+For a verified RC26 sample the reader expects the returned `sample-write`, `target-flush` and `sample-read` effects in that order and in the same operation. Compare the recorded sample range and its verification result. Final health must follow the last transfer settlement.
+
 The index prints recognised events, tool names, statuses, field counts and recorded ranges. It omits command arguments, free text and identifiers. Keep the index private too. Timing and capacity can still identify a job. An exit of 0 means the stream was indexed. It says nothing about authenticity, completeness or drive fitness. A broken line, unsupported schema, mismatched helper pair or second session start returns 2. With RC26 the index checks session, sequence, selected identity, mode, operation numbers, flush records and contiguous coverage. It reports a missing last return, settlement, delivery or assessment separately. An incomplete stream can be useful even when no outcome is available. An earlier RC25 record has fewer checks. Preserve the original even when the end is missing.
 
 ## Reading the private event file

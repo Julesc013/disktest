@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-SOURCE = Path(__file__).resolve().parents[1] / "source/disktwin/disktwin.py"
+SOURCE = Path(os.environ.get("DISKTWIN_TEST_PROGRAM", Path(__file__).resolve().parents[1] / "source/disktwin/disktwin.py")).resolve()
 spec = importlib.util.spec_from_file_location("collector", SOURCE)
 dt = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dt)
@@ -283,7 +283,7 @@ class BatchChecks(unittest.TestCase):
         with patch.object(dt, "execute", side_effect=stuck) as execute:
             for i in range(2):
                 with self.assertRaises(InterruptedError):
-                    schedule.lane("a").call(self.root, str(i), ["fake"], [])
+                    schedule.lane("a").call(self.root, str(i), [sys.executable], [])
             self.assertEqual(execute.call_count, 1)
         row = schedule.lane("b").call(self.root, "other", [sys.executable, "-c", "pass"], [])
         self.assertEqual(row["status"], "ok")

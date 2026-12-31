@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DiskTwin 0.3.0 — capture Linux drive metadata for offline fixtures.
+"""DiskTwin — capture Linux drive metadata for offline fixtures.
 
     sudo python3 disktwin.py /dev/sdb /dev/sdc /dev/nvme0n1
     sudo python3 disktwin.py                 # numbered list or manual path
@@ -35,6 +35,7 @@ import os
 import re
 import shutil
 import signal
+import shlex
 import fcntl
 import stat
 import subprocess
@@ -45,13 +46,68 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 SYS = Path("/sys")
 DEV = Path("/dev")
 
 
+def clean(value):
+    """Represent controls and undecodable names without altering the actual arguments."""
+    return "".join(c if c.isprintable() else ascii(c)[1:-1] for c in str(value))
+
+
+PRINT_LOCK = threading.Lock()
+SYSTEM_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
+
+
 def notice(*args):
-    print(*args, file=sys.stderr, flush=True)
+    with PRINT_LOCK:
+        print(*(clean(a) for a in args), file=sys.stderr, flush=True)
+
+
+def event(target, *args):
+    notice(datetime.now().strftime("%H:%M:%S"), "[" + str(target) + "]", *args)
+
+
+def resolve_tool(name):
+    if os.path.isabs(name):
+        return name if os.access(name, os.X_OK) and os.path.isfile(name) else None
+    paths = [] if os.geteuid() == 0 else [
+        p for p in os.environ.get("PATH", "").split(os.pathsep) if os.path.isabs(p)]
+    paths.extend(SYSTEM_PATH.split(os.pathsep))
+    return shutil.which(name, path=os.pathsep.join(dict.fromkeys(paths)))
+
+
+class Tools:
+    """One executable lookup per logical tool and batch, including negative results."""
+    def __init__(self):
+        self.paths = {}
+        self.lock = threading.Lock()
+
+    def get(self, name):
+        with self.lock:
+            if name not in self.paths:
+                self.paths[name] = resolve_tool(name)
+            return self.paths[name]
+
+
+def report_tools(schedule, names):
+    found = {k: schedule.tools.get(k) for k in sorted(names)}
+    notice("Helpers", " · ".join(f"{k}={v or 'MISSING'}" for k, v in found.items()))
+    gaps = {"nvme": "NVMe Identify and native logs", "smartctl": "SMART reports",
+            "blockdev": "block geometry cross-check", "sg_logs": "SCSI log pages",
+            "sg_vpd": "SCSI VPD pages", "sg_readcap": "SCSI capacity"}
+    for name in sorted(gaps.keys() & names):
+        if not found[name]:
+            notice("Unavailable", gaps[name], "·", name, "not executable or not found. Continuing.")
+    if not found.get("zstd"):
+        try:
+            import ctypes
+            ctypes.CDLL("libzstd.so.1")
+            notice("Compression via libzstd.so.1")
+        except (ImportError, OSError):
+            notice("No Zstandard backend. Only private staging can be retained.")
+    return found
 
 
 def read(path):
@@ -151,29 +207,80 @@ def choices(answer, rows, shown):
     return selected
 
 
+def row_class(path, detail):
+    kind = detail.split(maxsplit=1)[0] if detail else ""
+    base = SYS / "class/block" / path.name.replace("/", "!")
+    if kind == "part" or (base / "partition").is_file():
+        return "partition"
+    if kind == "loop" or re.fullmatch(r"loop\d+", path.name):
+        return "loop"
+    if (kind in {"rom", "lvm", "crypt", "md", "dm", "linear", "zram"} or kind.startswith("raid")
+            or re.fullmatch(r"(?:z?ram|sr|md)\d+", path.name)):
+        return "virtual/other"
+    if re.fullmatch(r"dm-\d+", path.name) and not read(base / "dm/uuid").startswith("mpath-"):
+        return "virtual/other"
+    return ""
+
+
+def system_disks():
+    roots = set()
+    numbers = {x.split()[2] for x in read(Path("/proc/self/mountinfo")).splitlines()
+               if len(x.split()) >= 6 and x.split()[4] in ("/", "/boot", "/boot/efi")}
+    for n in numbers:
+        try:
+            roots.update(backing(SYS / "dev/block" / n))
+        except (ValueError, RuntimeError, OSError):
+            continue
+    return roots
+
+
 def select_devices(schedule):
-    rows = list_devices(schedule)
-    shown = []
-    notice("DiskTwin", VERSION, "· Linux block devices")
-    for i, (path, detail) in enumerate(rows, 1):
-        try:
-            shown.append(identify(path))
-        except (OSError, ValueError, RuntimeError):
-            shown.append(None)
-        notice(f"{i:3}. {path}  {detail}")
+    expanded = False
     while True:
-        try:
-            print("Numbers, ranges or paths (e.g. 1-3,5,/dev/sg9 · q to quit): ",
-                  end="", file=sys.stderr, flush=True)
-            answer = input().strip()
-            if answer.lower() in ("q", "quit"):
+        # H changes one snapshot. Only R takes new identities and rebinds numbers.
+        snapshot = []
+        roots = system_disks()
+        for path, detail in list_devices(schedule):
+            try:
+                identity = identify(path)
+            except (OSError, ValueError, RuntimeError):
+                identity = None
+            if identity is None:
+                detail += " [unavailable]"
+            elif isinstance(identity, tuple) and disk_of(identity[1]) in roots:
+                detail += " [SYSTEM]"
+            snapshot.append((path, detail, identity, row_class(path, detail)))
+        while True:
+            view = [d for d in snapshot if expanded or not d[3]]
+            hidden = len(snapshot) - len(view)
+            rows = [(p, info) for p, info, _, _ in view]
+            shown = [identity for _, _, identity, _ in view]
+            notice("DiskTwin", VERSION, "·", "All block devices" if expanded else "Whole disks",
+                   "·", len(rows), "shown ·", hidden, "hidden")
+            width = shutil.get_terminal_size((120, 24)).columns
+            for i, (path, detail) in enumerate(rows, 1):
+                prefix = f"{i:3}. {clean(path)}  "
+                info = clean(detail)
+                room = max(12, width - len(prefix) - 1)
+                if len(info) > room:
+                    info = info[:room-11] + "…" + info[-10:]
+                notice(prefix + info)
+            try:
+                print("Numbers, ranges or paths · H " + ("hide extras" if expanded else "show hidden")
+                      + " · R refresh · Q quit > ", end="", file=sys.stderr, flush=True)
+                answer = input().strip()
+                if answer.lower() in ("q", "quit"):
+                    return []
+                if answer.lower() == "h":
+                    expanded = not expanded
+                elif answer.lower() == "r":
+                    break
+                elif answer:
+                    return choices(answer, rows, shown)
+            except EOFError:
                 return []
-            if answer:
-                return choices(answer, rows, shown)
-        except EOFError:
-            return []
-        except (OSError, ValueError, RuntimeError) as exc:
-            notice(exc)
+            except (OSError, ValueError, RuntimeError) as exc:
+                notice(exc)
 
 
 def timestamp():
@@ -248,6 +355,7 @@ class Schedule:
     """Folder writers are independent. Only active commands reserve a helper slot."""
     def __init__(self, timeout=60, gap=1, jobs=8):
         self.timeout = timeout
+        self.tools = Tools()
         self.gap = gap
         self.slots = threading.BoundedSemaphore(jobs)
         self.packing = threading.BoundedSemaphore(2)
@@ -267,6 +375,7 @@ class Lane:
     """One serial chain per target. A route may be shared by many chains."""
     def __init__(self, schedule, route, physical):
         self.physical = physical
+        self.target = route
         self.s = schedule
         self.route = route
         self.ready = 0
@@ -274,18 +383,31 @@ class Lane:
 
     def call(self, folder, label, argv, records, check=None, local=False):
         s = self.s
+        argv = list(map(str, argv))
+        tool = argv[0]
+        executable = s.tools.get(tool)
+        if not executable:
+            event(self.target, "SKIP", label, "· unavailable", tool, "·", shlex.join(argv))
+            record = dict(label=label, tool=tool, argv=argv, route=self.route, attempt=0,
+                          status="missing", error="Executable unavailable", selected=False,
+                          seconds=0, queued_seconds=0, cooldown_seconds=0, returncode=None)
+            records.append(record)
+            return record
+        argv[0] = executable
         cancel = None if local else s.cancel
-        gate = contextlib.nullcontext() if local else self.gate
+        offline = local or self.route == "host" or label.endswith("-decoded")
+        gate = contextlib.nullcontext() if offline else self.gate
+        local_due = 0
 
         def due_at():
-            if local:
-                return self.ready
+            if offline:
+                return local_due
             return max(self.ready, s.hold.get(self.route, 0), s.cooldown.get(self.physical, 0))
 
         for attempt in (1, 2):
             queued = time.monotonic()
             cooldown = 0.0
-            if not local and self.route in s.stuck:
+            if not offline and self.route in s.stuck:
                 raise InterruptedError("Unsettled route " + self.route)
             while True:
                 due = due_at()
@@ -296,7 +418,7 @@ class Lane:
                 elif cancel.wait(wait):
                     raise InterruptedError("Cancelled")
                 with gate:
-                    if not local and self.route in s.stuck:
+                    if not offline and self.route in s.stuck:
                         raise InterruptedError("Unsettled route " + self.route)
                     if time.monotonic() < due_at():
                         continue
@@ -305,32 +427,39 @@ class Lane:
                             raise InterruptedError("Cancelled")
                         if check:
                             check()
-                        record = dict(label=label, attempt=attempt, argv=list(map(str, argv)),
+                        record = dict(label=label, attempt=attempt, argv=argv, tool=tool, offline=offline,
                                       route="archive" if local else self.route,
                                       queued_seconds=time.monotonic() - queued, cooldown_seconds=cooldown,
                                       stdout=label + ".out", stderr=label + ".err")
                         records.append(record)
+                        event(self.target, "RUN", label, "· attempt", attempt, "·", shlex.join(argv))
                         s.active[self] = (label, time.monotonic())
                         try:
                             execute(folder, record, s.timeout, cancel)
                         finally:
                             now = time.monotonic()
                             s.active.pop(self, None)
-                            self.ready = now + s.gap
-                            if record.get("not_ready"):
-                                self.ready = now + max(s.gap, 3)
-                            if record.get("unsettled") and not local:
-                                s.stuck.add(self.route)
-                            if record.get("status") == "timeout":
-                                self.ready = now + max(s.gap, 3)
-                                if not local:
+                            if offline:
+                                local_due = now + 3 if record.get("status") == "timeout" else 0
+                            else:
+                                pause = record.get("not_ready") or record.get("status") == "timeout"
+                                self.ready = now + (max(s.gap, 3) if pause else s.gap)
+                                if record.get("unsettled"):
+                                    s.stuck.add(self.route)
+                                if pause:
                                     s.hold[self.route] = self.ready
-                            if not local and self.physical is not None:
-                                s.cooldown[self.physical] = self.ready
+                                if self.physical is not None:
+                                    s.cooldown[self.physical] = self.ready
+
                             for key in ("stdout", "stderr"):
                                 p = folder / record[key]
                                 if p.is_file():
                                     record[key + "_bytes"] = p.stat().st_size
+                            event(self.target, record.get("status", "error").upper(), label,
+                                  "· exit", record.get("returncode"), "·",
+                                  f"{record.get('seconds', 0):.3f}s ·",
+                                  record.get("stdout_bytes", 0), "B out /", record.get("stderr_bytes", 0),
+                                  "B err", record.get("error", ""))
                         if record.get("unsettled"):
                             raise InterruptedError("Unsettled helper. Preserving staging for " + label)
                         if check:
@@ -386,7 +515,7 @@ def usable(record):
         return False
     code = record.get("returncode")
     return record["status"] == "ok" or (
-        record["status"] == "nonzero" and record.get("argv", [])[:1] == ["smartctl"]
+        record["status"] == "nonzero" and Path((record.get("argv") or [""])[0]).name == "smartctl"
         and type(code) is int and 0 < code < 256 and not code & 3)
 
 
@@ -396,7 +525,7 @@ def make_fixture(folder, log):
             and not p.get("identity_uncertain")}
     warnings = log["warnings"]
     smart = {}
-    if any(p["stdout"] == "smart/json.out" and usable(p) for p in log["probes"]):
+    if any(p.get("stdout") == "smart/json.out" and usable(p) for p in log["probes"]):
         smart = json_object(folder / "smart/json.out")
     candidate = smart.get("serial_number")
     if isinstance(candidate, str) and candidate.strip() and log.get("serial") and log["serial"] != candidate.strip():
@@ -550,7 +679,7 @@ def libzstd(source, dest, compress):
 
 def convert(source, work, compress, lane, records):
     label = "compress" if compress else "verify"
-    binary = shutil.which("zstd")
+    binary = lane.s.tools.get("zstd")
     dest = work / (label + ".out")
     if binary:
         cmd = [binary, "-qc" if compress else "-qdc", "--", str(source.resolve())]
@@ -558,7 +687,13 @@ def convert(source, work, compress, lane, records):
         if r["status"] != "ok":
             raise OSError(f"{label} failed ({r['status']}): {read(work / r['stderr'])}")
     else:
+        start = time.monotonic()
+        event(lane.target, "RUN", label, "· libzstd")
         libzstd(source, dest, compress)
+        record = dict(label=label, attempt=1, route="archive", tool="libzstd", offline=True,
+                      seconds=time.monotonic()-start, stdout_bytes=dest.stat().st_size, status="ok")
+        event(lane.target, "OK", label, f"· {record['seconds']:.3f}s ·", record["stdout_bytes"], "B")
+        records.append(record)
     return dest
 
 
@@ -609,7 +744,7 @@ def validate(plain, expected=None):
     if not isinstance(log, dict) or not seen or seen != log.get("files"):
         raise ValueError("Missing or mismatched file hashes. Supply a DiskTwin 0.2 or 0.3 archive.")
     probes = log.get("probes")
-    if not isinstance(probes, list) or (not probes and not log.get("interrupted")):
+    if not isinstance(probes, list) or (not probes and not log.get("interrupted") and not log.get("skipped")):
         raise ValueError("Missing probe records")
     streams = set()
     for record in probes:
@@ -834,6 +969,8 @@ class Batch:
     def copy(self, future, folder, probes):
         for entry in future.result():
             for key in ("stdout", "stderr"):
+                if key not in entry:
+                    continue
                 path = folder / entry[key]
                 path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(self.work / entry[key], path)
@@ -864,6 +1001,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
     receipt = result if result is not None else {}
     receipt.update(staging=str(folder), packaging=[], route=route)
     lane = batch.schedule.lane(route, controller_clock(disk_of(base)) if base else None)
+    lane.target = name
     log = dict(disktwin=VERSION, schema=2, started=timestamp(), kernel=os.uname().release,
                python=sys.version, requested=str(path) if path else None, route=route,
                device=str(node) if node else None, sysfs=str(base) if base else None,
@@ -902,6 +1040,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
             if label == "linux/lsblk-help" or label.startswith("versions/"):
                 batch.copy(batch.shared(label, argv), folder, records)
                 record = records[-1]
+                event(name, "SHARED", label, record["status"])
             else:
                 try:
                     record = lane.call(folder, label, argv, records, lambda: check(peer))
@@ -935,9 +1074,9 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
             collect(node, base, folder, log, run, peers)
         else:
             station(folder, log, run)
-        for tool, future in versions.items():
+        for tool in versions:
             if "versions/" + tool not in last:
-                batch.copy(future, folder, records)
+                run("versions/" + tool, tool, "--version")
         check()
     except (KeyboardInterrupt, Exception) as exc:
         log["errors"].append(f"{type(exc).__name__}: {exc}")
@@ -967,11 +1106,15 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
         code = code or 1
     for msg in log["warnings"] + log["errors"]:
         notice(name, msg)
+    log["skipped"] = [p for p in records if p.get("attempt") == 0]
+    log["probes"] = [p for p in records if p.get("attempt") != 0]
+    log["helpers"] = {p["tool"]: p["argv"][0] if p["attempt"] else None
+                      for p in records if "tool" in p}
     log["files"] = {str(p.relative_to(folder)): digest(p) for p in sorted(folder.rglob("*"))
                     if p.is_file() and not p.is_symlink()}
     (folder / "manifest.json").write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
-    receipt.update(attempts=len(records), retries=sum(p["attempt"] == 2 for p in records),
-                   nonzero=len(failed), warnings=log["warnings"], errors=log["errors"],
+    receipt.update(attempts=len(log["probes"]), skipped=len(log["skipped"]), retries=sum(p["attempt"] == 2 for p in records),
+                   nonzero=sum(p["status"] == "nonzero" for p in failed), warnings=log["warnings"], errors=log["errors"],
                    slowest=max(records, key=lambda p: p.get("seconds", 0), default={}).get("label"),
                    slowest_seconds=max((r.get("seconds", 0) for r in records), default=0),
                    exclusions=log["exclusions"],
@@ -982,7 +1125,8 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
     target = archive(folder, lane, receipt["packaging"])
     receipt.pop("staging")
     receipt.update(archive=str(target), integrity="verified")
-    notice(name, f"{len(records)} attempts, {len(failed)} nonzero or unavailable, verified", target)
+    notice(name, receipt["attempts"], "attempts,", receipt["skipped"], "skipped,",
+           receipt["nonzero"], "nonzero · verified", target)
     if result is None:
         print(target, flush=True)
     return code
@@ -1018,7 +1162,7 @@ GEOMETRY = "NAME,MAJ:MIN,TYPE,SIZE,RO,LOG-SEC,PHY-SEC"
 
 def snapshot(src, fields, dest, log):
     # Only known metadata attributes. Never walk arbitrary sysfs symlinks.
-    for name in set(fields):
+    for name in sorted(set(fields)):
         entry = src / name
         try:
             if entry.is_symlink() or not entry.is_file():
@@ -1135,8 +1279,7 @@ def ata(target, sg, options, report, run, member=False):
     if not member and not options:
         run("ata/words", "hdparm", "--Istdout", target)
         run("ata/details", "hdparm", "-I", target)
-        length = ["--len=12"] if "sat,12" in options else []
-        run("ata/identify-raw", "sg_sat_identify", "--readonly", *length, "--raw", sg)
+        run("ata/identify-raw", "sg_sat_identify", "--readonly", "--raw", sg)
     directory = run("ata/directory", "smartctl", *options, "-l", "directory", target)
     # smartctl's decoded reports only show recent entries. Save every sector
     # of the advertised standard logs too. Host/vendor storage, internal
@@ -1453,6 +1596,9 @@ def collect(node, base, folder, log, run, peers):
     except (OSError, RuntimeError, ValueError) as exc:
         log["errors"].append(f"Linux metadata: {exc}")
         block, generic, props = None, None, {}
+    if str(disk_of(base)).startswith(str(SYS / "devices/virtual/block") + "/"):
+        log["exclusions"].append("Virtual block device. No automatic pass-through.")
+        return
     if log["linux_only"]:
         log["exclusions"].append("Protocol queries disabled by --linux-only.")
         return
@@ -1606,6 +1752,8 @@ def run_batch(args, selections, schedule):
             if selected:
                 node, base, _ = selected
                 disk = disk_of(base)
+                if disk != base and (base / "partition").is_file():
+                    notice(path, "is a partition. Capturing whole parent", disk.name)
                 key = physical_key(disk)
                 route = controller(disk)
                 if args.smart_type and node.name.startswith("nvme"):
@@ -1636,6 +1784,19 @@ def run_batch(args, selections, schedule):
             claim(stack, key)
         output.mkdir(parents=True, exist_ok=True)
         work = stack.enter_context(tempfile.TemporaryDirectory(prefix=".disktwin-", dir=output))
+        names = {"lsblk", "zstd"}
+        if not args.station:
+            names.update(("udevadm", "blockdev"))
+            if not args.linux_only:
+                names.add("smartctl")
+                if any(d[1][0].name.startswith("nvme") for d in jobs):
+                    names.add("nvme")
+                if any(not d[1][0].name.startswith("nvme") for d in jobs):
+                    names.update(("sg_readcap", "sg_vpd", "sg_logs", "sg_modes", "sg_inq",
+                                  "lsscsi", "sdparm", "hdparm", "sg_sat_identify", "sg_opcodes"))
+        notice("DiskTwin", VERSION, "·", len(jobs), "targets · output", output,
+               "· gap", args.gap, "s · timeout", args.timeout, "s")
+        report_tools(schedule, names)
         batch = Batch(Path(work), schedule)
         stack.enter_context(batch.pool)
         workers = stack.enter_context(ThreadPoolExecutor(max_workers=min(20, len(jobs))))

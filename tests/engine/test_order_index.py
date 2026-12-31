@@ -163,3 +163,30 @@ class OrderIndex(unittest.TestCase):
                 result = index("".join(json.dumps(row) + "\n" for row in altered))
                 self.assertEqual(result.returncode, 2)
                 self.assertNotIn("recorded PASS", result.stdout)
+
+    def test_verified_sample_needs_ordered_work_and_health_follows_settlement(self):
+        for mode in ("read", "zero"):
+            job = Bench().run(["--mode", mode, "fictional"])
+            rows = list(map(json.loads, job.debug[0].splitlines()))
+            self.assertEqual(index(job.debug[0]).returncode, 0)
+            final = next(r for r in rows if r.get("phase") == "final")
+            settled = next(r for r in rows if r["kind"] == "settled")
+            for change in ("early final", "failed read", "absent read", "absent write", "wrong effect"):
+                edited = rows.copy()
+                if change == "early final":
+                    edited.remove(final)
+                    edited.insert(edited.index(settled), final)
+                elif change == "absent read":
+                    edited = [r for r in edited if r.get("label") != "Read back the sample"]
+                elif change == "absent write":
+                    edited = [r for r in edited if "sample bytes at" not in r.get("label", "")]
+                else:
+                    edit = {"kind": "work-error"} if change == "failed read" else {"effect": "other"}
+                    edited = [dict(r, **edit) if r["kind"] == "work-return"
+                              and r["label"] == "Read back the sample" else r for r in edited]
+                stream = "".join(json.dumps(dict(r, seq=i+1, monotonic_ns=rows[i]["monotonic_ns"])) + "\n"
+                                 for i, r in enumerate(edited))
+                with self.subTest(mode=mode, change=change):
+                    result = index(stream)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertNotIn("recorded PASS", result.stdout)

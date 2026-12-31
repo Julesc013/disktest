@@ -26,7 +26,7 @@ class Maintenance(unittest.TestCase):
         self.backend.chmod(0o755)
         self.env = dict(HOME=str(self.home), ALSBLK_REAL=str(self.backend),
                         PATH=os.environ["PATH"], LC_ALL="C.UTF-8")
-        config = self.home / ".config/alsblk/config"
+        config = self.home / ".config/alsblk/alsblk.conf"
         config.parent.mkdir(parents=True)
         config.write_text("deliberately invalid\n")
 
@@ -77,7 +77,7 @@ class Maintenance(unittest.TestCase):
         self.setup_cmd("rollback", "--apply", code=3, media=self.exe)
         self.setup_cmd("uninstall", "--apply", media=self.exe)
         self.assertFalse(self.exe.is_symlink())
-        self.assertTrue((self.home / ".config/alsblk/config").exists())
+        self.assertTrue((self.home / ".config/alsblk/alsblk.conf").exists())
 
     def test_unknown_legacy_and_edited_files_survive(self):
         self.exe.parent.mkdir(parents=True)

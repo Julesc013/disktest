@@ -564,7 +564,7 @@ class Version21(unittest.TestCase):
                     auto.load_config()
                 with contextlib.redirect_stdout(io.StringIO()) as out:
                     self.assertEqual(auto.main(["--auto-version"]), 0)
-                self.assertEqual(out.getvalue().splitlines()[0], "alsblk 2.1.0")
+                self.assertEqual(out.getvalue().splitlines()[0], "alsblk 2.2.0")
 
 
 if __name__ == '__main__':

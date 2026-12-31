@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 # Share the recursion guard with 2.0 so mixed installations cannot loop.
 GUARD = "lsblk-auto-v2"
 VALID_FIELD = re.compile(r"^[A-Z][A-Z0-9:%_-]*$")
@@ -1120,6 +1120,7 @@ def usage() -> None:
       --config FILE                Use this config, or fail
       --explain                    Actual query and selection on stderr
   --auto-live                      Alias for --live
+  --auto-setup [ACTION]            Manage a local installation offline
   --auto-version                   Print alsblk version and resolved path
   --auto-help                      This help; ordinary --help remains native
   --auto-check                     Check config/backend columns, without inventory
@@ -1281,9 +1282,612 @@ def print_snapshot(snapshot, settings, source, width_override, want_explain, mod
     return 0
 
 
+# Offline maintenance. Nothing below inspects the installation during inventory.
+SETUP_USAGE = """Usage: alsblk --auto-setup ACTION [--user | --system | --both] [--dry-run | --apply] [--json]
+  install      Install this file, upgrade, or repair the identical release
+  status       Inspect copies, PATH and pending work
+  verify       Check installed and previous files without running them
+  rollback     Swap the active and previous releases
+  recover      Settle an interrupted change
+  uninstall    Remove verified managed files and retain settings
+Use --sha256 HEX to pin the program for install. Use trusted local media.
+Without a terminal or with --json, changes require --apply. See type -a alsblk."""
+
+
+class SetupError(Exception):
+    def __init__(self, message, code=3):
+        super().__init__(message)
+        self.code = code
+
+
+def require_setup(condition, message, code=3):
+    if not condition:
+        raise SetupError(message, code)
+
+
+def fingerprint(data):
+    import hashlib
+    return hashlib.sha256(data).hexdigest()
+
+
+def release_order(version):
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?", version, re.ASCII)
+    require_setup(match and len(version) <= 64, "Unsupported alsblk version")
+    major, minor, patch, rc = match.groups()
+    return int(major), int(minor), int(patch), rc is None, int(rc or 0)
+
+
+def selection(active, previous=None):
+    return dict(product="alsblk", schema=1, active=active, previous=previous)
+
+
+def records(state):
+    return [item for item in (state["active"], state["previous"]) if item] if state else []
+
+
+def validate_selection(state):
+    if state is None:
+        return
+    require_setup(isinstance(state, dict) and state.get("active") and
+                  state == selection(state["active"], state.get("previous")) and
+                  (state["previous"] is None or isinstance(state["previous"], dict) and state["previous"]),
+                  "Unrecognised installation receipt")
+    for item in records(state):
+        require_setup(isinstance(item, dict) and set(item) == {"version", "sha256", "size", "mode", "origin"}
+                      and isinstance(item["version"], str) and isinstance(item["sha256"], str)
+                      and re.fullmatch("[0-9a-f]{64}", item["sha256"]) and item["mode"] == 0o755
+                      and type(item["size"]) is int and 0 < item["size"] <= 2**20
+                      and item["origin"] in ("file", "zip"), "Invalid program record")
+        release_order(item["version"])
+    require_setup(state["previous"] is None or
+                  (state["previous"]["sha256"] != state["active"]["sha256"] and
+                   state["previous"]["version"] != state["active"]["version"]),
+                  "Invalid rollback selection")
+
+
+def check_admin_media(path):
+    for node in (path, *path.parents):
+        st = node.lstat()
+        require_setup(st.st_uid == 0 and not st.st_mode & 0o022 and
+                      (stat.S_ISREG(st.st_mode) if node == path else stat.S_ISDIR(st.st_mode)),
+                      f"Use root-owned media under protected directories. Check {node}")
+
+
+def sync_directory(path):
+    fd = os.open(path, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def create_directory(path):
+    if not path.exists():
+        path.mkdir(mode=0o755, exist_ok=True)
+        sync_directory(path.parent)
+
+
+def atomic_write(path, data, mode):
+    import tempfile
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=".alsblk-")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(data)
+            out.flush()
+            os.fchmod(out.fileno(), mode)
+            os.fsync(out.fileno())
+        os.replace(name, path)
+        sync_directory(path.parent)
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+
+def smoke_test(path, item):
+    # The same interpreter in isolated mode ignores site customisations and PYTHONPATH.
+    check = subprocess.run([sys.executable, "-IBS", str(path), "--auto-version"],
+                           capture_output=True, timeout=10, env={"LC_ALL": "C.UTF-8", "PATH": "/usr/bin:/bin"})
+    expected = f"alsblk {item['version']}\n{safe_text(str(path.resolve()))}\n"
+    require_setup(check.returncode == 0 and check.stdout == expected.encode(),
+                  f"Identity check failed for {path}", 1)
+
+
+class InstallStore:
+    """Only receipt digests select paths. The command link is the sole activation point."""
+
+    def __init__(self, scope, prefix):
+        self.scope = scope
+        self.owner = 0 if scope == "system" else os.geteuid()
+        self.prefix = prefix
+        self.command = prefix / "bin/alsblk"
+        self.root = prefix / "share/alsblk"
+        self.versions = self.root / "versions"
+        self.receipt = self.root / "state.json"
+        self.journal = self.root / "pending.json"
+        self.directories = (prefix, self.command.parent, self.root.parent, self.root, self.versions)
+
+    def payload(self, item):
+        return self.versions / item["sha256"] / "alsblk.py"
+
+    def target(self, state):
+        return os.path.relpath(self.payload(state["active"]), self.command.parent) if state else None
+
+    def check_dir(self, path):
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return
+        require_setup(stat.S_ISDIR(info.st_mode) and info.st_uid == self.owner
+                      and not info.st_mode & 0o022, f"Unsafe directory or owner: {path}")
+
+    def read(self, path, maximum, modes):
+        info = path.lstat()
+        require_setup(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+                      and info.st_uid == self.owner and stat.S_IMODE(info.st_mode) in modes
+                      and info.st_size <= maximum, f"Unexpected file, size, owner or permissions: {path}")
+        with path.open("rb") as stream:
+            data = stream.read(maximum + 1)
+        require_setup(len(data) == info.st_size, f"File changed: {path}")
+        return data
+
+    def metadata(self, path):
+        try:
+            data = self.read(path, 16384, (0o644,))
+        except FileNotFoundError:
+            return None
+        try:
+            value = json.loads(data)
+            require_setup(isinstance(value, dict), f"Invalid receipt: {path}")
+            return value
+        except (ValueError, RecursionError) as exc:
+            raise SetupError(f"Invalid receipt: {path}") from exc
+
+    def write(self, path, value):
+        if value is None:
+            path.unlink(missing_ok=True)
+            sync_directory(path.parent)
+        else:
+            atomic_write(path, (json.dumps(value, sort_keys=True) + "\n").encode(), 0o644)
+
+    def link(self):
+        try:
+            info = self.command.lstat()
+        except FileNotFoundError:
+            return None
+        require_setup(stat.S_ISLNK(info.st_mode) and info.st_uid == self.owner and info.st_nlink == 1,
+                      f"Unmanaged command: {self.command}")
+        target = os.readlink(self.command)
+        if re.fullmatch(r"\.\./share/alsblk/[0-9a-f]{64}\.py", target):
+            raise SetupError(f"Possible 2.1 installation at {self.command}. Confirm ownership, keep the "
+                             f"old download and use its setup.sh uninstall --{self.scope} first.")
+        return target
+
+    def condition(self, item):
+        path = self.payload(item)
+        self.check_dir(path.parent)
+        try:
+            # Only missing execute bits can be restored. Never accept extra write access.
+            data = self.read(path, item["size"], {0o644 | (bits & 0o111) for bits in range(0o112)})
+        except FileNotFoundError:
+            return "missing"
+        require_setup(len(data) == item["size"] and fingerprint(data) == item["sha256"],
+                      f"Content changed: {path}")
+        return "ok" if stat.S_IMODE(path.stat().st_mode) == 0o755 else "mode"
+
+    def inspect(self):
+        for path in self.directories:
+            self.check_dir(path)
+        state = self.metadata(self.receipt)
+        validate_selection(state)
+        pending = self.metadata(self.journal)
+        actual = self.link()
+        if pending is not None:
+            self.validate_pending(pending, state, actual)
+            return state, pending, []
+        require_setup(actual in (None, self.target(state)), f"Unexpected link: {self.command}")
+        faults = []
+        if state and not actual:
+            faults.append("command")
+        for item in records(state):
+            issue = self.condition(item)
+            if issue != "ok":
+                require_setup(item == state["active"], f"Damaged rollback file: {self.payload(item)}")
+                faults.append(issue)
+        return state, None, faults
+
+    def validate_pending(self, job, state, actual):
+        require_setup(set(job) == {"id", "action", "before", "after", "phase", "pair", "faults"}
+                      and isinstance(job["id"], str) and re.fullmatch("[a-f0-9]{32}", job["id"])
+                      and job["phase"] in ("prepared", "waiting", "committed")
+                      and job["action"] in ("install", "uninstall", "rollback")
+                      and isinstance(job["faults"], list) and set(job["faults"]) <= {"command", "mode", "missing"},
+                      f"Unknown transaction: {self.journal}", 5)
+        before, after = job["before"], job["after"]
+        for choice in (before, after, job["pair"]):
+            validate_selection(choice)
+        require_setup(state in (before, after) and (before or after) and
+                      actual in (self.target(before), self.target(after), None if "command" in job["faults"]
+                                 else self.target(before)), "Unexpected change during setup", 5)
+        for item in records(before) + records(after):
+            self.condition(item)
+
+    def plan(self, action, item, observed):
+        state, pending, faults = observed
+        if action == "recover":
+            if pending:
+                return self.recovery_target(pending)
+            require_setup(not faults, "No pending operation. Install identical media to repair.")
+            return state
+        require_setup(not pending, f"Inspect {self.journal} and run recover --{self.scope}", 5)
+        current = state and state["active"]
+        if faults:
+            require_setup(action == "install" and item["sha256"] == current["sha256"],
+                          "Missing command, payload or execute permission. Install the identical file to repair.")
+        if action == "install":
+            if current and current["sha256"] == item["sha256"]:
+                require_setup(current["version"] == item["version"], "Version mismatch")
+                return state
+            for old in records(state):
+                require_setup(old["version"] != item["version"] or old["sha256"] == item["sha256"],
+                              "Different bytes for the same version")
+            require_setup(not current or release_order(item["version"]) > release_order(current["version"]),
+                          "Downgrade refused. Use rollback for the previous release.")
+            if state and item["sha256"] in [r["sha256"] for r in records(state)]:
+                return selection(state["previous"], current)
+            dest = self.payload(item)
+            require_setup(not os.path.lexists(dest.parent), f"Unowned destination: {dest.parent}")
+            return selection(item, current)
+        if action == "uninstall":
+            return None
+        require_setup(state, f"No managed installation at {self.command}")
+        if action == "rollback":
+            require_setup(state["previous"], "No previous installation")
+            return selection(state["previous"], current)
+        return state
+
+    def recovery_target(self, job):
+        if job["phase"] == "waiting":
+            require_setup(self.scope == "user", "Invalid paired transaction", 5)
+            other, pending, faults = InstallStore("system", Path("/usr/local")).inspect()
+            require_setup(not pending and not faults, "Verify and recover --system first, then recover --user", 5)
+            return job["after"] if other == job["pair"] else job["before"]
+        return job["after"] if job["phase"] == "committed" else job["before"]
+
+    def switch(self, job, target):
+        old = self.link()
+        allowed = [self.target(job[k]) for k in ("before", "after")]
+        if "command" in job["faults"]:
+            allowed.append(None)
+        require_setup(old in allowed, f"Changed command: {self.command}", 5)
+        temp = self.command.with_name(".alsblk-" + job["id"])
+        if os.path.lexists(temp):
+            require_setup(temp.is_symlink() and os.readlink(temp) in allowed and temp.lstat().st_uid == self.owner,
+                          f"Unexpected temporary file: {temp}", 5)
+            temp.unlink()
+        if old == target:
+            return
+        if target is None:
+            self.command.unlink()
+        else:
+            temp.symlink_to(target)
+            require_setup(self.link() == old, f"Command changed: {self.command}", 5)
+            os.replace(temp, self.command)
+        sync_directory(self.command.parent)
+
+    def settle(self, job, chosen):
+        # No recovered or suspect program is executed. A repair can be retried.
+        self.validate_pending(job, self.metadata(self.receipt), self.link())
+        incomplete = chosen == job["before"] and job["phase"] != "committed"
+        for item in records(chosen):
+            issue = self.condition(item)
+            require_setup(issue == "ok" or (incomplete and issue in job["faults"]
+                          and item == chosen["active"]), f"Cannot restore {self.payload(item)}", 5)
+        target = None if incomplete and "command" in job["faults"] else self.target(chosen)
+        self.switch(job, target)
+        self.write(self.receipt, chosen)
+        for item in records(job["before"]) + records(job["after"]):
+            if item in records(chosen):
+                continue
+            path = self.payload(item)
+            issue = self.condition(item)
+            require_setup(issue != "mode", f"Changed permissions: {path}", 5)
+            if issue == "ok":
+                path.unlink()
+                sync_directory(path.parent)
+            if path.parent.is_dir() and not any(path.parent.iterdir()):
+                path.parent.rmdir()
+                sync_directory(self.versions)
+        self.write(self.journal, None)
+
+    def activate(self, job, data):
+        state = job["after"]
+        if state:
+            item = state["active"]
+            path = self.payload(item)
+            if self.condition(item) != "ok":
+                require_setup(fingerprint(data) == item["sha256"], "Wrong repair media")
+                create_directory(path.parent)
+                self.check_dir(path.parent)
+                atomic_write(path, data, item["mode"])
+            require_setup(self.condition(item) == "ok", "Staging failed", 1)
+            smoke_test(path, item)
+        self.switch(job, self.target(state))
+        if state:
+            require_setup(self.link() == self.target(state) and self.condition(item) == "ok",
+                          "Command activation failed", 1)
+            smoke_test(self.command, item)
+
+    def apply(self, action, item, data, observed, proposed, peer=None):
+        import fcntl
+        for path in self.directories:
+            create_directory(path)
+            self.check_dir(path)
+        fd = os.open(self.root, os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise SetupError(f"Another setup is active at {self.root}", 4) from exc
+            fresh = self.inspect()
+            require_setup(fresh == observed and self.plan(action, item, fresh) == proposed,
+                          "Installation changed. Preview again.", 4)
+            before, pending, faults = fresh
+            if action == "recover":
+                self.settle(pending, proposed)
+                return
+            job = dict(id=os.urandom(16).hex(), action=action, before=before, after=proposed,
+                       phase="prepared", faults=faults, pair=peer[1] if peer else None)
+            self.write(self.journal, job)
+            try:
+                self.activate(job, data)
+            except (Exception, KeyboardInterrupt):
+                self.settle(job, before)
+                raise
+            if peer:
+                job["phase"] = "waiting"
+                self.write(self.journal, job)
+                try:
+                    peer[0]()
+                except SetupError as exc:
+                    if exc.code != 5:
+                        self.settle(job, before)
+                    raise
+            job["phase"] = "committed"
+            self.write(self.journal, job)
+            self.settle(job, proposed)
+        finally:
+            os.close(fd)
+
+
+def setup_options(args):
+    tokens = list(args)
+    action = tokens.pop(0)
+    require_setup(action in ("status", "verify", "install", "rollback", "recover", "uninstall"),
+                  "Unknown action. Run --auto-setup for help.", 2)
+    pin = None
+    if "--sha256" in tokens:
+        index = tokens.index("--sha256")
+        require_setup(action == "install" and index + 1 < len(tokens) and
+                      re.fullmatch("[0-9a-f]{64}", tokens[index + 1]), "Expected program SHA-256", 2)
+        pin = tokens.pop(index + 1)
+        tokens.pop(index)
+    flags = set(tokens)
+    scopes = flags & {"--user", "--system", "--both"}
+    require_setup(len(tokens) == len(flags) and len(scopes) <= 1 and
+                  flags - scopes <= {"--dry-run", "--apply", "--json"} and
+                  not {"--dry-run", "--apply"} <= flags and
+                  ("--both" not in flags or action in ("install", "uninstall")),
+                  "Invalid setup options. Run --auto-setup for help.", 2)
+    return action, next(iter(scopes), "")[2:], pin
+
+
+def setup_stores():
+    stores = {"system": InstallStore("system", Path("/usr/local"))}
+    if os.geteuid():
+        home = Path(os.environ.get("HOME", ""))
+        require_setup(home.is_absolute() and home.resolve() != Path("/"), "HOME must be absolute")
+        stores["user"] = InstallStore("user", home.resolve() / ".local")
+    return stores
+
+
+def describe_copy(store):
+    details = dict(command=str(store.command), owner=store.owner)
+    try:
+        state, pending, faults = store.inspect()
+        details.update(active=state and state["active"], previous=state and state["previous"],
+                       pending=pending and pending["action"], faults=faults,
+                       integrity="pending" if pending else "damaged" if faults else "ok" if state else "absent")
+    except (SetupError, OSError, TypeError, ValueError) as exc:
+        details.update(integrity="conflict", error=str(exc))
+    return details
+
+
+def describe_change(store, before, after, faults, action):
+    changes = []
+    for item in records(after):
+        if item not in records(before) or (faults and item == after["active"]):
+            changes.append(f"Check or install {store.payload(item)}")
+    if before != after or faults or action == "recover":
+        changes.append(f"Select {store.target(after)} at {store.command}" if after else f"Remove {store.command}")
+        changes.append(f"Settle {store.receipt} and {store.journal}")
+    for item in records(before):
+        if item not in records(after):
+            changes.append(f"Remove {store.payload(item)}")
+    return changes
+
+
+def show_setup(result, stream):
+    def line(message):
+        print(safe_text(message), file=stream)
+
+    line(f"alsblk {result['action']} ({result['scope']}) — {result['outcome']}")
+    if result["action"] == "status" and "invocation" in result:
+        line(f"Invoked {result['invocation']} → {result['program']}")
+        line(f"PATH: {result['path'] or 'alsblk not found'}. Check aliases with type -a alsblk.")
+    for name, copy in result.get("copies", {}).items():
+        active, previous = copy.get("active"), copy.get("previous")
+        line(f"{name}: {copy['command']} (uid {copy['owner']}) {copy['integrity']} "
+             f"{active['version'] if active else '-'}  previous {previous['version'] if previous else '-'}")
+        if copy.get("error") or copy.get("pending"):
+            line(copy.get("error") or f"Pending {copy['pending']}")
+    for field in ("active", "proposed", "rollback"):
+        item = result.get(field)
+        if item:
+            line(f"{field}: {item['version']}  {item['sha256']} ({item['origin']}, local integrity only)")
+    for name in ("changes", "retained", "blockers"):
+        for detail in result[name]:
+            line(("Keep " if name == "retained" else "") + detail)
+    if result["next"]:
+        line(result["next"])
+
+
+def run_system(media, action, desired, result):
+    command = ["/usr/bin/sudo", "--", "/usr/bin/python3", "-IBS", str(media),
+               "--auto-setup", action, "--system", "--apply", "--json"]
+    run = subprocess.run(command, stdout=subprocess.PIPE)
+    try:
+        result["system"] = json.loads(run.stdout)
+    except ValueError:
+        result["system"] = {"outcome": "unknown"}
+    state, pending, faults = InstallStore("system", Path("/usr/local")).inspect()
+    require_setup(not pending and not faults, "System outcome uncertain. Inspect both scopes.", 5)
+    require_setup(state == desired and run.returncode == 0,
+                  "System step failed. Inspect both scopes.", 5 if state == desired else 1)
+
+
+def execute_setup(args, result, data, media):
+    import shutil
+    action, scope, pin = setup_options(args)
+    stores = setup_stores()
+    result.update(action=action, scope=scope, invocation=sys.argv[0], program=str(media),
+                  path=shutil.which("alsblk"), copies={key: describe_copy(s) for key, s in stores.items()})
+    if action == "status":
+        result.update(outcome="inspected", scope=scope or "available")
+        return
+    writing = action != "verify"
+    if writing and not os.geteuid():
+        require_setup(scope == "system", "As root, specify --system. Use an ordinary account for --user.")
+    if not scope:
+        invoked = [key for key, s in stores.items()
+                   if s.versions in media.parents and media.name == "alsblk.py"]
+        present = [key for key, s in stores.items()
+                   if any(os.path.lexists(p) for p in (s.command, s.receipt, s.journal))]
+        require_setup(invoked or len(present) < 2, "Both copies present. Select --user or --system.", 4)
+        scope = invoked[0] if invoked else ("user" if "user" in stores else "system")
+    both = scope == "both"
+    result.update(scope=scope)
+    require_setup(scope != "user" or "user" in stores, "Run as the intended user")
+    store = stores["user" if both else scope]
+    require_setup(not writing or store.owner != 0 or not os.geteuid(),
+                  "Run trusted media as administrator with --system")
+    if writing and (both or scope == "system"):
+        if both:
+            result["next"] = (f"Alternatively run {action} --user, then {action} --system as administrator "
+                              "from protected media.")
+            require_setup(data is None and Path("/usr/bin/sudo").is_file(), "Use the trusted extracted setup for --both")
+        check_admin_media(media)
+    observed = store.inspect()
+    state, pending, faults = observed
+    item = None
+    if action == "install":
+        origin = "file" if data is None else "zip"
+        if data is None:
+            require_setup(media.is_file() and media.stat().st_size <= 2**20, "Invalid program file")
+            data = media.read_bytes()
+        item = dict(version=VERSION, sha256=fingerprint(data), size=len(data), mode=0o755, origin=origin)
+        validate_selection(selection(item))
+        require_setup(not pin or pin == item["sha256"], "Program SHA-256 mismatch")
+        result["origin"] = origin
+    result.update(active=state and state["active"], integrity=result["copies"][store.scope]["integrity"])
+    proposed = store.plan(action, item, observed)
+    result.update(proposed=proposed and proposed["active"], rollback=proposed and proposed["previous"])
+    if not item and state:
+        result["origin"] = state["active"]["origin"]
+    if action == "verify":
+        result["outcome"] = "verified"
+        return
+    changes = result["changes"]
+    peer = None
+    modify = bool(pending) if action == "recover" else state != proposed or bool(faults)
+    if modify:
+        changes.extend(describe_change(store, state, proposed, faults, action))
+        if pending:
+            for choice in (pending["before"], pending["after"]):
+                for record in records(choice):
+                    if record not in records(proposed):
+                        removal = f"Remove {store.payload(record)}"
+                        if removal not in changes:
+                            changes.append(removal)
+    if both:
+        other = stores["system"]
+        system = other.inspect()
+        desired = other.plan(action, item, system)
+        if desired != system[0] or system[2]:
+            changes.append("Request administrator access with sudo for the system step")
+            changes.extend(describe_change(other, system[0], desired, system[2], action))
+            peer = (lambda: run_system(media, action, desired, result), desired)
+    result["retained"] = ["settings, shell profiles and other commands"]
+    if proposed and proposed["previous"]:
+        result["retained"].append(str(store.payload(proposed["previous"])))
+    result["next"] = ""
+    if result["path"] != str(store.command) and proposed:
+        result["next"] = f"Check PATH and run {store.command} --auto-version"
+    if not changes:
+        result["outcome"] = "unchanged"
+        return
+    if action == "install":
+        ancestor = next(p for p in (store.root, *store.root.parents) if p.is_dir())
+        require_setup(shutil.disk_usage(ancestor).free >= len(data) + 65536, "Insufficient free space", 1)
+    result["outcome"] = "preview"
+    if "--dry-run" in args:
+        return
+    if "--apply" not in args:
+        if "--json" in args or not (sys.stdin.isatty() and sys.stdout.isatty()):
+            return
+        show_setup(result, sys.stderr)
+        print("Apply these changes? [y/N] ", file=sys.stderr, end="", flush=True)
+        if sys.stdin.readline().strip().lower() not in ("y", "yes"):
+            result["outcome"] = "declined"
+            return
+    if item and item["origin"] == "file":
+        require_setup(media.read_bytes() == data, "Installation file changed. Preview again.", 4)
+    if modify:
+        store.apply(action, item, data, observed, proposed, peer)
+    elif peer:
+        peer[0]()
+    result.update(outcome="applied", integrity="ok" if proposed else "absent")
+    result["copies"] = {key: describe_copy(s) for key, s in stores.items()}
+
+
+def maintenance(args, data=None, media=None):
+    if not args or args in (["-h"], ["--help"]):
+        print(SETUP_USAGE)
+        return 0
+    result = dict(schema=1, action=args[0], outcome="blocked", scope="", active=None, proposed=None,
+                  integrity="unknown", origin=None, changes=[], retained=[], blockers=[], next="")
+    code = 0
+    try:
+        execute_setup(args, result, data, media or Path(__file__).resolve())
+    except KeyboardInterrupt:
+        result.update(outcome="interrupted", next="Check status before retrying.")
+        code = 130
+    except (SetupError, OSError, ValueError, TypeError, subprocess.TimeoutExpired) as exc:
+        code = exc.code if isinstance(exc, SetupError) else 1
+        result.update(outcome="blocked" if code in (2, 3, 4, 5) else "failed")
+        result["blockers"].append(str(exc))
+        if code == 5:
+            result["next"] = "Inspect status, then recover the affected scope from trusted media."
+    if "--json" in args:
+        print(json.dumps(result, ensure_ascii=True))
+    else:
+        show_setup(result, sys.stderr if code else sys.stdout)
+    return code
+
+
 def main(argv: list[str]) -> int:
     if os.environ.get("LSBLK_AUTO_ACTIVE") == GUARD:
         raise RuntimeError("recursive backend invocation; ALSBLK_REAL must identify native lsblk")
+    if argv[:1] == ["--auto-setup"]:
+        return maintenance(argv[1:])
     custom = bool(argv and (argv[0] in {"--auto", "--live"} or argv[0].startswith("--auto-")))
     if argv and not custom:
         exec_native(resolve_lsblk(), argv)

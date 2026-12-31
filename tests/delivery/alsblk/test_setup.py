@@ -2,6 +2,9 @@
 import contextlib
 import importlib.util
 import io
+import json
+import sys
+import warnings
 import os
 from pathlib import Path
 import shutil
@@ -35,15 +38,64 @@ class StandalonePackage(unittest.TestCase):
             builder.build(self.dest, tag="alsblk-v" + self.version)
         self.archive = next(self.dest.glob("*.zip"))
         with zipfile.ZipFile(self.archive) as z:
-            self.assertEqual(z.namelist(), ["alsblk.py", "setup.sh"])
+            self.assertEqual(sorted(z.namelist()), ["README.md", "__main__.py", "alsblk.example.conf",
+                                                    "alsblk.py", "manifest.json", "setup.sh"])
             self.assertEqual(z.read("alsblk.py"), self.asset.read_bytes())
-            self.assertTrue(all(i.external_attr >> 16 == 0o100755 for i in z.infolist()))
+            for info in z.infolist():
+                mode = 0o100755 if info.filename in ("alsblk.py", "setup.sh") else 0o100644
+                self.assertEqual(info.external_attr >> 16, mode)
             z.extractall(self.package)
 
     def setup_run(self, *args, ok=True, shell="/bin/sh"):
         run = subprocess.run([shell, str(self.package / "setup.sh"), *args],
                              cwd=self.root, env=self.env, capture_output=True, timeout=10)
         self.assertEqual(run.returncode == 0, ok, (args, run.stderr, run.stdout))
+
+    def archive_run(self, *args, archive=None):
+        return subprocess.run([sys.executable, "-IBS", str(archive or self.archive), *args],
+                              env=self.env, cwd=self.home, capture_output=True, timeout=10, input=b"")
+
+    def test_zip_as_offline_entry(self):
+        self.archive.chmod(0o444)
+        self.dest.chmod(0o555)
+        self.addCleanup(self.dest.chmod, 0o755)
+        result = self.archive_run("install", "--user", "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["outcome"], "preview")
+        self.assertFalse(self.command.is_symlink())
+        result = self.archive_run("install", "--user", "--apply", "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.asset.read_bytes(), self.command.read_bytes())
+        self.assertEqual(json.loads(result.stdout)["origin"], "zip")
+        self.assertEqual(self.archive_run("verify", "--user").returncode, 0)
+        self.assertEqual(self.archive_run("uninstall", "--apply", "--user").returncode, 0)
+        self.assertFalse(self.command.is_symlink())
+
+    def test_bad_zip_fails_before_application(self):
+        bad = self.root / "bad.zip"
+        for case in ("duplicate", "traversal", "unknown", "link", "oversize", "tamper", "manifest"):
+            with self.subTest(case=case), zipfile.ZipFile(self.archive) as z, warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)
+                with zipfile.ZipFile(bad, "w") as dest:
+                    for item in z.infolist():
+                        data = z.read(item)
+                        if item.filename == "alsblk.py":
+                            if case == "tamper":
+                                data = b"open('unexpected', 'w')\n"
+                            elif case == "oversize":
+                                data = b"x" * (2**20 + 1)
+                            elif case == "link":
+                                item.external_attr = 0o120777 << 16
+                        if case == "manifest" and item.filename == "manifest.json":
+                            data = b"{}"
+                        dest.writestr(item, data)
+                    names = {"duplicate": "README.md", "traversal": "../file", "unknown": "extra"}
+                    if case in names:
+                        dest.writestr(names[case], b"extra")
+                result = self.archive_run("install", "--apply", "--json", archive=bad)
+                self.assertEqual(result.returncode, 3, result)
+                self.assertFalse(self.command.is_symlink())
+                self.assertFalse((self.home / "unexpected").exists())
 
     def test_reproducible_and_strict_inputs(self):
         other = self.root / "two"
@@ -124,10 +176,8 @@ class StandalonePackage(unittest.TestCase):
         before = self.command.resolve()
         # Exercise a local build which passes staging but fails from the activated path.
         shutil.copyfile(builder.SOURCE / "setup.sh", self.package / "setup.sh")
-        (self.package / "alsblk.py").write_text(
-            "#!/usr/bin/env python3\nimport sys\n"
-            "if sys.argv[0].endswith('/bin/alsblk'): sys.exit(7)\n"
-            "print('alsblk 2.2.0')\n")
+        (self.package / "alsblk.py").write_text(self.asset.read_text().replace(
+            'VERSION = "2.2.0"', 'VERSION = "2.3.0"\nif sys.argv[0].endswith("/bin/alsblk"): sys.exit(7)'))
         self.setup_run("install", ok=False)
         self.assertEqual(self.command.resolve(), before)
         self.assertEqual(self.command.read_bytes(), self.asset.read_bytes())

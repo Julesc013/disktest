@@ -73,14 +73,15 @@ Use the smallest relevant tests while developing. Keep commit messages specific 
 - [ ] Revisit the [installation design](docs/0.9.0/rc14/ENGINE.md#installation-and-activation) and [setup examples](docs/0.9.0/rc14/ACCEPTANCE.md#setup-acceptance) only after the core works. User, system, movable and custom scopes. Optional online provenance, honest verification states, explicit setup policy overrides and scripts. Setup cannot grant device access. No legacy migration obligation.
 - [ ] Separate maintenance from runtime. Stage locally, check the new copy, switch one activation record, retain a known-good rollback, preserve modifications and test failures at every boundary. Include independent setup update, repair, recovery, relocation, safe removal and true net cleanup accounting. Keep configuration and reports separate. Test offline, restricted temporary directories, concurrency, interrupted activation and actual generated packages.
 
-## alsblk 2.2
+## alsblk 2.3
 
 The independent Adaptive LSBLK branch starts at [dev a2602c50](https://github.com/Julesc013/disktest/commit/a2602c50735a11074514f1d37e85ca91d3be3890). Leave DiskTest development and the 2.0.0 archive intact. [Release contract](CONTRIBUTING.md#alsblk-release-contract).
 
 - [x] Reproduce 2.0 output in a six-row PTY with 18 synthetic disks. The redirect/snapshot control passes. Live writes into the primary buffer and fails the temporary-screen assertion.
 - [x] Keep live frames entirely in an alternate screen. Clip bottom rows, react to resize without querying, restore terminal state and print just one complete fresh snapshot on Ctrl+C. Bound the last collection and identify any stale fallback.
 - [x] Keep native arguments and plain layouts. Fix text cuts and width churn, add bold names, optional accents and short arrival highlights. Preserve original config and aliases.
-- [x] Deliver an independent Python file and two-member setup ZIP. No automatic shell aliases.
+- [x] Deliver the 2.1 Python file and two-member setup ZIP. No automatic shell aliases.
+
 [Guide and migration](docs/alsblk/README.md) · [Release checks](docs/alsblk/README.md#reproduce-the-software-checks) · [Branch qualification](https://github.com/Julesc013/disktest/actions/workflows/alsblk.yml?query=branch%3Aalsblk)
 
 The 2.1 live contract supersedes the earlier scrolling proposal. Use the alternate screen, clip the bottom and return a full terminal snapshot on Ctrl+C. The only publication route is a separately reviewed, qualified push with a validation record. Preserve the repository latest pointer.
@@ -89,15 +90,27 @@ The 2.1 live contract supersedes the earlier scrolling proposal. Use the alterna
 | --- | --- | --- |
 | 2.1.x | Small, reproduced regressions only | Add a failing witness and adverse control. Rerun compatibility and delivery. Preserve previous assets. |
 | 2.2.0 | One offline installation and recovery path for the standalone file, executable ZIP and extracted shell entry. | Preserve native arguments and presentation. Qualify both published assets independently and preserve DiskTest latest. |
-| Later 2.x | Consider keyboard navigation if clipping proves limiting | Retain parent context, resize without querying and preserve the single final table. |
-| 2.3 | Address one measured CPU, memory or collection bottleneck | Compare small and large inventories with a fresh full render. Require equivalent output and bounded state. |
-| Later 2.x | Consider display presets or transient query recovery separately | Require a field case and predictable fallback. Skip releases with no demonstrated benefit. |
-| 3.0 | Reserve incompatible changes or a rewrite for a demonstrated need | Specify migration and rollback. Quantify the benefit and preserve the 2.x reference and test corpus. |
+| 2.3.0-rc.1 | Unpublished work branch. Short options, deliberate upgrade without removal, and measured simplification. | Rebuild 2.1 and 2.2 against published digests. Exercise continuity, old spellings, alias use, adverse cases, recovery and presentation before independent review. |
+| 2.3.0 | Promote only after explicit release approval. | Change the candidate version, exercise candidate to final upgrade, repeat independent reviews and qualification on the exact final bytes. Preserve both previous releases and the DiskTest latest pointer. |
+| 2.3.x | Reproduced regressions, migration fixes and new native option conflicts. | Retain command compatibility. Require a failing witness and a passing control. No new defaults. |
+| 2.4 | If clipping limits real work, add opt-in keyboard navigation for tall live inventories. | Keep default clipping and parent context. Exercise hotplug, resizing without queries, signal cleanup and one complete final snapshot. |
+| 2.5 | Investigate transient backend errors and repeated work with large trees. | Require a reproducible field case and measured benefit. Keep data age visible, retries bounded and the final query deadline unchanged. |
+| Later 2.x | Consider named display presets, accessibility and distribution packaging independently. | Preserve the 38 defaults, plain redirection, manual aliases and offline file. Require demonstrated demand and resolve licence scope before redistribution. |
+| 3.0 and later | Reserve incompatible CLI retirement, storage redesign or a rewrite for a demonstrated need. | Audit actual old spellings first. Require a migration, downgrade and recovery story, measurable improvement and a preserved 2.x oracle. |
 
 - [x] Freeze 2.1 routing and presentation. Add positive and adverse tests before implementation on `work/alsblk-2.2.0`.
 - [x] Add explicit `--auto-setup` actions, preview and JSON output. Keep one active copy and one rollback behind a verified relative link. Protect edits and recover interrupted changes.
 - [x] Build the same program into both downloads, retain shell compatibility and exercise isolated scopes. Defer a curated source download and packaging until [licence scope](https://github.com/Julesc013/disktest/issues/6) is decided.
 - [x] Publish [Adaptive LSBLK 2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0) after [independent runtime and delivery reviews](docs/alsblk/validation-2.2.0.json). The [release workflow](https://github.com/Julesc013/disktest/actions/runs/52940979458) verified both public downloads and preserved DiskTest `v0.8.5` as latest.
+### 2.3 implementation order
+
+Work from [039edb9](https://github.com/Julesc013/disktest/commit/039edb9c27d77e93b011e1f1860b91287a60a36b) on `work/alsblk-2.3.0`. Leave `alsblk`, `dev`, `main` and tags alone. No publication or automatic release. Later milestones are conditional and can be skipped.
+
+- [ ] Lock in the native boundary with passing and failing examples. Keep `--help`, `--version`, `--width` and `--tree` native in first position. Add exact `--setup`, `--about`, `--usage`, `--check`, `--plan`, `--probe`, `--self-test` and `--native`. Retain `--auto`, `--live` and every existing `--auto-*` route. Support unambiguous adaptive presentation options directly.
+- [ ] Reuse the offline installer for explicit `upgrade` from new media. Require an existing copy. Preserve 2.2 receipts, reject unknown or modified predecessors and handle the verified 2.1 link with explicit consent, rollback and interrupted recovery. Preserve 2.0 and manual installations.
+- [ ] Profile the old code. Remove redundant work and share dispatch and setup decisions. Retain byte-equivalent inventory output, configuration, colour, terminal and native behaviour. Compare small and large synthetic inputs with the pinned baseline.
+- [ ] Exercise both downloads, the shell shim, old and new arguments, user and isolated system scopes, paired failures and recovery. Keep qualification read-only. Freeze the candidate for two independent decisions and report before publication.
+
 - [ ] Consider a package-manager recipe under the name `alsblk` after release. Install the executable directly, declare Python and util-linux dependencies and leave shell aliases to users.
 
 ## Open repository issues

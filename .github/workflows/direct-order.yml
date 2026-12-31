@@ -27,6 +27,8 @@ jobs:
       - name: Exercise the current application
         run: |
           set -euo pipefail
+          # Exercise sibling installs under a common group-writable creation mask.
+          if [[ "${{ matrix.python }}" == "3.13" ]]; then umask 0002; fi
           /usr/bin/time -v python3 -IB -m unittest discover -s tests/engine -t . -v 2>&1 | tee "$RUNNER_TEMP/engine.txt"
           grep -Fqx 'OK (skipped=1)' "$RUNNER_TEMP/engine.txt"
           grep -F "skipped 'B15 pending future menu'" "$RUNNER_TEMP/engine.txt"

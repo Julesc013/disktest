@@ -105,3 +105,50 @@ class OrderIndex(unittest.TestCase):
                 result = index(data)
                 self.assertEqual(result.returncode, 2, result.stdout)
                 self.assertNotIn("PRIVATE", result.stdout + result.stderr)
+
+    def test_another_device_closes_one_session_without_predicting_the_next_exit(self):
+        job = Bench().run(["fictional"], "first\nBrand\ny\na\nfictional\nsecond\nBrand\ny\nn\n")
+        self.assertEqual(len(job.debug), 2)
+        sessions = [index(stream) for stream in job.debug]
+        self.assertEqual([r.returncode for r in sessions], [0, 0])
+        self.assertEqual(sum("another device" in r.stdout for r in sessions), 1)
+        self.assertFalse(job.preparations)
+
+    def test_contradictory_coverage_and_terminal_health(self):
+        job = Bench().run(["fictional"])
+        rows = list(map(json.loads, job.debug[0].splitlines()))
+
+        def changed(thing, event):
+            if thing == "initial" and event.get("phase") == "initial":
+                return None
+            if thing == "flush" and event["kind"] == "work-return" and "Flush" in event["label"]:
+                return None
+            if thing == "serial" and event["kind"] == "health":
+                return dict(event, unit_serial=event["phase"])
+            if thing == "mode" and event["kind"] == "order-outcome":
+                return dict(event, mode="read")
+            if thing == "status" and event["kind"] in ("return", "settled"):
+                return dict(event, status=1)
+            if thing == "argv" and event["kind"] == "launch":
+                return dict(event, argv=[None])
+            return event
+
+        for thing in ("initial", "flush", "serial", "mode", "status", "argv"):
+            with self.subTest(fact=thing):
+                edited = [row for event in rows if (row := changed(thing, event))]
+                data = "".join(json.dumps(dict(row, seq=i)) + "\n" for i, row in enumerate(edited, 1))
+                result = index(data)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn("recorded PASS", result.stdout)
+
+    def test_genuine_rejected_final_identity_is_still_indexable(self):
+        from dataclasses import replace
+        job = Bench()
+        observe = job.observe
+        job.observe = lambda disk, phase, *rest: replace(observe(disk, phase, *rest), unit_serial=phase)
+        job.run(["fictional"])
+        self.assertEqual(job.code, 2)
+        result = index(job.debug[0])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("recorded no grade", result.stdout)

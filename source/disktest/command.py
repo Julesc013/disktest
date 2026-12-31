@@ -128,7 +128,7 @@ class Commands:
             try:
                 result = task.result()
             except Exception as exc:
-                self.log.record("work-error", label=label, error=repr(exc))
+                self.log.record("work-error", label=label, effect=effect, error=repr(exc))
                 raise
         self.log.record("work-return", label=label, effect=effect, elapsed=time.monotonic()-started)
         self.log.say("    OK   " + label, "ok")

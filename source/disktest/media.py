@@ -46,13 +46,14 @@ def sample(target, span, commands):
     if not ready(commands, device.recheck, target):
         return False
     count = commands.blocking(f"Write {len(payload):,} sample bytes at {start:,}",
-                              os.pwrite, target.fd, payload, start, writes=True)
+                              os.pwrite, target.fd, payload, start, writes=True, effect="sample-write")
     persist(target, commands)
     if count != len(payload):
         raise OSError(f"Short sample write at {start}: {count} bytes")
     if not ready(commands, device.recheck, target):
         return False
-    observed = commands.blocking("Read back the sample", read_back, target.fd, start, count)
+    observed = commands.blocking("Read back the sample", read_back, target.fd, start, count,
+                                 effect="sample-read")
     if len(observed) != count:
         raise OSError(f"Short sample read: {len(observed)} of {count}")
     if observed != payload:

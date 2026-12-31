@@ -72,6 +72,7 @@ class Evidence:
         self.confirmed = self.attempts = 0
         self.sample = self.initial = self.unresolved = False
         self.flush = self.work = self.serial = None
+        self.sample_work = []
 
     def accept(self, row, line):
         if (self.delivered or row["session"] != self.session or integer(row["seq"]) != line
@@ -79,16 +80,22 @@ class Evidence:
             raise ValueError
         self.time = row["monotonic_ns"]
         kind = row["kind"]
+        if self.final and kind in ("work", "work-return", "sample", "launch", "attempt", "settled", "retry"):
+            raise ValueError
         if kind == "work":
             if self.work is not None:
                 raise ValueError
-            self.work = row["operation"], row["label"]
+            self.work = row["operation"], row["label"], row.get("effect")
         elif kind in ("work-return", "work-error"):
-            if self.work != (row["operation"], row["label"]):
+            effect = row.get("effect")
+            if self.work != (row["operation"], row["label"], effect):
                 raise ValueError
             self.work = None
-            if kind == "work-return" and row.get("effect") == "target-flush":
-                self.flush = row["operation"]
+            if kind == "work-return":
+                if effect == "target-flush":
+                    self.flush = row["operation"]
+                if self.sample_work is not None:
+                    self.sample_work.append((row["operation"], effect))
         elif kind == "inspection":
             if self.disk:
                 raise ValueError
@@ -108,9 +115,11 @@ class Evidence:
             self.serial = self.serial or serial
             self.final = row["phase"] == "final"
         elif kind == "sample":
-            if (type(row["verified"]) is not bool or row["extent"] != self.plan["sample"] or self.final
-                    or row["verified"] and self.flush != row["operation"]):
+            expected = [(row["operation"], effect) for effect in ("sample-write", "target-flush", "sample-read")]
+            if (type(row["verified"]) is not bool or row["extent"] != self.plan["sample"]
+                    or self.sample_work is None or row["verified"] and self.sample_work != expected):
                 raise ValueError
+            self.sample_work = None
             self.sample = row["verified"]
         elif kind == "attempt":
             self.attempts += 1

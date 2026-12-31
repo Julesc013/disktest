@@ -117,7 +117,10 @@ def from_archive(data):
                     or archive.getinfo("manifest.json").file_size > 4096
                     or archive.getinfo("disktest.pyz").file_size > MAX_PAYLOAD):
                 raise Problem("Unexpected setup ZIP contents")
-            return archive.read("disktest.pyz"), json.loads(archive.read("manifest.json"))
+            manifest = json.loads(archive.read("manifest.json"))
+            if not isinstance(manifest, dict):
+                raise Problem("Missing product record")
+            return archive.read("disktest.pyz"), manifest
         if "disktest_entry.py" in names:
             return data, None
         roots = [name[:-6] for name in names if name == "run.py" or
@@ -151,6 +154,9 @@ def resolve_source(path, verify="auto", expected=None, accept=None):
         data, embedded = from_archive(raw)
         outer, origin = digest(raw), "origin unverified"
     info = identify(data)
+    if embedded is not None and any(embedded.get(k) != info[k] for k in
+                                    ("product", "schema", "version", "setup_version", "bytes")):
+        raise Problem("Setup record disagrees with the enclosed program")
     checks = []
     if expected:
         checks.append(("explicit SHA-256", expected.lower(), outer))
@@ -158,8 +164,6 @@ def resolve_source(path, verify="auto", expected=None, accept=None):
         raise Problem("Strict verification needs an independent expected SHA-256 and no override")
     if verify != "off":
         if embedded is not None:
-            if not isinstance(embedded, dict) or embedded.get("product") != "disktest":
-                raise Problem("Wrong product manifest")
             checks.append(("manifest", embedded.get("payload"), info["payload"]))
         sidecar = path.parent / "SHA256SUMS"
         if path.is_file() and sidecar.is_file() and not sidecar.is_symlink():

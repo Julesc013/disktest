@@ -165,8 +165,8 @@ class Commands:
                     ready.register(child.stdout, selectors.EVENT_READ, out)
                 ready.register(child.stderr, selectors.EVENT_READ, err)
                 while ready.get_map() or child.poll() is None:
-                    if not ready.get_map():
-                        time.sleep(POLL_SECONDS)
+                    # Linux epoll also waits with no registered pipes. One bounded
+                    # wait keeps a live helper with closed output responsive.
                     for key, _ in ready.select(POLL_SECONDS):
                         block = os.read(key.fd, 65536)
                         if not block:

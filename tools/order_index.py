@@ -95,7 +95,7 @@ class Evidence:
             self.disk = row["device"]
         elif kind == "approved":
             disk = self.disk
-            if (not self.initial or self.plan or row["generation"] != disk["generation"] or row["device"] != disk["path"]
+            if (row["mode"] not in ("read", "zero") or not self.initial or self.plan or row["generation"] != disk["generation"] or row["device"] != disk["path"]
                     or row["capacity"] != disk["capacity_bytes"]):
                 raise ValueError
             self.plan = row
@@ -108,7 +108,7 @@ class Evidence:
             self.serial = self.serial or serial
             self.final = row["phase"] == "final"
         elif kind == "sample":
-            if (row["extent"] != self.plan["sample"] or self.final
+            if (type(row["verified"]) is not bool or row["extent"] != self.plan["sample"] or self.final
                     or row["verified"] and self.flush != row["operation"]):
                 raise ValueError
             self.sample = row["verified"]
@@ -125,25 +125,29 @@ class Evidence:
                 return
             if not self.attempt or row["operation"] != self.attempt["operation"]:
                 raise ValueError
-            self.reply = 125 if row.get("overflow") else row.get("status", 127)
+            status = 125 if row.get("overflow") else row.get("status", 127)
+            self.reply = status, row.get("cancelled", False)
         elif kind == "settled":
             start, end = row["extent"]
             if (start != self.confirmed or not start <= end <= self.plan["capacity"]
                     or self.attempt["operation"] != row["operation"]
-                    or self.reply is None or self.reply != row["status"]):
+                    or type(row["cancelled"]) is not bool or type(row["status"]) is not int
+                    or self.reply != (row["status"], row["cancelled"])
+                    or row["cancelled"] and row["status"] >= 0):
                 raise ValueError
             if end > start and self.plan["mode"] == "zero" and (
                     row["flush"] != "returned" or self.flush != row["operation"]):
                 raise ValueError
             if end == self.plan["capacity"]:
-                self.unresolved = self.reply != 0
+                self.unresolved = row["status"] != 0
             elif not row["cancelled"]:
                 self.unresolved = True
             self.confirmed, self.attempt = end, None
         elif kind == "order-outcome":
             size = self.plan["capacity"]
             remaining = [self.confirmed, size] if self.confirmed < size else None
-            if (self.assessed or row["mode"] != self.plan["mode"] or self.work
+            if (type(row["sample_verified"]) is not bool or type(row["final_observed"]) is not bool
+                    or self.assessed or row["mode"] != self.plan["mode"] or self.work
                     or row["grade"] == "PASS" and (self.unresolved or self.attempt or not self.final or not self.sample)
                     or row["long_confirmed"] != [0, self.confirmed]
                     or row["long_outstanding"] != remaining or row["long_attempts"] != self.attempts
@@ -180,9 +184,10 @@ def index(stream):
             if kind == "launch":
                 if pending is not None:
                     raise ValueError
-                pending = line, row["argv"]
+                pending = line, row["argv"], row.get("operation")
             if kind in ("return", "launch-error"):
-                if pending is None or kind == "return" and row["argv"] != pending[1]:
+                if (pending is None or (kind == "return" or evidence) and row["argv"] != pending[1]
+                        or evidence and row["operation"] != pending[2]):
                     raise ValueError
                 pending = None
             approved |= kind == "approved"

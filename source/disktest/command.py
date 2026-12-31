@@ -18,6 +18,16 @@ MAX_REPLY = 4 * 1024 * 1024
 SYSTEM_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
 
 
+def ready(commands, check, *args, cleanup=False):
+    """A choice during a slow preflight invalidates that check. Resume repeats it."""
+    while True:
+        if commands.stop_requested() and (commands.skip or not cleanup):
+            return False
+        check(*args)
+        if not commands.interrupted and not commands.waiting:
+            return True
+
+
 class Commands:
     def __init__(self, log):
         self.log = log
@@ -88,8 +98,10 @@ class Commands:
                              (", or S to skip" if self.skip_text and not settled else ""), "warn")
                 self.waiting = True
                 continue
+            declined = choice in ("s", "skip") and not self.skip
+            action = "end" if self.end else "skip" if self.skip else "resume"
             self.log.record("control", step=self.step, settled=settled,
-                            action="end" if self.end else "skip" if self.skip else "resume")
+                            action="skip rejected" if declined else action)
             if self.end or self.skip:
                 self.log.say("Stopping — waiting for the current operation to settle.", "warn")
 

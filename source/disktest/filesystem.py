@@ -11,6 +11,7 @@ import zlib
 
 from . import device, media
 from .model import Unsafe
+from .command import ready
 
 MIB = 1024 * 1024
 FIRST = MIB
@@ -140,6 +141,15 @@ def wait_for_child(target):
             time.sleep(CHILD_POLL)
 
 
+def check_records(target, expected, child):
+    # The two GPT copies can differ while the order replaces one at a time.
+    device.confirm_claim(target)
+    require_records(target.fd, expected)
+    require_clear_signature(target.fd)
+    if child:
+        expected_child(target)
+
+
 def create_partition(target, layout, commands):
     commands.log.say(f"  Create GPT {layout.table_id} and partition {layout.part_id}")
     # Prepare this approved area before exposing an ext4 child. No stale filesystem mounts.
@@ -151,16 +161,14 @@ def create_partition(target, layout, commands):
     expected = [(pos, media.read_back(target.fd, pos, len(data))) for pos, data in records]
     if any(len(old) != len(new) for (_, old), (_, new) in zip(expected, records)):
         raise Unsafe("Cannot read both GPT areas before preparation")
+    if not ready(commands, device.recheck, target):
+        return None
     commands.blocking("Clear the 64 MiB temporary area", clear_child, target.fd, writes=True)
     for index, (start, block) in enumerate(records):
-        if commands.stop_requested():
+        if not ready(commands, check_records, target, expected, False):
             media.persist(target, commands)
             return None
         commands.log.require_debug()
-        # The two GPT copies can disagree until both writes have settled.
-        device.confirm_claim(target)
-        require_records(target.fd, expected)
-        require_clear_signature(target.fd)
         commands.blocking(f"Write {len(block):,} GPT bytes at {start:,}",
                           write_checked, target.fd, start, block, writes=True)
         expected[index] = (start, block)
@@ -225,10 +233,12 @@ def exercise_filesystem(target, child, layout, commands):
     fd = -1
     try:
         fd = os.open(child[0], os.O_RDONLY | os.O_NOFOLLOW)
-        if commands.stop_requested():
+        def before_format():
+            verify_child(target, child, fd, layout)
+            require_clear_signature(target.claim_fd)
+
+        if not ready(commands, before_format):
             return False
-        verify_child(target, child, fd, layout)
-        require_clear_signature(target.claim_fd)
         filesystem_id = str(layout.fs_id)
         ref = f"/proc/self/fd/{fd}"
         commands.log.say(f"  Create ext4 on {child[0]} via {ref}")
@@ -241,11 +251,13 @@ def exercise_filesystem(target, child, layout, commands):
             raise Unsafe("Formatted filesystem identity mismatch")
         commands.log.say(f"  Verified   ext4 UUID {actual}", "ok")
         data = os.urandom(FILE_BYTES)
-        for reading in (False, True):
-            if commands.stop_requested():
-                return True
+        def before_mount():
             verify_child(target, child, fd, layout)
             layout.require_filesystem(target.claim_fd)
+
+        for reading in (False, True):
+            if not ready(commands, before_mount):
+                return True
             commands.log.say("  Remount for comparison" if reading else "  Mount for writing")
             options = "nodev,nosuid,noexec,nodiscard," + ("ro" if reading else "rw")
             checked(commands, ("mount", "-i", "-c", "-t", "ext4", "-o", options, ref, str(scratch)),
@@ -253,10 +265,12 @@ def exercise_filesystem(target, child, layout, commands):
             current = mounted_child(target, child[1], scratch)
             commands.log.say(f"  Verified   {child[0]} mounted at {scratch} (id {current.mount_id})")
             try:
-                if not commands.stop_requested():
+                def before_file():
                     device.recheck(target, mounted=current)
                     layout.require_own(target.claim_fd)
                     layout.require_filesystem(target.claim_fd)
+
+                if ready(commands, before_file):
                     file_check(scratch, data, reading, commands)
             finally:
                 # The path alone does not identify which mount would be released.
@@ -282,24 +296,24 @@ def clean_layout(target, layout, commands, owned, formatted=False):
     if not owned:
         commands.log.say("  No confirmed temporary layout. Inspect existing state only.")
         return layout.blank(target.fd) and not device.children(device.node(target.device.dev_id))
-    layout.require_own(target.fd)
-    expected_child(target)
-    if formatted:
-        layout.require_filesystem(target.fd)
-    else:
-        require_clear_signature(target.fd)
+    def before_clear():
+        device.recheck(target)
+        layout.require_own(target.fd)
+        expected_child(target)
+        if formatted:
+            layout.require_filesystem(target.fd)
+        else:
+            require_clear_signature(target.fd)
+
+    if not ready(commands, before_clear, cleanup=True):
+        return False
     commands.blocking("Remove temporary ext4 and partition contents", clear_child, target.fd, writes=True)
     # After Resume both extents must still match what this order last left there.
     expected = list(layout.parts())
     for index, (start, block) in enumerate(layout.parts()):
-        commands.stop_requested()
-        if commands.skip:
+        if not ready(commands, check_records, target, expected, True, cleanup=True):
             media.persist(target, commands)
             return False
-        device.confirm_claim(target)
-        require_records(target.fd, expected)
-        require_clear_signature(target.fd)
-        expected_child(target)
         cleared = bytes(len(block))
         commands.blocking(f"Clear {len(block):,} GPT / MBR bytes at {start:,}",
                           write_checked, target.fd, start, cleared, writes=True)

@@ -4,7 +4,7 @@ import time
 
 from . import device, filesystem, health, media
 from .assessment import assess
-from .command import Commands
+from .command import Commands, ready
 from .model import OpenTarget, Plan, Unsafe
 
 
@@ -103,13 +103,12 @@ class Run:
         while self.done < self.length and not self.cmd.end:
             self.begin("Full " + self.plan.order.mode,
                        "Omit remaining long pass" if skips else "Defer long pass")
-            if self.cmd.stop_requested():
+            if not ready(self.cmd, device.recheck, self.target):
                 if self.cmd.end or skips:
                     return
                 skips += 1
                 self.checkpoint("return")
                 continue
-            device.recheck(self.target)
             self.cmd.log.require_debug()
             start = self.done
             self.epoch += 1
@@ -128,6 +127,9 @@ class Run:
             if not reply.cancelled:
                 self.transfer_error = True
                 self.cmd.log.say(f"  Incomplete transfer at {self.done:,}, exit {reply.code}", "warn")
+            if reply.helper_error or reply.code in (125, 126, 127):
+                self.checkpoint("after failure")
+                raise OSError("Transfer tool unavailable or invalid reply")
             if self.cmd.end:
                 return
             if self.cmd.skip:
@@ -138,8 +140,6 @@ class Run:
                 self.checkpoint("return")
                 continue
             self.checkpoint("after failure")
-            if reply.helper_error or reply.code in (125, 126, 127):
-                raise OSError("Transfer tool unavailable or invalid reply")
             now = time.monotonic()
             stalls = 0 if self.done > start else stalls + 1
             if stalls <= 1:

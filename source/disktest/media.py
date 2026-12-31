@@ -6,6 +6,7 @@ import stat
 
 from . import device
 from .model import Unsafe
+from .command import ready
 
 BLOCK_BYTES = 4 * 1024 * 1024
 
@@ -42,17 +43,15 @@ def sample(target, span, commands):
     start, end = span
     payload = os.urandom(end - start)
     commands.log.require_debug()
-    if commands.stop_requested():
+    if not ready(commands, device.recheck, target):
         return False
-    device.recheck(target)
     count = commands.blocking(f"Write {len(payload):,} sample bytes at {start:,}",
                               os.pwrite, target.fd, payload, start, writes=True)
     persist(target, commands)
     if count != len(payload):
         raise OSError(f"Short sample write at {start}: {count} bytes")
-    if commands.stop_requested():
+    if not ready(commands, device.recheck, target):
         return False
-    device.recheck(target)
     observed = commands.blocking("Read back the sample", read_back, target.fd, start, count)
     if len(observed) != count:
         raise OSError(f"Short sample read: {len(observed)} of {count}")

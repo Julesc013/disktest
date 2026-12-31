@@ -98,12 +98,20 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
         conflicts.append("Conflicting JSON fields — " + ", ".join(sorted(duplicate_keys)[:10])[:240])
         disputed.update(duplicate_keys.intersection(NVME))
         disputed.update(field for field, alias in NVME_ALIASES.items() if alias in duplicate_keys)
-    if smart and valid and reply.code != 127 and (reply.code & 3) and reply.code & 24:
+    if smart and valid and (reply.code & 3) and reply.code & 24:
         conflicts.append("SMART reported faults together with an access error")
-    status = mapping(page.get("smart_status")).get("passed")
+    report = mapping(page.get("smart_status"))
+    status = report.get("passed")
+    summary = number(mapping(report.get("nvme")).get("value"))
+    detail = number(mapping(page.get("nvme_smart_health_information_log")).get("critical_warning"))
+    # smartctl derives its overall NVMe FAIL from any warning bit, including
+    # temperature alone. Only discount that conclusion with matching detail.
+    thermal_only = summary == detail == 2
+    if summary is not None and detail is not None and summary != detail:
+        conflicts.append("Conflicting NVMe critical warning pages")
     if type(status) is bool:
         fields["passed"] = status
-    if status is False or (smart and valid and reply.code != 127 and not reply.code & 3 and reply.code & 8):
+    if not thermal_only and (status is False or (smart and valid and not reply.code & 3 and reply.code & 8)):
         adverse.append("Device reports failing SMART health")
     if smart and valid and not reply.code & 3 and reply.code & 16:
         adverse.append("SMART prefailure threshold reached")
@@ -192,8 +200,13 @@ def evaluate(snapshot):
     adverse = list(snapshot.adverse_evidence)
     if fields.get("percentage_used", 0) >= WEAR_LIMIT:
         adverse.append("Endurance limit reached (percent used)")
-    if fields.get("critical_warning", 0) & 0x0D:
+    warning = fields.get("critical_warning", 0)
+    if warning & 0x0D:
         adverse.append("NVMe spare, reliability or read-only warning")
+    if warning & 0x30:
+        adverse.append("NVMe volatile backup or persistent memory failure")
+    if warning & 0xC0:
+        snapshot = replace(snapshot, conflicts=snapshot.conflicts + ("Unknown NVMe warning bits",))
     if ("available_spare" in fields and "available_spare_threshold" in fields
             and fields["available_spare"] < fields["available_spare_threshold"]):
         adverse.append("Available spare below threshold")

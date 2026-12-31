@@ -76,7 +76,7 @@ class Layout(unittest.TestCase):
         from unittest.mock import patch, Mock
         size = 160 * 1024 * 1024
         layout = filesystem.Layout(size, 512)
-        commands = Mock(end=False, skip=False)
+        commands = Mock(end=False, skip=False, waiting=False, interrupted=False)
         commands.stop_requested.side_effect = lambda: commands.skip or commands.end
         def operation(label, fn, *args, **options):
             if fn is filesystem.clear_child:
@@ -97,7 +97,7 @@ class Layout(unittest.TestCase):
         from disktest.procedure import Run
         target = SimpleNamespace(device=SimpleNamespace(path="unit"))
         plan = SimpleNamespace(device=SimpleNamespace(capacity_bytes=160 * 1048576, logical_bytes=512))
-        cmd = Mock(skip=False, end=False)
+        cmd = Mock(skip=False, end=False, waiting=False, interrupted=False)
         cmd.stop_requested.return_value = False
         job = Run(plan, target, cmd)
         with patch.object(filesystem, "create_partition", return_value=("child", 1)), \
@@ -137,7 +137,7 @@ class Layout(unittest.TestCase):
                 fd = f.fileno()
                 child = ("fixture1", (42, 2))
                 target = SimpleNamespace(fd=fd, device=SimpleNamespace(dev_id=(42, 1)))
-                cmd = Mock(skip=False, end=False)
+                cmd = Mock(skip=False, end=False, waiting=False, interrupted=False)
                 writes, cleared = [], []
 
                 def install(layout):
@@ -202,7 +202,7 @@ class Layout(unittest.TestCase):
             child = (Path(tmp, "child"), (42, 2))
             child[0].touch()
             target = SimpleNamespace(claim_fd=disk.fileno())
-            cmd = Mock()
+            cmd = Mock(waiting=False, interrupted=False)
             cmd.log.root = Path(tmp)
             cmd.run.side_effect = AssertionError("Format reached after foreign marker")
             def resume():

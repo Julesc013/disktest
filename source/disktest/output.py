@@ -183,7 +183,7 @@ class Output:
             self._save(prompt + "Input closed")
             raise EOFError
         answer = answer.rstrip("\r\n")
-        if not sys.stdin.isatty():
+        if not sys.stdin.isatty() or not self.screen.isatty():
             self._print(visible(answer))
         self._save(prompt + visible(answer))
         return answer.strip()

@@ -11,6 +11,7 @@ import signal
 import sys
 import tempfile
 import unittest
+from fixture_release import synthetic
 from unittest.mock import patch
 
 SOURCE = Path(__file__).resolve().parents[3] / "source/alsblk/alsblk.py"
@@ -48,7 +49,7 @@ class Recovery(unittest.TestCase):
                 self.assertEqual(app.main(["--auto-version"]), 0)
             self.assertEqual(normal.getvalue().splitlines(), ["alsblk " + app.VERSION, str(self.cmd.resolve())])
             # The loaded code stays at A while the command now resolves to B.
-            newer = self.raw.replace(b'VERSION = "2.2.0"', b'VERSION = "2.3.0"')
+            newer = synthetic(self.raw)
             target = self.user.versions / hashlib.sha256(newer).hexdigest() / "alsblk.py"
             target.parent.mkdir()
             target.write_bytes(newer)
@@ -164,9 +165,9 @@ class Recovery(unittest.TestCase):
                             if removal:
                                 self.call("uninstall")
                             else:
-                                app.VERSION = "2.3.0"
+                                app.VERSION = "9.0.0"
                                 os._exit(app.maintenance(["install", "--user", "--apply", "--json"],
-                                                         self.raw.replace(b'VERSION = "2.2.0"', b'VERSION = "2.3.0"'), SOURCE))
+                                                         synthetic(self.raw), SOURCE))
                         except BaseException:
                             os._exit(90)
                         os._exit(0)

@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
+from fixture_release import synthetic
 from test_setup import builder
 
 def run():
@@ -23,7 +24,7 @@ def run():
                 shutil.copytree(builder.SOURCE, source, dirs_exist_ok=True)
                 if rev == 'b':
                     script = source / 'alsblk.py'
-                    script.write_bytes(script.read_bytes().replace(b'VERSION = "2.2.0"', b'VERSION = "2.3.0"'))
+                    script.write_bytes(synthetic(script.read_bytes()))
                 version, files = builder.payloads(source)
                 with zipfile.ZipFile(io.BytesIO(files['alsblk-setup-v' + version + '.zip'])) as z:
                     assert len(z.namelist()) == 6 and z.read('alsblk.py') == files['alsblk.py']

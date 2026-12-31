@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import unittest
 import zipfile
+from fixture_release import synthetic
 
 ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location("alsblk_build", ROOT / "tools/alsblk/build.py")
@@ -176,8 +177,8 @@ class StandalonePackage(unittest.TestCase):
         before = self.command.resolve()
         # Exercise a local build which passes staging but fails from the activated path.
         shutil.copyfile(builder.SOURCE / "setup.sh", self.package / "setup.sh")
-        (self.package / "alsblk.py").write_text(self.asset.read_text().replace(
-            'VERSION = "2.2.0"', 'VERSION = "2.3.0"\nif sys.argv[0].endswith("/bin/alsblk"): sys.exit(7)'))
+        (self.package / "alsblk.py").write_bytes(synthetic(
+            self.asset.read_bytes(), extra=b'\nif sys.argv[0].endswith("/bin/alsblk"): sys.exit(7)'))
         self.setup_run("install", ok=False)
         self.assertEqual(self.command.resolve(), before)
         self.assertEqual(self.command.read_bytes(), self.asset.read_bytes())

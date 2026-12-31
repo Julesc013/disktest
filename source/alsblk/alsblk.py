@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-VERSION = "2.2.0"
+VERSION = "2.3.0-rc.1"
 # Share the recursion guard with 2.0 so mixed installations cannot loop.
 GUARD = "lsblk-auto-v2"
 VALID_FIELD = re.compile(r"^[A-Z][A-Z0-9:%_-]*$")
@@ -1102,36 +1102,53 @@ def explain(snapshot: Snapshot, source: str, chosen: list[Column], rows: list[di
     print("Query lines are diagnostics; no shell was used to execute them.", file=stream)
 
 
+# One routing decision, on the first token only. Do not ask the backend for
+# capabilities here. Its version and availability cannot change command meaning.
+COMPATIBILITY = {
+    "--auto-setup": "--setup", "--auto-live": "--live", "--auto-help": "--usage",
+    "--auto-version": "--about", "--auto-test": "--self-test", "--auto-check": "--check",
+    "--auto-plan": "--plan", "--auto-probe": "--probe",
+}
+SNAPSHOT_OPTIONS = {"--plain", "--color", "--config", "--timeout", "--explain"}
+
+
 def usage() -> None:
     print(f"""Adaptive LSBLK {VERSION} (alsblk) — Adaptive List Block Devices
 
-  alsblk                        Original adaptive table (also when redirected)
-  alsblk    NATIVE_ARGS...      Native lsblk, unchanged arguments
-  alsblk    --auto [OPTIONS] [--] [DEVICE ...]
-  alsblk    --live [OPTIONS] [--] [DEVICE ...]
-      --plain                      No bold, colour or arrival cue
-      --color auto|never           Optional mount/read-only accents (default never)
-      --tree ascii|unicode         Override the configured tree connectors
-      --arrival pulse|steady|off   Live only, default three pulses in three seconds
-      --layout stable|instant      Live only, default two-sample width stability
-      --interval SECONDS           Live refresh interval; default 0.5
-      --timeout SECONDS            Per native query timeout; default 30
-      --width N                    Explicit terminal width (1..10000)
-      --config FILE                Use this config, or fail
-      --explain                    Actual query and selection on stderr
-  --auto-live                      Alias for --live
-  --auto-setup [ACTION]            Manage a local installation offline
-  --auto-version                   Print alsblk version and resolved path
-  --auto-help                      This help; ordinary --help remains native
-  --auto-check                     Check config/backend columns, without inventory
-  --auto-plan [WIDTH]               Explain actual query and selected columns
-  --auto-probe                      Show measured field widths and priorities
-  --auto-test                       Run tests from the source checkout
+  alsblk                            Adaptive table, also when redirected
+  alsblk --auto [OPTIONS] [--] [DEVICE ...]
+  alsblk --live [OPTIONS] [--] [DEVICE ...]
+  alsblk --setup [ACTION]           Manage an installation offline
+  alsblk --usage                    This help
+  alsblk --about                    Version and resolved program path
+  alsblk --check                    Check backend and columns without inventory
+  alsblk --plan [WIDTH]             Explain the actual query and column selection
+  alsblk --probe [WIDTH]            Add measured widths and priorities to the plan
+  alsblk --self-test                Run the checkout test suite
+  alsblk --native [ARGS ...]        Pass all following arguments to native lsblk
 
-Config: --config > ALSBLK_CONFIG > LSBLK_AUTO_CONFIG > XDG alsblk/alsblk.conf\n        > XDG lsblk-auto/lsblk-auto.conf > defaults.
+Snapshot and live options
+  --plain                           No bold, colour or arrival cue
+  --color auto|never                Optional mount/read-only accents (default never)
+  --config FILE                     Use this config, or fail
+  --timeout SECONDS                 Per native query timeout (default 30)
+  --explain                         Actual query and selection on stderr
+  --tree ascii|unicode              Adaptive tree connectors after a mode
+  --width N                         Terminal width 1..10000 after a mode
+
+Live options
+  --arrival pulse|steady|off        Default three pulses in three seconds
+  --layout stable|instant           Default two-sample width stability
+  --interval SECONDS                Refresh interval (default 0.5)
+
+Start directly with --plain, --color, --config, --timeout or --explain for a snapshot.
+Leading --help, --version, --width, --tree and other native arguments go to lsblk.
+Use --auto --width N or --auto --tree ascii for adaptive output. Older --auto-* names still work.
+Config: --config > ALSBLK_CONFIG > LSBLK_AUTO_CONFIG > XDG alsblk/alsblk.conf
+        > XDG lsblk-auto/lsblk-auto.conf > defaults.
 Backend override: ALSBLK_REAL=/absolute/path/to/native/lsblk
 Live clips bottom rows. Ctrl+C restores the terminal and prints a full snapshot.
-No installation required. No automatic sudo. Live needs an alternate screen.
+Installation is optional. Live needs an alternate screen.
 """)
 
 
@@ -1157,7 +1174,7 @@ def parse_options(mode: str, argv: list[str]) -> Any:
 
     class Parser(argparse.ArgumentParser):
         def error(self, message: str) -> None:
-            raise UsageError(message + "; see --auto-help")
+            raise UsageError(message + ". See --usage")
 
     parser = Parser(prog=f"alsblk.py {mode}", allow_abbrev=False)
     parser.add_argument("--plain", action="store_true")
@@ -1180,71 +1197,72 @@ def parse_options(mode: str, argv: list[str]) -> Any:
     return args
 
 
+def check_backend(real, configured, source, cancellation):
+    version = run_native([real, "--version"], cancellation=cancellation)
+    if version.returncode != 0 or not re.search(r"\butil-linux\b", version.stdout):
+        raise RuntimeError("backend does not identify itself as util-linux lsblk")
+    commands: list[list[str]] = []
+    supported = supported_columns(real, commands, lambda cmd: run_native(cmd, cancellation=cancellation))
+    missing = [c.field for c in configured if c.field not in supported]
+    required = [c.field for c in configured if c.required and c.field not in supported]
+    print(f"System lsblk: {safe_text(real)}")
+    print(f"Version: {safe_text(version.stdout.strip())}")
+    print(f"Config: {safe_text(source)}")
+    print(f"Fields: {len(configured)} configured, {len(configured) - len(missing)} supported")
+    if missing:
+        print("Unsupported: " + ", ".join(missing))
+    if required:
+        print("Unsupported required: " + ", ".join(required))
+    return 1 if missing else 0
+
+
+
 def adaptive_main(argv: list[str], cancellation: Cancellation) -> int:
     mode = argv[0] if argv else "--auto"
-    width_override: int | None = None
-    explicit_config: str | None = None
-    devices: list[str] = []
-    want_explain = False
-    interval, timeout = 0.5, 30.0
-    if not argv:
-        pass  # Bare invocation uses the defaults; no option parser is needed.
-    elif mode in {"--auto", "--live", "--auto-live"}:
-        args = parse_options(mode, argv[1:])
-        width_override, explicit_config = args.width, args.config
-        devices, want_explain, timeout = args.devices, args.explain, args.timeout
-        interval = getattr(args, "interval", 0.5)
-    elif mode == "--auto-plan":
+    args = None
+    width_override = None
+    if mode in {"--auto", "--live"}:
+        if argv:
+            args = parse_options(mode, argv[1:])
+            width_override = args.width
+    elif mode in {"--plan", "--probe"}:
         if len(argv) > 2:
-            raise UsageError("usage: alsblk.py --auto-plan [WIDTH]")
+            raise UsageError(f"usage: alsblk {mode} [WIDTH]")
         if len(argv) == 2:
             width_override = width_value(argv[1])
-    elif mode in {"--auto-help", "--auto-version", "--auto-test", "--auto-check", "--auto-probe"}:
-        if len(argv) != 1:
-            raise UsageError(f"{mode} accepts no further arguments")
-        if mode == "--auto-help":
-            usage()
-            return 0
-        if mode == "--auto-version":
-            path = program_identity()
-            print(f"alsblk {VERSION}")
-            print(safe_text(str(path)))
-            return 0
-        if mode == "--auto-test":
-            folder = Path(__file__).resolve().parent
-            tests = folder.parent.parent / "tests" / "alsblk"
-            if folder.parts[-2:] != ("source", "alsblk") or not (tests / "test_alsblk.py").is_file():
-                raise RuntimeError("--auto-test needs the repository test suite. Try --auto-check for the backend.")
-            cancellation.check()
-            os.execv(sys.executable, [sys.executable, "-IB", "-m", "unittest", "discover", "-s", str(tests)])
-    else:
-        raise UsageError(f"unknown adaptive option {mode!r}; see --auto-help")
-    settings, configured, source = load_config(explicit_config)
-    if argv and mode in {"--auto", "--live", "--auto-live"}:
+    elif len(argv) != 1:
+        raise UsageError(f"{mode} accepts no further arguments")
+    elif mode == "--usage":
+        usage()
+        return 0
+    elif mode == "--about":
+        path = program_identity()
+        print(f"alsblk {VERSION}")
+        print(safe_text(str(path)))
+        return 0
+    elif mode == "--self-test":
+        folder = Path(__file__).resolve().parent
+        tests = folder.parent.parent / "tests" / "alsblk"
+        if folder.parts[-2:] != ("source", "alsblk") or not (tests / "test_alsblk.py").is_file():
+            raise RuntimeError("--self-test needs the checkout test suite. Try --check for the backend.")
+        cancellation.check()
+        os.execv(sys.executable, [sys.executable, "-IB", "-m", "unittest", "discover", "-s", str(tests)])
+    elif mode != "--check":
+        raise UsageError(f"unknown adaptive option {mode!r}. See --usage")
+
+    settings, configured, source = load_config(args.config if args else None)
+    real = resolve_lsblk()
+    if mode == "--check":
+        return check_backend(real, configured, source, cancellation)
+    devices, want_explain, timeout = (args.devices, args.explain, args.timeout) if args else ([], False, 30.0)
+    if args:
         settings.tree = args.tree or settings.tree
         settings.plain = args.plain
         settings.color = args.color == "auto"
-        settings.layout = getattr(args, "layout", settings.layout)
-        settings.arrival = "off" if args.plain else getattr(args, "arrival", settings.arrival)
-    real = resolve_lsblk()
-    if mode == "--auto-check":
-        version = run_native([real, "--version"], cancellation=cancellation)
-        if version.returncode != 0 or not re.search(r"\butil-linux\b", version.stdout):
-            raise RuntimeError("backend does not identify itself as util-linux lsblk")
-        commands: list[list[str]] = []
-        supported = supported_columns(real, commands, lambda cmd: run_native(cmd, cancellation=cancellation))
-        missing = [c.field for c in configured if c.field not in supported]
-        required = [c.field for c in configured if c.required and c.field not in supported]
-        print(f"System lsblk: {safe_text(real)}")
-        print(f"Version: {safe_text(version.stdout.strip())}")
-        print(f"Config: {safe_text(source)}")
-        print(f"Fields: {len(configured)} configured, {len(configured) - len(missing)} supported")
-        if missing:
-            print("Unsupported: " + ", ".join(missing))
-        if required:
-            print("Unsupported required: " + ", ".join(required))
-        return 1 if missing else 0
-    if mode in {"--live", "--auto-live"}:
+    if mode == "--live":
+        settings.layout = args.layout
+        settings.arrival = "off" if args.plain else args.arrival
+        interval = args.interval
         return live_view(real, settings, configured, devices, source, interval, timeout,
                          width_override, want_explain, cancellation)
     snapshot = read_snapshot(real, settings, configured, devices,
@@ -1255,27 +1273,29 @@ def adaptive_main(argv: list[str], cancellation: Cancellation) -> int:
 def print_snapshot(snapshot, settings, source, width_override, want_explain, mode, cancellation):
     rows = prepare_table(snapshot, settings)
     width = width_override if width_override is not None else detect_width(settings)
-    style = None if settings.plain or mode.startswith("--auto-") else terminal_style(settings, terminal_codes())
-    chosen, used, lines = fit_table(snapshot.columns, rows, settings, width, style)
+    diagnostic = mode in {"--plan", "--probe"}
+    budget = max(1, width - settings.margin)
+    if diagnostic:
+        chosen, used, _ = select_columns(snapshot.columns, budget, settings.padding)
+    else:
+        style = None if settings.plain else terminal_style(settings, terminal_codes())
+        chosen, used, lines = fit_table(snapshot.columns, rows, settings, width, style)
     cancellation.check()
     for warning in snapshot.warnings:
         err(warning)
-    budget = max(1, width - settings.margin)
     if used > budget:
         err(f"required columns need {used} cells but the budget is {budget}; "
             f"output may wrap (overflow {used - budget} cells)")
-    if mode == "--auto-plan" or want_explain:
-        explain(snapshot, source, chosen, rows, width, settings, used,
-                sys.stdout if mode == "--auto-plan" else sys.stderr)
-    if mode == "--auto-plan":
-        return 0
-    if mode == "--auto-probe":
+    if mode == "--probe":
         selected = {c.field for c in chosen}
         print("FIELD POSITION PRIORITY WIDTH MIN MAX REQUIRED SELECTED")
         for c in snapshot.columns:
             print(c.field, c.position + 1, c.priority, c.width, c.minimum, c.maximum,
                   "yes" if c.required else "no", "yes" if c.field in selected else "no")
-        explain(snapshot, source, chosen, rows, width, settings, used, sys.stdout)
+    if diagnostic or want_explain:
+        explain(snapshot, source, chosen, rows, width, settings, used,
+                sys.stdout if diagnostic else sys.stderr)
+    if diagnostic:
         return 0
     for line in lines:
         cancellation.check()
@@ -1302,7 +1322,7 @@ def declares_version(data):
 
 
 # Offline maintenance. Nothing below inspects the installation during inventory.
-SETUP_USAGE = """Usage: alsblk --auto-setup ACTION [--user | --system | --both] [--dry-run | --apply] [--json]
+SETUP_USAGE = """Usage: alsblk --setup ACTION [--user | --system | --both] [--dry-run | --apply] [--json]
   install      Install this file, upgrade, or repair the identical release
   status       Inspect copies, PATH and pending work
   verify       Check installed and previous files without running them
@@ -1694,7 +1714,7 @@ def setup_options(args):
     tokens = list(args)
     action = tokens.pop(0)
     require_setup(action in ("status", "verify", "install", "rollback", "recover", "uninstall"),
-                  "Unknown action. Run --auto-setup for help.", 2)
+                  "Unknown action. Run --setup for help.", 2)
     pin = None
     if "--sha256" in tokens:
         index = tokens.index("--sha256")
@@ -1708,7 +1728,7 @@ def setup_options(args):
                   flags - scopes <= {"--dry-run", "--apply", "--json"} and
                   not {"--dry-run", "--apply"} <= flags and
                   ("--both" not in flags or action in ("install", "uninstall")),
-                  "Invalid setup options. Run --auto-setup for help.", 2)
+                  "Invalid setup options. Run --setup for help.", 2)
     return action, next(iter(scopes), "")[2:], pin
 
 
@@ -1936,11 +1956,19 @@ def maintenance(args, data=None, media=None):
 def main(argv: list[str]) -> int:
     if os.environ.get("LSBLK_AUTO_ACTIVE") == GUARD:
         raise RuntimeError("recursive backend invocation; ALSBLK_REAL must identify native lsblk")
-    if argv[:1] == ["--auto-setup"]:
-        return maintenance(argv[1:])
-    custom = bool(argv and (argv[0] in {"--auto", "--live"} or argv[0].startswith("--auto-")))
-    if argv and not custom:
-        exec_native(resolve_lsblk(), argv)
+    if argv:
+        first = argv[0]
+        mode = COMPATIBILITY.get(first, first)
+        if mode == "--setup":
+            return maintenance(argv[1:])
+        if mode == "--native":
+            exec_native(resolve_lsblk(), argv[1:])
+        elif mode.partition("=")[0] in SNAPSHOT_OPTIONS:
+            argv = ["--auto", *argv]
+        elif first in COMPATIBILITY:
+            argv = [mode, *argv[1:]]
+        elif mode not in COMPATIBILITY.values() and mode != "--auto" and not mode.startswith("--auto-"):
+            exec_native(resolve_lsblk(), argv)
     # Native passthrough retains native handlers. Adaptive calls record signals
     # so cancellation cannot race the creation of an owned subprocess.
     cancellation = Cancellation()

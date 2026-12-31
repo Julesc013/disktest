@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from fixture_release import synthetic
 
 SOURCE = Path(__file__).resolve().parents[3] / "source/alsblk/alsblk.py"
 
@@ -95,9 +96,8 @@ class Maintenance(unittest.TestCase):
     def test_upgrade_and_swap(self):
         self.setup_cmd("install", "--apply")
         first = self.exe.resolve()
-        for minor in (3, 4):
-            self.file.write_text(SOURCE.read_text().replace('VERSION = "2.2.0"',
-                                                            f'VERSION = "2.{minor}.0"'))
+        for version in ("8.0.0", "9.0.0"):
+            self.file.write_bytes(synthetic(SOURCE.read_bytes(), version))
             self.setup_cmd("install", "--apply")
             selected = self.exe.resolve()
             self.assertNotEqual(selected, first)

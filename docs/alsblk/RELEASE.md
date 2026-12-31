@@ -1,16 +1,18 @@
-Watch a Linux block-device inventory with `alsblk --live`. Press **Ctrl+C** to leave one complete, freshly collected table in your terminal history. A tall inventory is clipped only while live. Resizing redraws from the current snapshot without waiting for another device query.
+Install, verify, roll back or remove `alsblk` offline using either download. The installed command is still a single Python program. Colour, layout, live resizing, Ctrl+C and native argument forwarding retain their 2.1 behaviour.
 
 ## Choose one download
 
-- **alsblk.py** runs directly with `python3 alsblk.py`. It needs Linux, Python 3.8 or newer and util-linux `lsblk` with JSON support.
-- **alsblk-setup-v2.1.0.zip** contains the identical program and `setup.sh`. Extract it and run `sh setup.sh install --user`, `sudo sh setup.sh install --system` or `sh setup.sh install --both`. Replace `install` with `uninstall` for removal.
+- **alsblk.py** runs directly with `python3 alsblk.py`. For a managed installation run `python3 -IBS ./alsblk.py --auto-setup install --user`.
+- **alsblk-setup-v2.2.0.zip** includes the identical program and an offline guide. Run `python3 -IBS ./alsblk-setup-v2.2.0.zip install --user` without extraction. The extracted `sh setup.sh install --user` still applies immediately.
 
-The command is `alsblk`. Setup leaves `lsblk`, your shell profiles and DiskTest alone. If you want an interactive alias, use `alias lsblk=alsblk`. Native flags such as `-f` and `--json` pass through. Run `alsblk --auto-help` for adaptive options.
+Check the download against the SHA-256 below before running it. Use Linux and Python 3.8 or newer. A maintained interpreter is recommended. Inventory also requires util-linux `lsblk` with JSON support. Setup needs no device query, network access or DiskTest installation.
 
-## Reading a changing inventory
+## Upgrading from 2.1
 
-Device names are bold on supported terminals. Newly observed whole disks pulse in reverse video three times over three seconds. Choose `--arrival steady` or `--arrival off` to stop pulsing. Use `alsblk --live --color auto` for cyan mount locations and yellow read-only flags, or `--plain` to remove all emphasis. The default column selection and 38-field layout remain compatible with 2.0.
+Keep the [previous download](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.1.0). A matching link alone cannot establish ownership. If you used the old installer, use its `sh setup.sh uninstall --user` first. Install the new version, then check `"$HOME/.local/bin/alsblk" --auto-version` and `alsblk --auto-setup verify --user`. The first managed install has no rollback. Preserve manual copies and see the guide for system scope.
 
-Live mode requires a terminal that honours alternate-screen switching. Redirected snapshots stay plain. The last query has a 400 ms budget, or less with a shorter timeout. If the backend stalls, a warning identifies the last successful snapshot or reports that no inventory was available. Ctrl+C returns status 130.
+## Managing the command
 
-[Installation, configuration and limitations](https://github.com/Julesc013/disktest/blob/alsblk-v2.1.0/docs/alsblk/README.md) · [Source](https://github.com/Julesc013/disktest/tree/alsblk-v2.1.0/source/alsblk)
+Run `alsblk --auto-setup status` to check which copy runs. Update from a newer local download. Rollback swaps the two retained versions. If interrupted, inspect status and use `recover` from trusted media. Scripted and JSON changes require `--apply`. Setup leaves shell profiles, aliases, settings and native `lsblk` alone.
+
+[Installation, recovery and limitations](https://github.com/Julesc013/disktest/blob/alsblk-v2.2.0/docs/alsblk/README.md) · [Source](https://github.com/Julesc013/disktest/tree/alsblk-v2.2.0/source/alsblk)

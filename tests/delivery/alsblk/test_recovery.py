@@ -137,6 +137,31 @@ class Recovery(unittest.TestCase):
         self.call("recover")
         self.assertFalse(self.cmd.is_symlink())
 
+    def interrupted(self, cut, operation):
+        child = os.fork()
+        if child == 0:
+            sys.stdout = io.StringIO()
+            sync = app.sync_directory
+            calls = []
+
+            def interrupt(path):
+                sync(path)
+                calls.append(path)
+                if len(calls) == cut:
+                    os.kill(os.getpid(), signal.SIGKILL)
+
+            app.sync_directory = interrupt
+            try:
+                operation()
+            except BaseException:
+                os._exit(90)
+            os._exit(0)
+        _, status = os.waitpid(child, 0)
+        if status == 0:
+            return False
+        self.assertTrue(os.WIFSIGNALED(status) and os.WTERMSIG(status) == signal.SIGKILL)
+        return True
+
     def test_termination_at_sync_boundaries(self):
         # Replace only smoke execution in this fault-injection matrix. Black-box cases
         # separately run the staged and installed programs, including a failed check.
@@ -148,33 +173,16 @@ class Recovery(unittest.TestCase):
                     if not self.cmd.exists():
                         self.call("install")
                     previous = self.cmd.read_bytes()
-                    sync = app.sync_directory
-                    calls = []
+                    def operation():
+                        if removal:
+                            self.call("uninstall")
+                        else:
+                            app.VERSION = "9.0.0"
+                            self.assertEqual(app.maintenance(["install", "--user", "--apply", "--json"],
+                                                             synthetic(self.raw), SOURCE), 0)
 
-                    def interrupt(path):
-                        sync(path)
-                        calls.append(path)
-                        if len(calls) == cut:
-                            os.kill(os.getpid(), signal.SIGKILL)
-
-                    child = os.fork()
-                    if child == 0:
-                        sys.stdout = io.StringIO()
-                        app.sync_directory = interrupt
-                        try:
-                            if removal:
-                                self.call("uninstall")
-                            else:
-                                app.VERSION = "9.0.0"
-                                os._exit(app.maintenance(["install", "--user", "--apply", "--json"],
-                                                         synthetic(self.raw), SOURCE))
-                        except BaseException:
-                            os._exit(90)
-                        os._exit(0)
-                    _, status = os.waitpid(child, 0)
-                    if status == 0:
+                    if not self.interrupted(cut, operation):
                         break
-                    self.assertTrue(os.WIFSIGNALED(status) and os.WTERMSIG(status) == signal.SIGKILL)
                     if self.user.journal.exists():
                         job = json.loads(self.user.journal.read_text())
                         committed = job["phase"] == "committed"
@@ -224,3 +232,48 @@ class Recovery(unittest.TestCase):
                     self.call("recover")
             self.assertFalse(self.user.journal.exists())
             self.assertFalse(self.cmd.is_symlink())
+
+    def test_verify_reads_each_selected_payload_once(self):
+        self.call("install")
+        original = app.InstallStore.read
+        paths = []
+
+        def observe(store, path, *args, **kwargs):
+            paths.append(path)
+            return original(store, path, *args, **kwargs)
+
+        with patch.object(app.InstallStore, "read", observe):
+            self.call("verify")
+        self.assertEqual(paths.count(self.cmd.resolve()), 1)
+
+    def test_legacy_interruption_at_each_directory_sync(self):
+        old = synthetic(self.raw, "2.1.0")
+        with patch.dict(app.V21, sha256=app.fingerprint(old), size=len(old)), patch.object(app, "smoke_test"):
+            store = app.setup_stores()["user"]
+            for path in store.directories:
+                app.create_directory(path)
+            for cut in range(1, 20):
+                if not self.cmd.is_symlink():
+                    store.legacy.write_bytes(old)
+                    store.legacy.chmod(0o755)
+                    self.cmd.symlink_to(store.legacy_link)
+                self.assertEqual(self.cmd.read_bytes(), old)
+                if self.interrupted(cut, lambda: self.call("upgrade")):
+                    pending = store.metadata(store.journal)
+                    committed = not pending or pending["phase"] == "committed"
+                    result = self.call("recover")
+                    if not committed:
+                        self.assertEqual(result["active"]["version"], "2.1.0")
+                        self.assertEqual(result["integrity"], "legacy")
+                    self.assertEqual(self.call("recover")["outcome"], "unchanged")
+                    self.assertEqual(self.cmd.read_bytes(), self.raw if committed else old)
+                    self.assertEqual(store.legacy.exists(), not committed)
+                    self.assertEqual(len(list(store.versions.glob("*/alsblk.py"))), 2 if committed else 0)
+                    if committed:
+                        self.call("verify")
+                        self.call("uninstall")
+                else:
+                    self.assertGreaterEqual(cut, 8)
+                    self.call("verify")
+                    return
+            self.fail("Incomplete migration interruption matrix")

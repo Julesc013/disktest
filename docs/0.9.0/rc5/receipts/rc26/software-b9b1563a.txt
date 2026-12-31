@@ -1,0 +1,52 @@
+DiskTest 0.9.0-rc.26 software verification, 1 January 2027 AEDT
+Supplementary implementer checks for the revised source distribution. See the separate independent records for G1 through G9.
+Frozen input b9b1563a5d687bbc0551386bfc4f9163bc50cd60
+Tree ac23e3f8036fa765e65f6c00883e9f19d55dc3e9
+Tracked input before the new reviews caa6a266d888b3d0e7c957f631c5fa81fb5f4d7b30803a330f06a5cc3e4d5904
+Runtime SHA-256 786c52a0df5cc884ca89c0df9880d444f546bb014865fc3904be88b3d192149c
+
+Scope and reproduction
+After the seven jobs succeeded on 1c5a59fc6d201ee592f57b891a997ee772dfa501 I ran the full suite on local Python 3.13.5 with umask 0002 and temporary paths containing spaces and Unicode. It ran 177 tests in 65.666 s with two failures and the one B15 deferral. Both setup cases had created pre-existing group-writable directories for trusted siblings. The real command correctly refused access, returning 4 instead of 0. A focused rerun under 0002 without the custom paths failed the same two cases while the deliberate 0775 refusal control passed. The new fixture creates both directories explicitly with 0755 subject to the mask. The legacy case additionally checks the refusal reason. All three focused cases then passed locally. The existing hosted Python 3.13 job now runs with umask 0002. The active workflow also pins the Node 24 artifact uploader.
+
+git diff --exit-code c4b416ed b9b1563a -- source tools run.py
+python3 -B tools/direct_publish.py --prepare OUT
+/usr/bin/python3 -B tools/direct_publish.py --prepare OUT2 --compare OUT
+python3 -IB -m unittest discover -s tests/engine -t . -v
+(umask 0002 && /usr/bin/python3 -IB -m unittest discover -s tests/engine -t . -v)
+python3 -IBS tests/engine/fixtures/packed_suite.py OUT/FILENAME
+
+The runtime, installer, router, packaging tools, reader and guest code had an empty diff. All observations in software-c4b416ed.txt remain about their original input. Local Python 3.12.16 and 3.13.5 reproduced all four new files. The portable and setup files matched the previous build byte for byte. Comparing the two source ZIP inventories and the bytes of every member showed only tests/engine/test_setup.py changed.
+
+SHA-256, length in bytes and intended name
+fe9b7b78d9270e44190ab35d0c73966a59e736354c31cfcc5cda752a130ec98a 167096 DiskTest-0.9.0-rc.26-setup.zip
+1ea3d8108b5519eda4bcbd81dfe941992b92a5e7f9f0d96dc728114f47270369 428424 DiskTest-0.9.0-rc.26-source.zip
+ce3bb5db85b7d912d6a1a03e0768f4f9135e3c0cc5fb5a4dc3e08dda67b3eb13 154107 DiskTest-0.9.0-rc.26.pyz
+f8c8d2b17fc673f96651117dbcfe91798d73ac233f17683e0a94d020a2f7c46e 286 SHA256SUMS
+
+Local checkout. Python 3.12.16 ran 177 tests in 105.588 s. Python 3.13.5 repeated the full run in 101.793 s with umask 0002, HOME and TMPDIR beneath a temporary Unicode path with spaces. Each had 176 passes and the single B15 future picker deferral. Local isolated archive replays imported the intended 13 modules in each case. Each had 152 passes and the same B15 deferral. Portable 29.014 s, source 26.736 s and setup 25.191 s. Elapsed times are observations under concurrent software tests.
+
+Additional local commands
+python3 -B -m unittest discover -s tests -p test_release_readiness.py -v
+python3 -B -m unittest discover -s tests -p test_product_publication_090.py -v
+python3 -B -m unittest discover -s tests -p test_current_publication_083.py -v
+The three suites passed respectively 32, 5 and 24 cases. These use fake publication operations.
+
+Hosted https://github.com/Julesc013/disktest/actions/runs/53000932482
+Each Python job ran 177 tests with B15 alone deferred. Times and maximum resident KiB apply to discovery and tests, not device throughput.
+164106651695 Python 3.11 45.691 s 111028 KiB
+164106651721 Python 3.12 45.674 s 109916 KiB
+164106651769 Python 3.13 44.873 s 73840 KiB with umask 0002
+164106651859 Python 3.14 48.399 s 82848 KiB
+Preflight https://github.com/Julesc013/disktest/actions/runs/53000932460 job 164106651953 reported this exact input, release absent and zero persistent mutations.
+
+From a Git-free extraction of the revised source ZIP, rerun the 0002 command above with Python 3.13.5, working directory, HOME and TMPDIR set to that temporary extraction directory, and PATH limited to /usr/bin and /bin. Discovery ran 176 tests in 99.301 s with only B15 deferred. The checkout-only publication case is excluded by design.
+
+Hosted packaging job 164106651327 matched the three digests. All three packaged runs used 13 modules from the selected archive and completed 153 tests apiece with only the planned B15 skip. All 143 companion checks passed. The historical Adaptive LSBLK 2.0.0 ZIP and its 30 members were unchanged. The workflow uploaded direct-build and companion-verification successfully.
+
+Downloaded direct-build Actions archive 18345011742 from this workflow. Its 206493 bytes matched the GitHub artifact digest 82e0950c4fd9423e5cc1f8cbc7713e97fce868a0c4945c384f6657676d933a95. The four root files matched the clean local build. Checked the three SHA256SUMS entries, extracted the source privately, checked both loose versions and setup identities and rehearsed the candidate workflow with Python 3.13.5, closed stdin, umask 0002 and a private Unicode prefix. The ZIP preview left the prefix absent. PYZ installation succeeded. The installed command launched and passed doctor --smoke. Updating from the setup ZIP, source ZIP and extracted tree each reported unchanged. Uninstall removed the command and no drive session was created. Actions archives are prepublication evidence only.
+
+Offline station job 164106651782 passed. Downloaded direct-guest archive 18343853574, 19868 bytes, SHA-256 9b07310d2be35ba7fe657a077eb14607afb92edbd75e72be65092ede8afecc94. Its single console file passed python3 -B tools/direct_publish.py --prepare FRESH --console direct-guest/console --compare direct-build using the downloaded build files. Both Actions artifacts named the reviewed commit.
+
+The offline guest verified user and system setup, independent launch, ordinary refusal, a complete installed order with transcript and removal. It verified 512-byte and 4096-byte cases, SAS, AHCI, USB and NVMe paths. Eight SAS orders overlapped on one controller. In a different run ten peers finished before a throttled eleventh. The kernel error case retained 8388608 of 33554432 bytes. A resumed read split at 25165824 and accounted for the remaining 142606336 of 167772160 bytes. The two-Skip and End paths settled. The independent assessment comparison covered 27 sessions. The broader index counted 48 sessions including 29 assessments. These counts overlap.
+
+All six jobs and the separate preflight passed. No publication was requested or performed. The software trials cannot establish the behaviour of physical controllers, the three pending Zero orders, release download integrity or stable acceptance. Keep the owner decision separate.

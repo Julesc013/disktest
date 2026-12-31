@@ -1,0 +1,21 @@
+DiskTest RC26 review E, 1 January 2027 AEDT
+Reviewer /root/delivery26, kind subagent, independent true
+Source commit b9b1563a5d687bbc0551386bfc4f9163bc50cd60
+sha256-tracked-inputs-v1 caa6a266d888b3d0e7c957f631c5fa81fb5f4d7b30803a330f06a5cc3e4d5904
+
+R5-G6 PASS. The three packages reproduce from source and match the actual Actions delivery and guest artifacts.
+R5-G7 PASS for the tested Linux software scope. The corrected sibling tests pass at umask 0002 and genuinely untrusted paths remain blocked.
+R5-G9 PASS. The current install guidance, operator evidence, terminal transcript and limits match this revision.
+
+SHA-256                                                          Bytes   File
+fe9b7b78d9270e44190ab35d0c73966a59e736354c31cfcc5cda752a130ec98a 167096 DiskTest-0.9.0-rc.26-setup.zip
+1ea3d8108b5519eda4bcbd81dfe941992b92a5e7f9f0d96dc728114f47270369 428424 DiskTest-0.9.0-rc.26-source.zip
+ce3bb5db85b7d912d6a1a03e0768f4f9135e3c0cc5fb5a4dc3e08dda67b3eb13 154107 DiskTest-0.9.0-rc.26.pyz
+f8c8d2b17fc673f96651117dbcfe91798d73ac233f17683e0a94d020a2f7c46e    286 SHA256SUMS
+
+Rebuilt with python3 -IBS tools/direct_archive.py DIST, then repeated in the extracted source and compared byte for byte. Of the 67 source members only tests/engine/test_setup.py changed since c4b416ed. Application, setup, operator guides and release body are unchanged. The D receipt delivery-c4b416ed.txt documents additional lifecycle tests on the identical runtime. The previous source digest blocked an E update, the E digest accepted unchanged runtime and one installed identity. The prior build and guest independently failed E package comparison at the source ZIP.
+Under umask 0002 and Python 3.13, the two sibling fixture tests both failed on D's untrusted pre-existing directory and both passed on E. On the E extraction /usr/bin/python3 -IB -m unittest discover -s tests/engine -t . -v passed 175 cases plus B15 skipped. python3 -IBS tests/engine/fixtures/packed_suite.py PACKAGE passed 152 cases plus B15 skipped on each of the three packages. Fresh temporary homes installed, repeated unchanged, launched, passed doctor --smoke and uninstalled for masks 0000, 0002, 0022, 0027 and 0077. All 20 paired 0775 and 0777 prefix and parent refusals left existing permissions and contents intact.
+https://github.com/Julesc013/disktest/actions/runs/53000932482 recorded 177 tests each on Python 3.11–3.14, one B15 skip. Job 164106651769 explicitly set umask 0002 and passed both changed tests. Job 164106651327 matched the local fingerprint, replayed all packages and passed 143 companion checks. Verified the pinned uploader and downloaded artifact direct-build 18345011742, 206493 bytes, SHA-256 82e0950c4fd9423e5cc1f8cbc7713e97fce868a0c4945c384f6657676d933a95. All four root files matched the table. From the downloaded files I checked both help and versions, setup preview and install, repeats from all three packages, managed smoke and removal in a Unicode prefix.
+Downloaded job 164106651782 artifact direct-guest 18343853574, 19868 bytes, SHA-256 9b07310d2be35ba7fe657a077eb14607afb92edbd75e72be65092ede8afecc94. python3 -B tools/direct_publish.py --prepare FRESH --compare HOSTED --console console passed with both actual artifacts and rejected omission of the installed-order witness. The isolated Debian 13 guest recorded ordinary refusal, offline system setup and removal, installed order, 512-byte Zero and 4096-byte Read, eight overlapping SAS orders, a throttled eleventh job and 48 indexed sessions with 29 assessments.
+The public Markdown check passed. Bench().run(["fictional"]) from the E extraction matched the terminal gallery on screen and in the human file and zeroed the full 2,097,664 byte temporary file. Declined Start and inspection left the original intact with zero preparation calls.
+https://github.com/Julesc013/disktest/actions/runs/53000932460 verified the same source commit, absent release and zero persistent mutations. The open register correctly refused --check. Prepublication software scope only. No repository changes, real drives or publication. G10 public download verification, physical acceptance and stable readiness remain separate.

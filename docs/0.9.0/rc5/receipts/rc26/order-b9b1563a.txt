@@ -1,0 +1,23 @@
+DiskTest 0.9.0-rc.26 independent order review, fifth freeze
+Reviewer /root/order_review, independent subagent
+Source b9b1563a5d687bbc0551386bfc4f9163bc50cd60
+1 January 2027 AEDT, Python 3.12.16, clean detached checkout before and after.
+R5-G1 PASS
+R5-G2 PASS
+R5-G5 PASS
+
+git diff --stat c4b416ede00eea30ddbb49dd5a5a661bb7396d13 HEAD
+git diff --exit-code c4b416ede00eea30ddbb49dd5a5a661bb7396d13 HEAD -- source/ run.py tools/order_index.py
+The second command exited 0. Both revisions shared source tree 317975e8645ac4b5e1cab88c73094a3e58cbeb4d and reader blob cae6f833052cea497419ae0faa3e85f265a6e88b. Changes were confined to the two setup fixtures, CI and records. I reviewed the fixture and workflow diff.
+
+Repeated locally under Bash with umask 0002
+python3 -B -m unittest tests.engine.test_{workshop_journey,health,workshop_health,assessment,order_index,procedure,receipt,journey,policy,start}
+python3 -B -m unittest tests.engine.test_setup.Distribution.test_{install_rollback_repair_pin_and_remove_the_right_files,legacy_and_sibling_ownership_is_independent}
+for file in /tmp/order-review-{a,g5,health,b-field,b-sinks,c-extra}.py; do python3 -IBS "$file"; done
+95 focused cases passed in 20.294 seconds. Both changed fixtures passed in 18.894 seconds. I checked the six independent probe outputs on this input using the reproduction methods in docs/0.9.0/rc5/receipts/rc26/order-f2b9b81f.txt.
+
+G1. Read and Zero completed on disposable files. Early final health, missing or failed sample read, swapped or mismatched sample effects and coverage gaps all rejected. Genuine sample write, flush and read errors indexed without a grade. Diagnostic loss prevented the sample. Human log loss produced exit 2.
+G2. Clean and confirmed temperature-only NVMe cases passed. Reliability, mixed and backup failures failed on both tool formats. Mixed access and reported faults stayed unresolved. No-health refusal stopped work, while explicit continuation yielded a warning with an otherwise proven PASS.
+G5. All 38 transport and protected-twin refusal checks and five additional denial cases prevented effects. Both Another routes retained separate sessions. Redirected answers matched the human transcript and a late Skip was recorded as rejected.
+
+Software scope only. Synthetic observations, simulated input, temporary files and altered private journals. No physical device, field completion, hosted run, full distribution certification or publication authority. No repository edits.

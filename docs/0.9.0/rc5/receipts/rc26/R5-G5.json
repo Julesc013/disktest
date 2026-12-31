@@ -8,17 +8,17 @@
   "independent_review": {
     "kind": "subagent",
     "id": "/root/order_review",
-    "source_commit": "c4b416ede00eea30ddbb49dd5a5a661bb7396d13",
+    "source_commit": "b9b1563a5d687bbc0551386bfc4f9163bc50cd60",
     "independent": true
   },
   "evidence_refs": [
     {
-      "reference": "docs/0.9.0/rc5/receipts/rc26/order-c4b416ed.txt",
-      "sha256": "ca8bb0025f90b337fc7711b9af9f3d5e6165a412e2ea91adc07d85d5b3902294"
+      "reference": "docs/0.9.0/rc5/receipts/rc26/order-b9b1563a.txt",
+      "sha256": "504175ed2ff6896745da16cc14fdf338ace2dde570c5f7030545ba91544ec7ca"
     },
     {
-      "reference": "docs/0.9.0/rc5/receipts/rc26/software-c4b416ed.txt",
-      "sha256": "22205c440a8eace7d46b82ceea2792196a3ef741bb48c90c8f4464a06987152a"
+      "reference": "docs/0.9.0/rc5/receipts/rc26/software-b9b1563a.txt",
+      "sha256": "69458904471ac0952128600f57a461ec6be7bae53d80d6ab6d3d696191eb6f17"
     }
   ]
 }

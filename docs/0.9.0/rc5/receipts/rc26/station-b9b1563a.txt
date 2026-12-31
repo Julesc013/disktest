@@ -1,0 +1,37 @@
+DiskTest RC26 independent station follow-on review, 1 January 2027 AEDT
+Reviewer /root/station26, independent subagent
+Source b9b1563a5d687bbc0551386bfc4f9163bc50cd60
+G3 PASS for direct selection and active-use protection.
+G4 PASS for scoped work, coverage, controls and custody with the documented trusted native non-forking GNU dd.
+G8 PASS for software integration, peer separation and measured costs.
+These decisions cover only this input and the prerelease software scope.
+
+Compared c4b416ede00eea30ddbb49dd5a5a661bb7396d13 to HEAD with git diff --stat and git diff -- source tests .github tools run.py. Both Git source trees are 317975e8645ac4b5e1cab88c73094a3e58cbeb4d and both guest trees are 765b3200f30f3a5e407d8f48ace36b51ce1cc63c. I checked station-c4b416ed.txt against SHA-256 63948cc57bc2a6ee4fd577264c9b9bf66f99ad8b95d2c101e495e647989f70df. Its unchanged installer and helper-scope observations still apply. The only changed source archive member was tests/engine/test_setup.py. The two edited fixtures set up trusted sibling directories explicitly. Existing unsafe directories remain a separate rejection control. CI now sets umask 0002 on 3.13 and pins the three artifact uploads to cf430e030ddbb5b0abf93d22962f4752f3646cd9.
+
+Local rerun commands under umask 0002 with Python 3.12.16 and GNU dd 9.7
+python3 -B -m unittest tests.engine.test_{device,topology,revalidation,media,filesystem,receipt,procedure,command,population,workshop_journey,assessment,policy,start,order_index,journey,health,workshop_health,output}
+python3 -B tests/engine/fixtures/parallel_probe.py
+python3 -B tests/engine/fixtures/gpt_probe.py
+python3 -B tests/engine/fixtures/order_cost.py
+python3 -IB tools/direct_archive.py TEMPORARY_DIRECTORY
+From the extracted source ZIP, rebuild into a separate directory and run
+python3 -B -m unittest -v tests.engine.test_setup.Distribution.test_{install_rollback_repair_pin_and_remove_the_right_files,legacy_and_sibling_ownership_is_independent,fresh_directories_resist_group_writable_umask_without_changing_existing_ones}
+
+All 149 station methods passed in 25.306 s, with a fresh parent's child peak of 85,308 KiB. All three extracted-source checks passed. Rebuilt bytes matched in all three formats. I repeated the private EFI model and control injections recorded in the preceding review. Matching MBR or GPT signatures protected the target, unrelated signatures did not, and a five-byte truncation left identity unresolved. End during recheck prevented the new write. Resume rechecked and stopped on an introduced writer. Unsupported dd flags stopped before preparation. Simultaneous Skip with helper status 125, 126 or 127 never retried. Six GPT controls passed. Sixteen native Read and Zero transfers around 4 MiB at 512- and 4096-byte geometry checked 50,340,864 bytes and both adjacent guards. All 80 empty, misaligned or out-of-bounds requests left offsets and bytes unchanged.
+
+The 1, 8, 11 and 16 process groups synchronized before first completion, verified exact contents and transcripts and took 0.57, 2.67, 2.48 and 3.52 seconds. In 63 timed orders, simulated SMART call counts stayed at 2, 4 and 2 for SAS HDD, SAS SSD missing endurance and SATA SSD over populations 1, 11 and 24. Closed-pipe statuses 0 and 5 remained distinct.
+
+Hosted evidence https://github.com/Julesc013/disktest/actions/runs/53000932482
+The Python 3.11 through 3.14 jobs each ran 177 methods with 176 passes and only the deferred B15 picker skipped. Checked each checkout SHA, the active 0002 condition and the three relevant tests in job 164106651769.
+
+Independent build, byte count and SHA-256
+DiskTest-0.9.0-rc.26-setup.zip 167096 fe9b7b78d9270e44190ab35d0c73966a59e736354c31cfcc5cda752a130ec98a
+DiskTest-0.9.0-rc.26-source.zip 428424 1ea3d8108b5519eda4bcbd81dfe941992b92a5e7f9f0d96dc728114f47270369
+DiskTest-0.9.0-rc.26.pyz 154107 ce3bb5db85b7d912d6a1a03e0768f4f9135e3c0cc5fb5a4dc3e08dda67b3eb13
+
+All six jobs passed. Packaging job 164106651327 checked 13 application modules from each archive with 152 passes and one deferred case per package. I matched each digest above against packaging, the guest's /delivery/ entries and its clean rebuild. All three uploads succeeded with the revised action.
+
+Offline station https://github.com/Julesc013/disktest/actions/runs/53000932482/job/164106651782
+Confirmed the exact source in the checkout and DISKTEST_SYNTHETIC_COMPLETE. The guest checked managed setup, installed order, removal, inspection, refusal, busy and changed mounts, contention by alias and writer, retained swap, 512-byte Zero, 4096-byte Read, SAS, AHCI, USB and NVMe. I counted 17 remount comparisons, 17 verified removals and eight distinct overlapping SAS receipts totalling 1,077,936,128 bytes. Ten peers completed before the slow eleventh. The 160 MiB read resumed at 24 MiB and finished the remaining 136 MiB. End and two Skips reported 24 and 48 MiB respectively, both incomplete. EIO and retry credited only 8 MiB of 32 MiB with no grade. The guest indexed 48 sessions including 29 assessments, comprising 26 complete passes, two limited passes and one incomplete order without grade.
+
+Scope. Read-only checkout, local disposable files and synthetic models, plus the hosted emulated kernel. No real station or physical drive was exercised. Hidden paths, remote actors, detached wrappers, real firmware, HBA performance and field logs are outside this decision. No publication, deployment or stable approval.

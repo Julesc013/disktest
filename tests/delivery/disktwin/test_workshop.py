@@ -47,6 +47,19 @@ class Workshop(unittest.TestCase):
                 r = s.lane("demo").call(Path(d), "absent", ["not-a-dt-tool"], [])
                 self.assertEqual((r["status"], r["attempt"]), ("missing", 0))
 
+    def test_transcript(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()) as out:
+            lane = dt.Schedule(gap=0).lane("demo")
+            record = lane.call(Path(tmp), "log-0d-ff-decoded",
+                               [sys.executable, "-c", "print('Unable to decode page, displaying hex')"], [])
+            self.assertEqual(record.get("quality"), "hex-only")
+            reply = lane.call(Path(tmp), "smart", [sys.executable, "-c",
+                              "import sys; print('den'+'ied'+chr(27)+'[2J', file=sys.stderr); sys.exit(2)"], [])
+            self.assertEqual(reply["status"], "nonzero")
+            self.assertNotIn(chr(27), out.getvalue())
+            for detail in ("hex-only", "denied", "demo", "attempt 1", "exit 2", "B err"):
+                self.assertIn(detail, out.getvalue())
+
     def test_facts_without_smartctl(self):
         f = {"linux/sysfs/disk/nsid": b"17", "linux/sysfs/queue/physical_block_size": b"4096",
              "scsi/log-11-00.out": bytes.fromhex("110000080001030400000006")}

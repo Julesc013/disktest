@@ -11,6 +11,10 @@
 | Geometry | Destructive orders require 512 or 4,096 logical bytes, whole aligned capacity, Linux disk sequence support and room for the sample. No 520-byte reformat. The guest exercises both supported logical sizes. |
 | Tools | Python 3.11–3.14 are exercised by CI. The kernel journey uses Debian 13 under QEMU. No universal distribution, firmware or performance claim. |
 
+## What the field observations support
+
+Two reported RC25 SSD trials reached a verified sample, temporary layout, cleanup and early assessment on SAS and NVMe. Their long reads ended under operator control. The available ordinary-account diagnostic journals concern different launches. These observations support further investigation of those paths. Full long-read, HDD Zero, installed-entry and concurrency claims each need their own evidence. Use the [order review](PHYSICAL_QUALIFICATION.md#review-existing-zero-orders-before-another-run) to establish exactly what completed.
+
 ## Why a disk may be hidden or refused
 
 There is no table in this release. Name the device directly. An explanation should apply to that target. Preserve the first reported reason and the private log. [Active policy](SETTINGS_AND_POLICY.md) is separate from device protection.

@@ -10,7 +10,7 @@
 
 | ID | Decision | Consequence for the previous plan |
 | --- | --- | --- |
-| D30 | Build a new, small, readable program. Start from direct device input. Prove the procedure before menus, setup or styling. | D01 stands. No source, ABI, old settings, installed layout or upgrade continuity requirement. Preserve the original trees and records in history. |
+| D30 | Build a new, small, readable program. Start from direct device input. Keep the procedure independently usable. Sequence setup and interaction work by the current release decision. | D01 stands. No source, ABI, old settings, installed layout or upgrade continuity requirement. Preserve the original trees and records in history. |
 | D31 | Include every Linux block transport in the first working journey. Select by name and inspect directly. | Replace any SAS-only first phase, cable confirmation, fixed disk count, transport whitelist or dependency on the selector. Determine real capabilities per operation. |
 | D32 | Never display live root, home, boot, EFI or bootloader backing members in the picker, even under H. A typed reference yields inspection only. | Technical protection applies to all aliases and underlying members regardless of policy or transport. |
 | D33 | Display ordinary data mounts. A single default-No Start names the target, unmounts and erasure. Information-only observation needs no release prompt. | Active swap stays hidden by default and inspection-only when revealed. Never disable it automatically. |
@@ -28,7 +28,7 @@
 - **Proof.** Preserve full persisted zero write for ordinary HDD and full read with disclosed verified write samples for ordinary SSD as the working defaults. Keep 512 and 4,096 byte cases and observational cases for unusual formats including 520 byte sectors. Validate offsets, independence from cache, and return contents before enabling a physical sample. Never guess a write mode from a missing rotation flag.
 - **Grading.** D02, D13–D17 and D27 inform a clean, substantiated PASS, attributable FAIL or explicitly insufficient evidence with the cause. A technical or policy stop is an intake outcome. A command failure alone supplies no drive verdict. Temperature alone is advisory by default. Retain the trial SSD rule in percent used, warning at 50–99 and rejection from 100, separately from physical fault evidence. A remap needs specific authorised repair, independent comparison, no pending defect and demonstrated stability under an agreed rule. No silent resolution or fabricated stability threshold.
 - **Running orders.** Freeze additional destructive work at Start. Keep findings, completed extents, partial attempts and the explanation for any gap. Use safe independent work and recoverable retries with backoff. A fail finding by itself need not stop the order. With nothing safe to do, remain available for review and End. Never loop a destructive pass simply to improve a grade.
-- **Evidence and packaging.** Keep private records off the tested device, human export optional and early facts replayable. Start from source and the same single-file Python archive while disconnected. No dependency on a setup program. Additional distributions and independent setup are [later work](../../../TODO.md#later-work).
+- **Evidence and packaging.** Keep private records off the tested device, human export optional and early facts replayable. Start from source and the same single-file Python archive while disconnected. No dependency on a setup program. [Independent offline setup](ENGINE.md#installation-and-activation) enters RC26 without becoming a direct-order prerequisite.
 
 ### Owner decisions during planning
 
@@ -49,13 +49,19 @@
 
 Before the first physical order, also confirm the actual sample extents and returned content for each destination, acceptable health evidence by device family, conditions for safely repeating an uncertain write, and ownership evidence for shared storage. These are limited to affected operations. No default for a fictional fixture can settle them.
 
+### Release scope after the first direct trials
+
+**31 December 2026.** D30–D39 and RQ1–RQ12 still govern the direct order. The [revised sequence](../../ROADMAP.md#development-sequence) brings the complete offline installation lifecycle into RC26. RC27 and any additional candidates follow actual findings. Keep the optional picker in 0.10 Beta 1 and presentation settings in Beta 2. A stable 0.10 and additional methods are conditional. Preserve typed use throughout. Setup recovery is a software operation. A cross-process continuation of a drive order remains a separate future decision.
+
+Earlier designs that require a shared manager, mandatory prior installation, old installation migration, an inventory screen to resolve one disk or a fixed bundle count are historical. Preserve the safety and evidence requirements of affected cases. Reconcile release obligations with [stable acceptance](../STABLE-ACCEPTANCE.md) explicitly. Planning does not change a published release, authorise hardware operation or settle open site policy.
+
 ## Prior decisions through RC23
 
 **20 December 2026 AEDT.** Four states keep uncertainty visible. Adopted means the project owner specified the behaviour for RC14. Proposed means test the engineering choice. Open means a materially different outcome still depends on evidence or a decision. Deferred means explicitly outside the initial implementation. None of these labels is a qualification receipt or permission to touch hardware.
 
 ## Decisions already made
 
-- **22 December · W14-05–07.** Use the single aligned presentation at all human levels. Preserve the last progress row at control and settlement boundaries. Show reported motion separately from confirmed coverage. Follow [the installation scope table](../../../source/disktest/README.md#settings-and-private-output) for user, administrator and portable settings. Keep compatible operator paths across upgrades. Device approval remains session-specific.
+- **22 December · W14-05–07.** Use the single aligned presentation at all human levels. Preserve the last progress row at control and settlement boundaries. Show reported motion separately from confirmed coverage. Follow [the installation scope table](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md#settings-and-private-output) for user, administrator and portable settings. Keep compatible operator paths across upgrades. Device approval remains session-specific.
 
 | ID | Adopted direction | Supersedes |
 | --- | --- | --- |
@@ -93,7 +99,7 @@ These are implementation targets for the next work branch. [Evidence R1–R7](RE
 ### Operator study · 21 December 2026
 
 - **D24 · Workshop direction.** Separate observation, technical capability, policy and qualification. Preserve safe discovery even on unknown or unusual media. Extend the [single resolver](PROCEDURE.md#one-policy-resolver) for typed order, OEM and device facts. The syntax and example HP choices are proposals. No new DACstore handling for RC14.
-- **D25 · Adopted 22 December.** Use [scrolling text](../../../source/disktest/README.md#scrolling-console-and-automatic-diagnostics), normal by default, and a separately selectable plain activity file. The four settings are None, Concise, Normal and Verbose. Reserve Debug for automatic private JSON Lines diagnostics starting before discovery. Use no artificial log size or compression duration limit. Prefer checksummed Zstandard level 3, use gzip level 6 if unavailable and retain the source until [publication checks](WORKSHOP.md#automatic-diagnostics-and-compression) pass. Recover interrupted streams without importing work or approval.
+- **D25 · Adopted 22 December.** Use [scrolling text](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md#scrolling-console-and-automatic-diagnostics), normal by default, and a separately selectable plain activity file. The four settings are None, Concise, Normal and Verbose. Reserve Debug for automatic private JSON Lines diagnostics starting before discovery. Use no artificial log size or compression duration limit. Prefer checksummed Zstandard level 3, use gzip level 6 if unavailable and retain the source until [publication checks](WORKSHOP.md#automatic-diagnostics-and-compression) pass. Recover interrupted streams without importing work or approval.
 - **D26 · Deferred 22 December.** Keep the [full-screen study](WORKSHOP.md#shared-text-optional-live-view) for later. RC14 uses scrolling output and one transient progress row. No alternate screen, daemon or mouse dependency. Reuse the same typed events, snapshot and control requests in any future renderer.
 
 ### Overnight operation and controls · 22 December 2026

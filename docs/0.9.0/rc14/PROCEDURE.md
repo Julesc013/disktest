@@ -161,6 +161,24 @@ Use an inherited checked descriptor for bulk I/O where supported, separate data 
 
 Repeated automatic recovery must have a reason, a meaningful next observation and a wake time. Never turn attempts or elapsed time into a media fault. Record the specific precondition for re-entry. If the device truly changes, do not apply any former approval to the replacement. No repeated full-host interrogation during routine progress.
 
+### Make a stall diagnosable
+
+**RC26 design · B07–13.** Keep a normal sequential function, one live operation and a single settled prefix for the long step. Separate a step’s outcome from the evidence it produced. A recorded cause can explain several dependent omissions. Do not create an independent scheduler for them.
+
+| Observation | Next decision |
+| --- | --- |
+| No command started | Distinguish refusal, operator omission, missing prerequisite and launch failure. A missing required executable or invalid helper result needs correction. Do not keep launching it. |
+| A child, file flush or closeout is unsettled | Retain ownership and wait for the actual return. Acknowledge controls promptly. Show the operation and elapsed wait. Do not release a running writer or launch a second one. |
+| A valid attempt settled and advanced | Credit only the confirmed prefix including any required persistence. Do not duplicate bytes. Recheck remaining eligibility. An earlier unresolved error cannot be erased by a user cancellation. |
+| A recoverable attempt settled without advancing | Preserve the exact offset, native cause, consecutive count, elapsed stall and next wake. Observe health, revalidate before redispatch and keep Ctrl+C available during the delay. Never interpret a short successful exit as full coverage. |
+| A unit, holder, live use or identity check changed | Suppress further effects and report what could not be proved. Never transfer existing approval to the replacement. |
+| A requested control races completion | Apply the control once to its actual operation. Final settled evidence wins over displayed progress. A late Skip cannot consume the successor. End remains latched through closeout. |
+| A required step was skipped or blocked | State the missing proof. Do any still-safe independent closeout. Report what happened without inventing a retry, an operator Skip or a complete order. |
+
+For a demonstrably recoverable long gap, retain the existing interruptible delay starting at one second, doubling to a 60-second ceiling. Run only while the original target remains proved, settlement is known and the approved work is still useful. Reset the stall counter on confirmed progress. A clock alone cannot grade media. Check the latest evidence before repeating an unchanged failure. No other job waits behind this one. Distinguish a genuinely pending operation from repeated completed attempts and from waiting for operator input.
+
+Place one decision at the end of each attempt. Completion, an accepted control, a classified stop or a scheduled retry are the only ways out. Exercise the [field controls](ACCEPTANCE.md#rc26-field-controls) at these boundaries. For future methods, document the expected effect, prerequisites, settlement evidence, possible omissions and proof required at assessment before adding a branch.
+
 ### Assess what actually happened
 
 Assess the observed device, the requested job, the final contents and delivery separately. Distinguish a successful step, a failed attempt, deliberate skip, pending retry, unavailable evidence and unneeded work. Keep explicit exclusions. Never turn a failed launch, denied access, temporary host fault, missing vendor page or parser error alone into a drive FAIL. Confirm attributable adverse evidence under the resolved rule and retain it until that specific rule is satisfied. A new clean observation alone cannot erase it.

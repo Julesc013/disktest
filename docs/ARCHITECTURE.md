@@ -59,6 +59,14 @@ After preparation, `Run` owns one confirmed prefix and one remaining interval. L
 
 The working application occupies about two thousand Python source lines including comments and spacing. The automated controls are separate. Count with `wc -l run.py source/disktest/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc25-software-review) separately from fixture timings.
 
+## Extending the evidence without another logger
+
+**RC26 design.** Use the existing event writer. Keep a compact diagnostic schema version, session and build identity where known, wall-clock origin, monotonic offset, sequence and operation or attempt ID. Distinguish the logical tool from the actual executable. Preserve the argument vector, native status, cancellation cause, time, truncation and available raw response privately. Record the reviewed bounds, exact settled extent, required flush and health checkpoint alongside their operation. An event records an observed effect or a specific uncertainty.
+
+Buffer startup evidence until storage is known safe. Always state the actual session directory or why it could not be created. Stop further writes if required diagnostics fail. Report a failed requested human export on surviving destinations. A sink cannot prove its own successful close by writing a line before closing. Record the assessment, known delivery outcomes and intended status, verify final delivery separately and preserve the actual process result when available. Missing closure stays unknown.
+
+Extend [the offline reader](../tools/order_index.py) independently of the grader. Retain RC25 parsing. Check launch and return pairing, identity continuity, order of settlement and health, missing events, range gaps and overlapping credit. Warn on truncated or future data without inventing a result. Keep diagnostic payloads private. Share only sanitised examples that preserve relationships.
+
 ## Growing without replacing the procedure
 
 | Trigger | Proposed addition at that time | What must remain unchanged |
@@ -69,7 +77,7 @@ The working application occupies about two thousand Python source lines includin
 | More actual test operations | Add `selftest.py` for start/poll/settle and `verify.py` for pattern comparison when each has its own cases. | The same approval, command loop, effects, checkpoints and assessor. Never add a controller per transport. |
 | Another native method | Move a proven variant beside its singular owner. Add `health/` parsers by returned format or `transfer/` implementations only when a measured requirement warrants it. | One explicit method for each approved step. No speculative cascade of commands that might change the disk. |
 | Long-lived runs and recovery | Extract `coverage.py` or `recovery.py` when independently measurable. Add durable restart observations only after crash testing. | An old journal grants no permission. No duplicate writer. |
-| Setup and companion | Introduce independent packaging and maintenance code outside `source/disktest/`. Use one payload per product. | Local execution and physical operation never import installer logic. Adaptive LSBLK remains independent. |
+| Setup and companion | Keep [independent offline setup](0.9.0/rc14/ENGINE.md#installation-and-activation) outside the order engine. Use one payload per product. | Local execution and physical operation never import installer logic. Adaptive LSBLK remains independent. |
 
 **Replacement test.** Swapping the renderer must leave identical commands and assessment. A new device protocol should change only observed capability data or its parser. A grading change should require only policy, assessment and cases. If a change needs a new dispatch layer or edits unrelated to the concern, isolate the real reason before building it.
 

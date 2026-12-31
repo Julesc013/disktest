@@ -34,6 +34,25 @@ For an authorised preview use the [direct order](../README.md#start-a-destructiv
 
 Keep `debug.jsonl`, `order.log` if selected and the terminal buffer in the private job record. The session path is printed during intake. Use [the failure checklist](DIAGNOSTICS_AND_LIMITS.md#first-divergence) to separate the first unexpected event from subsequent cleanup messages. If a session stopped unexpectedly, the optional [offline event index](DIAGNOSTICS_AND_LIMITS.md#find-a-stop-without-sending-a-log) locates approvals, helper results and assessment by line in a private copy. Keep the original even when the last event is incomplete.
 
+## Review existing Zero orders before another run
+
+This is a read-only review. Keep originals private, record local checksums when collecting them and work from copies. Match each diagnostic journal, optional human log and terminal record by session, device and time. The ordinary account and administrator may write to separate locations. A receipt from another launch cannot complete a missing journal.
+
+For each job record one row in the private qualification record. Preserve failures, refusals, incomplete jobs and unknowns in the denominator. Never combine three partial jobs on different devices into one completed test.
+
+| Check | Evidence to compare independently |
+| --- | --- |
+| Input | Actual application version and available artifact identity, launch route, controller path, unit, capacity, sector size, time and overlap with peers. State which values cannot be verified. |
+| Permission and identity | Initial observation, selected order and mode, Start, named mount releases, actual preparation, matching identity and absence of a competing writer. Approval alone does not prove dispatch. |
+| Short proof | Sample write, flush, readback and comparison. GPT, partition, ext4 file after remount and cleanup must have individual outcomes or an explicit applicability reason. |
+| Long Zero | Match requested bounds, launches, returns, acknowledged positions and completed target flushes. Reconstruct the union of confirmed half-open intervals without double counting. Require exact coverage from zero to capacity for a complete write. Check the last sector and any interrupted tail. Progress alone is provisional. |
+| Final evidence | After the last relevant effect, compare fresh health with baseline, source, scope, warnings and adverse evidence. Check final layout, outstanding obligations, grade, order completeness, report delivery and exit if recorded. A full zero write does not establish full-surface comparison or sanitisation. |
+| Reliability | Check monotonic timing, stalls at one offset, retry intervals, actual interventions and whether independent peers continued. Report duration per job and elapsed overlap separately. Simulated time and added drive-hours cannot establish an uninterrupted real observation. |
+
+Use the [private index](DIAGNOSTICS_AND_LIMITS.md#find-a-stop-without-sending-a-log) to find records. Where a return, persistence or closeout cannot be established, name that gap and keep the corresponding claim open. The index reports the recorded decisions and cannot independently verify them.
+
+**Choose the next trial from the difference.** A packaging change needs the actual new entry and evidence path tested. A changed write, flush, grade, identity or cleanup needs the affected case repeated. A documented unchanged result remains evidence for its actual input. Never treat an earlier journal as a new candidate receipt. Start the authorised round with the named candidate and one disposable target. Include a complete SSD long read if still missing. Use a second round for corrections or unresolved acceptance gaps. Further trials depend on evidence and permission.
+
 ## Suggested first cases
 
 Use an ordinary dedicated SAS HDD and then a separate SSD. Record first and last confirmed bytes, post-flush state, ext4 comparison, final partition state, warnings and health changes. Independently verify the intended outcome. A zero write and a read order have different postconditions. A sample pass alone does not count as full coverage. Keep a separate case for a known adverse unit. Exercise interruption on expendable media under supervision. Never manufacture an error by disconnecting an active target.

@@ -54,6 +54,16 @@ PASS   Limited coverage — verified write and readback sample only
 
 If only some critical values are absent, list them in the warning. If only optional details are missing, use a note. See the [paired examples](ACCEPTANCE.md#independent-grading-examples).
 
+### Improve the existing screen first
+
+**RC26 · B04–06 and B12.** Keep one input line and one transcript. Show the selected device, unit, capacity, medium, actual attachment when known, protocol, current use and named blockers together. Read-only inspection stays available. Resolve required privileges and tools before asking for an order. Show E or Edit explicitly alongside default No and Yes. Unknown input repeats the prompt without silently declining or approving. Show changed facts before a fresh Start.
+
+Keep a blank line between inspection, review, execution and result. Within a group, align the labels and put long values on an indented continuation line. Never truncate the identity or release list to fit a column. On narrow or plain output use stacked lines. Reuse the existing palette for headings, action, success, warning and error. Every status has a text label. Keep terminal history, never redraw the entire transcript, and keep real output available after Ctrl+C.
+
+Show the active step and last confirmed byte during a stall. Distinguish an in-flight wait from repeated failure at the same offset. The result independently names drive evidence, long coverage, cleanup, order completion and evidence delivery. Display the real diagnostic directory at entry and close. Explain when it is missing. A failed human export must remain visible even after a favourable assessment.
+
+**0.10 Beta 2.** Start with output fields that technicians have asked to vary. Consider timestamps, command detail and progress styling separately. Keep one default rendering and a plain fallback. Validate settings and expose their source. No option can suppress the destructive warning, identity, mounts, missing evidence, coverage, adverse finding or delivery error. Test narrow widths, no colour, redirection, wide characters, control characters and interruption. Keep separate renderers or named verbosity modes out until a real need appears.
+
 ### One human transcript
 
 Every operation sends one ordered record to `output.py`. Format the durable human lines once. Print them to the terminal and, if enabled, write those same lines to the human log. A saved file can be printed or read to reconstruct the decisions, commands, results, assessment and limitations without access to the private diagnostic log. There is no second wording, hidden file-only command list or verbosity branch. The terminal can add colour and a transient progress row. A plain captured session after removing decoration and transient ticks must equal the human transcript, including blank lines.
@@ -135,7 +145,7 @@ Each cleanup command also gets an actual argument line and a result. Keep a fail
 
 ### Later table
 
-The 0.9 path accepts a typed name without building this table. The deferred menu inventories block objects once, groups aliases and children by verified unit, and applies visibility separately from the right to test. A device hidden only for convenience remains directly addressable. Do not use `sd` prefixes, transport text alone or a reported command set to infer the physical host adapter.
+**0.10 Beta 1 · B15.** The 0.9 path accepts a typed name without building this table. The optional menu inventories block objects once, groups aliases and children by verified unit, and applies visibility separately from the right to test. A device hidden only for convenience remains directly addressable. Do not use `sd` prefixes, transport text alone or a reported command set to infer the physical host adapter.
 
 | Rank | Connection | Visibility |
 | --- | --- | --- |
@@ -172,7 +182,7 @@ Classify by actual host attachment. A USB bridge stays USB. A SCSI command set o
 
 ## Dedicated station behaviour
 
-The [operator guide](../../../source/disktest/README.md#dedicated-workshop-entry) lists the available long steps and destructive samples. The managed command has one foreground device owner and an ordinary file process started before acquisition. The operator receives the selected report and diagnostics. The job ID identifies the separate administrative evidence. A saved directory setting cannot redirect that evidence.
+The [operator guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md#dedicated-workshop-entry) lists the available long steps and destructive samples. The managed command has one foreground device owner and an ordinary file process started before acquisition. The operator receives the selected report and diagnostics. The job ID identifies the separate administrative evidence. A saved directory setting cannot redirect that evidence.
 
 Each exchange with the file process has one five-second deadline covering delivery and acknowledgement. An acknowledged file error affects that destination. A stalled or broken exchange retires the channel so a late acknowledgement cannot confirm another event. An unresponsive file child cannot hold the owner indefinitely at exit. A flow-stopped or disconnected display signals output loss. Settle owned work before closing. Never infer consent from a lost display.
 
@@ -215,7 +225,7 @@ Separate physical identity from namespace, LUN and path identity. Multiple route
 
 ### Interaction and files
 
-- Start from a literal saved prefill. Use the same editable buffer for typing, single-line paste and cursor movement. Keep the default reference as text. Offer six-digit QO validation separately. Interpret a blank or unchanged field as omitted, required or a complete default according to the [saved entry rules](../../../source/disktest/README.md#order-and-brand-defaults). Empty input cannot approve a target.
+- Start from a literal saved prefill. Use the same editable buffer for typing, single-line paste and cursor movement. Keep the default reference as text. Offer six-digit QO validation separately. Interpret a blank or unchanged field as omitted, required or a complete default according to the [saved entry rules](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md#order-and-brand-defaults). Empty input cannot approve a target.
 - Offer the observed maker only when unambiguous. Store the input origin independently of its spelling. Let a user start with an empty brand field and require a manual value, fall back to inventory, or accept an omitted order brand. Keep the observed maker for policy checks in every case.
 - Use the reference, brand, model and serial followed by the full session ID for the shared stem of `.log.txt` and `.report.txt`. `ORDER` is the filename placeholder for an absent reference. Preserve leading zeroes and the distinction between a suggestion and a supplied brand. Sanitise components and create exclusively under the pinned directory. Pair by session even when eight unnamed orders close in reverse order.
 - Give the private diagnostic its own session-qualified provisional name. Preserve the session ID when compressing a sealed diagnostic at close. The optional operator file and both views identify the same session. All destinations must remain off the whole target and its aliases.
@@ -227,7 +237,7 @@ Separate physical identity from namespace, LUN and path identity. Multiple route
 
 ### Keyboard and approval contract
 
-**Rehearsal, 24 December 2026.** The [guided run](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/workflow.py) and [settings command](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/settings.py) use the same [choice and draft controls](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/menu.py). The operator selects a fictional drive, edits the reference, accepts or changes the suggested brand and reviews one order. Choice rows wrap at option boundaries. An arrow or a recognised typed command changes the highlighted selection. Enter commits it. Changing the plan requires fresh approval. Discarded drafts and movement stay out of the human file. The [operator guide](../../../source/disktest/README.md#settings-and-private-output) covers saved defaults. The table also specifies the intended installed behaviour.
+**Rehearsal, 24 December 2026.** The [guided run](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/workflow.py) and [settings command](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/settings.py) use the same [choice and draft controls](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/menu.py). The operator selects a fictional drive, edits the reference, accepts or changes the suggested brand and reviews one order. Choice rows wrap at option boundaries. An arrow or a recognised typed command changes the highlighted selection. Enter commits it. Changing the plan requires fresh approval. Discarded drafts and movement stay out of the human file. The [operator guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md#settings-and-private-output) covers saved defaults. The table also specifies the intended installed behaviour.
 
 | State | Fast path | Alternatives and boundaries |
 | --- | --- | --- |
@@ -303,7 +313,7 @@ One replaceable row belongs to the current action. Normal fields, input buffers,
 
 Use a provisional private file with a versioned JSON Lines schema. Give the final archive a session-qualified `.debug.jsonl.zst` or `.debug.jsonl.gz` name matching its actual codec. Keep reports, ordinary logs and required decision evidence independently usable. Use the existing configurable debug directory. Preserve user choices through upgrade, allow directory overrides and never persist approval.
 
-**Implemented on the offline path, 22 December.** [Echo](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/echo.py) produces semantic lines. Only the [terminal adapter](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/terminal.py) and [console](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/console.py) add colour, wrapping and interactive state. The report uses its own frozen replay contract. See the [operator guide](../../../source/disktest/README.md#scrolling-console-and-automatic-diagnostics).
+**Implemented on the offline path, 22 December.** [Echo](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/echo.py) produces semantic lines. Only the [terminal adapter](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/terminal.py) and [console](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/console.py) add colour, wrapping and interactive state. The report uses its own frozen replay contract. See the [operator guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md#scrolling-console-and-automatic-diagnostics).
 
 [Diagnostics](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/diagnostics.py) use a new random session ID, a private directory (0700), an exclusive append file (0600) and a nonblocking owner lock. Schema 1 JSON Lines records include a sequence, CRC32, wall and monotonic timing and an event body. The closing record witnesses the preceding bytes with SHA-256. The active file uses one append per event. Data syncs occur on open, on the next event after 30 seconds or 1 MiB since the last sync, and on close. There is no idle timer, global sync or archive work in the transfer loop. This bounds the usual unsynced tail by event thresholds, without promising a maximum delay when idle. The automatic archive has no configured size ceiling. Count real write failures and warn. Memory for a single decoded event scales with that event. It does not replace required decision evidence.
 
@@ -317,7 +327,7 @@ The next order or inventory in the same directory attempts up to two successful 
 
 ### Reading the offline diagnostic record
 
-The [file rehearsal](../../../source/disktest/README.md) supports two separate consistency checks. Match a saved report with its original private directory. The verifier reads evidence only. It cannot authorise an operation.
+The [file rehearsal](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md) supports two separate consistency checks. Match a saved report with its original private directory. The verifier reads evidence only. It cannot authorise an operation.
 
 | Observation | Operator meaning | Verification |
 | --- | --- | --- |
@@ -351,7 +361,7 @@ Show each row's status, attempt count, first and latest reason, completed unique
 
 ## Storage budget and durability
 
-One fresh session ID follows the automatic trace, human log, report and retained job. [Collect one session](../../../source/disktest/README.md#collect-one-session) describes the local ZIP and previous-folder recovery. It never includes the job directory by default. Export does not establish a grade. Match the preserved report separately against the witnessed order.
+One fresh session ID follows the automatic trace, human log, report and retained job. [Collect one session](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md#collect-one-session) describes the local ZIP and previous-folder recovery. It never includes the job directory by default. Export does not establish a grade. Match the preserved report separately against the witnessed order.
 
 Direct orders reserve the planned journal and native observations before approval. Validate free space in allocation units for both files. Extend before spending the space required for a pending settlement. The [interruption contract](ENGINE.md#evidence-through-an-interrupted-order) covers loss before and after a terminal response. Fixed segment tests remain useful for exercising rotation, replay and failed storage.
 

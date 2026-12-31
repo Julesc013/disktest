@@ -182,3 +182,22 @@ class ControlFlow(unittest.TestCase):
         self.assertEqual((retry["offset"], retry["delay_s"], retry["stalls"]), (512, 1, 0))
         self.assertEqual(job.phases, ["initial", "after failure", "final"])
         self.assertNotIn("PASS", job.text)
+
+    def test_first_no_progress_after_partial_failure_preserves_backoff(self):
+        import json
+        from types import SimpleNamespace
+        from disktest import procedure
+        clock = SimpleNamespace(now=0)
+        clock.monotonic = lambda: clock.now
+        clock.sleep = lambda seconds: setattr(clock, "now", clock.now + seconds)
+        results = iter((512, 512, LENGTH))
+
+        def attempt(target, span, mode, commands):
+            end = next(results)
+            return end, Completion(("dd",), int(end != LENGTH), "", "")
+
+        with patch.object(procedure, "time", clock), patch("disktest.media.transfer", attempt):
+            job = Bench().run(["fictional"])
+        retries = [row for row in map(json.loads, job.debug[0].splitlines()) if row["kind"] == "retry"]
+        self.assertEqual([(row["delay_s"], row["stalls"]) for row in retries], [(1, 0), (2, 1)])
+        self.assertEqual(job.code, 0)

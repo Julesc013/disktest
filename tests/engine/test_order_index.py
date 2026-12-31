@@ -78,3 +78,30 @@ class OrderIndex(unittest.TestCase):
                 self.assertIn("other helper exit 0", result.stdout)
             else:
                 self.assertIn("line 3", result.stderr)
+
+    def test_settled_evidence_and_delivery_survive_without_a_transcript(self):
+        job = Bench().run(["fictional"], "Example\nTest\nn\ny\n")
+        rows = [json.loads(line) for line in job.debug[0].splitlines()]
+        self.assertFalse(job.logs)
+        self.assertEqual(rows[0]["schema"], 2)
+        self.assertEqual([r["seq"] for r in rows], list(range(1, len(rows)+1)))
+        self.assertEqual(len({r["session"] for r in rows}), 1)
+        transfer, = [r for r in rows if r["kind"] == "settled"]
+        self.assertEqual(transfer["extent"], [0, LENGTH])
+        self.assertEqual(transfer["flush"], "returned")
+        self.assertEqual(rows[-1]["kind"], "delivery")
+        self.assertEqual(rows[-1]["intended_exit"], job.code)
+        self.assertEqual(rows[-1]["human"], "not requested")
+        self.assertEqual(job.text.count("Session   "), 2)
+        self.assertEqual(index(job.debug[0]).returncode, 0)
+        self.assertIn("Delivery unknown", index("".join(job.debug[0].splitlines(True)[:-1])).stdout)
+        for event, key, value in (("started", "schema", 999), ("approved", "generation", 99),
+                                  ("launch", "seq", 0), ("return", "session", "PRIVATE"),
+                                  ("settled", "extent", [512, LENGTH]), ("settled", "flush", "missing"),
+                                  ("order-outcome", "long_confirmed", [0, 512])):
+            with self.subTest(kind=event, key=key):
+                data = "".join(json.dumps(dict(r, **{key: value}) if r["kind"] == event else r)
+                               + "\n" for r in rows)
+                result = index(data)
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertNotIn("PRIVATE", result.stdout + result.stderr)

@@ -11,11 +11,11 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "Julesc013/disktest"
-TAG = "alsblk-v2.1.0"
-TITLE = "Adaptive LSBLK 2.1"
-MARKER = "Release alsblk 2.1.0"
-RECEIPT = "docs/alsblk/validation.json"
-NAMES = ("alsblk.py", "alsblk-setup-v2.1.0.zip")
+TAG = "alsblk-v2.2.0"
+TITLE = "Adaptive LSBLK 2.2.0"
+MARKER = "Release alsblk 2.2.0"
+RECEIPT = "docs/alsblk/validation-2.2.0.json"
+NAMES = ("alsblk.py", "alsblk-setup-v2.2.0.zip")
 
 
 def require(condition, message):
@@ -110,7 +110,8 @@ def publish(sha, files, body, directory):
     require(released["id"] == draft["id"] and not released["draft"] and not released["prerelease"]
             and released["body"] == body and released["name"] == TITLE, "wrong release")
     require(api("git/ref/tags/" + TAG)["object"]["sha"] == sha, "tag mismatch")
-    require(api("releases/latest")["id"] == 468526072, "latest changed")
+    latest = api("releases/latest")
+    require((latest["id"], latest["tag_name"]) == (468526072, "v0.8.5"), "latest changed")
     verify_assets(released, files, True)
     print(released["html_url"])
 

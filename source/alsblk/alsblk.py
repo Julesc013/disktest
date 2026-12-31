@@ -1317,6 +1317,13 @@ def release_order(version):
     return int(major), int(minor), int(patch), rc is None, int(rc or 0)
 
 
+def unique_fields(pairs):
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        raise ValueError("Duplicate receipt field")
+    return value
+
+
 def selection(active, previous=None):
     return dict(product="alsblk", schema=1, active=active, previous=previous)
 
@@ -1328,14 +1335,16 @@ def records(state):
 def validate_selection(state):
     if state is None:
         return
-    require_setup(isinstance(state, dict) and state.get("active") and
-                  state == selection(state["active"], state.get("previous")) and
+    require_setup(isinstance(state, dict) and type(state.get("schema")) is int and
+                  state == selection(state.get("active"), state.get("previous")) and
+                  isinstance(state["active"], dict) and state["active"] and
                   (state["previous"] is None or isinstance(state["previous"], dict) and state["previous"]),
                   "Unrecognised installation receipt")
     for item in records(state):
         require_setup(isinstance(item, dict) and set(item) == {"version", "sha256", "size", "mode", "origin"}
                       and isinstance(item["version"], str) and isinstance(item["sha256"], str)
-                      and re.fullmatch("[0-9a-f]{64}", item["sha256"]) and item["mode"] == 0o755
+                      and re.fullmatch("[0-9a-f]{64}", item["sha256"])
+                      and type(item["mode"]) is int and item["mode"] == 0o755
                       and type(item["size"]) is int and 0 < item["size"] <= 2**20
                       and item["origin"] in ("file", "zip"), "Invalid program record")
         release_order(item["version"])
@@ -1419,23 +1428,27 @@ class InstallStore:
         require_setup(stat.S_ISDIR(info.st_mode) and info.st_uid == self.owner
                       and not info.st_mode & 0o022, f"Unsafe directory or owner: {path}")
 
-    def read(self, path, maximum, modes):
+    def read(self, path, maximum, executable=False):
         info = path.lstat()
+        permissions = stat.S_IMODE(info.st_mode)
+        if executable:
+            permissions &= ~0o111
         require_setup(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
-                      and info.st_uid == self.owner and stat.S_IMODE(info.st_mode) in modes
+                      and info.st_uid == self.owner and permissions == 0o644
                       and info.st_size <= maximum, f"Unexpected file, size, owner or permissions: {path}")
-        with path.open("rb") as stream:
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+            require_setup(os.path.samestat(info, os.fstat(stream.fileno())), f"File changed: {path}")
             data = stream.read(maximum + 1)
         require_setup(len(data) == info.st_size, f"File changed: {path}")
         return data
 
     def metadata(self, path):
         try:
-            data = self.read(path, 16384, (0o644,))
+            data = self.read(path, 16384)
         except FileNotFoundError:
             return None
         try:
-            value = json.loads(data)
+            value = json.loads(data, object_pairs_hook=unique_fields)
             require_setup(isinstance(value, dict), f"Invalid receipt: {path}")
             return value
         except (ValueError, RecursionError) as exc:
@@ -1466,7 +1479,7 @@ class InstallStore:
         self.check_dir(path.parent)
         try:
             # Only missing execute bits can be restored. Never accept extra write access.
-            data = self.read(path, item["size"], {0o644 | (bits & 0o111) for bits in range(0o112)})
+            data = self.read(path, item["size"], executable=True)
         except FileNotFoundError:
             return "missing"
         require_setup(len(data) == item["size"] and fingerprint(data) == item["sha256"],
@@ -1729,7 +1742,8 @@ def show_setup(result, stream):
              f"{active['version'] if active else '-'}  previous {previous['version'] if previous else '-'}")
         if copy.get("error") or copy.get("pending"):
             line(copy.get("error") or f"Pending {copy['pending']}")
-    for field in ("active", "proposed", "rollback"):
+    fields = ("before", "active", "rollback") if result["outcome"] == "applied" else ("active", "proposed", "rollback")
+    for field in fields:
         item = result.get(field)
         if item:
             line(f"{field}: {item['version']}  {item['sha256']} ({item['origin']}, local integrity only)")
@@ -1740,7 +1754,10 @@ def show_setup(result, stream):
         line(result["next"])
 
 
-def run_system(media, action, desired, result):
+def run_system(media, action, other, original, desired, result):
+    require_setup(other.inspect() == original, "System copy changed. Preview again.", 4)
+    check_admin_media(media)
+    print(f"Requesting administrator access for {action} --system", file=sys.stderr)
     command = ["/usr/bin/sudo", "--", "/usr/bin/python3", "-IBS", str(media),
                "--auto-setup", action, "--system", "--apply", "--json"]
     run = subprocess.run(command, stdout=subprocess.PIPE)
@@ -1748,7 +1765,7 @@ def run_system(media, action, desired, result):
         result["system"] = json.loads(run.stdout)
     except ValueError:
         result["system"] = {"outcome": "unknown"}
-    state, pending, faults = InstallStore("system", Path("/usr/local")).inspect()
+    state, pending, faults = other.inspect()
     require_setup(not pending and not faults, "System outcome uncertain. Inspect both scopes.", 5)
     require_setup(state == desired and run.returncode == 0,
                   "System step failed. Inspect both scopes.", 5 if state == desired else 1)
@@ -1761,7 +1778,12 @@ def execute_setup(args, result, data, media):
     result.update(action=action, scope=scope, invocation=sys.argv[0], program=str(media),
                   path=shutil.which("alsblk"), copies={key: describe_copy(s) for key, s in stores.items()})
     if action == "status":
+        require_setup(scope in stores or not scope, "Run as the intended user")
         result.update(outcome="inspected", scope=scope or "available")
+        if scope:
+            copy = result["copies"][scope]
+            result.update(active=copy.get("active"), integrity=copy["integrity"], rollback=copy.get("previous"),
+                          origin=copy["active"]["origin"] if copy.get("active") else None)
         return
     writing = action != "verify"
     if writing and not os.geteuid():
@@ -1824,7 +1846,7 @@ def execute_setup(args, result, data, media):
         if desired != system[0] or system[2]:
             changes.append("Request administrator access with sudo for the system step")
             changes.extend(describe_change(other, system[0], desired, system[2], action))
-            peer = (lambda: run_system(media, action, desired, result), desired)
+            peer = (lambda: run_system(media, action, other, system, desired, result), desired)
     result["retained"] = ["settings, shell profiles and other commands"]
     if proposed and proposed["previous"]:
         result["retained"].append(str(store.payload(proposed["previous"])))
@@ -1850,11 +1872,19 @@ def execute_setup(args, result, data, media):
             return
     if item and item["origin"] == "file":
         require_setup(media.read_bytes() == data, "Installation file changed. Preview again.", 4)
-    if modify:
-        store.apply(action, item, data, observed, proposed, peer)
-    elif peer:
-        peer[0]()
-    result.update(outcome="applied", integrity="ok" if proposed else "absent")
+    if peer:
+        require_setup(other.inspect() == system, "System copy changed. Preview again.", 4)
+    try:
+        if modify:
+            store.apply(action, item, data, observed, proposed, peer)
+        elif peer:
+            peer[0]()
+    except (SetupError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        if os.path.lexists(store.journal) and not (isinstance(exc, SetupError) and exc.code == 4):
+            raise SetupError(f"{exc}. Unsettled operation at {store.journal}", 5) from exc
+        raise
+    result.update(outcome="applied", before=result["active"], active=proposed and proposed["active"],
+                  integrity="ok" if proposed else "absent")
     result["copies"] = {key: describe_copy(s) for key, s in stores.items()}
 
 

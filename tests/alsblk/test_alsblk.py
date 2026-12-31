@@ -139,6 +139,36 @@ class DataAndRenderingTests(unittest.TestCase):
         self.assertEqual(auto.display_width('e\u0301'), 1)
         self.assertEqual(auto.printable('ASCII 012 /:_-%'), 'ASCII 012 /:_-%')
 
+    def test_output_encoding_is_per_table_and_changes_between_tables(self):
+        class Output:
+            reads = 0
+            selected = "ascii"
+
+            @property
+            def encoding(self):
+                self.reads += 1
+                return self.selected
+
+        output = Output()
+        settings, columns = auto.parse_config(auto.DEFAULT_CONFIG_TEXT)
+        devices = [{"name": "界", "type": "disk", "mountpoints": ["/a", "/é"]}] * 8
+        with patch.object(sys, "stdout", output):
+            ascii_rows = auto.flatten_tree(devices, settings, columns)
+            output.selected = "UTF-8"
+            unicode_rows = auto.flatten_tree(devices, settings, columns)
+        self.assertEqual(ascii_rows[0]["NAME"], r"\u754c")
+        self.assertEqual(unicode_rows[0]["NAME"], "界")
+        self.assertEqual(unicode_rows[0]["MOUNTPOINTS"], "/a | /é")
+        self.assertEqual(output.reads, 2)
+
+    def test_only_flat_native_arrays_are_valid(self):
+        for value in (["/a", None, "/b"], [], None, 1, False, "a"):
+            obj = {"blockdevices": [{"name": "fake", "fields": value}]}
+            self.assertEqual(auto.validate_snapshot(json.dumps(obj)), obj)
+        for value in ([{}], {}, [[]], ["ok", ["nested"]]):
+            with self.assertRaisesRegex(RuntimeError, "scalar"):
+                auto.validate_snapshot(json.dumps({"blockdevices": [{"name": "fake", "fields": value}]}))
+
     def test_tree_ascii_only_changes_branches(self):
         settings = auto.Settings(tree='ascii')
         nodes = [{'name': '界', 'children': [{'name': 'part'}]}]

@@ -1,0 +1,218 @@
+{
+  "product": "alsblk",
+  "version": "2.2.0",
+  "tag": "alsblk-v2.2.0",
+  "date": "2026-12-31",
+  "zone": "AEDT",
+  "base": "ff5119300761550a7ad2b36ad1fd253263b0efab",
+  "candidate": "5c23b5ed2e7d1fbc6c0ed617e5576fbf31b5e007",
+  "run": 52940624765,
+  "qualification": "https://github.com/Julesc013/disktest/actions/runs/52940624765",
+  "sha256": {
+    "alsblk.py": "c0650a1d75a7dcab3ee0c3b46d64edd021e0651eddf880e6ef553eaf346472e2",
+    "alsblk-setup-v2.2.0.zip": "9fda4787cab409f13f64cbbbfa552dfd4042774a494e52bf3a27576b2aa4c563"
+  },
+  "reviews": [
+    {
+      "id": "/root/runtime_review",
+      "kind": "subagent",
+      "scope": "runtime",
+      "independent": true,
+      "source_commit": "5c23b5ed2e7d1fbc6c0ed617e5576fbf31b5e007",
+      "approved": true,
+      "checks": [
+        "Fresh archive, Python 3.12.16. python3 -IB -m unittest discover -s tests/alsblk -v passed 58 of 58. Recovery discovery with -s tests/delivery/alsblk -p test_recovery.py passed 7 of 7.",
+        "python3 -B tests/alsblk/independent_process.py and the independent_golden.py and independent_unicode.py runners with separate --output paths passed 23 process cases and 180000 width comparisons.",
+        "Private differential controls passed 15 native comparisons, 6 invalid routes, 6 guard cases including the ZIP, 5 offline checks, damaged receipt refusal and 8 comparisons across 2.1, 2.2 and installed 2.2. All 11 additional installed alias PTY cases passed.",
+        "python3 -IBS tools/alsblk/build.py DIR --tag alsblk-v2.2.0 and --check matched both reviewed hashes and the ZIP program."
+      ],
+      "findings": [
+        "The earlier 15fba38 candidate reported a mixed path and version when the link changed after loading. The same independent witness now returns 1 with empty standard output and a retry diagnostic. Stable identity passes. No remaining runtime blocker.",
+        "The local reviewer used synthetic data and unprivileged private homes. The optional pyte replay ran in hosted delivery."
+      ],
+      "evidence_sha256": {
+        "differential.py": "53d1a2c76c58732d7deeb87fc69813193bc0d2716620bb3df9a151debcdd5ef3",
+        "differential.log": "1e6f588439a1593f2526a8df50cd28f426d956e9e6044d9a9c9c7280f746fbe1",
+        "race.py": "3c418755e4140e46b0f360b41789f7e711228f6a21d9205ab69ff8f0786851a5",
+        "race.log": "4737d5147d819c6680e0df24a9a1a8f4205dea8fd7c90ebe303a0fe65699d728",
+        "pty.pyx": "24a07646752f0a7f0288f0d8d0e0f4fcd666d8e65dd614e245195f518f555238",
+        "pty.log": "95bca983b6885ec5333766f62e745d479473451b5c4c20c900d368242e618807",
+        "recovery.log": "8437109507595db62ee8d1c6d114a6d52c7c976438d0d663a47f8aff1356abc8"
+      }
+    },
+    {
+      "id": "/root/delivery_review",
+      "kind": "subagent",
+      "scope": "delivery",
+      "independent": true,
+      "source_commit": "5c23b5ed2e7d1fbc6c0ed617e5576fbf31b5e007",
+      "approved": true,
+      "checks": [
+        "Fresh archive, Python 3.12.16. Two python3 -IBS tools/alsblk/build.py DIR --tag alsblk-v2.2.0 builds and --check matched both recorded digests. Portable and ZIP entry points installed, verified and removed identical program bytes.",
+        "python3 -IB -m unittest discover -s tests/delivery/alsblk passed 34 of 34. ALSBLK_TEST_TARGET installed PTY subset passed 7 of 7. python3 -B tests/delivery/alsblk/isolated_setup.py passed 56 simulated steps.",
+        "Independent python3 -IBS review/identity.py ran 60 identity subprocesses during atomic changes. There were 15 correct current identities, 15 correct synthetic next identities, 30 refusals with empty stdout and zero mixed pairs. Verification, rollback and edited payload refusal passed.",
+        "Independent review/pair.py exercised 12 simulated paired outcomes. review/pub.py with the frozen SHA exercised publication success and 23 adverse controls. Verified 2.0 ZIP and 30 members, 2.1 isolation and migration."
+      ],
+      "findings": [
+        "No remaining delivery blocker. Hosted delivery supplies the strace observation and complete DiskTest integration suite. Shell trial runs the administrator path in a disposable container. Independent scripts were private test harnesses."
+      ],
+      "evidence_sha256": {
+        "delivery.log": "a5b3580c6d56298a602b8047add41ced36b343ba87e0aba7b3089478bf40ed58",
+        "bwrap.log": "1f964fc4e02790a3fc19f7144475bf0811172c4e9da5c6fd0cf68826ef32d092",
+        "installed.log": "0251a0f39cb4ffb550f93a0b495fd5aca87259eb1bc1519411eae110e8bab304",
+        "identity.py": "f026ab50f34fdf628f428fa153f7e8aa7a0f2523fbfddb640d9cdd7f93423d1a",
+        "identity.log": "ccd618a209acc8736d5c211ce1564ace847ea4392c0346074fe4262fb599f558",
+        "pair.py": "f8552c5ea4a77136751d42d097c9d00a6f6f7e0c25574c75be45b16ba6fa0308",
+        "pair.log": "573d088460f747e68998d96ded208e07120405e985448799b89c0f94597e9c8b",
+        "pub.py": "cce4ab807b5e381c5f4708a3e9d9322a627c5c108e37eb51412ded1160e7f97b",
+        "pub.log": "9975dc0d9f41d077656d6afbde2b37dbbb4d76a4bf5f4fcaddec3df0e1a28999",
+        "migration.log": "dd48373e2363188ef6d3f4c03896b7c71468cb4954f169dd3b9e52dd1dbe6dd5",
+        "packaging.log": "de95960559725e55a3cc5eb583c93df827a56f3fe3e28a7c01f603b4925bcc73"
+      }
+    }
+  ],
+  "hosted": {
+    "jobs": {
+      "delivery": {
+        "id": 163905650929,
+        "conclusion": "success"
+      },
+      "compatibility (3.13)": {
+        "id": 163905651224,
+        "conclusion": "success"
+      },
+      "shell_trial": {
+        "id": 163905651240,
+        "conclusion": "success"
+      },
+      "compatibility (3.8)": {
+        "id": 163905651410,
+        "conclusion": "success"
+      }
+    },
+    "checks": [
+      "Python 3.8 and 3.13, each with synthetic runtime and offline installer tests, 160000 table widths, 20000 Unicode widths and 23 process cases.",
+      "Delivery on Python 3.12, frozen 2.0 integration, two builds and extracted install. Synthetic installed sessions and 15 live emulator groups.",
+      "strace on direct ZIP install, installed verify and portable uninstall. No IPv4 or IPv6 calls or recording backend execution observed.",
+      "Network-disabled disposable containers for Bash 3.2.57 and paired user and administrator installation from protected media with Zsh. No real deployment."
+    ]
+  },
+  "local": {
+    "checks": [
+      "python3 -B tools/verify_companion.py verified the original 2.0.0 ZIP and 30 members. The published 2.1.0 standalone program was the comparison baseline.",
+      "python3 -B tests/delivery/alsblk/isolated_setup.py passed 28 namespace cases per shell for Dash and Bash in POSIX compatibility mode. System ownership and installation were simulated.",
+      "Rehearsed a 2.1.0 installation, refusal to take it over, manual transition to 2.2.0 and reinstallation of 2.1.0 in an empty home. Inert neighbour commands, shell profiles and config retained their hashes.",
+      "Rebuilt in a fresh directory and verified both downloads with a second interpreter using tools/alsblk/build.py --check."
+    ],
+    "regressions": [
+      {
+        "candidate": "15fba38e90a7fb7f39d7d8310aa089ab53461881",
+        "test": "100 concurrent --auto-version starts during ten repeated rollbacks between 2.2.0 and a synthetic next release. Also reproduced with test_identity_refuses_a_link_swapped_after_python_loaded_the_script.",
+        "observed": "17 mixed version and path pairs in the original trial.",
+        "recheck": "No mixed pairs. 78 matching pairs and 22 retry diagnostics during swaps. Stable identity and verification succeeded afterwards."
+      }
+    ],
+    "performance": {
+      "method": "Local alternating 2.1.0 and 2.2.0 one-shot Python -IBS runs. One initial run and 31 more per version at each size. Synthetic disk rows, --auto --width 140 --plain, recording shell backend. Wall and CPU in milliseconds, maximum resident set in KiB from wait4. The first run is not a controlled cold-cache measurement. Indicative only.",
+      "result": "All paired inventory stdout bytes matched. Exactly one backend invocation per inventory and none for version checks. The larger single file increases startup work. Ordinary inventory does not read installation state or launch a setup process.",
+      "fields": [
+        "python",
+        "rows",
+        "program",
+        "first_wall_ms",
+        "median_wall_ms",
+        "median_cpu_ms",
+        "median_maxrss_KiB"
+      ],
+      "runs": [
+        [
+          "3.12.16",
+          8,
+          "2.1.0",
+          65.5,
+          74,
+          73.6,
+          15104
+        ],
+        [
+          "3.12.16",
+          8,
+          "2.2.0",
+          128.9,
+          79.9,
+          79.5,
+          17088
+        ],
+        [
+          "3.12.16",
+          500,
+          "2.1.0",
+          100.8,
+          102.8,
+          102.6,
+          15744
+        ],
+        [
+          "3.12.16",
+          500,
+          "2.2.0",
+          105.1,
+          112.8,
+          111.5,
+          17728
+        ],
+        [
+          "3.13.5",
+          8,
+          "2.1.0",
+          80.8,
+          86.3,
+          86,
+          15104
+        ],
+        [
+          "3.13.5",
+          8,
+          "2.2.0",
+          90.3,
+          92,
+          91.2,
+          17112
+        ],
+        [
+          "3.13.5",
+          500,
+          "2.1.0",
+          197.6,
+          94.4,
+          94.2,
+          15744
+        ],
+        [
+          "3.13.5",
+          500,
+          "2.2.0",
+          151,
+          110.1,
+          109.4,
+          17880
+        ]
+      ]
+    }
+  },
+  "release_boundary": {
+    "repository_latest": {
+      "id": 468526072,
+      "tag": "v0.8.5"
+    },
+    "make_latest": false,
+    "assets": 2,
+    "distribution": "Only the portable file and setup ZIP. Curated source distribution and package-manager work deferred pending issue 6.",
+    "previous_evidence": "docs/alsblk/validation.json"
+  },
+  "limits": [
+    "Synthetic inventory, terminal emulation, private prefixes and isolated guests. No physical device tests, production host installation or power-loss guarantee.",
+    "Two scopes do not update atomically together. Inspect both after interruption. Managed identity may request a retry during a concurrent switch.",
+    "Checksums and manifest integrity do not authenticate already running media. Use trusted downloads for administrator operations."
+  ]
+}

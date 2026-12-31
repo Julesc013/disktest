@@ -70,3 +70,51 @@ class Distribution(unittest.TestCase):
         self.run_json("install", self.zip, "--apply", code=3)
         self.assertFalse(self.prefix.exists())
         self.assertFalse((self.root / "outside").exists())
+
+    def test_install_rollback_repair_pin_and_remove_the_right_files(self):
+        command = self.prefix / "bin/disktest"
+        root = self.prefix / "share/disktest"
+        sibling = self.prefix / "bin/alsblk"
+        sibling.parent.mkdir(parents=True)
+        sibling.write_bytes(b"unrelated")
+        first = self.run_json("install", "--apply")
+        self.assertEqual(first["outcome"], "applied")
+        original = first["active"]["app"]
+        self.assertIn("0.9.0-rc.26", self.call([command, "--version"]))
+        self.assertEqual(self.run_json("setup", "--apply")["outcome"], "unchanged")
+        self.run_json("rollback", "--apply", code=4)
+        self.run_json("versions", "--pin", original, "--apply")
+        instances = [original]
+        for rc in (27, 28):
+            (self.source / "source/disktest/version.py").write_text(f'VERSION = "0.9.0-rc.{rc}"\n')
+            result = self.run_json("update", self.source, "--apply", entry=command)
+            instances.append(result["active"]["app"])
+        old, middle, new = instances
+        self.assertEqual(self.run_json("rollback", "--setup-only", "--apply")["active"]["app"], new)
+        self.assertEqual(self.run_json("status")["active"]["setup"], middle)
+        self.assertEqual(self.run_json("rollback", "--apply")["active"]["app"], middle)
+        self.assertEqual(self.run_json("rollback", "--apply")["active"]["app"], new)
+        self.assertEqual(self.run_json("cleanup", "--apply")["outcome"], "unchanged")
+        self.run_json("versions", "--unpin", old, "--apply")
+        self.assertGreater(self.run_json("cleanup", "--apply")["reclaimed_bytes"], 0)
+        self.assertFalse((root / "instances" / old).exists())
+        program = root / "instances" / new / "disktest.pyz"
+        command.unlink()
+        program.write_bytes(b"edited")
+        self.run_json("repair", self.pyz, "--apply", code=3)
+        self.run_json("repair", self.source, "--apply")
+        self.assertIn("0.9.0-rc.28", self.call([command, "--version"]))
+        self.run_json("uninstall", "--apply", entry=command)
+        self.assertFalse(command.exists())
+        self.assertEqual(sibling.read_bytes(), b"unrelated")
+        self.assertIn(b"edited", [p.read_bytes() for p in root.rglob("*.pyz")])
+
+    def test_relocated_install_and_edited_launcher(self):
+        self.call([*PYTHON, self.pyz, "install", "--portable", self.prefix, "--apply"])
+        self.prefix = self.prefix.rename(self.root / "Moved Ω")
+        command = self.prefix / "bin/disktest"
+        self.assertIn("0.9.0-rc.26", self.call([command, "--version"]))
+        self.assertEqual(json.loads(self.call([command, "status", "--json"]))["prefix"], str(self.prefix))
+        command.write_bytes(b"hand edited")
+        self.run_json("uninstall", "--apply", code=4)
+        self.assertEqual(command.read_bytes(), b"hand edited")

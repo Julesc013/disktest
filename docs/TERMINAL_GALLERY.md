@@ -1,5 +1,23 @@
 # Terminal text evidence
 
+## RC26 file-backed assessment
+
+From `Bench().run(["fictional"])` in [the controlled bench](../tests/engine/bench.py) on [2ab0c42f](https://github.com/Julesc013/disktest/commit/2ab0c42f7bf1c2678777e18d12eb69377fbfe5f0). This small regular file is below the temporary GPT threshold. Device observations and health are fictional. The sample, GNU dd and targeted flush run against the temporary file. The following consecutive lines precede the private session path.
+
+```text
+  Persisted   2,097,664 of 2,097,664 bytes
+
+Final health
+
+Assessment
+  Sample       (1048576, 1114112)   verified
+  Long zero   2,097,664 / 2,097,664 bytes
+  Drive        PASS
+  Order        Complete
+```
+
+A complete Zero records the returned write and flush. It makes no claim of a second full read or physical sanitisation. Compare with the intentionally incomplete order below.
+
 ## RC25 partial order
 
 [Debian guest at 8dee2f82](https://github.com/Julesc013/disktest/actions/runs/52812619432/job/163477981119). The first long Skip deferred the remainder. The second omitted it. This is the durable assessment from the 160 MiB virtual device with terminal effects removed. The unconfirmed interval is still outstanding even though the sample and temporary filesystem checks succeeded. This run preceded the supplementary SCSI query.

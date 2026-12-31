@@ -1,15 +1,15 @@
 # Changelog
 
-## DiskTest 0.9 RC26 · In development
+## DiskTest 0.9 RC26 · Unreleased
 
 - Keep inspection available without collecting unusable Start approvals. Edit with E or Edit, change devices with A, and repeat unknown answers at review. Retain default No.
 - Separate attachment from command protocol, combine partial health pages by their actual requirements and keep unresolved swap visible. Report the first missing byte and delay during retry.
-
 - Updated the [development sequence](docs/ROADMAP.md#development-sequence), [working rules](AGENTS.md#keep-the-direct-order-simple) and [queue](TODO.md#next-action) for the direct application and independent product delivery. The published RC25 commands and downloads are unchanged.
-
 - Label each diagnostic session, helper, return, operation, retry and settled extent. Keep the existing private reader compatible with RC25. Identify a lost transcript separately, preserve the log location on exit and stack long inspection labels on narrow terminals.
-
 - Build one runnable PYZ, an offline setup ZIP and a self-contained source ZIP. Maintain the selected prefix without importing the application for setup help or using the historical combined installer.
+
+- Recognise current MBR and GPT firmware identities. Recheck pending controls before dispatch and validate the transfer dialect with a zero-byte probe. Retain a real transfer error when End or Skip arrives.
+- Preserve edited instances, support independent provider repair and check the real installed command. Reject mismatched setup structure and keep unlisted local test data out of the source ZIP.
 
 ## DiskTest 0.9 RC25 · Drive evidence and inspection
 

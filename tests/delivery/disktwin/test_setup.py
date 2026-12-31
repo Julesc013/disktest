@@ -1,0 +1,114 @@
+"""Black-box tests. The real installer only ever sees a disposable prefix."""
+import json
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+class Lifecycle(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.dist = Path(cls.tmp.name)
+        subprocess.run([sys.executable, "-IBS", ROOT / "tools/disktwin/build.py", cls.dist], check=True)
+        cls.script = cls.dist / "disktwin.py"
+        cls.zip = next(cls.dist.glob("*-setup.zip"))
+        cls.source = next(cls.dist.glob("*-source.zip"))
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.home = Path(d.name)
+        self.env = dict(os.environ, HOME=d.name, PATH="/usr/bin:/bin")
+        self.prefix = self.home / "møve here"
+        self.command = self.prefix / "bin/disktwin"
+        self.store = self.prefix / "share/disktwin"
+
+    def cli(self, *args, code=0, entry=None):
+        command = [sys.executable, "-IBS", entry or self.script, *args]
+        r = subprocess.run(command, env=self.env, cwd=self.home, capture_output=True,
+                           timeout=15, stdin=subprocess.DEVNULL)
+        self.assertEqual(r.returncode, code, (args, r.stdout, r.stderr))
+        return r.stdout.decode()
+
+    def setup(self, *args, code=0, entry=None):
+        return json.loads(self.cli(*args, "--portable", self.prefix, "--json", "--apply",
+                                   code=code, entry=entry))
+
+    def state(self):
+        return json.loads((self.store / "current.json").read_bytes())
+
+    def version(self):
+        return subprocess.check_output([self.command, "--version"], env=self.env, cwd=self.home).decode()
+
+    def test_media(self):
+        for source in (self.script, self.source, self.zip):
+            self.assertEqual(self.setup("setup", source)["outcome"],
+                             "applied" if source == self.script else "unchanged")
+        self.assertIn("DiskTwin", self.version())
+        self.assertEqual(self.setup(entry=self.zip)["outcome"], "unchanged")
+        with zipfile.ZipFile(self.source) as z:
+            z.extractall(self.home / "source")
+        self.assertIn("DiskTwin", self.cli("--version", entry=self.home / "source/source/disktwin/disktwin.py"))
+        with zipfile.ZipFile(self.zip) as z:
+            self.assertEqual(z.read("disktwin.py"), self.script.read_bytes())
+
+    def test_upgrade_repair(self):
+        self.setup("setup")
+        a = self.state()["app"]
+        media = self.home / "other.py"
+        for v in ("0.4.1", "0.4.2"):
+            media.write_bytes(self.script.read_bytes().replace(b'VERSION = "0.4.0"', b'VERSION = "' + v.encode() + b'"'))
+            self.setup("update", media, *(["--setup-only"] if v.endswith("2") else []))
+        self.assertIn("0.4.1", self.version())
+        self.assertNotEqual(self.state()["app"], self.state()["provider"])
+        self.setup("rollback", entry=self.command)
+        self.assertIn("0.4.0", self.version())
+        self.assertEqual(self.state()["app"], a)
+        self.setup("rollback", "--setup-only")
+        self.assertIn("0.4.0", self.version())
+        damaged = self.store / "instances" / a / "disktwin.py"
+        damaged.write_text("edited")
+        self.setup("verify", code=3)
+        self.setup("repair", self.script)
+        self.assertIn("0.4.0", self.version())
+        self.assertEqual(damaged.read_text(), "edited")
+        self.command.unlink()
+        self.setup("repair")
+        self.assertIn("0.4.0", self.version())
+
+    def test_uninstall(self):
+        self.setup("setup")
+        for name in ("example.tar.zst", "DiskTwin-batch.json", "partial/log"):
+            p = self.store / name
+            p.parent.mkdir(exist_ok=True)
+            p.write_bytes(b"private")
+        self.setup("uninstall", entry=self.command)
+        self.assertFalse(self.command.exists())
+        self.assertEqual((self.store / "partial/log").read_bytes(), b"private")
+        self.assertEqual((self.store / "example.tar.zst").read_bytes(), b"private")
+
+    def test_preview_and_policy(self):
+        preview = json.loads(self.cli("setup", "--portable", self.prefix, "--json"))
+        self.assertEqual(preview["outcome"], "preview")
+        self.assertFalse(self.prefix.exists())
+        self.setup("setup", "--verify", "required", code=3)
+        self.setup("setup", "--expected-sha256", "0"*64, code=3)
+        self.assertFalse(self.prefix.exists())
+        pin = hashlib.sha256(self.script.read_bytes()).hexdigest()
+        self.setup("setup", "--verify", "required", "--expected-sha256", pin)
+        self.command.write_text("preserve")
+        self.setup("uninstall", code=4)
+        self.assertEqual(self.command.read_text(), "preserve")
+
+
+if __name__ == "__main__":
+    unittest.main()

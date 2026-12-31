@@ -21,6 +21,10 @@ jobs:
   guest:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        repetition: ${{ fromJSON(github.ref_name == 'disktwin' && '[1]' || '[1,2,3,4,5]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +39,7 @@ jobs:
       - run: bash tools/disktwin/qualification/guest.sh dist/twin/disktwin.py
       - uses: actions/upload-artifact@v4
         with:
-          name: disktwin-guest
+          name: disktwin-guest-${{ matrix.repetition }}
           path: guest.json
           if-no-files-found: error
 
@@ -45,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.10', '3.12', '3.13', '3.14']
+        python: ['3.10', '3.11', '3.12', '3.13', '3.14']
     steps:
       - uses: actions/checkout@v4
         with:

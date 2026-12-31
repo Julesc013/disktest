@@ -34,6 +34,11 @@ sleep 2
 lsblk -anrpo PATH,TYPE,SIZE,TRAN,MODEL,SERIAL --properties-by udev,none
 python3 -IBS /disktwin.py --version
 sha256sum /disktwin.py
+python3 -IBS /disktwin.py setup --system --offline --apply --json
+/usr/local/bin/disktwin doctor --smoke --json
+/usr/local/bin/disktwin verify --expected-sha256 "$(sha256sum /disktwin.py | cut -d ' ' -f1)" --json
+/usr/local/bin/disktwin uninstall --apply --json
+test ! -e /usr/local/bin/disktwin
 smartctl --version | head -1
 nvme version
 sg_logs --version
@@ -48,7 +53,25 @@ stats() {
 stats "$@" >before
 echo "START $(cat /proc/uptime)"
 rc=0
-python3 -IBS /disktwin.py "$@" >paths 2>messages || rc=$?
+python3 -IBS - "$@" <<'PYTHON' || rc=$?
+import json, os, resource, subprocess, sys
+with open("paths", "wb") as paths, open("messages", "wb") as log:
+    proc = subprocess.Popen([sys.executable, "-IBS", "/disktwin.py", *sys.argv[1:]],
+                            stdout=paths, stderr=log, stdin=subprocess.DEVNULL)
+    peak = 0
+    while proc.poll() is None:
+        info = os.statvfs(".")
+        peak = max(peak, (info.f_blocks - info.f_bfree) * info.f_frsize)
+        try:
+            proc.wait(timeout=.1)
+        except subprocess.TimeoutExpired:
+            pass
+    usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+    with open("resources.json", "w") as f:
+        json.dump(dict(cpu_seconds=usage.ru_utime + usage.ru_stime, max_rss_kib=usage.ru_maxrss,
+                       sampled_output_tmpfs_bytes=peak), f)
+    sys.exit(proc.returncode)
+PYTHON
 echo "END $(cat /proc/uptime) RESULT $rc"
 stats "$@" >after
 tail -25 messages

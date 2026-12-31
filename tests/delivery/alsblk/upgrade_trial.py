@@ -30,12 +30,17 @@ def checked_media(folder, version, receipt):
         return data, z.read("setup.sh")
 
 
-def run(folder):
+def run(folder, fixtures=None):
     if os.geteuid() == 0 or not __debug__:
         raise RuntimeError("Use an ordinary account and enable assertions")
     version, artifacts = builder.payloads()
     for old, receipt in (("2.1.0", "validation.json"), ("2.2.0", "validation-2.2.0.json")):
         data, shell = checked_media(folder, old, receipt)
+        if fixtures:
+            dest = fixtures / old
+            dest.mkdir(parents=True)
+            (dest / "alsblk.py").write_bytes(data)
+            (dest / "setup.sh").write_bytes(shell)
         for kind in ("file", "zip", "shell"):
             with tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
@@ -128,4 +133,4 @@ def run(folder):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)

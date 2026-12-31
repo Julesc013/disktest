@@ -18,7 +18,7 @@ import time
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 VERSION = "2.3.0-rc.1"
 # Share the recursion guard with 2.0 so mixed installations cannot loop.
@@ -310,7 +310,7 @@ def native_env(machine: bool) -> dict[str, str]:
     return env
 
 
-def exec_native(real: str, argv: list[str]) -> None:
+def exec_native(real: str, argv: list[str]) -> NoReturn:
     # Python ignores these signals at startup. Restore native defaults before
     # exec, matching subprocess.Popen(restore_signals=True) for child programs.
     for name in ("SIGPIPE", "SIGXFZ", "SIGXFSZ"):
@@ -1184,7 +1184,7 @@ def parse_options(mode: str, argv: list[str]) -> Any:
         def error(self, message: str) -> None:
             raise UsageError(message + ". See --usage")
 
-    parser = Parser(prog=f"alsblk.py {mode}", allow_abbrev=False)
+    parser = Parser(prog=f"alsblk {mode}", allow_abbrev=False)
     parser.add_argument("--plain", action="store_true")
     parser.add_argument("--color", choices=("auto", "never"), default="never")
     parser.add_argument("--tree", choices=("ascii", "unicode"))
@@ -1270,8 +1270,7 @@ def adaptive_main(argv: list[str], cancellation: Cancellation) -> int:
     if mode == "--live":
         settings.layout = args.layout
         settings.arrival = "off" if args.plain else args.arrival
-        interval = args.interval
-        return live_view(real, settings, configured, devices, source, interval, timeout,
+        return live_view(real, settings, configured, devices, source, args.interval, timeout,
                          width_override, want_explain, cancellation)
     snapshot = read_snapshot(real, settings, configured, devices,
                              runner=lambda cmd: run_native(cmd, timeout, cancellation))
@@ -1809,19 +1808,30 @@ def describe_copy(store, observed=None):
     return details
 
 
-def describe_change(store, before, after, faults, action):
+def describe_change(store, observed, after):
+    before, pending, faults = observed
+    if not pending and before == after and (not faults or faults == ["legacy"]):
+        return []
     changes = []
-    for item in records(after):
-        if item not in records(before) or (faults and item == after["active"]):
-            changes.append(f"Check or install {store.payload(item)}")
-    if before != after or faults or action == "recover":
-        changes.append(f"Select {store.target(after)} at {store.command}" if after else f"Remove {store.command}")
-        changes.append(f"Settle {store.receipt} and {store.journal}")
-    if action == "upgrade" and faults == ["legacy"]:
+    if not pending:
+        for item in records(after):
+            if item not in records(before) or (faults and item == after["active"]):
+                changes.append(f"Check or install {store.payload(item)}")
+
+    legacy = "legacy" in (pending["faults"] if pending else faults)
+    target = store.legacy_link if legacy and not after else store.target(after)
+    changes.append(f"Select {target} at {store.command}" if target else f"Remove {store.command}")
+    changes.append(f"Settle {store.receipt} and {store.journal}")
+    if legacy and after:
         changes.append(f"Move verified 2.1.0 from {store.legacy} into rollback storage after confirmation")
-    for item in records(before):
-        if item not in records(after):
-            changes.append(f"Remove {store.payload(item)}")
+
+    candidates = (pending["before"], pending["after"]) if pending else (before,)
+    for choice in candidates:
+        for item in records(choice):
+            if item not in records(after):
+                removal = f"Remove {store.payload(item)}"
+                if removal not in changes:
+                    changes.append(removal)
     return changes
 
 
@@ -1868,22 +1878,17 @@ def run_system(media, action, other, original, desired, result):
                   "System step failed. Inspect both scopes.", 5 if state == desired else 1)
 
 
-def execute_setup(args, result, data, media):
-    import shutil
-    action, scope, pin = setup_options(args)
-    explicit_scope = bool(scope)
-    stores = setup_stores()
-    result.update(action=action, scope=scope, invocation=sys.argv[0], program=str(media),
-                  path=shutil.which("alsblk"))
-    if action == "status":
-        result["copies"] = {key: describe_copy(s) for key, s in stores.items()}
-        require_setup(scope in stores or not scope, "Run as the intended user")
-        result.update(outcome="inspected", scope=scope or "available")
-        if scope:
-            copy = result["copies"][scope]
-            result.update(active=copy.get("active"), integrity=copy["integrity"], rollback=copy.get("previous"),
-                          origin=copy["active"]["origin"] if copy.get("active") else None)
-        return
+def setup_status(stores, scope, result):
+    result["copies"] = {key: describe_copy(s) for key, s in stores.items()}
+    require_setup(scope in stores or not scope, "Run as the intended user")
+    result.update(outcome="inspected", scope=scope or "available")
+    if scope:
+        copy = result["copies"][scope]
+        result.update(active=copy.get("active"), integrity=copy["integrity"], rollback=copy.get("previous"),
+                      origin=copy["active"]["origin"] if copy.get("active") else None)
+
+
+def select_scope(action, scope, stores, media):
     writing = action != "verify"
     if writing and not os.geteuid():
         require_setup(scope == "system", "As root, specify --system. Use an ordinary account for --user.")
@@ -1894,13 +1899,53 @@ def execute_setup(args, result, data, media):
                    if any(os.path.lexists(p) for p in (s.command, s.receipt, s.journal))]
         require_setup(invoked or len(present) < 2, "Both copies present. Select --user or --system.", 4)
         scope = invoked[0] if invoked else ("user" if "user" in stores else "system")
+    require_setup(scope != "user" or "user" in stores, "Run as the intended user")
+    require_setup(not writing or scope != "system" or not os.geteuid(),
+                  "Run trusted media as administrator with --system")
+    return scope
+
+
+def read_media(media, data, pin):
+    origin = "file" if data is None else "zip"
+    if data is None:
+        require_setup(media.is_file() and media.stat().st_size <= 2**20, "Invalid program file")
+        data = media.read_bytes()
+    require_setup(declares_version(data), "Program changed during startup. Preview again.")
+    item = dict(version=VERSION, sha256=fingerprint(data), size=len(data), mode=0o755, origin=origin)
+    validate_selection(selection(item))
+    require_setup(not pin or pin == item["sha256"], "Program SHA-256 mismatch")
+    return item, data
+
+
+def confirmed(args, result):
+    result["outcome"] = "preview"
+    if "--dry-run" in args:
+        return False
+    if "--apply" not in args:
+        if "--json" in args or not (sys.stdin.isatty() and sys.stdout.isatty()):
+            return False
+        show_setup(result, sys.stderr)
+        print("Apply these changes? [y/N] ", file=sys.stderr, end="", flush=True)
+        if sys.stdin.readline().strip().lower() not in ("y", "yes"):
+            result["outcome"] = "declined"
+            return False
+    return True
+
+
+def execute_setup(args, result, data, media):
+    import shutil
+    action, scope, pin = setup_options(args)
+    explicit_scope = bool(scope)
+    stores = setup_stores()
+    result.update(action=action, scope=scope, invocation=sys.argv[0], program=str(media),
+                  path=shutil.which("alsblk"))
+    if action == "status":
+        return setup_status(stores, scope, result)
+    scope = select_scope(action, scope, stores, media)
     both = scope == "both"
     result.update(scope=scope)
-    require_setup(scope != "user" or "user" in stores, "Run as the intended user")
     store = stores["user" if both else scope]
-    require_setup(not writing or store.owner != 0 or not os.geteuid(),
-                  "Run trusted media as administrator with --system")
-    if writing and (both or scope == "system"):
+    if action != "verify" and scope in ("both", "system"):
         if both:
             result["next"] = (f"Alternatively run {action} --user, then {action} --system as administrator "
                               "from protected media.")
@@ -1912,15 +1957,8 @@ def execute_setup(args, result, data, media):
     state, pending, faults = observed
     item = None
     if action in INSTALL_ACTIONS:
-        origin = "file" if data is None else "zip"
-        if data is None:
-            require_setup(media.is_file() and media.stat().st_size <= 2**20, "Invalid program file")
-            data = media.read_bytes()
-        require_setup(declares_version(data), "Program changed during startup. Preview again.")
-        item = dict(version=VERSION, sha256=fingerprint(data), size=len(data), mode=0o755, origin=origin)
-        validate_selection(selection(item))
-        require_setup(not pin or pin == item["sha256"], "Program SHA-256 mismatch")
-        result["origin"] = origin
+        item, data = read_media(media, data, pin)
+        result["origin"] = item["origin"]
     if action == "upgrade" and faults == ["legacy"]:
         require_setup(explicit_scope, "To upgrade 2.1, confirm ownership with --user or --system")
     copy = result["copies"][store.scope]
@@ -1935,28 +1973,16 @@ def execute_setup(args, result, data, media):
         result["outcome"] = "verified"
         return
     changes = result["changes"]
+    changes.extend(describe_change(store, observed, proposed))
+    modify = bool(changes)
     peer = None
-    modify = bool(pending) if action == "recover" else state != proposed or bool(faults)
-    if modify:
-        changes.extend(describe_change(store, state, proposed, faults, action))
-        if pending:
-            if "legacy" in pending["faults"]:
-                if proposed is None:
-                    changes = result["changes"] = [f"Restore {store.legacy_link} at {store.command}"]
-                else:
-                    changes.append(f"Finish moving verified 2.1.0 from {store.legacy}")
-            for choice in (pending["before"], pending["after"]):
-                for record in records(choice):
-                    if record not in records(proposed):
-                        removal = f"Remove {store.payload(record)}"
-                        if removal not in changes:
-                            changes.append(removal)
     if both:
         other = stores["system"]
         desired = other.plan(action, item, system)
-        if desired != system[0] or system[2]:
+        secondary = describe_change(other, system, desired)
+        if secondary:
             changes.append("Request administrator access with sudo for the system step")
-            changes.extend(describe_change(other, system[0], desired, system[2], action))
+            changes.extend(secondary)
             peer = (lambda: run_system(media, action, other, system, desired, result), desired)
     result["retained"] = ["settings, shell profiles and other commands"]
     if proposed and proposed["previous"]:
@@ -1971,17 +1997,8 @@ def execute_setup(args, result, data, media):
         ancestor = next(p for p in (store.root, *store.root.parents) if p.is_dir())
         staging = len(data) + (V21["size"] if faults == ["legacy"] else 0)
         require_setup(shutil.disk_usage(ancestor).free >= staging + 65536, "Insufficient free space", 1)
-    result["outcome"] = "preview"
-    if "--dry-run" in args:
+    if not confirmed(args, result):
         return
-    if "--apply" not in args:
-        if "--json" in args or not (sys.stdin.isatty() and sys.stdout.isatty()):
-            return
-        show_setup(result, sys.stderr)
-        print("Apply these changes? [y/N] ", file=sys.stderr, end="", flush=True)
-        if sys.stdin.readline().strip().lower() not in ("y", "yes"):
-            result["outcome"] = "declined"
-            return
     if item and item["origin"] == "file":
         require_setup(media.read_bytes() == data, "Installation file changed. Preview again.", 4)
     if peer:
@@ -2035,13 +2052,13 @@ def main(argv: list[str]) -> int:
         if mode == "--setup":
             return maintenance(argv[1:])
         if mode == "--native":
-            exec_native(resolve_lsblk(), argv[1:])
+            return exec_native(resolve_lsblk(), argv[1:])
         elif mode.partition("=")[0] in SNAPSHOT_OPTIONS:
             argv = ["--auto", *argv]
         elif first in COMPATIBILITY:
             argv = [mode, *argv[1:]]
         elif mode not in COMPATIBILITY.values() and mode != "--auto" and not mode.startswith("--auto-"):
-            exec_native(resolve_lsblk(), argv)
+            return exec_native(resolve_lsblk(), argv)
     # Native passthrough retains native handlers. Adaptive calls record signals
     # so cancellation cannot race the creation of an owned subprocess.
     cancellation = Cancellation()

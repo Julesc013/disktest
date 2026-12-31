@@ -154,3 +154,57 @@ class FieldPatterns(unittest.TestCase):
                 with patch.object(os, "readlink", side_effect=PermissionError()):
                     with self.assertRaises(PermissionError):
                         device.check_writers({(42, 1)})
+
+    def test_ordinary_account_never_collects_destructive_approval(self):
+        for args, code in (([], 2), (["--inspect"], 0)):
+            job = Bench()
+            job.uid = 1000
+            job.run(["fictional", *args])
+            self.assertEqual(job.phases, ["initial"])
+            self.assertIn("administrator", job.text)
+            self.assertNotIn("Quality Order", job.text)
+            self.assertEqual((job.code, job.preparations), (code, 0))
+            self.assertTrue(job.after == job.before)
+
+    def test_only_a_fresh_yes_on_the_edited_order_can_start(self):
+        for command, final, count in (("E", "y", 1), ("edit", "n", 0), ("e", "", 0)):
+            answers = f"First\nExample\ny\n{command}\nSecond\nExample\ny\nmaybe\n{final}\n"
+            job = Bench().run(["fictional"], answers)
+            self.assertEqual(job.text.count("Review and Start"), 2)
+            self.assertEqual(job.text.count("Start [y/N]"), 3)
+            self.assertEqual(job.preparations, count)
+            self.assertEqual(job.before == job.after, count == 0)
+        for answer in ("", "\n", "maybe\n", "n\ny\n"):
+            job = Bench().run(["fictional"], "First\nExample\ny\n" + answer)
+            self.assertFalse(job.preparations)
+            self.assertTrue(job.before == job.after)
+
+    def test_swap_that_disappeared_vs_unknown_and_target_swapfile(self):
+        for kind in ("gone", "unresolved", "file"):
+            with self.subTest(kind=kind), TemporaryDirectory() as tmp:
+                info, proc = populate(Path(tmp), 2, False)
+                table = proc / "swaps"
+                header = table.read_text()
+                table.write_text(header + "/fictional/swap file 128 0 -1\n")
+                native = os.stat
+
+                def status(path, *args, **kwargs):
+                    if path != "/fictional/swap":
+                        return native(path, *args, **kwargs)
+                    if kind == "file":
+                        return SimpleNamespace(st_mode=stat.S_IFREG, st_dev=os.makedev(42, 1))
+                    if kind == "gone":
+                        table.write_text(header)
+                    raise FileNotFoundError
+
+                job = Bench()
+                job.use = device.inspect_use
+                with (patch.object(device, "SYS", info), patch.object(device, "PROC", proc),
+                      patch.object(device, "protected_boot_ids", return_value=set()),
+                      patch.object(os, "stat", status)):
+                    job.run(["fictional"])
+                self.assertEqual(job.phases[0:1], ["initial"])
+                self.assertEqual(job.preparations, int(kind == "gone"), job.text)
+                if kind != "gone":
+                    self.assertIn("swap", job.text)
+                    self.assertTrue(job.before == job.after)

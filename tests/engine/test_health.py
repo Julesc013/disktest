@@ -114,3 +114,38 @@ class HealthObservations(unittest.TestCase):
         state = health.observe(replace(self.disk, path=Path("sdx"), serial=None, transport="usb"),
                                "initial", 0, cmd)
         self.assertIn("health identity mismatch",state.gaps)
+
+
+class PartialPages(unittest.TestCase):
+    def test_counter_scope_and_gaps_do_not_depend_on_arrival_order(self):
+        from dataclasses import replace
+        bench = Bench(("unit", "hba", "scsi", "HDD"))
+        bench.image = Path("fictional")
+        disk = bench.resolve("fictional")
+        basic = response({"smart_status": {"passed": True}})
+        counters = response({"device": {"protocol": "SCSI"},
+                             "scsi_transport_protocol": {"name": "SAS (SPL-4)"},
+                             "scsi_error_counter_log": {"read": {"total_uncorrected_errors": 0}}})
+        first, second = [health.parse_page(disk, page, "initial", 0, 0) for page in (basic, counters)]
+        for a, b in ((first, second), (second, first)):
+            joint = health.combine(a, b)
+            self.assertEqual(joint.fields, {"passed": True, "read_uncorrected": 0})
+            self.assertEqual(set(joint.gaps), {"grown_defects", "write_uncorrected"})
+            self.assertEqual((joint.protocol, joint.attachment), ("SCSI", "SAS"))
+            for left, right in ((joint, replace(second, fields={"read_uncorrected": 1})),
+                                (replace(second, fields={"read_uncorrected": 1}), joint)):
+                conflict = health.combine(left, right)
+                self.assertIn("read_uncorrected", conflict.disputed)
+                self.assertIn("read_uncorrected", conflict.gaps)
+
+    def test_smart_absolute_command_and_usb_do_not_change_unit_protocol(self):
+        from dataclasses import replace
+        bench = Bench(("unit", "bridge", "usb", "SSD"))
+        bench.image = Path("fictional")
+        disk = bench.resolve("fictional")
+        reply = response({"device": {"protocol": "SCSI"},
+                          "scsi_transport_protocol": {"name": "SAS (SPL-4)"}}, 8)
+        for exe in ("smartctl", "/usr/sbin/smartctl"):
+            page = health.parse_page(disk, replace(reply, argv=(exe,)), "initial", 0, 0)
+            self.assertTrue(page.adverse_evidence)
+            self.assertEqual((page.protocol, page.attachment), ("SCSI", "USB"))

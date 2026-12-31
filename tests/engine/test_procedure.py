@@ -163,3 +163,22 @@ class ControlFlow(unittest.TestCase):
         self.assertIn(f"0 / {LENGTH:,} bytes", job.text)
         self.assertNotIn("PASS", job.text)
         self.assertEqual(job.code, 2)
+
+    def test_wait_is_interruptible_and_records_an_exact_retry(self):
+        import json
+        from disktest.command import Commands
+        native = Commands.poll
+
+        def stop(cmd, settled=False):
+            if cmd.step.startswith("Waiting"):
+                cmd.end = True
+            native(cmd, settled)
+
+        with patch.object(Commands, "poll", stop):
+            spans, job = self.run_actions("error")
+        self.assertEqual(spans, [(0, LENGTH)])
+        rows = [json.loads(line) for line in job.debug[0].splitlines()]
+        retry, = [row for row in rows if row["kind"] == "retry"]
+        self.assertEqual((retry["offset"], retry["delay_s"], retry["stalls"]), (512, 1, 0))
+        self.assertEqual(job.phases, ["initial", "after failure", "final"])
+        self.assertNotIn("PASS", job.text)

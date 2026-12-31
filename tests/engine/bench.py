@@ -22,6 +22,7 @@ class Bench:
         self.phases = []
         self.selections = []
         self.preparations = 0
+        self.uid = 0
 
     def resolve(self, ref):
         self.selections.append(ref)
@@ -67,6 +68,8 @@ class Bench:
                                      (health, "observe", self.observe)):
                 stack.enter_context(patch.object(module, attr, fn))
             stack.enter_context(patch.object(device, "recheck", self.verify))
+            local_os = stack.enter_context(patch.object(cli, "os"))
+            local_os.geteuid.return_value = self.uid
             output = io.StringIO()
             stack.enter_context(redirect_stdout(output))
             stack.enter_context(redirect_stderr(output))

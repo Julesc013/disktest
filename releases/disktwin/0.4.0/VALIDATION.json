@@ -1,0 +1,342 @@
+{
+  "CI": "https://github.com/Julesc013/disktest/actions/runs/52939788895",
+  "assets": {
+    "DiskTwin-0.4.0-setup.zip": {
+      "bytes": 170574,
+      "sha256": "1e311bea14ec430f192eafe5f441768982a548a67b256b8a081f3d13a4ea22e2"
+    },
+    "DiskTwin-0.4.0-source.zip": {
+      "bytes": 216567,
+      "sha256": "b9a9546bab658c11fcafb278304d9cc5d917e22f8de1f4422baed7d90e37e8d7"
+    },
+    "disktwin.py": {
+      "bytes": 155819,
+      "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a"
+    }
+  },
+  "date_melbourne": "2026-12-31",
+  "guests": {
+    "assertions": "20 records and digests, integrated system install and removal, independent sparse zero-fill, EOF and saved-stream checks, read/write/discard counters before and after, command diagnostics, timing and concurrency.",
+    "layout": "4 ATA, 8 SCSI on 2 controllers, 1 scsi_debug, 4 USB, 3 NVMe. Includes 4 TiB, 4 KiB and namespace IDs 1, 9 and 17.",
+    "median_seconds": 88.03,
+    "methods": "Elapsed CLI from guest uptime. CPU and maximum single-process RSS via RUSAGE_CHILDREN. Output tmpfs occupancy sampled every 0.1 s includes transcript and paths. Live device and packing overlap exclude shared version and offline decode calls.",
+    "platform": "Five Debian 13 Linux guests under QEMU x86-64 TCG, two virtual CPUs each, 3 GiB RAM, no host disk pass-through or guest networking.",
+    "runs": [
+      {
+        "archive_bytes": 611551,
+        "by_family": {
+          "ata": 24,
+          "linux": 135,
+          "nvme": 186,
+          "scsi": 442,
+          "smart": 65,
+          "versions": 15
+        },
+        "elapsed_cli": 90.04,
+        "health_available": 8,
+        "index_elapsed": 88.244254259,
+        "job": 163902850080,
+        "minimum_gap": 1.0034594819999967,
+        "name": "guest (1)",
+        "payload_files": 4259,
+        "peak_archive": 2,
+        "peak_devices_and_pack": 6,
+        "peak_per_route": 1,
+        "resources": {
+          "cpu_seconds": 107.93321800000001,
+          "max_rss_kib": 54952,
+          "sampled_output_tmpfs_bytes": 12001280
+        },
+        "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a",
+        "status": {
+          "nonzero": 163,
+          "ok": 704
+        },
+        "unchanged_counter_sets": 20,
+        "unique_shared": 16,
+        "verified": 20
+      },
+      {
+        "archive_bytes": 613621,
+        "by_family": {
+          "ata": 24,
+          "linux": 135,
+          "nvme": 186,
+          "scsi": 442,
+          "smart": 65,
+          "versions": 15
+        },
+        "elapsed_cli": 86.66,
+        "health_available": 8,
+        "index_elapsed": 85.290804907,
+        "job": 163902849807,
+        "minimum_gap": 1.0030466070000017,
+        "name": "guest (2)",
+        "payload_files": 4259,
+        "peak_archive": 2,
+        "peak_devices_and_pack": 7,
+        "peak_per_route": 1,
+        "resources": {
+          "cpu_seconds": 88.363179,
+          "max_rss_kib": 56796,
+          "sampled_output_tmpfs_bytes": 12378112
+        },
+        "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a",
+        "status": {
+          "nonzero": 163,
+          "ok": 704
+        },
+        "unchanged_counter_sets": 20,
+        "unique_shared": 16,
+        "verified": 20
+      },
+      {
+        "archive_bytes": 610227,
+        "by_family": {
+          "ata": 24,
+          "linux": 135,
+          "nvme": 186,
+          "scsi": 442,
+          "smart": 65,
+          "versions": 15
+        },
+        "elapsed_cli": 88.03,
+        "health_available": 8,
+        "index_elapsed": 86.507214018,
+        "job": 163902850164,
+        "minimum_gap": 1.0031557599999985,
+        "name": "guest (3)",
+        "payload_files": 4259,
+        "peak_archive": 2,
+        "peak_devices_and_pack": 6,
+        "peak_per_route": 1,
+        "resources": {
+          "cpu_seconds": 97.68633100000001,
+          "max_rss_kib": 51888,
+          "sampled_output_tmpfs_bytes": 12611584
+        },
+        "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a",
+        "status": {
+          "nonzero": 163,
+          "ok": 704
+        },
+        "unchanged_counter_sets": 20,
+        "unique_shared": 16,
+        "verified": 20
+      },
+      {
+        "archive_bytes": 610501,
+        "by_family": {
+          "ata": 24,
+          "linux": 135,
+          "nvme": 186,
+          "scsi": 442,
+          "smart": 65,
+          "versions": 15
+        },
+        "elapsed_cli": 89.17,
+        "health_available": 8,
+        "index_elapsed": 87.595137411,
+        "job": 163902850138,
+        "minimum_gap": 1.003121403999998,
+        "name": "guest (4)",
+        "payload_files": 4259,
+        "peak_archive": 2,
+        "peak_devices_and_pack": 6,
+        "peak_per_route": 1,
+        "resources": {
+          "cpu_seconds": 101.112538,
+          "max_rss_kib": 54508,
+          "sampled_output_tmpfs_bytes": 11943936
+        },
+        "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a",
+        "status": {
+          "nonzero": 163,
+          "ok": 704
+        },
+        "unchanged_counter_sets": 20,
+        "unique_shared": 16,
+        "verified": 20
+      },
+      {
+        "archive_bytes": 609572,
+        "by_family": {
+          "ata": 24,
+          "linux": 135,
+          "nvme": 186,
+          "scsi": 442,
+          "smart": 65,
+          "versions": 15
+        },
+        "elapsed_cli": 88.02,
+        "health_available": 8,
+        "index_elapsed": 86.47138599799999,
+        "job": 163902850167,
+        "minimum_gap": 1.0027614970000087,
+        "name": "guest (5)",
+        "payload_files": 4259,
+        "peak_archive": 2,
+        "peak_devices_and_pack": 7,
+        "peak_per_route": 1,
+        "resources": {
+          "cpu_seconds": 91.119685,
+          "max_rss_kib": 51360,
+          "sampled_output_tmpfs_bytes": 12161024
+        },
+        "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a",
+        "status": {
+          "nonzero": 163,
+          "ok": 704
+        },
+        "unchanged_counter_sets": 20,
+        "unique_shared": 16,
+        "verified": 20
+      }
+    ],
+    "tools": "Real Debian system utilities including smartctl 7.4, nvme-cli 2.13, sg3-utils, util-linux, hdparm, sdparm and zstd."
+  },
+  "independent_review": [
+    {
+      "id": "capture_review",
+      "independent": true,
+      "kind": "subagent",
+      "record_sha256": "d57c4055ebefebb4959240d56a4180f209028c77126b7504c07b5aaae715f532",
+      "record_text_utf8": "DiskTwin 0.4.0 independent collector review\nReviewer capture_review (independent subagent). Frozen commit 5c1118cc237ee9df574ce10907044b194c6a2253\nSource SHA-256 efb171a53571e121bf5c313950446f5d2635486989e06e96cfb2548b83e0d71c\nPortable SHA-256 3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a\nPASS. All 68 controls passed on both source and portable. All ten prior failures at eceb7ef13483d9a3d8d3dd9f39e59c79230552d4 were resolved. No remaining release blockers in the reviewed collector scope.\n\nLinux x86_64, Python 3.12.16. For each program run python3 -IBS SCRIPT PROGRAM with the four independent harnesses listed below. Fixtures use disposable files, simulated sysfs and device responses, real local child processes and Zstandard archives. No hardware, network, installation or publication. These checks establish software behaviour only.\n\n16 capture-controls.py. A relocated 0.3 archive with Boolean false verified as failed SMART. A string false and contradictory geometry were rejected. A 17 x 512 byte disk reporting 4096 byte sectors kept a verifiable partial archive with geometry withheld. Filtered, expanded and refreshed selection agreed. Stale numeric selection was rejected.\n21 capture-protocol.py. Checked ATA, SCSI and NVMe query routing, bridge, RAID and namespace choices, malformed page handling, exclusion of unsupported reads, output backing checks, cooldown, controller serialization and an actual timeout followed by one successful retry with both outputs retained.\n25 capture-batch-recheck.py. A 20-target synthetic batch on four routes with one duplicate request retained the 20 archives despite missing and nonzero probes. Verified digests and transcript events. Changed or missing bindings, disputed health or readiness, duplicate archives and dangling aliases failed. Changing the 0.4 index version to 0.2 or 0.3 failed with or without the modern fields. Malformed indices returned a JSON error.\n6 capture-changes.py. Verified lossless binary and error streams, a sanitized first-line terminal diagnostic, decoder annotations and report-only zone queries with no zone commands on virtual or Linux-only cases. An initial assertion included the helper command in the error text. The corrected assertion checks the result line independently.\n\nIndependent harness SHA-256\na5646128482ead27a1bc435341736f0eed2db768e2f6c63d78fffdc37fac4dd5  capture-controls.py\nce1cbbfb3ad7aa8b217de7a5477e9a5d79704bc5379fe032db92fb7085b7a78a  capture-protocol.py\n8a995a61712c5dc3ef708298da8f72ba3767d69032ffbe2f1ff9ee7aa3f3233e  capture-batch-recheck.py\nbb6360f678cc3e54228f07fce2baeaf9de51951971fe66ff080f435a51236c06  capture-changes.py\nRuntime 12.39 s in total. Highest child peak RSS 37112 KiB.\n2026-12-31 20:30:25 AEDT\n",
+      "result": "PASS",
+      "source_commit": "5c1118cc237ee9df574ce10907044b194c6a2253"
+    },
+    {
+      "id": "delivery_review",
+      "independent": true,
+      "kind": "subagent",
+      "record_sha256": "768bd092b25024c9394b913a08f214cef446be6594ab1dfa084e3f0f85b6c543",
+      "record_text_utf8": "DiskTwin 0.4.0 | Independent software delivery recheck | 2026-12-31 AEDT\nDecision PASS for the reviewed setup, CLI and recovery paths. All five earlier delivery findings closed.\nReviewer delivery_review (subagent, independent of implementation)\nFrozen source commit 5c1118cc237ee9df574ce10907044b194c6a2253\nPortable disktwin.py 155819 bytes SHA-256 3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a\nSetup ZIP 170574 bytes SHA-256 1e311bea14ec430f192eafe5f441768982a548a67b256b8a081f3d13a4ea22e2\nSource ZIP 216567 bytes SHA-256 b9a9546bab658c11fcafb278304d9cc5d917e22f8de1f4422baed7d90e37e8d7\n\nLinux, Python 3.12.16 and 3.13.5, isolated disposable portable prefixes. Two successful runs of each local reviewer harness. Repeat wall time and wait4 maximum RSS below include the harness.\npython3 -IBS delivery-rerun.py review2 review2-assets   22 checks passed, 6.42 s, 44060 KiB\npython3 -IBS delivery-atomic.py review2                 10 exits, 20 recoveries passed, 5.82 s, 34020 KiB\n\nReproduction protocol (review2 is the frozen source, review2-assets the candidate bytes)\n1. Run python3 -IBS tools/disktwin/build.py OUT from frozen and extracted source into separate new directories. Both sets of three assets and SHA256SUMS matched candidate bytes.\n2. Use --portable PREFIX --json in a new directory containing a space and non-ASCII character. Preview left no prefix. With --apply, setup ZIP installed, launcher printed 0.4.0 and update from source ZIP was unchanged. Installed verify rejected an all-zero SHA-256 pin and an unverified installation under --verify required (exit 3), then passed with the correct strict pin. Named portable media rejected and accepted the respective pins.\n3. A shared lock blocked uninstall (exit 4). Update from a synthetic version-only edit, drop the active payload, repair from the exact bytes. Remove the launcher, repair via Python 3.13.5 and compare to the 3.12.16 launcher. Bytes matched. Edited history blocked rollback without losing edits. Relocation preserved status and version. Delete the entire active instance including receipt. Wrong media refused (exit 3), exact media repaired byte-for-byte. Uninstall preserved a synthetic capture.\n4. Simulate a terminal in setup.source_selection for update --offline. The prompt excluded online and rejected that input (exit code 2) while allowing a local file. setup.put(new=True) preserved an existing sentinel and raised FileExistsError.\n5. Use a fresh prefix per setup. Inject os._exit(79) immediately after setup.put writes the prepared journal, receipt, payload, launcher, selector or committed journal. Repeat immediately after successful libc renameat2 for pending.json, receipt.json, disktwin.py and disktwin. Run recover --portable PREFIX --apply --json twice per case. All exited 0 with no blockers or pending journal. Only the committed operation retained a runnable command. No leftover hard links.\n\nScope excludes live hardware, network, deployment, publication, power loss and other filesystems.\n",
+      "result": "PASS",
+      "source_commit": "5c1118cc237ee9df574ce10907044b194c6a2253"
+    }
+  ],
+  "limitations": [
+    "No physical hardware qualification or claims about all bridges, controller firmware or drive health.",
+    "The counters cover block I/O observed by Linux, not all firmware interactions. Device queries can wake a drive or change counters.",
+    "20 verified archives per guest included 8 known SMART decisions. Other probes may return nonzero or partial replies.",
+    "Offline installation and process termination exercised. No physical power failure, exhaustive filesystems, arbitrary storage races or sustained workshop throughput qualification.",
+    "The application release catalogue was tested with simulated API responses. Privileged station policy and physical device permission remain local operator decisions.",
+    "The release contains software and validation summaries. Independent review and simulation harnesses are not part of the product source ZIP."
+  ],
+  "product": "DiskTwin",
+  "reviewed_source": "https://github.com/Julesc013/disktest/tree/5c1118cc237ee9df574ce10907044b194c6a2253",
+  "schema": 1,
+  "simulated": {
+    "elapsed": "Selection to assembly of the index before final index publication, seconds.",
+    "fault_case": "One missing executable, one helper recovered on retry, one exhausted both 60 s attempts. Nonzero batch status expected. Twenty verified archives.",
+    "median_normal_seconds": 73.2529385429998,
+    "platform": "Linux CPython 3.12, scripted responses on 20 simulated paths across 8 controller routes per batch. Independent batches ran concurrently. This tests scheduling, subprocesses, actual waits, Zstandard and verification, not protocol execution.",
+    "runs": [
+      {
+        "counts": {
+          "ok": 962
+        },
+        "elapsed": 73.36440518800009,
+        "gap": 1.0002046270001301,
+        "max_concurrency": 8,
+        "max_packaging": 2,
+        "max_per_live_route": 1,
+        "mode": "clean",
+        "retry_count": 0,
+        "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a",
+        "verified": 20
+      },
+      {
+        "counts": {
+          "ok": 962
+        },
+        "elapsed": 73.66598461600006,
+        "gap": 1.0002308880002602,
+        "max_concurrency": 8,
+        "max_packaging": 2,
+        "max_per_live_route": 1,
+        "mode": "clean",
+        "retry_count": 0,
+        "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a",
+        "verified": 20
+      },
+      {
+        "counts": {
+          "ok": 962
+        },
+        "elapsed": 73.2529385429998,
+        "gap": 1.0002633020003486,
+        "max_concurrency": 8,
+        "max_packaging": 2,
+        "max_per_live_route": 1,
+        "mode": "clean",
+        "retry_count": 0,
+        "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a",
+        "verified": 20
+      },
+      {
+        "counts": {
+          "ok": 962
+        },
+        "elapsed": 73.07618946799994,
+        "gap": 1.0002185719995396,
+        "max_concurrency": 8,
+        "max_packaging": 2,
+        "max_per_live_route": 1,
+        "mode": "clean",
+        "retry_count": 0,
+        "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a",
+        "verified": 20
+      },
+      {
+        "counts": {
+          "ok": 962
+        },
+        "elapsed": 72.99221269699956,
+        "gap": 1.0002247259999422,
+        "max_concurrency": 8,
+        "max_packaging": 2,
+        "max_per_live_route": 1,
+        "mode": "clean",
+        "retry_count": 0,
+        "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a",
+        "verified": 20
+      },
+      {
+        "counts": {
+          "ok": 960,
+          "timeout": 3
+        },
+        "elapsed": 167.88032159900013,
+        "gap": 1.000246227000389,
+        "max_concurrency": 8,
+        "max_packaging": 2,
+        "max_per_live_route": 1,
+        "mode": "faults",
+        "retry_count": 2,
+        "sha256": "3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a",
+        "verified": 20
+      }
+    ]
+  },
+  "software": {
+    "additional_checks": [
+      "Non-interactive and interactive cancellation, disposable user and custom installations, cross-format repeat, alternate PATH, receipt verification, sibling sentinel preservation.",
+      "Synthetic metadata generated with the 0.2 release retained exact geometry and legacy unknown coverage. Two private 0.3 archives verified without disclosing identifiers. A separate legacy set of 20 guest archives verified."
+    ],
+    "collector_tests": 23,
+    "exercised": "Suite on authored source and assembled portable per interpreter, ZIPs and disposable prefixes. Rebuild from source ZIP compared byte for byte.",
+    "platform": "Linux",
+    "python": [
+      "3.10",
+      "3.11",
+      "3.12",
+      "3.13",
+      "3.14"
+    ],
+    "workshop_and_delivery_tests": 19
+  },
+  "source_commit": "5c1118cc237ee9df574ce10907044b194c6a2253",
+  "tag": "disktwin-v0.4.0",
+  "version": "0.4.0"
+}

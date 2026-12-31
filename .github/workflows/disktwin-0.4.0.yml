@@ -1,0 +1,214 @@
+name: Publish DiskTwin 0.4
+on:
+  push:
+    branches: ['release/disktwin-0.4.0']
+    paths: ['.github/workflows/disktwin-0.4.0.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish-disktwin
+  cancel-in-progress: false
+
+env:
+  SOURCE: '5c1118cc237ee9df574ce10907044b194c6a2253'
+  TAG: disktwin-v0.4.0
+  TITLE: DiskTwin 0.4
+  VERSION: '0.4.0'
+  PREVIOUS: '468526072'
+  PORTABLE: '3631e106ad18bb8ab2350a678f76075f5b06eace87354a8f05693e46aff4998a'
+  SETUP: '1e311bea14ec430f192eafe5f441768982a548a67b256b8a081f3d13a4ea22e2'
+  SOURCES: 'b9a9546bab658c11fcafb278304d9cc5d917e22f8de1f4422baed7d90e37e8d7'
+  RECORD: '0526e3a207577cba3699837919aecabcb85d4697d60e520a425ed67be83c08cd'
+  NOTES: '5ed540b2baf94393fcfc7045e6608d06412eac48ebb1d5e1b353048c0aa49ada'
+
+jobs:
+  check:
+    if: github.repository == 'Julesc013/disktest' && github.ref == 'refs/heads/release/disktwin-0.4.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: product
+          ref: '5c1118cc237ee9df574ce10907044b194c6a2253'
+          persist-credentials: false
+          sparse-checkout: |
+            source/disktwin
+            tools/disktwin
+            tests/delivery/disktwin
+            docs/disktwin
+      - uses: actions/checkout@v4
+        with:
+          path: receipts
+          persist-credentials: false
+          sparse-checkout: releases/disktwin/0.4.0
+      - name: Require the exact reviewed product and two successful qualification runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base="repos/$GITHUB_REPOSITORY"
+          test "$(git -C product rev-parse HEAD)" = "$SOURCE"
+          test "$(gh api "$base/branches/disktwin" --jq .commit.sha)" = "$SOURCE"
+          for run in 52939788895 52940347286; do
+            gh api "$base/actions/runs/$run" | jq -e --arg ref "$SOURCE" \
+              '.head_sha==$ref and .conclusion=="success" and .path==".github/workflows/disktwin.yml"'
+          done
+          cd "receipts/releases/disktwin/$VERSION"
+          echo "$RECORD  VALIDATION.json" | sha256sum -c -
+          echo "$NOTES  RELEASE.md" | sha256sum -c -
+          jq -e --arg ref "$SOURCE" --arg ver "$VERSION" --arg sha "$PORTABLE" \
+            '.source_commit==$ref and .version==$ver and .assets["disktwin.py"].sha256==$sha and
+             (.independent_review | length==2 and all(.[]; .result=="PASS" and .source_commit==$ref and .independent)) and
+             (.guests.runs | length==5 and all(.[]; .sha256==$sha and .verified==20 and .unchanged_counter_sets==20))' VALIDATION.json
+      - name: Rebuild and test exact bytes in an independent read-only job
+        run: |
+          set -euo pipefail
+          if ! command -v strace >/dev/null || ! command -v zstd >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends strace zstd
+          fi
+          python3 -IBS product/tools/disktwin/build.py dist
+          echo "$PORTABLE  dist/disktwin.py" | sha256sum -c -
+          echo "$SETUP  dist/DiskTwin-$VERSION-setup.zip" | sha256sum -c -
+          echo "$SOURCES  dist/DiskTwin-$VERSION-source.zip" | sha256sum -c -
+          unzip -q "dist/DiskTwin-$VERSION-source.zip" -d source
+          python3 -IBS source/tools/disktwin/build.py roundtrip
+          diff -r dist roundtrip
+          export DISKTWIN_TEST_PROGRAM="$PWD/dist/disktwin.py"
+          python3 -IBS source/tests/disktwin.py
+          python3 -IBS -m unittest discover -s source/tests/delivery/disktwin -v
+          cp "receipts/releases/disktwin/$VERSION/VALIDATION.json" dist/
+          cp "receipts/releases/disktwin/$VERSION/RELEASE.md" dist/
+          cd dist
+          sha256sum VALIDATION.json >>SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Observe offline setup and removal without network or station access
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/home with spaces"
+          mkdir -p "$HOME"
+          media="$PWD/dist/DiskTwin-$VERSION-setup.zip"
+          entry="$HOME/.local/bin/disktwin"
+          cd "$RUNNER_TEMP"
+          observe() {
+            strace -qq -f -o calls -e trace=%network,openat,execve "$@"
+            if grep -E 'socket\(AF_INET|connect\(|sendto\(|"/dev/(sd[a-z]|nvme|mapper|bsg|sg[0-9])|/sys/(class/block|dev/block)|execve\(".*/(lsblk|smartctl|sg_logs|nvme|blockdev)"' calls; then
+              exit 1
+            fi
+          }
+          observe python3 -IBS "$media" --offline --user --verify required --expected-sha256 "$SETUP" --apply --json
+          observe "$entry" verify --expected-sha256 "$PORTABLE" --json
+          observe "$entry" doctor --smoke --json
+          observe "$entry" uninstall --apply --json
+          test ! -e "$entry"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: approved-disktwin-0.4.0
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: approved-disktwin-0.4.0
+          path: dist
+      - name: Check the five approved assets, publish a separate release and compare downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base="repos/$GITHUB_REPOSITORY"
+          test "$GITHUB_REPOSITORY" = Julesc013/disktest
+          test "$GITHUB_REF" = "refs/heads/release/disktwin-$VERSION"
+          test "$(gh api "$base/branches/disktwin" --jq .commit.sha)" = "$SOURCE"
+          test "$(gh api "$base/git/ref/heads/release/disktwin-$VERSION" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "$base/releases/latest" --jq .id)" = "$PREVIOUS"
+          test "$(gh api "$base/releases/$PREVIOUS" --jq .tag_name)" = v0.8.5
+          for endpoint in "git/ref/tags/$TAG" "releases/tags/$TAG"; do
+            if gh api "$base/$endpoint" >/dev/null 2>err; then echo "Already exists $endpoint"; exit 1; fi
+            grep -q '404' err
+          done
+          cd dist
+          test "$(find . -type f | wc -l)" -eq 6
+          printf '%s  %s\n' "$PORTABLE" disktwin.py "$SETUP" "DiskTwin-$VERSION-setup.zip" \
+            "$SOURCES" "DiskTwin-$VERSION-source.zip" "$RECORD" VALIDATION.json >../expected
+          cmp ../expected SHA256SUMS
+          sha256sum -c SHA256SUMS
+          echo "$NOTES  RELEASE.md" | sha256sum -c -
+          jq -n --arg tag "$TAG" --arg title "$TITLE" --arg source "$SOURCE" --rawfile body RELEASE.md \
+            '{tag_name:$tag,name:$title,target_commitish:$source,body:$body,draft:true,prerelease:false,make_latest:"false"}' >../draft.json
+          id=$(gh api "$base/releases" --method POST --input ../draft.json --jq .id)
+          test -n "$id"
+          for file in disktwin.py "DiskTwin-$VERSION-setup.zip" "DiskTwin-$VERSION-source.zip" VALIDATION.json SHA256SUMS; do
+            asset=$(gh api --method POST "https://uploads.github.com/$base/releases/$id/assets?name=$file" \
+              -H 'Content-Type: application/octet-stream' --input "$file" --jq .id)
+            gh api "$base/releases/assets/$asset" -H 'Accept: application/octet-stream' > ../received
+            cmp "$file" ../received
+            echo "$asset $file" >>../assets
+          done
+          gh api "$base/releases/$id" | jq -e --arg sha "$SOURCE" --arg tag "$TAG" \
+            '.draft and .target_commitish==$sha and .tag_name==$tag and (.assets|length==5)'
+          test "$(gh api "$base/releases/latest" --jq .id)" = "$PREVIOUS"
+          test "$(gh api "$base/branches/disktwin" --jq .commit.sha)" = "$SOURCE"
+          echo '{"draft":false,"prerelease":false,"make_latest":"false"}' | gh api "$base/releases/$id" --method PATCH --input - --jq .html_url
+          for pass in 1 2 3 4 5; do
+            current=$(gh api "$base/releases/latest" --jq .id)
+            if test "$current" = "$PREVIOUS"; then break; fi
+            test "$current" = "$id"
+            test "$(gh api "$base/releases/$PREVIOUS" --jq .tag_name)" = v0.8.5
+            gh api "$base/releases/$PREVIOUS" --method PATCH -f make_latest=true --jq .html_url
+            sleep 2
+          done
+          test "$(gh api "$base/commits/$TAG" --jq .sha)" = "$SOURCE"
+          test "$(gh api "$base/releases/latest" --jq .id)" = "$PREVIOUS"
+          mkdir ../published
+          while read -r asset file; do
+            gh api "$base/releases/assets/$asset" -H 'Accept: application/octet-stream' > "../published/$file"
+            cmp "$file" "../published/$file"
+          done <../assets
+          cd ../published
+          sha256sum -c SHA256SUMS
+
+  confirm:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - name: Exercise the redownloaded release with no write access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir published
+          unset GH_TOKEN
+          cd published
+          echo "$PORTABLE  disktwin.py" | sha256sum -c -
+          echo "$SETUP  DiskTwin-$VERSION-setup.zip" | sha256sum -c -
+          echo "$SOURCES  DiskTwin-$VERSION-source.zip" | sha256sum -c -
+          echo "$RECORD  VALIDATION.json" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          python3 -IBS disktwin.py --version
+          python3 -IBS "DiskTwin-$VERSION-setup.zip" --portable "$RUNNER_TEMP/standalone" --offline --apply --json
+          "$RUNNER_TEMP/standalone/bin/disktwin" verify --expected-sha256 "$PORTABLE" --json
+          unzip -q "DiskTwin-$VERSION-source.zip" -d ../source
+          python3 -IBS ../source/tools/disktwin/build.py ../rebuilt
+          for file in disktwin.py "DiskTwin-$VERSION-setup.zip" "DiskTwin-$VERSION-source.zip"; do
+            cmp "$file" "../rebuilt/$file"
+          done
+          export DISKTWIN_TEST_PROGRAM="$PWD/disktwin.py"
+          python3 -IBS ../source/tests/disktwin.py
+          python3 -IBS -m unittest discover -s ../source/tests/delivery/disktwin -v

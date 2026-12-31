@@ -9,6 +9,8 @@
 
 - Label each diagnostic session, helper, return, operation, retry and settled extent. Keep the existing private reader compatible with RC25. Identify a lost transcript separately, preserve the log location on exit and stack long inspection labels on narrow terminals.
 
+- Build one runnable PYZ, an offline setup ZIP and a self-contained source ZIP. Maintain the selected prefix without importing the application for setup help or using the historical combined installer.
+
 ## DiskTest 0.9 RC25 · Drive evidence and inspection
 
 - Inspect a named device for required tools and visible competing writers. Identify a changed mount, target or holder and cancel Start after a lost review or unavailable requested export.

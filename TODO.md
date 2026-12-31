@@ -2,9 +2,9 @@
 
 ## Next action
 
-**RC26 planning · 31 December 2026 AEDT.** [DiskTest RC25](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.25) is the published direct candidate. [0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) remains stable. Two reported SSD trials reached early assessment. Neither demonstrated a full long read. Three HDD Zero records are expected on return to the station. Their contents and outcomes are unknown.
+**RC26 implementation · 1 January 2027 AEDT.** [DiskTest RC25](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.25) is the published direct candidate. [0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) remains stable. Two reported SSD trials reached early assessment. Neither demonstrated a full long read. Three HDD Zero records are expected on return to the station. Their contents and outcomes are unknown.
 
-**Field reproductions committed.** On current `dev` use the [checkout commands](docs/0.9.0/rc14/HANDOFF.md#restart-checkout). Run the paired field reproductions in `tests/engine/test_workshop_journey.py` and `tests/engine/test_procedure.py`. Use invented inputs. Run `python3 -B -m unittest tests.engine.test_workshop_journey tests.engine.test_procedure -v`. Next exercise the independent setup router and all local distribution inputs. Preserve the typed direct order throughout.
+**Field reproductions committed.** On current `dev` use the [checkout commands](docs/0.9.0/rc14/HANDOFF.md#restart-checkout). Run the paired field reproductions in `tests/engine/test_workshop_journey.py` and `tests/engine/test_procedure.py`. Use invented inputs. Run `python3 -B -m unittest tests.engine.test_workshop_journey tests.engine.test_procedure -v`. Next verify the installed orders in the offline guest and run adverse controls on the installation transaction. [Field checks](https://github.com/Julesc013/disktest/actions/runs/52992420991) passed on 371f70fe. Preserve the typed direct order throughout.
 
 [Release boundaries](docs/ROADMAP.md#development-sequence) · [Design rules](AGENTS.md#keep-the-direct-order-simple) · [Source map](docs/ARCHITECTURE.md#function-map) · [Owner decisions](docs/0.9.0/rc14/DECISIONS.md#restart-decisions) · [Examples](docs/0.9.0/rc14/ACCEPTANCE.md#restart-examples)
 
@@ -30,7 +30,7 @@ If time is short, defer optional online selection, styling, repository consolida
 
 ## Offline distribution and setup
 
-- [ ] **W14-06/07 · B14, S05–07 and S14–16.** Route maintenance before application imports. Build one product from equivalent local inputs into a self-contained PYZ, runnable setup ZIP and standalone source ZIP. Prove dry run, no installation by default, no sibling, no mandatory hash and zero attempted network access.
+- [x] **W14-06/07 · B14, S05–07 and S14–16.** Route maintenance before application imports. Build one product from equivalent local inputs into a self-contained PYZ, runnable setup ZIP and standalone source ZIP. Prove dry run, no installation by default, no sibling, no mandatory hash and zero attempted network access.
 - [ ] **W14-07 · S01–04 and S08–13.** Inspect, plan, confirm, revalidate, stage, activate and verify. Test user, system, movable and custom scopes. Include status, compare, verification, repair, update, setup-only maintenance, pins, rollback, recovery, measured cleanup and uninstall. Exercise interrupted changes, modified installs, active locks and independent ownership.
 - [ ] **W14-06/07/08 · B12–14, S17–20.** Run scoped delivery checks from generated downloads and a Git-free checkout. Exercise the exact installed entry with synthetic media in a disconnected guest. Retain the direct path after a broken installation. Execute [setup cases](docs/0.9.0/rc14/ACCEPTANCE.md#setup-acceptance) against [the installation design](docs/0.9.0/rc14/ENGINE.md#installation-and-activation). Record changed scope explicitly.
 

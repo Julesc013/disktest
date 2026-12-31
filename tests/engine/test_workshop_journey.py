@@ -208,3 +208,23 @@ class FieldPatterns(unittest.TestCase):
                 if kind != "gone":
                     self.assertIn("swap", job.text)
                     self.assertTrue(job.before == job.after)
+
+
+class RequiredHelper(unittest.TestCase):
+    def test_dd_dialect_checked_before_sample_or_order(self):
+        from disktest.model import Completion
+        native = Commands.run
+
+        def unsupported(commands, argv, **kwargs):
+            if Path(argv[0]).name == "dd" and "count=0" in argv:
+                self.assertIn("of=/dev/null", argv)
+                self.assertIn("if=/dev/zero", argv)
+                return Completion(argv, 1, "", "unknown option")
+            return native(commands, argv, **kwargs)
+
+        with patch.object(Commands, "run", unsupported):
+            job = Bench().run(["fictional"])
+        self.assertEqual(job.code, 2)
+        self.assertEqual(job.before, job.after)
+        self.assertIn("GNU dd", job.text)
+        self.assertNotIn("Quality Order >", job.text)

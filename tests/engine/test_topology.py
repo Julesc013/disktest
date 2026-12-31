@@ -98,3 +98,41 @@ class Relationships(unittest.TestCase):
             self.assertEqual(device.unit_serial(hw, "ata", props), "5000c50012345678")
             (hw / "vpd_pg80").write_bytes(bytes([0, 128, 0, 20]) + b"short")
             self.assertEqual(device.unit_serial(hw, "scsi", props), "STATION-72")
+
+
+class Firmware(unittest.TestCase):
+    def test_current_mbr_and_gpt_unknown_or_truncated_nodes(self):
+        import struct
+        import tempfile
+        import uuid
+        signature = bytes.fromhex("12345678") + bytes(12)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            current = root / "BootCurrent-test"
+            current.write_bytes(bytes(4) + b"\x03\0")
+            entry = root / "Boot0003-test"
+
+            def path(kind, sig=signature):
+                return struct.pack("<BBHIQQ16sBB", 4, 1, 42, 1, 2048, 100, sig, 1, kind)
+
+            def write(node):
+                entry.write_bytes(bytes(4) + struct.pack("<IH", 1, len(node)) + bytes(2) + node)
+
+            write(path(2))
+            self.assertEqual(device.active_boot_guids(root), {str(uuid.UUID(bytes_le=signature))})
+            write(path(1))
+            tokens = device.active_boot_guids(root)
+            with tempfile.TemporaryFile() as disk:
+                disk.truncate(4096)
+                self.assertFalse(device.boot_matches(disk.fileno(), 512, 4096, tokens))
+                os.pwrite(disk.fileno(), signature[:4], 440)
+                self.assertTrue(device.boot_matches(disk.fileno(), 512, 4096, tokens))
+            for node in (path(1)[:-3], path(0), path(2, bytes(16)), path(1, bytes(16)), b"x"):
+                write(node)
+                with self.assertRaises(ValueError):
+                    device.active_boot_guids(root)
+            write(b"\x7f\xff\x04\0")
+            self.assertFalse(device.active_boot_guids(root))
+            current.write_bytes(bytes(5))
+            with self.assertRaises(ValueError):
+                device.active_boot_guids(root)

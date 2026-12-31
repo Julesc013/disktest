@@ -208,3 +208,38 @@ class OperatorOutput(unittest.TestCase):
             self.assertIn("Continue without usable health", job.text)
             self.assertNotIn("Start [y/N]", job.text)
             self.assertEqual(job.logs, [job.text] if save == "y" else [])
+
+    def test_narrow_terminal_preserves_full_fields_and_no_colour(self):
+        with TemporaryDirectory() as temp, patch.dict(os.environ, {"TERM": "xterm", "NO_COLOR": "1"}):
+            screen = io.StringIO()
+            screen.isatty = lambda: True
+            output = Output(temp, screen)
+            output.width = 32
+            output.enable_log(True)
+            value = "unit-with-a-very-long-identity-Ω" * 2
+            output.field("Identity", value)
+            output.close()
+            self.assertEqual(screen.getvalue(), "  Identity\n    " + value + "\n")
+            self.assertEqual(screen.getvalue(), (output.root / "order.log").read_text())
+
+    def test_lost_export_at_close_never_reports_success(self):
+        import json
+        original = Output.close
+
+        def fail(log, *args):
+            if log.human:
+                real = log.human.close
+
+                def error():
+                    real()
+                    raise OSError("simulated close error")
+
+                log.human.close = error
+            return original(log, *args)
+
+        with patch.object(Output, "close", fail):
+            job = Bench().run(["fictional"])
+        self.assertIn("Human log unavailable", job.text)
+        self.assertEqual(job.code, 2)
+        row = json.loads(job.debug[0].splitlines()[-1])
+        self.assertEqual((row["human"], row["intended_exit"]), ("failed", 2))

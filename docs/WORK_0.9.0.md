@@ -2,6 +2,12 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 31 December 2026 · RC26 planning baseline
+
+At [fe94c79c](https://github.com/Julesc013/disktest/commit/fe94c79c863d17a7993e0ec16ed2c2202032ec1e), the [checkout checks](0.9.0/rc14/HANDOFF.md#restart-checkout) reported RC25. Python 3.12.16 ran 139 engine tests locally, 138 passed and B15 was deliberately skipped. The disposable GPT probe completed. The range reference script checked 20 examples including six expected refusals. No station or installation test ran in this planning pass. The previous queue and implementation estimate remain at the linked commit. Use [the current queue](../TODO.md) for subsequent work.
+
+Two operator-provided early assessments showed verified samples and incomplete long reads. The available ordinary-account journals were from other launches. Do not infer full reads, reviewed elevated journals or stable acceptance. Pending Zero orders remain unevaluated. Only aggregate, non-identifying findings belong here.
+
 ## 31 December 2026 · RC25 field comparison
 
 The private source records remain outside Git. The [workshop journey](../tests/engine/test_workshop_journey.py) derives observation shapes from the problem reports and uses invented identities and values. A separate local replay decoded 333 smartctl JSON replies across 18 recording files. These are repeated readings, not 333 drives. All yielded usable values. The parser matched 148 SCSI verify counts, 65 SCSI pending counts, 62 ATA pending counts and four valid ATA endurance values against the respective named source fields. This establishes interpretation of these replies only. The [SCSI query controls](../tests/engine/test_workshop_health.py) separately test that the program actually asks for missing evidence. An earlier version of this fix recognised pages without always asking for them.

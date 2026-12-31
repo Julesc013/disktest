@@ -154,30 +154,59 @@ def protect(graph, mounts, boot_ids):
     return frozenset(seen)
 
 
-def active_boot_guids():
-    """Read the loader's current ESP and BootCurrent hard-drive device paths only."""
-    efivars = Path("/sys/firmware/efi/efivars")
+def boot_signature(raw, kind):
+    if kind == 2 and len(raw) == 16 and any(raw):
+        return str(uuid.UUID(bytes_le=raw))
+    if kind == 1 and len(raw) >= 4 and any(raw[:4]):
+        return "mbr:" + raw[:4].hex()
+    raise ValueError("Unresolved boot disk signature")
+
+
+def active_boot_guids(efivars=None):
+    """Read the loader and BootCurrent only. A hard drive node can name an MBR."""
+    if efivars is None:
+        efivars = Path("/sys/firmware/efi/efivars")
     active = set()
     for field in efivars.glob("LoaderDevicePartUUID-*"):
         text = field.read_bytes()[4:].decode("utf-16-le").strip("\0")
-        active.add(str(uuid.UUID(text)))
+        if re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{2}", text):
+            active.add(boot_signature(bytes.fromhex(text[:8])[::-1], 1))
+        else:
+            active.add(boot_signature(uuid.UUID(text).bytes_le, 2))
     for current in efivars.glob("BootCurrent-*"):
-        number = int.from_bytes(current.read_bytes()[4:6], "little")
+        value = current.read_bytes()
+        if len(value) != 6:
+            raise ValueError("Invalid BootCurrent")
+        number = int.from_bytes(value[4:], "little")
         entry = current.with_name(f"Boot{number:04X}-" + current.name.split("-", 1)[1])
         raw = entry.read_bytes()[4:]
         pos = 6
         while pos + 2 <= len(raw) and raw[pos:pos+2] != b"\0\0":
             pos += 2
         pos += 2
-        end = min(len(raw), pos + int.from_bytes(raw[4:6], "little"))
-        while pos + 4 <= end:
+        end = pos + int.from_bytes(raw[4:6], "little")
+        if end > len(raw):
+            raise ValueError("Incomplete current boot entry")
+        while pos < end:
             size = int.from_bytes(raw[pos+2:pos+4], "little")
             if size < 4 or pos + size > end:
-                break
-            if raw[pos:pos+2] == b"\x04\x01" and size >= 42 and raw[pos+41] == 2:
-                active.add(str(uuid.UUID(bytes_le=raw[pos+24:pos+40])))
+                raise ValueError("Invalid current boot path")
+            if raw[pos:pos+2] == b"\x04\x01":
+                if size != 42:
+                    raise ValueError("Invalid boot disk path")
+                active.add(boot_signature(raw[pos+24:pos+40], raw[pos+41]))
             pos += size
     return active
+
+
+def boot_matches(fd, unit, size, tokens):
+    if any(t.startswith("mbr:") for t in tokens):
+        signature = os.pread(fd, 4, 440)
+        if len(signature) != 4:
+            raise ValueError("Short boot sector")
+        if "mbr:" + signature.hex() in tokens:
+            return True
+    return any(not t.startswith("mbr:") for t in tokens) and bool(tokens & gpt_guids(fd, unit, size))
 
 
 def same_wwid(left, right):
@@ -254,7 +283,7 @@ def protected_boot_ids(graph, issues):
             with (Path("/dev") / name).open("rb", buffering=0) as source:
                 if pair(os.fstat(source.fileno()).st_rdev) != ident:
                     raise ValueError("Boot observation changed identity")
-                if guids & gpt_guids(source.fileno(), unit, size):
+                if boot_matches(source.fileno(), unit, size, guids):
                     active.add(ident)
     except (OSError, KeyError, ValueError) as exc:
         issues.append(f"Cannot establish current EFI boot identity — {exc}")

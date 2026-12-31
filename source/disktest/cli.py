@@ -5,7 +5,7 @@ import os
 import shutil
 import sys
 
-from . import VERSION, device, health, policy, procedure
+from . import VERSION, device, health, media, policy, procedure
 from .command import Commands, SYSTEM_PATH
 from .model import Order, TargetRequest, Unsafe
 from .output import Output
@@ -150,6 +150,11 @@ def intake(req, args, commands):
         log.say("  Physical work requires administrator access. Use --inspect for information only.", "warn")
         return 2
     if missing:
+        return 2
+    helper = shutil.which("dd", path=SYSTEM_PATH)
+    probe = commands.run((helper or "dd", *media.dd_options(0), "if=/dev/zero", "of=/dev/null"), timeout=5)
+    if probe.code or probe.timed_out or probe.helper_error:
+        log.say("  GNU dd capability check failed before Start. Check the installed coreutils.", "warn")
         return 2
     while True:
         order = read_order(disk, args.mode, log)

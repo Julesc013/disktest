@@ -61,6 +61,10 @@ def sample(target, span, commands):
     return True
 
 
+def dd_options(count):
+    return (f"bs={BLOCK_BYTES}", "iflag=fullblock,count_bytes", f"count={count}", "status=progress")
+
+
 def transfer(target, span, mode, commands):
     """The parent and dd share an open file description, including its offset."""
     check_range(target, span)
@@ -69,8 +73,7 @@ def transfer(target, span, mode, commands):
     if not writing and mode != "read":
         raise Unsafe("Invalid mode")
     os.lseek(target.fd, start, os.SEEK_SET)
-    args = ("dd", f"bs={BLOCK_BYTES}", "iflag=fullblock,count_bytes",
-            f"count={end-start}", "status=progress")
+    args = ("dd", *dd_options(end-start))
     path = target.device.path
     if writing:
         args += ("if=/dev/zero",)

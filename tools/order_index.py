@@ -121,6 +121,8 @@ class Evidence:
             self.attempt = row
             self.reply = self.flush = None
         elif kind in ("return", "launch-error") and row["argv"][0].split("/")[-1] == "dd":
+            if not self.plan and {"count=0", "if=/dev/zero", "of=/dev/null"} <= set(row["argv"]):
+                return
             if not self.attempt or row["operation"] != self.attempt["operation"]:
                 raise ValueError
             self.reply = 125 if row.get("overflow") else row.get("status", 127)

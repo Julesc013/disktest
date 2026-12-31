@@ -34,7 +34,7 @@ def read_back(fd, offset, count):
 
 
 def persist(target, commands):
-    commands.blocking("Flush the selected device", os.fsync, target.fd)
+    commands.blocking("Flush the selected device", os.fsync, target.fd, effect="target-flush")
 
 
 def sample(target, span, commands):

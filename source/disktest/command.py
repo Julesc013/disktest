@@ -101,10 +101,10 @@ class Commands:
             self.poll()
         return self.skip or self.end
 
-    def blocking(self, label, fn, *args, writes=False):
+    def blocking(self, label, fn, *args, writes=False, effect=None):
         """Wait for a real return, including when the kernel is slow to finish."""
         self.log.say("  " + label, "action")
-        self.log.record("work", label=label)
+        self.log.record("work", label=label, effect=effect)
         if writes:
             self.log.require_debug()
         started = time.monotonic()
@@ -118,7 +118,7 @@ class Commands:
             except Exception as exc:
                 self.log.record("work-error", label=label, error=repr(exc))
                 raise
-        self.log.record("work-return", label=label, elapsed=time.monotonic()-started)
+        self.log.record("work-return", label=label, effect=effect, elapsed=time.monotonic()-started)
         self.log.say("    OK   " + label, "ok")
         return result
 

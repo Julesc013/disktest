@@ -205,7 +205,8 @@ class Output:
         if outcome is not None:
             export = "failed" if self.export_failed else "closed" if self.save_requested else "not requested"
             self.record("delivery", human=export, screen_failed=self.screen_failed,
-                        intended_exit=2 if self.delivery_failed else outcome)
+                        another=outcome == "another",
+                        intended_exit=None if outcome == "another" else 2 if self.delivery_failed else outcome)
         try:
             self.debug.close()
         except OSError as exc:

@@ -40,11 +40,13 @@ class Run:
         device.recheck(self.target)
         value = health.observe(self.plan.device, phase, self.epoch, self.cmd)
         device.recheck(self.target)
-        self.cmd.log.observed(value)
         if (value.observed_id != self.plan.device.dev_id or "health identity mismatch" in value.gaps
                 or value.unit_serial and any(h.unit_serial and h.unit_serial != value.unit_serial
                                              for h in self.observations)):
+            self.cmd.log.record("health-rejected", phase=phase, observed_id=value.observed_id,
+                                unit_serial=value.unit_serial, gaps=value.gaps)
             raise Unsafe("The health observation identifies a different device")
+        self.cmd.log.observed(value)
         self.observations.append(value)
         self.last_checkpoint = self.epoch
 

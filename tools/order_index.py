@@ -47,6 +47,8 @@ def describe(row):
         return f"retry from {integer(row['offset'])}, wait {integer(row['delay_s'])}s"
     if kind == "delivery":
         human = {"closed": "closed", "failed": "failed", "not requested": "not requested"}[row["human"]]
+        if row.get("another") and row["intended_exit"] is None:
+            return f"human log {human}, another device requested"
         return f"human log {human}, intended exit {integer(row['intended_exit'])}"
     if kind == "order-outcome":
         grade = {None: "no grade", "PASS": "PASS", "FAIL": "FAIL"}[row["grade"]]
@@ -68,7 +70,8 @@ class Evidence:
         self.disk = self.plan = self.attempt = self.reply = None
         self.final = self.delivered = self.assessed = False
         self.confirmed = self.attempts = 0
-        self.sample = False
+        self.sample = self.initial = self.unresolved = False
+        self.flush = self.work = self.serial = None
 
     def accept(self, row, line):
         if (self.delivered or row["session"] != self.session or integer(row["seq"]) != line
@@ -76,22 +79,37 @@ class Evidence:
             raise ValueError
         self.time = row["monotonic_ns"]
         kind = row["kind"]
-        if kind == "inspection":
+        if kind == "work":
+            if self.work is not None:
+                raise ValueError
+            self.work = row["operation"], row["label"]
+        elif kind in ("work-return", "work-error"):
+            if self.work != (row["operation"], row["label"]):
+                raise ValueError
+            self.work = None
+            if kind == "work-return" and row.get("effect") == "target-flush":
+                self.flush = row["operation"]
+        elif kind == "inspection":
             if self.disk:
                 raise ValueError
             self.disk = row["device"]
         elif kind == "approved":
             disk = self.disk
-            if (self.plan or row["generation"] != disk["generation"] or row["device"] != disk["path"]
+            if (not self.initial or self.plan or row["generation"] != disk["generation"] or row["device"] != disk["path"]
                     or row["capacity"] != disk["capacity_bytes"]):
                 raise ValueError
             self.plan = row
         elif kind == "health":
-            if row["observed_id"] != self.disk["dev_id"]:
+            serial = row.get("unit_serial")
+            if (row["observed_id"] != self.disk["dev_id"] or self.serial and serial and serial != self.serial
+                    or self.final or row["phase"] == "initial" and self.initial):
                 raise ValueError
+            self.initial |= row["phase"] == "initial"
+            self.serial = self.serial or serial
             self.final = row["phase"] == "final"
         elif kind == "sample":
-            if row["extent"] != self.plan["sample"]:
+            if (row["extent"] != self.plan["sample"] or self.final
+                    or row["verified"] and self.flush != row["operation"]):
                 raise ValueError
             self.sample = row["verified"]
         elif kind == "attempt":
@@ -101,7 +119,7 @@ class Evidence:
                     or row["extent"] != [self.confirmed, self.plan["capacity"]]):
                 raise ValueError
             self.attempt = row
-            self.reply = None
+            self.reply = self.flush = None
         elif kind in ("return", "launch-error") and row["argv"][0].split("/")[-1] == "dd":
             if not self.attempt or row["operation"] != self.attempt["operation"]:
                 raise ValueError
@@ -112,13 +130,20 @@ class Evidence:
                     or self.attempt["operation"] != row["operation"]
                     or self.reply is None or self.reply != row["status"]):
                 raise ValueError
-            if end > start and self.plan["mode"] == "zero" and row["flush"] != "returned":
+            if end > start and self.plan["mode"] == "zero" and (
+                    row["flush"] != "returned" or self.flush != row["operation"]):
                 raise ValueError
+            if end == self.plan["capacity"]:
+                self.unresolved = self.reply != 0
+            elif not row["cancelled"]:
+                self.unresolved = True
             self.confirmed, self.attempt = end, None
         elif kind == "order-outcome":
             size = self.plan["capacity"]
             remaining = [self.confirmed, size] if self.confirmed < size else None
-            if (self.assessed or row["long_confirmed"] != [0, self.confirmed]
+            if (self.assessed or row["mode"] != self.plan["mode"] or self.work
+                    or row["grade"] == "PASS" and (self.unresolved or self.attempt or not self.final or not self.sample)
+                    or row["long_confirmed"] != [0, self.confirmed]
                     or row["long_outstanding"] != remaining or row["long_attempts"] != self.attempts
                     or row["sample_verified"] != self.sample or row["final_observed"] != self.final
                     or row["complete"] and (remaining or not self.final or not self.sample)):
@@ -145,6 +170,9 @@ def index(stream):
                     if row["schema"] != 2:
                         raise ValueError
                     evidence = Evidence(row)
+            if kind in ("launch", "return") and (not isinstance(row["argv"], list)
+                    or not row["argv"] or not all(isinstance(a, str) for a in row["argv"])):
+                raise ValueError
             if evidence:
                 evidence.accept(row, line)
             if kind == "launch":
@@ -162,7 +190,7 @@ def index(stream):
                 print(f"line {line:<6} {(clock-first)/1e9:9.3f}s  {description}")
         if not line:
             raise ValueError
-    except (OSError, LookupError, TypeError, ValueError, RecursionError, OverflowError):
+    except (OSError, LookupError, TypeError, ValueError, RecursionError, OverflowError, AttributeError):
         print(f"Cannot index this session at line {line or 1}. Check the original privately.", file=sys.stderr)
         return 2
     if pending:

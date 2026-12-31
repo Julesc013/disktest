@@ -1,0 +1,48 @@
+DiskTest 0.9.0-rc.26 software verification, 1 January 2027 AEDT
+Supplementary implementer record. Independent decisions are in the separate signed-input review records.
+Frozen input c4b416ede00eea30ddbb49dd5a5a661bb7396d13
+Tree 47da1a57f9a59bd8e7af3a7cc0e1f3b770294a53
+Runtime SHA-256 786c52a0df5cc884ca89c0df9880d444f546bb014865fc3904be88b3d192149c
+
+The change from f2b9b81f constrains new install directories to 0755 before the caller mask. It adds a paired S15 regression, operator guidance and earlier review records. The order source, router and journal reader were identical in git diff. A clean input for review must still be tested separately. A signed input is a GitHub commit reference, not a claim of signed application binaries.
+
+Local commands from the clean tree. Replace the output directories with fresh temporary paths and FILENAME with each of the three packages.
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -B -m unittest discover -s tests -p test_release_readiness.py -v
+python3 -B -m unittest discover -s tests -p test_product_publication_090.py -v
+python3 -B -m unittest discover -s tests -p test_current_publication_083.py -v
+python3 -B tools/direct_publish.py --prepare OUT
+/usr/bin/python3 -B tools/direct_publish.py --prepare OUT2 --compare OUT
+python3 -IBS tests/engine/fixtures/packed_suite.py OUT/FILENAME
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.26
+
+Local CPython 3.12.16 ran 177 tests in 104.948 s, including 176 passes and one expected skip, the future B15 picker. The readiness and two fake-publication suites passed 32, 5 and 24 tests respectively. Public Markdown checks passed. Python 3.13.5 reproduced the build, including the checksum file. In isolated package replays the 13 application modules came from each selected distribution. Each ran 153 tests with only B15 skipped. Portable 26.389 s, source 25.924 s, setup 28.756 s.
+
+SHA-256, length in bytes and intended name
+ce3bb5db85b7d912d6a1a03e0768f4f9135e3c0cc5fb5a4dc3e08dda67b3eb13 154107 DiskTest-0.9.0-rc.26.pyz
+fe9b7b78d9270e44190ab35d0c73966a59e736354c31cfcc5cda752a130ec98a 167096 DiskTest-0.9.0-rc.26-setup.zip
+015f05ddce5893165dca27cc15fbceb3a6e654c6606db4a4459814b63d0dc10e 428198 DiskTest-0.9.0-rc.26-source.zip
+2c7d580709b497e264f439137391fc0e6f340c8819f4b21c999d2b9dcfbb9f12 286 SHA256SUMS
+
+Hosted workflow https://github.com/Julesc013/disktest/actions/runs/52998642421
+Each Python job ran the same 177 tests with B15 alone skipped. Values are seconds and peak resident KiB of test discovery, not performance targets for a drive operation.
+164098974239 Python 3.11 51.475 s 110908 KiB
+164098974182 Python 3.12 50.172 s 110012 KiB
+164098974040 Python 3.13 48.761 s 73452 KiB
+164098974254 Python 3.14 59.949 s 82624 KiB
+Access preflight https://github.com/Julesc013/disktest/actions/runs/52998642412 job 164098974031 reported release_state absent and persistent_mutations 0.
+
+Additional local exercises on the frozen bytes
+Use a fresh 0700 parent under a 0002 creation mask in a pseudoterminal. Start the PYZ with setup --prefix DIR and send one response to the single confirmation prompt. Enter, n and EOF cancelled with exit 0. Ctrl+C interrupted with exit 130. All left the prefix absent. Only y applied the reviewed plan. The separate negative case in test_setup.py retains and refuses a pre-existing 0775 prefix. A restrictive mask can make a parent path private even when an enclosed executable instance is readable. Check effective access under the technician account.
+
+The 15-call audit and 12-command read-only media trial described in software-f2b9b81f.txt were repeated against this build. Zero Python socket events in the instrumented process. A committed uninstall interrupted after the receipt unlink recovered twice. Strict verification of the outer ZIP, relocating a portable command, an extracted setup directory, redirected input and the final removal all behaved as expected.
+
+Measure regular file lengths independently after installing the PYZ, repeating, updating twice from the extracted source with only the application version varied, cleanup, rollback and uninstall. The two updates use synthetic version declarations. Observed 157821, 157821, 312631, 467255, 312602, 312602 and 26 bytes. Net cleanup was 154653 bytes. All differences agreed with JSON. Only the owner marker and lock remained after uninstall. This excludes filesystem allocation overhead. Peak child usage was 18036 KiB. No changes to the machine outside the disposable fixture.
+
+Standalone development suite from an extracted Git-free source ZIP ran 176 tests in 105.901 s with only B15 deferred. Hosted packaging job 164098974107 matched all three package digests. Its three isolated replays loaded the 13 application modules from their intended package and ran 153 tests each with only B15 deferred. All 143 companion tests passed. The historical Adaptive LSBLK 2.0.0 archive and its 30 members were unchanged.
+
+Offline SCSI station job 164098973794. All six direct workflow jobs succeeded. The guest built matching packages, verified offline user and system setup, ordinary refusal, installed launch, transcript and system removal. It reported 48 indexed sessions including 29 assessments. Its independent assessment comparison covered a specified set of 27 completed and interrupted sessions. These counts overlap.
+
+One emulated SAS controller handled eight overlapping typed orders. In a separate eleven-order trial ten peers completed before the throttled order. The guest checked exact bytes and logs, 512 and 4096 byte sectors, SAS, AHCI, USB and NVMe paths, a competing writer refusal, a kernel I/O error at 8388608 in 33554432 bytes, and a resumed 167772160 byte read split at 25165824. The final station sentinel was present. Read the independent station record for scope and additional controls.
+
+These are development and synthetic station checks. The three anticipated physical Zero orders, physical firmware behaviour, published downloads, stable qualification and owner approval are outside this evidence. No promotion, tag or publication.

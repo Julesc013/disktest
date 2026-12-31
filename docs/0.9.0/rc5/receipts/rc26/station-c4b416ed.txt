@@ -1,0 +1,54 @@
+DiskTest RC26 independent station decisions
+Reviewer /root/station26 (subagent, independent)
+Source c4b416ede00eea30ddbb49dd5a5a661bb7396d13
+Date 1 January 2027 AEDT
+
+G3 PASS within the direct prerelease scope for selection, identity and active-use protection.
+G4 PASS within the dedicated-station and non-forking native-helper scope for operation, controls, coverage and custody.
+G8 PASS within the tested software scope for integration, peer isolation, timing and cost.
+These decisions apply only to this exact input. They do not authorise release, deployment or physical testing.
+
+Local commands in the read-only detached checkout
+git rev-parse HEAD
+git status --porcelain
+git diff --stat f2b9b81f0e41b448746b5aa61d0480ba6ccd8405 HEAD
+git diff f2b9b81 HEAD -- source tests tools run.py docs/INSTALLATION.md
+git rev-parse f2b9b81:source/disktest HEAD:source/disktest
+python3 -B -m unittest tests.engine.test_{device,topology,revalidation,media,filesystem,receipt,procedure,command,population,workshop_journey,assessment,policy,start,order_index,journey,health,workshop_health,output}
+python3 -B -m unittest tests.engine.test_setup.Distribution.test_fresh_directories_resist_group_writable_umask_without_changing_existing_ones
+python3 -B tests/engine/fixtures/parallel_probe.py
+python3 -B tests/engine/fixtures/gpt_probe.py
+python3 -B tests/engine/fixtures/order_cost.py
+python3 -IB tools/direct_archive.py TEMPORARY_DIRECTORY
+
+Compared all changes since the previous freeze. Both source/disktest Git trees were 7e3fdeaa940076e44f0409ee4ce74514114aa1a4. The sole executable change was a mode of 0755 for directories newly created by disktest_setup.transaction.mkdir. Checked the installed route again because all three packages changed. Neither the evidence reader nor the guest code changed. All 149 targeted methods passed on Python 3.12.16 with coreutils dd 9.7, in 24.198 s inside unittest, 25.280 s including interpreter. Suite child high-water was 85,452 KiB from a fresh resource.getrusage(RUSAGE_CHILDREN) parent. The separate setup regression passed.
+
+Installed path recheck. For masks 0000, 0002, 0022 and 0077, in private temporary directories, invoke python3 -IBS DISKTEST_PYZ setup --prefix NESTED_PREFIX --apply --json twice, with subprocess.run umask and isolated HOME. Each returned applied and then unchanged. Each managed command reported DiskTest 0.9.0-rc.26 and returned 2 for --inspect with empty input, without reaching Start. Existing 0775 was blocked with exit 4, unchanged and empty. No new directory allowed group or public writes. An additional initial assertion expecting every directory to be 0700 under 0077 was too broad. The provisioned parents and bin were 0700, and the installed code instance was explicitly chmod 0755 under those private parents. Rechecked the exact modes. For each mask, independently compared installed disktest.pyz to the original, imported that archive first under python3 -IBS and verified all disktest module origins. Bench accepted and declined Zero orders either wrote exactly 2,097,664 zero bytes and recorded an outcome, or left the nonzero file unchanged without preparation. Each transcript equalled the human file. These exercise the installed payload. The guest additionally checks the supervised installed command.
+
+G3. On a private test_population.populate(root,1,False) tree, simulated the selection's device number and a 160 MiB sparse regular file with 512-byte units. Wrote BootCurrent and Boot0011 load-option records with an HD node, partition 1 at sector 2048. Matching GPT part_id and matching DOS disk signature at offset 440 each returned active system storage. Unrelated GUID or signature stayed eligible. Truncating the entry by five bytes in either case raised an unknown boot identity. A loader PARTUUID of 10ab3421-01 matched the little-endian disk signature 2134ab10. The suite contrasts protected twins, changed mounts, active and disappearing swap, backing changes, retired descriptors and competing writers.
+
+G4. Captured Commands.begin in Bench and set interrupted during the first device.recheck of the sample or Full zero step. End during sample left every byte untouched. End before long dispatch started no transfer and kept only the verified sample with limited PASS and incomplete exit 2. Resume repeated the check. Introducing a new writer prevented dispatch. Ordinary Resume completed the exact Zero order. Simulated terminal statuses 125, 126 and 127 with simultaneous Skip each stopped after one attempt, returning 2 without PASS. Adding iflag=synthetic_unsupported to the native dd arguments produced one rejected zero-count probe, no order prompt, no preparation and no file change. Normal Read issued a successful probe and a transfer. The suite tested failed flush, delayed settlement, stale controls, repeated Skip, cancellation, identity change, GPT ownership, inconsistent sample or final evidence and a 12-hour simulated stall. Six GPT fixture files retained the same digests across inspection. An array-only image and a blank image both gave empty signature reports, confirming why byte checks matter.
+
+Native range pairs. For each Read and Zero and logical units of 512 and 4096, called media.transfer on a private file with one guard unit on either side and lengths one unit, 4 MiB minus one unit, 4 MiB and 4 MiB plus one unit. Verified exact offsets and byte contents across 16 successful requests totalling 50,340,864 bytes. For each span, extending either boundary, misaligning either boundary or using an empty span was refused with bytes and seek offset unchanged. All 80 adverse cases passed.
+
+The native GNU dd limit in docs/SUPPORT_MATRIX.md is material. Commands.run with temporary stdout and a Python child writing one byte after 0.6 s returned at 0.626 s with the byte present. A deliberately unsupported wrapper spawning that writer with closed stderr returned at 0.056 s before the byte. The zero-count check establishes option compatibility only. Detached writers and wrappers handing off work are outside these decisions.
+
+G8. In 1, 8, 11 and 16 independent CLI processes, every group synchronized before first completion and checked all file contents and transcripts, in 0.92, 2.77, 2.64 and 4.61 seconds respectively. A stalled simulated flush did not stop independent peers. In 63 further 2,097,664-byte orders, the SAS HDD, SAS SSD with missing endurance and SATA SSD made two, four and two simulated SMART calls respectively, invariant across populations of 1, 11 and 24. Helpers closing both pipes before exit retained statuses 0 and 5, with median 121.68 and 130.02 ms across seven repeats. These costs apply to the harness only.
+
+Hosted workflow https://github.com/Julesc013/disktest/actions/runs/52998642421
+Checked the commit association and checkout SHA in the logs. Python 3.11, 3.12, 3.13 and 3.14 jobs 164098974239, 164098974182, 164098974040 and 164098974254 each ran 177 cases. 176 passed, with only the B15 future picker deferred. Suite times were 51.475, 50.172, 48.761 and 59.949 seconds respectively.
+
+Independent temporary build, byte count and SHA-256
+DiskTest-0.9.0-rc.26-setup.zip 167096 fe9b7b78d9270e44190ab35d0c73966a59e736354c31cfcc5cda752a130ec98a
+DiskTest-0.9.0-rc.26-source.zip 428198 015f05ddce5893165dca27cc15fbceb3a6e654c6606db4a4459814b63d0dc10e
+DiskTest-0.9.0-rc.26.pyz 154107 ce3bb5db85b7d912d6a1a03e0768f4f9135e3c0cc5fb5a4dc3e08dda67b3eb13
+
+Hosted guest and delivery
+https://github.com/Julesc013/disktest/actions/runs/52998642421/job/164098973794
+https://github.com/Julesc013/disktest/actions/runs/52998642421/job/164098974107
+
+All six jobs succeeded. I checked the commit SHA in the offline SCSI station and packaging logs. All three hashes above matched the /delivery/ lines, clean guest comparison and packaging job. Each packaged run exercised 13 modules from that archive and had 152 passes plus one deferred picker check.
+
+The guest verified offline setup, installed execution, transcript and removal. It separately checked direct inspection, refusal, active swap retention and no unapproved release of busy, alias-held, competing-writer or changed mounts. Independent verification covered 512-byte Zero and 4096-byte Read. Controller witnesses included mptsas, AHCI, USB storage and NVMe. I counted 17 remount comparison messages and 17 verified removals, eight distinct overlapping SAS order receipts totalling 1,077,936,128 bytes, and ten peers finishing before the throttled eleventh. The kernel offset trace confirmed 25,165,824 bytes followed by the remaining 142,606,336 of a 167,772,160-byte read. Two Skips stopped at 50,331,648 bytes and End at 25,165,824, each incomplete. Injected EIO and retry left 8,388,608 of 33,554,432 bytes credited without a positive grade. The console finished with 48 indexed sessions including 29 assessments and DISKTEST_SYNTHETIC_COMPLETE. The checked guest assertions separate 26 complete passes, two limited passes and one incomplete order without grade.
+
+Boundaries. Local work used disposable regular files and synthetic models. Hosted results describe emulated devices. There was no local guest execution, physical device use or repository mutation. Actual HBA and firmware behaviour, hidden namespaces, undiscovered boot paths, other hosts, overnight station use and the three anticipated physical order records remain outside these decisions. G10 post-publication review and G11 or A32 physical acceptance are separate.

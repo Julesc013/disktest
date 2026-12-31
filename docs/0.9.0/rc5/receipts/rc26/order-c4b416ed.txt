@@ -1,0 +1,22 @@
+DiskTest 0.9.0-rc.26 independent software review, fourth freeze
+Reviewer /root/order_review, independent subagent
+Source c4b416ede00eea30ddbb49dd5a5a661bb7396d13
+1 January 2027 AEDT, Python 3.12.16. git rev-parse HEAD matched. git status --short was empty before and after the review.
+R5-G1 PASS
+R5-G2 PASS
+R5-G5 PASS
+
+Commands from this checkout under Bash
+git diff --stat f2b9b81f0e41b448746b5aa61d0480ba6ccd8405 HEAD
+git diff --exit-code f2b9b81f0e41b448746b5aa61d0480ba6ccd8405 HEAD -- source/disktest/ source/disktest_entry.py run.py tools/order_index.py
+git rev-parse HEAD:source/disktest HEAD:tools/order_index.py f2b9b81f0e41b448746b5aa61d0480ba6ccd8405:source/disktest f2b9b81f0e41b448746b5aa61d0480ba6ccd8405:tools/order_index.py
+python3 -B -m unittest tests.engine.test_{workshop_journey,health,workshop_health,assessment,order_index,procedure,receipt,journey,policy,start}
+for file in /tmp/order-review-{a,g5,health,b-field,b-sinks,c-extra}.py; do python3 -IBS "$file"; done
+
+The only source edit since the third freeze was an explicit mode 0755 when creating setup directories. The order and entry diff returned 0. Both revisions have order tree 7e3fdeaa940076e44f0409ee4ce74514114aa1a4 and index blob cae6f833052cea497419ae0faa3e85f265a6e88b. The 95 focused tests passed in 21.824 seconds. A first probe invocation outside the checkout could not import tests. After confirming the working directory, all six temporary probes ran on this source. The fixture methods and edits are documented in docs/0.9.0/rc5/receipts/rc26/order-f2b9b81f.txt. I compared results directly on this revision.
+
+G1. Both Read and Zero produced indexable complete fictional orders. Early final observation, missing or failed sample read, swapped sample effects, wrong operation and gapped attempt were rejected on both. Genuine sample write, flush and read failures indexed without a grade on both modes. Absent initial health or flush, changes to serial, capacity, generation, mode or terminal phase, contradictory native status and malformed arguments could not sustain a PASS. Diagnostic failure before the sample stopped writes, human export loss and simultaneous destination failures returned 2. Genuine changed final identity stopped and remained indexable.
+G2. Clean and matched temperature-only NVMe pages permitted PASS. Warnings 0x04, 0x06, 0x10 and 0x20 produced FAIL on both synthetic tool formats. Mixed access and reported fault status 10, 125 and 127 blocked PASS. Missing health refusal prevented work. Explicit continuation permitted a verified order with the expected warning.
+G5. All 38 paired transport and protected-device cases and five refusal controls prevented effects. Ordinary mounted data received one named default-No confirmation. Protected storage did not. Both Another routes closed distinct indexable sessions. Redirected answers matched the transcript. A late Skip was recorded as rejected.
+
+Scope. Synthetic input, fictional health and device use, disposable regular files and altered journals. No hardware, installer certification, published downloads, field logs or release authority. No repository changes.

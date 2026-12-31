@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.26",
+  "runtime_tree_sha256": "786c52a0df5cc884ca89c0df9880d444f546bb014865fc3904be88b3d192149c",
+  "gate": "R5-G1",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/order_review",
+    "source_commit": "c4b416ede00eea30ddbb49dd5a5a661bb7396d13",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc5/receipts/rc26/order-c4b416ed.txt",
+      "sha256": "ca8bb0025f90b337fc7711b9af9f3d5e6165a412e2ea91adc07d85d5b3902294"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/rc26/software-c4b416ed.txt",
+      "sha256": "22205c440a8eace7d46b82ceea2792196a3ef741bb48c90c8f4464a06987152a"
+    }
+  ]
+}

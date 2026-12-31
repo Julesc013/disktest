@@ -1,5 +1,12 @@
 # Changelog
 
+## DiskTwin 0.4 · 0.4.0
+
+- Start with whole disks, show hidden rows with H, refresh with R and recheck the selected identity. Preserve direct paths, ranges and batch capture.
+- Discover tools in standard system directories, explain coverage gaps and leave a timestamped transcript of commands, attempts, replies, exclusions, timeouts and verified artifacts.
+- Keep live drive spacing while decoding saved pages locally. Separate inventory, SAS and NVMe facts from the SMART verdict. Verify relocated batches and prior captures offline.
+- Offer the same readable portable file, guided setup ZIP and universal source ZIP. Add independent installation, update, rollback, repair, recovery and removal with local previews.
+
 ## DiskTest 0.9 RC21 · Supervised station hotfix
 
 - Account for restricted processes whose empty mount list can be covered by the checked host table or a complete independent kernel view. Keep unknown coverage closed.

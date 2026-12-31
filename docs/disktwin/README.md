@@ -1,3 +1,119 @@
 # DiskTwin 0.4
 
-Capture Linux disk metadata for private offline tests. Run the readable portable with Python 3 or start the guided setup ZIP. Use separate storage for output. Queries can wake a device and affect controller counters. No media image or drive grade is produced.
+DiskTwin records Linux drive identity, geometry, command replies and missing evidence for offline tests. An inventory can be usable even when the firmware health verdict is unknown. The capture describes zero-filled test media. It includes no disk image, partition contents or filesystem scan. A consumer supplies the virtual media and any behavioural model.
+
+## Run from one file
+
+Use the release asset `disktwin.py` on Linux with Python 3.10–3.14. No pip install or checkout is needed. Start with `doctor` to see the tools this account can find. Use a private output directory on independent storage. Create it first as the account that will read the files.
+
+```sh
+python3 -IBS disktwin.py --version
+python3 -IBS disktwin.py doctor
+mkdir -p -m 700 "$HOME/twins"
+python3 -IBS disktwin.py -o "$HOME/twins"
+```
+
+The picker shows whole disks in discovery order. Enter numbers, inclusive ranges or device paths separated by commas. `H` toggles partitions, loops and other hidden rows. `R` refreshes identities and numbering. `Q` quits. Expanded rows have their own numbers. Check the model and serial on the displayed list. A partition selects its parent disk for drive queries. The system marker is advisory. Persistent paths, SCSI generic nodes and NVMe controllers can also be named directly.
+
+For example, to capture two known targets with a privileged account where authorised, use the following command after confirming both paths and the output filesystem. Use trusted program files and a trusted interpreter when elevated.
+
+```sh
+sudo python3 -IBS disktwin.py -o "$HOME/twins" /dev/sdb /dev/nvme0n1
+```
+
+An output location sharing known target storage is refused. The check cannot identify every remote export, bridge, shared LUN or controller arrangement. Keep the topology and destination stable throughout. Select only authorised devices. Information queries can wake a device, affect counters or encounter firmware faults. This program never requests a media copy, write test, self-test, mount, format, reset or configuration change. `--linux-only` omits protocol probes. `--station` separately records host topology and tool versions.
+
+### Station tools
+
+| Evidence | System utilities |
+|---|---|
+| Discovery, geometry, transport | util-linux including lsblk, blockdev and blkzone, udevadm and lsscsi |
+| SMART, ATA and SAT | smartmontools and hdparm |
+| SCSI, SAS and FC | sg3-utils and sdparm |
+| NVMe | nvme-cli and smartmontools |
+| Station snapshot | Also pciutils and kmod |
+| Sealing and offline verification | zstd or libzstd.so.1 |
+
+Use the station package manager for missing utilities. Setup installs only DiskTwin. The collector checks standard Linux executable directories even when sbin is missing from PATH. Elevated discovery uses only standard system locations. Availability cannot establish device permissions or support. Missing tools, failed commands, exclusions and partial outputs stay visible. If compression or validation fails, keep the private staging path printed by the collector.
+
+The defaults are eight simultaneous helpers, a one-second gap between live commands per target and a 60-second deadline per attempt. `--jobs`, `--gap` and `--timeout` change these. A timeout can be retried once after recovery if the process and identity have settled. Shared routes are serialised. Local decoding, compression and shared version checks are separate. Five minutes is a target, never a cut-off. A slow bridge or a command blocked in the kernel can take longer. Ctrl+C asks workers to stop and retain completed work. Review incomplete captures before use.
+
+Use `--smart-type` only with a confirmed backend such as `sat`, `scsi`, `megaraid,N` or `cciss,N`. The override applies to the entire invocation. Unknown USB bridges receive restricted queries. Raw NVMe diagnostic bodies require explicit `--diagnostics` and may contain sensitive information. No exhaustive vendor sweep is attempted.
+
+## Save and read the evidence
+
+Progress is line-oriented on standard error. Command lines, attempts, results, elapsed time, output lengths, selected diagnostics, omissions and final hashes stay in scrollback. Standard output lists published archive paths. Keep both streams private. To retain a complete transcript in Bash, run this from independent storage with a unique log name.
+
+```bash
+set -o pipefail
+python3 -IBS disktwin.py -o "$HOME/twins" /dev/sdb 2>&1 | tee "$HOME/twins/session-$(date +%s).log"
+```
+
+The transcript summarises actions. The exact binary and text streams live in the archive. Treat logs, archives and indexes as private. They can expose device identifiers, station paths, controller state and vendor information. Keep them out of public issues and repositories.
+
+Each verified target produces one `.tar.zst`. Keep the batch JSON beside its archives when moving them. Duplicate target references share evidence. A station snapshot is separate. Supply the actual filenames to check either a batch or a single archive without accessing a drive.
+
+```sh
+python3 -IBS disktwin.py --verify DiskTwin-BATCH.json
+python3 -IBS disktwin.py --verify CAPTURE.tar.zst --json
+```
+
+- `manifest.json` records the capture identity, source, schema, timing, flags, helpers, attempts, selected outputs, exclusions, warnings and payload SHA-256 values. `attempts.jsonl` records the command history, including skipped helpers. The index binds each 0.4 capture to its final size, digest and sibling name.
+- `fixture.json` records device identity, geometry, observations, namespaces and the zero-fill contract. Use `geometry.size_bytes` and `geometry.logical_sector_bytes` only when present and consistent. Use the recorded namespace ID. Capacity conflicts and uncertain identity can withhold geometry. Never substitute a default sector size or treat unavailable replies as zero.
+- `readiness.inventory` describes identity and geometry. Native SAS metrics, NVMe controller and namespace coverage, and `overall_smart` describe different things. Check each fact required by a test. A historical counter or a command exit of zero cannot establish overall health. A missing Boolean SMART result means unknown.
+- The offline check accepts supported 0.2 and 0.3 evidence without rewriting it. Older indexes may lack digests. Integrity checks detect inconsistent bytes and records. They cannot authenticate an unknown producer or recover observations that were never made.
+
+Capture exit 0 means the selected work finished without a blocking capture error. Read the coverage even then. Nonzero can indicate an unresolved target, conflicting evidence, exhausted retries, missing publication or interruption. Offline verification returns nonzero for incomplete or invalid input. CLI usage errors return 2 and an interrupted capture normally returns 130.
+
+## Optional managed setup
+
+The setup ZIP runs directly. The source ZIP is a self-contained product tree to extract and run, test or rebuild. All three formats use the same portable program. Choose one method.
+
+```sh
+python3 -IBS DiskTwin-0.4.0-setup.zip --user
+python3 -IBS disktwin.py setup --user
+python3 -IBS source/disktwin/disktwin.py setup --user
+```
+
+Interactive setup previews changes and defaults to No. Without a terminal or with `--json`, changes require `--apply`. Use `--dry-run` for a preview. The ZIP supports `--scratch DIR` for temporary files. Creating or removing an installation never starts the collector or modifies shell startup files.
+
+| Selection | Command | Software state |
+|---|---|---|
+| `--user` | `~/.local/bin/disktwin` | `~/.local/share/disktwin` |
+| `--system` | `/usr/local/bin/disktwin` | `/usr/local/share/disktwin` |
+| `--portable DIR` or `--prefix DIR` | `DIR/bin/disktwin` | `DIR/share/disktwin` |
+
+Use an explicit scope when elevated. Use a local filesystem supporting permissions, advisory locks, atomic no-replace rename and directory sync. A moved installation still needs the recorded Python interpreter. Run the loose file when these features are unavailable. Use the full command path if another copy wins on PATH.
+
+```sh
+~/.local/bin/disktwin status
+~/.local/bin/disktwin doctor --smoke
+~/.local/bin/disktwin versions --json
+~/.local/bin/disktwin verify
+~/.local/bin/disktwin compare ./disktwin.py
+~/.local/bin/disktwin update ./disktwin.py --offline --dry-run
+```
+
+`verify` checks software. `--verify ARCHIVE` checks evidence. Local maintenance works offline. `--online` explicitly requests GitHub access. For example, `update --online --channel stable --dry-run` considers only eligible DiskTwin releases. Specify `--tag disktwin-v0.4.0` for an exact release. Candidate releases need `--channel candidate`. Check the selected version and origin before applying. Use trusted media. A package manifest or adjacent checksum list alone cannot establish its publisher.
+
+For a pinned installation use `setup --user --verify required --expected-sha256 HEX` with the trusted digest of the supplied file, including the outer ZIP when using one. Installed `verify --expected-sha256 HEX` checks the portable payload. Default `auto` allows a structurally valid unverified local copy. `required` needs an independent reference. `off` skips optional comparisons. An explicit conflicting digest blocks normal setup. Inspect unexpected bytes before proceeding.
+
+### Recovery and removal
+
+- `rollback` selects a retained intact application. `update --setup-only` and `rollback --setup-only` manage the setup provider independently. `versions --pin ID` protects a copy until `versions --unpin ID`. `cleanup` lists unprotected intact software eligible for removal.
+- If a command is missing or damaged, start a separate trusted copy with `python3 -IBS disktwin.py repair --user`. Supply the exact original media as an additional argument for missing or damaged payloads. Preserve modified files. If a change was interrupted, first run `python3 -IBS disktwin.py recover --user` from fresh media. Use the original prefix. Repeating recovery is safe.
+- `uninstall` retires the command and removes eligible owned software. Changed files, unknown files, pins, captures, logs and staging evidence are preserved. Empty store directories and a lock can remain. Never put workshop evidence inside the installation.
+- Maintenance JSON schema 1 includes outcome, scope, source, active and proposed selections, changes and blockers. Exit 0 includes previews and cancellations. Check the outcome before assuming a change. Exit 1 indicates an operational error, 2 usage or missing selection, 3 validation or drift, 4 ownership or contention, 5 pending recovery and 130 interruption.
+
+## Build from the source ZIP
+
+From the extracted root, run these commands on Linux. Use an empty build directory. The local tests use disposable files and scripted device responses.
+
+```sh
+python3 -IBS tests/disktwin.py
+python3 -IBS -m unittest discover -s tests/delivery/disktwin -v
+python3 -IBS tools/disktwin/build.py dist
+(cd dist && sha256sum -c SHA256SUMS)
+```
+
+Compare rebuilt digests to the release. The published checksum list additionally covers the separate validation record. See the source notice in `docs/disktwin/NOTICE.md`. Virtual devices and synthetic probes exercise software behaviour. They do not qualify physical drives, adapters or controllers.

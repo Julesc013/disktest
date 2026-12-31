@@ -2,10 +2,12 @@
 
 ## DiskTwin 0.4.0 · independent branch
 
-- [ ] DT4-1 · Reproduce missing helper discovery, picker clutter, incomplete summaries and silent calls with anonymous controls. Keep device spacing, serialised routes and best-effort capture.
-- [ ] DT4-2 · Reconcile observations and journals, check moved indexes offline and distinguish inventory, native data and overall health.
-- [ ] DT4-3 · Build the same portable program, guided setup and universal source. Test independent offline maintenance and recovery without device access.
-- [ ] DT4-4 · Exercise the published formats, simulated multi-target workloads and adverse cases. Preserve prior releases, unrelated products and the repository latest pointer.
+- [x] DT4-1 · Reproduce missing helper discovery, picker clutter, incomplete summaries and silent calls with anonymous controls. Keep device spacing, serialised routes and best-effort capture.
+- [x] DT4-2 · Reconcile observations and journals, check moved indexes offline and distinguish inventory, native data and overall health.
+- [x] DT4-3 · Build the same portable program, guided setup and universal source. Test independent offline maintenance and recovery without device access.
+- [x] DT4-4 · Exercise the three distribution formats, simulated multi-target workloads and adverse cases. Bind publication to a separate reviewed source revision.
+
+Release checks belong to the exact source revision and the separate publication workflow. Keep earlier releases and the repository Latest selection intact. A future 0.5 investigation can assess granular progress and estimates without replacing the line transcript.
 
 Scope is the standalone DiskTwin branch. The DiskTest queue below is unchanged.
 

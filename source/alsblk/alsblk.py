@@ -474,8 +474,8 @@ def validate_snapshot(stdout: str) -> dict[str, Any]:
         for key, value in node.items():
             if key == "children":
                 continue
-            values = value if isinstance(value, list) else [value]
-            if any(isinstance(v, (dict, list)) for v in values):
+            if isinstance(value, dict) or (isinstance(value, list) and
+                                           any(isinstance(v, (dict, list)) for v in value)):
                 raise RuntimeError(f"native lsblk JSON {location}.{key} must be a scalar or scalar array")
     return obj
 
@@ -588,7 +588,7 @@ def safe_text(value: Any, separator: str = " | ", escape_format_controls: bool =
 
 
 def truncate(text: str, limit: int, mode: str, ellipsis: str) -> str:
-    if limit <= 0 or display_width(text) <= limit or mode == "none":
+    if limit <= 0 or mode == "none" or display_width(text) <= limit:
         return text
     ewidth = display_width(ellipsis)
     if ewidth >= limit:
@@ -635,9 +635,13 @@ def take_cells(text: str, cells: int, right: bool = False) -> str:
     return "".join(reversed(result) if right else result)
 
 
-def printable(text: str) -> str:
-    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
-    if text.isascii() and encoding.lower() in {
+def output_encoding() -> str:
+    return (getattr(sys.stdout, "encoding", None) or "utf-8").lower()
+
+
+def printable(text: str, encoding: str | None = None) -> str:
+    encoding = encoding or output_encoding()
+    if text.isascii() and encoding in {
             "utf-8", "utf8", "ascii", "us-ascii", "ansi_x3.4-1968",
             "latin-1", "iso8859-1", "iso-8859-1"}:
         return text
@@ -648,24 +652,28 @@ def flatten_tree(nodes: list[dict[str, Any]], settings: Settings,
                  columns: list[Column], identities=None) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
     unicode_tree = settings.tree == "unicode"
+    encoding = output_encoding()
+    fields = [(col, col.field.lower()) for col in columns]
     stack = [(node, "", True, i == len(nodes) - 1) for i, node in reversed(list(enumerate(nodes)))]
     while stack:
         node, ancestor_prefix, root, last = stack.pop()
         branch = "" if root else ancestor_prefix + (
             ("└─" if last else "├─") if unicode_tree else ("`-" if last else "|-"))
         row: dict[str, str] = {}
-        for col in columns:
-            rendered = safe_text(node.get(col.field.lower()), settings.mount_separator,
+        for col, key in fields:
+            rendered = safe_text(node.get(key), settings.mount_separator,
                                  settings.escape_format_controls)
             if col.maximum:
                 allowance = (max(1, col.maximum - display_width(branch)) if col.field == "NAME"
                              else max(col.maximum, display_width(col.field)))
                 rendered = truncate(rendered, allowance, col.truncation, settings.ellipsis)
-            row[col.field] = printable((branch if col.field == "NAME" else "") + rendered)
+            row[col.field] = printable(branch + rendered if col.field == "NAME" else rendered, encoding)
         rows.append(row)
         if identities is not None:
             identities.append(disk_identity(node))
-        children = node.get("children") or []
+        children = node.get("children")
+        if not children:
+            continue
         child_prefix = "" if root else ancestor_prefix + (
             ("  " if last else "│ ") if unicode_tree else ("  " if last else "| "))
         stack.extend((child, child_prefix, False, i == len(children) - 1)

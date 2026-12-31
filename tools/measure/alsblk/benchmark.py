@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tracemalloc
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3] / "source/alsblk"
@@ -48,8 +49,7 @@ def data(count):
 
 
 def render(module, payload, original_config=None):
-    settings, columns = (module.parse_config(original_config.read_text(encoding='utf-8')) if original_config
-                         else module.parse_config(module.DEFAULT_CONFIG_TEXT))
+    settings, columns = module.parse_config(original_config or module.DEFAULT_CONFIG_TEXT)
     obj = (module.validate_snapshot(payload) if hasattr(module, 'validate_snapshot')
            else json.loads(payload))
     rows = module.flatten_tree(obj['blockdevices'], settings, columns)
@@ -84,6 +84,15 @@ def compare(functions, samples=11, repeat=1):
     return {name: summary(times) for name, times in values.items()}
 
 
+def peak_bytes(function):
+    tracemalloc.start()
+    try:
+        function()
+        return tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', type=Path)
@@ -94,20 +103,23 @@ def main():
         parser.error('supply both baseline paths or neither')
     current = load(ROOT/'alsblk.py', 'benchmark_v2')
     original = load(args.baseline, 'benchmark_original') if args.baseline else None
-    result = {'scope': 'Synthetic renderer/config/process costs, NOT real native inventory',
+    baseline_text = args.baseline_config.read_text(encoding="utf-8") if original else None
+    result = {'scope': 'Synthetic renderer, config and fixture backend',
               'date': datetime.date.today().isoformat(), 'python': platform.python_version(),
               'platform': platform.platform(), 'samples': 11, 'warmups': 2,
               'width': 120, 'columns': 38, 'source_sha256':
               hashlib.sha256((ROOT/'alsblk.py').read_bytes()).hexdigest(),
+              'baseline_sha256': hashlib.sha256(args.baseline.read_bytes()).hexdigest() if original else None,
               'renderer': []}
     for count in (16, 128, 1024):
         payload = data(count)
         methods = {'v2': lambda: render(current, payload)}
         if original:
-            methods['original'] = lambda: render(original, payload, args.baseline_config)
+            methods['original'] = lambda: render(original, payload, baseline_text)
         outputs = [f() for f in methods.values()]
         result['renderer'].append({'rows': count, 'identical_output': len(set(outputs)) == 1,
-                                   'timings': compare(methods)})
+                                   'timings': compare(methods),
+                                   'peak_python_bytes': {k: peak_bytes(f) for k, f in methods.items()}})
     with tempfile.TemporaryDirectory(prefix='lsblk-benchmark-') as temp:
         folder = Path(temp)
         config = folder/'config.conf'
@@ -142,17 +154,22 @@ def main():
                    'v2_file': lambda: process(ROOT/'alsblk.py', config),
                    'v2_embedded_no_site': lambda: process(ROOT/'alsblk.py', no_site=True)}
         if original:
+            if hasattr(original, 'DEFAULT_CONFIG_TEXT'):
+                methods['original_embedded'] = lambda: process(args.baseline)
             methods['original_file'] = lambda: process(args.baseline, args.baseline_config)
             methods['original_file_no_site'] = lambda: process(args.baseline, args.baseline_config, True)
         outputs = [f() for f in methods.values()]
         result['mocked_process'] = {'rows': 16, 'identical_output': len(set(outputs)) == 1,
                                     'timings': compare(methods)}
     result['method'] = ('Renderer includes one config parse, JSON processing, normalization, '
-        'measurement, selection and StringIO output; original config read is included. '
+        'measurement, selection and rendering. Config text is preloaded for both. '
+        'Peak Python allocations use one separate traced run per renderer. '
         'Config measurement averages 100 calls per sample, warm local file cache. '
         'Mocked process includes Python startup plus a shell exec/cat fixture backend; '
         'it excludes actual lsblk/sysfs/udev/filesystem inventory and terminal painting. '
         'Separate -S cases skip Python site startup. No guarantee for another host.')
+    if not result['mocked_process']['identical_output'] or any(not r['identical_output'] for r in result['renderer']):
+        raise SystemExit('Renderer or fixture backend output changed')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2)+'\n')
     print(json.dumps({'renderer': [{**{k: r[k] for k in ('rows','identical_output')},

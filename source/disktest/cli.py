@@ -78,10 +78,17 @@ def review(plan, log):
     log.say("  Finish     Final health and assessment. No sanitisation claim.")
     mounts = ", ".join(str(m.path) for m in plan.use.mounts)
     release = f"Unmount {mounts} and " if mounts else ""
-    answer = log.ask(f"{release}ERASE {label}? Start [y/N] or edit > ")
-    if answer.lower() == "edit":
-        return "edit"
-    return plan if yes(answer) else None
+    while True:
+        answer = log.ask(f"{release}ERASE {label}? Start [y/N]   E to edit   A for another disk > ").lower()
+        if answer in ("e", "edit"):
+            return "edit"
+        if answer in ("a", "another"):
+            return "another"
+        if yes(answer):
+            return plan
+        if answer in ("", "n", "no"):
+            return None
+        log.say("  Choose Yes, No, Edit or Another.", "warn")
 
 
 def missing_tools(disk, use):
@@ -103,12 +110,14 @@ def intake(req, args, commands):
     log.heading("Inspection")
     log.say(f"  Device     {disk.path}   {disk.model or 'Unknown'}   {disk.serial or ''}")
     log.say(f"  Capacity   {disk.capacity_bytes:,} bytes   {disk.logical_bytes} B sectors")
-    log.say(f"  Medium     {disk.medium or 'Unknown'}   {disk.transport or ''}")
+    log.say(f"  Medium     {disk.medium or 'Unknown'}")
     if disk.stable_id:
         log.say(f"  Stable ID  {disk.stable_id}")
     log.say("  Mounted    " + (", ".join(str(m.path) for m in use.mounts) or "None observed"))
     log.record("inspection", device=disk, use=use)
     baseline = health.observe(disk, "initial", 0, commands)
+    log.say(f"  Attachment {baseline.attachment or 'Unknown'}")
+    log.say(f"  Protocol   {baseline.protocol or 'Unknown'}")
     if "health identity mismatch" in baseline.gaps:
         raise Unsafe("Resolve the conflicting health identity before testing")
     rules = policy.device_rules(disk, use)
@@ -136,6 +145,9 @@ def intake(req, args, commands):
                 log.say("  No competing local writer observed. Access will be rechecked at Start.")
         log.say("Inspection only — no changes requested")
         return 0
+    if os.geteuid() != 0:
+        log.say("  Physical work requires administrator access. Use --inspect for information only.", "warn")
+        return 2
     if missing:
         return 2
     while True:
@@ -147,9 +159,9 @@ def intake(req, args, commands):
             override = all(rule.overridable for rule in restrictions)
             options = "Edit, another device, " + ("override, " if override else "")
             answer = log.ask(options + "or Stop [stop] > ").lower()
-            if answer == "edit":
+            if answer in ("e", "edit"):
                 continue
-            if answer == "another":
+            if answer in ("a", "another"):
                 return "another"
             if answer != "override" or not override:
                 return 2
@@ -166,6 +178,8 @@ def intake(req, args, commands):
         plan = review(proposed, log)
         if plan == "edit":
             continue
+        if plan == "another":
+            return plan
         log.enable_log(order.save_log)
         if plan is None:
             log.say("Declined. No device changes.")

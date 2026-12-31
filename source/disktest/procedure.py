@@ -95,7 +95,8 @@ class Run:
         return clear
 
     def long_pass(self):
-        skips, failures = 0, 0
+        skips, stalls = 0, 0
+        stalled_since = None
         while self.done < self.length and not self.cmd.end:
             self.begin("Full " + self.plan.order.mode,
                        "Omit remaining long pass" if skips else "Defer long pass")
@@ -134,8 +135,17 @@ class Run:
             self.checkpoint("after failure")
             if reply.code == 127 or reply.code == 125:
                 raise OSError("Transfer tool unavailable or invalid reply")
-            failures = 1 if self.done > start else failures + 1
-            delay = min(60, 2 ** min(failures-1, 6))
+            now = time.monotonic()
+            stalls = 0 if self.done > start else stalls + 1
+            if stalls <= 1:
+                stalled_since = now
+            delay = min(60, 2 ** min(max(stalls-1, 0), 6))
+            elapsed = now - stalled_since
+            self.cmd.log.record("retry", offset=self.done, delay_s=delay, stalls=stalls,
+                                stalled_s=elapsed, status=reply.code, attempt=self.long_attempts)
+            if stalls:
+                self.cmd.log.say(f"  No progress at {self.done:,} bytes for {elapsed:.0f}s "
+                                 f"({stalls} attempts). Ctrl+C for controls.", "warn")
             self.begin(f"Waiting {delay}s before retry", "Defer long pass" if not skips else "Omit remainder")
             deadline = time.monotonic() + delay
             while time.monotonic() < deadline:

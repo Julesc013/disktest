@@ -1,5 +1,6 @@
 """One generic SMART request, followed by relevant read-only queries for gaps."""
 import json
+from pathlib import Path
 import re
 from dataclasses import replace
 
@@ -78,7 +79,8 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
     except (ValueError, RecursionError):
         page = {}
         duplicate_keys.clear()
-    smart = reply.argv[0] == "smartctl"
+    tool = Path(reply.argv[0]).name
+    smart = tool == "smartctl"
     if log is not None and smart:
         messages = mapping(page.get("smartctl")).get("messages")
         for item in messages if isinstance(messages, list) else ():
@@ -112,7 +114,7 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
         return Health(device.dev_id, phase, sequence, effect_epoch, {}, None,
                       ("health identity mismatch",), ())
     proto = str(mapping(page.get("device")).get("protocol", "")).upper()
-    nvme = page if reply.argv[0] == "nvme" else mapping(page.get("nvme_smart_health_information_log"))
+    nvme = page if tool == "nvme" else mapping(page.get("nvme_smart_health_information_log"))
     scsi = mapping(page.get("scsi_error_counter_log"))
     required = ["passed", "media error counters"]
     if nvme or proto == "NVME":
@@ -146,14 +148,14 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
             ident = number(mapping(attr).get("id"))
             if ident in ATA:
                 contribute(fields, disputed, ATA[ident], number(mapping(attr.get("raw")).get("value")))
-    elif reply.argv[0] == "sg_logs" and not reply.code and valid:
+    elif tool == "sg_logs" and not reply.code and valid:
         required = ["passed", *SCSI]
         op = "read" if "--page=3" in reply.argv else "write"
         for line in reply.out.splitlines():
             match = re.fullmatch(r"Total uncorrected errors\s*=\s*([0-9]+)", line.strip(), re.I)
             if match:
                 contribute(fields, disputed, op + "_uncorrected", number(match[1]))
-    elif reply.argv[0] == "mmc" and not reply.code and valid:
+    elif tool == "mmc" and not reply.code and valid:
         required = ["pre_eol", "life_a", "life_b"]
         for field, label, limit in (("pre_eol", "PRE_EOL_INFO", 3),
                                     ("life_a", "DEVICE_LIFE_TIME_EST_TYP_A", 11),
@@ -166,12 +168,22 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
     fields = {key: value for key, value in fields.items() if value is not None}
     if fields and (nvme or proto == "NVME"):
         fields["controller_scope"] = True
-    if device.medium == "SSD" and "percentage_used" not in required and reply.argv[0] != "mmc":
+    if device.medium == "SSD" and "percentage_used" not in required and tool != "mmc":
         required.append("percentage_used")
     optional = () if "power_on_time" in page else ("power-on time",)
+    attachment = (device.transport or "").upper()
+    if attachment in ("", "SCSI"):
+        reported = mapping(page.get("scsi_transport_protocol")).get("name")
+        if isinstance(reported, str) and reported.startswith("SAS"):
+            attachment = "SAS"
+        elif any(p.startswith(("end_device-", "sas_host")) for p in Path(device.controller or "").parts):
+            attachment = "SAS"
+        else:
+            attachment = None  # Generic SCSI alone identifies no physical link.
     return Health(device.dev_id, phase, sequence, effect_epoch, fields,
                   reply.code if smart and valid else None, tuple(k for k in required if k not in fields),
-                  tuple(adverse), optional, tuple(conflicts), serial, proto or None, frozenset(disputed))
+                  tuple(adverse), optional, tuple(conflicts), serial, proto or None, frozenset(disputed),
+                  attachment, tuple(required))
 
 
 def evaluate(snapshot):
@@ -202,10 +214,27 @@ def combine(first, part):
     fields = {key: val for key, val in first.fields.items() if key not in disputed}
     for key, value in part.fields.items():
         contribute(fields, disputed, key, value)
-    base = first if first.fields else part
-    return replace(base, fields=fields, gaps=tuple(k for k in base.gaps if k not in fields),
-                   adverse_evidence=first.adverse_evidence + part.adverse_evidence,
-                   conflicts=first.conflicts + part.conflicts, disputed=frozenset(disputed))
+    # Recompute the obligations after combining. A page that reports a
+    # previously absent counter also identifies which other counters matter.
+    pages = (first, part)
+    required = set().union(*(p.required or p.gaps for p in pages))
+    if any(p.required and "media error counters" not in p.required for p in pages):
+        required.discard("media error counters")
+        if not any("passed" in p.required and "media error counters" not in p.required for p in pages):
+            required.discard("passed")
+    conflicts = set(first.conflicts + part.conflicts)
+    protocols = {p.protocol for p in pages if p.protocol}
+    if len(protocols) > 1:
+        conflicts.add("Conflicting health protocols")
+    statuses = [p.status_bits for p in pages if p.status_bits is not None]
+    return replace(first, fields=fields, gaps=tuple(sorted(required - fields.keys())),
+                   required=tuple(sorted(required)), disputed=frozenset(disputed),
+                   optional=tuple(sorted(set(first.optional) & set(part.optional))),
+                   protocol=min(protocols, default=None), attachment=first.attachment or part.attachment,
+                   unit_serial=first.unit_serial or part.unit_serial,
+                   status_bits=(statuses[0] | statuses[-1]) if statuses else None,
+                   adverse_evidence=tuple(sorted(set(first.adverse_evidence + part.adverse_evidence))),
+                   conflicts=tuple(sorted(conflicts)))
 
 
 def extra_queries(device, first):
@@ -302,6 +331,6 @@ def observe(device, phase, effect_epoch, commands):
         log.say("  Missing   " + ", ".join(best.gaps), "warn")
     log.record("health", phase=phase, fields=dict(best.fields), gaps=best.gaps,
                adverse=best.adverse_evidence, conflicts=best.conflicts, status=best.status_bits,
-               unit_serial=best.unit_serial, protocol=best.protocol, optional=best.optional,
+               unit_serial=best.unit_serial, protocol=best.protocol, attachment=best.attachment, optional=best.optional,
                effect_epoch=effect_epoch)
     return best

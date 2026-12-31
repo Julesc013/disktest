@@ -65,6 +65,8 @@ class Health:
     unit_serial: Optional[str] = None
     protocol: Optional[str] = None
     disputed: FrozenSet[str] = frozenset()
+    attachment: Optional[str] = None
+    required: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

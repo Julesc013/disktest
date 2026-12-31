@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased documentation
+## DiskTest 0.9 RC26 · In development
+
+- Keep inspection available without collecting unusable Start approvals. Edit with E or Edit, change devices with A, and repeat unknown answers at review. Retain default No.
+- Separate attachment from command protocol, combine partial health pages by their actual requirements and keep unresolved swap visible. Report the first missing byte and delay during retry.
 
 - Updated the [development sequence](docs/ROADMAP.md#development-sequence), [working rules](AGENTS.md#keep-the-direct-order-simple) and [queue](TODO.md#next-action) for the direct application and independent product delivery. The published RC25 commands and downloads are unchanged.
 

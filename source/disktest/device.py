@@ -270,6 +270,21 @@ def swap_ids(lines):
     return ids
 
 
+def active_swaps(issues):
+    # A swap entry can retire between reading /proc/swaps and stat(). Take
+    # one fresh snapshot. Never infer that a still-unresolved entry is safe.
+    for attempt in range(2):
+        try:
+            rows = (PROC / "swaps").read_text(errors="surrogateescape").splitlines()
+            if not rows or not rows[0].startswith("Filename"):
+                raise ValueError("unrecognised swap table")
+            return swap_ids(rows[1:])
+        except (OSError, ValueError, IndexError) as exc:
+            if attempt:
+                issues.append(f"Cannot establish active swap backing — {exc}")
+    return set()
+
+
 def inspect_use(disk):
     issues, conflicts = [], []
     graph = related(disk.dev_id)
@@ -311,7 +326,7 @@ def inspect_use(disk):
             except OSError:
                 pass  # Another device may have disappeared. Its mount ID is still recorded.
     system = protect(graph, mounts, boot)
-    swaps = swap_ids((PROC / "swaps").read_text().splitlines()[1:]) & members
+    swaps = active_swaps(issues) & members
     held = frozenset(read_id(p) for ident in members for p in (node(ident) / "holders").glob("*"))
     mounted = tuple(sorted((m for m in mounts if m.dev_id in members),
                            key=lambda m: -len(m.path.parts)))

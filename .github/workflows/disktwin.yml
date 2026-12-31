@@ -1,0 +1,72 @@
+name: DiskTwin qualification
+on:
+  push:
+    branches: [work/disktwin-0.4.0, disktwin]
+    paths:
+      - 'source/disktwin/**'
+      - 'tools/disktwin/**'
+      - 'tests/disktwin.py'
+      - 'tests/delivery/disktwin/**'
+      - 'docs/disktwin/**'
+      - '.github/workflows/disktwin.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: disktwin-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            source/disktwin
+            tools/disktwin
+            tests/delivery/disktwin
+            docs/disktwin
+      - run: python3 -IBS tools/disktwin/build.py dist/twin
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends qemu-system-x86 seabios zstd
+      - run: bash tools/disktwin/qualification/guest.sh dist/twin/disktwin.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: disktwin-guest
+          path: guest.json
+          if-no-files-found: error
+
+  software:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            source/disktwin
+            tools/disktwin
+            tests/delivery/disktwin
+            docs/disktwin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Test source, portable, ZIPs and installed commands
+        run: |
+          python3 -IBS tools/disktwin/build.py dist/twin
+          python3 -IBS tests/disktwin.py
+          python3 -IBS -m unittest discover -s tests/delivery/disktwin -v
+          unzip -q dist/twin/*-source.zip -d copied
+          cd copied
+          python3 -IBS tools/disktwin/build.py ../second
+          diff -r ../dist/twin ../second
+          export DISKTWIN_TEST_PROGRAM="$PWD/../second/disktwin.py"
+          python3 -IBS tests/disktwin.py
+          python3 -IBS -m unittest discover -s tests/delivery/disktwin -v

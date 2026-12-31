@@ -621,6 +621,9 @@ def readiness(fixture, facts):
 
 
 def consistency(log, fixture):
+    for obj in (log, fixture):
+        if obj.get("smart_passed") is not None and type(obj["smart_passed"]) is not bool:
+            raise ValueError("Expected a Boolean SMART status or null")
     for key in ("coverage", "smart_passed", "wwid", "requested"):
         if key in log and key in fixture and fixture[key] != log[key]:
             raise ValueError("Fixture disagrees with manifest: " + key)
@@ -678,7 +681,10 @@ def make_fixture(folder, log):
     geometry_sources = []
     namespaces = {}
     def add(source, size, sector):
-        if size and sector:
+        if size and sector and size % sector:
+            warnings.append(f"{source} size is not an integral number of logical sectors. Withheld.")
+            log["invalid_geometry"] = True
+        elif size and sector:
             geometry_sources.append(dict(source=source, size_bytes=size, logical_sector_bytes=sector))
 
     if "raid_endpoint" not in log:
@@ -725,7 +731,7 @@ def make_fixture(folder, log):
     cap = smart.get("user_capacity")
     if isinstance(cap, dict) and not (log["character"] and namespaces):
         add("smartctl", positive(cap.get("bytes")), positive(smart.get("logical_block_size")))
-    conflict = len({(o["size_bytes"], o["logical_sector_bytes"]) for o in geometry_sources}) > 1
+    conflict = bool(log.get("invalid_geometry")) or len({(o["size_bytes"], o["logical_sector_bytes"]) for o in geometry_sources}) > 1
     if conflict:
         warnings.append("Conflicting capacities or sector sizes. Review fixture.json before replay.")
     if not geometry_sources and not namespaces:
@@ -844,14 +850,26 @@ def verify(path, timeout=60, as_json=False):
             raise ValueError("Unrecognised DiskTwin batch")
     results = []
     seen = set()
+    captures = set()
     failed = False
     for row in rows:
         if row.get("alias_of"):
+            matches = [r for r in rows if r.get("requested") == row["alias_of"] and not r.get("alias_of")]
+            if (len(matches) != 1 or row.get("integrity") != "alias" or row.get("archive")
+                    or row.get("code") != matches[0].get("code")):
+                raise ValueError("Unresolved batch alias")
             continue
         info = {}
         try:
             archive = path
             if batch:
+                if index["disktwin"].startswith("0.4."):
+                    ident = row.get("capture_id")
+                    if (not isinstance(ident, str) or not ident or ident in captures
+                            or row.get("basename") != ident + ".tar.zst"
+                            or not row.get("sha256") or not row.get("archive_bytes")):
+                        raise ValueError("Missing or duplicate 0.4 archive binding")
+                    captures.add(ident)
                 name = row.get("basename") or Path(row.get("archive", "")).name
                 if not name or name != Path(name).name or not name.endswith(".tar.zst") or name in seen:
                     raise ValueError("Missing, duplicate or unsafe archive reference")
@@ -869,7 +887,10 @@ def verify(path, timeout=60, as_json=False):
                 plain = convert(archive, Path(work), False, Schedule(timeout).lane("verify"), [])
                 code = validate(plain, summary=info)
             if batch:
-                for key in ("device", "model", "serial", "requested", "coverage", "capture_id"):
+                if row.get("smart_passed") is not None and type(row["smart_passed"]) is not bool:
+                    raise ValueError("Invalid batch SMART status")
+                for key in ("device", "model", "serial", "requested", "coverage", "capture_id",
+                            "smart_passed", "readiness"):
                     if (key in row or key == "device") and row.get(key) != info.get(key):
                         raise ValueError("Index mismatch for " + key)
             info["integrity"] = "verified"
@@ -965,7 +986,7 @@ def validate(plain, expected=None, summary=None):
             raise ValueError("Journal disagrees with manifest")
     if summary is not None:
         summary.update({k: log.get(k) for k in ("device", "model", "serial", "requested", "coverage",
-                                               "capture_id", "interrupted", "warnings", "exclusions")})
+                                               "capture_id", "interrupted", "warnings", "exclusions", "smart_passed")})
         summary.update(payloads=len(seen), attempts=len(probes))
     if log.get("device"):
         if (not isinstance(fixture, dict) or fixture.get("schema") != 1

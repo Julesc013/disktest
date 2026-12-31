@@ -308,9 +308,9 @@ except (OSError, ValueError, TypeError, KeyError) as exc:
 '''
 
 
-def launcher(verbs):
+def launcher(verbs, interpreter=None):
     import textwrap
-    interpreter = os.path.realpath(sys.executable)
+    interpreter = interpreter or os.path.realpath(sys.executable)
     if any(c.isspace() for c in interpreter) or len(interpreter) > 220:
         raise Blocked("Choose a Python interpreter with a short path without spaces")
     return (f"#!{interpreter} -IBS\nVERBS = {verbs!r}\n" + textwrap.dedent(LAUNCH)).encode()
@@ -363,8 +363,14 @@ def put(path, data, mode=0o644, new=False):
             os.fchmod(f.fileno(), mode)
             os.fsync(f.fileno())
         if new:
-            os.link(name, path)
-            os.unlink(name)
+            # Publish in one step. Linking then unlinking can leave a live two-link journal.
+            import ctypes
+            rename = getattr(ctypes.CDLL(None, use_errno=True), "renameat2", None)
+            if not rename:
+                raise Blocked("Atomic no-replace publication is unavailable. Use loose mode", 4)
+            if rename(-100, os.fsencode(name), -100, os.fsencode(path), 1):
+                err = ctypes.get_errno()
+                raise OSError(err, os.strerror(err), str(path))
         else:
             os.replace(name, path)
         sync_dir(path.parent)
@@ -397,6 +403,9 @@ def check_names(state):
             not isinstance(state.get("receipts"), dict) or not isinstance(state.get("pins"), list)):
         raise Blocked("Unsupported installation state. Use compatible media or another prefix")
     ids = state["receipts"]
+    if (not isinstance(state.get("payloads"), dict) or set(state["payloads"]) != set(ids)
+            or any(not re.fullmatch("[0-9a-f]{64}", v) for v in state["payloads"].values())):
+        raise Blocked("Invalid payload fingerprint inventory")
     if any(not re.fullmatch(SEMVER+r"-[0-9a-f]{16}", k) for k in ids):
         raise Blocked("Invalid instance name")
     if any(k and k not in ids for k in protected(state)):
@@ -422,6 +431,7 @@ class Store:
         self.intent = self.root/"pending.json"
         self.lock = self.root/"lock"
         self.stage = self.root/"stage"
+        self.verbs = verbs
         self.launch = launcher(verbs)
 
     def layout(self, write=False):
@@ -446,6 +456,10 @@ class Store:
         self.layout()
         state = json.loads(bounded(self.selector)) if self.selector.exists() else None
         check_names(state)
+        if state and state.get("interpreter") and not self.command.exists():
+            recorded = launcher(self.verbs, state["interpreter"])
+            if sha(recorded) == state["launcher"] and os.access(state["interpreter"], os.X_OK):
+                self.launch = recorded
         return state
 
     def inspect(self, state):
@@ -453,7 +467,8 @@ class Store:
         for key, checksum in (state or {}).get("receipts", {}).items():
             d = self.instances/key
             path = d/"disktwin.py"
-            item = entries[key] = dict(condition="missing", bytes=0, path=str(d))
+            item = entries[key] = dict(condition="missing", bytes=0, path=str(d),
+                                       sha256=state["payloads"][key], version=key.rsplit("-", 1)[0])
             try:
                 if d.is_symlink():
                     item["condition"] = "modified"
@@ -464,7 +479,8 @@ class Store:
                     item["condition"] = "modified"
                     continue
                 receipt = json.loads(bounded(d/"receipt.json"))
-                if receipt["instance"] != key or receipt["product"] != PRODUCT:
+                if (receipt["instance"] != key or receipt["product"] != PRODUCT or
+                        receipt["sha256"] != item["sha256"] or receipt["version"] != item["version"]):
                     raise Blocked("Inconsistent receipt")
                 item.update(version=receipt["version"], sha256=receipt["sha256"], origin=receipt["origin"])
                 if not path.exists():
@@ -532,7 +548,10 @@ class Store:
     def settle(self):
         if not self.intent.exists():
             return
-        tx = json.loads(bounded(self.intent))
+        try:
+            tx = json.loads(bounded(self.intent))
+        except (ValueError, OSError, Blocked) as exc:
+            raise Blocked("Unreadable journal. Preserve the installation for reconciliation", 5) from exc
         if tx.get("root") != str(self.root) or tx.get("phase") not in ("prepared", "committed"):
             raise Blocked("Unknown or relocated journal. Preserve this prefix", 5)
         old, new = tx["before"], tx["after"]
@@ -622,10 +641,12 @@ def source_selection(args, entry, managed, repair):
     if managed:
         if not args.interactive:
             raise Blocked("Choose a local source or --online", 2)
-        answer = input("Package path, online or Enter to cancel > ").strip()
+        answer = input("Package path"+("" if args.offline else ", online")+" or Enter to cancel > ").strip()
         if not answer:
             raise EOFError
         if answer == "online":
+            if args.offline:
+                raise Blocked("Online selection disabled by --offline", 2)
             args.online = True
             return None
         return Path(answer)
@@ -638,7 +659,7 @@ def prepare(args, entry, assemble, store, old, entries, managed, result):
     """Construct the complete desired selector without making a filesystem change."""
     import copy
     proposed = copy.deepcopy(old) if old else dict(product=PRODUCT, schema=FORMAT, sequence=0,
-        receipts={}, pins=[], app=None, provider=None, previous=None, prior_provider=None,
+        receipts={}, payloads={}, interpreter=os.path.realpath(sys.executable), pins=[], app=None, provider=None, previous=None, prior_provider=None,
         launcher=sha(store.launch), channel="stable", scope=args.scope)
     action = args.action
     current = proposed["provider" if args.setup_only else "app"]
@@ -679,6 +700,7 @@ def prepare(args, entry, assemble, store, old, entries, managed, result):
             receipt = dict(proof, product=PRODUCT, instance=key, reader=FORMAT, protocol=FORMAT,
                            size=len(payload), mode="0755")
             proposed["receipts"][key] = sha(encoded(receipt))
+            proposed["payloads"][key] = proof["sha256"]
             changes.append("stage "+str(store.instances/key))
         for role, prior in (("app", "previous"), ("provider", "prior_provider")):
             if args.setup_only and role == "app":
@@ -731,7 +753,7 @@ def prepare(args, entry, assemble, store, old, entries, managed, result):
         for key in sorted(intact - protected(proposed)):
             changes.append("remove owned files in "+str(store.instances/key))
             result["reclaim_bytes"] += entries[key]["bytes"]
-            del proposed["receipts"][key]
+            del proposed["receipts"][key], proposed["payloads"][key]
         if not proposed["receipts"]:
             proposed = None
     if action in ("setup", "update", "repair") and not store.command.exists():
@@ -776,9 +798,12 @@ def operate(args, entry, verbs, assemble, resolve, result):
         if action != "recover":
             result.update(outcome="pending recovery", next="Run recover from fresh DiskTwin media")
             raise Blocked("Interrupted software change at " + str(store.intent), 5)
+        pending = sha(bounded(store.intent))
         result["changes"].append("settle "+str(store.intent))
         if consent(args, result):
             with store.exclusive():
+                if not store.intent.exists() or sha(bounded(store.intent)) != pending:
+                    raise Blocked("Pending operation changed", 5)
                 store.settle()
             result["outcome"] = "applied"
         return
@@ -810,6 +835,12 @@ def operate(args, entry, verbs, assemble, resolve, result):
             if not ok:
                 result["outcome"] = "drift"
                 raise Blocked("Active installation needs repair")
+            app = entries[old["app"]]
+            if args.expected_sha256 and args.expected_sha256.lower() != app["sha256"]:
+                raise Blocked(f"SHA-256 mismatch. Expected {args.expected_sha256}, observed {app['sha256']}")
+            if args.verify == "required" and not args.expected_sha256 and app.get("origin") != "reference matched":
+                raise Blocked("No independently verified app. Supply --expected-sha256")
+            result["origin"] = "reference matched" if args.expected_sha256 else app.get("origin")
             if args.smoke:
                 store.smoke(old)
         else:

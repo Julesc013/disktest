@@ -62,20 +62,25 @@ def smoke(path, info, managed=False):
     """Exercise only identity commands. The writer already holds the prefix lock."""
     for args, label in ((["--version"], "DiskTest " + info["version"]),
                         (["setup", "--version"], "DiskTest setup " + info["setup_version"])):
-        cmd = [sys.executable, "-IBS"]
-        if managed:
-            cmd += ["-c", "import runpy,sys; raise SystemExit(runpy.run_path(sys.argv[1])"
-                    "['installed'](sys.argv[2:], probe=True))"]
-        result = subprocess.run([*cmd, path, *args], env={"PATH": "/usr/bin:/bin"}, text=True,
+        cmd = [path, "--check-installed-identity"] if managed else [sys.executable, "-IBS", path]
+        result = subprocess.run([*cmd, *args], env={"PATH": "/usr/bin:/bin"}, text=True,
                                 stdin=subprocess.DEVNULL, capture_output=True, timeout=15)
         if result.returncode or result.stdout.strip() != label:
             raise Problem(f"Identity check failed for {path}. Expected {label}.", 1)
 
 
-def check_active(prefix, state, probe=False):
+def check_active(prefix, state, probe=False, remaining=None):
     view = inspect_prefix(prefix)
     if view["current"] != state or view["command"] != state["launcher"]:
         raise Problem("Entry or selection differs from the approved change", 5)
+    if remaining:
+        roles = {state["app"], state["setup"]}
+        if remaining not in roles or len(roles) != 2:
+            raise Problem("Inconsistent partial repair", 5)
+        restored, = roles - {remaining}
+        if view["instances"][restored]["condition"] != "intact":
+            raise Problem("Repaired instance has changed", 5)
+        return
     app, setup = (view["instances"][state[role]] for role in ("app", "setup"))
     if app["condition"] != "intact" or setup["condition"] != "intact":
         raise Problem("Selected application or setup changed. Use matching local media.", 5)
@@ -116,19 +121,41 @@ def reconcile(prefix, move):
             or not valid_id(move["launcher"]) or not valid_id(move["id"])):
         raise Problem("Interrupted installation conflicts with current files. Preserve this prefix.", 5)
     dest = root / "instances"
+    removed = set(move["remove"])
+    saved_ids = set(move["save"])
+    prior = set(before["receipts"]) if before else set()
+    kept = set(after["receipts"]) if after else set()
+    if (not removed <= prior - kept or not saved_ids <= prior - removed or (saved_ids and after)
+            or any(state and state["launcher"] != move["launcher"] for state in (before, after))
+            or move["add"] and move["add"] not in kept):
+        raise Problem("Conflicting ownership in recovery record", 5)
     if phase == "committed":
         if after:
-            check_active(prefix, after)
+            check_active(prefix, after, remaining=move["remaining"])
         elif view["current"] is not None:
             raise Problem("Unexpected activation after uninstall", 5)
         elif view["command"]:
             command.unlink()
             sync(command.parent)
-        for key in move["remove"]:
-            if not valid_id(key) or key not in before["receipts"] or (after and key in after["receipts"]):
-                raise Problem("Inconsistent removal record", 5)
+        for key in saved_ids:
+            src = dest / key
+            saved = root / "preserved" / (key + "-" + move["id"])
+            if src.is_symlink() or saved.is_symlink() or src.exists() == saved.exists():
+                raise Problem("Edited instance moved unexpectedly. Preserve both locations.", 5)
+            if src.exists():
+                mkdir(saved.parent)
+                src.rename(saved)
+                sync(saved.parent)
+                sync(dest)
+        for key in removed:
             remove_instance(dest / key, key, before["receipts"][key])
     else:
+        if move["had_command"] and not view["command"]:
+            raise Problem("Previous command disappeared during recovery. Restore it from matching media.", 5)
+        for previous in move["intact_before"]:
+            if (previous not in prior or
+                    inspect_instance(dest / previous, before["receipts"][previous])["condition"] != "intact"):
+                raise Problem("Previous selection changed during recovery. Preserve this prefix.", 5)
         key = move["add"]
         if key:
             if not valid_id(key) or key not in after["receipts"]:
@@ -154,7 +181,11 @@ def change(prefix, plan, package, launcher):
     root, command = root_of(prefix), entry_of(prefix)
     before, after, key = plan["before"], plan["after"], plan["add"]
     dest = root / "instances"
+    selected = {before[r] for r in ("app", "setup")} if before else set()
+    intact = [i for i in sorted(selected) if i not in plan["retained"] and i != key
+              and inspect_instance(dest / i, before["receipts"][i])["condition"] == "intact"]
     move = dict(product=PRODUCT, schema=STATE_SCHEMA, id=digest(uuid.uuid4().bytes),
+                save=plan.get("save", []), remaining=plan.get("remaining"), intact_before=intact,
                 before=before, after=after, launcher=(before or after)["launcher"],
                 had_command=command.exists(), remove=plan["remove"], add=key,
                 preserve=bool(key and (dest / key).exists()))
@@ -193,7 +224,7 @@ def change(prefix, plan, package, launcher):
     select(root, after)
     journal(root, move, "selected")
     if after:
-        check_active(prefix, after, probe=True)
+        check_active(prefix, after, probe=True, remaining=move["remaining"])
     journal(root, move, "verified")
     journal(root, move, "committed")
     reconcile(prefix, move)

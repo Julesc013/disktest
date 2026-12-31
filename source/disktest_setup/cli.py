@@ -105,7 +105,7 @@ def usage(prefix):
 
 def render(data):
     print(f"DiskTest setup   {data['action']}   {data['outcome']}")
-    for key in ("scope", "prefix", "command", "path_winner", "source_path", "origin", "integrity",
+    for key in ("scope", "authority", "prefix", "command", "path_winner", "source_path", "origin", "integrity",
                 "required_bytes", "reclaimed_bytes", "pending"):
         if data.get(key) is not None:
             print(f"  {key.replace('_', ' '):<18}{data[key]}")
@@ -120,7 +120,9 @@ def render(data):
             print(f"  {label}    app {state['app']}    setup {state['setup']}")
             print(f"  rollback  {state['previous_app'] or 'none'}")
     for key, item in data.get("instances", {}).items():
-        print(f"  {key}   {item.get('version', '?')}   {item['condition']}")
+        pin = "   pinned" if data.get("active") and key in data["active"]["pins"] else ""
+        print(f"  {key}   app {item.get('version', '?')}   setup {item.get('setup_version', '?')}"
+              f"   {item['condition']}{pin}")
     for key in ("changes", "retained", "blockers"):
         for item in data[key]:
             print(f"  {key}   {item}")
@@ -128,9 +130,10 @@ def render(data):
         print("  " + data["next"])
 
 
-def process(args, managed, data):
+def process(args, managed, data, default_source=None):
     action = args.action
     scope, prefix = destination(args, managed)
+    data["authority"] = "administrator" if scope == "system" else "prefix owner"
     data.update(scope=scope, prefix=str(prefix), command=str(entry_of(prefix)),
                 path_winner=shutil.which("disktest"))
     view = inspect_prefix(prefix)
@@ -140,7 +143,7 @@ def process(args, managed, data):
     if action in INSTALL and not source:
         if managed:
             raise Problem("Choose a local source for this installed command.", 2)
-        source = local_input()
+        source = default_source or local_input()
     package = None
     if source:
         data["source_path"] = str(source)
@@ -197,6 +200,8 @@ def process(args, managed, data):
         except EOFError:
             data["outcome"] = "cancelled"
             return
+    if scope == "system" and os.geteuid() != 0:
+        raise Problem("A system installation requires administrator authority.")
     if package and resolve_source(source, args.verify, args.expected_sha256, args.accept_mismatch) != package:
         raise Problem("Source changed. Review again.", 4)
     before = usage(prefix)
@@ -204,15 +209,17 @@ def process(args, managed, data):
     updated = inspect_prefix(prefix)
     data.update(outcome="applied", active=updated["current"], instances=updated["instances"],
                 pending=bool(updated["pending"]), reclaimed_bytes=before - usage(prefix))
+    if plan.get("remaining"):
+        raise Problem("Repaired one selection. Supply exact repair media for " + plan["remaining"], 5)
 
 
-def maintenance(argv, managed=None):
+def maintenance(argv, managed=None, default_source=None):
     data = dict(schema=1, action=argv[0], outcome="blocked", changes=[], retained=[], blockers=[],
                 scope=None, source=None, active=None, proposed=None, origin=None, integrity=None, next=None)
     code = 0
     try:
         args = arguments(argv)
-        process(args, managed, data)
+        process(args, managed, data, default_source)
     except SystemExit as exc:
         if not exc.code or "--json" not in argv:
             return exc.code

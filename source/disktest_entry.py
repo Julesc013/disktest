@@ -57,4 +57,6 @@ def installed(argv, *, probe=False):
 
 
 if __name__ == "__main__":
-    raise SystemExit(installed(sys.argv[1:]))
+    args = sys.argv[1:]
+    probe = args[:1] == ["--check-installed-identity"]
+    raise SystemExit(installed(args[1:] if probe else args, probe=probe))

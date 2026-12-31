@@ -75,7 +75,7 @@ def inspect_instance(folder, receipt_hash, key=None):
         return {"condition": "foreign"}
     receipt, program = folder / "receipt.json", folder / "disktest.pyz"
     item = {"condition": "changed"}
-    if (not regular(receipt) or digest(read(receipt, 1024 * 1024)) != receipt_hash
+    if (not regular(receipt) or receipt.stat().st_size > 1024 * 1024 or digest(read(receipt, 1024 * 1024)) != receipt_hash
             or set(folder.iterdir()) - {receipt, program}):
         return item
     info = record(receipt)
@@ -91,7 +91,7 @@ def inspect_instance(folder, receipt_hash, key=None):
 
 
 def check_destination(prefix, writing=False):
-    if prefix in (Path("/"), Path("/usr"), Path("/bin"), Path("/sbin")):
+    if ".." in prefix.parts or prefix in (Path("/"), Path("/usr"), Path("/bin"), Path("/sbin")):
         raise Problem("Use a separate prefix outside distribution-owned commands", 4)
     root = root_of(prefix)
     paths = [*reversed(prefix.parents), prefix, prefix / "bin", root.parent, root,
@@ -129,7 +129,10 @@ def inspect_prefix(prefix):
     instances = {}
     if state:
         for key, expected in state["receipts"].items():
-            instances[key] = inspect_instance(root / "instances" / key, expected)
+            try:
+                instances[key] = inspect_instance(root / "instances" / key, expected)
+            except (OSError, Problem):
+                instances[key] = {"condition": "unreadable"}
     return dict(current=state, pending=pending, command=command, instances=instances)
 
 
@@ -180,6 +183,11 @@ def plan_change(args, view, package, launcher):
                 raise Problem("Different bytes at this version. Review and use --force for a side build.")
         if key in known and key not in good:
             raise Problem("Selected instance changed. Use repair with exact media.")
+        if not args.setup_only and key == new["app"] and new["setup"] in good:
+            return result
+        if not args.setup_only and new["setup"] in good and not args.allow_downgrade:
+            if order(info["setup_version"]) < order(known[new["setup"]]["setup_version"]):
+                raise Problem("Older setup. Review and use --allow-downgrade to select it.")
         if key not in known:
             result["add"] = key
             new["receipts"][key] = digest(encode(info))
@@ -200,10 +208,13 @@ def plan_change(args, view, package, launcher):
     elif action == "repair":
         damaged = {old[r] for r in ("app", "setup")} - good
         if damaged:
-            if not package or damaged != {package.info["payload"]}:
+            if not package or package.info["payload"] not in damaged:
                 raise Problem("Supply exact local bytes for the damaged selection")
-            key, = damaged
-            if known[key]["condition"] == "foreign":
+            key = package.info["payload"]
+            if damaged - {key}:
+                result["remaining"], = damaged - {key}
+                changes.append("Separate repair required for " + result["remaining"])
+            if known[key]["condition"] in ("foreign", "unreadable"):
                 raise Problem("Foreign instance path. Preserve it and choose a new prefix.", 4)
             result["add"] = key
             new["receipts"][key] = digest(encode(package.info))
@@ -237,6 +248,8 @@ def plan_change(args, view, package, launcher):
             del new["receipts"][key]
             changes.append("Remove unchanged instance " + key)
         if action == "uninstall":
+            result["save"] = [k for k in result["retained"] if known[k]["condition"] == "changed"]
+            changes.extend("Move edited copy to share/disktest/preserved — " + k for k in result["save"])
             changes.append("Remove owned command and selection. Preserve operator files.")
             result["after"] = None
             return result

@@ -2,7 +2,6 @@
 import hashlib
 import json
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import zipfile
@@ -28,7 +27,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix="disktest-setup-") as temp:
         path = Path(temp) / "disktest.pyz"
         path.write_bytes(program)
-        return subprocess.call([sys.executable, "-IBS", path, "setup", *sys.argv[1:]])
+        sys.path.insert(0, str(path))
+        from disktest_setup.cli import maintenance
+        return maintenance(["setup", *sys.argv[1:]], default_source=here if here.is_file() else path)
 
 
 if __name__ == "__main__":

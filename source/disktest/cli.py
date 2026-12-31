@@ -12,7 +12,8 @@ from .output import Output
 
 
 def arguments(argv):
-    parser = argparse.ArgumentParser(prog="disktest", description="Inspect or qualify one Linux disk.")
+    parser = argparse.ArgumentParser(prog="disktest", description="Inspect or qualify one Linux disk.",
+                                     epilog="Software maintenance is separate. Use disktest setup --help.")
     parser.add_argument("name", nargs="?")
     parser.add_argument("--device")
     parser.add_argument("--inspect", action="store_true", help="collect information only")

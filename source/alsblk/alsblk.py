@@ -1206,8 +1206,9 @@ def adaptive_main(argv: list[str], cancellation: Cancellation) -> int:
             usage()
             return 0
         if mode == "--auto-version":
+            path = program_identity()
             print(f"alsblk {VERSION}")
-            print(safe_text(str(Path(__file__).resolve())))
+            print(safe_text(str(path)))
             return 0
         if mode == "--auto-test":
             folder = Path(__file__).resolve().parent
@@ -1280,6 +1281,24 @@ def print_snapshot(snapshot, settings, source, width_override, want_explain, mod
         cancellation.check()
         print(line)
     return 0
+
+
+def program_identity():
+    """A managed symlink can move between Python loading this file and this check."""
+    path = Path(__file__).resolve(strict=True)
+    if (path.name == "alsblk.py" and path.parent.parent.name == "versions"
+            and re.fullmatch("[0-9a-f]{64}", path.parent.name)):
+        if not path.is_file() or path.stat().st_size > 2**20:
+            raise RuntimeError("Unexpected managed program")
+        data = path.read_bytes()
+        if fingerprint(data) != path.parent.name or not declares_version(data):
+            raise RuntimeError("Managed program changed during startup. Retry --auto-version or verify from trusted media.")
+    return path
+
+
+def declares_version(data):
+    # Match the single release declaration checked by the standalone builder.
+    return re.findall(rb'^VERSION = "([^"\r\n]+)"$', data, re.M) == [VERSION.encode("ascii")]
 
 
 # Offline maintenance. Nothing below inspects the installation during inventory.
@@ -1815,6 +1834,7 @@ def execute_setup(args, result, data, media):
         if data is None:
             require_setup(media.is_file() and media.stat().st_size <= 2**20, "Invalid program file")
             data = media.read_bytes()
+        require_setup(declares_version(data), "Program changed during startup. Preview again.")
         item = dict(version=VERSION, sha256=fingerprint(data), size=len(data), mode=0o755, origin=origin)
         validate_selection(selection(item))
         require_setup(not pin or pin == item["sha256"], "Program SHA-256 mismatch")

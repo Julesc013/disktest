@@ -1,5 +1,14 @@
 # DiskTest 0.9 work plan
 
+## DiskTwin 0.4.0 · independent branch
+
+- [ ] DT4-1 · Reproduce missing helper discovery, picker clutter, incomplete summaries and silent calls with anonymous controls. Keep device spacing, serialised routes and best-effort capture.
+- [ ] DT4-2 · Reconcile observations and journals, check moved indexes offline and distinguish inventory, native data and overall health.
+- [ ] DT4-3 · Build the same portable program, guided setup and universal source. Test independent offline maintenance and recovery without device access.
+- [ ] DT4-4 · Exercise the published formats, simulated multi-target workloads and adverse cases. Preserve prior releases, unrelated products and the repository latest pointer.
+
+Scope is the standalone DiskTwin branch. The DiskTest queue below is unchanged.
+
 ## Next action
 
 **30 December 2026 · Planning complete for the first engineering experiment. No replacement has been built or qualified.** From the [current handoff](docs/0.9.0/rc14/HANDOFF.md#restart-checkout), open one isolated work branch and commit the first failing B01 journey with B02 and B03 adverse controls. Exercise the real entry point against disposable test media. Start with every transport. The first deliverable is a verified ordinary order from a typed device name to a readable assessment.

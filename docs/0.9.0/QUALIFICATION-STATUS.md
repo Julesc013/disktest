@@ -10,6 +10,8 @@
 
 **Third review.** All six [f2b9b81f jobs](https://github.com/Julesc013/disktest/actions/runs/52997610321) passed. The independent setup reviewer then reproduced a fresh-prefix refusal with a common 0002 creation mask. The installer created writable directories that failed its own subsequent inspection. This input is excluded. S15 now pairs creation under 0002 with a pre-existing writable directory that must remain unchanged and blocked.
 
+**Fourth review.** [c4b416ed](https://github.com/Julesc013/disktest/commit/c4b416ede00eea30ddbb49dd5a5a661bb7396d13) passed all nine software reviews. After [recording that evidence](https://github.com/Julesc013/disktest/commit/1c5a59fc6d201ee592f57b891a997ee772dfa501), a Python 3.13.5 run under a 0002 creation mask exposed two test fixtures that made group-writable prefixes for cases intended to test trusted siblings. The installer refused both correctly. The new fixtures create trusted directories explicitly. The adverse 0775 case still requires refusal. The Python 3.13 job now uses 0002. The direct workflow also updates its artifact uploader. Repeat independent review because the source ZIP includes the tests. The earlier decisions apply only to their original input.
+
 **What remains external.** The [guest](../../tests/engine/guest/exercise.py) uses emulated controllers and private backing files. Its command, kernel, failure and concurrency evidence cannot establish physical firmware compatibility. B15 is the 0.10 picker. G10 needs actual publication. G11 and A32 need [station evidence](../PHYSICAL_QUALIFICATION.md) and [stable acceptance](STABLE-ACCEPTANCE.md). The three anticipated HDD Zero records have not been evaluated. A recorded PASS alone cannot close the long write.
 
 ## RC25 software review

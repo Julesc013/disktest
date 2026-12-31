@@ -1787,10 +1787,10 @@ def setup_stores():
     return stores
 
 
-def describe_copy(store):
+def describe_copy(store, observed=None):
     details = dict(command=str(store.command), owner=store.owner)
     try:
-        state, pending, faults = store.inspect()
+        state, pending, faults = observed if observed is not None else store.inspect()
         details.update(active=V21 if faults == ["legacy"] else state and state["active"],
                        previous=state and state["previous"],
                        pending=pending and pending["action"], faults=faults,
@@ -1834,7 +1834,7 @@ def show_setup(result, stream):
     fields = ("before", "active", "rollback") if result["outcome"] == "applied" else ("active", "proposed", "rollback")
     for field in fields:
         item = result.get(field)
-        if item:
+        if item and not (field == "proposed" and item == result["active"]):
             line(f"{field}: {item['version']}  {item['sha256']} ({item['origin']}, local integrity only)")
     for name in ("changes", "retained", "blockers"):
         for detail in result[name]:
@@ -1866,8 +1866,9 @@ def execute_setup(args, result, data, media):
     explicit_scope = bool(scope)
     stores = setup_stores()
     result.update(action=action, scope=scope, invocation=sys.argv[0], program=str(media),
-                  path=shutil.which("alsblk"), copies={key: describe_copy(s) for key, s in stores.items()})
+                  path=shutil.which("alsblk"))
     if action == "status":
+        result["copies"] = {key: describe_copy(s) for key, s in stores.items()}
         require_setup(scope in stores or not scope, "Run as the intended user")
         result.update(outcome="inspected", scope=scope or "available")
         if scope:
@@ -1898,6 +1899,8 @@ def execute_setup(args, result, data, media):
             require_setup(data is None and Path("/usr/bin/sudo").is_file(), "Use the trusted extracted setup for --both")
         check_admin_media(media)
     observed = store.inspect()
+    system = stores["system"].inspect() if both else None
+    result["copies"] = {key: describe_copy(s, observed if s is store else system) for key, s in stores.items()}
     state, pending, faults = observed
     item = None
     if action in INSTALL_ACTIONS:
@@ -1915,7 +1918,9 @@ def execute_setup(args, result, data, media):
     copy = result["copies"][store.scope]
     result.update(active=copy["active"], integrity=copy["integrity"])
     proposed = store.plan(action, item, observed)
-    result.update(proposed=proposed and proposed["active"], rollback=proposed and proposed["previous"])
+    restoring_legacy = pending and "legacy" in pending["faults"] and proposed is None
+    result.update(proposed=V21 if restoring_legacy else proposed and proposed["active"],
+                  rollback=proposed and proposed["previous"])
     if not item and state:
         result["origin"] = state["active"]["origin"]
     if action == "verify":
@@ -1940,7 +1945,6 @@ def execute_setup(args, result, data, media):
                             changes.append(removal)
     if both:
         other = stores["system"]
-        system = other.inspect()
         desired = other.plan(action, item, system)
         if desired != system[0] or system[2]:
             changes.append("Request administrator access with sudo for the system step")
@@ -1983,9 +1987,10 @@ def execute_setup(args, result, data, media):
         if os.path.lexists(store.journal) and not (isinstance(exc, SetupError) and exc.code == 4):
             raise SetupError(f"{exc}. Unsettled operation at {store.journal}", 5) from exc
         raise
-    result.update(outcome="applied", before=result["active"], active=proposed and proposed["active"],
-                  integrity="ok" if proposed else "absent")
     result["copies"] = {key: describe_copy(s) for key, s in stores.items()}
+    current = result["copies"][store.scope]
+    result.update(outcome="applied", before=result["active"], active=current.get("active"),
+                  integrity=current["integrity"])
 
 
 def maintenance(args, data=None, media=None):

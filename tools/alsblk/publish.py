@@ -11,11 +11,11 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "Julesc013/disktest"
-TAG = "alsblk-v2.2.0"
-TITLE = "Adaptive LSBLK 2.2.0"
-MARKER = "Release alsblk 2.2.0"
-RECEIPT = "docs/alsblk/validation-2.2.0.json"
-NAMES = ("alsblk.py", "alsblk-setup-v2.2.0.zip")
+TAG = "alsblk-v2.3.0"
+TITLE = "Adaptive LSBLK 2.3.0"
+MARKER = "Release alsblk 2.3.0"
+RECEIPT = "docs/alsblk/validation-2.3.0.json"
+NAMES = ("alsblk.py", "alsblk-setup-v2.3.0.zip")
 
 
 def require(condition, message):

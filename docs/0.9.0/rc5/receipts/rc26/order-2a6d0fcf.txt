@@ -1,0 +1,21 @@
+DiskTest 0.9.0-rc.26 software review, second freeze
+Reviewer /root/order_review, independent subagent
+Source 2a6d0fcf0cdbfddc0120d12120b7ff11c628a5fa
+Reviewed 1 January 2027 AEDT with Python 3.12.16. git rev-parse HEAD matched. git status --short was empty before and after.
+Overall decision REJECT for G1. G2 and G5 PASS within the software scope below. No publication authority.
+
+Commands from the frozen checkout, using Bash brace expansion
+python3 -B -m unittest tests.engine.test_{workshop_journey,health,workshop_health,assessment,order_index,procedure,receipt,journey,policy,start}
+94 tests passed in 17.688 seconds. An initial attempt to run these dotted module names with -IB omitted the checkout from sys.path. It ran no tests. The command above resolved the import and exercised the checkout.
+for file in /tmp/order-review-{a,g5,health,b-field,b-sinks}.py; do python3 -IBS "$file"; done
+All five independent probes ran. The probes report observations for reviewer comparison, so their process exits alone do not determine the decision. The temporary script names refer to local review helpers. The reproduction steps below use the repository's tests.engine.bench.Bench and tests.engine.test_order_index.index.
+
+G1 REJECT. Inspection of tools/order_index.py, source/disktest/{procedure,output,command,media}.py and real disposable-file journals.
+Both the ordinary Another and policy Another paths closed two valid session records with no preparation. A genuine final-unit change was stopped and indexable with no grade. Re-sequenced changes to initial health, flush returns, mode, serial, argv type, transfer status, approved capacity, generation or final phase were all refused without a recorded PASS. A synthetic debug write failure at the sample announcement prevented changing the data file. Loss of the human destination alone preserved the assessment with exit 2. Both sinks failing did not recurse.
+New adverse controls still accepted three contradictory positive records. For each of read and zero, create job = Bench().run(['--mode', mode, 'fictional']). Confirm exit 0 and equality of the screen and saved transcript. Parse job.debug[0] as JSON Lines. Use a fresh copy for each edit. Move the phase final health row to immediately before the settled row, remove both rows labelled Read back the sample, or change the work-return for that read to work-error. Give rows consecutive seq starting at one and the original increasing monotonic_ns at their new positions. Feed JSON Lines to index(). Every edited record returned 0 and printed recorded PASS. Truncation immediately after settlement printed no PASS. These are altered records, not grades produced by a failed live comparison. A reader promising evidence ordering should flag each contradiction. Bind successful sample work to actual write, flush and read receipts and prohibit settlement after final health. Preserve readable aborted sessions.
+
+G2 PASS. Inspected health.py, policy.py, assessment.py and the approval route. With paired fictional smartctl and nvme responses, clean and matched temperature-only 0x02 cases permitted PASS. Reliability 0x04, mixed 0x06, backup 0x10 and persistent memory 0x20 produced FAIL. Conflicting summary and detail did not pass. Real result shapes with status 10, 125 or 127 and fault information were distinguished from helper_error. With no usable fields, No prevented preparation, Yes permitted an otherwise complete order with the explicit warning.
+
+G5 PASS. Nineteen transport cases from fixtures/intake.json each exercised an ordinary mounted disk and a system-backed twin. The ordinary case named the mount and disk in one default-No Start. The protected twin never offered Start. No data changed in the 38 checks. Refusal, edited specialist order, invalid override, missing health refusal and unavailable review prevented preparation. A simulated interactive input with a redirected display reproduced the matching plain transcript. S at a settled required operation recorded skip rejected and did not skip the next action.
+
+Limits. Fictional health and topology, simulated input and temporary regular-file orders only. No physical device, guest qualification, published download, real station logs or field completion was assessed. No source or Git writes. Recheck a new frozen source after correction.

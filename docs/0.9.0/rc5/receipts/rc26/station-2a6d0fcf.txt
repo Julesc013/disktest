@@ -1,0 +1,25 @@
+DiskTest RC26 independent station review B
+Reviewer /root/station26 (subagent, independent, read-only)
+Source 2a6d0fcf0cdbfddc0120d12120b7ff11c628a5fa
+1 January 2027 AEDT. Python 3.12.16, GNU coreutils dd 9.7.
+Decisions for this input only. G3 and G4 local software controls pass. G8 local fixtures pass. Hosted guest evidence pending at this checkpoint. No publication or stable acceptance decision.
+
+Commands from the detached checkout
+git rev-parse HEAD
+git status --porcelain
+python3 -B -m unittest tests.engine.test_{device,topology,revalidation,media,filesystem,receipt,procedure,command,population,workshop_journey,assessment,policy,start,order_index,journey,health,workshop_health,output}
+python3 -B tests/engine/fixtures/parallel_probe.py
+python3 -B tests/engine/fixtures/gpt_probe.py
+python3 -B tests/engine/fixtures/order_cost.py
+
+148 methods passed, 23.805 s inside unittest, 24.225 s including interpreter, child high-water 85,040 KiB measured by a fresh resource.getrusage(RUSAGE_CHILDREN) parent. No tracked or untracked changes. Examined the differences from 343eaafad8cb1a7b0266a1514b5361bd1796e2ef and repeated the earlier adverse controls independently.
+
+G3. On a private test_population.populate(root,1,False) tree, simulated the selection's block number and a 160 MiB sparse regular file, 512-byte units. Wrote BootCurrent and Boot0011 load-option records with a type 4 subtype 1 HD node, partition 1 at sector 2048. Matching Layout GPT part_id and matching DOS disk signature at offset 440 each returned active system storage. Changing the selected disk signature or GUID cleared the exclusion. Truncating the entry by five bytes in either case raised an unknown boot identity. A loader PARTUUID of 10ab3421-01 matched the little-endian disk signature 2134ab10. Covered protected twins, mounts, swap, backing changes and a disappearing peer alongside an actual conflict. No assertion about hidden or unobservable topology.
+
+G4. In Bench, capture Commands.begin and inject interrupted during the first device.recheck in the sample and full Zero step. Inject End, Resume, or Resume with revalidation raising Unsafe. End during sample left every byte untouched. End during long preflight started no transfer and preserved the earlier verified sample, limited PASS and incomplete exit 2. Resume repeated the check, and a new writer prevented dispatch. Normal Resume completed and zeroed 2,097,664 bytes. Each simulated terminal helper status 125, 126 and 127 concurrent with Skip stopped after one attempt and returned 2 without PASS. Prepending iflag=synthetic_unsupported to both real dd calls got one failed zero-count probe, no Quality Order, no preparation and an unchanged file. Normal Read invoked one successful probe and one transfer. Tests cover exact tails, sparse large offsets, failed flush, delayed settlement, repeat Skip, stale control, cancellation, identity change, GPT ownership and no-progress backoff. The independent GPT fixture preserved all six files and distinguished an array-only image from blank despite identical empty signature reports.
+
+The documented non-forking trusted native GNU dd requirement is material. Using Commands.run with temporary stdout and a Python child writing one byte after 0.6 s returned after 0.672 s with the byte present. A deliberately unsupported wrapper spawning that writer with closed stderr returned at 0.073 s before the byte. Detached writers remain outside this decision. A zero-count probe establishes option compatibility only.
+
+G8. In 1, 8, 11 and 16 separate file-backed CLI processes, all synchronized before first completion, with contents and transcripts checked individually, in 0.41, 1.34, 1.49 and 1.65 seconds respectively. One stalled simulated flush did not stop peers. The 63 additional 2,097,664-byte order probes counted two, four and two simulated SMART calls per SAS HDD, SAS SSD with missing endurance and SATA SSD, invariant across populations of 1, 11 and 24. Helpers closing both pipes before exit retained 0 and 5, with median 124.24 and 124.82 ms across seven repeats. The controlled overnight stall used synthetic time. Costs do not predict hardware speed.
+
+Workflow 52997022232 for this input was in progress on the Offline SCSI station job 164093550179 at the independent local checkpoint. The coordinator requested a new check on a corrected source. No guest internals, physical station or device orders were run by this reviewer. This checkpoint cannot transfer qualification to another commit.

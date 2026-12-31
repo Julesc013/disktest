@@ -1,0 +1,29 @@
+DiskTest RC26 independent delivery review B, 1 January 2027 AEDT
+Reviewer /root/delivery26, kind subagent, independent true
+Source commit 2a6d0fcf0cdbfddc0120d12120b7ff11c628a5fa
+Tracked input fingerprint 73b70890375f00e23868b3bb7574b4dc7b59676fc62c22083d6f18e802748fad
+Read-only checkout. Disposable controlled files, generated ZIPs and unprivileged prefixes under /tmp. No real disk, network write, branch change or publication.
+
+Decisions
+G6 HOLD. All three local and hosted package identities reproduced. The hosted kernel guest for this input remained in progress at the time of review.
+G7 HOLD. 3.11–3.14 software suites passed but README.md extends the prerequisite to “3.11 or newer”. Bound the release instructions to exercised versions. Guest pending.
+G9 REJECT. An unverified or deliberately mismatched package is simultaneously called a “verified local copy”. Say “Stage local copy” and retain the reported integrity status. Also reconcile the Python range.
+No approval carries to another input. G10 and physical qualification are outside this decision.
+
+Independent checks
+python3 -IBS tools/direct_archive.py DIST
+Extract the source ZIP. Run python3 -IBS tools/direct_archive.py DIST2 from the extraction. diff -r DIST DIST2 was empty. Repeated with an extra local-only.json in tests/engine/fixtures. No leakage or difference. Git archive --format=zip --prefix=disktest-dev/ HEAD also resolved to the exact PYZ using verify.
+python3 -B tools/direct_publish.py --prepare STAGE
+python3 -B tools/direct_publish.py --prepare STAGE2 --compare STAGE
+Byte comparison passed. Changing only SHA256SUMS caused rejection. No --publish invocation. The publication workflow requires main, the RC26 event, rerunning the direct workflow, readiness verification, rebuilding and comparing reviewed payload and guest evidence, then fetching and checking public copies. The open readiness register refused --check as expected.
+SHA256 and bytes
+35a556f41e983bb15b0fe7e423f11f5405a63a671323d65a3576819ca42ec06c 166395 DiskTest-0.9.0-rc.26-setup.zip
+7f49dafca82caf2bb7b89dc1ef6742981fc81ff1ae3b5ce4783f1a2543b5e783 423964 DiskTest-0.9.0-rc.26-source.zip
+9f2d6f0856bf3f6a8d268d288c9050a9fbcdf798cff5edf8711879aeea21f86a 153857 DiskTest-0.9.0-rc.26.pyz
+d4bedb1fc62e9c2b97ad995f6622a606ce8a79926ec8bf5e653dfd7a6097e7c9 SHA256SUMS
+
+Extracted source. python3 -IB -m unittest discover -s tests/engine -t . -v -k test_setup -k test_activation -k test_package -k test_scaffold passed 22 tests. Local loose Python 3.12.16, installed /usr/bin/python3 3.13.5. Installed and extracted version commands reported DiskTest 0.9.0-rc.26 and setup 1.0.0.
+Earlier findings. Invoking the setup ZIP with --expected-sha256 of the ZIP now previews correctly. Install the PYZ and update --setup-only from a source copy changed to setup 1.0.1. Repeating the original installer keeps the new provider. A deliberate setup downgrade without approval exits 3. Damage both selected payloads with fictional text. Repair each using its own matching media. First reports remaining ID with code 5, second succeeds. At each of intent, staged, installed, command, selected, verified, committed, inject an exception after journal write during a simulated upgrade and recover twice. Both recoveries succeed and the correct version launches. Removing the previous launcher after staged instead causes both recoveries to exit 5. A 1.1 MB changed inactive receipt no longer blocks maintenance. Non-admin system apply was refused. Running installed doctor --smoke with a non-searchable bin directory detected the problem. Relocation with a Unicode prefix, uninstall with preserved edits, and reinstallation of the same bytes succeeded. A Python socket audit hook observed no socket events in the controlling maintenance process during verification, install, update, rollback and removal. This hook does not cover subprocesses.
+G9 reproduction. python3 -IBS DIST/DiskTest-0.9.0-rc.26.pyz setup --prefix PREFIX --dry-run without SHA256SUMS reports integrity unverified and also Stage verified local copy. Adding --force --expected-sha256 bad --accept-mismatch OBSERVED reproduces the contradiction under mismatch overridden.
+G9 positive. Bench().run(["fictional"]) from the source ZIP reproduced all RC26 terminal gallery assessment lines on a 2,097,664 byte regular file. Blank Start and --inspect both left contents intact and never prepared an effect. Markdown format check passed.
+GitHub commit push query. https://github.com/Julesc013/disktest/actions/runs/52997022232 job 164093549727 matched all three package digests and replays of 152 tests per package. Jobs 164093550161, 164093550134, 164093550029 and 164093550279 each ran 175 tests. Each of these seven suites had one planned B15 skip. Guest 164093550179 in progress. https://github.com/Julesc013/disktest/actions/runs/52997022285 job 164093550485 confirmed the exact commit, tag absent, zero persistent mutations.

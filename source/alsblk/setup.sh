@@ -1,10 +1,10 @@
 #!/bin/sh
 # Compatibility entry. The historical install/uninstall commands include consent.
 set -eu
-usage() { echo 'Usage: sh setup.sh install|uninstall [--user|--system|--both]'; }
+usage() { echo 'Usage: sh setup.sh install|upgrade|uninstall [--user|--system|--both]'; }
 case ${1-} in
     -h|--help) usage; exit 0 ;;
-    install|uninstall) action=$1 ;;
+    install|upgrade|uninstall) action=$1 ;;
     *) usage >&2; exit 2 ;;
 esac
 [ "$#" -le 2 ] || { usage >&2; exit 2; }
@@ -26,4 +26,4 @@ python3 -IBS -c 'import sys; sys.exit(sys.version_info < (3, 8))' || {
     echo "Python 3.8 or newer required" >&2
     exit 1
 }
-exec python3 -IBS "$src" --auto-setup "$action" "$scope" --apply
+exec python3 -IBS "$src" --setup "$action" "$scope" --apply

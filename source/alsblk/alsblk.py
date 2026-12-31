@@ -1323,13 +1323,15 @@ def declares_version(data):
 
 # Offline maintenance. Nothing below inspects the installation during inventory.
 SETUP_USAGE = """Usage: alsblk --setup ACTION [--user | --system | --both] [--dry-run | --apply] [--json]
-  install      Install this file, upgrade, or repair the identical release
+  install      Install new media, update a managed copy or repair identical bytes
+  upgrade      Update an existing installation, including confirmed 2.1.0 copies
   status       Inspect copies, PATH and pending work
   verify       Check installed and previous files without running them
   rollback     Swap the active and previous releases
   recover      Settle an interrupted change
   uninstall    Remove verified managed files and retain settings
-Use --sha256 HEX to pin the program for install. Use trusted local media.
+Use --sha256 HEX to pin the program for install or upgrade. Use trusted local media.
+For 2.1.0 select an explicit scope. Only upgrade an installation you own.
 Without a terminal or with --json, changes require --apply. See type -a alsblk."""
 
 
@@ -1439,6 +1441,13 @@ def smoke_test(path, item):
                   f"Identity check failed for {path}", 1)
 
 
+# The 2.1 installer wrote no receipt. Only its exact release and relative link
+# qualify for an explicit upgrade. Never derive a path from an untrusted link.
+V21 = dict(version="2.1.0", size=56284, mode=0o755, origin="file",
+           sha256="08607b984752c6ffbd88b1b1c6656409cfa11a94c641440af6686377cb6d8d93")
+INSTALL_ACTIONS = ("install", "upgrade")
+
+
 class InstallStore:
     """Only receipt digests select paths. The command link is the sole activation point."""
 
@@ -1449,6 +1458,8 @@ class InstallStore:
         self.command = prefix / "bin/alsblk"
         self.root = prefix / "share/alsblk"
         self.versions = self.root / "versions"
+        self.legacy = self.root / (V21["sha256"] + ".py")
+        self.legacy_link = "../share/alsblk/" + self.legacy.name
         self.receipt = self.root / "state.json"
         self.journal = self.root / "pending.json"
         self.directories = (prefix, self.command.parent, self.root.parent, self.root, self.versions)
@@ -1458,6 +1469,13 @@ class InstallStore:
 
     def target(self, state):
         return os.path.relpath(self.payload(state["active"]), self.command.parent) if state else None
+
+    def before_link(self, job):
+        if "legacy" in job["faults"]:
+            return self.legacy_link
+        if "command" in job["faults"]:
+            return None
+        return self.target(job["before"])
 
     def check_dir(self, path):
         try:
@@ -1507,11 +1525,16 @@ class InstallStore:
             return None
         require_setup(stat.S_ISLNK(info.st_mode) and info.st_uid == self.owner and info.st_nlink == 1,
                       f"Unmanaged command: {self.command}")
-        target = os.readlink(self.command)
-        if re.fullmatch(r"\.\./share/alsblk/[0-9a-f]{64}\.py", target):
-            raise SetupError(f"Possible 2.1 installation at {self.command}. Confirm ownership, keep the "
-                             f"old download and use its setup.sh uninstall --{self.scope} first.")
-        return target
+        return os.readlink(self.command)
+
+    def legacy_bytes(self):
+        try:
+            data = self.read(self.legacy, V21["size"], executable=True)
+        except FileNotFoundError as exc:
+            raise SetupError("Missing 2.1 program") from exc
+        require_setup(stat.S_IMODE(self.legacy.lstat().st_mode) == V21["mode"]
+                      and fingerprint(data) == V21["sha256"], "Changed 2.1 program")
+        return data
 
     def condition(self, item):
         path = self.payload(item)
@@ -1535,6 +1558,10 @@ class InstallStore:
         if pending is not None:
             self.validate_pending(pending, state, actual)
             return state, pending, []
+        if actual and re.fullmatch(r"\.\./share/alsblk/[0-9a-f]{64}\.py", actual):
+            require_setup(not state and actual == self.legacy_link, f"Unrecognised 2.1 link: {self.command}")
+            self.legacy_bytes()
+            return None, None, ["legacy"]
         require_setup(actual in (None, self.target(state)), f"Unexpected link: {self.command}")
         faults = []
         if state and not actual:
@@ -1551,14 +1578,19 @@ class InstallStore:
                       and isinstance(job["id"], str) and re.fullmatch("[a-f0-9]{32}", job["id"])
                       and job["phase"] in ("prepared", "waiting", "committed")
                       and job["action"] in ("install", "uninstall", "rollback")
-                      and isinstance(job["faults"], list) and set(job["faults"]) <= {"command", "mode", "missing"},
+                      and isinstance(job["faults"], list) and (job["faults"] == ["legacy"] or
+                      set(job["faults"]) <= {"command", "mode", "missing"}),
                       f"Unknown transaction: {self.journal}", 5)
         before, after = job["before"], job["after"]
         for choice in (before, after, job["pair"]):
             validate_selection(choice)
+        if "legacy" in job["faults"]:
+            require_setup(job["action"] == "install" and before is None and after and
+                          after["previous"] == V21, "Invalid 2.1 transition", 5)
+            if job["phase"] != "committed" or os.path.lexists(self.legacy):
+                self.legacy_bytes()
         require_setup(state in (before, after) and (before or after) and
-                      actual in (self.target(before), self.target(after), None if "command" in job["faults"]
-                                 else self.target(before)), "Unexpected change during setup", 5)
+                      actual in (self.before_link(job), self.target(after)), "Unexpected change during setup", 5)
         for item in records(before) + records(after):
             self.condition(item)
 
@@ -1567,14 +1599,19 @@ class InstallStore:
         if action == "recover":
             if pending:
                 return self.recovery_target(pending)
-            require_setup(not faults, "No pending operation. Install identical media to repair.")
+            require_setup(not faults or faults == ["legacy"], "No pending operation. Install identical media to repair.")
             return state
         require_setup(not pending, f"Inspect {self.journal} and run recover --{self.scope}", 5)
         current = state and state["active"]
-        if faults:
+        if faults == ["legacy"]:
+            require_setup(action == "upgrade", f"Confirm this 2.1 installation with upgrade --{self.scope}")
+            require_setup(not os.path.lexists(self.payload(V21).parent), "Unowned 2.1 rollback destination")
+            current = V21
+        elif faults:
             require_setup(action == "install" and item["sha256"] == current["sha256"],
                           "Missing command, payload or execute permission. Install the identical file to repair.")
-        if action == "install":
+        if action in INSTALL_ACTIONS:
+            require_setup(action != "upgrade" or current, f"No existing copy at {self.command}. Use install first.")
             if current and current["sha256"] == item["sha256"]:
                 require_setup(current["version"] == item["version"], "Version mismatch")
                 return state
@@ -1600,15 +1637,13 @@ class InstallStore:
         if job["phase"] == "waiting":
             require_setup(self.scope == "user", "Invalid paired transaction", 5)
             other, pending, faults = InstallStore("system", Path("/usr/local")).inspect()
-            require_setup(not pending and not faults, "Verify and recover --system first, then recover --user", 5)
+            require_setup(not pending and faults in ([], ["legacy"]), "Verify and recover --system first, then recover --user", 5)
             return job["after"] if other == job["pair"] else job["before"]
         return job["after"] if job["phase"] == "committed" else job["before"]
 
     def switch(self, job, target):
         old = self.link()
-        allowed = [self.target(job[k]) for k in ("before", "after")]
-        if "command" in job["faults"]:
-            allowed.append(None)
+        allowed = (self.before_link(job), self.target(job["after"]))
         require_setup(old in allowed, f"Changed command: {self.command}", 5)
         temp = self.command.with_name(".alsblk-" + job["id"])
         if os.path.lexists(temp):
@@ -1633,7 +1668,7 @@ class InstallStore:
             issue = self.condition(item)
             require_setup(issue == "ok" or (incomplete and issue in job["faults"]
                           and item == chosen["active"]), f"Cannot restore {self.payload(item)}", 5)
-        target = None if incomplete and "command" in job["faults"] else self.target(chosen)
+        target = self.before_link(job) if incomplete else self.target(chosen)
         self.switch(job, target)
         self.write(self.receipt, chosen)
         for item in records(job["before"]) + records(job["after"]):
@@ -1648,20 +1683,29 @@ class InstallStore:
             if path.parent.is_dir() and not any(path.parent.iterdir()):
                 path.parent.rmdir()
                 sync_directory(self.versions)
+        if "legacy" in job["faults"] and job["phase"] == "committed" and os.path.lexists(self.legacy):
+            self.legacy_bytes()
+            self.legacy.unlink()
+            sync_directory(self.root)
         self.write(self.journal, None)
 
+    def stage(self, item, data):
+        path = self.payload(item)
+        if self.condition(item) != "ok":
+            require_setup(data is not None and fingerprint(data) == item["sha256"], "Wrong repair media")
+            create_directory(path.parent)
+            self.check_dir(path.parent)
+            atomic_write(path, data, item["mode"])
+        require_setup(self.condition(item) == "ok", "Staging failed", 1)
+        smoke_test(path, item)
+
     def activate(self, job, data):
+        if "legacy" in job["faults"]:
+            self.stage(V21, self.legacy_bytes())
         state = job["after"]
         if state:
             item = state["active"]
-            path = self.payload(item)
-            if self.condition(item) != "ok":
-                require_setup(fingerprint(data) == item["sha256"], "Wrong repair media")
-                create_directory(path.parent)
-                self.check_dir(path.parent)
-                atomic_write(path, data, item["mode"])
-            require_setup(self.condition(item) == "ok", "Staging failed", 1)
-            smoke_test(path, item)
+            self.stage(item, data)
         self.switch(job, self.target(state))
         if state:
             require_setup(self.link() == self.target(state) and self.condition(item) == "ok",
@@ -1686,7 +1730,9 @@ class InstallStore:
             if action == "recover":
                 self.settle(pending, proposed)
                 return
-            job = dict(id=os.urandom(16).hex(), action=action, before=before, after=proposed,
+            # Keep ordinary upgrade journals readable by the 2.2 recovery code.
+            job = dict(id=os.urandom(16).hex(), action="install" if action in INSTALL_ACTIONS else action,
+                       before=before, after=proposed,
                        phase="prepared", faults=faults, pair=peer[1] if peer else None)
             self.write(self.journal, job)
             try:
@@ -1713,12 +1759,12 @@ class InstallStore:
 def setup_options(args):
     tokens = list(args)
     action = tokens.pop(0)
-    require_setup(action in ("status", "verify", "install", "rollback", "recover", "uninstall"),
+    require_setup(action in ("status", "verify", *INSTALL_ACTIONS, "rollback", "recover", "uninstall"),
                   "Unknown action. Run --setup for help.", 2)
     pin = None
     if "--sha256" in tokens:
         index = tokens.index("--sha256")
-        require_setup(action == "install" and index + 1 < len(tokens) and
+        require_setup(action in INSTALL_ACTIONS and index + 1 < len(tokens) and
                       re.fullmatch("[0-9a-f]{64}", tokens[index + 1]), "Expected program SHA-256", 2)
         pin = tokens.pop(index + 1)
         tokens.pop(index)
@@ -1727,7 +1773,7 @@ def setup_options(args):
     require_setup(len(tokens) == len(flags) and len(scopes) <= 1 and
                   flags - scopes <= {"--dry-run", "--apply", "--json"} and
                   not {"--dry-run", "--apply"} <= flags and
-                  ("--both" not in flags or action in ("install", "uninstall")),
+                  ("--both" not in flags or action in (*INSTALL_ACTIONS, "uninstall")),
                   "Invalid setup options. Run --setup for help.", 2)
     return action, next(iter(scopes), "")[2:], pin
 
@@ -1745,9 +1791,11 @@ def describe_copy(store):
     details = dict(command=str(store.command), owner=store.owner)
     try:
         state, pending, faults = store.inspect()
-        details.update(active=state and state["active"], previous=state and state["previous"],
+        details.update(active=V21 if faults == ["legacy"] else state and state["active"],
+                       previous=state and state["previous"],
                        pending=pending and pending["action"], faults=faults,
-                       integrity="pending" if pending else "damaged" if faults else "ok" if state else "absent")
+                       integrity="pending" if pending else "legacy" if faults == ["legacy"] else
+                       "damaged" if faults else "ok" if state else "absent")
     except (SetupError, OSError, TypeError, ValueError) as exc:
         details.update(integrity="conflict", error=str(exc))
     return details
@@ -1761,6 +1809,8 @@ def describe_change(store, before, after, faults, action):
     if before != after or faults or action == "recover":
         changes.append(f"Select {store.target(after)} at {store.command}" if after else f"Remove {store.command}")
         changes.append(f"Settle {store.receipt} and {store.journal}")
+    if action == "upgrade" and faults == ["legacy"]:
+        changes.append(f"Move verified 2.1.0 from {store.legacy} into rollback storage after confirmation")
     for item in records(before):
         if item not in records(after):
             changes.append(f"Remove {store.payload(item)}")
@@ -1805,7 +1855,7 @@ def run_system(media, action, other, original, desired, result):
     except ValueError:
         result["system"] = {"outcome": "unknown"}
     state, pending, faults = other.inspect()
-    require_setup(not pending and not faults, "System outcome uncertain. Inspect both scopes.", 5)
+    require_setup(not pending and faults in ([], ["legacy"]), "System outcome uncertain. Inspect both scopes.", 5)
     require_setup(state == desired and run.returncode == 0,
                   "System step failed. Inspect both scopes.", 5 if state == desired else 1)
 
@@ -1813,6 +1863,7 @@ def run_system(media, action, other, original, desired, result):
 def execute_setup(args, result, data, media):
     import shutil
     action, scope, pin = setup_options(args)
+    explicit_scope = bool(scope)
     stores = setup_stores()
     result.update(action=action, scope=scope, invocation=sys.argv[0], program=str(media),
                   path=shutil.which("alsblk"), copies={key: describe_copy(s) for key, s in stores.items()})
@@ -1849,7 +1900,7 @@ def execute_setup(args, result, data, media):
     observed = store.inspect()
     state, pending, faults = observed
     item = None
-    if action == "install":
+    if action in INSTALL_ACTIONS:
         origin = "file" if data is None else "zip"
         if data is None:
             require_setup(media.is_file() and media.stat().st_size <= 2**20, "Invalid program file")
@@ -1859,7 +1910,10 @@ def execute_setup(args, result, data, media):
         validate_selection(selection(item))
         require_setup(not pin or pin == item["sha256"], "Program SHA-256 mismatch")
         result["origin"] = origin
-    result.update(active=state and state["active"], integrity=result["copies"][store.scope]["integrity"])
+    if action == "upgrade" and faults == ["legacy"]:
+        require_setup(explicit_scope, "To upgrade 2.1, confirm ownership with --user or --system")
+    copy = result["copies"][store.scope]
+    result.update(active=copy["active"], integrity=copy["integrity"])
     proposed = store.plan(action, item, observed)
     result.update(proposed=proposed and proposed["active"], rollback=proposed and proposed["previous"])
     if not item and state:
@@ -1873,6 +1927,11 @@ def execute_setup(args, result, data, media):
     if modify:
         changes.extend(describe_change(store, state, proposed, faults, action))
         if pending:
+            if "legacy" in pending["faults"]:
+                if proposed is None:
+                    changes = result["changes"] = [f"Restore {store.legacy_link} at {store.command}"]
+                else:
+                    changes.append(f"Finish moving verified 2.1.0 from {store.legacy}")
             for choice in (pending["before"], pending["after"]):
                 for record in records(choice):
                     if record not in records(proposed):
@@ -1896,9 +1955,10 @@ def execute_setup(args, result, data, media):
     if not changes:
         result["outcome"] = "unchanged"
         return
-    if action == "install":
+    if action in INSTALL_ACTIONS:
         ancestor = next(p for p in (store.root, *store.root.parents) if p.is_dir())
-        require_setup(shutil.disk_usage(ancestor).free >= len(data) + 65536, "Insufficient free space", 1)
+        staging = len(data) + (V21["size"] if faults == ["legacy"] else 0)
+        require_setup(shutil.disk_usage(ancestor).free >= staging + 65536, "Insufficient free space", 1)
     result["outcome"] = "preview"
     if "--dry-run" in args:
         return

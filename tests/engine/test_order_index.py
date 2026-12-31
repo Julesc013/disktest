@@ -152,3 +152,14 @@ class OrderIndex(unittest.TestCase):
         result = index(job.debug[0])
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("recorded no grade", result.stdout)
+
+    def test_launch_belongs_to_one_operation_and_requires_valid_completion(self):
+        rows = list(map(json.loads, Bench().run(["fictional"]).debug[0].splitlines()))
+        for event, edit in (("launch", {"operation": 999}), ("settled", {"cancelled": True}),
+                            ("sample", {"verified": 1}), ("approved", {"mode": "bogus"}),
+                            ("order-outcome", {"sample_verified": 1})):
+            altered = [dict(row, **edit) if row["kind"] == event else row for row in rows]
+            with self.subTest(tag=event):
+                result = index("".join(json.dumps(row) + "\n" for row in altered))
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn("recorded PASS", result.stdout)

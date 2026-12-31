@@ -200,7 +200,7 @@ class Distribution(unittest.TestCase):
     def test_actual_managed_reader_blocks_replacement(self):
         self.run_json("install", "--apply")
         command = self.prefix / "bin/disktest"
-        with subprocess.Popen([command], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        with subprocess.Popen([command, "--log-dir", self.root], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, cwd=self.root, env={"HOME": str(self.root)}) as job:
             try:
                 import select
@@ -210,3 +210,39 @@ class Distribution(unittest.TestCase):
             finally:
                 job.communicate(b"\n", timeout=8)
         self.run_json("uninstall", "--apply")
+
+    def test_invalid_manifest_and_inventory_are_structural_errors(self):
+        setup, = self.media.glob("*-setup.zip")
+        with zipfile.ZipFile(setup) as z:
+            files = {n: z.read(n) for n in z.namelist()}
+        for change in ({"product": "other"}, {"schema": 9}, {"version": "0.8.5"}):
+            with self.subTest(change=change), zipfile.ZipFile(setup, "w") as z:
+                for name, data in files.items():
+                    if name == "manifest.json":
+                        data = json.dumps(dict(json.loads(data), **change))
+                    z.writestr(name, data)
+            self.run_json("install", setup, "--force", "--verify", "off", "--apply", code=3)
+            self.assertFalse(self.prefix.exists())
+
+    def test_legacy_and_sibling_ownership_is_independent(self):
+        base = self.root / "legacy/share/disktest"
+        original = {base / "rc15/file": b"edited", base / "rc16/file": b"original"}
+        for path, data in original.items():
+            path.parent.mkdir(parents=True)
+            path.write_bytes(data)
+        self.call([*PYTHON, self.pyz, "install", "--prefix", self.root / "legacy", "--apply"], code=4)
+        for first in ("alsblk", "disktwin", "disktest"):
+            standins = {self.prefix / "bin" / n: n.encode() for n in ("alsblk", "disktwin")}
+            for path, data in standins.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            self.run_json("install", "--apply")
+            for name in dict.fromkeys([first, "disktest", "alsblk", "disktwin"]):
+                if name == "disktest":
+                    self.run_json("uninstall", "--apply")
+                else:
+                    path = self.prefix / "bin" / name
+                    self.assertEqual(path.read_bytes(), standins.pop(path))
+                    path.unlink()
+                for path, data in {**original, **standins}.items():
+                    self.assertEqual(path.read_bytes(), data)

@@ -8,36 +8,25 @@ import tempfile
 import zipfile
 from test_setup import builder
 
-# Deliberately fake. The second user namespace maps root to the unprivileged parent.
-STUB = '''#!/bin/sh
-set -eu
-[ -f /trial/.disposable-alsblk-lab ] || exit 97
-[ "$1" = -- ] && shift
-exec /usr/bin/bwrap --unshare-user --uid 0 --gid 0 --ro-bind / / --bind /usr/local /usr/local -- "$@"
-'''
-
-
 def run():
     if not __debug__:
         raise RuntimeError("assertions must be enabled")
-    record = {'standalone': True, 'still_simulated': 'sudo through private namespaces only', 'trials': []}
+    record = {'standalone': True, 'still_simulated': 'private namespaces and disposable prefixes only', 'trials': []}
     target = builder.SOURCE / 'alsblk.py'
     with tempfile.TemporaryDirectory() as tmp:
         top = Path(tmp)
         (top / '.disposable-alsblk-lab').touch()
-        (top / 'sudo').write_text(STUB)
-        (top / 'sudo').chmod(0o755)
         for tag, shell in [('dash', ['/bin/dash']), ('bash-posix-compat32', ['/bin/bash', '--posix', '-O', 'compat32'])]:
             step = []
             for rev in ['a', 'b']:
                 source = top / ('source ' + rev)
                 shutil.copytree(builder.SOURCE, source, dirs_exist_ok=True)
                 if rev == 'b':
-                    with (source / 'alsblk.py').open('ab') as f:
-                        f.write(b'\n# synthetic upgrade\n')
+                    script = source / 'alsblk.py'
+                    script.write_bytes(script.read_bytes().replace(b'VERSION = "2.2.0"', b'VERSION = "2.3.0"'))
                 version, files = builder.payloads(source)
                 with zipfile.ZipFile(io.BytesIO(files['alsblk-setup-v' + version + '.zip'])) as z:
-                    assert sorted(z.namelist()) == ['alsblk.py', 'setup.sh'] and z.read('alsblk.py') == files['alsblk.py']
+                    assert len(z.namelist()) == 6 and z.read('alsblk.py') == files['alsblk.py']
                     z.extractall(top / ('payload ' + rev))
             home = top / 'home space'
             local = top / 'system'
@@ -70,7 +59,7 @@ def run():
             invoke('user repeated', 'install', '--user')
             assert dst.resolve() == original
             assert b'--live' in invoke('actual user --auto-help', command=['/home/A B/.local/bin/alsblk', '--auto-help'])
-            invoke('system denied', 'install', '--system', rc=1)
+            invoke('system denied', 'install', '--system', rc=3)
             invoke('system only', 'install', '--system', uid=0)
             assert syscmd.read_bytes() == target.read_bytes() and dst.exists()
             assert b'--live' in invoke('actual system --auto-help', command=['/usr/local/bin/alsblk', '--auto-help'])
@@ -78,32 +67,37 @@ def run():
             assert dst.exists() and (not syscmd.is_symlink())
             invoke('user removal', 'uninstall')
             assert not dst.is_symlink()
-            invoke('both fresh', 'install', '--both')
+            invoke('refuse paired elevation from user media', 'install', '--both', rc=3)
+            assert not dst.is_symlink() and not syscmd.is_symlink()
+            invoke('first user', 'install', '--user')
+            invoke('first system', 'install', '--system', uid=0)
             assert dst.read_bytes() == syscmd.read_bytes() == target.read_bytes()
-            invoke('both upgrade', 'install', '--both', rev='b')
-            assert dst.read_bytes() == syscmd.read_bytes() and dst.resolve() != original and (not original.exists())
+            invoke('upgrade user', 'install', '--user', rev='b')
+            invoke('upgrade system', 'install', '--system', uid=0, rev='b')
+            assert dst.read_bytes() == syscmd.read_bytes() and dst.resolve() != original and original.exists()
             invoke('user only uninstall', 'uninstall', '--user', rev='b')
-            assert syscmd.is_file() and (not dst.is_symlink())
-            invoke('restore both', 'install', '--both', rev='b')
-            invoke('remove both', 'uninstall', '--both', rev='b')
-            assert not syscmd.is_symlink() and (not dst.is_symlink())
-            invoke('repeated removal', 'uninstall', '--both')
+            assert syscmd.is_file() and not dst.is_symlink()
+            invoke('restore user', 'install', '--user', rev='b')
+            invoke('remove system', 'uninstall', '--system', uid=0, rev='b')
+            invoke('remove user', 'uninstall', '--user', rev='b')
+            assert not syscmd.is_symlink() and not dst.is_symlink()
+            invoke('repeated removal', 'uninstall', '--user')
             dst.write_text('someone else')
-            invoke('unmanaged collision', 'install', rc=1)
-            invoke('unmanaged uninstall', 'uninstall', rc=1)
+            invoke('unmanaged collision', 'install', rc=3)
+            invoke('unmanaged uninstall', 'uninstall', rc=3)
             assert dst.read_text() == 'someone else'
             dst.unlink()
             dst.symlink_to('other')
-            invoke('unmanaged link', 'install', rc=1)
+            invoke('unmanaged link', 'install', rc=3)
             assert dst.is_symlink()
             dst.unlink()
-            invoke('root both rejected', 'install', '--both', uid=0, rc=1)
-            invoke('relative home', 'install', h='relative', rc=1)
+            invoke('root both rejected', 'install', '--both', uid=0, rc=3)
+            invoke('relative home', 'install', h='relative', rc=3)
             invoke('unknown option', 'install', '--global', rc=2)
             invoke('clean install', 'install')
             dst.write_text('locally modified')
-            invoke('edited uninstall', 'uninstall', rc=1)
-            invoke('edited upgrade', 'install', rev='b', rc=1)
+            invoke('edited uninstall', 'uninstall', rc=3)
+            invoke('edited upgrade', 'install', rev='b', rc=3)
             assert dst.read_text() == 'locally modified'
             (top / 'payload b/alsblk.py').write_text('mismatch')
             invoke('mismatched payload', 'install', '--system', uid=0, rev='b', rc=1)

@@ -1,0 +1,53 @@
+DiskTest 0.9.0-rc.26 independent delivery review C, 1 January 2027 AEDT
+Reviewer ID /root/delivery26
+Kind subagent
+Independent true
+Source commit f2b9b81f0e41b448746b5aa61d0480ba6ccd8405
+sha256-tracked-inputs-v1 3abe8720c46c39bf8d910bad4801f361f08f7ec9032480ee966505a49d53465d
+Scope G6 delivery, G7 software compatibility, G9 operator evidence. Frozen, read-only worktree. All local changes were to disposable copies or fictional prefixes in /tmp. No actual drive, branch change, deployment or publication.
+
+Decisions for C
+G6 HOLD. Delivery hashes, independent package replay and guest checks all passed. Fresh setup can create its own untrusted directories and reject them.
+G7 HOLD. Tested Python range and guest evidence agree with the corrected guides, but a basic permissions variant breaks the fresh-install journey.
+G9 PASS for the documented operator and guide corrections on this input. This is not an approval for publication.
+S15 reproduction. Create a fresh empty temporary HOME mode 0700. Run python3 -IBS PYZ setup --user --apply --json in a subprocess with umask 0002. The new .local, share and disktest directories were mode 0775. Setup exited 4 for an untrusted directory and no command was created. Repeating failed again. Umask 0000 produced the same failure at 0777. Fresh equivalent runs under 0022, 0027 and 0077 succeeded for the owning user. Create new directories without group or other write permission. Preserve and conservatively reject pre-existing untrusted paths. Recheck a fresh input.
+
+Release candidate identities
+SHA-256                                                          Bytes   File
+cfa60d687ecf744dce06e936d53853b1671a87530221bf7c89607aecc60b4df9 166479 DiskTest-0.9.0-rc.26-setup.zip
+6eb33e206b7b5f45c8fe2129ccc3dc6ae239b0bb11ca47cbde059bd9b999b22c 426459 DiskTest-0.9.0-rc.26-source.zip
+5338a6137577ffc8ec9851335909cfc64d13887ce28e9ffd2a35011701fb9b0f 153941 DiskTest-0.9.0-rc.26.pyz
+381ae200691cdf4b9175161e2139cfbf45ed742f1755fca8c81a5732af5210a6    286 SHA256SUMS
+
+Rebuild and integrity
+python3 -IBS tools/direct_archive.py DIST
+Run this again from a fresh extraction of the source ZIP into DIST2. diff -r DIST DIST2 gave no differences. Copying an invented tests/engine/fixtures/local-only.json into the extraction and building again produced identical bytes. The source, setup and PYZ held 67, 4 and 21 members respectively. The enclosed disktest.pyz matched byte for byte. A full git archive --format=zip --prefix=disktest-dev/ HEAD resolved to the same payload. An extra untracked case stayed out of all three distributions.
+python3 -B tools/direct_publish.py --prepare STAGE
+python3 -B tools/direct_publish.py --prepare STAGE2 --compare STAGE
+sha256sum -c SHA256SUMS from STAGE checked all three. Altering just SHA256SUMS caused the next comparison to reject the modified delivery. The real setup ZIP accepted its own outer hash both directly and through PYZ setup ZIP. A matching adjacent SHA256SUMS allowed preview and a mismatched one blocked with code 3. Neither created the proposed destination. An explicit mismatch without override was also covered in the suite.
+python3 -IBS tools/verify_companion.py
+The historical Adaptive LSBLK 2.0.0 archive digest 7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367 and 30 members matched. No product source or setup bundle contained a sibling product. Disposable sibling commands and state files retained their exact bytes after DiskTest uninstall. Removing those siblings first left the installed command usable. This is simulated coexistence.
+
+Software verification
+Local loose Python 3.12.16 and installed /usr/bin/python3 3.13.5. From the extracted source:
+python3 -IB -m unittest discover -s tests/engine -t . -v
+175 cases in 96.820 seconds. 174 passed, B15 future menu skipped. The full checkout also includes the publication case.
+python3 -IBS tests/engine/fixtures/packed_suite.py PACKAGE
+Isolated PYZ, source ZIP and setup ZIP replays each loaded 13 application modules and executed 153 cases with B15 as the only skip. Run times were 25.076, 27.087 and 26.557 seconds respectively. python3 -IB -m unittest discover -s tests/engine -t . -p test_publication.py -v passed in the full checkout. Its controls rejected missing, duplicate and short SAS receipts.
+The user install selected 0.9.0-rc.26 and setup 1.0.0. Four checks per entry (--version, setup --version, --help and setup --help) passed from an unrelated directory through PYZ, the setup ZIP's extracted PYZ, source and installed command. Read-only media worked with a writable temporary fallback. After relocating a movable Unicode prefix with spaces, doctor --smoke executed the real command successfully. Making the command directory non-searchable blocked the same probe. An unprivileged --system --prefix OWNED --apply exited 3. A Python audit hook observed zero socket events in the controlling process during verification of five inputs, installation, update, rollback, cleanup and uninstall. That hook does not cover subprocesses.
+
+Independent prior-defect and recovery controls
+Set a private prefix and pass --apply explicitly for mutations. Install A. In a source copy B change SETUP_VERSION to 1.0.1 and select it with update B --setup-only. Repeating install A kept B as provider. An unapproved provider downgrade exited 3. Damage both selected program files with invented text. repair B exited 5 identifying the outstanding ID, repair A completed. A changed inactive receipt of 1,100,000 bytes did not block status, repair, cleanup, launch or uninstall. An edited selection was moved to preserved by uninstall. A reinstall of the identical original bytes succeeded.
+Simulate an upgrade to local RC27 by changing the version in B. Inject an interruption immediately after transaction.journal returns at intent, staged, installed, command, selected, verified and committed. Recover twice each time. The launchable selection was restored to A for all six precommit cuts and B for committed. Removing the former launcher during staged instead left both recoveries blocked with code 5 and retained pending evidence. In separate uninstall runs interrupt after command, selected, verified, committed and after moving the edited copy before deletion. Two recoveries converged in every run. Exactly one copy of the edit survived and either the prior activation passed smoke or a fresh reinstall succeeded after committed removal.
+
+Guides and operator evidence
+Compared README, installation, launcher, quick start, support, workshop procedure, recovery, diagnostic limits, terminal gallery, physical evaluation, qualification status and release body with this input. python3 -B tools/check_public_markdown.py --version 0.9.0-rc.26 passed. The guide now states 3.11–3.14. setup --prefix EMPTY --dry-run on a PYZ without a sidecar and the same command with --force --expected-sha256 bad --accept-mismatch OBSERVED both say Stage local copy. They separately report unverified and mismatch overridden. Neither claims verification.
+From the extracted package, tests.engine.bench.Bench().run(["fictional"]) reproduced the exact RC26 terminal gallery block in the captured display and human transcript. Confirmed exit 0 and all 2,097,664 actual file bytes zero. An empty Start returned 2. Inspect-only returned 0. Both left the original file intact and made zero preparation calls. This case uses mocked hardware observations, a real small regular file, and no GPT. Both Read and Zero are destructive. A limited PASS is separate from confirmed full coverage and sanitisation. The instructions keep those distinctions and require independent identification, station exclusivity, a read-only check, a refusal and local consent before physical evaluation.
+
+Hosted evidence and publication boundary
+The commit-specific push query returned https://github.com/Julesc013/disktest/actions/runs/52997610321 and https://github.com/Julesc013/disktest/actions/runs/52997610281. Read the raw job records. Python 3.11, 3.12, 3.13 and 3.14 jobs 164095524312, 164095524317, 164095524077 and 164095524165 each recorded 176 tests with one planned B15 skip. Delivery job 164095523838 matched all three hashes above and ran three package replays of 153 tests with one B15 skip apiece. Job 164095525987 reported the exact input, tag v0.9.0-rc.26 absent and zero persistent mutations.
+Offline Debian 13 guest job 164095524318 recorded the same three package hashes, ordinary refusal, offline user/system setup, installed order and transcript, system removal, alias and writer refusal, busy and changed mounts, active swap retention, full 512-byte Zero and 4096-byte Read, eight simultaneous SAS jobs, ten completing before a throttled eleventh, 27 matched assessments and 48 indexed sessions with 29 assessments including supplemental cases. The timestamp-stripped relevant witness lines passed direct_publish.py --prepare FRESH --console WITNESSES --compare STAGE without publication. The previous B build and prior guest hashes independently failed comparison against this input, despite the same RC number.
+The candidate publication workflow requires main and a dedicated release event or manual dispatch. It reruns the direct workflow, checks readiness, compares the independent build and guest evidence, publishes the declared four-file prerelease and retrieves public copies for comparison. The companion release uses a different branch. python3 -B tools/release_readiness.py --fingerprint returned the identity above. --check rejected the open register as required. No publication was attempted.
+
+Limitations
+This is a prepublication software review. G10 requires actual public bytes. Physical hardware, firmware, remote ownership, stable G11/A32 qualification and unattended use are outside the evidence. The software inventory check addresses the canonical payload and supplied pins. Verify the chosen runnable entry independently, particularly for edited local media. The local environment lacked several station helpers on PATH, so the kernel-level checks rely on the hosted disposable guest. Local crash injection tests do not establish the behaviour of every filesystem during real power loss. No review on a prior input is carried forward.

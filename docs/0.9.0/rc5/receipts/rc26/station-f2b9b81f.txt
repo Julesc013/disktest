@@ -1,0 +1,51 @@
+DiskTest RC26 independent station decision
+Reviewer /root/station26 (subagent, independent)
+Input f2b9b81f0e41b448746b5aa61d0480ba6ccd8405
+Date 1 January 2027 AEDT
+
+G3 PASS for prerelease selection, boot and use observations on this input.
+G4 PASS for prerelease scoped operations, control, custody and coverage on this input, within the documented dedicated-station and native-helper limits.
+G8 PASS for prerelease software integration, timing and peer isolation on this input.
+No release action, hardware qualification, stable decision or approval of later source is implied.
+
+Commands and evidence
+git rev-parse HEAD
+git status --porcelain
+git diff 2a6d0fcf0cdbfddc0120d12120b7ff11c628a5fa HEAD
+python3 -B -m unittest tests.engine.test_{device,topology,revalidation,media,filesystem,receipt,procedure,command,population,workshop_journey,assessment,policy,start,order_index,journey,health,workshop_health,output}
+python3 -B tests/engine/fixtures/parallel_probe.py
+python3 -B tests/engine/fixtures/gpt_probe.py
+python3 -B tests/engine/fixtures/order_cost.py
+python3 -IB tools/direct_archive.py TEMPORARY_DIRECTORY
+
+Python 3.12.16, GNU coreutils dd 9.7. All 149 targeted methods passed in 26.905 s, 27.602 s including interpreter startup. Child high-water 81,012 KiB from a fresh resource.getrusage(RUSAGE_CHILDREN) parent for this suite. Clean detached checkout. Disposable files and synthetic observations only. No local guest execution.
+
+Changes since the previous assessment. Inspected the sample-write, target-flush and sample-read effect sequence, the work-error marker and reader checks. The setup staging message and Python support wording have no drive authority. Repeated all previous adverse witnesses on this exact input. Read and Zero had three ordered sample effects in one operation. Removing each effect pair from each journal copy and renumbering the remaining rows returned 2 without recorded PASS. Injecting OSError on sample readback retained work-error with sample-read, exit 2 and an indexable session without PASS. Reordering final health ahead of settlement is rejected by the paired reader cases. The index reports recorded facts and does not prove authenticity.
+
+G3. On a private test_population.populate(root,1,False) tree, simulated the selection's device number and a 160 MiB sparse regular file, 512-byte units. Wrote BootCurrent and Boot0011 load-option records with a type 4 subtype 1 HD node, partition 1 at sector 2048. Matching Layout GPT part_id and matching DOS disk signature at offset 440 each returned active system storage. Changing the selected disk signature or GUID cleared the exclusion. Truncating the entry by five bytes in either case raised an unknown boot identity. A loader PARTUUID of 10ab3421-01 matched the little-endian disk signature 2134ab10. The suite contrasts protected twins, changed mounts, active and disappearing swap, backing changes, retired descriptors and actual competing writers. Unknown firmware paths, off-host access and actors outside the visible namespace cannot be ruled out.
+
+G4. In Bench, captured Commands.begin and injected interrupted during the first device.recheck of the sample or Full zero step. End during sample left every byte untouched. End before the long transfer started no transfer and preserved only the verified sample, limited PASS and incomplete exit 2. Resume repeated the check. A newly introduced competing writer prevented dispatch. Normal Resume completed and zeroed all 2,097,664 bytes. Each simulated terminal status 125, 126 and 127 concurrent with Skip stopped after one attempt and returned 2 without PASS. Prepending iflag=synthetic_unsupported to the real dd arguments yielded one failed zero-count probe, no order prompt, no preparation and no file change. Normal Read issued a successful option probe and a transfer. The suite covers exact tails, large offsets, failed flush, delayed settlement, stale controls, repeat Skip, cancellation, identity change, GPT ownership and 12 hours of simulated zero-progress backoff. Six GPT fixture files retained the same digests across no-action inspection. An array-only image and a blank image both gave empty signature reports, demonstrating why the byte checks matter.
+
+Additional native coverage pairs. On ordinary private files with one guard unit on either side of a nonzero payload, called media.transfer for each Read and Zero, at logical units 512 and 4096, for lengths one unit, 4 MiB minus one unit, exactly 4 MiB and 4 MiB plus one unit. All 16 valid requests reached the exact shared offset and expected byte contents across 50,340,864 bytes. For each request, extending either boundary, misaligning either boundary or using an empty span was refused before changing bytes or offset. All 80 negative cases passed.
+
+The trusted native GNU dd limit in docs/SUPPORT_MATRIX.md is essential. Commands.run with temporary stdout and a Python child writing one byte after 0.6 s returned after 0.677 s with the byte present. A deliberately unsupported wrapper spawning that writer with closed stderr returned at 0.089 s before the byte. Detached writers remain outside this decision. A zero-count probe establishes option compatibility only.
+
+G8. In 1, 8, 11 and 16 independent CLI processes, every group synchronized before first completion and checked all contents and transcripts, in 0.34, 2.03, 1.90 and 2.11 seconds respectively. A stalled simulated flush did not stop independent peers. The 63 additional 2,097,664-byte orders counted two, four and two simulated SMART calls per SAS HDD, SAS SSD with missing endurance and SATA SSD, invariant across populations of 1, 11 and 24. Helpers closing both pipes before exit retained 0 and 5, with median 126.80 and 112.82 ms across seven repeats. The costs describe this harness only.
+
+Hosted workflow https://github.com/Julesc013/disktest/actions/runs/52997610321
+Checked commit association and the actual checkout SHA in the logs. Python 3.11, 3.12, 3.13 and 3.14 jobs 164095524312, 164095524317, 164095524077 and 164095524165 each ran 176 cases. 175 passed, with only the B15 future picker deferred. Suite times were 52.710, 51.475, 55.165 and 53.902 s respectively.
+
+Independent temporary build, byte count and SHA-256
+DiskTest-0.9.0-rc.26-setup.zip 166479 cfa60d687ecf744dce06e936d53853b1671a87530221bf7c89607aecc60b4df9
+DiskTest-0.9.0-rc.26-source.zip 426459 6eb33e206b7b5f45c8fe2129ccc3dc6ae239b0bb11ca47cbde059bd9b999b22c
+DiskTest-0.9.0-rc.26.pyz 153941 5338a6137577ffc8ec9851335909cfc64d13887ce28e9ffd2a35011701fb9b0f
+
+Guest and delivery decisions
+https://github.com/Julesc013/disktest/actions/runs/52997610321/job/164095524318
+https://github.com/Julesc013/disktest/actions/runs/52997610321/job/164095523838
+
+The six jobs succeeded. I checked the input SHA and logs for the offline emulated SCSI station, clean guest comparison and packaging. All three digests above matched the /delivery/ lines, clean build and packaging job. Each package replay ran 153 checks using 13 application modules from its own verified bytes, with 152 passes and the one deferred picker case.
+
+The guest verified offline installation and removal, an installed order and transcript, direct inspection and refusal, and no unapproved release of busy, alias-held, competing-writer or changed mounts. Swap stayed active. Independent verification covered 512-byte Zero and 4096-byte Read. Controller witnesses included mptsas, AHCI, USB storage and NVMe. I counted 17 remount comparison and 17 verified removal messages, eight distinct overlapping SAS order receipts totaling 1,077,936,128 bytes, and ten peers finishing before the throttled eleventh. The kernel offset trace confirmed 25,165,824 bytes followed by the remaining 142,606,336 of a 167,772,160-byte read. Two Skips stopped at 50,331,648 bytes and End at 25,165,824, each incomplete. Injected EIO and retry left only 8,388,608 of 33,554,432 bytes credited, with no positive grade. The guest indexed 48 sessions including 29 assessments. The checked guest assertions separate 26 complete passes, two limited passes and one incomplete order without grade. The console reached DISKTEST_SYNTHETIC_COMPLETE.
+
+These are native regular-file and emulated-kernel observations. Firmware behaviour, actual HBA performance, unattended operation and the three anticipated physical order logs remain outside this decision. G10 post-publication review and G11 or A32 physical acceptance are separate.

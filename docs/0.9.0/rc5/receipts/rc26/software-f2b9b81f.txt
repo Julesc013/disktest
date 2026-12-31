@@ -1,0 +1,39 @@
+DiskTest 0.9.0-rc.26 supplementary checks before any publication
+1 January 2027 AEDT. Implementer observations, separate from independent decisions.
+Frozen input f2b9b81f0e41b448746b5aa61d0480ba6ccd8405
+Tree 9e9e40e737198cbdb020bcefb018de6df3216c9f
+Runtime SHA-256 f2e4db2ce60f64e0981eebcfa18fff17de502f668cc5eeea715083567036279e
+
+Reproduction from a clean directory. Use a different fresh output directory for each build.
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -B -m unittest discover -s tests -p test_release_readiness.py -v
+python3 -B tools/direct_publish.py --prepare OUT
+/usr/bin/python3 -B tools/direct_publish.py --prepare OUT2 --compare OUT
+python3 -IBS tests/engine/fixtures/packed_suite.py OUT/FILENAME
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.26
+
+On Python 3.12.16 local discovery ran 176 tests in 90.202 s. 175 passed. One intentional B15 picker skip. Readiness fixture tests passed 32/32 in 10.904 s. The 3.13.5 build matched all files. Replay in separate Python 3.12.16 interpreters loaded 13 application modules from the selected package. Each of the three ran 153 tests with one B15 skip, taking 28.881 s (portable), 25.926 s (source) and 26.171 s (setup). Discovery from an extracted source ZIP outside Git ran 175 tests in 92.907 s with the same skip. The repository-only publication test is excluded there.
+
+Bytes on the local filesystem. SHA-256 then file length then filename.
+5338a6137577ffc8ec9851335909cfc64d13887ce28e9ffd2a35011701fb9b0f 153941 DiskTest-0.9.0-rc.26.pyz
+cfa60d687ecf744dce06e936d53853b1671a87530221bf7c89607aecc60b4df9 166479 DiskTest-0.9.0-rc.26-setup.zip
+6eb33e206b7b5f45c8fe2129ccc3dc6ae239b0bb11ca47cbde059bd9b999b22c 426459 DiskTest-0.9.0-rc.26-source.zip
+381ae200691cdf4b9175161e2139cfbf45ed742f1755fca8c81a5732af5210a6 286 SHA256SUMS
+
+Hosted workflow https://github.com/Julesc013/disktest/actions/runs/52997610321
+Each interpreter ran the same 176 direct methods with one B15 skip. Values are elapsed seconds and peak resident KiB of the entire test invocation, not a physical order or a station capacity target.
+Job 164095524312 Python 3.11 52.710 s 109404 KiB
+Job 164095524317 Python 3.12 51.475 s 110316 KiB
+Job 164095524077 Python 3.13 55.165 s 73996 KiB
+Job 164095524165 Python 3.14 53.902 s 84696 KiB
+Job 164095523838 matched the three local package digests and the 153-test replays. Original Adaptive LSBLK 2.0.0 archive and 30 members unchanged, 143 companion methods passed. No sibling update.
+Access preflight https://github.com/Julesc013/disktest/actions/runs/52997610281 job 164095525987 returned release_state absent and persistent_mutations 0.
+
+Additional paired exercises
+Take the original tests/engine and source/disktest from RC25 ecbe45493d3aac892c8764345a51524c28f0d44c in a separate temporary directory. Use Bench().run on fictional for Zero, explicit Read, declined Start and inspection only. Feed the resulting 55, 53, 25 and 14 line journals to the new reader. All indexed successfully. Only the two completed transfers showed complete PASS with [0, 2097664) long bytes. The example reference, brand, serial and temporary paths were absent from summaries. These are new synthetic RC25 records, not workshop files.
+
+In a separate temporary prefix use Python 3.13.5 and read-only copies of all four files. A required explicit pin on the outer setup ZIP succeeded, compare against the source ZIP matched, reinstall was a no-op and verify matched the PYZ. Conflicting scopes returned 2. Redirected yes without explicit apply remained a preview. The extracted setup entry, relocated command, removal and subsequent absent status all worked. The instrumented software process separately executed 15 maintenance calls with zero Python socket audit events. In an interrupted uninstall after the receipt unlink, status required recovery. Recover twice, reinstall and removal succeeded. Scope excludes arbitrary local code and any network activity outside the process. The guest traces system setup independently.
+
+To measure retained storage, install the built PYZ in a fresh owned prefix, repeat, then update twice from the extracted product with just the VERSION declaration changed to fictional RC27 and RC28. Use --json --apply, summing regular file lengths independently after each command. Observed 157655, 157655, 312299 and 466757 bytes. Cleanup removed 154487 net bytes. Rollback kept the same 312270 bytes. Uninstall left the 26-byte owner marker and lock. Peak child usage for this sequence was 18032 KiB. File lengths exclude filesystem allocation overhead. No real RC27 or RC28 was created.
+
+These checks use disposable regular files and guest devices. They do not establish physical compatibility, authority to publish, download integrity after publication, or stable readiness.

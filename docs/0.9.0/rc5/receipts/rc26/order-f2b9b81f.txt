@@ -1,0 +1,28 @@
+DiskTest 0.9.0-rc.26 independent software review, third freeze
+Reviewer /root/order_review, independent subagent
+Source f2b9b81f0e41b448746b5aa61d0480ba6ccd8405
+1 January 2027 AEDT, Python 3.12.16. git rev-parse HEAD matched the source above. git status --short was empty before and after.
+Decisions on this source only
+R5-G1 PASS
+R5-G2 PASS
+R5-G5 PASS
+
+Commands from the frozen checkout using Bash
+git diff 2a6d0fcf0cdbfddc0120d12120b7ff11c628a5fa HEAD -- source/disktest/command.py source/disktest/media.py tools/order_index.py tests/engine/test_order_index.py docs/DIAGNOSTICS_AND_LIMITS.md
+python3 -B -m unittest tests.engine.test_{workshop_journey,health,workshop_health,assessment,order_index,procedure,receipt,journey,policy,start}
+95 tests passed in 19.269 seconds. No failures or skips.
+for file in /tmp/order-review-{a,g5,health,b-field,b-sinks,c-extra}.py; do python3 -IBS "$file"; done
+Six temporary independent probes ran. The observations and reproduction steps below use the repository's tests.engine.bench.Bench, disktest.health, disktest.assessment and tests.engine.test_order_index.index. Script process exits were not used as verdicts.
+
+R5-G1 event and transcript integrity
+For each of read and zero, use job = Bench().run(['--mode', mode, 'fictional']). Exit 0, saved transcript equal to plain output and index(job.debug[0]) recorded complete PASS. With fresh copies of those JSON lines, move final health before settlement, remove the two sample read work rows, or change the sample read work-return to work-error. Assign consecutive sequence numbers from one and the original increasing monotonic_ns at each new position. All six contradictions that passed the previous freeze now return 2 without a recorded PASS. Swapping sample read/write effect identifiers, moving the write to another operation or offsetting the start of an attempt each also returned 2 on both modes. Truncating after settlement yielded no assessment. Independently inject an OSError in disktest.media.os.pwrite, os.fsync or read_back on the sample. All six genuine failures retained matching error effects, stopped with exit 2 and remained indexable with no grade.
+The earlier negative cases for absent initial health, absent flush, changed serial, mode, capacity, generation, native failure, missing final and malformed argument type all returned 2 without traceback or PASS. Actual changed final identity was stopped and the record could be indexed. A synthetic diagnostic write failure at the sample announcement prevented changing the file. If only the requested human destination failed, exit was 2 and the assessment reached the screen. Concurrent human and debug failures did not recurse.
+
+R5-G2 intake, health and assessment
+On fictional NVMe pages paired between smartctl and nvme-cli, a verified clean order passed with 0x00 and matching temperature-only 0x02. Both tools yielded FAIL on reliability 0x04, mixed 0x06, backup 0x10 and persistent-memory 0x20. Conflicting summary and detail could not earn PASS. Mixed fault and access errors with status 10, 125 and 127 and nonempty output stayed unresolved. A helper start failure was distinguishable from a drive fault. With no usable health fields, decline prevented preparation and explicit continuation permitted an otherwise complete order with a no-health warning. No physical telemetry was inferred from these controls.
+
+R5-G5 operator flow
+Nineteen transport cases from tests/engine/fixtures/intake.json each exercised an ordinary mounted disk and its protected twin. The ordinary case named the mount and selected disk in one default-No Start. Protected twins never offered Start. File contents were unchanged across all 38 controls. Decline, edited specialist order, invalid override, refusal without health and unavailable review all prevented preparation. Another from either the review or policy prompt produced two separate indexable sessions with no preparation. A simulated interactive keyboard with redirected output retained the same human transcript. A late S during settled final health recorded skip rejected. The procedure tests covered cancellation, repeated Skip, interrupted backoff and assessment.
+
+Scope and limits
+These are software decisions for the specified input. Synthetic topology, simulated health and keyboard controls, disposable regular-file orders and journal mutations establish the tested behaviour only. The reader cannot authenticate a journal or qualify a drive. No physical drive, field logs, guest deployment, published downloads or hosted run were certified here. No repository changes, deployment or publication. Owner approval remains separate.

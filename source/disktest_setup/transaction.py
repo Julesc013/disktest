@@ -25,7 +25,9 @@ def sync(folder):
 def mkdir(folder):
     if not folder.exists():
         mkdir(folder.parent)
-        folder.mkdir(exist_ok=True)
+        # The next inspection rejects group or public write access. Constrain
+        # only new directories and leave the caller's stricter mask intact.
+        folder.mkdir(mode=0o755, exist_ok=True)
         sync(folder.parent)
 
 

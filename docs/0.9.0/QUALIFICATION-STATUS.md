@@ -8,6 +8,8 @@
 
 **Second review.** [2a6d0fcf](https://github.com/Julesc013/disktest/commit/2a6d0fcf0cdbfddc0120d12120b7ff11c628a5fa) is also excluded. The G1 reviewer reordered a final observation and removed sample work from copies of successful records. The offline index still printed recorded PASS. The correction pairs sample write, target flush and readback within the operation and checks settlement before final health. The G9 reviewer also identified staging text that contradicted an unverified package. The new wording keeps staging separate from provenance and the operator guide names the tested Python range.
 
+**Third review.** All six [f2b9b81f jobs](https://github.com/Julesc013/disktest/actions/runs/52997610321) passed. The independent setup reviewer then reproduced a fresh-prefix refusal with a common 0002 creation mask. The installer created writable directories that failed its own subsequent inspection. This input is excluded. S15 now pairs creation under 0002 with a pre-existing writable directory that must remain unchanged and blocked.
+
 **What remains external.** The [guest](../../tests/engine/guest/exercise.py) uses emulated controllers and private backing files. Its command, kernel, failure and concurrency evidence cannot establish physical firmware compatibility. B15 is the 0.10 picker. G10 needs actual publication. G11 and A32 need [station evidence](../PHYSICAL_QUALIFICATION.md) and [stable acceptance](STABLE-ACCEPTANCE.md). The three anticipated HDD Zero records have not been evaluated. A recorded PASS alone cannot close the long write.
 
 ## RC25 software review

@@ -55,6 +55,7 @@ class Distribution(unittest.TestCase):
         for entry in (self.pyz, self.source / "run.py", setup):
             result = self.run_json(*([] if entry == setup else ["setup"]), entry=entry, answer="yes\n")
             self.assertEqual(result["outcome"], "preview")
+            self.assertNotIn("verified local copy", " ".join(result["changes"]))
             self.assertEqual(result["source"]["payload"], expected)
         for source in (self.zip, self.pyz, self.source, setup):
             self.assertEqual(self.run_json("verify", source)["source"]["payload"], expected)
@@ -190,6 +191,7 @@ class Distribution(unittest.TestCase):
         receipt = state["instances"][actual]
         self.assertEqual(receipt["integrity"], "mismatch overridden")
         self.assertIn(actual, receipt["exceptions"][0])
+        self.assertNotIn("verified local copy", " ".join(state["changes"]))
         file = self.source / "source/disktest/version.py"
         file.write_text('VERSION = "0.9.0-rc.25"\n')
         self.run_json("upgrade", self.source, "--force", "--apply", code=3)

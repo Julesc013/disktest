@@ -129,3 +129,21 @@ class Maintenance(unittest.TestCase):
         self.setup_cmd("upgrade", "--user", "--apply")
         self.assertEqual(self.exe.read_bytes(), self.file.read_bytes())
         self.assertEqual(len(list(self.store.glob("versions/*/alsblk.py"))), 2)
+
+    def test_offline_commands_on_ascii_streams_and_non_ascii_paths(self):
+        for args, marker in ((["--usage"], b"Adaptive List Block Devices"),
+                             (["--auto-help"], b"Adaptive List Block Devices"),
+                             (["--about"], b"media.py"),
+                             (["--setup", "status"], b"inspected"),
+                             (["--setup", "install", "--user", "--apply"], b"applied"),
+                             (["--setup", "verify", "--user"], b"verified")):
+            with self.subTest(args=args):
+                # -I ignores PYTHONIOENCODING. Exercise an ordinary standalone invocation.
+                run = subprocess.run([sys.executable, "-BS", str(self.file), *args],
+                                     env=dict(self.env, PYTHONIOENCODING="ascii"),
+                                     cwd=self.home.parent, input=b"", capture_output=True, timeout=10)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertIn(marker, run.stdout)
+                self.assertTrue(run.stdout.isascii())
+        self.assertEqual(self.setup_cmd("verify", "--user")["integrity"], "ok")
+        self.assertFalse((self.home / "seen").exists())

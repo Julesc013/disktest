@@ -147,7 +147,7 @@ class Recovery(unittest.TestCase):
             def interrupt(path):
                 sync(path)
                 calls.append(path)
-                if len(calls) == cut:
+                if cut is not None and len(calls) == cut:
                     os.kill(os.getpid(), signal.SIGKILL)
 
             app.sync_directory = interrupt
@@ -277,3 +277,83 @@ class Recovery(unittest.TestCase):
                     self.call("verify")
                     return
             self.fail("Incomplete migration interruption matrix")
+
+    def test_paired_legacy_recovery_remembers_decision_across_another_interruption(self):
+        old = synthetic(self.raw, "2.1.0")
+        item, data = app.read_media(SOURCE, None, None)
+        peer = app.selection(item)
+
+        def interrupt():
+            raise KeyboardInterrupt
+
+        with patch.dict(app.V21, sha256=app.fingerprint(old), size=len(old)), patch.object(app, "smoke_test"):
+            store = app.setup_stores()["user"]
+            for path in store.directories:
+                app.create_directory(path)
+            inspect = app.InstallStore.inspect
+
+            def answer(subject):
+                return (system, None, []) if subject.scope == "system" else inspect(subject)
+
+            for success in (False, True):
+                for cut in range(1, 16):
+                    with self.subTest(success=success, cut=cut):
+                        if not store.legacy.exists():
+                            store.legacy.write_bytes(old)
+                            store.legacy.chmod(0o755)
+                            self.cmd.symlink_to(store.legacy_link)
+                        observed = store.inspect()
+                        after = store.plan("upgrade", item, observed)
+                        with self.assertRaises(KeyboardInterrupt):
+                            store.apply("upgrade", item, data, observed, after, (interrupt, peer))
+                        self.assertEqual(store.metadata(store.journal)["phase"], "waiting")
+                        with patch.object(app.InstallStore, "inspect", answer):
+                            system = peer if success else None
+                            stopped = self.interrupted(cut, lambda: self.call("recover"))
+                            if stopped:
+                                # A subsequent system change must not reverse a durable decision.
+                                system = None if success else peer
+                                self.call("recover")
+                            self.assertEqual(self.call("recover")["outcome"], "unchanged")
+                        self.assertEqual(self.cmd.read_bytes(), data if success else old)
+                        self.assertEqual(store.legacy.exists(), not success)
+                        if success:
+                            self.call("verify")
+                            self.assertEqual(store.payload(app.V21).read_bytes(), old)
+                            self.call("uninstall")
+                        self.assertFalse(list(store.versions.glob("*/alsblk.py")))
+                    if not stopped:
+                        break
+                else:
+                    self.fail("Paired recovery failed to complete")
+
+    def test_interrupted_payload_rename_does_not_block_a_retry(self):
+        old = synthetic(self.raw, "2.1.0")
+        real_replace = os.replace
+        item, _ = app.read_media(SOURCE, None, None)
+        with patch.dict(app.V21, sha256=app.fingerprint(old), size=len(old)), patch.object(app, "smoke_test"):
+            store = app.setup_stores()["user"]
+            for path in store.directories:
+                app.create_directory(path)
+            unrelated = store.versions / ".alsblk-unrelated"
+            unrelated.write_bytes(b"keep")
+            for destination in (store.payload(app.V21), store.payload(item)):
+                store.legacy.write_bytes(old)
+                store.legacy.chmod(0o755)
+                self.cmd.symlink_to(store.legacy_link)
+
+                def stop_before_rename(src, dest):
+                    if dest == destination:
+                        os.kill(os.getpid(), signal.SIGKILL)
+                    real_replace(src, dest)
+
+                with patch.object(os, "replace", stop_before_rename):
+                    self.assertTrue(self.interrupted(None, lambda: self.call("upgrade")))
+                self.call("recover")
+                self.assertEqual(self.cmd.read_bytes(), old)
+                self.assertEqual(self.call("recover")["outcome"], "unchanged")
+                self.call("upgrade")
+                self.assertEqual(self.cmd.read_bytes(), self.raw)
+                self.call("verify")
+                self.call("uninstall")
+                self.assertEqual(unrelated.read_bytes(), b"keep")

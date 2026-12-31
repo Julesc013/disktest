@@ -97,7 +97,7 @@ The 2.1 live contract supersedes the earlier scrolling proposal. Use the alterna
 - [x] Freeze 2.1 routing and presentation. Add positive and adverse tests before implementation on `work/alsblk-2.2.0`.
 - [x] Add explicit `--auto-setup` actions, preview and JSON output. Keep one active copy and one rollback behind a verified relative link. Protect edits and recover interrupted changes.
 - [x] Build the same program into both downloads, retain shell compatibility and exercise isolated scopes. Defer a curated source download and packaging until [licence scope](https://github.com/Julesc013/disktest/issues/6) is decided.
-- [ ] Verify the exact candidate with separate runtime and delivery reviewers. Publish through the guarded workflow only.
+- [x] Publish [Adaptive LSBLK 2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0) after [independent runtime and delivery reviews](docs/alsblk/validation-2.2.0.json). The [release workflow](https://github.com/Julesc013/disktest/actions/runs/52940979458) verified both public downloads and preserved DiskTest `v0.8.5` as latest.
 - [ ] Consider a package-manager recipe under the name `alsblk` after release. Install the executable directly, declare Python and util-linux dependencies and leave shell aliases to users.
 
 ## Open repository issues

@@ -111,3 +111,15 @@ class Routes(unittest.TestCase):
                 self.capture(*args)
         self.native.assert_not_called()
         self.runner.assert_not_called()
+
+    def test_diagnostic_paths_respect_output_encoding(self):
+        self.backend.return_value = "/tmp/tést"
+        for mode in ("--plan", "--probe", "--check"):
+            self.runner.return_value.stdout = ("lsblk from util-linux fixture" if mode == "--check"
+                                                else '{"blockdevices":[]}')
+            for encoding, expected in (("ascii", r"/tmp/t\xe9st"), ("utf-8", "/tmp/tést")):
+                sink = io.TextIOWrapper(io.BytesIO(), encoding=encoding, write_through=True)
+                with self.subTest(mode=mode, encoding=encoding), contextlib.redirect_stdout(sink), \
+                     patch.object(app, "supported_columns", return_value={"NAME"}):
+                    app.main([mode])
+                    self.assertIn(expected, sink.buffer.getvalue().decode(encoding))

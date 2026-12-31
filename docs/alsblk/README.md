@@ -96,11 +96,13 @@ Use `--system` as administrator for the system scope. For both installations sta
 
 Under `~/.local` or `/usr/local` the executable is one relative link to `share/alsblk/versions/<sha256>/alsblk.py`. Setup locks the product directory, records intent in `pending.json` and checks the staged and activated programs with `--auto-version`. An atomic link replacement changes the visible selection. Other processes can see this selection before the second check finishes. If the selection changes while `--about` is starting, the check can fail. Retry after setup finishes. Inspect a persistent error from trusted media. The committed receipt is `state.json`. No launcher, per-inventory hash check, download service or automatic repair runs. Receipts describe local integrity and provenance only. Unexpected changes stop ordinary setup writes. Preserve the files for inspection if recovery reports a conflict.
 
+For an interrupted paired change, user recovery records its choice before removing any files. A second interruption resumes the same choice. A hard stop during a write can leave an unreferenced `.alsblk-*` temporary file under the installation store. Recovery keeps unknown files. A temporary program in `versions/` does not block retrying the upgrade.
+
 No command edits PATH, aliases, settings or the native executable. For an optional interactive alias use `alias lsblk=alsblk` and undo with `unalias lsblk`. Check `type -a alsblk` if a different copy runs.
 
 ## Which arguments go where?
 
-The first argument determines the command. A device operand or an option value named `setup` cannot start installation. Use `--native` to pass everything after it directly to native `lsblk`, including an option that a later util-linux version might add. Setup takes a separate, exact first token. No prefix abbreviation selects it.
+The first argument determines the command. Diagnostic and setup output escapes characters the output stream cannot represent. A device operand or an option value named `setup` cannot start installation. Use `--native` to pass everything after it directly to native `lsblk`, including an option that a later util-linux version might add. Setup takes a separate, exact first token. No prefix abbreviation selects it.
 
 | 2.3 command | Earlier spelling still accepted | Behaviour |
 | --- | --- | --- |

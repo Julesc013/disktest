@@ -102,6 +102,7 @@ The 2.1 live contract supersedes the earlier scrolling proposal. Use the alterna
 - [x] Add explicit `--auto-setup` actions, preview and JSON output. Keep one active copy and one rollback behind a verified relative link. Protect edits and recover interrupted changes.
 - [x] Build the same program into both downloads, retain shell compatibility and exercise isolated scopes. Defer a curated source download and packaging until [licence scope](https://github.com/Julesc013/disktest/issues/6) is decided.
 - [x] Publish [Adaptive LSBLK 2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0) after [independent runtime and delivery reviews](docs/alsblk/validation-2.2.0.json). The [release workflow](https://github.com/Julesc013/disktest/actions/runs/52940979458) verified both public downloads and preserved DiskTest `v0.8.5` as latest.
+
 ### 2.3 implementation order
 
 Work from [039edb9](https://github.com/Julesc013/disktest/commit/039edb9c27d77e93b011e1f1860b91287a60a36b) on `work/alsblk-2.3.0`. Leave `alsblk`, `dev`, `main` and tags alone. No publication or automatic release. Later milestones are conditional and can be skipped.
@@ -110,6 +111,7 @@ Work from [039edb9](https://github.com/Julesc013/disktest/commit/039edb9c27d77e9
 - [x] Reuse the offline installer for explicit `upgrade` from new media. Require an existing copy. Preserve 2.2 receipts, reject unknown or modified predecessors and handle the verified 2.1 link with explicit consent, rollback and interrupted recovery. Preserve 2.0 and manual installations.
 - [x] Profile the old code. Remove redundant work and share dispatch and setup decisions. Retain byte-equivalent inventory output, configuration, colour, terminal and native behaviour. Compare small and large synthetic inputs with the pinned baseline.
 - [x] Exercise both downloads, the shell shim, old and new arguments, user and isolated system scopes, paired failures and recovery. Keep qualification read-only. [Mixed-version trial and hosted checks](https://github.com/Julesc013/disktest/actions/runs/52989995661).
+- [x] Reproduce the first review findings. Test hard stops before each payload rename, interrupted recovery after either system result and ASCII command output with non-ASCII paths. Recheck the revised bytes independently.
 - [ ] After explicit approval only, prepare the stable version, exercise candidate-to-stable upgrade and repeat both independent decisions on the exact final candidate.
 
 - [ ] Consider a package-manager recipe under the name `alsblk` after release. Install the executable directly, declare Python and util-linux dependencies and leave shell aliases to users.

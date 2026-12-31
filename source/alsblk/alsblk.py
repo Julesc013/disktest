@@ -1093,10 +1093,14 @@ def live_view(real: str, settings: Settings, columns: list[Column], devices: lis
 
 
 
+def diagnostic_text(value, stream=None):
+    return printable(safe_text(value), getattr(stream, "encoding", None))
+
+
 def explain(snapshot: Snapshot, source: str, chosen: list[Column], rows: list[dict[str, str]],
             width: int, settings: Settings, used: int, stream: Any) -> None:
     budget = max(1, width - settings.margin)
-    print(f"Config         : {safe_text(source)}", file=stream)
+    print(f"Config         : {diagnostic_text(source, stream)}", file=stream)
     print(f"Terminal width : {width}", file=stream)
     print(f"Margin/budget  : {settings.margin}/{budget}", file=stream)
     print(f"Measured rows  : {len(rows)}", file=stream)
@@ -1104,9 +1108,9 @@ def explain(snapshot: Snapshot, source: str, chosen: list[Column], rows: list[di
     print(f"Overflow       : {max(0, used - budget)}", file=stream)
     print(f"Displayed      : {','.join(c.field for c in chosen)}", file=stream)
     for i, cmd in enumerate(snapshot.queries, 1):
-        print(f"Data query {i}   : {safe_text(shlex.join(cmd))}", file=stream)
+        print(f"Data query {i}   : {diagnostic_text(shlex.join(cmd), stream)}", file=stream)
     for cmd in snapshot.capabilities:
-        print(f"Capability     : {safe_text(shlex.join(cmd))}", file=stream)
+        print(f"Capability     : {diagnostic_text(shlex.join(cmd), stream)}", file=stream)
     print("Query lines are diagnostics; no shell was used to execute them.", file=stream)
 
 
@@ -1121,7 +1125,7 @@ SNAPSHOT_OPTIONS = {"--plain", "--color", "--config", "--timeout", "--explain"}
 
 
 def usage() -> None:
-    print(f"""Adaptive LSBLK {VERSION} (alsblk) — Adaptive List Block Devices
+    print(f"""Adaptive LSBLK {VERSION} (alsblk) - Adaptive List Block Devices
 
   alsblk                            Adaptive table, also when redirected
   alsblk --auto [OPTIONS] [--] [DEVICE ...]
@@ -1213,16 +1217,15 @@ def check_backend(real, configured, source, cancellation):
     supported = supported_columns(real, commands, lambda cmd: run_native(cmd, cancellation=cancellation))
     missing = [c.field for c in configured if c.field not in supported]
     required = [c.field for c in configured if c.required and c.field not in supported]
-    print(f"System lsblk: {safe_text(real)}")
-    print(f"Version: {safe_text(version.stdout.strip())}")
-    print(f"Config: {safe_text(source)}")
+    print(f"System lsblk: {diagnostic_text(real)}")
+    print(f"Version: {diagnostic_text(version.stdout.strip())}")
+    print(f"Config: {diagnostic_text(source)}")
     print(f"Fields: {len(configured)} configured, {len(configured) - len(missing)} supported")
     if missing:
         print("Unsupported: " + ", ".join(missing))
     if required:
         print("Unsupported required: " + ", ".join(required))
     return 1 if missing else 0
-
 
 
 def adaptive_main(argv: list[str], cancellation: Cancellation) -> int:
@@ -1246,7 +1249,7 @@ def adaptive_main(argv: list[str], cancellation: Cancellation) -> int:
     elif mode == "--about":
         path = program_identity()
         print(f"alsblk {VERSION}")
-        print(safe_text(str(path)))
+        print(diagnostic_text(str(path)))
         return 0
     elif mode == "--self-test":
         folder = Path(__file__).resolve().parent
@@ -1424,9 +1427,10 @@ def create_directory(path):
         sync_directory(path.parent)
 
 
-def atomic_write(path, data, mode):
+def atomic_write(path, data, mode, staging=None):
     import tempfile
-    fd, name = tempfile.mkstemp(dir=path.parent, prefix=".alsblk-")
+    directory = staging or path.parent
+    fd, name = tempfile.mkstemp(dir=directory, prefix=".alsblk-")
     try:
         with os.fdopen(fd, "wb") as out:
             out.write(data)
@@ -1435,6 +1439,8 @@ def atomic_write(path, data, mode):
             os.fsync(out.fileno())
         os.replace(name, path)
         sync_directory(path.parent)
+        if directory != path.parent:
+            sync_directory(directory)
     finally:
         Path(name).unlink(missing_ok=True)
 
@@ -1605,7 +1611,7 @@ class InstallStore:
         state, pending, faults = observed
         if action == "recover":
             if pending:
-                return self.recovery_target(pending)
+                return pending["after"] if self.recovery_committed(pending) else pending["before"]
             require_setup(not faults or faults == ["legacy"], "No pending operation. Install identical media to repair.")
             return state
         require_setup(not pending, f"Inspect {self.journal} and run recover --{self.scope}", 5)
@@ -1640,13 +1646,13 @@ class InstallStore:
             return selection(state["previous"], current)
         return state
 
-    def recovery_target(self, job):
+    def recovery_committed(self, job):
         if job["phase"] == "waiting":
             require_setup(self.scope == "user", "Invalid paired transaction", 5)
             other, pending, faults = InstallStore("system", Path("/usr/local")).inspect()
             require_setup(not pending and faults in ([], ["legacy"]), "Verify and recover --system first, then recover --user", 5)
-            return job["after"] if other == job["pair"] else job["before"]
-        return job["after"] if job["phase"] == "committed" else job["before"]
+            return other == job["pair"]
+        return job["phase"] == "committed"
 
     def switch(self, job, target):
         old = self.link()
@@ -1667,16 +1673,20 @@ class InstallStore:
             os.replace(temp, self.command)
         sync_directory(self.command.parent)
 
-    def settle(self, job, chosen):
+    def settle(self, job, *, committed):
         # No recovered or suspect program is executed. A repair can be retried.
         self.validate_pending(job, self.metadata(self.receipt), self.link())
-        incomplete = chosen == job["before"] and job["phase"] != "committed"
+        chosen = job["after"] if committed else job["before"]
         for item in records(chosen):
             issue = self.condition(item)
-            require_setup(issue == "ok" or (incomplete and issue in job["faults"]
+            require_setup(issue == "ok" or (not committed and issue in job["faults"]
                           and item == chosen["active"]), f"Cannot restore {self.payload(item)}", 5)
-        target = self.before_link(job) if incomplete else self.target(chosen)
-        self.switch(job, target)
+        if job["phase"] == "waiting":
+            # Persist the peer decision before any cleanup. Another interruption
+            # must resume the same choice even if the system copy changes again.
+            job["phase"] = "committed" if committed else "prepared"
+            self.write(self.journal, job)
+        self.switch(job, self.target(chosen) if committed else self.before_link(job))
         self.write(self.receipt, chosen)
         for item in records(job["before"]) + records(job["after"]):
             if item in records(chosen):
@@ -1690,7 +1700,7 @@ class InstallStore:
             if path.parent.is_dir() and not any(path.parent.iterdir()):
                 path.parent.rmdir()
                 sync_directory(self.versions)
-        if "legacy" in job["faults"] and job["phase"] == "committed" and os.path.lexists(self.legacy):
+        if "legacy" in job["faults"] and committed and os.path.lexists(self.legacy):
             self.legacy_bytes()
             self.legacy.unlink()
             sync_directory(self.root)
@@ -1702,7 +1712,9 @@ class InstallStore:
             require_setup(data is not None and fingerprint(data) == item["sha256"], "Wrong repair media")
             create_directory(path.parent)
             self.check_dir(path.parent)
-            atomic_write(path, data, item["mode"])
+            # A kill before rename must not strand a file in a digest directory
+            # that recovery needs to remove before the next upgrade.
+            atomic_write(path, data, item["mode"], staging=self.versions)
         require_setup(self.condition(item) == "ok", "Staging failed", 1)
         smoke_test(path, item)
 
@@ -1731,12 +1743,15 @@ class InstallStore:
             except BlockingIOError as exc:
                 raise SetupError(f"Another setup is active at {self.root}", 4) from exc
             fresh = self.inspect()
-            require_setup(fresh == observed and self.plan(action, item, fresh) == proposed,
-                          "Installation changed. Preview again.", 4)
+            changed = "Installation changed. Preview again."
+            require_setup(fresh == observed, changed, 4)
             before, pending, faults = fresh
             if action == "recover":
-                self.settle(pending, proposed)
+                committed = self.recovery_committed(pending)
+                require_setup(pending["after" if committed else "before"] == proposed, changed, 4)
+                self.settle(pending, committed=committed)
                 return
+            require_setup(self.plan(action, item, fresh) == proposed, changed, 4)
             # Keep ordinary upgrade journals readable by the 2.2 recovery code.
             job = dict(id=os.urandom(16).hex(), action="install" if action in INSTALL_ACTIONS else action,
                        before=before, after=proposed,
@@ -1745,7 +1760,7 @@ class InstallStore:
             try:
                 self.activate(job, data)
             except (Exception, KeyboardInterrupt):
-                self.settle(job, before)
+                self.settle(job, committed=False)
                 raise
             if peer:
                 job["phase"] = "waiting"
@@ -1754,11 +1769,11 @@ class InstallStore:
                     peer[0]()
                 except SetupError as exc:
                     if exc.code != 5:
-                        self.settle(job, before)
+                        self.settle(job, committed=False)
                     raise
             job["phase"] = "committed"
             self.write(self.journal, job)
-            self.settle(job, proposed)
+            self.settle(job, committed=True)
         finally:
             os.close(fd)
 
@@ -1837,11 +1852,11 @@ def describe_change(store, observed, after):
 
 def show_setup(result, stream):
     def line(message):
-        print(safe_text(message), file=stream)
+        print(diagnostic_text(message, stream), file=stream)
 
-    line(f"alsblk {result['action']} ({result['scope']}) — {result['outcome']}")
+    line(f"alsblk {result['action']} ({result['scope']}) - {result['outcome']}")
     if result["action"] == "status" and "invocation" in result:
-        line(f"Invoked {result['invocation']} → {result['program']}")
+        line(f"Invoked {result['invocation']} -> {result['program']}")
         line(f"PATH: {result['path'] or 'alsblk not found'}. Check aliases with type -a alsblk.")
     for name, copy in result.get("copies", {}).items():
         active, previous = copy.get("active"), copy.get("previous")
@@ -2072,7 +2087,6 @@ def main(argv: list[str]) -> int:
     finally:
         for signum, handler in previous.items():
             signal.signal(signum, handler)
-
 
 
 if __name__ == "__main__":

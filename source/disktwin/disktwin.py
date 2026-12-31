@@ -6,6 +6,9 @@
     sudo python3 disktwin.py /dev/sg3 -o /var/tmp
     python3 disktwin.py --station            # separate host topology snapshot
     python3 disktwin.py --verify capture.tar.zst
+    python3 disktwin.py setup --help          # optional independent installation
+    python3 disktwin.py doctor                # software and helper availability
+    python3 disktwin.py verify                # verify the installed application
 
 Writes a private .tar.zst per target and a batch JSON index. Use a separate
 output filesystem with space for staging, a tar and the compressed capture. The archive includes serial numbers, command arguments,
@@ -2067,8 +2070,39 @@ def run_batch(args, selections, schedule):
     return int(any(r["code"] for r in rows))
 
 
+MAINTENANCE = ("setup", "install", "update", "upgrade", "status", "versions", "verify",
+               "compare", "doctor", "repair", "rollback", "recover", "cleanup", "uninstall")
+
+
+def assemble(app, setup):
+    """Produce a readable single script without duplicating the maintenance implementation."""
+    import textwrap
+    a, b = ("    # " + x + " DISKTWIN DELIVERY" for x in ("BEGIN", "END"))
+    if app.count(a) != 1 or app.count(b) != 1 or app.index(a) >= app.index(b):
+        raise ValueError("Invalid source build markers")
+    return (app[:app.index(a)] + textwrap.indent(setup.rstrip(), "    ") +
+            "\n    return maintain(*params)\n" + app[app.index(b)+len(b):])
+
+
+def maintenance(args):
+    from pathlib import Path
+    params = (args, Path(__file__).resolve(), VERSION, MAINTENANCE, assemble, resolve_tool)
+    # BEGIN DISKTWIN DELIVERY
+    import importlib.util
+    source = Path(__file__).resolve().with_name("setup.py")
+    if not source.is_file():
+        notice("Maintenance needs the official portable file or the complete DiskTwin source.")
+        return 2
+    spec = importlib.util.spec_from_file_location("disktwin_setup", source)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.maintain(*params)
+    # END DISKTWIN DELIVERY
+
 def main():
-    cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+    if len(sys.argv) > 1 and sys.argv[1] in MAINTENANCE:
+        return maintenance(sys.argv[1:])
+    cli = argparse.ArgumentParser(description=__doc__.replace("DiskTwin —", "DiskTwin " + VERSION + " —"), formatter_class=argparse.RawDescriptionHelpFormatter,
                                   allow_abbrev=False)
     cli.add_argument("device", nargs="*", type=Path, help="device paths (omit to choose)")
     cli.add_argument("--station", action="store_true", help="capture host topology only")
@@ -2080,7 +2114,7 @@ def main():
     cli.add_argument("--smart-type", type=backend, help="sat, sat,12, sat,16, scsi, megaraid,N or cciss,N")
     cli.add_argument("-o", "--output", type=Path, default=Path.cwd(), help="separate station output directory")
     cli.add_argument("--timeout", type=int, default=60, help="seconds per attempt (default 60, 0 disables)")
-    cli.add_argument("--gap", type=float, default=1, help="seconds after each command per drive (default 1)")
+    cli.add_argument("--gap", type=float, default=1, help="seconds between live commands per drive (default 1)")
     cli.add_argument("--jobs", type=int, default=8, help="maximum concurrent helpers (1-20, default 8)")
     cli.add_argument("--version", action="version", version="DiskTwin " + VERSION)
     args = cli.parse_args()

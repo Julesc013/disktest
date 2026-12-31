@@ -2,14 +2,14 @@
 
 **Adaptive List Block Devices** fits a Linux block-device tree to the terminal. The command is `alsblk`. Run it once for a complete inventory or use `alsblk --live` to watch the visible rows. Press **Ctrl+C** to leave a single, full-height inventory in the ordinary terminal.
 
-[Download 2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0) · [Source](../../source/alsblk/alsblk.py) · [Example configuration](../../source/alsblk/alsblk.example.conf) · [Release notes](RELEASE.md) · [Work queue](../../TODO.md#alsblk-22)
+**Unpublished 2.3.0-rc.1** · [Source](../../source/alsblk/alsblk.py) · [Example configuration](../../source/alsblk/alsblk.example.conf) · [Candidate notes](RELEASE.md) · [Release train](../../TODO.md#alsblk-23) · [Published 2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0)
 
 ## Run without installing
 
-Download [alsblk.py](https://github.com/Julesc013/disktest/releases/download/alsblk-v2.2.0/alsblk.py). Compare its SHA-256 with the release notes. The program needs Linux, Python 3.8 or newer and util-linux `lsblk` with JSON support. The runtime uses only the standard library, with no package installation, configuration file or DiskTest component required.
+From a checkout use the file under `source/alsblk` directly. It needs no adjacent files or setup to run. The shorter command names in this guide require the 2.3 build. Use the [2.2 instructions](https://github.com/Julesc013/disktest/blob/alsblk-v2.2.0/docs/alsblk/README.md) for the published downloads.
 
 ```sh
-python3 alsblk.py --auto-version
+python3 alsblk.py --about
 python3 alsblk.py
 python3 alsblk.py --live
 ```
@@ -24,78 +24,102 @@ ln -s "$PWD/alsblk.py" "$HOME/.local/bin/alsblk"
 
 This is a manual installation. Remove your own link to undo it. The setup script deliberately leaves manually installed commands alone.
 
-## Install or remove a managed copy
+## Installation
 
-Use either download. Keep a verified copy somewhere outside the destination. Compare the **outer download** with the SHA-256 on the [release page](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0) before running it. The ZIP checks its own manifest. That detects inconsistent files but cannot authenticate the download. Both forms work offline with no backend or configuration.
+Use Linux and Python 3.8 or newer. Prefer a maintained interpreter. The standalone file uses only the Python standard library. Adaptive inventory also needs util-linux `lsblk` with JSON support. Setup does not query devices or check the network. Compare each file with a trusted external digest before use. The ZIP manifest can detect a mismatch within the archive.
 
-```sh
-python3 -IBS ./alsblk.py --auto-setup install --user
-python3 -IBS ./alsblk-setup-v2.2.0.zip install --user
-```
-
-Choose one command. On an interactive terminal, inspect the proposed paths and answer `y` to proceed. Enter or EOF declines. With redirected input or output, `--json` or `--dry-run`, setup previews changes. To apply an unattended change use an explicit scope and `--apply`. A new command appears at `$HOME/.local/bin/alsblk`. Verify both output lines with `"$HOME/.local/bin/alsblk" --auto-version`. Use `type -a alsblk` to see shell aliases, functions and PATH order.
-
-For a managed system installation, an administrator should verify the download, put it in a root-owned directory with protected ancestors, and run `/usr/bin/python3 -IBS ./alsblk.py --auto-setup install --system` as root. This creates `/usr/local/bin/alsblk`. Run user commands as the account receiving the installation. Use ordinary local directories owned by the selected account without group or other write permissions. Setup leaves `/usr/bin` to the distribution.
-
-### Moving from 2.1
-
-A link to `../share/alsblk/<digest>.py` might be a manual copy. Setup reports it and stops. Keep the verified [2.1.0 ZIP](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.1.0) available. Check the old command and its destination. If you installed it with that version's setup, inspect the proposed destination with the new `install --user --dry-run`, then use the original extracted `sh setup.sh uninstall --user`. Install 2.2 from the new media and verify it. For a system copy, use trusted administrator media and select `--system` throughout. This transition briefly removes the command. If it fails, reinstall from the old ZIP. A first managed installation has no previous release. Leave manual links and package-managed copies to their owner.
-
-### Maintain an installation
+To install for the first time, choose one of these equivalent entry points.
 
 ```sh
-alsblk --auto-setup status
-alsblk --auto-setup verify --user --json
-alsblk --auto-setup rollback --user --dry-run
-alsblk --auto-setup recover --user
-alsblk --auto-setup uninstall --user
+python3 -IBS ./alsblk.py --setup install --user
+python3 -IBS ./alsblk-setup-v2.3.0-rc.1.zip install --user
 ```
 
-| Action | What it does |
+The destination is `$HOME/.local/bin/alsblk`. On a terminal, review the preview and confirm with `y`. Enter and EOF cancel. Without a terminal, or with `--json`, changes require `--apply`. Use `--dry-run` for a read-only preview. The two flags are mutually exclusive. Check `type -a alsblk` and the two identity lines from `"$HOME/.local/bin/alsblk" --about`.
+
+## In-place upgrade
+
+Run the **new media** from outside the installation. An old command cannot know where your new download is. Keep the new media to recover or reverse a rollback. No initial uninstall is needed.
+
+```sh
+python3 -IBS ./alsblk.py --setup upgrade --user --dry-run
+python3 -IBS ./alsblk.py --setup upgrade --user --apply
+"$HOME/.local/bin/alsblk" --setup verify --user
+```
+
+The unextracted ZIP takes the action directly, for example `python3 -IBS ./alsblk-setup-v2.3.0-rc.1.zip upgrade --user`. The optional `--sha256 HEX` for install and upgrade pins the **program** inside the media. The command still runs local code, so check the outer download separately.
+
+| Starting point | Behaviour |
 | --- | --- |
-| `install` | Use the **new local download** for an upgrade. The same verified bytes are a no-op or repair a missing link, missing active file or lost execute permission. A changed file, different build of a retained version or automatic downgrade is refused. The optional `--sha256 HEX` pins the inner program digest. |
-| `status` | Show the invocation, resolved program, PATH result, versions, previous selection, expected owner and conflicts for the available scopes. An administrator never selects another user's home. |
-| `verify` | Inspect the receipt, relative link, file types, owner, permissions, sizes and SHA-256 of both retained versions. Use verified external media if the installed file might have changed. |
-| `rollback` | Swap the active and previous copies. Repeating the action switches back. Installing a third release retires the older unreferenced copy after commit. |
-| `recover` | Inspect an interrupted operation. Restore the prior selection before commit or finish committed bookkeeping. Repeating recovery after settlement changes nothing. |
-| `uninstall` | Remove verified owned software in this scope. Settings, shell files, unrelated programs and empty directories can remain. Changed files and unexplained links require manual inspection. |
+| 2.2 or later with a healthy receipt | `upgrade` verifies the link and retained files, stages the new release and preserves the previous one. `install` still accepts managed updates. Repeating the same bytes is a no-op. |
+| Original 2.1.0 installer | Use `upgrade` with an explicit scope only after confirming ownership. The old release has no receipt. The link, owner, exact file size, published digest and permissions must match. Setup copies the old bytes into rollback storage and retires the original file after commit. A hand-made exact replica is indistinguishable, so ordinary `install` and `uninstall` refuse to adopt it. |
+| No existing copy | `upgrade` refuses. Use `install` for a new installation. |
+| Changed, unknown or manually installed copy | Stop and inspect. Manage manual links yourself. Setup never forces a replacement or accepts changed bytes as the same version. |
+| DiskTest's 2.0 companion or a distribution package | Leave its command and installer alone. Check PATH order. The standalone command is `alsblk`. |
 
-Fresh media defaults to user scope for ordinary accounts. Select the scope explicitly when both copies exist. A managed command defaults to its own location. For system writes always select `--system` explicitly as root. If the command is damaged, use a verified external download. A bare `install` or `status` still goes to native `lsblk`.
+Use `--user` as the intended account. For `--system`, an administrator uses `/usr/bin/python3 -IBS` with verified root-owned media in a protected directory and selects `--system` explicitly. The command is `/usr/local/bin/alsblk`. The managed directories must belong to the selected owner and exclude group and other write access. Fresh media defaults to user scope for ordinary accounts. If there are two installations, specify the intended one. A managed invocation defaults to its own location.
 
-With `--json` setup prints a single result with schema 1, action, outcome, scope, current and proposed selections, local integrity, origin, changes, retained items, blockers and next step. An applied operation also records the previous active selection as `before`. Exit codes are 0 for success, no change, preview or decline, 1 for execution failure, 2 for usage, 3 for an integrity or policy refusal, 4 for contention or ambiguity, 5 for outstanding recovery and 130 for interruption. Check `outcome` before assuming a change happened.
+### Inspect, reverse or recover
 
-### Extracted shell compatibility
+```sh
+alsblk --setup status
+alsblk --setup verify --user --json
+python3 -IBS ./alsblk.py --setup rollback --user
+python3 -IBS ./alsblk.py --setup recover --user
+python3 -IBS ./alsblk.py --setup uninstall --user
+```
 
-The [setup ZIP](https://github.com/Julesc013/disktest/releases/download/alsblk-v2.2.0/alsblk-setup-v2.2.0.zip) includes a short guide, configuration example, manifest, ZIP entry, the identical complete program and `setup.sh`. Extract into an empty directory. The following historic commands **apply immediately** and require `sh`, `sha256sum` and Python. Replace `install` with `uninstall` to remove.
-
-| Command | Scope |
+| Action | Effect |
 | --- | --- |
-| `sh setup.sh install` or `sh setup.sh install --user` | Intended ordinary account |
-| `sh setup.sh install --system` | Administrator, using trusted protected media |
-| `sh setup.sh install --both` | Start as the ordinary user from protected administrator-owned media. The system step requests sudo. |
+| `status` | Inspect the invocation, resolved path, PATH result, versions, expected owners, pending changes and conflicts. Use `type -a alsblk` for shell aliases and functions. |
+| `verify` | Read the receipt, link and both retained payloads. Check owner, file type, mode, size and SHA-256. A damaged program should be checked using external trusted media. |
+| `rollback` | Swap the healthy active and previous selections. The first fresh installation has no predecessor. After selecting 2.1 or 2.2, repeat with the saved 2.3 media to switch back. Older copies lack the shorter commands. |
+| `recover` | Settle a pending change. Restore the prior selection before commit or finish bookkeeping after commit. Check for a persistent conflict before continuing. Repeated recovery after settlement is harmless. |
+| `install` for repair | Use identical trusted media for a missing managed link, missing active file or lost execute bit. An upgrade cannot repair an unverified predecessor. |
+| `uninstall` | Remove verified, unchanged software in the selected scope. Preserve settings, unrelated files and other products. Empty directories can remain. |
 
-If protected media or sudo is unavailable, run separate user and administrator commands. A combined operation preflights both destinations. A known system failure restores the previous user selection. After an interruption, check both copies, settle the system scope first, then run `recover --user`. The two scopes cannot switch atomically together.
+With `--json` setup produces a schema 1 result including the outcome, scope, selections, origin, local integrity, proposed changes, retained paths, blockers and next step. A successful change also reports `before`. Exit codes are 0 for success, unchanged, preview or decline, 1 for an execution failure, 2 for usage, 3 for an integrity or policy refusal, 4 for contention or ambiguity, 5 for outstanding recovery and 130 for interruption. Check `outcome` before assuming a change happened.
+
+### Extracted shell entry
+
+The setup ZIP includes the same standalone program, guide, example configuration, manifest, ZIP entry and `setup.sh`. Extract it to a fresh folder. The following commands **apply immediately**. The shim uses `sh`, `sha256sum` and Python.
+
+```sh
+sh setup.sh install --user
+sh setup.sh upgrade --user
+sh setup.sh uninstall --user
+```
+
+Use `--system` as administrator for the system scope. For both installations start `sh setup.sh upgrade --both` as an ordinary user from a protected, root-owned location. Both copies must exist for upgrade. Use `install --both` to install a missing copy or `uninstall --both` to remove both. Each scope is checked before the first change. Only the system step requests sudo. If protected media or sudo is unavailable, use separate commands. A known system failure restores the previous user selection. The scopes commit separately. After interruption, inspect both and settle the system side before recovering the user side.
 
 ### Storage and recovery
 
-Under `~/.local` or `/usr/local` the executable is one relative link to `share/alsblk/versions/<sha256>/alsblk.py`. Setup locks the product directory, records intent in `pending.json` and checks the staged and activated programs with `--auto-version`. An atomic link replacement changes the visible selection. Other processes can see this selection before the second check finishes. If the selection changes while `--auto-version` is starting, the check can fail. Retry after setup finishes. Inspect a persistent error from trusted media. The committed receipt is `state.json`. No launcher, per-inventory hash check, download service or automatic repair runs. Receipts describe local integrity and provenance only. Unexpected changes stop ordinary setup writes. Preserve the files for inspection if recovery reports a conflict.
+Under `~/.local` or `/usr/local` the executable is one relative link to `share/alsblk/versions/<sha256>/alsblk.py`. Setup locks the product directory, records intent in `pending.json` and checks the staged and activated programs with `--auto-version`. An atomic link replacement changes the visible selection. Other processes can see this selection before the second check finishes. If the selection changes while `--about` is starting, the check can fail. Retry after setup finishes. Inspect a persistent error from trusted media. The committed receipt is `state.json`. No launcher, per-inventory hash check, download service or automatic repair runs. Receipts describe local integrity and provenance only. Unexpected changes stop ordinary setup writes. Preserve the files for inspection if recovery reports a conflict.
 
 No command edits PATH, aliases, settings or the native executable. For an optional interactive alias use `alias lsblk=alsblk` and undo with `unalias lsblk`. Check `type -a alsblk` if a different copy runs.
 
 ## Which arguments go where?
 
-| Command | Result |
-| --- | --- |
-| `alsblk` | Adaptive snapshot, including when redirected |
-| `alsblk --live` or `alsblk --auto-live` | Live adaptive table on a supported terminal |
-| `alsblk --auto --width 100 --plain` | Plain adaptive output with an explicit width |
-| `alsblk --auto --tree ascii -- /dev/sda` | Adaptive tree for an explicit device |
-| `alsblk --live --color auto --interval 1` | Poll once per second with optional accents |
-| `alsblk --live --arrival steady --layout instant` | Steady arrival cue and immediate width changes |
-| `alsblk -f`, `alsblk --json`, `alsblk --help`, `alsblk --version` | Native util-linux behaviour |
-| `alsblk --auto-help`, `alsblk --auto-version` | Wrapper help or offline version and resolved file path |
+The first argument determines the command. A device operand or an option value named `setup` cannot start installation. Use `--native` to pass everything after it directly to native `lsblk`, including an option that a later util-linux version might add. Setup takes a separate, exact first token. No prefix abbreviation selects it.
 
-A leading `--auto`, `--live` or `--auto-…` selects the wrapper. Other arguments go directly to the native executable with their order and boundaries preserved. Put adaptive flags after the mode. A shell alias passes its arguments normally. Native resolution checks standard absolute Linux paths before absolute PATH entries. `ALSBLK_REAL` can select a specific absolute executable. Recursive targets are rejected.
+| 2.3 command | Earlier spelling still accepted | Behaviour |
+| --- | --- | --- |
+| `alsblk` | Same | Adaptive snapshot, including when redirected |
+| `alsblk --live` | `--auto-live` | Adaptive live view |
+| `alsblk --setup` | `--auto-setup` | Offline maintenance help and actions |
+| `alsblk --usage` | `--auto-help` | Adaptive help |
+| `alsblk --about` | `--auto-version` | Adaptive version and resolved program path |
+| `alsblk --check` | `--auto-check` | Validate backend and configured columns without inventory |
+| `alsblk --plan 80` | `--auto-plan 80` | Collect and explain selection at an optional width |
+| `alsblk --probe 80` | `--auto-probe` | Include per-field measurements. The width is optional in 2.3. |
+| `alsblk --self-test` | `--auto-test` | Run the source checkout tests |
+| `alsblk --plain --width 100` | `--auto --plain --width 100` | Adaptive snapshot without styling |
+| `alsblk --auto --tree ascii -- /dev/example` | Same | Explicit adaptive mode and device operand |
+| `alsblk --native --json` | `--json` | Native flags, output, error handling and exit status |
+
+Use `--plain`, `--color`, `--config`, `--timeout` or `--explain` first for a snapshot. For live output start with `--live`. The existing `--auto` remains useful for device operands and overlapping native names. Leading `--width`, `--tree`, `--ascii`, `--help`, `--version` and `--json` retain their native meanings. After `--setup`, `--json` requests the setup result. The syntax `--auto --width 80` selects adaptive columns at 80 cells. Use `--live --color auto --interval 1` for a live table with optional accents.
+
+The option review covered [util-linux 2.38.1](https://manpages.debian.org/bookworm/util-linux/lsblk.8.en.html), [2.42.4](https://man.archlinux.org/man/lsblk.8.en) and the [development manual](https://man7.org/linux/man-pages/man8/lsblk.8.html). The qualification script compares current entries against native help. No runtime capability check changes argument routing. Native resolution checks standard absolute Linux paths before absolute PATH entries. `ALSBLK_REAL` selects a specific absolute executable. Recursive targets are rejected.
 
 The adaptive path asks for JSON with an explicit output list. It negotiates supported columns after a specific unknown-column error. Required columns must be present. Other failures stay visible. The 38 default fields, required NAME, configured order, priorities and narrower-first tie breaking carry forward from 2.0. The process measures unstyled text, selects columns that fit and adds terminal attributes last.
 
@@ -128,18 +152,18 @@ Unicode tree connectors are the default. `--tree ascii` changes the connectors a
 Start with [alsblk.example.conf](../../source/alsblk/alsblk.example.conf) if you want to edit priorities, order, widths, truncation or separators. The embedded defaults work on their own. Precedence runs from `--config FILE` to `ALSBLK_CONFIG`, then `LSBLK_AUTO_CONFIG`, then `$XDG_CONFIG_HOME/alsblk/alsblk.conf`, the older `lsblk-auto/lsblk-auto.conf` under the same configuration root, and finally the defaults. The default configuration root is `~/.config`. An explicitly selected file must exist. `LSBLK_AUTO_REAL` remains a fallback for the backend. Existing 2.0 installations can stay in place.
 
 ```sh
-alsblk --auto-check
-alsblk --auto-plan 80
-alsblk --auto-probe
-alsblk --auto --explain
+alsblk --check
+alsblk --plan 80
+alsblk --probe
+alsblk --explain
 alsblk --live --explain 2>layout.log
 ```
 
-`--auto-check` checks the backend and column list without collecting inventory. It returns a nonzero status for missing configured columns, including optional ones. Plan and probe collect an inventory and report the actual query, widths and selected fields. Redirect live diagnostics to keep them separate from the screen. Treat these reports as potentially sensitive because device names and paths can appear in them.
+`--check` checks the backend and column list without collecting inventory. It returns a nonzero status for missing configured columns, including optional ones. Plan and probe collect an inventory and report the actual query, widths and selected fields. Redirect live diagnostics to keep them separate from the screen. Treat these reports as potentially sensitive because device names and paths can appear in them.
 
 ## Reproduce the software checks
 
-From a clean checkout as an ordinary user, place outputs outside the repository. `--auto-test` runs the checkout's focused tests. The independent replay uses `pyte==0.8.2` in the test environment only. The separate installer simulation needs unprivileged Linux user namespaces and bubblewrap.
+From a clean checkout as an ordinary user, place outputs outside the repository. `--self-test` runs the checkout's focused tests. The independent replay uses `pyte==0.8.2` in the test environment only. The separate installer simulation needs unprivileged Linux user namespaces and bubblewrap.
 
 ```sh
 python3 -B tools/verify_companion.py
@@ -151,8 +175,11 @@ python3 -B tests/alsblk/independent_unicode.py --output ../unicode.json
 python3 -B tests/alsblk/independent_process.py --output ../process.json
 python3 -B tests/alsblk/independent_live.py --output ../live.json
 python3 -B tests/delivery/alsblk/isolated_setup.py
-python3 -IBS tools/alsblk/build.py ../downloads --tag alsblk-v2.2.0
-python3 -IBS tools/alsblk/build.py ../downloads --tag alsblk-v2.2.0 --check
+python3 -IBS tests/delivery/alsblk/native_options.py
+python3 -IBS tools/alsblk/build.py ../downloads --tag alsblk-v2.3.0-rc.1
+python3 -IBS tools/alsblk/build.py ../downloads --tag alsblk-v2.3.0-rc.1 --check
 ```
 
-The [2.0.0 archive and catalogue](../../releases/alsblk/2.0.0) preserve the earlier distribution and all 30 original members. The legacy DiskTest installer continues to target that version. For 2.2 use the standalone script or the setup ZIP.
+For the cross-release trial place the published 2.1.0 and 2.2.0 setup ZIPs in a separate folder called `../prior`. Run `python3 -IBS tests/delivery/alsblk/upgrade_trial.py ../prior`. It verifies each archive and program against the stored SHA-256 values before using disposable homes. The hosted shell job additionally upgrades mixed user and system versions in a disposable container.
+
+The [2.0.0 archive and catalogue](../../releases/alsblk/2.0.0) preserve the earlier distribution and all 30 original members. The legacy DiskTest installer continues to target that version. For 2.3 use the standalone script or the setup ZIP.

@@ -1,18 +1,21 @@
-Install, verify, roll back or remove `alsblk` offline using either download. The installed command is still a single Python program. Colour, layout, live resizing, Ctrl+C and native argument forwarding retain their 2.1 behaviour.
+Use `alsblk --setup` to manage your installation and `alsblk --usage` to see the adaptive commands. The 2.3.0-rc.1 build is available for review on the work branch. The published stable version remains [2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0).
 
-## Choose one download
+## Upgrade in place
 
-- **alsblk.py** runs directly with `python3 alsblk.py`. For a managed installation run `python3 -IBS ./alsblk.py --auto-setup install --user`.
-- **alsblk-setup-v2.2.0.zip** includes the identical program and an offline guide. Run `python3 -IBS ./alsblk-setup-v2.2.0.zip install --user` without extraction. The extracted `sh setup.sh install --user` still applies immediately.
+Start from a verified **new** file or setup ZIP. Keep the media so you can switch back from an older release. Review the proposed scope and paths before applying the upgrade.
 
-Check the download against the SHA-256 below before running it. Use Linux and Python 3.8 or newer. A maintained interpreter is recommended. Inventory also requires util-linux `lsblk` with JSON support. Setup needs no device query, network access or DiskTest installation.
+```sh
+python3 -IBS ./alsblk.py --setup upgrade --user --dry-run
+python3 -IBS ./alsblk.py --setup upgrade --user --apply
+"$HOME/.local/bin/alsblk" --setup verify --user
+```
 
-## Upgrading from 2.1
+For a first installation choose `install`. A healthy managed 2.2 copy upgrades directly. An original 2.1.0 installer link needs an explicit scope and matching published bytes. Upgrade retains a rollback copy before retiring that old file. Manual commands and local edits are preserved. The ZIP also runs directly with Python. The extracted `sh setup.sh upgrade --user` applies immediately.
 
-Keep the [previous download](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.1.0). A matching link alone cannot establish ownership. If you used the old installer, use its `sh setup.sh uninstall --user` first. Install the new version, then check `"$HOME/.local/bin/alsblk" --auto-version` and `alsblk --auto-setup verify --user`. The first managed install has no rollback. Preserve manual copies and see the guide for system scope.
+## Short commands
 
-## Managing the command
+Use `--about` for the alsblk version and path, `--check` for backend compatibility, `--plan 80` to explain column selection and `--probe 80` for individual widths. The earlier `--auto-*` spellings continue to work. Begin with `--plain`, `--config`, `--color`, `--timeout` or `--explain` for a snapshot, or `--live` to monitor changes.
 
-Run `alsblk --auto-setup status` to check which copy runs. Update from a newer local download. Rollback swaps the two retained versions. If interrupted, inspect status and use `recover` from trusted media. Scripted and JSON changes require `--apply`. Setup leaves shell profiles, aliases, settings and native `lsblk` alone.
+Leading `--help`, `--version`, `--width` and `--tree` still go to native `lsblk`. Use `--auto --width 80` to fit an adaptive table or `--native` to pass every following argument directly through. The renderer avoids repeated conversions and skips formatting unseen diagnostic tables. Colours, tree defaults and the final Ctrl+C snapshot are unchanged.
 
-[Installation, recovery and limitations](https://github.com/Julesc013/disktest/blob/alsblk-v2.2.0/docs/alsblk/README.md) · [Source](https://github.com/Julesc013/disktest/tree/alsblk-v2.2.0/source/alsblk)
+[Installation and recovery](README.md) · [Compatibility and tests](README.md#reproduce-the-software-checks)

@@ -72,11 +72,16 @@ class Distribution(unittest.TestCase):
         self.assertFalse(self.prefix.exists())
         self.assertFalse((self.root / "outside").exists())
 
+    def create_sibling_bin(self):
+        # Both pre-existing directories must be trusted even under umask 0002.
+        self.prefix.mkdir(mode=0o755)
+        (self.prefix / "bin").mkdir(mode=0o755)
+
     def test_install_rollback_repair_pin_and_remove_the_right_files(self):
         command = self.prefix / "bin/disktest"
         root = self.prefix / "share/disktest"
         sibling = self.prefix / "bin/alsblk"
-        sibling.parent.mkdir(parents=True)
+        self.create_sibling_bin()
         sibling.write_bytes(b"unrelated")
         first = self.run_json("install", "--apply")
         self.assertEqual(first["outcome"], "applied")
@@ -232,11 +237,12 @@ class Distribution(unittest.TestCase):
         for path, data in original.items():
             path.parent.mkdir(parents=True)
             path.write_bytes(data)
-        self.call([*PYTHON, self.pyz, "install", "--prefix", self.root / "legacy", "--apply"], code=4)
+        refusal = self.call([*PYTHON, self.pyz, "install", "--prefix", self.root / "legacy", "--apply"], code=4)
+        self.assertIn("Unmanaged directory", refusal)
+        self.create_sibling_bin()
         for first in ("alsblk", "disktwin", "disktest"):
             standins = {self.prefix / "bin" / n: n.encode() for n in ("alsblk", "disktwin")}
             for path, data in standins.items():
-                path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
             self.run_json("install", "--apply")
             for name in dict.fromkeys([first, "disktest", "alsblk", "disktwin"]):

@@ -248,3 +248,23 @@ class Distribution(unittest.TestCase):
                     path.unlink()
                 for path, data in {**original, **standins}.items():
                     self.assertEqual(path.read_bytes(), data)
+
+    def test_fresh_directories_resist_group_writable_umask_without_changing_existing_ones(self):
+        def install(prefix, expected):
+            result = subprocess.run([*PYTHON, self.pyz, "setup", "--prefix", prefix, "--apply", "--json"],
+                                    cwd=self.root, input="", env={"HOME": str(self.root)}, umask=0o002,
+                                    capture_output=True, text=True, timeout=20)
+            self.assertEqual(result.returncode, expected, result.stdout)
+            return json.loads(result.stdout)
+
+        unsafe = self.root / "shared"
+        unsafe.mkdir()
+        unsafe.chmod(0o775)
+        self.assertEqual(install(unsafe, 4)["outcome"], "blocked")
+        self.assertEqual(unsafe.stat().st_mode & 0o777, 0o775)
+        self.assertFalse(list(unsafe.iterdir()))
+        self.assertEqual(install(self.prefix, 0)["outcome"], "applied")
+        self.assertEqual(install(self.prefix, 0)["outcome"], "unchanged")
+        for item in (self.prefix, *self.prefix.rglob("*")):
+            if item.is_dir():
+                self.assertEqual(item.stat().st_mode & 0o022, 0, item)

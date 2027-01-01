@@ -1,0 +1,325 @@
+{
+  "CI": "https://github.com/Julesc013/disktest/actions/runs/53123679855",
+  "assets": {
+    "DiskTwin-0.5.0-setup.zip": {
+      "bytes": 200678,
+      "sha256": "fd9d5fc0edce3c4f1df81b42f0b04b261e19f08e597052e69df9a11ed8c0f91f"
+    },
+    "DiskTwin-0.5.0-source.zip": {
+      "bytes": 267143,
+      "sha256": "c85f49fb6f3b25d16a44586458eaa206f8b9550f1f7cec3aad773cbab96d0f2d"
+    },
+    "disktwin.py": {
+      "bytes": 181726,
+      "sha256": "b82dbb987f45a7e5784f530d5794bb8e1a69dc6fcf66199f0911ab06d1d1b25a"
+    }
+  },
+  "branch_CI": "https://github.com/Julesc013/disktest/actions/runs/53124102445",
+  "date_melbourne": "2027-01-01",
+  "guests": {
+    "branch_repeat": {
+      "archive_bytes": 617790,
+      "by_family": {
+        "ata": 24,
+        "linux": 135,
+        "nvme": 186,
+        "scsi": 430,
+        "smart": 81,
+        "versions": 15
+      },
+      "elapsed_cli": 91.66,
+      "health_available": 8,
+      "index_elapsed": 90.099877875,
+      "job": 164505759459,
+      "minimum_gap": 1.0033114059999946,
+      "name": "guest (1)",
+      "native_nvme": 3,
+      "payload_files": 4267,
+      "peak_archive": 2,
+      "peak_devices_and_pack": 6,
+      "peak_per_route": 1,
+      "primary_smart_json": 16,
+      "resources": {
+        "cpu_seconds": 110.391554,
+        "max_rss_kib": 54144,
+        "sampled_output_tmpfs_bytes": 12644352
+      },
+      "sha256": "b82dbb987f45a7e5784f530d5794bb8e1a69dc6fcf66199f0911ab06d1d1b25a",
+      "status": {
+        "nonzero": 160,
+        "ok": 711
+      },
+      "unchanged_counter_sets": 20,
+      "unique_shared": 16,
+      "verified": 20
+    },
+    "checks": "Guest setup, smoke, pinned verification and removal. Real command-line utilities. Compare identity and geometry, stored hashes, binary lengths, SMART JSON exit status, transcript and scheduling. Read first and last logical sectors and EOF on disposable sparse fixture files. Verify each relocated batch separately.",
+    "counters": "Before and after capture, compare each target's Linux counts of reads, writes and discards and corresponding sector counts. This is a sampled block-layer check.",
+    "interpretation": "elapsed_cli measures guest uptime seconds around the capture command. minimum_gap uses seconds. status counts recorded helper outcomes with shared calls deduplicated. Nonzero replies are preserved and do not by themselves establish drive health.",
+    "maximum_seconds": 90.48,
+    "median_seconds": 88.05,
+    "minimum_seconds": 85.29,
+    "platform": "Debian 13, QEMU x86-64 TCG, two virtual CPUs, 3 GiB RAM each. No host disk pass-through or guest networking.",
+    "runs": [
+      {
+        "archive_bytes": 616182,
+        "by_family": {
+          "ata": 24,
+          "linux": 135,
+          "nvme": 186,
+          "scsi": 430,
+          "smart": 81,
+          "versions": 15
+        },
+        "elapsed_cli": 90.48,
+        "health_available": 8,
+        "index_elapsed": 88.97524777199999,
+        "job": 164504529284,
+        "minimum_gap": 1.0033653909999884,
+        "name": "guest (1)",
+        "native_nvme": 3,
+        "payload_files": 4267,
+        "peak_archive": 2,
+        "peak_devices_and_pack": 6,
+        "peak_per_route": 1,
+        "primary_smart_json": 16,
+        "resources": {
+          "cpu_seconds": 108.003888,
+          "max_rss_kib": 55964,
+          "sampled_output_tmpfs_bytes": 12476416
+        },
+        "sha256": "b82dbb987f45a7e5784f530d5794bb8e1a69dc6fcf66199f0911ab06d1d1b25a",
+        "status": {
+          "nonzero": 160,
+          "ok": 711
+        },
+        "unchanged_counter_sets": 20,
+        "unique_shared": 16,
+        "verified": 20
+      },
+      {
+        "archive_bytes": 616912,
+        "by_family": {
+          "ata": 24,
+          "linux": 135,
+          "nvme": 186,
+          "scsi": 430,
+          "smart": 81,
+          "versions": 15
+        },
+        "elapsed_cli": 88.05,
+        "health_available": 8,
+        "index_elapsed": 86.912999278,
+        "job": 164504529280,
+        "minimum_gap": 1.0029376490000033,
+        "name": "guest (2)",
+        "native_nvme": 3,
+        "payload_files": 4267,
+        "peak_archive": 2,
+        "peak_devices_and_pack": 6,
+        "peak_per_route": 1,
+        "primary_smart_json": 16,
+        "resources": {
+          "cpu_seconds": 91.47157,
+          "max_rss_kib": 53452,
+          "sampled_output_tmpfs_bytes": 11948032
+        },
+        "sha256": "b82dbb987f45a7e5784f530d5794bb8e1a69dc6fcf66199f0911ab06d1d1b25a",
+        "status": {
+          "nonzero": 160,
+          "ok": 711
+        },
+        "unchanged_counter_sets": 20,
+        "unique_shared": 16,
+        "verified": 20
+      },
+      {
+        "archive_bytes": 619772,
+        "by_family": {
+          "ata": 24,
+          "linux": 135,
+          "nvme": 186,
+          "scsi": 430,
+          "smart": 81,
+          "versions": 15
+        },
+        "elapsed_cli": 88.06,
+        "health_available": 8,
+        "index_elapsed": 86.890560483,
+        "job": 164504529486,
+        "minimum_gap": 1.002926119999998,
+        "name": "guest (3)",
+        "native_nvme": 3,
+        "payload_files": 4267,
+        "peak_archive": 2,
+        "peak_devices_and_pack": 7,
+        "peak_per_route": 1,
+        "primary_smart_json": 16,
+        "resources": {
+          "cpu_seconds": 91.569872,
+          "max_rss_kib": 56252,
+          "sampled_output_tmpfs_bytes": 12619776
+        },
+        "sha256": "b82dbb987f45a7e5784f530d5794bb8e1a69dc6fcf66199f0911ab06d1d1b25a",
+        "status": {
+          "nonzero": 160,
+          "ok": 711
+        },
+        "unchanged_counter_sets": 20,
+        "unique_shared": 16,
+        "verified": 20
+      },
+      {
+        "archive_bytes": 617676,
+        "by_family": {
+          "ata": 24,
+          "linux": 135,
+          "nvme": 186,
+          "scsi": 430,
+          "smart": 81,
+          "versions": 15
+        },
+        "elapsed_cli": 85.4,
+        "health_available": 8,
+        "index_elapsed": 84.27051087800001,
+        "job": 164504529360,
+        "minimum_gap": 1.0026434070000008,
+        "name": "guest (4)",
+        "native_nvme": 3,
+        "payload_files": 4267,
+        "peak_archive": 2,
+        "peak_devices_and_pack": 6,
+        "peak_per_route": 1,
+        "primary_smart_json": 16,
+        "resources": {
+          "cpu_seconds": 80.681577,
+          "max_rss_kib": 52572,
+          "sampled_output_tmpfs_bytes": 12591104
+        },
+        "sha256": "b82dbb987f45a7e5784f530d5794bb8e1a69dc6fcf66199f0911ab06d1d1b25a",
+        "status": {
+          "nonzero": 160,
+          "ok": 711
+        },
+        "unchanged_counter_sets": 20,
+        "unique_shared": 16,
+        "verified": 20
+      },
+      {
+        "archive_bytes": 615438,
+        "by_family": {
+          "ata": 24,
+          "linux": 135,
+          "nvme": 186,
+          "scsi": 430,
+          "smart": 81,
+          "versions": 15
+        },
+        "elapsed_cli": 85.29,
+        "health_available": 8,
+        "index_elapsed": 83.956167482,
+        "job": 164504529542,
+        "minimum_gap": 1.0023940270000082,
+        "name": "guest (5)",
+        "native_nvme": 3,
+        "payload_files": 4267,
+        "peak_archive": 2,
+        "peak_devices_and_pack": 6,
+        "peak_per_route": 1,
+        "primary_smart_json": 16,
+        "resources": {
+          "cpu_seconds": 78.632498,
+          "max_rss_kib": 56680,
+          "sampled_output_tmpfs_bytes": 11894784
+        },
+        "sha256": "b82dbb987f45a7e5784f530d5794bb8e1a69dc6fcf66199f0911ab06d1d1b25a",
+        "status": {
+          "nonzero": 160,
+          "ok": 711
+        },
+        "unchanged_counter_sets": 20,
+        "unique_shared": 16,
+        "verified": 20
+      }
+    ],
+    "topology": "Four ATA, eight SCSI on two virtio controllers, one scsi_debug, four restricted USB and three NVMe targets with namespace IDs 1, 9 and 17. Logical sectors of 512 or 4096 bytes. Two sparse 4 TiB targets."
+  },
+  "independent_review": [
+    {
+      "id": "capture_check",
+      "independent": true,
+      "kind": "subagent",
+      "record_sha256": "65d666719f0627c8598493ffc389df068ba9ae98c487e135b20116ee47923d8a",
+      "record_text_utf8": "DiskTwin 0.5.0 independent review summary, capture_check, 2027-01-01 AEDT\nSource commit 23aeccf638835664de2c3b4644caa558b59295d7\nSource disktwin.py SHA-256 9631d37cd2dd83276c8dd7cd876d1066dfa6c10ecec32591cfa440ffbc3d57f9\nPortable SHA-256 b82dbb987f45a7e5784f530d5794bb8e1a69dc6fcf66199f0911ab06d1d1b25a\nDecision PASS. Linux, Python 3.12.16. Verified the frozen mirror and ran 41 selected regressions in 4.269 seconds, including absent and inconsistent retry records. Independently checked four SMART combinations and three NVMe command set cases. No remaining blocker found in the reviewed capture and verification paths.\n\nUse a synthetic primary with valid SMART data, a second endpoint, a sleeping child with a half-second deadline and an identity change at the indicated checks. Peer loss before retry, two timeouts, successful retry, loss before launch and loss immediately after timeout gave respectively 1, 2, 2, 0 and 1 launches with exit codes 1, 1, 0, 0 and 1. All preserved primary SMART evidence through sealing and verification. Changing the failed geometry result to success in a repacked archive was rejected. A malformed index entry retained two verified siblings. Synthetic files and child processes only.\nIndependent control script hashes\ndfa29a29f8347e3f3075f18d3af67165c3bfdd8084cd47287833c97077bace54  controls.py\n14c64d24e4c67ca9ba1e677c96af749d2fa21dea1a451a7d7f43c5161ecba811  independent.py\n706eb2ab10c47f39cdce0a4aed0826811ffaa767f47d3c9109fc0903f974693d  transport.py\n78a5114f7d994e784b94e90a1578982fda2a12666a240ab7da2d70d59befa717  peer.py\n92130b12a931e0e50012d1b2df6a4dbf8b4245a4bc20a9228649b4df28e4ce84  peer_cases.py\n",
+      "result": "PASS",
+      "source_commit": "23aeccf638835664de2c3b4644caa558b59295d7"
+    },
+    {
+      "id": "delivery_check",
+      "independent": true,
+      "kind": "subagent",
+      "record_sha256": "af66e4e22334ad74ddea3d4506f98a9f91426d9b3e7a9561750b55aa92782fd4",
+      "record_text_utf8": "DiskTwin 0.5.0 independent review summary, delivery_check, 2027-01-01 AEDT\nSource commit 23aeccf638835664de2c3b4644caa558b59295d7\nSource disktwin.py SHA-256 9631d37cd2dd83276c8dd7cd876d1066dfa6c10ecec32591cfa440ffbc3d57f9\nPortable SHA-256 b82dbb987f45a7e5784f530d5794bb8e1a69dc6fcf66199f0911ab06d1d1b25a\nDecision PASS. Linux, Python 3.12.16. All 14 reviewed files matched GitHub blob IDs. The extracted source ZIP rebuilt all three downloads and the checksum list identically. No remaining blocker found in the reviewed delivery paths.\n\nRun python3 -IBS -m unittest discover -s tests/delivery/disktwin -v on source, then on an extracted source ZIP with DISKTWIN_TEST_PROGRAM set to the rebuilt portable. Both passed 33 tests. Wall times were 16.880 and 16.995 seconds, with maximum child RSS of 48,840 and 49,692 KiB.\nRepeat an offline upgrade from 0.4.0 into a disposable prefix. Exercise contention, downgrade refusal, rollback, missing locks, separate provider and application repair, incorrect pins and launcher preservation. These passed. A pseudo-terminal with a busy route showed the admitted targets and kept the rejection in the transcript and batch. Checked 100 timer and width combinations. Agreement on adverse health produced a verified capture and false. Conflicting reports produced review and unknown.\nA timeout with changed peer identity produced one actual attempt, a skip and exit 1 on capture and verification. Stable identity allowed one successful retry and both returned 0. Both archives passed byte integrity checks. No hardware, operating station, network installation or deployment.\nOriginal independent delivery record SHA-256 38b1f1856ae122a3a5196e6a78a26234990ce604096e4e7083723f151f9c1448\n",
+      "result": "PASS",
+      "source_commit": "23aeccf638835664de2c3b4644caa558b59295d7"
+    }
+  ],
+  "limitations": [
+    "No physical disk, SAS HBA, FC, RAID or USB bridge qualification. No physical timing guarantee. No claim of complete vendor log access or zero firmware side effects.",
+    "A verified archive may have incomplete evidence, adverse health or an unknown verdict. The fixture describes synthetic zero-filled media. It does not reproduce inaccessible diagnostics, media data or arbitrary hardware behaviour.",
+    "Recovery tests simulate failures in software. They do not establish behaviour on every filesystem or under actual power loss."
+  ],
+  "product": "DiskTwin",
+  "reviewed_source": "https://github.com/Julesc013/disktest/tree/23aeccf638835664de2c3b4644caa558b59295d7",
+  "schema": 1,
+  "simulated": {
+    "method": "Sixteen targets on one shared route. Real helper processes, synthetic discovery and responses. 52 live requests per target, one missing helper per target, 1 s spacing, 60 s attempt deadline. Injected timeout replies by helper exit status 33, without waiting for kernel timeouts. The first target recovered and the second exhausted its retry. Both capture and verification returned 1 while all archive byte checks passed. All times in seconds.",
+    "single_route": {
+      "elapsed_seconds": 60.363,
+      "expected_failed_targets": 1,
+      "live_helper_calls": 834,
+      "minimum_live_gap": 1.00016,
+      "minimum_recovery": 3.00317,
+      "nonzero_per_drive": 1,
+      "peak_per_route": 1,
+      "portable_sha256": "b82dbb987f45a7e5784f530d5794bb8e1a69dc6fcf66199f0911ab06d1d1b25a",
+      "retries": 2,
+      "routes": 1,
+      "skipped_per_drive": 1,
+      "targets": 16,
+      "terminal_outcomes": 16,
+      "timeouts": 3,
+      "transcript_lines": 1906,
+      "verified": 16
+    }
+  },
+  "software": {
+    "additional_checks": [
+      "Rechecked 38 earlier private metadata archives and a batch index offline. All returned success and verified byte integrity. No private capture data included.",
+      "Nineteen synthetic mutations rejected, covering archive damage, false geometry or health, absent observations, attempts, mismatched batch fields and invalid aliases.",
+      "Three controlled archived baseline SMART results replayed through DiskTest health.observe at f5b21b52b8277ec138ad7bde2d56f5146bdb53ed using a stub runner. Passed, failed and unknown remained distinct. Only failed produced adverse evidence. This is a consumer check of the health path only.",
+      "Interrupted update, provider, rollback, cleanup and removal in disposable prefixes at 24 boundaries. Two recoveries per case returned 0 with expected selection, entry and sentinel, no pending journal and previous bytes where applicable.",
+      "Simulated full destination and unavailable compression preserved staging. Failed directory sync left a visible file with uncertain durability and preserved staging. The independent byte check still passed.",
+      "Single-route and eight-route accelerated 20-target batches both verified 20 archives. Missing, detached or busy target retained two of three siblings and produced exit 1. Closing stdout retained all three archives."
+    ],
+    "collector_tests": 23,
+    "commands": [
+      "python3 -IBS tools/disktwin/build.py dist",
+      "python3 -IBS tests/disktwin.py",
+      "python3 -IBS -m unittest discover -s tests/delivery/disktwin -v"
+    ],
+    "exercised": "Per interpreter, both authored source and portable rebuilt from the extracted source ZIP. Exact comparison of setup, source, portable and checksum bytes. Both CI runs used the same frozen commit.",
+    "platform": "Linux",
+    "python": [
+      "3.10",
+      "3.11",
+      "3.12",
+      "3.13",
+      "3.14"
+    ],
+    "workshop_and_delivery_tests": 33
+  },
+  "source_commit": "23aeccf638835664de2c3b4644caa558b59295d7",
+  "tag": "disktwin-v0.5.0",
+  "version": "0.5.0"
+}

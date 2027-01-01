@@ -40,6 +40,6 @@ Choose at most one new proof obligation per change. Start with the question an o
 
 ## Related products
 
-Keep independent publication and support decisions. DiskTwin 0.4 prioritises helper discovery, partial evidence, capture reconciliation and offline setup. Adaptive LSBLK 2.2 prioritises independent maintenance while retaining native argument forwarding and live output. Share small test tools where the same behaviour exists. See [product ownership](../CONTRIBUTING.md#adaptive-lsblk-release-contract). Neither program is a DiskTest prerequisite.
+[DiskTwin 0.4.0](https://github.com/Julesc013/disktest/releases/tag/disktwin-v0.4.0) and [alsblk 2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0) are separate releases. Keep their source, setup, tests, package inventory and verification records product-owned. Start with the [combined source rehearsal](WORK_0.9.0.md#1-january-2027--rc27-design-checks) and [release ownership plan](../CONTRIBUTING.md#source-and-release-ownership). Share a disposable prefix, PTY driver or build comparison only after two tests demonstrate the same need. Never share the oracle that decides whether an order is proven. No companion is required to run DiskTest.
 
 [RC25 roadmap](https://github.com/Julesc013/disktest/blob/fe94c79c863d17a7993e0ec16ed2c2202032ec1e/docs/ROADMAP.md) · [Earlier guide through RC23](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/docs/ROADMAP.md)

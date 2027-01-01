@@ -91,13 +91,19 @@ A tiny first-argument router recognises exact maintenance verbs before importing
 
 | Action | Single responsibility |
 | --- | --- |
-| `setup [SOURCE]`, `install`, `update`, `upgrade` | Resolve one local source. Explain first install, no-op or change. A download defaults to itself. An installed command asks for a source when ambiguous. |
+| `setup [SOURCE]`, `install`, `update`, `upgrade` | Resolve one local source. Explain first install, no-op or change. A download defaults to itself. An installed command requires an explicit local source for these actions. |
 | `status`, `versions`, `verify [SOURCE]`, `compare SOURCE`, `doctor` | Read selection, actual executable, provider, state compatibility, drift and prerequisites. An explicit smoke uses application and setup identity only. Pin or unpin by exact instance in a separate confirmed change. |
 | `repair [SOURCE]`, `rollback`, `recover` | Restore exact recorded bytes, activate a verified previous choice, or reconcile an interrupted transaction. Never guess a replacement by modification date. |
 | `update SOURCE --setup-only`, `rollback --setup-only` | Change the compatible setup selection alone. Retain the current application and its rollback target. |
 | `cleanup`, `uninstall` | Preview and confirm separately. Prune eligible history or remove only unchanged owned software in the selected prefix. Preserve user data and changes. |
 
 Use ordinary functions. `resolve_source` produces a bounded snapshot, `inspect_prefix` describes ownership, `plan_change` returns the proposed selection and exact paths, and `apply_change` writes only the revalidated plan. `recover` uses the same inspection and switching rules. Text and JSON present the same outcome. Keep these functions together until independent responsibilities warrant a split. No service, shared manager, second runtime, external library or bootstrap download.
+
+### Maintenance limits in the candidate
+
+Use the [operator guide](../../INSTALLATION.md) for supported actions. The full repository's historical `install.py` is outside the active DiskTest route. The 2,121 lines in that file are absent from the three current product downloads. A repository cleanup should first trace the historical installer, old builder, companion qualification and frozen tests that reference it. Migrate active companion checks to their own tested product setup, then retire the old root entry from active use. Do not route current orders through the old manager.
+
+Compared with the earlier delivery proposal, RC26 has no online selector, release-channel updater, shell alias manager, automatic migration or general package-manager takeover. The compare command reports payload identity. Cleanup measures changes in managed regular file lengths. It cannot establish physical disk blocks reclaimed. Pins protect history during cleanup. Explicit uninstall includes intact owned pins and preserves edits. Use a separate prefix on an ownership conflict. Changing any of these semantics requires its own operator example and an opposite case. Keep these boundaries visible in help and the operator guide.
 
 ### Build one set of installation inputs
 

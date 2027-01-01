@@ -2,23 +2,23 @@
   "schema": 1,
   "document_type": "disktest-release-readiness-evidence",
   "version": "0.9.0-rc.26",
-  "runtime_tree_sha256": "786c52a0df5cc884ca89c0df9880d444f546bb014865fc3904be88b3d192149c",
+  "runtime_tree_sha256": "1ea074ab61ba6caf9e9f59b5f2efe5b63d6fc05e86e6e701791ac0ca30026837",
   "gate": "R5-G9",
   "status": "passed",
   "independent_review": {
     "kind": "subagent",
-    "id": "/root/delivery26",
-    "source_commit": "b9b1563a5d687bbc0551386bfc4f9163bc50cd60",
+    "id": "/root/rc26_download_review",
+    "source_commit": "7725bc350a6e0c64b20f4ed50b07fac99cbe27fc",
     "independent": true
   },
   "evidence_refs": [
     {
-      "reference": "docs/0.9.0/rc5/receipts/rc26/delivery-b9b1563a.txt",
-      "sha256": "57e494cce2c3bb9af733570951ad8238150b2953e02c354128acc9eb793902d8"
+      "reference": "docs/0.9.0/rc5/receipts/rc26/delivery-7725bc35.txt",
+      "sha256": "d68be0dfdead5144f34bd806affdd000f244eda02e5a4aaeb1a30288d676d32b"
     },
     {
-      "reference": "docs/0.9.0/rc5/receipts/rc26/software-b9b1563a.txt",
-      "sha256": "69458904471ac0952128600f57a461ec6be7bae53d80d6ab6d3d696191eb6f17"
+      "reference": "docs/0.9.0/rc5/receipts/rc26/software-7725bc35.txt",
+      "sha256": "dd15568b93f2b5ea693d344f83a31d2fe1e048d51cfe292e37da6e6fa682c04c"
     }
   ]
 }

@@ -1,0 +1,46 @@
+DiskTest 0.9.0-rc.26 software review, 1 January 2027 AEDT
+Supplementary engineering evidence. Independent decisions are in the three other records for this input.
+Commit 7725bc350a6e0c64b20f4ed50b07fac99cbe27fc
+Git tree 5acaa65ffcc2c430fa1a62977345c2a04d89edd6
+Tracked inputs before evidence 4e7d773b2ee702dfe35a22c635e0ac6bdabbf6671987355481c6cfe147c4ebaf
+Runtime SHA-256 1ea074ab61ba6caf9e9f59b5f2efe5b63d6fc05e86e6e701791ac0ca30026837
+
+S07 forward software change
+In a temporary source extraction, change the fictional version and provider, add a module to the new inventory and import it only on a new CLI path. Build the new media with the real builder. Install the original PYZ at a private prefix. At 6d4e5cca the installed provider refused the new PYZ and setup ZIP but accepted the new source ZIP without the new module. The activated version probe worked. The added command failed with exit 5. The first regression at 5abd2206 reproduced the omitted modules. After ad3a57cf, an independent reviewer found a data file under a new directory could still be ignored from a ZIP. At af9d972a both data examples failed. These earlier inputs are excluded.
+
+The final old provider refused the new PYZ, setup ZIP, flat source ZIP and extracted directory at preview and refused the source ZIP update at apply, each with code 3. Installation from the new trusted PYZ put the exact new payload into use. The new command returned its expected value and rollback restored RC26. A one-root repository ZIP, extracted source and changes to unrelated siblings, caches and package documentation are covered separately. No future release was created.
+
+Reproduction in a clean worktree
+python3 -B tools/direct_publish.py --prepare OUT
+/usr/bin/python3 -B tools/direct_publish.py --prepare SECOND --compare OUT
+python3 -IB -m unittest discover -s tests/engine -t . -v
+(umask 0002 && /usr/bin/python3 -IB -m unittest discover -s tests/engine -t . -v)
+python3 -IBS tests/engine/fixtures/packed_suite.py OUT/FILENAME
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.26
+
+Compared application, router, run.py, guest and tools to b9b1563a. No changes there. Installer source, installation guide and test bytes changed. All three distributions rebuilt byte for byte across Python 3.12.16 and 3.13.5. Release hashes and sizes follow.
+e7d3ded8de160db214c28ab4d4282c6c84a9f1ae3e2352e17fc8c1c3ef64ba73 168791 DiskTest-0.9.0-rc.26-setup.zip
+c2d64372f85ef1e35267c0490d24fa0b942a5f08dea6439d3dd034e07ad7fa26 431644 DiskTest-0.9.0-rc.26-source.zip
+6281098ed5544ce66325af6be634c3e9e3f9c201987a70ee60b618027229a6c0 154979 DiskTest-0.9.0-rc.26.pyz
+590dda1d60545c44f5a97afba2972ee417737b6a925c90cfba0e7e388be32062 286 SHA256SUMS
+
+Python 3.12.16 and 3.13.5 discovery passed 177 tests each with only B15 deferred. Unittest reported 67.082 s and 65.332 s, peak child RSS 104968 and 71956 KiB. Python 3.13.5 used a temporary path with a space and Unicode under a trusted parent with umask 0002. An earlier trial on ad3a57cf under a world-writable non-sticky ancestor reported 19 failures including dependent interruption checks. The installer rejected the untrusted ancestor before writing. A private path under a trusted ancestor passed all the same cases on that input. No trust checks were relaxed.
+The packed runner required all 13 imported application modules to come from the selected artifact. Each of setup ZIP, source ZIP and PYZ passed 152 tests with B15 deferred. Unittest times were 20.808, 19.904 and 21.762 s, peak child RSS 113324, 112792 and 113116 KiB respectively. Software timing does not estimate drive speed.
+
+python3 -B -m unittest discover -s tests -p test_release_readiness.py -v
+python3 -B -m unittest discover -s tests -p test_product_publication_090.py -v
+python3 -B -m unittest discover -s tests -p test_current_publication_083.py -v
+The three mocked release suites passed 32, 5 and 24 tests respectively. The maintained Markdown and release body check passed.
+
+Hosted evidence https://github.com/Julesc013/disktest/actions/runs/53064141618
+Hosted discovery ran 178 tests on each interpreter with only B15 deferred.
+164315973474 Python 3.11 55.726 s 110836 KiB
+164315972981 Python 3.12 47.601 s 109840 KiB
+164315973295 Python 3.13 48.237 s 73820 KiB
+164315973385 Python 3.14 57.737 s 82972 KiB
+164315973383 packaging and companion passed 143 companion methods and three isolated package runs. The downloaded build archive 18371590500 SHA-256 ded40fb55ef632db6f8dc5c727aab716995d6c54922c2eb1ce18fc703407ce4a contained exactly the four matching files above.
+Publication preflight https://github.com/Julesc013/disktest/actions/runs/53064141602 job 164315973825 reported the release absent with zero persistent mutations.
+
+A Git-free copy of the curated source ZIP on Python 3.13.5 ran the discovery command with a clean home, Unicode paths with spaces, /usr/bin:/bin and umask 0002. It passed 176 tests with B15 deferred in 47.620 s, peak child RSS 80568 KiB. This archive excludes the checkout-only publication test. Rebuilding the three distributions reproduced all bytes.
+
+Guest job 164315973395. Downloaded artifact 18371016881 SHA-256 8e34d8676f7166013a97b89b3904eff0b6fac9fdcb2f22d56ea26364b440fa19. The single console file passed python3 -B tools/direct_publish.py --prepare NEW --compare DOWNLOADED_BUILD --console CONSOLE. The disconnected synthetic station checked installation, refusal, mount and writer changes, swap protection, a full installed order and independent inspection of bytes, transcripts and removal. It covered 512 and 4096 logical bytes, mptsas, AHCI, USB storage and NVMe. Eight SAS orders overlapped. Ten peers finished before the throttled eleventh. An injected persistent error, partial return, double Skip and End were exercised. This is emulated software evidence. No real devices, field zero orders, G10 public download, G11, operator or company acceptance are claimed here.

@@ -1,0 +1,41 @@
+DiskTest RC26 station review, 1 January 2027 AEDT
+Independent subagent /root/rc26_station_f
+Frozen source 7725bc350a6e0c64b20f4ed50b07fac99cbe27fc
+
+R5-G3 PASS within the direct candidate scope for selection, identity and active-use checks.
+R5-G4 PASS within the dedicated station scope for transfer, settlement, control and custody using trusted native tools.
+R5-G8 PASS for cross-layer software integration, measured cost and peer separation.
+
+Scope and source
+Used the direct order gates in docs/0.9.0/QUALIFICATION-STATUS.md. Read the prior station-b9b1563a.txt (SHA-256 def3809f16b3368ab45126be16235b32c4bc4f161f321146d2db55e6cfefe6e5) and compared with git diff b9b1563a HEAD. The direct application tree 7e3fdeaa940076e44f0409ee4ce74514114aa1a4 and guest tree 765b3200f30f3a5e407d8f48ace36b51ce1cc63c were unchanged. Reviewed the setup inventory changes and repeated the checks on the revised input, including the additional data-file refusal. Rechecked device.py, media.py, filesystem.py, command.py, procedure.py and the guest tests.
+
+Local reproduction, Python 3.12.16, GNU dd 9.7, private regular files under umask 0002
+python3 -B -m unittest -v tests.engine.test_{device,topology,revalidation,media,filesystem,receipt,procedure,command,population,workshop_journey,assessment,policy,start,order_index,journey,health,workshop_health,output}
+python3 -B tests/engine/fixtures/gpt_probe.py
+python3 -B tests/engine/fixtures/order_cost.py
+python3 -B tests/engine/fixtures/parallel_probe.py
+python3 -IB tools/direct_archive.py BUILD
+
+All 149 tests passed in 23.105 s. A fresh parent measured peak child RSS of 85,256 KiB. Six GPT cases passed. For 63 timed orders the simulated SMART request counts were 2, 4 and 2 for SAS HDD, SAS SSD missing endurance and SATA SSD at each of 1, 11 and 24 entries. Both closed-pipe helper statuses remained distinct. For 1, 8, 11 and 16 processes the barriers preceded first completion, contents and transcripts agreed and elapsed times were 0.36, 1.06, 1.13 and 1.42 s. These timings measure software fixtures.
+
+Additional paired controls
+- Constructed BootCurrent and Boot000A file fixtures with a 42-byte hard drive node at 512 and 4096 sector sizes. Matched or substituted the disk signature at byte 440 and the GPT partition UUID. All eight results agreed with the expected target. Truncating each node by five bytes made all eight unresolved.
+- Ran native Read and Zero through media.transfer at both sector sizes. Started three sectors in. Lengths were one sector, 4 MiB minus one sector, 4 MiB, 4 MiB plus one sector and 8 MiB plus one sector. Twenty transfers totalled 83,904,512 bytes. Verified returned offsets, all bytes and both guard areas. All 120 empty, misaligned or out-of-bounds requests raised Unsafe and left offsets and bytes unchanged.
+- Injected simultaneous Skip with status 125, 126 or 127 at a 512-byte prefix using Bench. Each had one transfer, after-failure and final observations and no PASS. Injected Ctrl+C during the sample precheck. End left the file unchanged. Resume repeated the check, where a new writer prevented a write.
+- In a synthetic /proc tree with one task, injected FileNotFoundError and PermissionError on the task fd directory. The vanished task was ignored. Denied writer visibility propagated and blocked destructive preparation. Do not treat an unreadable directory as confirmed absence.
+- Spawned 11 Bench processes. Paused one at media.persist on its sample and released it with OSError only after all ten peers finished. Each peer wrote all 2,097,664 bytes as zeros and matched its transcript. Ten finished in 0.957 s from pool creation while the first remained blocked. It then exited 2 without PASS and attempted final health.
+
+Installed route
+Rebuilt all three forms from the extracted source and matched bytes. From that extraction ran python3 -B -m unittest -v tests.engine.test_setup.Distribution.test_{old_provider_does_not_drop_new_members_from_source,local_fixture_and_other_products_never_become_release_files,install_rollback_repair_pin_and_remove_the_right_files,legacy_and_sibling_ownership_is_independent,fresh_directories_resist_group_writable_umask_without_changing_existing_ones}. All five passed in 15.550 s. In new private prefixes with masks 0000, 0002, 0022 and 0077, installed from the PYZ then repeated via run.py and setup ZIP. All returned applied, unchanged, unchanged, pointing both roles at the same PYZ. Verified --version, --inspect at EOF (exit 2 with the device prompt), verify, doctor --smoke and uninstall in each prefix. This matrix took 6.355 s. The first mask check used an overly broad text assertion that matched “Startup diagnostics”. I checked the actual EOF output and repeated all four with a check for the actual Start prompt.
+
+Hosted verification https://github.com/Julesc013/disktest/actions/runs/53064141618
+Checked the exact checkout in each job. Python 3.11 through 3.14 each passed 177 tests with only B15 deferred. Checked umask 0002 in the 3.13 job and the updated source inventory test. Job 164315973383 loaded 13 application modules per package with 152 passes and one deferral per form. Local byte counts and SHA-256 matched the build.
+DiskTest-0.9.0-rc.26-setup.zip 168791 e7d3ded8de160db214c28ab4d4282c6c84a9f1ae3e2352e17fc8c1c3ef64ba73
+DiskTest-0.9.0-rc.26-source.zip 431644 c2d64372f85ef1e35267c0490d24fa0b942a5f08dea6439d3dd034e07ad7fa26
+DiskTest-0.9.0-rc.26.pyz 154979 6281098ed5544ce66325af6be634c3e9e3f9c201987a70ee60b618027229a6c0
+
+Guest job https://github.com/Julesc013/disktest/actions/runs/53064141618/job/164315973395
+The disconnected guest matched all three SHA-256 values in /delivery/ and on clean rebuild. The command log reached DISKTEST_SYNTHETIC_COMPLETE. I checked ordinary refusal, offline setup and managed order, inspection, alias, writer, busy and changed mount refusals, retained swap, removal and independent 512-byte Zero and 4096-byte Read. Observed SAS, AHCI, USB and NVMe cases, 17 remount comparisons and 17 verified ext4 and GPT removals. Eight distinct overlapping SAS receipts totalled 1,077,936,128 bytes. Ten peers completed before the slow eleventh.
+The 160 MiB read returned to the kernel-measured offset of 24 MiB and covered the remaining 136 MiB. Two Skips settled 52 MiB, and End settled 24 MiB in different incomplete orders. Injected EIO credited only 8 MiB of 32 MiB following retry and produced no grade. The guest indexed 48 sessions including 29 assessments. The observed 28 PASS and 26 Complete lines agree with the guest assertions of 26 complete PASS, two incomplete PASS and one incomplete ungraded order.
+
+Read-only source before and after. No real devices or customer records used. The decisions cover disposable files, modelled responses and the hosted emulated kernel. The field station, actual firmware, hidden ownership, remote actors, non-native transfer wrappers, physical performance and stable acceptance remain outside this decision. No release, deployment or destructive authority granted.

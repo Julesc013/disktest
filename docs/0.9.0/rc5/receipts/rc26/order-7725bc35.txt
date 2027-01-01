@@ -1,0 +1,23 @@
+DiskTest 0.9.0-rc.26 independent order review, 1 January 2027 AEDT
+Reviewer /root/rc26_order_f, independent subagent
+Source 7725bc350a6e0c64b20f4ed50b07fac99cbe27fc
+R5-G1 PASS for order events, human output and private evidence
+R5-G2 PASS for direct request, health and grading
+R5-G5 PASS for direct interface and controls
+
+Reproduction from the frozen checkout under Bash and Python 3.12.16
+git rev-parse HEAD
+git status --short
+git diff --exit-code b9b1563a5d687bbc0551386bfc4f9163bc50cd60 HEAD -- source/disktest source/disktest_entry.py run.py tools/order_index.py
+git diff b9b1563a5d687bbc0551386bfc4f9163bc50cd60 HEAD -- source/disktest_setup/payload.py tests/engine/test_setup.py
+umask 0002
+python3 -B -m unittest tests.engine.test_{workshop_journey,health,workshop_health,assessment,order_index,procedure,receipt,journey,policy,start,output,command} tests.engine.test_setup.Distribution.test_{old_provider_does_not_drop_new_members_from_source,local_fixture_and_other_products_never_become_release_files}
+118 tests passed in 24.840 seconds, child peak 93,888 KiB. The first diff was empty. The second changes assembly of local packages and the cases for unrecognised code, data and unrelated files. The changed provider does not decide drive admission, health, delivery or grading. The checkout remained clean.
+
+Additional independent probes
+Build with python3 -IBS tools/direct_archive.py in a fresh temporary directory. Import tests.engine first, prepend the built PYZ and then import tests.engine.bench. Check each application module came from that PYZ. Use Bench with the fixture file of 2,097,664 bytes. Exercise both --mode values via --device fictional with a saved transcript, invalid Start response 1 and fresh y. Both plain transcripts, native effects, returned ranges and recorded exits agreed. Zero left exactly that many zero bytes. Read changed only the approved aligned 65,536-byte sample. An empty sample readback gave no grade and still requested final health.
+Pass each debug stream to python3 -IBS tools/order_index.py. Removing delivery reported it unknown. For each mode remove the sample-write pair, sample-read pair, sample, approval, attempt or settlement separately, or move final health immediately before the attempt with its time adjusted. Renumber each mutated stream. All 14 adverse copies exited 2 without printing PASS. The index excluded fixture order and device names.
+Run every transport case with empty Start and its active-system twin. All 38 checks preserved the file without preparing a target. Only the unprotected cases offered Start. Empty health fields required separate Continue. Refusal left the file untouched. Acceptance with verified work gave a warning. Compare equal initial and final NVMe pages using smartctl JSON and nvme JSON for warnings 0, 2, 4, 6, 8, 16, 32 and 64. Match overall SMART and detail for known warnings. For the unknown bit use an otherwise passing summary. On both formats the first two passed, the next five failed and the last had no grade. These probes took 3.089 seconds, driver peak 30,032 KiB.
+Independently instrument Commands.begin immediately after each Full zero entry in the checkout Bench. Set both health observations to empty fields and accept Continue. With a fresh PTY on stdin, raise SIGINT in the order process and poll until waiting, send one newline-terminated control, then poll again. Skip/Skip, End and Skip/End took zero long attempts, reported limited coverage with a health warning, and exited 2. Skip/Resume and Resume each settled one complete transfer, warned on health and exited 0. Each first Skip requested return health. All five requested final health. Controls, grade, transcript, index and actual long ranges agreed. Elapsed 0.706 seconds, driver peak 29,852 KiB.
+
+Scope is prerelease software only. These checks used synthetic device observations, private temporary files, actual local commands, controlled input and altered copies of journals. They do not establish journal authenticity, compatibility on real hardware, operator acceptance, hosted guest results or public asset delivery. No real device operations or repository edits.

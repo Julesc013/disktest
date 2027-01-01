@@ -65,6 +65,18 @@ Read the settled facts once. List unresolved effects and evidence exclusions. Ap
 
 A small independent test can enumerate Skip, End, failure, success and a late completion at each boundary. Compare the resulting operation list, coverage and assessment to written examples. Add a full real entry-point run for each material change. Exhaustive checks on a finite test model do not prove arbitrary Linux behaviour or absence of all logic errors.
 
+### Interrupt ownership
+
+| Phase | Proposed control response | Test |
+| --- | --- | --- |
+| Picker, intake, review or unanswered Start | Ctrl+C cancels, restores the terminal and exits. C at review changes drive. No accepted order. | Cancel while editing, during inspection and while waiting for a choice. Verify no effect, leaked input or leftover raw mode. |
+| Approved preparation through cleanup | Establish the control owner before any mount release. Ctrl+C opens status. Repeated Ctrl+C returns to that same status. Hold new effects while a choice is pending. | Interrupt around unmount, reread, userspace helper exit, blocking native calls and cleanup. Confirm exact state after settlement. |
+| Live attempt or retry wait | Resume continues, Skip binds to the displayed attempt and End requests assessment. Never assume a running kernel operation stopped when status opened. | Repeat signals before and after settlement and while choosing. One action at most. Never transfer a skip to the next step. |
+| Assessment, receipt, final acknowledgement or close | Preserve known results, finish required evidence and report any failed destination. Dismiss an optional acknowledgement without replacing the grade. | Interrupt each final write and inject a full log destination, broken pipe, EOF and close error. |
+| Terminal loss, termination or process death | For catchable HUP or TERM request controlled shutdown, settle outstanding work and record what remains where possible. Lost input cannot count as approval. | Check orphan helpers, locks, terminal restoration and evidence after disconnect. Uncatchable death or power loss can leave unknown effects. Never automatically resume writes. |
+
+RC26 installs its interrupt handler only within `procedure.execute`. Preparation starts earlier and the final lines and close occur later. Extend the same owner across these boundaries. Keep signal bodies limited to requesting a state change. Keep helper and descriptor ownership until settlement is established. [Python signal guidance](https://docs.python.org/3/library/signal.html#note-on-signal-handlers-and-exceptions) explains why an exception can interrupt cleanup. Crash recovery remains a separate problem.
+
 ### Recovery boundaries
 
 RC26 supports in-process controls and installer recovery. The [offline index](../../../tools/order_index.py) can already review existing diagnostics. A verified restart summary and cross-process drive continuation are separate proposals. No software recovery command resumes disk I/O.

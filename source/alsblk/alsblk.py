@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NoReturn
 
-VERSION = "2.3.0-rc.1"
+VERSION = "2.3.0-rc.2"
 # Share the recursion guard with 2.0 so mixed installations cannot loop.
 GUARD = "lsblk-auto-v2"
 VALID_FIELD = re.compile(r"^[A-Z][A-Z0-9:%_-]*$")

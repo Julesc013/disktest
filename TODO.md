@@ -90,7 +90,7 @@ The 2.1 live contract supersedes the earlier scrolling proposal. Use the alterna
 | --- | --- | --- |
 | 2.1.x | Small, reproduced regressions only | Add a failing witness and adverse control. Rerun compatibility and delivery. Preserve previous assets. |
 | 2.2.0 | One offline installation and recovery path for the standalone file, executable ZIP and extracted shell entry. | Preserve native arguments and presentation. Qualify both published assets independently and preserve DiskTest latest. |
-| 2.3.0-rc.1 | Unpublished work branch. Short options, deliberate upgrade without removal, and measured simplification. | Rebuild 2.1 and 2.2 against published digests. Exercise continuity, old spellings, alias use, adverse cases, recovery and presentation before independent review. |
+| 2.3.0-rc.2 | Unpublished work branch. Short options, upgrade without removal, exact repair of either selection and clearer backend errors. | Rebuild 2.1 and 2.2 against published digests. Exercise continuity, old spellings, alias use, adverse cases, recovery and presentation before independent review. |
 | 2.3.0 | Promote only after explicit release approval. | Change the candidate version, exercise candidate to final upgrade, repeat independent reviews and qualification on the exact final bytes. Preserve both previous releases and the DiskTest latest pointer. |
 | 2.3.x | Reproduced regressions, migration fixes and new native option conflicts. | Retain command compatibility. Require a failing witness and a passing control. No new defaults. |
 | 2.4 | If clipping limits real work, add opt-in keyboard navigation for tall live inventories. | Keep default clipping and parent context. Exercise hotplug, resizing without queries, signal cleanup and one complete final snapshot. |
@@ -107,10 +107,17 @@ The 2.1 live contract supersedes the earlier scrolling proposal. Use the alterna
 
 Start from [the first candidate](https://github.com/Julesc013/disktest/commit/2101d8892e2f17dd6fb77d736c164c3e443169d0) on the existing work branch. Keep the public 2.2 files, 2.1 migration path and DiskTest companion intact. Review software only in disposable prefixes.
 
-- [ ] Reproduce missing rollback files and misleading setup diagnostics. Add explicit repair of the recorded selections from verified local bytes without choosing another release. Keep refusal of edited files, unknown providers, ambiguous scopes and pending transactions.
-- [ ] Use one setup action list for validation and help. Preserve exact native routing and old spellings. Give operators a clear preview, the correct recovery action and a way to distinguish a locally unchanged file from a search for updates.
-- [ ] Fix confirmed backend diagnostic loss with synthetic trials. Keep default presentation, inventory collection and native passthrough stable.
-- [ ] Compare the independent DiskTest and DiskTwin providers. Check coexistence, previous releases, RC-to-RC update, repeated interruption, independent reviews, deterministic builds and hosted qualification before considering a stable release.
+- [x] Reproduce missing rollback files and misleading setup diagnostics. Add explicit repair of the recorded selections from verified local bytes without choosing another release. Keep refusal of edited files, unknown providers, ambiguous scopes and pending transactions.
+- [x] Use one setup action list for validation and help. Preserve exact native routing and old spellings. Give operators a clear preview, the correct recovery action and a way to distinguish a locally unchanged file from a search for updates.
+- [x] Fix confirmed backend diagnostic loss with synthetic trials. Keep default presentation, inventory collection and native passthrough stable.
+- [x] Compare [DiskTest RC26](https://github.com/Julesc013/disktest/tree/84d76f3728125efba4ba36d6e048916af98c0fa4/source/disktest_setup) and [DiskTwin 0.4](https://github.com/Julesc013/disktest/blob/5c1118cc237ee9df574ce10907044b194c6a2253/source/disktwin/setup.py). Run the three independent installers in disposable homes. Keep the [standalone design](CONTRIBUTING.md#alsblk-release-contract). Check [repair and retry](https://github.com/Julesc013/disktest/commit/3b668582a68bd677c13d3d9b734b4cc8f018efae) and [backend continuity](https://github.com/Julesc013/disktest/commit/27abe4447349802c4d173e8745ad133e754abe19) before the new freeze.
+- [ ] Require approval for stable promotion. Bind the two exact final reviews and deterministic builds to the qualifying run. Check 2.1, 2.2 and both candidates before publication.
+
+### Beyond 2.3
+
+- [ ] For 2.4, first reproduce a real need to inspect clipped rows. Prototype opt-in scrolling with arrows, Page Up, Page Down, Home and End. Keep the header fixed, preserve the selected device across reorder and resize, handle removals, restore terminal input on every exit and leave one full snapshot on Ctrl+C. No device operations. Test tree folding separately. A global sort could break parent context.
+- [ ] For 2.5, measure device discovery, parsing and terminal paint separately on small and large fixtures. Bring isolated reproducible fixes forward. Keep retries for transient errors conditional on a reliable classification, an explicit age indicator, no overlapping queries and the existing final deadline. Never silently turn malformed data, loss of permission or a required field failure into a successful inventory.
+- [ ] Consider separate setup source only if it measurably improves independent testing without breaking loose checkout copies. Reconsider a launcher, version pinning, independent setup updates or network acquisition only for a demonstrated need. Packages must retain their own uninstall authority.
 
 ### 2.3 implementation order
 

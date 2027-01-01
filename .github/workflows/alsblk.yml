@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  ALSBLK_VERSION: 2.3.0-rc.1
+  ALSBLK_VERSION: 2.3.0-rc.2
 
 jobs:
   compatibility:
@@ -132,8 +132,19 @@ jobs:
           for release in 2.1.0 2.2.0; do
             gh release download "alsblk-v$release" -p "alsblk-setup-v$release.zip" -D "$RUNNER_TEMP/prior"
           done
-      - name: Check published digests and upgrade both past releases without removal
-        run: python3 -IBS tests/delivery/alsblk/upgrade_trial.py "$RUNNER_TEMP/prior" "$RUNNER_TEMP/pkg/previous"
+      - name: Check out frozen alsblk RC1 for the direct upgrade trial
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 2101d8892e2f17dd6fb77d736c164c3e443169d0
+          path: previous-rc1
+          persist-credentials: false
+          sparse-checkout: |
+            tools/alsblk
+            source/alsblk
+      - name: Check pinned inputs and upgrade both releases and RC1
+        run: |
+          python3 -IBS previous-rc1/tools/alsblk/build.py "$RUNNER_TEMP/rc1" --tag alsblk-v2.3.0-rc.1
+          python3 -IBS tests/delivery/alsblk/upgrade_trial.py "$RUNNER_TEMP/prior" "$RUNNER_TEMP/pkg/previous" --rc1 "$RUNNER_TEMP/rc1"
       - name: Run the extracted installer under actual Bash 3.2
         run: |
           python3 -IBS tools/alsblk/build.py "$RUNNER_TEMP/assets" --tag "alsblk-v$ALSBLK_VERSION"
@@ -153,6 +164,9 @@ jobs:
               mkdir -p "$HOME"
               bash /pkg/setup.sh install --user
               "$HOME/.local/bin/alsblk" --auto-version
+              rm "$HOME/.local/bin/alsblk"
+              bash /pkg/setup.sh repair --user
+              "$HOME/.local/bin/alsblk" --setup verify --user
               bash /pkg/setup.sh uninstall --user
               test ! -L "$HOME/.local/bin/alsblk"
             '

@@ -103,6 +103,15 @@ The 2.1 live contract supersedes the earlier scrolling proposal. Use the alterna
 - [x] Build the same program into both downloads, retain shell compatibility and exercise isolated scopes. Defer a curated source download and packaging until [licence scope](https://github.com/Julesc013/disktest/issues/6) is decided.
 - [x] Publish [Adaptive LSBLK 2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0) after [independent runtime and delivery reviews](docs/alsblk/validation-2.2.0.json). The [release workflow](https://github.com/Julesc013/disktest/actions/runs/52940979458) verified both public downloads and preserved DiskTest `v0.8.5` as latest.
 
+### 2.3 maintenance review
+
+Start from [the first candidate](https://github.com/Julesc013/disktest/commit/2101d8892e2f17dd6fb77d736c164c3e443169d0) on the existing work branch. Keep the public 2.2 files, 2.1 migration path and DiskTest companion intact. Review software only in disposable prefixes.
+
+- [ ] Reproduce missing rollback files and misleading setup diagnostics. Add explicit repair of the recorded selections from verified local bytes without choosing another release. Keep refusal of edited files, unknown providers, ambiguous scopes and pending transactions.
+- [ ] Use one setup action list for validation and help. Preserve exact native routing and old spellings. Give operators a clear preview, the correct recovery action and a way to distinguish a locally unchanged file from a search for updates.
+- [ ] Fix confirmed backend diagnostic loss with synthetic trials. Keep default presentation, inventory collection and native passthrough stable.
+- [ ] Compare the independent DiskTest and DiskTwin providers. Check coexistence, previous releases, RC-to-RC update, repeated interruption, independent reviews, deterministic builds and hosted qualification before considering a stable release.
+
 ### 2.3 implementation order
 
 Work from [039edb9](https://github.com/Julesc013/disktest/commit/039edb9c27d77e93b011e1f1860b91287a60a36b) on `work/alsblk-2.3.0`. Leave `alsblk`, `dev`, `main` and tags alone. No publication or automatic release. Later milestones are conditional and can be skipped.

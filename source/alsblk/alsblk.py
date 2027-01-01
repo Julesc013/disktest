@@ -957,7 +957,7 @@ class LiveRegion:
 
 class LiveTable:
     def __init__(self, region, settings, width):
-        self.region, self.settings, self.width = region, settings, width
+        self.region, self.settings, self.width_limit = region, settings, width
         self.snapshot = None
         self.arrivals = Arrivals()
         self.active = set()
@@ -997,15 +997,16 @@ class LiveTable:
         padding = self.settings.padding
         header = int(self.settings.header)
         if dirty:
-            width = min(self.width or size.columns, size.columns)
-            budget = min(size.columns - 1, width - self.settings.margin)
+            self.width = min(self.width_limit or size.columns, size.columns)
+            available_cells = min(size.columns - 1, self.width - self.settings.margin)
+            self.budget = max(1, available_cells)
             for col, value in zip(self.snapshot.columns, self.held):
                 col.width = value
-            self.chosen, self.used, _ = select_columns(self.snapshot.columns, max(1, budget), padding)
+            self.chosen, self.used, _ = select_columns(self.snapshot.columns, self.budget, padding)
             self.lines = []
             self.visible = 0
             if size.lines and size.columns > 1:
-                if self.used > budget:
+                if self.used > available_cells:
                     msg = "Too narrow: need %d cells" % (self.used + max(1, self.settings.margin))
                     self.lines.append(msg[:size.columns - 1])
                 else:
@@ -1057,8 +1058,8 @@ def live_view(real: str, settings: Settings, columns: list[Column], devices: lis
                 warnings = current
                 table.update(snapshot, notice)
                 if want_explain and not sys.stderr.isatty():
-                    explain(snapshot, source, table.chosen, table.rows, width_override or region.size.columns,
-                            settings, table.used, sys.stderr)
+                    explain(snapshot, source, table.chosen, table.rows, table.width, settings.margin,
+                            table.budget, table.used, sys.stderr)
                     want_explain = False
                 delay = interval - (time.monotonic() - started)
                 cancellation.sleep(delay if delay > 0 else interval)
@@ -1103,11 +1104,10 @@ def diagnostic_text(value, stream=None):
 
 
 def explain(snapshot: Snapshot, source: str, chosen: list[Column], rows: list[dict[str, str]],
-            width: int, settings: Settings, used: int, stream: Any) -> None:
-    budget = max(1, width - settings.margin)
+            width: int, margin: int, budget: int, used: int, stream: Any) -> None:
     print(f"Config         : {diagnostic_text(source, stream)}", file=stream)
     print(f"Terminal width : {width}", file=stream)
-    print(f"Margin/budget  : {settings.margin}/{budget}", file=stream)
+    print(f"Margin/budget  : {margin}/{budget}", file=stream)
     print(f"Measured rows  : {len(rows)}", file=stream)
     print(f"Selected width : {used}", file=stream)
     print(f"Overflow       : {max(0, used - budget)}", file=stream)
@@ -1308,7 +1308,7 @@ def print_snapshot(snapshot, settings, source, width_override, want_explain, mod
             print(c.field, c.position + 1, c.priority, c.width, c.minimum, c.maximum,
                   "yes" if c.required else "no", "yes" if c.field in selected else "no")
     if diagnostic or want_explain:
-        explain(snapshot, source, chosen, rows, width, settings, used,
+        explain(snapshot, source, chosen, rows, width, settings.margin, budget, used,
                 sys.stdout if diagnostic else sys.stderr)
     if diagnostic:
         return 0

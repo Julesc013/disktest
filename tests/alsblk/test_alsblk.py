@@ -229,7 +229,7 @@ class BackendTests(unittest.TestCase):
         self.assertIn('UNKNOWN', shot.queries[0][-1])
         self.assertNotIn('UNKNOWN', shot.queries[-1][-1])
         out = io.StringIO()
-        auto.explain(shot, 'test', shot.columns[:1], [], 4, auto.Settings(), 4, out)
+        auto.explain(shot, 'test', shot.columns[:1], [], 4, 1, 3, 4, out)
         self.assertIn('NAME,SIZE,UNKNOWN', out.getvalue())
         self.assertIn('NAME,SIZE', out.getvalue())
 
@@ -462,9 +462,10 @@ class VersionTwoTests(unittest.TestCase):
         settings, cols = auto.parse_config(CONFIG + 'MARGIN 10\n')
         snapshot = auto.Snapshot(PAYLOAD, cols, [], [], [])
         rows = auto.prepare_table(snapshot, settings)
-        chosen, used, _ = auto.fit_table(cols, rows, settings, 1)
+        _, used, _ = auto.fit_table(cols, rows, settings, 1)
         output = io.StringIO()
-        auto.explain(snapshot, 'test', chosen, rows, 1, settings, used, output)
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
+            auto.print_snapshot(snapshot, settings, 'test', 1, False, '--plan', auto.Cancellation())
         self.assertIn('Margin/budget  : 10/1', output.getvalue())
         self.assertIn(f'Overflow       : {used - 1}', output.getvalue())
 

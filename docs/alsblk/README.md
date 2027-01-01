@@ -177,7 +177,7 @@ alsblk --explain
 alsblk --live --explain 2>layout.log
 ```
 
-`--check` checks the backend and column list without collecting inventory. It returns a nonzero status for missing configured columns, including optional ones. Plan and probe collect an inventory and report the actual query, widths and selected fields. Redirect live diagnostics to keep them separate from the screen. Treat these reports as potentially sensitive because device names and paths can appear in them.
+`--check` checks the backend and column list without collecting inventory. It returns a nonzero status for missing configured columns, including optional ones. Plan and probe collect an inventory and report the actual query, widths and selected fields. Redirect live diagnostics to keep them separate from the screen. The first report uses the effective width after applying the terminal limit and the exact selection budget, including the reserved last column. A smaller width limit can use its own last cell with `MARGIN 0`. Treat these reports as potentially sensitive because device names and paths can appear in them.
 
 ## Reproduce the software checks
 

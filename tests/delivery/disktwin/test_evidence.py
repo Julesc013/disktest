@@ -58,6 +58,15 @@ class Evidence(unittest.TestCase):
         self.assertEqual(fixture["namespaces"]["9"]["metadata_bytes"], 8)
         self.assertEqual(fixture["readiness"]["inventory"], "review")
 
+    def test_outcome_uses_original_failures(self):
+        self.assertFalse(dt.capture_failed(self.log))
+        for field in ("identity", "geometry", "health"):
+            self.assertTrue(dt.capture_failed(dict(self.log, coverage={field: "conflict"})))
+        self.assertTrue(dt.capture_failed(dict(self.log, interrupted=True)))
+        self.assertTrue(dt.capture_failed(dict(self.log, probes=[dict(status="timeout", stdout="log.out")])))
+        self.assertFalse(dt.capture_failed(dict(self.log, probes=[
+            dict(status="timeout", stdout="attempts/1/log.out"), dict(status="ok", stdout="log.out")])))
+
     def test_format_bounds(self):
         blob = bytearray(4096)
         blob[0], blob[26], blob[134] = 8, 1, 12
@@ -86,6 +95,15 @@ class Evidence(unittest.TestCase):
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     dest.write_bytes(tar.extractfile(item).read())
         root = self.root / row["capture_id"]
+        original = (root/"manifest.json").read_bytes()
+        manifest = json.loads(original)
+        manifest["code"] = 1  # the complete, negative report is a successful capture
+        (root/"manifest.json").write_text(json.dumps(manifest))
+        with tarfile.open(self.root/"status.tar", "w") as tar:
+            tar.add(root, root.name)
+        with self.assertRaisesRegex(ValueError, "Invalid capture outcome"):
+            dt.validate(self.root/"status.tar")
+        (root/"manifest.json").write_bytes(original)
         for name in ("manifest.json", "fixture.json"):
             doc = json.loads((root/name).read_bytes())
             doc["smart_passed"] = True
@@ -196,6 +214,7 @@ class BatchControls(unittest.TestCase):
         data = json.loads(index.read_bytes())
         rows = data["targets"]
         rows[-1]["alias_of"] = "not-selected"
+        rows.insert(0, None)
         rows.insert(0, rows.pop())
         index.write_text(json.dumps(data))
         child = subprocess.run(command, capture_output=True)
@@ -221,6 +240,7 @@ class DisplayControls(unittest.TestCase):
     def test_width_and_group_counts(self):
         ui = dt.Display()
         schedule = dt.Schedule()
+        schedule.started = 1000.0  # deterministic, including exact second boundaries
         ui.schedule, ui.total, ui.done = schedule, 16, 5
         for width in (1, 15, 39, 79, 119, 201):
             line = ui.footer(width, schedule.started+66)

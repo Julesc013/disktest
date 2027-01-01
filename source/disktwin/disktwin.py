@@ -1100,7 +1100,7 @@ def verify(path, timeout=60, as_json=False):
     if batch:
         index = json_object(path)
         rows = index.get("targets")
-        if (not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows)
+        if (not isinstance(rows, list) or not rows
                 or not re.fullmatch(r"0\.[2345]\.\d+", str(index.get("disktwin", "")))):
             raise ValueError("Unrecognised DiskTwin batch")
     results, aliases = [], []
@@ -1108,7 +1108,12 @@ def verify(path, timeout=60, as_json=False):
     current = batch and index["disktwin"].startswith("0.5.")
     primaries = {}
     failed = False
-    for row in rows:
+    for number, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            results.append(dict(integrity="error", error="Invalid batch row", row=number))
+            failed = True
+            notice("Invalid batch row", number)
+            continue
         if "alias_of" in row:
             continue
         info = {"requested": row.get("requested")}
@@ -1169,7 +1174,7 @@ def verify(path, timeout=60, as_json=False):
             notice("Cannot verify", row.get("requested", path), exc)
             failed = True
         results.append(info)
-    for alias in (row for row in rows if "alias_of" in row):
+    for alias in (row for row in rows if isinstance(row, dict) and "alias_of" in row):
         source = alias["alias_of"]
         matches = primaries.get(source, []) if isinstance(source, str) else []
         valid = False
@@ -1190,6 +1195,15 @@ def verify(path, timeout=60, as_json=False):
     if as_json:
         print(json.dumps({"schema": 1, "archives": results, "aliases": aliases}, sort_keys=True))
     return int(failed)
+
+
+def capture_failed(log):
+    """The writer and reader must agree on failures even if the bytes are intact."""
+    state = log.get("coverage", {})
+    return bool(log.get("interrupted") or log.get("identity_conflict") or log.get("namespace_conflict")
+                or "conflict" in state.values() or
+                any(p["status"] == "timeout" and not p.get("stdout", "").startswith("attempts/1/")
+                    for p in log["probes"]))
 
 
 def validate_attempts(log, journal):
@@ -1216,11 +1230,17 @@ def validate_attempts(log, journal):
         if n == 1 and prior or n == 2 and (not prior or prior["attempt"] != 1 or
                 prior["status"] != "timeout" or prior["argv"] != row["argv"]):
             raise ValueError("Invalid attempt sequence")
+        if prior and prior["stdout"] != "attempts/1/" + label + ".out":
+            raise ValueError("First attempt was not preserved")
         previous[label] = row
         for stream, ext in (("stdout", ".out"), ("stderr", ".err")):
             name = label + ext
             if row[stream] != name and not (n == 1 and status == "timeout" and row[stream] == "attempts/1/" + name):
                 raise ValueError("Stream and command label disagree")
+
+
+    if not log["interrupted"] and any(p["stdout"].startswith("attempts/1/") for p in previous.values()):
+        raise ValueError("Missing second attempt")
 
 
 def validate(plain, expected=None, summary=None):
@@ -1300,6 +1320,11 @@ def validate(plain, expected=None, summary=None):
                 raise ValueError("Inconsistent probe output record")
     if current:
         validate_attempts(log, journal)
+        code = log.get("code")
+        if (type(code) is not int or code not in (0, 1, 130) or
+                type(log.get("interrupted")) is not bool or (code == 130 and not log["interrupted"])
+                or bool(code) != capture_failed(log)):
+            raise ValueError("Invalid capture outcome")
     elif version.startswith("0.4.") and not log.get("interrupted"):
         if (not journal or [p for p in journal if p.get("attempt")] != probes or
                 [p for p in journal if not p.get("attempt")] != log.get("skipped", [])):
@@ -1349,12 +1374,7 @@ def validate(plain, expected=None, summary=None):
         notice("Verified", len(seen), "payload files and", len(probes), "probe records.")
         for note in log.get("errors", []) + log.get("warnings", []):
             notice("Review:", note)
-    if current:
-        code = log.get("code")
-        if type(code) is not int or code not in (0, 1, 130) or (not code and log.get("interrupted")):
-            raise ValueError("Invalid capture outcome")
-        return code
-    return 1 if log.get("interrupted") else 0
+    return log["code"] if current else int(bool(log.get("interrupted")))
 
 
 class DurabilityError(OSError):
@@ -1692,8 +1712,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
     missing = sorted({p["argv"][0] for p in failed if p["status"] == "missing"})
     if missing:
         log["warnings"].append("Missing tools: " + ", ".join(missing))
-    if log.get("identity_conflict") or log.get("namespace_conflict") or exhausted or (
-            log.get("coverage", {}).get("geometry") == "conflict"):
+    if capture_failed(log):
         code = code or 1
     for msg in log["warnings"] + log["errors"]:
         event(name, "REVIEW", msg)

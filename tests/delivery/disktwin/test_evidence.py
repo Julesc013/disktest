@@ -215,3 +215,46 @@ class BatchControls(unittest.TestCase):
             with self.assertRaises(dt.DurabilityError):
                 dt.publish(source, target)
         self.assertEqual(target.read_bytes(), b"file")
+
+
+class DisplayControls(unittest.TestCase):
+    def test_width_and_group_counts(self):
+        ui = dt.Display()
+        schedule = dt.Schedule()
+        ui.schedule, ui.total, ui.done = schedule, 16, 5
+        for width in (1, 15, 39, 79, 119, 201):
+            line = ui.footer(width, schedule.started+66)
+            self.assertLessEqual(len(line), width)
+            if width >= 39:
+                self.assertIn("Batch 5/16", line)
+                self.assertIn("01:06", line)
+        ui.total, ui.done = 1, 0
+        schedule.progress("demo", "VPD", 7, 12)
+        self.assertIn("VPD 7/12", ui.footer(80, schedule.started))
+        lane = schedule.lane("path")
+        schedule.active[lane] = ("test", schedule.started)
+        self.assertIn("test 27s", ui.footer(80, schedule.started+27))
+
+    def test_actual_terminal(self):
+        import fcntl
+        import pty
+        import struct
+        import termios
+        for plain, env, colour, live in [(False, "", True, True), (False, "1", False, True),
+                                         (True, "", False, False)]:
+            master, slave = pty.openpty()
+            with os.fdopen(master, "rb", buffering=0) as reader, os.fdopen(slave, "w") as writer:
+                with patch.dict(os.environ, TERM="xterm", NO_COLOR=env), contextlib.redirect_stderr(writer):
+                    try:
+                        dt.DISPLAY.start(dt.Schedule(), 16, plain)
+                        for width in (40, 80, 120):
+                            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, width, 0, 0))
+                            dt.event("demo", "OK", "reply\x1b[9J")
+                    finally:
+                        dt.DISPLAY.finish()
+                msg = reader.read(4096)
+                self.assertEqual(msg.count(b"reply"), 3)
+                self.assertNotIn(b"\x1b[9J", msg)
+                self.assertEqual(b"\x1b[32m" in msg, colour)
+                self.assertEqual(b"Batch 0/16" in msg, live)
+                self.assertEqual(b"\x1b[2K" in msg, live)

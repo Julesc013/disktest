@@ -64,29 +64,122 @@ PRINT_LOCK = threading.Lock()
 SYSTEM_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
 
 
-def write_line(stream, line):
+def write_line(stream, line, end="\n"):
+    if stream is None:
+        return
     try:
-        print(line, file=stream, flush=True)
-    except (OSError, ValueError, UnicodeError):
+        print(line, file=stream, flush=True, end=end)
+    except (OSError, ValueError):
         # A closed reader must not abort collection or lose the batch index.
-        if stream in (sys.__stdout__, sys.__stderr__):
+        if stream is sys.__stdout__ or stream is sys.__stderr__:
             with contextlib.suppress(OSError, ValueError):
                 with open(os.devnull, "w") as sink:
                     os.dup2(sink.fileno(), stream.fileno())
 
 
+class Display:
+    """Only the last line is ephemeral. All event writes share PRINT_LOCK."""
+    def __init__(self):
+        self.schedule = None
+        self.colour = False
+        self.total = self.done = 0
+
+    def start(self, schedule, total, plain):
+        with contextlib.suppress(OSError, ValueError, AttributeError):
+            if not plain and sys.stderr.isatty() and os.environ.get("TERM") != "dumb":
+                self.schedule = schedule
+                self.colour = not os.environ.get("NO_COLOR")
+                self.total, self.done = total, 0
+
+    def clear(self):
+        if self.schedule:
+            write_line(sys.stderr, "\r\x1b[2K", "")
+
+    def finish(self):
+        with PRINT_LOCK:
+            self.clear()
+            self.schedule = None
+            self.colour = False
+
+    def paint(self, text, colour):
+        return f"\x1b[{colour}m{text}\x1b[0m" if self.colour and colour else text
+
+    def footer(self, width, now):
+        s = self.schedule
+        seconds = int(now - s.started)
+        clock = f"{seconds//60:02d}:{seconds%60:02d}"
+        title = f"Batch {self.done}/{self.total}"
+        ratio = self.done / self.total
+        active = s.active.copy()
+        current = min(active, key=lambda lane: active[lane][1], default=None)
+        groups = s.groups.copy()
+        target = current.target if current else next((k for k,v in groups.items() if v[0]), "")
+        group, count, total = groups.get(target, ("", 0, 0))
+        detail = "collecting"
+        if current:
+            label, start = active[current]
+            detail = f"{target} {label} {int(now-start)}s"
+        elif s.stuck:
+            detail = "route suspended"
+        elif any(deadline > now for deadline in s.hold.copy().values()):
+            detail = "recovery pause"
+        elif total:
+            detail = f"{target} {group} {count}/{total}"
+        else:
+            detail = "spacing / inventory / packing"
+        if self.total == 1 and total:
+            title, ratio = f"{group} {count}/{total}", count/total
+        elif self.total == 1 and not self.done:
+            title, ratio = "Active", 0
+        if s.cancel.is_set():
+            detail = "stopping"
+        detail = clean(detail).encode("ascii", "replace").decode()
+        if len(detail) > width - len(title) - len(clock) - 12:
+            detail = detail[:max(0, width - len(title) - len(clock) - 12)]
+        right = (detail + "  " if detail else "") + clock
+        length = width - len(title) - len(right) - 4
+        if length < 3:
+            return (title + " " + clock)[:width]
+        filled = int(length * ratio)
+        pulse = "|/-\\"[seconds % 4] if filled < length else ""
+        bar = "=" * filled + pulse + "." * (length - filled - len(pulse))
+        return f"{title} [{self.paint(bar, 36)}] {right}"
+
+    def draw(self):
+        if self.schedule:
+            with contextlib.suppress(OSError, AttributeError, ValueError):
+                width = max(0, os.get_terminal_size(sys.stderr.fileno()).columns-1)
+                if width:
+                    write_line(sys.stderr, self.footer(width, time.monotonic()), "")
+
+    def line(self, stream, text):
+        self.clear()
+        write_line(stream, text)
+        self.draw()
+
+
+DISPLAY = Display()
+
+
 def output_line(path):
     with PRINT_LOCK:
-        write_line(sys.stdout, str(path))
+        DISPLAY.line(sys.stdout, str(path))
 
 
 def notice(*args):
     with PRINT_LOCK:
-        write_line(sys.stderr, " ".join(map(clean, args)))
+        DISPLAY.line(sys.stderr, " ".join(map(clean, args)))
 
 
 def event(target, *args):
-    notice(datetime.now().strftime("%H:%M:%S"), "[" + str(target) + "]", *args)
+    label = clean(args[0])
+    colour = {"RUN": 36, "OK": 32, "VERIFIED": 32, "RETRY": 33, "REVIEW": 33,
+              "SKIP": 33, "NONZERO": 33, "TIMEOUT": 31, "ERROR": 31}.get(label)
+    with PRINT_LOCK:
+        tag = f"[{clean(target)}]"
+        rest = " ".join(map(clean, args[1:]))
+        title = label.ljust(8) if colour else label
+        DISPLAY.line(sys.stderr, f"{datetime.now():%H:%M:%S} {tag:>12} {DISPLAY.paint(title, colour)} {rest}".rstrip())
 
 
 def resolve_tool(name):
@@ -410,6 +503,7 @@ class Schedule:
         self.routes = {}
         self.active = {}
         self.groups = {}
+        self.reported_missing = set()
         self.hold = {}
         self.cooldown = {}
         self.stuck = set()
@@ -439,7 +533,11 @@ class Lane:
         tool = argv[0]
         executable = s.tools.get(tool)
         if not executable:
-            event(self.target, "SKIP", label, "· unavailable", tool, "·", shlex.join(argv))
+            with s.tools.lock:
+                first = tool not in s.reported_missing
+                s.reported_missing.add(tool)
+            if first:
+                event(self.target, "SKIP", label, "· unavailable", tool, "· further skips in manifest")
             record = dict(label=label, tool=tool, argv=argv, route=self.route, attempt=0,
                           status="missing", error="Executable unavailable", selected=False,
                           seconds=0, queued_seconds=0, cooldown_seconds=0, returncode=None)
@@ -484,8 +582,8 @@ class Lane:
                                       queued_seconds=max(0, time.monotonic() - queued - cooldown), cooldown_seconds=cooldown,
                                       stdout=label + ".out", stderr=label + ".err")
                         records.append(record)
-                        event(self.target, "RUN", label, "· attempt", attempt, "·", shlex.join(argv))
                         s.active[self] = (label, time.monotonic())
+                        event(self.target, "RUN", label, "· attempt", attempt, "·", shlex.join(argv))
                         try:
                             execute(folder, record, s.timeout, cancel)
                         finally:
@@ -2425,24 +2523,33 @@ def run_batch(args, selections, schedule):
                   "· code", result["code"])
             return result
 
+        DISPLAY.start(schedule, len(jobs), getattr(args, "plain", False))
+        stack.callback(DISPLAY.finish)
         pending = {workers.submit(worker, *job) for job in jobs}
         while pending:
             try:
-                done, pending = wait(pending, timeout=15, return_when=FIRST_COMPLETED)
+                done, pending = wait(pending, timeout=1 if DISPLAY.schedule else 15,
+                                     return_when=FIRST_COMPLETED)
+                if DISPLAY.schedule:
+                    with PRINT_LOCK:
+                        DISPLAY.done = len(jobs) - len(pending)
+                        DISPLAY.clear()
+                        DISPLAY.draw()
                 for future in done:
                     result = future.result()
                     if result.get("archive"):
                         output_line(result["archive"])
-                if pending:
+                if pending and not DISPLAY.schedule:
                     elapsed = time.monotonic() - schedule.started
                     running = sorted(schedule.active.copy().values(), key=lambda item: item[1])
                     oldest = (f"· {running[0][0]} active {time.monotonic() - running[0][1]:.0f}s"
                               if running else "· inventory, recovery, spacing or archive work")
                     notice(f"{len(pending)} remaining · {elapsed:.0f}s", oldest,
-                           "· over 5 min, preserving coverage" if elapsed >= 300 else "")
+                           "· over 15 min, preserving coverage" if elapsed >= 900 else "")
             except KeyboardInterrupt:
                 schedule.cancel.set()
                 notice("Stopping probes. Keeping completed evidence.")
+        DISPLAY.finish()
         if not args.station:
             for alias in (r for r in rows if r.get("alias_of")):
                 actual = next(r for r in rows if "alias_of" not in r and r["requested"] == alias["alias_of"])
@@ -2494,6 +2601,7 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__.replace("DiskTwin —", "DiskTwin " + VERSION + " —"), formatter_class=argparse.RawDescriptionHelpFormatter,
                                   allow_abbrev=False)
     cli.add_argument("device", nargs="*", type=Path, help="device paths (omit to choose)")
+    cli.add_argument("--plain", action="store_true", help="append-only transcript without colour or live footer")
     cli.add_argument("--station", action="store_true", help="capture host topology only")
     cli.add_argument("--verify", type=Path, metavar="ARCHIVE", help="offline check of an archive or batch JSON")
     cli.add_argument("--json", action="store_true", help="print machine-readable verification results")

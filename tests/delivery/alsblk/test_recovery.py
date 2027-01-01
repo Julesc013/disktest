@@ -397,6 +397,7 @@ class Recovery(unittest.TestCase):
             self.call("repair", code=3)
             self.assertEqual(payload.read_bytes(), b"manual")
         payload.write_bytes(self.raw)
+        payload.chmod(0o755)
         with patch.object(app.InstallStore, "settle", side_effect=OSError("interruption")):
             self.call("uninstall", code=5)
         self.call("repair", code=5)

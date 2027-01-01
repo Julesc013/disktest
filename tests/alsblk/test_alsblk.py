@@ -243,7 +243,7 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(run.call_count, 2)
 
     def test_old_help_fallback(self):
-        responses = [result(stderr="lsblk: unrecognized option '--list-columns'", status=1),
+        responses = [result(stderr="/usr/bin/lsblk: unrecognized option '--list-columns'\nTry 'lsblk --help' for more information.", status=1),
                      result('Options:\n ...\n\nAvailable output columns:\n NAME device name\n SIZE device size\n FSUSE% used\n\nFor more details')]
         commands = []
         with patch.object(auto, 'run_native', side_effect=responses):
@@ -270,6 +270,40 @@ class BackendTests(unittest.TestCase):
         with patch.object(auto, 'run_native', side_effect=responses):
             shot = auto.read_snapshot('/opt/native-lsblk', auto.Settings(), cols, [])
         self.assertEqual([c.field for c in shot.columns], ['NAME', 'SIZE'])
+
+    def test_live_cache_retains_omission_notice_without_repeating_discovery(self):
+        cfg, cols = auto.parse_config(CONFIG + 'EXTRA 1 0 0 none left no\n')
+        cache = {}
+        responses = [result(stderr="lsblk: unknown column: EXTRA", status=1),
+                     result(json.dumps({'lsblk-columns': [{'holder': 'NAME'}, {'holder': 'SIZE'}]})),
+                     result(json.dumps(PAYLOAD), stderr="first poll"), result(json.dumps(PAYLOAD))]
+        with patch.object(auto, 'run_native', side_effect=responses) as run:
+            first = auto.read_snapshot('/native', cfg, cols, [], cache)
+            second = auto.read_snapshot('/native', cfg, cols, [], cache)
+        self.assertEqual(run.call_count, 4)
+        self.assertEqual(second.capabilities, [])
+        self.assertEqual(second.warnings, ['unsupported optional columns omitted: EXTRA'])
+        self.assertIn('native lsblk: first poll', first.warnings)
+        self.assertIs(first.data, second.data)
+
+    def test_bad_fallback_response_does_not_commit_the_live_field_cache(self):
+        cfg, cols = auto.parse_config(CONFIG + 'EXTRA 1 0 0 none left no\n')
+        responses = [result(stderr="lsblk: unknown column: EXTRA", status=1),
+                     result(json.dumps({'lsblk-columns': [{'holder': 'NAME'}, {'holder': 'SIZE'}]})),
+                     result("invalid JSON")]
+        cache = {}
+        with patch.object(auto, 'run_native', side_effect=responses), self.assertRaises(RuntimeError):
+            auto.read_snapshot('/native', cfg, cols, [], cache)
+        self.assertEqual(cache, {})
+
+    def test_column_help_fallback_never_masks_unrelated_or_mixed_errors(self):
+        for detail in ("lsblk: unknown option '--json'",
+                       "lsblk: unrecognized option '--list-columns'\nlsblk: permission denied"):
+            with self.subTest(detail=detail), patch.object(auto, 'run_native', side_effect=[
+                    result(stderr=detail, status=1), result('Available columns:\n NAME disk name\n')]) as run:
+                with self.assertRaisesRegex(RuntimeError, 'cannot inspect'):
+                    auto.supported_columns('/native', [])
+                self.assertEqual(run.call_count, 1)
 
     def test_malformed_capability_schema_is_not_silently_fallback(self):
         for obj in [None, {}, {'lsblk-columns': [{'holder': 'NAME'}, None]}]:

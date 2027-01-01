@@ -63,12 +63,13 @@ class LiveSession(unittest.TestCase):
     def resize(self, rows, cols):
         fcntl.ioctl(self.slave, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
 
-    def start(self, *options):
+    def start(self, *options, stderr=None):
         def control():
             os.setsid()
             fcntl.ioctl(0, termios.TIOCSCTTY, 0)
         self.proc = subprocess.Popen([sys.executable, str(PROGRAM), '--live', *options],
-                                     stdin=self.slave, stdout=self.slave, stderr=self.slave,
+                                     stdin=self.slave, stdout=self.slave,
+                                     stderr=self.slave if stderr is None else stderr,
                                      env=self.env, preexec_fn=control)
         self.addCleanup(self.cleanup)
 
@@ -103,6 +104,30 @@ class LiveSession(unittest.TestCase):
         out = subprocess.check_output(cmd, env=self.env)
         self.assertEqual(out.count(b'disk17'), 1)
         self.assertNotIn(b'\x1b', out)
+
+    def check_live_budget(self, limit, margin, width, budget):
+        config = self.root / 'budget.conf'
+        config.write_text(f'MARGIN {margin}\nNAME 1000 0 0 none left yes\n')
+        report = self.root / 'report'
+        with report.open('wb') as log:
+            self.start('--config', str(config), '--interval', '15', '--width', str(limit),
+                       '--explain', stderr=log)
+            self.read(lambda: b'disk00' in self.raw and b'Data query' in report.read_bytes())
+            self.interrupt()
+        text = report.read_text()
+        self.assertEqual(text.count('Terminal width'), 1)
+        self.assertIn(f'Terminal width : {width}\n', text)
+        self.assertIn(f'Margin/budget  : {margin}/{budget}\n', text)
+        self.assertNotIn(b'Terminal width', self.raw)
+
+    def test_live_explain_caps_oversized_request(self):
+        self.check_live_budget(160, 1, 80, 79)
+
+    def test_live_explain_reserves_physical_last_column(self):
+        self.check_live_budget(80, 0, 80, 79)
+
+    def test_live_explain_allows_narrower_limit_with_no_margin(self):
+        self.check_live_budget(48, 0, 48, 48)
 
     def test_tall_resize_and_final_fresh_snapshot(self):
         self.start('--interval', '15')

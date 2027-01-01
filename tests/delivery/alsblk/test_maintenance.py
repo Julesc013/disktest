@@ -147,3 +147,77 @@ class Maintenance(unittest.TestCase):
                 self.assertTrue(run.stdout.isascii())
         self.assertEqual(self.setup_cmd("verify", "--user")["integrity"], "ok")
         self.assertFalse((self.home / "seen").exists())
+
+    def test_action_help_and_explicit_scopes(self):
+        for action in ("status", "verify", "install", "upgrade", "repair", "rollback", "recover", "uninstall"):
+            run = self.invoke("--setup", action, "--help")
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn(b"alsblk --setup " + action.encode(), run.stdout)
+        self.assertNotIn(b"--both", self.invoke("--setup", "repair", "--help").stdout)
+        for args in (("upgr", "--help"), ("install", "--apply", "--help"),
+                     ("upgrade", "--source", str(self.file)), ("repair", "--both"),
+                     ("status", "--user", "--user"), ("repair", "--source", "--apply")):
+            self.assertEqual(self.invoke("--setup", *args).returncode, 2)
+        self.assertFalse(self.store.exists())
+        self.assertFalse((self.home / "seen").exists())
+        self.assertNotIn(b"/usr/local/bin/alsblk", self.invoke("--setup", "status", "--user").stdout)
+
+    def test_repair_never_installs_or_upgrades_and_handles_missing_rollback(self):
+        self.setup_cmd("repair", "--apply", code=3)
+        self.assertFalse(self.store.exists())
+        self.setup_cmd("install", "--apply")
+        old = self.exe.resolve()
+        prior = self.home / "old.py"
+        prior.write_bytes(self.file.read_bytes())
+        self.file.write_bytes(synthetic(prior.read_bytes()))
+        self.assertEqual(self.setup_cmd("repair", "--apply")["outcome"], "unchanged")
+        self.assertEqual(self.exe.resolve(), old)
+        self.setup_cmd("upgrade", "--apply")
+        active = self.exe.resolve()
+        state = self.store / "state.json"
+        receipt = state.read_bytes(), state.stat().st_mtime_ns
+        old.unlink()
+        self.assertEqual(self.setup_cmd("status", "--user")["integrity"], "damaged")
+        for action in ("install", "upgrade", "uninstall", "verify", "rollback", "recover", "repair"):
+            self.setup_cmd(action, "--apply", code=3)
+        self.setup_cmd("repair", "--source", str(self.file), "--apply", code=3)
+        self.assertFalse(old.exists())
+        plan = self.setup_cmd("repair", "--source", str(prior))
+        self.assertEqual(plan["outcome"], "preview")
+        self.assertIn(str(old), " ".join(plan["changes"]))
+        self.assertFalse(old.exists())
+        self.assertEqual(self.setup_cmd("repair", "--source", str(prior), "--apply")["outcome"], "applied")
+        self.assertEqual((state.read_bytes(), state.stat().st_mtime_ns), receipt)
+        self.assertEqual(self.exe.resolve(), active)
+        self.assertEqual(old.read_bytes(), prior.read_bytes())
+        self.setup_cmd("verify")
+        self.setup_cmd("rollback", "--apply")
+        self.assertEqual(self.exe.resolve(), old)
+
+    def test_repair_preflights_all_missing_files_and_preserves_edits(self):
+        self.setup_cmd("install", "--apply")
+        previous = self.exe.resolve()
+        prior = self.home / "prior.py"
+        prior.write_bytes(self.file.read_bytes())
+        self.file.write_bytes(synthetic(prior.read_bytes()))
+        self.setup_cmd("upgrade", "--apply")
+        current = self.exe.resolve()
+        previous.unlink()
+        current.unlink()
+        self.exe.unlink()
+        self.setup_cmd("repair", "--apply", code=3)
+        self.assertFalse(current.exists() or self.exe.is_symlink())
+        self.setup_cmd("repair", "--source", str(prior), "--apply")
+        self.assertEqual(self.exe.read_bytes(), self.file.read_bytes())
+        self.assertEqual(previous.read_bytes(), prior.read_bytes())
+        previous.chmod(0o644)
+        current.chmod(0o744)
+        self.exe.unlink()
+        self.setup_cmd("repair", "--apply")
+        self.setup_cmd("verify")
+        self.assertEqual(self.exe.resolve(), current)
+        self.assertEqual(self.setup_cmd("repair", "--apply")["outcome"], "unchanged")
+        previous.write_bytes(b"local notes")
+        self.setup_cmd("repair", "--source", str(prior), "--apply", code=3)
+        self.assertEqual(previous.read_bytes(), b"local notes")
+        self.assertEqual(current.read_bytes(), self.file.read_bytes())

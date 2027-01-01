@@ -357,3 +357,49 @@ class Recovery(unittest.TestCase):
                 self.call("verify")
                 self.call("uninstall")
                 self.assertEqual(unrelated.read_bytes(), b"keep")
+
+    def test_repair_is_repeatable_at_each_write_without_reselecting_versions(self):
+        self.call("install")
+        command, payload, receipt = self.cmd, self.cmd.resolve(), self.user.receipt.read_bytes()
+        for cut in range(1, 12):
+            command.unlink()
+            payload.unlink()
+            stopped = self.interrupted(cut, lambda: self.call("repair"))
+            self.call("repair")
+            self.assertEqual(self.call("repair")["outcome"], "unchanged")
+            self.assertEqual(command.read_bytes(), self.raw)
+            self.assertEqual(self.user.receipt.read_bytes(), receipt)
+            self.assertFalse(self.user.journal.exists())
+            if not stopped:
+                self.assertGreaterEqual(cut, 3)
+                return
+        self.fail("Incomplete repair interruption matrix")
+
+    def test_single_system_copy_requires_deliberate_scope_from_loose_file(self):
+        other = app.InstallStore("system", self.home / "other")
+        other.command.parent.mkdir(parents=True)
+        other.command.write_text("other")
+        stores = {"system": other, "user": self.user}
+        with self.assertRaises(app.SetupError) as caught:
+            app.select_scope("install", "", stores, SOURCE)
+        self.assertEqual(caught.exception.code, 4)
+        self.assertEqual(app.select_scope("install", "user", stores, SOURCE), "user")
+
+    def test_scoped_repair_does_not_accept_changed_input_or_pending_work(self):
+        self.call("install")
+        payload = self.cmd.resolve()
+        payload.unlink()
+        with patch.object(app, "confirmed") as answer:
+            def change(*args):
+                payload.write_bytes(b"manual")
+                return True
+            answer.side_effect = change
+            self.call("repair", code=3)
+            self.assertEqual(payload.read_bytes(), b"manual")
+        payload.write_bytes(self.raw)
+        with patch.object(app.InstallStore, "settle", side_effect=OSError("interruption")):
+            self.call("uninstall", code=5)
+        self.call("repair", code=5)
+        self.assertTrue(self.user.journal.exists())
+        self.call("recover")
+        self.assertFalse(self.cmd.is_symlink())

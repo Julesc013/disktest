@@ -72,6 +72,19 @@ class StandalonePackage(unittest.TestCase):
         self.assertEqual(self.archive_run("uninstall", "--apply", "--user").returncode, 0)
         self.assertFalse(self.command.is_symlink())
 
+    def test_zip_repair_uses_identical_embedded_bytes(self):
+        self.assertEqual(self.archive_run("repair", "--user", "--apply").returncode, 3)
+        self.setup_run("install", "--user")
+        self.command.resolve().unlink()
+        run = self.archive_run("repair", "--user", "--json")
+        self.assertEqual(json.loads(run.stdout)["outcome"], "preview")
+        self.assertFalse(self.command.exists())
+        self.assertEqual(self.archive_run("repair", "--user", "--apply").returncode, 0)
+        self.assertEqual(self.command.read_bytes(), self.asset.read_bytes())
+        self.command.unlink()
+        self.setup_run("repair", "--user")
+        self.assertEqual(self.archive_run("verify", "--user").returncode, 0)
+
     def test_bad_zip_fails_before_application(self):
         bad = self.root / "bad.zip"
         for case in ("duplicate", "traversal", "unknown", "link", "oversize", "tamper", "manifest"):

@@ -1200,10 +1200,9 @@ def verify(path, timeout=60, as_json=False):
 def capture_failed(log):
     """The writer and reader must agree on failures even if the bytes are intact."""
     state = log.get("coverage", {})
+    last = {p["label"]: p["status"] for p in log["probes"] if p.get("attempt") != 0}
     return bool(log.get("interrupted") or log.get("identity_conflict") or log.get("namespace_conflict")
-                or "conflict" in state.values() or
-                any(p["status"] == "timeout" and not p.get("stdout", "").startswith("attempts/1/")
-                    for p in log["probes"]))
+                or "conflict" in state.values() or "timeout" in last.values())
 
 
 def validate_attempts(log, journal):
@@ -1222,6 +1221,15 @@ def validate_attempts(log, journal):
         if n == 0:
             if status not in ("missing", "skipped") or rc is not None:
                 raise ValueError("Invalid skipped request")
+            # An optional peer can disappear after the first timed-out attempt.
+            # Keep the timeout as the last real result. Never probe a replacement.
+            prior = previous.get(label)
+            if prior and (status != "skipped" or prior.get("status") != "timeout"
+                          or prior.get("attempt") != 1 or not prior["stdout"].startswith("attempts/1/")
+                          or Path(prior["argv"][0]).name != Path(row["argv"][0]).name
+                          or prior["argv"][1:] != row["argv"][1:]):
+                raise ValueError("Skip does not match the outstanding request")
+            previous[label] = row
             continue
         if (status not in ("ok", "nonzero", "missing", "error", "timeout", "interrupted", "usage")
                 or status in ("ok", "nonzero") and (type(rc) is not int or (rc == 0) != (status == "ok"))):
@@ -1238,8 +1246,8 @@ def validate_attempts(log, journal):
             if row[stream] != name and not (n == 1 and status == "timeout" and row[stream] == "attempts/1/" + name):
                 raise ValueError("Stream and command label disagree")
 
-
-    if not log["interrupted"] and any(p["stdout"].startswith("attempts/1/") for p in previous.values()):
+    if not log["interrupted"] and any(p.get("attempt") and p["stdout"].startswith("attempts/1/")
+                                      for p in previous.values()):
         raise ValueError("Missing second attempt")
 
 

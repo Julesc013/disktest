@@ -63,9 +63,23 @@ class Evidence(unittest.TestCase):
         for field in ("identity", "geometry", "health"):
             self.assertTrue(dt.capture_failed(dict(self.log, coverage={field: "conflict"})))
         self.assertTrue(dt.capture_failed(dict(self.log, interrupted=True)))
-        self.assertTrue(dt.capture_failed(dict(self.log, probes=[dict(status="timeout", stdout="log.out")])))
+        self.assertTrue(dt.capture_failed(dict(self.log, probes=[dict(label="log", status="timeout", stdout="log.out")])))
         self.assertFalse(dt.capture_failed(dict(self.log, probes=[
-            dict(status="timeout", stdout="attempts/1/log.out"), dict(status="ok", stdout="log.out")])))
+            dict(label="log", status="timeout", stdout="attempts/1/log.out"), dict(label="log", status="ok", stdout="log.out")])))
+
+    def test_peer_lost_during_timeout_recovery(self):
+        first = dict(label="log", argv=["/usr/bin/tool", "/dev/peer"], status="timeout", attempt=1,
+                     stdout="attempts/1/log.out", stderr="attempts/1/log.err")
+        skipped = dict(label="log", argv=["tool", "/dev/peer"], status="skipped", attempt=0)
+        log = dict(self.log, probes=[first], skipped=[skipped])
+        dt.validate_attempts(log, [first, skipped])
+        self.assertTrue(dt.capture_failed(log))
+        self.assertTrue(dt.capture_failed(dict(log, probes=[first, skipped])))
+        with self.assertRaises(ValueError):
+            dt.validate_attempts(dict(log, skipped=[]), [first])
+        skipped["argv"][-1] = "/dev/other"
+        with self.assertRaises(ValueError):
+            dt.validate_attempts(log, [first, skipped])
 
     def test_format_bounds(self):
         blob = bytearray(4096)

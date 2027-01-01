@@ -19,10 +19,11 @@ Optional Linux tools: smartmontools, sg3-utils, nvme-cli, hdparm, sdparm,
 lsscsi, udev and util-linux. Compression uses zstd or libzstd.so.1. If it
 fails, keep the printed raw directory. Ctrl+C preserves partial evidence.
 Each timeout gets one retry after recovery if the same target is still safe.
-Only explicitly selected drives run. The five-minute target is advisory.
+Budget 1–15 minutes for a typical batch. Recovery may take longer.
 
 No user sectors are requested. Information queries can wake a drive or affect
-controller counters. Use --linux-only on fragile hardware to avoid protocol
+counters, acknowledge events or exchange diagnostic payloads. Use
+--linux-only on fragile hardware to avoid protocol
 probes including READ CAPACITY(16). No self-tests, repairs or settings changes.
 For a RAID member use the correct controller path and a known member index.
 Diagnostic logs can include private vendor data. Keep archives off the target.
@@ -49,7 +50,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 SYS = Path("/sys")
 DEV = Path("/dev")
 
@@ -519,9 +520,18 @@ def hash_stream(stream):
     return h.hexdigest()
 
 
+def unique_keys(pairs):
+    result = {}
+    for k, v in pairs:
+        if k in result:
+            raise ValueError("Duplicate JSON field: " + k)
+        result[k] = v
+    return result
+
+
 def json_object(path):
     try:
-        value = json.loads(read(path))
+        value = json.loads(read(path), object_pairs_hook=unique_keys)
         return value if isinstance(value, dict) else {}
     except (ValueError, RecursionError):
         return {}
@@ -671,23 +681,69 @@ def consistency(log, fixture):
             raise ValueError("Geometry disagrees with an observation")
 
 
-def make_fixture(folder, log):
-    """Preserve competing observations and never invent geometry for missing media."""
+def fact_file(name):
+    return (name in FACT_FILES or name in {
+        "linux/sysfs/disk/size", "linux/sysfs/queue/logical_block_size",
+        "smart/json.out", "smart/basic-json.out", "scsi/capacity-10.out",
+        "scsi/capacity-16.out", "scsi/vpd-80.out"} or
+        re.fullmatch(r"nvme/id-ns(?:-[0-9]+)?-raw[.]out", name))
+
+
+def smart_reports(get, log):
+    reports, verdicts = [], set()
+    conflict = False
+    adverse = False
+    for row in log["probes"]:
+        if not usable(row):
+            continue
+        name = row.get("stdout")
+        code = row.get("returncode", 0)
+        if Path((row.get("argv") or [""])[0]).name == "smartctl" and type(code) is int:
+            adverse |= bool(code & 8)
+        if name not in ("smart/json.out", "smart/basic-json.out"):
+            continue
+        try:
+            page = json.loads(get(name) or b"", object_pairs_hook=unique_keys)
+        except (ValueError, RecursionError) as exc:
+            log["warnings"].append(f"{name} unusable JSON: {exc}")
+            conflict |= "Duplicate JSON field" in str(exc)
+            continue
+        if not isinstance(page, dict):
+            continue
+        reported = page.get("smartctl", {})
+        if not isinstance(reported, dict) or ("exit_status" in reported and
+                (type(reported["exit_status"]) is not int or reported["exit_status"] != code)):
+            conflict = True
+            continue
+        reports.append(page)
+        status = page.get("smart_status")
+        value = status.get("passed") if isinstance(status, dict) else None
+        if isinstance(value, bool):
+            verdicts.add(value)
+    if len(verdicts) > 1 or (True in verdicts and adverse) or conflict:
+        log["health_conflict"] = True
+        log["warnings"].append("SMART observations disagree. Retained original replies.")
+    serials = {s.strip() for page in reports for s in [page.get("serial_number")] if isinstance(s, str) and s.strip()}
+    if len(serials) > 1:
+        log["identity_conflict"] = True
+        log["warnings"].append("SMART reports identify different drives.")
+        return {}, None
+    return (reports[0] if reports else {}), (None if log.get("health_conflict") else next(iter(verdicts), None))
+
+
+def derive_fixture(get, log):
+    """Rebuild the same facts from staging files or retained, verified archive bytes."""
     good = {p["stdout"] for p in log["probes"] if p["status"] == "ok"
             and not p.get("identity_uncertain")}
     warnings = log["warnings"]
-    smart = {}
-    if any(p.get("stdout") == "smart/json.out" and usable(p) for p in log["probes"]):
-        smart = json_object(folder / "smart/json.out")
+    smart, passed = smart_reports(get, log)
     candidate = smart.get("serial_number")
     if isinstance(candidate, str) and candidate.strip() and log.get("serial") and log["serial"] != candidate.strip():
         log["smart_serial"] = candidate.strip()
         log["identity_conflict"] = True
         warnings.append("Conflicting serials. SMART fields excluded from replay.")
         smart = {}
-    status = smart.get("smart_status")
-    passed = status.get("passed") if isinstance(status, dict) else None
-    log["smart_passed"] = passed if isinstance(passed, bool) else None
+    log["smart_passed"] = passed
     for field, names in (("serial", ("serial_number",)), ("model", ("model_name", "scsi_model_name"))):
         for name in names:
             value = smart.get(name)
@@ -698,12 +754,19 @@ def make_fixture(folder, log):
 
     def raw(label):
         if label + ".out" in good:
-            return (folder / (label + ".out")).read_bytes()
+            return get(label + ".out") or b""
         return b""
 
     geometry_sources = []
     namespaces = {}
+    controller_scope = bool(re.fullmatch(r"nvme[0-9]+", Path(log["device"]).name))
+
+    def number(name):
+        return positive((get("linux/sysfs/" + name) or b"").decode(errors="replace").strip())
+
     def add(source, size, sector):
+        if controller_scope:
+            return
         if size and sector and size % sector:
             warnings.append(f"{source} size is not an integral number of logical sectors. Withheld.")
             log["invalid_geometry"] = True
@@ -737,20 +800,32 @@ def make_fixture(folder, log):
             match = re.fullmatch(r"nvme/id-ns(?:-(\d+))?-raw.out", file)
             if not match:
                 continue
-            data = (folder / file).read_bytes()
-            if len(data) == 4096:
-                index = (data[26] & 15) | ((data[26] >> 1) & 48)
-                shift = data[130 + index * 4]
-                blocks = int.from_bytes(data[:8], "little")
-                if 9 <= shift <= 31 and blocks:
-                    namespaces[match[1] or "selected"] = dict(size_bytes=blocks << shift,
-                                                              logical_sector_bytes=1 << shift)
-        if len(namespaces) == 1:
-            ns = next(iter(namespaces.values()))
-            add("nvme-identify", ns["size_bytes"], ns["logical_sector_bytes"])
-        sysfs = folder / "linux/sysfs"
-        size = positive(read(sysfs / "disk/size"))
-        add("linux", 512 * size if size else None, positive(read(sysfs / "queue/logical_block_size")))
+            data = get(file) or b""
+            ns = match[1] or "selected"
+            if len(data) != 4096:
+                warnings.append("Incomplete NVMe namespace " + ns)
+                continue
+            index = (data[26] & 15) | ((data[26] >> 1) & 48)
+            offset = 128 + index * 4
+            shift = data[offset + 2]
+            blocks = int.from_bytes(data[:8], "little")
+            if index > data[25] or not 9 <= shift <= 31 or not blocks:
+                warnings.append("Invalid active format or size for namespace " + ns)
+                continue
+            namespaces[ns] = dict(size_bytes=blocks << shift, logical_sector_bytes=1 << shift,
+                                  metadata_bytes=int.from_bytes(data[offset:offset+2], "little"),
+                                  metadata_extended=bool(data[26] & 16), protection_type=data[29] & 7,
+                                  lba_format=index)
+        if not controller_scope and namespaces:
+            kernel = number("disk/nsid")
+            if len(namespaces) != 1 or (kernel and str(kernel) not in namespaces and "selected" not in namespaces):
+                log["namespace_conflict"] = True
+                warnings.append("Saved namespace identity disagrees with Linux.")
+            else:
+                ns = next(iter(namespaces.values()))
+                add("nvme-identify", ns["size_bytes"], ns["logical_sector_bytes"])
+        size = number("disk/size")
+        add("linux", 512 * size if size else None, number("queue/logical_block_size"))
     cap = smart.get("user_capacity")
     if isinstance(cap, dict) and not (log["character"] and namespaces):
         add("smartctl", positive(cap.get("bytes")), positive(smart.get("logical_block_size")))
@@ -769,22 +844,30 @@ def make_fixture(folder, log):
         identity="conflict" if unresolved else "observed" if log.get("serial") or log.get("wwid") else "missing",
         geometry="conflict" if conflict else "unresolved" if unresolved else "observed" if geometry_sources else
                  "per-namespace" if namespaces else "missing",
-        health="observed" if log["smart_passed"] is not None else "unavailable")
+        health="conflict" if log.get("health_conflict") else "observed" if log["smart_passed"] is not None else "unavailable")
     fixture = dict(schema=1, media="zero-filled", media_included=False,
                    model=log.get("model"), serial=log.get("serial"), wwid=log.get("wwid"),
                    coverage=log["coverage"], smart_passed=log["smart_passed"],
                    geometry=geometry_sources[0] if geometry_sources and not (conflict or unresolved) else None,
                    observations=geometry_sources, namespaces=namespaces,
-                   requested=log["requested"], endpoint=log["device"],
+                   requested=log["requested"], endpoint=log.get("whole_device", log["device"]),
+                   scope="controller" if controller_scope else "member" if "raid_endpoint" in log else "disk",
+                   missing_namespaces=sorted(set(log.get("namespace_ids", [])) - namespaces.keys()),
                    smart_type=log["smart_type"], interrupted=log["interrupted"],
                    raid_endpoint=log.get("raid_endpoint"))
-    def saved(name):
-        path = folder / name
-        return path.read_bytes() if path.is_file() and path.stat().st_size <= 65540 else None
-
-    facts = observations(saved, good) if "raid_endpoint" not in log else observations({}.get, set())
+    facts = observations(get, good) if "raid_endpoint" not in log else observations({}.get, set())
     fixture["evidence"] = facts
     log["readiness"] = fixture["readiness"] = readiness(fixture, facts)
+    return fixture
+
+
+def make_fixture(folder, log):
+    def saved(name):
+        path = folder / name
+        return path.read_bytes() if path.is_file() else None
+
+    log["observed_identity"] = {k: log.get(k) for k in ("serial", "model", "wwid")}
+    fixture = derive_fixture(saved, log)
     (folder / "fixture.json").write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
     return fixture
 
@@ -870,7 +953,7 @@ def verify(path, timeout=60, as_json=False):
         index = json_object(path)
         rows = index.get("targets")
         if (not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows)
-                or not re.fullmatch(r"0\.[234]\.\d+", str(index.get("disktwin", "")))):
+                or not re.fullmatch(r"0\.[2345]\.\d+", str(index.get("disktwin", "")))):
             raise ValueError("Unrecognised DiskTwin batch")
     results = []
     seen = set()
@@ -887,7 +970,7 @@ def verify(path, timeout=60, as_json=False):
         try:
             archive = path
             if batch:
-                if index["disktwin"].startswith("0.4."):
+                if index["disktwin"].startswith(("0.4.", "0.5.")):
                     ident = row.get("capture_id")
                     if (not isinstance(ident, str) or not ident or ident in captures
                             or row.get("basename") != ident + ".tar.zst"
@@ -936,6 +1019,35 @@ def verify(path, timeout=60, as_json=False):
     return int(failed)
 
 
+def validate_attempts(log, journal):
+    skipped = log.get("skipped", [])
+    if ([p for p in journal or [] if p.get("attempt")] != log["probes"] or
+            [p for p in journal or [] if not p.get("attempt")] != skipped):
+        raise ValueError("Journal disagrees with manifest")
+    previous = {}
+    for row in journal or []:
+        label, n, status = row["label"], row["attempt"], row["status"]
+        rc = row.get("returncode")
+        if not label or type(n) is not int or n not in (0, 1, 2):
+            raise ValueError("Invalid attempt")
+        if n == 0:
+            if status not in ("missing", "skipped") or rc is not None:
+                raise ValueError("Invalid skipped request")
+            continue
+        if (status not in ("ok", "nonzero", "missing", "error", "timeout", "interrupted", "usage")
+                or status in ("ok", "nonzero") and (type(rc) is not int or (rc == 0) != (status == "ok"))):
+            raise ValueError("Invalid command result")
+        prior = previous.get(label)
+        if n == 1 and prior or n == 2 and (not prior or prior["attempt"] != 1 or
+                prior["status"] != "timeout" or prior["argv"] != row["argv"]):
+            raise ValueError("Invalid attempt sequence")
+        previous[label] = row
+        for stream, ext in (("stdout", ".out"), ("stderr", ".err")):
+            name = label + ext
+            if row[stream] != name and not (n == 1 and status == "timeout" and row[stream] == "attempts/1/" + name):
+                raise ValueError("Stream and command label disagree")
+
+
 def validate(plain, expected=None, summary=None):
     evidence = {}
     journal = None
@@ -960,14 +1072,14 @@ def validate(plain, expected=None, summary=None):
                     data = src.read()
                     if expected is not None and data != expected:
                         raise ValueError("Archive manifest differs from sealed input")
-                    log = json.loads(data)
+                    log = json.loads(data, object_pairs_hook=unique_keys)
                 else:
                     sizes[name] = item.size
                     if name == "fixture.json":
                         data = src.read()
-                        fixture = json.loads(data)
+                        fixture = json.loads(data, object_pairs_hook=unique_keys)
                         seen[name] = hashlib.sha256(data).hexdigest()
-                    elif name in FACT_FILES and item.size <= 65540:
+                    elif fact_file(name):
                         evidence[name] = src.read()
                         seen[name] = hashlib.sha256(evidence[name]).hexdigest()
                     elif name == "attempts.jsonl":
@@ -975,7 +1087,7 @@ def validate(plain, expected=None, summary=None):
                         journal = []
                         for line in src:
                             h.update(line)
-                            journal.append(json.loads(line))
+                            journal.append(json.loads(line, object_pairs_hook=unique_keys))
                         seen[name] = h.hexdigest()
                     else:
                         seen[name] = hash_stream(src)
@@ -987,8 +1099,13 @@ def validate(plain, expected=None, summary=None):
         raise ValueError("Missing or mismatched file hashes. Supply a supported DiskTwin archive.")
     version = str(log.get("disktwin", ""))
     if not ((re.fullmatch(r"0\.2\.\d+", version) and log.get("schema") in (None, 1)) or
-            (re.fullmatch(r"0\.[34]\.\d+", version) and log.get("schema") == 2)):
+            (re.fullmatch(r"0\.[345]\.\d+", version) and log.get("schema") == 2)):
         raise ValueError("Unsupported DiskTwin manifest schema")
+    current = version.startswith("0.5.")
+    if current and (log.get("capture_id") != root or "device" not in log or
+                    log.get("kind") != ("device" if log.get("device") else "station") or
+                    (not log["device"] and fixture is not None)):
+        raise ValueError("Capture root or record kind mismatch")
     probes = log.get("probes")
     if not isinstance(probes, list) or (not probes and not log.get("interrupted") and not log.get("skipped")):
         raise ValueError("Missing probe records")
@@ -1006,7 +1123,9 @@ def validate(plain, expected=None, summary=None):
                 continue
             if type(length) is not int or name not in sizes or sizes[name] != length:
                 raise ValueError("Inconsistent probe output record")
-    if version.startswith("0.4.") and not log.get("interrupted"):
+    if current:
+        validate_attempts(log, journal)
+    elif version.startswith("0.4.") and not log.get("interrupted"):
         if (not journal or [p for p in journal if p.get("attempt")] != probes or
                 [p for p in journal if not p.get("attempt")] != log.get("skipped", [])):
             raise ValueError("Journal disagrees with manifest")
@@ -1017,14 +1136,23 @@ def validate(plain, expected=None, summary=None):
     if log.get("device"):
         if (not isinstance(fixture, dict) or fixture.get("schema") != 1
                 or fixture.get("media_included") is not False or fixture.get("media") != "zero-filled"
-                or fixture.get("endpoint") != log["device"]
+                or fixture.get("endpoint") != log.get("whole_device", log["device"])
                 or any(fixture.get(k) != log.get(k) for k in ("serial", "model", "interrupted"))):
             raise ValueError("Missing or inconsistent fixture.json")
         consistency(log, fixture)
+        if current:
+            source = dict(log, warnings=[])
+            for key in ("invalid_geometry", "health_conflict", "identity_conflict"):
+                source.pop(key, None)
+            source.update(log["observed_identity"])
+            derived = derive_fixture(evidence.get, source)
+            if (derived != fixture or log.get("coverage") != derived["coverage"] or
+                    log.get("smart_passed") is not derived["smart_passed"]):
+                raise ValueError("Fixture disagrees with original geometry, identity or SMART evidence")
         good = {p["stdout"] for p in probes if p["status"] == "ok" and not p.get("identity_uncertain")}
         facts = observations(evidence.get, good) if not log.get("raid_endpoint") else observations({}.get, set())
         ready = readiness(fixture, facts)
-        if version.startswith("0.4.") and (fixture.get("evidence") != facts
+        if version.startswith(("0.4.", "0.5.")) and (fixture.get("evidence") != facts
                 or log.get("readiness") != ready or fixture.get("readiness") != ready):
             raise ValueError("Evidence disagrees with saved responses")
         if summary is not None:
@@ -1268,7 +1396,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
     receipt.update(staging=str(folder), packaging=[], route=route)
     lane = batch.schedule.lane(route, controller_clock(disk_of(base)) if base else None)
     lane.target = name
-    log = dict(disktwin=VERSION, schema=2, capture_id=folder.name, started=timestamp(), kernel=os.uname().release,
+    log = dict(disktwin=VERSION, schema=2, kind="device" if node else "station", capture_id=folder.name, started=timestamp(), kernel=os.uname().release,
                python=sys.version, requested=str(path) if path else None, route=route,
                device=str(node) if node else None, sysfs=str(base) if base else None,
                identity=key, timeout=timeout, gap=batch.schedule.gap, probes=[], errors=[], warnings=[],

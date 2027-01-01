@@ -7,7 +7,9 @@
 - [x] DT5-3 · Isolate blocked selections and preserve verified siblings and recoverable staging when output fails.
 - [x] DT5-4 · Check the installed command and recover missing locks or distinct application and provider payloads.
 - [x] DT5-5 · Keep a permanent transcript and an optional one-line terminal footer with real counts and elapsed time.
-- [ ] DT5-6 · Bind the independent reviews, guest measurements, source rebuilds and publication receipt to one frozen source on the separate release branch. Preserve earlier assets and the main project’s Latest selection.
+- [x] DT5-6 · Bind the independent reviews, guest measurements, source rebuilds and publication receipt to one frozen source on the separate release branch. Preserve earlier assets and the main project’s Latest selection.
+
+[DiskTwin 0.5.0](https://github.com/Julesc013/disktest/releases/tag/disktwin-v0.5.0) was published on 1 January 2027 AEDT from [23aeccf6](https://github.com/Julesc013/disktest/commit/23aeccf638835664de2c3b4644caa558b59295d7). The [qualification run](https://github.com/Julesc013/disktest/actions/runs/53123679855) and [branch repeat](https://github.com/Julesc013/disktest/actions/runs/53124102445) each passed on Python 3.10–3.14. Six Debian guests each verified 20 virtual targets. The [release workflow](https://github.com/Julesc013/disktest/actions/runs/53124508078) compared all five public downloads, rebuilt the three distributions and repeated 56 passing tests. DiskTest v0.8.5 remained Latest. See the [validation record](releases/disktwin/0.5.0/VALIDATION.json) for timings, adverse cases, independent review findings and hardware limits.
 
 For 0.6, measure 1, 4, 8 and 16 drives on approved physical controllers and expand qualified adapter coverage from demonstrated gaps. Keep offline deployment and staged recovery in scope. Reconsider duration weighting only with representative data.
 

@@ -15,8 +15,9 @@ The [visibility and mount rules](PROCEDURE.md#system-backing-and-mounted-data) d
 ```text
 main(argv)
     start private diagnostics
-    read one reference and preserve any request for inspection only
-    resolve the reference, observe current use and take initial health
+    use an explicit reference directly, otherwise request one device (RC27 interactive table or plain input)
+    preserve inspection-only intent
+    resolve the reference, check any expected identity, observe current use and take initial health
     if system backing, active swap or inspection requested, explain and return
     read the order fields and present all applicable restrictions together
     on correction or allowed exception, recompute the decision

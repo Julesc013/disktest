@@ -8,7 +8,7 @@ A technician can name any Linux block device or eventually choose it from a tabl
 
 | Finished capability | Last responsible boundary | Smallest 0.9 implementation |
 | --- | --- | --- |
-| Direct CLI, keyboard table, scripted input, future front ends | Each supplies a device reference, order fields and explicit decisions to the same procedure. | One argument or one line of input, one preview, one Start. No picker in the direct route. |
+| Direct CLI, keyboard table, scripted input, future front ends | Each supplies a device reference, order fields and explicit decisions to the same procedure. | One reference, one preview, one Start. No picker in the direct route. |
 | Every bus and new drive model | Linux gives a device and topology. Transfer logic consumes an opened target and aligned byte ranges. Health parses returned fields. | All transports immediately. No bus dispatch for generic I/O, no device catalogue or cable question. |
 | Different workshops, return conditions and test choices | Resolve an immutable plan from the job, observations and typed site values. | Ordinary typed defaults in one file. No general rule interpreter. |
 | Full, shortened, repeated and interrupted work | One explicit procedure handles a particular operation and its attempts. | One principal extent, explicit gaps, a short pending list and a single foreground worker. |
@@ -86,17 +86,21 @@ Extend [the offline reader](../tools/order_index.py) independently of the grader
 
 ### What to reuse in the next candidate
 
-The [direct order](../source/disktest/cli.py) is the reference. Keep the no-argument device prompt and every explicit device operand independent of optional discovery. The first proposed table entry is `--pick`, optionally with `--inspect`. Reject conflicting selectors. On a chosen row pass a device reference and expected identity into the same intake. Compare the newly resolved unit before asking order questions. Reuse the existing live checks at Start. An observation shown five seconds ago cannot establish that the current object is still safe.
+Use [the direct order](../source/disktest/cli.py) as the reference. In RC27 let `read_target` return the same request from the default interactive picker, the typed fallback or an explicit name. Explicit references always bypass inventory. Attach the expected identity for a picked reference and preserve inspection-only intent. Compare against fresh resolution before intake. Recheck active use at approval and before effects. No dependence on the experimental [screen study](../tools/measure/picker.py) at runtime.
 
 | Concern | Smallest owner | Test that limits its authority |
 | --- | --- | --- |
-| Table input | A snapshot function in `picker.py` obtains inventory facts. Reuse fact readers in `device.py` for both the snapshot and the selected device. | One discovery per explicit refresh. No health or write probe for unselected rows. No call at all for an explicit device. |
-| Ordering and visibility | Pure `rows(snapshot)` and `resolve_choice(snapshot, token)` over immutable row values. | Shuffle rows, flip visibility, change a generation or corrupt one peer. Nothing may transfer a number to another disk. |
+| Table input | A snapshot function in `picker.py` obtains inventory facts. Reuse fact readers in `device.py` for both the snapshot and the selected device. | One snapshot on entry and one per explicit refresh. H, focus and resize require zero reads. No health or write probe for unselected rows. No call at all for an explicit device. |
+| Ordering and visibility | Pure `rows(snapshot)` and `resolve_choice(snapshot, token)` over immutable row values. | Shuffle rows, flip visibility, change a generation or corrupt one peer. H adds all observations without renumbering or relaxing protection. Refresh clears partial choices. Verify identity even if a name is unchanged. |
 | Navigation | A short function maps (current row, digit buffer, key) to a new selection state or an action. A terminal adapter owns byte decoding and restoration. | No calls to the device layer. Use the same input function for a second short option list only when its edit and cancellation semantics match. |
 | Order changes | Keep a draft of reference, brand, mode and export separate from the resolved plan. Call the current resolver again after any change. | A prior override, health decision or Start never survives a revision. Keyboard navigation can never answer Start. |
-| Output | Keep durable lines in `Output`. Keep temporary highlighting and progress out of the human log. | Compare the same facts, successful and failed delivery, and final lines across TTY, pipe and file. Test the exact package in a PTY. |
+| Output | Keep durable lines in `Output`. One small terminal helper can patch consecutive owned lines for the list and a single progress row. | Compare final states, interruption and failed delivery on PTY, pipe and file. Human output keeps one decision or attempt outcome. Debug keeps evidence independently. |
 
 Avoid building a controller hierarchy or a second order loop. A top-level terminal function may return a value, Back, Refresh or Cancel. The caller alone knows what each action means. Keep free text, ordered choices and destructive confirmation semantically distinct. Keep the current interrupt owner during a running operation.
+
+Keep state local to the input call. Rows are immutable within a snapshot. Store reveal, focus, typed token, window and previous lines. Sort once by observed controller, trustworthy position and stable tie-breakers. Index distinct choices once. Rendering compares at most the visible rows and writes only differences. Keep marks and colour separate from text width. Discard all terminal state before asking order questions.
+
+First implement the line path and adverse cases with the existing intake. Add a terminal reader only after those pass. Use bounded CSI and SS3 decoding, explicit text entry, one input owner and restoration in `finally`. If the terminal cannot be managed reliably, stay on the direct line path. Require a fresh answer at the destructive prompt. Use [the same study](0.9.0/rc14/WORKSHOP.md#one-inline-surface) and its independent expected outcomes to replace the experiment when shipping. Do not maintain two renderers.
 
 ### Why setup stays separate
 

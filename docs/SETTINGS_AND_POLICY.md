@@ -10,10 +10,12 @@ The [policy module](../source/disktest/policy.py) holds named defaults. An enter
 | --- | --- | --- |
 | Launch | Type the device, supply a positional name or use `--device`. Choose `--inspect`, `--log-dir` or a long operation with `--mode`. | No configuration file is loaded. Command-line choices apply to this invocation. |
 | Intake | Enter Quality Order and order brand, choose human export. A known HDD defaults to Zero, a known SSD to Read. Unknown media ask for a mode unless supplied. | Both orders erase data. Use inspection for information only. There is no menu or arbitrary step editor. |
-| Review | Y or Yes starts. Enter, N or No declines. E or Edit asks the order questions again. A or Another returns to device input. | Editing does not offer a new mode for a known medium. Relaunch with the intended mode before Start if necessary. |
+| Review | Y or Yes starts. Enter, N or No declines. E or Edit asks the order questions again. A or Another abandons this draft and closes its journal. It clears the target and returns to device input. Launch options such as `--mode` and `--log-dir` survive. | Editing does not offer a new mode for a known medium. Relaunch with the intended mode before Start if necessary. |
 | Running | Ctrl+C opens status. R or Enter resumes, S requests the offered Skip and E requests early assessment after settlement. Submit choices with Enter. | The first long Skip defers, the second omits the remainder. Required or settled work cannot be skipped. An active operation may still be settling. |
 
 ## Proposed order and preference controls
+
+**RC27 input contract.** No saved settings are needed to start. Use the table by default for an interactive invocation without a device. Explicit names skip discovery. H changes this view only and never grants test access. See [interaction](0.9.0/rc14/WORKSHOP.md#later-table). Prefer the label `A Change drive` before Start. After approval there is one order and one exit. Keep using separate terminals and independent targets for simultaneous work. No scheduler, target list or background loop.
 
 **First, fix one real gap.** At Edit keep the existing values as visible defaults for the same device. Offer the same Read and Zero choices regardless of where the current mode came from. Show the effect of the changed value before a fresh default-No Start. Re-evaluate rules and exceptions. Another device clears the draft and per-device approvals. Preserve an explicit invocation-wide mode only if it is shown again. Avoid additional questions on the unchanged path. Do not accept a pasted sequence of choices as approval.
 

@@ -44,6 +44,30 @@ class ProductPublicationTests(unittest.TestCase):
         self.assertIn("--latest=false", self.client.commands[-1])
         self.assertFalse(any("--latest=true" in command for command in self.client.commands))
 
+    def test_direct_build_uses_the_shared_main_route_and_preserves_latest(self):
+        import direct_publish as direct
+
+        for name in direct.LABELS:
+            (self.directory / name).write_bytes(name.encode())
+        local = direct.release_metadata(self.directory, COMMIT)
+        client = ProductGitHub(local)
+        latest = copy.deepcopy(client.latest)
+        for wrong in ("dev", "release/disktest-" + direct.VERSION):
+            with self.subTest(branch=wrong), self.assertRaises(publication.PublicationError):
+                publication.publish_preflighted(REPOSITORY, local, wrong, client=client)
+        self.assertEqual(client.commands, [])
+        with mock.patch.object(publication, "check_readiness", return_value={"required": True}):
+            result = publication.publish_preflighted(REPOSITORY, local, "main", True, client)
+            self.assertEqual(result["action"], "published_verified")
+            self.assertEqual(set(result["assets"]), set(direct.LABELS))
+            self.assertEqual(client.latest, latest)
+            self.assertTrue(client.release["prerelease"])
+            self.assertFalse(client.release["draft"])
+            before = list(client.commands)
+            again = publication.publish_preflighted(REPOSITORY, local, "main", True, client)
+            self.assertEqual(again["action"], "skip_verified")
+            self.assertEqual(client.commands, before)
+
     def test_runtime_version_and_exact_source_branch_are_required(self):
         for options in ({"prerelease": False}, {"source_branch": "dev"}, {"source_branch": "main"},
                         {"source_branch": "release/adaptive-lsblk-2.0.0"}):

@@ -80,14 +80,18 @@ def compare(expected, supplied):
                 "Release differs from reviewed build: " + name)
 
 
-def publish(directory):
-    commit = clean_snapshot(ROOT, os.environ["GITHUB_SHA"])
-    require(os.environ["GITHUB_REF"] == "refs/heads/main", "Only the current main commit can publish")
+def release_metadata(directory, commit):
     notes = ROOT / ("docs/RELEASE_" + VERSION + ".md")
-    meta = dict(version=VERSION, tag="v" + VERSION, commit=commit, title="DiskTest 0.9 RC26",
+    return dict(version=VERSION, tag="v" + VERSION, commit=commit, title="DiskTest 0.9 RC26",
                 notes=file_info(notes), body=notes.read_text(encoding="utf-8"), root=str(ROOT),
                 files={name: file_info(directory / name, label) for name, label in LABELS.items()},
                 prerelease=True, make_latest=False)
+
+
+def publish(directory):
+    commit = clean_snapshot(ROOT, os.environ["GITHUB_SHA"])
+    require(os.environ["GITHUB_REF"] == "refs/heads/main", "Only the current main commit can publish")
+    meta = release_metadata(directory, commit)
     result = publish_preflighted(os.environ["GITHUB_REPOSITORY"], meta, "main", publish=True)
     print(json.dumps(result, indent=2))
 

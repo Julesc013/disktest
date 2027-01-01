@@ -44,12 +44,13 @@ Keep reading the terminal in the parent. Ctrl+C shows the target, current operat
 Example of an early assessment when no telemetry is available. Use one grade, a plain warning and the evidence actually obtained.
 
 ```text
-PASS   Limited coverage — verified write and readback sample only
-       Warning — no device health or controller counters available
-       Full read incomplete. No long-pass bytes confirmed.
-       Health collection attempted before and after testing.
-       Operator chose to continue. Firmware condition unknown.
-       Order incomplete. Review outstanding return work.
+Order        INCOMPLETE
+Outstanding  [0, 2,000,000,000,000) long read bytes
+Drive        PASS · limited coverage
+Sample       Verified write and readback
+Health       Warning · no usable health or controller counters
+             Initial and final collection attempted
+             Operator chose to continue. Firmware condition unknown.
 ```
 
 If only some critical values are absent, list them in the warning. If only optional details are missing, use a note. See the [paired examples](ACCEPTANCE.md#independent-grading-examples).
@@ -199,7 +200,7 @@ Use a fixed header, bounded window, visible range, controls and input. Keep the 
 
 **Selection and status.** Bold cyan plus a marker indicates focus. Use amber for mounted data and incomplete work, subdued readable text with an explicit Inspect reason for protected rows, green for confirmed success and red for failures. The same words and markers work without colour. Show one final selected device line, full identity, inspection result and review. Print order completion and outstanding bytes ahead of the drive grade. A drive PASS on incomplete coverage must say limited coverage on that line. Keep explicit health gaps and delivery errors.
 
-**Progress.** Reuse the single progress reader and line owner. Distinguish a live estimate from settled bytes. Coalesce ticks. On interruption display settling until the helper exits, the offset is checked and any required scoped flush returns. Finish the line with the actual disposition and count, or state unconfirmed. Keep this line in scrollback and persist it once per concluded attempt. Show exact ranges and remaining work in the receipt. A failed attempt remains visible across retries. Give durable diagnostics their own lines. Retain complete native detail in debug. On narrow, redirected or uncertain output emit ordinary durable lines only.
+**Progress.** Reuse the single progress reader and line owner. Distinguish a live estimate from settled bytes. Test a 250 ms minimum interval between live progress paints. Read the pipes continuously and keep the latest estimate for status. Suppress duplicate frames. Never rate-limit keys, errors, commands, return status or settled results. If a fragment splits a line, wait for a complete value. On interruption display settling until the helper exits, the offset is checked and any required scoped flush returns. Finish the line with the actual disposition and count, or state unconfirmed. Keep this line in scrollback and persist it once per concluded attempt. Show exact ranges and remaining work in the receipt. A failed attempt remains visible across retries. Give durable diagnostics their own lines. Retain complete native detail in debug. On narrow, redirected or uncertain output emit ordinary durable lines only.
 
 The [synthetic study](../../../tools/measure/picker.py) checks a subset with ASCII labels and fixed geometry. See [measurements and limits](../../WORK_0.9.0.md#1-january-2027--inline-picker-and-command-review). It has no access to the target and grants no authority. Test input, real projection, resize and delivery separately before moving any rendering into the product.
 

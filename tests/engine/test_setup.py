@@ -155,6 +155,24 @@ class Distribution(unittest.TestCase):
         self.run_json("cleanup", "--apply")
         self.assertEqual(receipt.stat().st_size, 1048577)
 
+    def test_old_provider_does_not_drop_new_modules_from_source(self):
+        active = self.run_json("install", "--apply")["active"]
+        for name in ("disktest/choices.py", "disktest_setup/new/entry.py"):
+            with self.subTest(module=name):
+                module = self.source / "source" / name
+                module.parent.mkdir(exist_ok=True)
+                module.write_text("raise AssertionError('never import during resolution')")
+                archive = self.root / "next.zip"
+                with zipfile.ZipFile(archive, "w") as bundle:
+                    for file in self.source.rglob("*"):
+                        if file.is_file():
+                            bundle.write(file, "snapshot/" + str(file.relative_to(self.source)))
+                for source in (self.source, archive):
+                    result = self.run_json("update", source, "--force", "--verify", "off", "--apply", code=3)
+                    self.assertIn("inventory", result["blockers"][0])
+                    self.assertEqual(self.run_json("status")["active"], active)
+                module.unlink()
+
     def test_local_fixture_and_other_products_never_become_release_files(self):
         fixture = self.source / "tests/engine/fixtures/local-only.json"
         fixture.write_text("invented private data")

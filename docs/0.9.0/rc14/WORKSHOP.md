@@ -62,7 +62,7 @@ Keep a blank line between inspection, review, execution and result. Within a gro
 
 Show the active step and last confirmed byte during a stall. Distinguish an in-flight wait from repeated failure at the same offset. The result independently names drive evidence, long coverage, cleanup, order completion and evidence delivery. Display the real diagnostic directory at entry and close. Explain when it is missing. A failed human export must remain visible even after a favourable assessment.
 
-**0.10 Beta 2.** Start with output fields that technicians have asked to vary. Consider timestamps, command detail and progress styling separately. Keep one default rendering and a plain fallback. Validate settings and expose their source. No option can suppress the destructive warning, identity, mounts, missing evidence, coverage, adverse finding or delivery error. Test narrow widths, no colour, redirection, wide characters, control characters and interruption. Keep separate renderers or named verbosity modes out until a real need appears.
+**RC27 accessibility proposal.** Start with output fields that technicians have asked to vary. Consider timestamps, command detail and progress styling separately. Keep one default rendering and a plain fallback. Validate settings and expose their source. No option can suppress the destructive warning, identity, mounts, missing evidence, coverage, adverse finding or delivery error. Test narrow widths, no colour, redirection, wide characters, control characters and interruption. Keep separate renderers or named verbosity modes out until a real need appears.
 
 ### One human transcript
 
@@ -145,7 +145,7 @@ Each cleanup command also gets an actual argument line and a result. Keep a fail
 
 ### Later table
 
-**0.10 Beta 1 · B15.** The 0.9 path accepts a typed name without building this table. The optional menu inventories block objects once, groups aliases and children by verified unit, and applies visibility separately from the right to test. A device hidden only for convenience remains directly addressable. Do not use `sd` prefixes, transport text alone or a reported command set to infer the physical host adapter.
+**RC27 proposal · B15.** RC26 has no table. The direct path always accepts a typed name without building this table. The optional menu inventories block objects once, groups aliases and children by verified unit, and applies visibility separately from the right to test. A device hidden only for convenience remains directly addressable. Do not use `sd` prefixes, transport text alone or a reported command set to infer the physical host adapter.
 
 | Rank | Connection | Visibility |
 | --- | --- | --- |
@@ -164,6 +164,32 @@ Classify by actual host attachment. A USB bridge stays USB. A SCSI command set o
 **Visibility takes precedence over sorting.** Never show the running system's root, home, boot, EFI or bootloader backing devices in either list, even as dim contextual rows. Include aliases, backing members and children in this exclusion. Explicit typing permits a safe inspection only. A separate active swap disk is hidden until H and inspection-only when revealed. An inactive swap signature, former OS installation or old EFI partition does not by itself identify an active system disk. Keep ordinary data mounts visible with mount points. See [system protection](PROCEDURE.md#system-backing-and-mounted-data).
 
 **Numbers and navigation.** Assign consecutive choices 1 through N to the initial selectable rows. There is no gap for an empty bay. H appends selectable hidden rows with further numbers and shows inspection-only rows without a test number. Existing numbers survive H, and a hidden number cannot silently select a different disk. Keep a separate port or bay column. Refresh produces a fresh snapshot and clears partial input. Invalidate removed or replaced choices and recheck identity before approval. Down from Refresh selects the first eligible entry. Support multi-digit numbers, exact names, arrows, Back and Enter. Accepting a choice is never Start.
+
+### First implementation slice
+
+1. **Keep a way in.** Add an optional `--pick` switch. Preserve the no-argument `Device >` prompt, `--device`, positional name and `--inspect`. Reject combining the picker with an explicit device. An unavailable table explains the reason and offers typed input or Exit. No global scan on a named path. An inspection stays inspection-only across every choice.
+2. **Observe once.** Use one local, read-only snapshot of whole devices, topology and relevant current use. Build the mount, boot and swap view once per explicit refresh. Use specific columns if querying [lsblk](https://man7.org/linux/man-pages/man8/lsblk.8.html). Keep [sysfs](https://docs.kernel.org/admin-guide/sysfs-rules.html) reads scoped to necessary facts. Never request every drive's SMART data or run a process scan per row. A failure on one peer must not remove established independent rows. If system exclusion cannot be established, withhold affected rows, explain the missing fact and retain typed inspection.
+3. **Show facts.** Display number, kernel name, attachment, known location, model, size and mount or restriction. Show enough serial information to distinguish identical units, with full identity at review. Use a second line when narrow. Avoid invented states like “Ready” before a target has been checked. A visible disk may still have an active writer or another blocker at intake. An empty list distinguishes no observations, protected or hidden members and a failed observation. Never disclose a protected path through the status line.
+4. **Choose.** Initially focus Refresh. Enter refreshes. Down selects the first numbered row. Up and Down move, digits accumulate until Enter, Backspace corrects, H toggles the extra group, R refreshes and Q leaves. Do not accept 1 before the operator can type 10 or 16. Allow an exact name through the same resolver. Reject an invalid, stale or concealed number. Toggling off the focused hidden group clears that focus. Refresh clears pending input. Empty input never selects a disk by accident.
+5. **Bind to one observation.** Retain the reference, device number, disk sequence, size and available stable ID. On selection compare to a fresh resolve. Refuse substitution on removal, new generation, changed identity, size or unresolved ambiguity. Discard that choice and explain how to refresh. Always perform fresh target-specific use, health, rules, owner and Start checks. The snapshot never carries consent.
+6. **Add arrows after number parity.** Use a terminal-only context that saves the original attributes and restores them on every normal or exceptional exit. Consume arrows split across reads. Bound incomplete sequences. Ignore unsupported keys and reject pasted multi-action input. Do not carry queued keystrokes through to review. Avoid mixing byte reads and buffered line input on the same prompt. Restore before ordinary prompts and running-order controls. Use line selection on a plain terminal and keep redirected named-device commands unchanged. Preserve scrollback without alternate-screen switching.
+
+Illustrative rows for one controller with empty bays, using fictional names. This is a design example, not output from RC26.
+
+```text
+Select a drive
+  #  Device    Connection    Bay   Model           Size   Use
+  1  sdb       SAS HBA 1       1   EXAMPLE-A       2 TB   Unmounted
+  2  sdc       SAS HBA 1       4   EXAMPLE-B       2 TB   /media/qa
+  3  sdd       SAS HBA 1      16   EXAMPLE-C       4 TB   Unmounted
+  4  nvme1n1   NVMe            -   EXAMPLE-D       1 TB   Unmounted
+  5  sde       USB             -   EXAMPLE-E      32 GB   Unmounted
+
+Number or name   ↑ ↓ move   H hidden   R refresh   Q quit
+Select [Refresh] >
+```
+
+Default to the typed prompt until real operators can select, correct, cancel and inspect at least as reliably with the table. Treat any proposal to show the table automatically as a separate measured change.
 
 ### SAS connector order
 

@@ -84,6 +84,31 @@ Extend [the offline reader](../tools/order_index.py) independently of the grader
 
 **Replacement test.** Swapping the renderer must leave identical commands and assessment. A new device protocol should change only observed capability data or its parser. A grading change should require only policy, assessment and cases. If a change needs a new dispatch layer or edits unrelated to the concern, isolate the real reason before building it.
 
+### What to reuse in the next candidate
+
+The [direct order](../source/disktest/cli.py) is the reference. Keep the no-argument device prompt and every explicit device operand independent of optional discovery. The first proposed table entry is `--pick`, optionally with `--inspect`. Reject conflicting selectors. On a chosen row pass a device reference and expected identity into the same intake. Compare the newly resolved unit before asking order questions. Reuse the existing live checks at Start. An observation shown five seconds ago cannot establish that the current object is still safe.
+
+| Concern | Smallest owner | Test that limits its authority |
+| --- | --- | --- |
+| Table input | A snapshot function in `picker.py` obtains inventory facts. Reuse fact readers in `device.py` for both the snapshot and the selected device. | One discovery per explicit refresh. No health or write probe for unselected rows. No call at all for an explicit device. |
+| Ordering and visibility | Pure `rows(snapshot)` and `resolve_choice(snapshot, token)` over immutable row values. | Shuffle rows, flip visibility, change a generation or corrupt one peer. Nothing may transfer a number to another disk. |
+| Navigation | A short function maps (current row, digit buffer, key) to a new selection state or an action. A terminal adapter owns byte decoding and restoration. | No calls to the device layer. Use the same input function for a second short option list only when its edit and cancellation semantics match. |
+| Order changes | Keep a draft of reference, brand, mode and export separate from the resolved plan. Call the current resolver again after any change. | A prior override, health decision or Start never survives a revision. Keyboard navigation can never answer Start. |
+| Output | Keep durable lines in `Output`. Keep temporary highlighting and progress out of the human log. | Compare the same facts, successful and failed delivery, and final lines across TTY, pipe and file. Test the exact package in a PTY. |
+
+Avoid building a controller hierarchy or a second order loop. A top-level terminal function may return a value, Back, Refresh or Cancel. The caller alone knows what each action means. Keep free text, ordered choices and destructive confirmation semantically distinct. Keep the current interrupt owner during a running operation.
+
+### Why setup stays separate
+
+| Arrangement considered | Consequence | Decision |
+| --- | --- | --- |
+| Keep `source/disktest_setup/` and `source/disktest_entry.py` | Explicit product ownership. Maintenance stays reachable before importing the application. A separate provider can be selected in the same state record. | Keep. The five modules separate identity, CLI, payload, planning and transactional changes. |
+| Rename it to `source/setup/` | Changes import names, source inventory, installed provider compatibility and packaging for all callers. It still needs product-specific ownership. | Reconsider only if two working products demonstrate the same operations and agree on their semantics. |
+| Move to `source/disktest/setup.py` | Pulls maintenance through the application package and puts about a thousand lines behind one module. A damaged parent can prevent ordinary recovery. | Keep application imports out of the maintenance entry. |
+| Ship a second authored installer or an extra setup PYZ | Adds a version, compatibility and download choice. The existing setup ZIP already carries the same portable bytes and a small entry. | Offer a separate format only for a measured distribution constraint. Keep one provider implementation. |
+
+When adding a file, update the provider's explicit inventory, rebuild all formats and import the feature itself from clean media. Exercise the older provider on the new directory, repository ZIP, curated ZIP, setup ZIP and PYZ. Either preserve the full new identity or refuse before activation and direct the operator to the compatible local media. Use the new provider to upgrade and then roll back. A passing `--version` cannot prove a lazy import. For a future nested package or data format, revise the inventory protocol and give old providers a tested refusal path first.
+
 ## Released implementation through RC23
 
 The sections below explain the former implementation. Use them to reproduce failures. The restart has its own requirements.

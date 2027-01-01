@@ -1,0 +1,47 @@
+DiskTest 0.9.0-rc.26 independent public delivery review
+1 January 2027 AEDT
+Reviewer /root/rc26_download_review, kind subagent, independent true
+Repository Julesc013/disktest
+Release commit 54b0ff2f84d6f84e448dd512ce0fa3e187f64df6
+Reviewed software input 3c9c5f8962edb77e2398510246773caa896f5499
+https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.26
+https://github.com/Julesc013/disktest/actions/runs/53069040461
+
+G10 PASS for public RC26 delivery and preservation of prior published identities
+
+At 12:33:35 AEDT GitHub published release 506015499 as DiskTest 0.9 RC26. Draft was false and prerelease true. Main, the release target and v0.9.0-rc.26 resolved to the release commit. The release body matched docs/RELEASE_0.9.0-rc.26.md byte for byte. The labels, filenames and release download URLs agreed with the product definition. GitHub reported immutable=false. These observations apply at review time.
+
+Reproducible input
+
+Only 14 paths changed between the reviewed input and the clean detached publication revision. These are the readiness register, nine gate decisions and four reports. python3 -B tools/release_readiness.py --check passed G1–G9. The nine reviewer records reference the same input. Every nested SHA-256 matched. Against a fake service with external connections denied, the sealed direct entry exercised the real readiness checks, four actual files, fresh publication, repeat with zero changes and matching partial draft recovery. Wrong routes, moved main, changing latest, a conflicting tag and differing uploaded bytes were refused.
+
+Tracked inputs SHA-256 aa633859ddb33c6a45fe2f4dd3f2def31b4adad5fd01412bde9fd55003232535
+Readiness register SHA-256 c39749bb5d2fb284c3b450ec1bc405d0dc0e625c419190db17ab0a24affbef60
+
+python3 -IBS tools/direct_archive.py DIR on Python 3.12.16 and 3.13.5 matched python3 -B tools/direct_publish.py --prepare EXPECTED and the frozen bytes. Job 164331953430 ran 143 companion checks and replayed 153 cases per package. Each main interpreter job ran 178 cases on Python 3.11–3.14 with B15 deferred. Downloaded direct-build artifact 18372694060, SHA-256 d51110e716781c9976cc3c13a597a4cd82dff1487d7bf7a386ed5a8524124568, and matched all four entries.
+
+Downloaded direct-guest artifact 18373610506 from job 164331953915, SHA-256 677b97bd32d2dac9dba202e830ebe5df75bec56a1ce3e5c71669def29a3db14d. The disconnected guest recorded user and system setup, ordinary refusal, a complete installed order, removal, 512-byte Zero and 4096-byte Read, eight overlapping SAS orders, ten peers ahead of a throttled eleventh order, and 48 indexed sessions including 29 assessments.
+
+All seven main jobs passed. https://github.com/Julesc013/disktest/actions/runs/53069040461/job/164334227006 reported published_verified with make_latest=false. The job downloaded all four files, compared bytes, checked the three sums, launched both versions, previewed setup, installed, ran doctor --smoke and removed the program.
+
+Independent public downloads
+
+I retrieved the release metadata and downloaded all four assets from the public browser_download_url values into a fresh directory. The 755700 bytes matched GitHub's digest and size fields, both local rebuilds and the hosted files. sha256sum -c SHA256SUMS passed. python3 -B tools/direct_publish.py --prepare FRESH --compare PUBLIC --console CONSOLE bound the public files to the actual guest.
+
+Asset ID   SHA-256                                                           Bytes File
+981192563  e7d3ded8de160db214c28ab4d4282c6c84a9f1ae3e2352e17fc8c1c3ef64ba73 168791 DiskTest-0.9.0-rc.26-setup.zip
+981192948  c2d64372f85ef1e35267c0490d24fa0b942a5f08dea6439d3dd034e07ad7fa26 431644 DiskTest-0.9.0-rc.26-source.zip
+981193316  6281098ed5544ce66325af6be634c3e9e3f9c201987a70ee60b618027229a6c0 154979 DiskTest-0.9.0-rc.26.pyz
+981193654  590dda1d60545c44f5a97afba2972ee417737b6a925c90cfba0e7e388be32062    286 SHA256SUMS
+
+Checked ZIP integrity, unique members, all 67 source entries against Git blobs, the 20 PYZ source files and generated entry, setup entry, enclosed PYZ, instructions and manifest. From the public source, python3 -IBS tests/engine/fixtures/packed_suite.py PACKAGE passed 152 cases with B15 deferred on each of the three packages. All 13 loaded application modules originated in the selected package. A copied PYZ with one appended byte was rejected before tests.
+
+The public files passed 60 ordinary and isolated launch checks on Python 3.12.16 and 3.13.5, including empty-input refusal. In a private Unicode path a wrong setup pin blocked creation, dry run created nothing, setup without sidecars installed, all four update forms left the selected payload unchanged, doctor --smoke passed and removal succeeded. A relocated portable prefix launched and uninstalled. Bench().run(["fictional"]) from the public source zeroed the 2097664-byte temporary file and matched the terminal gallery and human log. Inspection, decline, protected and busy cases kept every byte. The concurrent replay and smoke batch took 24.44 seconds with peak child RSS 112716 KiB.
+
+Nine additional controls rejected missing source, extra file, empty checksum list, changed PYZ, linked setup ZIP, wrong guest hash, missing completion marker, a one-byte-short SAS receipt and missing installed-order evidence.
+
+Preservation and limits
+
+Compared the paginated public releases API before and after. The only addition was RC26. All 45 prior public release IDs, tags, prerelease flags and all 221 prior asset IDs, names, sizes and reported digests matched the adjacent prior-public.json, SHA-256 ae81f4db43c1dfba5e4bbc2110f63fb331c8ad6ed813441a0f53f998a975b5f2. I also re-downloaded all six files of RC25 and v0.8.5 and verified them against the prior digests. Both tags were unchanged. The stable latest endpoint still returned v0.8.5.
+
+The decision covers public delivery, local software and synthetic tests. No real disks, HBA firmware, overnight operation, operator, company or stable acceptance were evaluated. G11, A32 and the B15 picker remain separate.

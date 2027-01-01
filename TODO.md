@@ -2,7 +2,7 @@
 
 ## Next action
 
-**RC27 proposal · 1 January 2027 AEDT.** Keep the [RC26 direct order](https://github.com/Julesc013/disktest/tree/84d76f3728125efba4ba36d6e048916af98c0fa4) as the reference. [DiskTest 0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) remains stable. The two reported SSD runs ended early. The three HDD Zero outcomes are unknown until their records are reviewed. No hardware authorization follows from this plan.
+**RC27 proposal · 1 January 2027 AEDT.** [RC26 is published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.26) and its [public downloads](docs/0.9.0/QUALIFICATION-STATUS.md#rc26-public-downloads) have been checked. Keep the [RC26 direct order](https://github.com/Julesc013/disktest/tree/54b0ff2f84d6f84e448dd512ce0fa3e187f64df6) as the reference. [DiskTest 0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) remains stable. The two reported SSD runs ended early. The three HDD Zero outcomes are unknown until their records are reviewed. No hardware authorization follows from this plan.
 
 **Start here.** Review the [RC27 design checks](docs/WORK_0.9.0.md#1-january-2027--rc27-design-checks), [current controls](docs/SETTINGS_AND_POLICY.md#what-can-change-during-rc26) and [proposed comparison](docs/0.9.0/rc14/ACCEPTANCE.md#rc27-proposed-comparison). For a new implementation start a short work branch from current dev, verify the reviewed application still matches and run `python3 -IB -m unittest discover -s tests/engine -t . -v`. Until B15 is implemented it is the only expected skip. Keep the new register open. No RC27 publication is authorised.
 
@@ -21,11 +21,11 @@
 
 ## Physical station recovery
 
-[RC26 field and software evidence](docs/0.9.0/QUALIFICATION-STATUS.md#rc26-software-review) · [Completed recovery work at the release input](https://github.com/Julesc013/disktest/blob/84d76f3728125efba4ba36d6e048916af98c0fa4/TODO.md#physical-station-recovery). The next open station actions are below.
+[RC26 field and software evidence](docs/0.9.0/QUALIFICATION-STATUS.md#rc26-software-review) · [Completed recovery work at the release input](https://github.com/Julesc013/disktest/blob/54b0ff2f84d6f84e448dd512ce0fa3e187f64df6/TODO.md#physical-station-recovery). The next open station actions are below.
 
 ## Offline distribution and setup
 
-[RC26 delivery work](https://github.com/Julesc013/disktest/blob/84d76f3728125efba4ba36d6e048916af98c0fa4/TODO.md#offline-distribution-and-setup) · [Installation guide](docs/INSTALLATION.md) · [Setup design decision](docs/ARCHITECTURE.md#why-setup-stays-separate). Preserve the product-owned provider and the independent runnable PYZ. Test every future inventory change against the older provider. Keep the frozen installer and companion coverage separate from the new application entry.
+[RC26 delivery work](https://github.com/Julesc013/disktest/blob/54b0ff2f84d6f84e448dd512ce0fa3e187f64df6/TODO.md#offline-distribution-and-setup) · [Installation guide](docs/INSTALLATION.md) · [Setup design decision](docs/ARCHITECTURE.md#why-setup-stays-separate). Preserve the product-owned provider and the independent runnable PYZ. Test every future inventory change against the older provider. Keep the frozen installer and companion coverage separate from the new application entry.
 
 ## Field evidence and stable 0.9
 
@@ -36,7 +36,8 @@
 
 ## Release governance and scope
 
-- [ ] **W14-08 · S20.** Use [the publication rules](CONTRIBUTING.md#releases). Reopen independent G1–G9 review on each new candidate input. Verify actual downloaded assets at G10. Keep owner authority and physical acceptance separate. Stable requires full qualification and its own approval.
+- [x] **W14-08 · S20 · RC26.** [Independent public delivery](docs/0.9.0/rc5/receipts/rc26/G10.txt) completed for this candidate.
+- [ ] **W14-08 · S20 · Next candidate.** Use [the publication rules](CONTRIBUTING.md#releases). Run the [product transaction test](tests/test_product_publication_090.py) in the offline packaging job. Rehearse the exact version and branch with the shared publisher before promotion. Reopen independent G1–G9 review on each new candidate input. Verify actual downloaded assets at G10. Keep owner authority and physical acceptance separate. Stable requires full qualification and its own approval.
 - [ ] **Repository transition.** First remove unintended publication side effects with tested replacements. Then integrate current companion sources on `dev` in separate reviewed changes. Check both product-only and aggregate inputs. Proposed cutover at stable 0.9 avoids reverting the default source to DiskTest 0.8.5 in the interim. Confirm this timing before changing `main`. Follow [source and release ownership](CONTRIBUTING.md#source-and-release-ownership). No whole-branch promotion of unrelated experiments.
 
 ## Later work

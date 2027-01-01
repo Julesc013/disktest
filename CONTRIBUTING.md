@@ -70,6 +70,8 @@ For each new DiskTest prerelease gate, record the reviewer under `independent_re
 
 Validate the exact commit and its runnable files. [The build](tools/direct_archive.py) emits the portable single file, setup ZIP and curated source ZIP without build-time dependencies. The [candidate check](tools/direct_publish.py) creates optional checksums and checks the tested guest bytes. It uses the [immutable draft transaction](tools/publish_release.py) to verify the target commit, latest stable release, draft metadata and every asset.
 
+When changing the candidate version, check the workflow trigger, release notes, filenames, version, channel and [branch choice](tools/publish_release.py) together. Run `python3 -IB -m unittest discover -s tests -p test_product_publication_090.py -v` against the simulated service. Check refusal on the wrong branch, a complete draft on the intended branch, a repeat without modification and unchanged stable selection. The access preflight only establishes access and draft visibility.
+
 Record independent G1–G9 decisions on the frozen revision, then commit the evidence. `python3 -B tools/release_readiness.py --fingerprint` covers all tracked inputs except the register. Seal that register separately. Use `python3 -B tools/release_readiness.py --check` before promotion.
 
 **A marked commit on main can publish automatically.** The [candidate workflow](.github/workflows/candidate.yml) requires the exact release route. Check explicit owner authorisation, source, readiness and remote tips before advancing main. Never move an existing tag or replace released bytes. Verify every published file and retain G10 separately. Hardware, operator and company acceptance remain in [G11](docs/0.9.0/STABLE-ACCEPTANCE.md). The earlier release procedures remain [in Git](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/CONTRIBUTING.md#releases).
@@ -80,7 +82,7 @@ Each product has its own release authority, source inventory, version, commands,
 
 | Product | Product release references | Source boundary for integration |
 | --- | --- | --- |
-| DiskTest | [0.8.5 stable](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) and [0.9 RC25](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.25) | `source/disktest/`, its own entry, delivery and tests. Release family `vX.Y.Z` with an explicit channel. |
+| DiskTest | [0.8.5 stable](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) and [0.9 RC26](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.26) | `source/disktest/`, its own entry, delivery and tests. Release family `vX.Y.Z` with an explicit channel. |
 | Adaptive LSBLK | [2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0) on the dedicated branch | `source/alsblk/` and product tests, docs and builders. Preserve the original [2.0.0 archive](releases/alsblk/2.0.0) separately. New tags use `alsblk-vX.Y.Z`. |
 | DiskTwin | [0.4.0](https://github.com/Julesc013/disktest/releases/tag/disktwin-v0.4.0) on the dedicated branch | `source/disktwin/` and product tests, docs and builders. Use `disktwin-vX.Y.Z`. |
 

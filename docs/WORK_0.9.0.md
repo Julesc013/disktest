@@ -4,7 +4,7 @@ Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff
 
 ## 1 January 2027 · RC27 design checks
 
-**Scope.** These were disposable experiments against [the reviewed application](https://github.com/Julesc013/disktest/tree/7725bc350a6e0c64b20f4ed50b07fac99cbe27fc) and [sealed RC26 tree](https://github.com/Julesc013/disktest/tree/84d76f3728125efba4ba36d6e048916af98c0fa4). No physical devices, permanent station configuration or new product features were involved. Reproduce with private regular files and invented identities. The [proposed checks](0.9.0/rc14/ACCEPTANCE.md#rc27-proposed-comparison) must run on the actual feature before removing the expected skip.
+**Scope.** These were disposable experiments against [the reviewed application](https://github.com/Julesc013/disktest/tree/7725bc350a6e0c64b20f4ed50b07fac99cbe27fc) and [first RC26 publication input](https://github.com/Julesc013/disktest/tree/84d76f3728125efba4ba36d6e048916af98c0fa4). No physical devices, permanent station configuration or new product features were involved. Reproduce with private regular files and invented identities. The [proposed checks](0.9.0/rc14/ACCEPTANCE.md#rc27-proposed-comparison) must run on the actual feature before removing the expected skip.
 
 **B04–06.** Use [Bench](../tests/engine/bench.py) with an explicit fictional device and `--mode read`. Submit one order, decline human export, enter E at review and supply a new reference with export enabled. Approve the second preview. Both previews retained Read. There was one preparation, one human export and only initial and final observations. A separate explicit inspection left the temporary image unchanged without preparation. This isolates the requested per-order mode edit.
 

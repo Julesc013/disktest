@@ -1,6 +1,6 @@
 # DiskTest operator guides
 
-**RC26 development guide.** RC25 remains the previous published trial. Start with [the named inspection](QUICKSTART.md). Every Read or Zero order can destroy existing data.
+**[RC26 workshop trial](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.26).** See the [download checks](0.9.0/QUALIFICATION-STATUS.md#rc26-public-downloads) and remaining physical work. Start with [the named inspection](QUICKSTART.md). Every Read or Zero order can destroy existing data.
 
 | Task | Guide |
 | --- | --- |

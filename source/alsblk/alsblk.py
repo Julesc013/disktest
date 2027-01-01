@@ -1762,13 +1762,17 @@ class InstallStore:
             elif prefix + "mode" in faults:
                 tasks.append((item, self.read(path, item["size"], executable=True)))
                 changes.append(f"Restore execute permissions at {path}")
+        # An interrupted retry may supply an already restored file as well.
+        selected = {item["sha256"]: item for item in records(state)}
         for path in sources:
             if self.scope == "system":
                 check_admin_media(path.absolute())
             raw = program_bytes(path)
-            item = missing.pop(fingerprint(raw), None)
-            require_setup(item and len(raw) == item["size"], f"No missing program matches {path}")
-            tasks.append((item, raw))
+            digest = fingerprint(raw)
+            item = selected.get(digest)
+            require_setup(item and len(raw) == item["size"], f"No recorded program matches {path}")
+            if missing.pop(digest, None):
+                tasks.append((item, raw))
         if missing:
             raw = data if data is not None else program_bytes(media)
             item = missing.pop(fingerprint(raw), None)
@@ -1974,7 +1978,14 @@ def run_system(media, action, other, original, desired, result):
                   "System step failed. Inspect both scopes.", 5 if state == desired else 1)
 
 
+def invocation_scope(stores, media):
+    if media.name == "alsblk.py" and re.fullmatch("[0-9a-f]{64}", media.parent.name):
+        return next((key for key, s in stores.items() if s.versions == media.parent.parent), None)
+    return None
+
+
 def setup_status(stores, scope, result):
+    scope = scope or invocation_scope(stores, Path(result["program"]))
     result["copies"] = {key: describe_copy(s) for key, s in stores.items()}
     require_setup(scope in stores or not scope, "Run as the intended user")
     result.update(outcome="inspected", scope=scope or "available")
@@ -1989,13 +2000,12 @@ def select_scope(action, scope, stores, media):
     if writing and not os.geteuid():
         require_setup(scope == "system", "As root, specify --system. Use an ordinary account for --user.")
     if not scope:
-        invoked = [key for key, s in stores.items()
-                   if s.versions in media.parents and media.name == "alsblk.py"]
-        present = [key for key, s in stores.items()
-                   if any(os.path.lexists(p) for p in (s.command, s.receipt, s.journal))]
-        require_setup(invoked or "system" not in present or "user" not in stores,
-                      "System command or state present. Select --user or --system explicitly.", 4)
-        scope = invoked[0] if invoked else ("user" if "user" in stores else "system")
+        scope = invocation_scope(stores, media)
+        if not scope:
+            system = stores["system"]
+            if "user" in stores and any(os.path.lexists(p) for p in (system.command, system.receipt, system.journal)):
+                raise SetupError("System command or state present. Select --user or --system explicitly.", 4)
+            scope = "user" if "user" in stores else "system"
     require_setup(scope != "user" or "user" in stores, "Run as the intended user")
     require_setup(not writing or scope != "system" or not os.geteuid(),
                   "Run trusted media as administrator with --system")
@@ -2026,7 +2036,7 @@ def confirmed(args, result):
     if "--dry-run" in args:
         return False
     if "--apply" not in args:
-        if "--json" in args or not (sys.stdin.isatty() and sys.stdout.isatty()):
+        if "--json" in args or not (sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty()):
             return False
         show_setup(result, sys.stderr)
         print("Apply these changes? [y/N] ", file=sys.stderr, end="", flush=True)

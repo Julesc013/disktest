@@ -51,7 +51,7 @@ Before the first physical order, also confirm the actual sample extents and retu
 
 ### Release scope after the first direct trials
 
-**31 December 2026.** D30–D39 and RQ1–RQ12 still govern the direct order. The [revised sequence](../../ROADMAP.md#development-sequence) brings the complete offline installation lifecycle into RC26. RC27 and any additional candidates follow actual findings. Keep the optional picker in 0.10 Beta 1 and presentation settings in Beta 2. A stable 0.10 and additional methods are conditional. Preserve typed use throughout. Setup recovery is a software operation. A cross-process continuation of a drive order remains a separate future decision.
+**1 January 2027 AEDT.** D30–D39 and RQ1–RQ12 still govern the direct order. RC26 implements the independent offline installation lifecycle. The [proposed sequence](../../ROADMAP.md#development-sequence) moves the optional picker, accessibility and one-order controls into RC27 if the direct order stays independently usable. This revises scheduling only. The proposal does not enable new effects, change proof or assume owner acceptance. The remaining settings, a stable 0.10 and additional methods depend on field need. Setup recovery is a software operation. Continuing a drive order in a new process requires a separate decision.
 
 Earlier designs that require a shared manager, mandatory prior installation, old installation migration, an inventory screen to resolve one disk or a fixed bundle count are historical. Preserve the safety and evidence requirements of affected cases. Reconcile release obligations with [stable acceptance](../STABLE-ACCEPTANCE.md) explicitly. Planning does not change a published release, authorise hardware operation or settle open site policy.
 

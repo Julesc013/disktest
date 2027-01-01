@@ -66,7 +66,7 @@ A small independent test can enumerate Skip, End, failure, success and a late co
 
 ### Recovery boundaries
 
-Keep four operations separate. The first works in the direct application. The second belongs to the proposed offline installer. The third and fourth are optional future workshop features.
+RC26 supports in-process controls and installer recovery. The [offline index](../../../tools/order_index.py) can already review existing diagnostics. A verified restart summary and cross-process drive continuation are separate proposals. No software recovery command resumes disk I/O.
 
 | Situation | Minimum state | What may happen |
 | --- | --- | --- |
@@ -75,7 +75,11 @@ Keep four operations separate. The first works in the direct application. The se
 | Read an interrupted order | Versioned read-only record of identity, plan, events, confirmed prefix, uncertainty, outstanding cleanup and last observation | Explain the last proved effect. A truncated journal yields partial information. It cannot establish that the device stayed unchanged. |
 | Start a continuation | New live inspection, independently matched unit, geometry, generation where applicable, use and layout, settlement, current policy and operator review | Require a new claim and fresh Start naming the prior record and proposed ranges. Reprove any credit carried forward. If continuity cannot be proved, keep the old report and allow a separately approved fresh order only. |
 
-Begin with a reader for existing diagnostics. If persistent continuation becomes necessary, store the smallest versioned record at a settled boundary off target. Persist confirmation only after the operation and its required flush or comparison. Include the exact method and expected data for any future Verify. Reject unknown schemas for continuation. A crash before saving a receipt leaves the affected extent unconfirmed. Test a truncated record, a swapped device at the same name, a changed layout, a restarted writer and loss between flush and checkpoint. Never persist consent or schedule unattended writes on restart.
+First extend the offline reader to show the last acknowledged operation, confirmed interval, outstanding tail, unresolved helper, layout and delivery independently. A missing completion record is unknown. Never infer success by subtracting progress text. Preserve old readers and reject bad ordering. Test every prefix of a complete journal and every incomplete command pair. Leave the original record untouched.
+
+For the in-process long pass, gap length decreases only on settlement. A recoverable short transfer receives another health observation and an interruptible wait. Repeated zero progress increases the delay to a 60-second ceiling. There is no fixed number of attempts. A long-running helper or kernel flush can still be outstanding. Show the last confirmed offset, number of stalls, elapsed time and next action. Keep a no-progress waiting case and a partial-progress case on a controlled clock. End requests settlement and assessment, with no promise of instant return. Consider a workshop stop threshold only after observing real stalls and agreeing what evidence to preserve.
+
+If persistent continuation becomes necessary, store the smallest versioned record at a settled boundary off target. Persist confirmation only after the operation and its required flush or comparison. Include the exact method and expected data for any future Verify. Reject unknown schemas for continuation. A crash before saving a receipt leaves the affected extent unconfirmed. Test a truncated record, a swapped device at the same name, a changed layout, a restarted writer and loss between flush and checkpoint. Never persist consent or schedule unattended writes on restart.
 
 ## Installation and activation
 

@@ -23,8 +23,11 @@ The [RC23 picker](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source
 | RC23 | 74 | 23,740 | 1,250 | 3,926 |
 | RC24 | 15 | 1,986 | 101 | 324 |
 | RC25 | 15 | 2,305 | 117 | 381 |
+| [RC26 reviewed input](https://github.com/Julesc013/disktest/tree/7725bc350a6e0c64b20f4ed50b07fac99cbe27fc) | 15 | 2,514 | 129 | 431 |
 
 For each tag count `run.py` and all Python files under `source/disktest/`. Include comments and blanks, parse with Python `ast`, count `FunctionDef` and `AsyncFunctionDef`, and separately count `If` and `IfExp`. Exclude tests, documentation, installer and companion. These counts measure syntax. They do not measure executed paths or assign a complexity score. The generations ship different features. In RC25 `health.parse_page` contains 31 of the conditional nodes including its nested parser, `Commands.run` contains 29, and `cli.intake` contains 25. Keep conflicting-field cases, child settlement and renewed approval as separate test boundaries.
+
+**Account for setup separately.** RC26 also has one 62-line entry router and five setup modules totalling 977 lines, giving 3,553 lines with the application by this measure. The application grew by 209 lines since RC25. When reviewing a change, show the count alongside the new decisions, extra probes or waits, and the duplicate paths it retires. A smaller application that shifts work to an uncounted launcher is still work to maintain.
 
 ### How many observations repeat
 

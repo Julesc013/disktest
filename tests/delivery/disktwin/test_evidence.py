@@ -150,3 +150,68 @@ class Evidence(unittest.TestCase):
         with patch.object(dt, "linux", return_value=(None, None, {})):
             dt.collect(node, base, self.root, dict(self.log, linux_only=False, exclusions=[]), run, {})
         self.assertFalse(calls)
+
+
+class BatchControls(unittest.TestCase):
+    def setUp(self):
+        from types import SimpleNamespace
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.args = SimpleNamespace(output=self.root/"out", smart_type=None, station=False, timeout=10,
+                                    linux_only=True, diagnostics=False, gap=0)
+        self.devices = [self.root/("d"+str(n)) for n in range(16)]
+
+    def batch(self, busy=False):
+        def fake(node, base, folder, log, run, peers):
+            log.update(serial=node.name, model="LAB", wwid="", character=False)
+            run("stub", sys.executable, "-IS", "-c", "print('reply')")
+            run("absent", "disktwin-unavailable-helper")
+
+        def reserve(stack, name):
+            if busy and name == "route-d0":
+                raise ValueError("busy")
+
+        class Closed(io.StringIO):
+            def write(self, value):
+                raise BrokenPipeError()
+
+        with patch.object(dt, "identify", side_effect=lambda p: (p, p, p.name)), \
+                patch.object(dt, "controller", side_effect=lambda p: p.name), \
+                patch.object(dt, "collect", fake), patch.object(dt, "claim", reserve), \
+                patch.object(dt, "check_destination"), patch.object(dt, "SYS", self.root), \
+                patch.object(dt, "DEV", self.root), contextlib.redirect_stdout(Closed()), \
+                contextlib.redirect_stderr(Closed()):
+            targets = [(p, None) for p in self.devices + self.devices[-1:]]
+            self.assertEqual(dt.run_batch(self.args, targets, dt.Schedule(gap=0)), int(busy))
+        index, = self.args.output.glob("DiskTwin-*.json")
+        return index
+
+    def test_closed_outputs_and_bad_alias(self):
+        index = self.batch()
+        command = [sys.executable, "-IBS", PROGRAM, "--verify", index, "--json"]
+        valid = json.loads(subprocess.check_output(command, stderr=subprocess.PIPE))
+        self.assertEqual(len(valid["archives"]), 16)
+        self.assertEqual(valid["aliases"][0]["integrity"], "alias")
+        data = json.loads(index.read_bytes())
+        rows = data["targets"]
+        rows[-1]["alias_of"] = "not-selected"
+        rows.insert(0, rows.pop())
+        index.write_text(json.dumps(data))
+        child = subprocess.run(command, capture_output=True)
+        self.assertEqual(child.returncode, 1)
+        self.assertEqual(sum(a["integrity"]=="verified" for a in json.loads(child.stdout)["archives"]), 16)
+
+    def test_busy_route(self):
+        self.devices = self.devices[:3]
+        rows = json.loads(self.batch(busy=True).read_bytes())["targets"]
+        self.assertEqual([r["integrity"] for r in rows], ["unsealed", "verified", "verified", "alias"])
+
+    def test_visible_but_unsynced(self):
+        source = self.root/"candidate"
+        target = self.root/"out"
+        source.write_bytes(b"file")
+        with patch.object(os, "fsync", side_effect=[None, OSError("disk")]):
+            with self.assertRaises(dt.DurabilityError):
+                dt.publish(source, target)
+        self.assertEqual(target.read_bytes(), b"file")

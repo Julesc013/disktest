@@ -64,9 +64,25 @@ PRINT_LOCK = threading.Lock()
 SYSTEM_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
 
 
+def write_line(stream, line):
+    try:
+        print(line, file=stream, flush=True)
+    except (OSError, ValueError, UnicodeError):
+        # A closed reader must not abort collection or lose the batch index.
+        if stream in (sys.__stdout__, sys.__stderr__):
+            with contextlib.suppress(OSError, ValueError):
+                with open(os.devnull, "w") as sink:
+                    os.dup2(sink.fileno(), stream.fileno())
+
+
+def output_line(path):
+    with PRINT_LOCK:
+        write_line(sys.stdout, str(path))
+
+
 def notice(*args):
     with PRINT_LOCK:
-        print(*(clean(a) for a in args), file=sys.stderr, flush=True)
+        write_line(sys.stderr, " ".join(map(clean, args)))
 
 
 def event(target, *args):
@@ -966,27 +982,28 @@ def verify(path, timeout=60, as_json=False):
         if (not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows)
                 or not re.fullmatch(r"0\.[2345]\.\d+", str(index.get("disktwin", "")))):
             raise ValueError("Unrecognised DiskTwin batch")
-    results = []
-    seen = set()
-    captures = set()
+    results, aliases = [], []
+    seen, captures = set(), set()
+    current = batch and index["disktwin"].startswith("0.5.")
+    primaries = {}
     failed = False
     for row in rows:
-        if row.get("alias_of"):
-            matches = [r for r in rows if r.get("requested") == row["alias_of"] and not r.get("alias_of")]
-            if (len(matches) != 1 or row.get("integrity") != "alias" or row.get("archive")
-                    or row.get("code") != matches[0].get("code")):
-                raise ValueError("Unresolved batch alias")
+        if "alias_of" in row:
             continue
-        info = {}
+        info = {"requested": row.get("requested")}
+        if batch and isinstance(row.get("requested"), str):
+            primaries.setdefault(row["requested"], []).append((row, info))
         try:
             archive = path
             if batch:
                 if index["disktwin"].startswith(("0.4.", "0.5.")):
+                    if not row.get("archive"):
+                        raise ValueError(row.get("error") or "No published archive")
                     ident = row.get("capture_id")
                     if (not isinstance(ident, str) or not ident or ident in captures
                             or row.get("basename") != ident + ".tar.zst"
                             or not row.get("sha256") or not row.get("archive_bytes")):
-                        raise ValueError("Missing or duplicate 0.4 archive binding")
+                        raise ValueError("Missing or duplicate archive binding")
                     captures.add(ident)
                 name = row.get("basename") or Path(row.get("archive", "")).name
                 if not name or name != Path(name).name or not name.endswith(".tar.zst") or name in seen:
@@ -1005,6 +1022,14 @@ def verify(path, timeout=60, as_json=False):
                 plain = convert(archive, Path(work), False, Schedule(timeout).lane("verify"), [])
                 code = validate(plain, summary=info)
             if batch:
+                if current:
+                    for field in ("requested", "device", "serial", "model", "coverage", "readiness",
+                                  "smart_passed", "attempts", "skipped", "nonzero", "retries", "code"):
+                        if (field not in row or type(row[field]) is not type(info.get(field))
+                                or info.get(field) != row[field]):
+                            raise ValueError("Invalid batch field " + field)
+                    if row.get("integrity") != "verified":
+                        raise ValueError("Archive present but publication uncertain")
                 if info["disktwin"] != index["disktwin"]:
                     raise ValueError("Batch and archive versions disagree")
                 if row.get("smart_passed") is not None and type(row["smart_passed"]) is not bool:
@@ -1023,10 +1048,26 @@ def verify(path, timeout=60, as_json=False):
             notice("Cannot verify", row.get("requested", path), exc)
             failed = True
         results.append(info)
+    for alias in (row for row in rows if "alias_of" in row):
+        source = alias["alias_of"]
+        matches = primaries.get(source, []) if isinstance(source, str) else []
+        valid = False
+        if len(matches) == 1:
+            primary, info = matches[0]
+            valid = (alias.get("integrity") == "alias" and not alias.get("archive") and
+                     isinstance(alias.get("requested"), str) and info.get("integrity") == "verified" and
+                     type(alias.get("code")) is int and alias["code"] == primary.get("code") and
+                     alias.get("target_integrity", None if current else "verified") == "verified" and
+                     (not current or alias.get("target_capture_id") == info.get("capture_id")))
+        if not valid:
+            notice("Unresolved batch alias", alias.get("requested"))
+            failed = True
+        aliases.append(dict(requested=alias.get("requested"), alias_of=source,
+                            integrity="alias" if valid else "error"))
     if not results:
         raise ValueError("Empty archive selection")
     if as_json:
-        print(json.dumps({"schema": 1, "archives": results}, sort_keys=True))
+        print(json.dumps({"schema": 1, "archives": results, "aliases": aliases}, sort_keys=True))
     return int(failed)
 
 
@@ -1143,7 +1184,10 @@ def validate(plain, expected=None, summary=None):
     if summary is not None:
         summary.update({k: log.get(k) for k in ("device", "model", "serial", "requested", "coverage",
                                                "capture_id", "interrupted", "warnings", "exclusions", "smart_passed")})
-        summary.update(disktwin=version, payloads=len(seen), attempts=len(probes))
+        summary.update(disktwin=version, payloads=len(seen), attempts=len(probes),
+                       skipped=len(log.get("skipped", [])), retries=sum(r.get("attempt")==2 for r in probes),
+                       nonzero=sum(r["status"]=="nonzero" for r in probes),
+                       code=log.get("code", int(bool(log.get("interrupted")))))
     if log.get("device"):
         if (not isinstance(fixture, dict) or fixture.get("schema") != 1
                 or fixture.get("media_included") is not False or fixture.get("media") != "zero-filled"
@@ -1179,7 +1223,16 @@ def validate(plain, expected=None, summary=None):
         notice("Verified", len(seen), "payload files and", len(probes), "probe records.")
         for note in log.get("errors", []) + log.get("warnings", []):
             notice("Review:", note)
+    if current:
+        code = log.get("code")
+        if type(code) is not int or code not in (0, 1, 130) or (not code and log.get("interrupted")):
+            raise ValueError("Invalid capture outcome")
+        return code
     return 1 if log.get("interrupted") else 0
+
+
+class DurabilityError(OSError):
+    """The file is visible, but syncing the parent directory failed."""
 
 
 def publish(temp, target):
@@ -1196,11 +1249,14 @@ def publish(temp, target):
     rename = getattr(ctypes.CDLL(None, use_errno=True), "renameat2", None)
     if rename is None or rename(-100, os.fsencode(temp), -100, os.fsencode(target), 1) != 0:
         os.link(temp, target)
-    fd = os.open(target.parent, os.O_DIRECTORY | os.O_RDONLY)
     try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
+        fd = os.open(target.parent, os.O_DIRECTORY | os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except OSError as exc:
+        raise DurabilityError(f"{target} visible, directory sync unconfirmed: {exc}") from exc
 
 
 def archive(folder, lane=None, records=None):
@@ -1532,6 +1588,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
                 event(name, "SAS", facts["sas"])
             if facts.get("nvme_controller_health"):
                 event(name, "NVME", facts["nvme_controller_health"])
+    log["code"] = code
     log["skipped"] = [p for p in records if p.get("attempt") == 0]
     log["probes"] = [p for p in records if p.get("attempt") != 0]
     log["helpers"] = {p["tool"]: p["argv"][0] if p["attempt"] else None
@@ -1545,10 +1602,18 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
                    slowest_seconds=max((r.get("seconds", 0) for r in records), default=0),
                    exclusions=log["exclusions"],
                    cooldown_seconds=sum(r.get("cooldown_seconds", 0) for r in records if not r.get("shared")),
+                   execution_seconds=sum(r.get("seconds", 0) for r in records if not r.get("shared")),
                    waiting_seconds=sum(r["queued_seconds"] for r in records if not r.get("shared")))
     if node:
         check_destination(base, output)
-    target = archive(folder, lane, receipt["packaging"])
+    try:
+        target = archive(folder, lane, receipt["packaging"])
+    except DurabilityError:
+        target = folder.with_name(folder.name + ".tar.zst")
+        receipt.update(archive=str(target), basename=target.name, capture_id=folder.name,
+                       integrity="sync uncertain", archive_bytes=target.stat().st_size,
+                       sha256=digest(target), readiness=log.get("readiness"))
+        raise
     receipt.pop("staging")
     receipt.update(archive=str(target), integrity="verified", basename=target.name, capture_id=folder.name,
                    archive_bytes=target.stat().st_size, sha256=digest(target), readiness=log.get("readiness"))
@@ -1556,7 +1621,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
           receipt["nonzero"], "nonzero ·", receipt["archive_bytes"], "B ·", target,
           "· SHA-256", receipt["sha256"])
     if result is None:
-        print(target, flush=True)
+        output_line(target)
     return code
 
 
@@ -2240,13 +2305,25 @@ def write_index(batch, output, rows):
                targets=rows)
     temp = batch.work / "index.json"
     temp.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
-    publish(temp, path)
+    try:
+        publish(temp, path)
+    except DurabilityError:
+        raise
+    except OSError:
+        # The temporary work directory is removed at exit. Retain a fallback
+        # copy under a distinct name for manual recovery if possible.
+        fallback = path.with_suffix(".unpublished")
+        with fallback.open("xb") as stream:
+            stream.write(temp.read_bytes())
+        notice("Index publication failed. Recoverable copy", fallback)
+        raise
     event("batch", "INDEX", path)
 
 
 def run_batch(args, selections, schedule):
     output = args.output.resolve()
     rows, jobs, seen = [], [], {}
+    keys = {}
     for path, selected in selections:
         result = dict(requested=str(path) if path else None, integrity="unsealed", code=1)
         rows.append(result)
@@ -2266,6 +2343,7 @@ def run_batch(args, selections, schedule):
                     notice(path, "shares a target with", seen[key])
                     continue
                 seen[key] = str(path)
+                keys[path] = key
                 result.update(device=str(node), route=route)
                 notice(path, "·", key, "· controller", route)
             else:
@@ -2276,15 +2354,44 @@ def run_batch(args, selections, schedule):
             notice(path, exc)
     if not jobs:
         return 1
-    # Check every target before the first mkdir, including targets later in the list.
-    for path, selected, _, _ in jobs:
+    # A shared output failure blocks all writes. Reject a changed selection
+    # only after checking the destination against both known generations.
+    admitted = []
+    for path, selected, result, route in jobs:
         if selected:
-            if identify(path) != selected:
-                raise ValueError(f"Device changed before output preflight: {path}")
             check_destination(selected[1], output)
+            try:
+                current = identify(path)
+            except (ValueError, OSError, RuntimeError) as exc:
+                result["error"] = str(exc)
+                notice(path, exc)
+                continue
+            if current != selected:
+                check_destination(current[1], output)
+                result["error"] = "Device changed before output preflight"
+                notice(path, result["error"])
+                continue
+        admitted.append((path, selected, result, route))
     with contextlib.ExitStack() as stack:
-        for key in sorted(set(seen) | {"route-" + j[3] for j in jobs if j[1]}):
-            claim(stack, key)
+        blocked = {}
+        locks = {path: (keys[path], "route-" + route) if selected else ()
+                 for path, selected, _, route in admitted}
+        for key in sorted({k for pair in locks.values() for k in pair}):
+            try:
+                claim(stack, key)
+            except (ValueError, OSError) as exc:
+                blocked[key] = str(exc)
+        jobs = []
+        for path, selected, result, route in admitted:
+            errors = [blocked[k] for k in locks[path] if k in blocked]
+            if errors:
+                result["error"] = " · ".join(errors)
+                notice(path, result["error"])
+            else:
+                jobs.append((path, selected, result, route))
+        if not jobs:
+            notice("No eligible targets. No output written.")
+            return 1
         output.mkdir(parents=True, exist_ok=True)
         work = stack.enter_context(tempfile.TemporaryDirectory(prefix=".disktwin-", dir=output))
         names = {"lsblk", "zstd"}
@@ -2325,7 +2432,7 @@ def run_batch(args, selections, schedule):
                 for future in done:
                     result = future.result()
                     if result.get("archive"):
-                        print(result["archive"], flush=True)
+                        output_line(result["archive"])
                 if pending:
                     elapsed = time.monotonic() - schedule.started
                     running = sorted(schedule.active.copy().values(), key=lambda item: item[1])
@@ -2338,8 +2445,9 @@ def run_batch(args, selections, schedule):
                 notice("Stopping probes. Keeping completed evidence.")
         if not args.station:
             for alias in (r for r in rows if r.get("alias_of")):
-                actual = next(r for r in rows if r["requested"] == alias["alias_of"])
-                alias.update(code=actual["code"], target_integrity=actual["integrity"])
+                actual = next(r for r in rows if "alias_of" not in r and r["requested"] == alias["alias_of"])
+                alias.update(code=actual["code"], target_integrity=actual["integrity"],
+                             target_capture_id=actual.get("capture_id"))
             write_index(batch, output, rows)
         notice(f"Batch finished in {time.monotonic() - schedule.started:.1f}s")
         for row in rows:

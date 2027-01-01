@@ -155,10 +155,11 @@ class Distribution(unittest.TestCase):
         self.run_json("cleanup", "--apply")
         self.assertEqual(receipt.stat().st_size, 1048577)
 
-    def test_old_provider_does_not_drop_new_modules_from_source(self):
+    def test_old_provider_does_not_drop_new_members_from_source(self):
         active = self.run_json("install", "--apply")["active"]
-        for name in ("disktest/choices.py", "disktest_setup/new/entry.py"):
-            with self.subTest(module=name):
+        for name in ("disktest/choices.py", "disktest_setup/new/entry.py",
+                     "disktest/resources/sample.json", "disktest_setup/data.json"):
+            with self.subTest(member=name):
                 module = self.source / "source" / name
                 module.parent.mkdir(exist_ok=True)
                 module.write_text("raise AssertionError('never import during resolution')")
@@ -172,11 +173,18 @@ class Distribution(unittest.TestCase):
                     self.assertIn("inventory", result["blockers"][0])
                     self.assertEqual(self.run_json("status")["active"], active)
                 module.unlink()
+                if name.count("/") == 2:
+                    module.parent.rmdir()
 
     def test_local_fixture_and_other_products_never_become_release_files(self):
         fixture = self.source / "tests/engine/fixtures/local-only.json"
         fixture.write_text("invented private data")
         (self.source / "source/other-product.py").write_text("another product")
+        package = self.source / "source/disktest"
+        (package / "README.md").write_text("local documentation")
+        cache = package / "__pycache__"
+        cache.mkdir(exist_ok=True)
+        (cache / "old.pyc").write_bytes(b"old compiled file")
         self.call([*PYTHON, self.source / "tools/direct_archive.py", self.root / "rebuilt"])
         for path in self.media.iterdir():
             self.assertTrue(path.read_bytes() == (self.root / "rebuilt" / path.name).read_bytes(), path.name)

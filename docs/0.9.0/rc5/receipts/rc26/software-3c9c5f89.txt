@@ -1,0 +1,40 @@
+DiskTest 0.9.0-rc.26 software review, 1 January 2027 AEDT
+Supplementary evidence for the direct publication route. Independent decisions accompany this file.
+Frozen source 3c9c5f8962edb77e2398510246773caa896f5499
+Git tree 4471c16e273a346514b82a5521665c13255547c6
+Tracked inputs before evidence 667154c0b93073e25687271c951c3375e2bfae6f51b75e26b9f9a89820caa198
+Runtime SHA-256 1ea074ab61ba6caf9e9f59b5f2efe5b63d6fc05e86e6e701791ac0ca30026837
+
+Exclusion
+The application matrix passed at 84d76f3728125efba4ba36d6e048916af98c0fa4 but https://github.com/Julesc013/disktest/actions/runs/53065938781 job 164325009362 failed before writing a tag. The candidate workflow selected main. The shared publisher required release/disktest-0.9.0-rc.26. The access preflight checks authorization and visibility only. Historical simulated publication tests did not send this product version through the transaction.
+
+Reproduction and correction
+At a6f8ccb2f7dc5410a82be5cc42ec685217f0ecd6 the added direct metadata test reproduced both acceptance of the wrong branch and rejection of main. The corrected list adds only RC26. Every direct preparation, including application and guest CI, checks the current route locally before building. The shared publisher still enforces the version, source, flags, readiness and unchanged assets.
+python3 -IB -m unittest discover -s tests -p test_product_publication_090.py -v
+Repeat with test_release_readiness.py, test_current_publication_083.py and test_historical_publishing_083.py. All 6 + 32 + 24 + 27 passed on Python 3.12.16. The new case uses the existing synthetic GitHub client, readiness stub and temporary files. Check the sealed register separately before promoting.
+A second simulation passed the actual four files and checkout to the direct entry with a fake service. The unsealed register refused before the first API request. Checked branch choices for RC1 through RC27 and four stable inputs. Changed VERSION in memory to RC21, RC22, RC27 and 1.0.0-beta.1, then simulated the prior wrong branch for RC26. All five preparations refused before making an output directory.
+
+Unchanged deliveries
+Compared to 7725bc350a6e0c64b20f4ed50b07fac99cbe27fc the changes outside readiness evidence are tools/direct_publish.py, tools/publish_release.py and tests/test_product_publication_090.py. See software-7725bc35.txt for setup regressions and earlier positive and adverse controls. No change in source/disktest, source/disktest_setup, router, run.py, tests/engine or curated builders. Rebuilt three packages and SHA256SUMS and compared against both earlier files and a fresh hosted delivery.
+e7d3ded8de160db214c28ab4d4282c6c84a9f1ae3e2352e17fc8c1c3ef64ba73  DiskTest-0.9.0-rc.26-setup.zip
+c2d64372f85ef1e35267c0490d24fa0b942a5f08dea6439d3dd034e07ad7fa26  DiskTest-0.9.0-rc.26-source.zip
+6281098ed5544ce66325af6be634c3e9e3f9c201987a70ee60b618027229a6c0  DiskTest-0.9.0-rc.26.pyz
+590dda1d60545c44f5a97afba2972ee417737b6a925c90cfba0e7e388be32062  SHA256SUMS
+
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -IBS tests/engine/fixtures/packed_suite.py FILE
+Local Python 3.12.16 ran 178 tests in 68.100 s and 153 from each separate package. The only skip in each suite was B15, the future picker. The portable, setup and source suites each imported 13 application modules from the tested medium.
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.26
+python3 -B tools/release_readiness.py --fingerprint
+Both returned success.
+
+https://github.com/Julesc013/disktest/actions/runs/53067119048
+Each hosted interpreter ran 178 tests with B15 deferred.
+164325730492 Python 3.11 55.519 s 110840 KiB
+164325730343 Python 3.12 46.553 s 110056 KiB
+164325730388 Python 3.13 58.676 s 73988 KiB
+164325730446 Python 3.14 49.910 s 84340 KiB
+164325730320 packaging passed 143 companion methods and three package suites. The direct-build archive 18372460969 SHA-256 c2d231e1bed8bbb3f5a7156ca06c17feb81f23527070fb54642cb8e741997ffc contains the four matching files.
+Access check https://github.com/Julesc013/disktest/actions/runs/53067119107 passed.
+164325730064 guest passed. Archive 18372761473 SHA-256 ddc0df609c4ba63bf8a0115c2211cfbe75077ee086bf56ebba6a67e866ddb030. Rebuilt with tools/direct_publish.py --prepare NEW --compare direct-build --console direct-guest/console. All byte comparisons passed. The private guest emitted the eight distinct full SAS receipts, installed order, isolated persistent error at 8388608 of 33554432 bytes, controller checks for mptsas, ahci, usb-storage and nvme, resumed Read and managed removal.
+These checks do not demonstrate public delivery, physical media behaviour, unattended recovery or stable acceptance. No target on a real station was used.

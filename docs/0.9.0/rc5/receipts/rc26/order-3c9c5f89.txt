@@ -1,0 +1,26 @@
+DiskTest 0.9.0-rc.26 independent order review, 1 January 2027 AEDT
+Reviewer /root/rc26_order_f, independent subagent
+Source 3c9c5f8962edb77e2398510246773caa896f5499
+Git tree 4471c16e273a346514b82a5521665c13255547c6
+Runtime SHA-256 1ea074ab61ba6caf9e9f59b5f2efe5b63d6fc05e86e6e701791ac0ca30026837
+R5-G1 PASS for command, output and order evidence
+R5-G2 PASS for request, health and grading
+R5-G5 PASS for direct interface and controls
+
+Frozen checkout, Python 3.12.16, Bash
+git rev-parse HEAD HEAD^{tree}
+git diff --exit-code 7725bc350a6e0c64b20f4ed50b07fac99cbe27fc HEAD -- source run.py tools/order_index.py tools/direct_archive.py
+git diff 7725bc350a6e0c64b20f4ed50b07fac99cbe27fc HEAD -- tools tests
+python3 -IB -m unittest discover -s tests -p 'test_product_publication_090.py'
+python3 -B tools/direct_publish.py --prepare EMPTY_TEMP_DIR
+umask 0002
+python3 -B -m unittest tests.engine.test_{workshop_journey,health,workshop_health,assessment,order_index,procedure,receipt,journey,policy,start,output,command} tests.engine.test_setup.Distribution.test_{old_provider_does_not_drop_new_members_from_source,local_fixture_and_other_products_never_become_release_files}
+
+The checkout was clean before and after. The first diff was empty. The second changes the shared publication route for RC26, moves metadata into a testable function and checks that the direct candidate is eligible for main during preparation. Six publication cases passed with a fake client, including refusal of both wrong branches and unchanged latest. The four regenerated file names, byte counts and SHA-256 values matched docs/0.9.0/rc5/receipts/rc26/software-7725bc35.txt. The focused tests passed 118 of 118 in 23.151 seconds, child peak 93,892 KiB.
+
+I reran both independent probes from the additional methods in docs/0.9.0/rc5/receipts/rc26/order-7725bc35.txt on this checkout and its freshly generated PYZ. The probe instructions have SHA-256 eedafc176122441bb496c7a16794149c8bacfbe2a1b73ad79a08b130d9110519.
+G1. Read modified only the approved 65,536-byte sample on the 2,097,664-byte regular file. Zero left exactly the full file zeroed. Plain output matched the exported log. All 14 reordered or incomplete evidence controls were rejected without PASS. Missing delivery remained unknown. Empty readback prevented a positive grade.
+G2. All 16 NVMe checks agreed across both formats. Confirmed temperature alone passed, reliability and combined faults failed, unknown warning remained unresolved. Missing health required explicit acceptance and remained visible on PASS. First probe took 3.388 seconds, driver peak 30,108 KiB.
+G5. All 38 default-No and active-system checks left the file untouched. Five SIGINT and PTY controls passed. Skip/Skip, End and Skip/End had zero long attempts and incomplete orders with both coverage and health disclosures. Skip/Resume and Resume settled one transfer each. The first Skip requested return health. Every sequence observed final health and matched the transcript, control audit and recorded result. Second probe took 0.821 seconds, driver peak 29,856 KiB.
+
+Scope is prerelease software only. These probes used controlled fixture inputs, disposable files, simulated hardware observations and private journal copies. No physical testing, hosted result, publication or public download is established here. The branch fix leaves historical version routing intact. Recheck the chosen route when preparing each future version.

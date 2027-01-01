@@ -1,0 +1,36 @@
+DiskTest RC26 follow-up station review, 1 January 2027 AEDT
+Independent subagent /root/rc26_station_f
+Frozen source 3c9c5f8962edb77e2398510246773caa896f5499
+
+R5-G3 PASS for direct selection, identity and active use.
+R5-G4 PASS for operation, coverage and custody on a dedicated station with trusted native non-forking GNU dd.
+R5-G8 PASS for software integration, cost and peer isolation.
+
+Scope
+Applied the direct software questions in docs/0.9.0/QUALIFICATION-STATUS.md. Verified station-7725bc35.txt against SHA-256 451f92d5016d824bc27e89ce0e8ece43b7ccdf35b5c32d31cc891e715fca9b6d. Inspected git diff 7725bc35 HEAD and ran git diff --exit-code 7725bc35 HEAD -- source tests/engine .github/workflows run.py tools/direct_archive.py tools/order_index.py. The latter was empty. The application and guest trees are 7e3fdeaa940076e44f0409ee4ce74514114aa1a4 and 765b3200f30f3a5e407d8f48ace36b51ce1cc63c. Reviewed the change to the publication route, its new test and the previous job 164325009362 refusal.
+
+Local reproduction in a clean detached checkout with umask 0002, Python 3.12.16 and GNU dd 9.7
+python3 -B -m unittest -v tests.engine.test_{device,topology,revalidation,media,filesystem,receipt,procedure,command,population,workshop_journey,assessment,policy,start,order_index,journey,health,workshop_health,output,publication}
+python3 -B -m unittest discover -s tests -p test_product_publication_090.py -v
+python3 -B tests/engine/fixtures/gpt_probe.py
+python3 -B tests/engine/fixtures/order_cost.py
+python3 -B tests/engine/fixtures/parallel_probe.py
+python3 -B tools/direct_publish.py --prepare BUILD
+
+All 150 engine checks passed in 24.845 s, including the adverse guest receipt tests. A fresh parent measured 95,028 KiB of peak child RSS. The six simulated publication checks passed. In a private synthetic transcript with the three exact payload hashes, all required witnesses and eight SAS receipts, direct_publish.prepare accepted the complete case. Replacing any of the three hashes, omitting any of the swap, alias or throttled-peer witnesses or returning a different release branch each caused refusal. Branch drift stopped preparation before the directory was created.
+
+Reran the paired EFI, transfer, Skip, End, Resume and stalled peer controls described in station-7725bc35.txt. Eight boot signature decisions and eight truncation refusals agreed. All 20 native transfers covering 83,904,512 bytes at 512 and 4096 logical bytes preserved both guards. All 120 rejected ranges left position and bytes untouched. Skip with helper status 125, 126 or 127 prevented retry and PASS. End during sample precheck and Resume with a new writer both prevented the sample. Six GPT controls passed.
+
+Across 63 timed orders with 1, 11 and 24 simulated entries, the SMART request counts stayed at 2, 4 and 2 for SAS HDD, SAS SSD with a missing endurance page and SATA SSD. Status 0 and 5 remained distinct after both pipes closed. Barrier checks with 1, 8, 11 and 16 processes took 0.63, 1.34, 1.26 and 2.08 s with verified bytes and transcripts. Ten independent Zero jobs completed 20,976,640 bytes in 0.851 s before I released an eleventh stalled sample flush with OSError. That order exited 2 and attempted final health without a PASS.
+
+The three packages were byte-identical to 7725bc35 including after rebuilding from extracted product source. Reran the same five extracted setup methods named in station-7725bc35.txt, all passed in 17.417 s. Reran PYZ, source and setup ZIP on fresh prefixes with masks 0000, 0002, 0022 and 0077. Initial installation, identical repeats, managed version, EOF at inspection, verification, smoke check and removal passed in 9.958 s.
+
+Hosted evidence https://github.com/Julesc013/disktest/actions/runs/53067119048
+Python 3.11 through 3.14 each ran 178 tests with 177 passes and only the deferred B15 menu check skipped.
+I checked all six job logs for the frozen SHA. Packaging job 164325730320 passed 152 tests and deferred B15 in each of the three archives, with 13 modules imported from each. The three SHA-256 values in station-7725bc35.txt matched my builds, the packaged artifacts, /delivery/ on the guest and its independent rebuild.
+
+Offline guest job https://github.com/Julesc013/disktest/actions/runs/53067119048/job/164325730064
+The console reached DISKTEST_SYNTHETIC_COMPLETE. Verified offline setup, managed entry and removal, direct inspection and refusal, busy and changed mounts, writer and alias protection and swap retention. The guest independently verified 512-byte Zero and 4096-byte Read. It exercised SAS, AHCI, USB and NVMe. Counted 17 remount comparisons, 17 verified layout removals and eight distinct overlapping SAS receipts totalling 1,077,936,128 bytes. Ten peers finished before the throttled eleventh.
+The interrupted 160 MiB Read resumed at a kernel-measured 24 MiB and finished 136 MiB more. Two Skips and End in separate orders settled 52 and 24 MiB respectively with outstanding ranges disclosed. Injected EIO and retry credited 8 MiB of 32 MiB without a grade. The guest indexed 48 sessions including 29 assessments. The 28 PASS and 26 Complete lines agree with the assertions of 26 complete passes, two limited passes and one incomplete ungraded case.
+
+Clean frozen checkout before and after. No real devices, customer records or live publication used. Hidden paths, competing remote actors, detached helpers, physical firmware behaviour, field throughput, deployment and stable acceptance remain outside these decisions.

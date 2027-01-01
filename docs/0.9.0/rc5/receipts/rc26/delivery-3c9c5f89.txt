@@ -1,0 +1,23 @@
+DiskTest 0.9.0-rc.26, review H, 1 January 2027 AEDT
+Reviewer /root/rc26_download_review, kind subagent, independent true
+Source commit 3c9c5f8962edb77e2398510246773caa896f5499
+sha256-tracked-inputs-v1 667154c0b93073e25687271c951c3375e2bfae6f51b75e26b9f9a89820caa198
+
+SHA-256                                                          Bytes   File
+e7d3ded8de160db214c28ab4d4282c6c84a9f1ae3e2352e17fc8c1c3ef64ba73 168791 DiskTest-0.9.0-rc.26-setup.zip
+c2d64372f85ef1e35267c0490d24fa0b942a5f08dea6439d3dd034e07ad7fa26 431644 DiskTest-0.9.0-rc.26-source.zip
+6281098ed5544ce66325af6be634c3e9e3f9c201987a70ee60b618027229a6c0 154979 DiskTest-0.9.0-rc.26.pyz
+590dda1d60545c44f5a97afba2972ee417737b6a925c90cfba0e7e388be32062    286 SHA256SUMS
+
+R5-G6 PASS. The failed job https://github.com/Julesc013/disktest/actions/runs/53065938781/job/164325009362 checked the reviewed build but rejected the main route before staging. H changes publication tools, a test and the open register only. python3 -B tools/direct_publish.py --prepare DIST matched independent python3 -IBS tools/direct_archive.py NEW runs from the checkout, extracted source and full git archive. All bytes agree with G and with the verified direct-build artifact 18372460969, 208418 bytes, SHA-256 c2d231e1bed8bbb3f5a7156ca06c17feb81f23527070fb54642cb8e741997ffc.
+
+Rehearsal. The CurrentPublicationTests and ProductPublicationTests classes passed 24 cases. I also invoked direct_publish.publish on the actual built files using the clean revision, fake repository and ProductGitHub service in place of GitHubCLI. Network connects were forbidden. The real open register stopped the request. To exercise the transaction after that check I substituted a passing readiness response. Main staged four matching files as a prerelease, left stable latest unchanged, did nothing on repeat and resumed a partial draft with just two uploads. Forcing the previous route blocked prepare before output. Wrong branch, tag, prerelease or latest flags, moved main, conflicting tag, changed latest during upload, mismatched digest and differing bytes without a digest all blocked. This exercises the service contract without creating a real tag, draft or publication.
+
+Repeated the delivery-7725bc35.txt controls. Full directory and one-root ZIP mapped to one installed payload. Extra code and resources including disktest/resources/sample.json were consistently refused in directories and both ZIP layouts. Even forced updates preserved installed files. The synthetic newer provider from all three formats installed its on-demand help module, passed smoke, rolled back and uninstalled. A wrong setup pin and single changed PYZ byte failed. Separate setup update, portable relocation, rollback, pin, cleanup and downgrade controls passed. All five creation masks succeeded. Twenty pre-existing writable parent and prefix checks refused without changes.
+
+R5-G7 PASS. The Git-free source under umask 0002 passed 176 cases plus B15 deferred with Python 3.13.5 -IB -m unittest discover -s tests/engine -t . -v. Each python3 -IBS tests/engine/fixtures/packed_suite.py PACKAGE run passed 152 with B15 deferred and 13 application modules from the selected package. Concurrent test and launch batches took 90.7 seconds with peak child RSS 112996 KiB. https://github.com/Julesc013/disktest/actions/runs/53067119048 recorded 178 cases per Python 3.11–3.14 job with the menu deferred. Packaging matched the fingerprint and replayed all three packages and 143 companion tests.
+Verified direct-guest artifact 18372761473 from job 164325730064, 20132 bytes, SHA-256 ddc0df609c4ba63bf8a0115c2211cfbe75077ee086bf56ebba6a67e866ddb030. Rebuilding with --compare HOSTED --console console accepted all three package hashes and refused a copy missing the installed-order witness. The disconnected Debian 13 guest recorded user and system setup, installed order, removal, 512-byte Zero, 4096-byte Read, eight overlapping SAS orders and 48 indexed sessions with 29 assessments.
+
+R5-G9 PASS. Reviewed operator, installation, station and release guidance are unchanged. Public Markdown passed. Actual build downloads passed 60 launch checks across Python 3.12.16 and 3.13.5. Bench().run(["fictional"]) matched the gallery and human log and zeroed the 2097664-byte temporary file. Decline, inspection, protected and busy cases changed no bytes. Edit prompted twice and prepared once.
+
+https://github.com/Julesc013/disktest/actions/runs/53067119107 found no release and zero persistent mutations. Software scope only. No checkout edits, publication, physical orders or hardware. Actual public retrieval belongs to G10 after promotion. G11 and A32 remain separate.

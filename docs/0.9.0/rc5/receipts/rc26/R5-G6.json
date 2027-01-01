@@ -8,17 +8,17 @@
   "independent_review": {
     "kind": "subagent",
     "id": "/root/rc26_download_review",
-    "source_commit": "7725bc350a6e0c64b20f4ed50b07fac99cbe27fc",
+    "source_commit": "3c9c5f8962edb77e2398510246773caa896f5499",
     "independent": true
   },
   "evidence_refs": [
     {
-      "reference": "docs/0.9.0/rc5/receipts/rc26/delivery-7725bc35.txt",
-      "sha256": "d68be0dfdead5144f34bd806affdd000f244eda02e5a4aaeb1a30288d676d32b"
+      "reference": "docs/0.9.0/rc5/receipts/rc26/delivery-3c9c5f89.txt",
+      "sha256": "3dcdb0c97ccb78ed7542cf6376de5f2323efa4c846ab3ad5af835139c1628d91"
     },
     {
-      "reference": "docs/0.9.0/rc5/receipts/rc26/software-7725bc35.txt",
-      "sha256": "dd15568b93f2b5ea693d344f83a31d2fe1e048d51cfe292e37da6e6fa682c04c"
+      "reference": "docs/0.9.0/rc5/receipts/rc26/software-3c9c5f89.txt",
+      "sha256": "d0e057176c26db753e59b15a5e9b0ebe78892a0c4f81fe9dfb538be92605fcd7"
     }
   ]
 }

@@ -423,7 +423,10 @@ def supported_columns(real: str, commands: list[list[str]], runner: Any = None) 
             return names
         except (ValueError, KeyError, TypeError) as exc:
             raise RuntimeError(f"invalid native column-list JSON: {exc}") from exc
-    if not unknown_option(proc.stderr):
+    errors = [line.strip() for line in proc.stderr.splitlines() if line.strip()]
+    # Older util-linux adds a help hint. Never hide a second, unrelated error.
+    if (not errors or not unknown_option(errors[0]) or "--list-columns" not in errors[0]
+            or any(not re.fullmatch(r"Try .+--help. for more information\.", s) for s in errors[1:])):
         raise RuntimeError("cannot inspect native columns: " +
                            (proc.stderr.strip() or f"exit status {proc.returncode}"))
     # util-linux versions before --list-columns put names in the C-locale help.
@@ -522,15 +525,15 @@ def read_snapshot(real: str, settings: Settings, columns: list[Column],
         if required:
             raise RuntimeError("native lsblk does not support required columns: " + ", ".join(required))
         observe = supported_observe
-        if missing:
-            warnings.append("unsupported optional columns omitted: " + ", ".join(c.field for c in missing))
         active = [c for c in active if c.field in available]
-        if cache is not None:
-            cache["fields"] = {c.field for c in active}.union(observe)
+        fields = {c.field for c in active}.union(observe)
         proc = query()
         if proc.returncode != 0:
             raise RuntimeError("native lsblk query failed after optional-column fallback: " +
                                (proc.stderr.strip() or f"exit status {proc.returncode}"))
+    if fields is not None and len(active) != len(columns):
+        omitted = ", ".join(c.field for c in columns if c.field not in fields)
+        warnings.append("unsupported optional columns omitted: " + omitted)
     if proc.stderr.strip():
         warnings.append("native lsblk: " + proc.stderr.strip())
     if cache is not None and cache.get("raw") == proc.stdout:
@@ -539,6 +542,8 @@ def read_snapshot(real: str, settings: Settings, columns: list[Column],
         data = validate_snapshot(proc.stdout)
         if cache is not None:
             cache.update(raw=proc.stdout, data=data)
+    if cache is not None and fields is not None:
+        cache["fields"] = fields
     return Snapshot(data, active, warnings, queries, capabilities)
 
 

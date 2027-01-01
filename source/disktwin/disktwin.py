@@ -851,7 +851,26 @@ def smart_reports(get, log):
         log["identity_conflict"] = True
         log["warnings"].append("SMART reports identify different drives.")
         return {}, None
-    return (reports[0] if reports else {}), (None if log.get("health_conflict") else next(iter(verdicts), None))
+    combined = {}
+    for page in reports:
+        for key in ("serial_number", "model_name", "scsi_model_name"):
+            if isinstance(page.get(key), str) and page[key].strip():
+                combined[key] = page[key]
+    # Capacity and block size must come from the same reply.
+    geometry = set()
+    for page in reports:
+        cap = page.get("user_capacity")
+        if isinstance(cap, dict):
+            pair = positive(cap.get("bytes")), positive(page.get("logical_block_size"))
+            if all(pair):
+                geometry.add(pair)
+    if len(geometry) == 1:
+        size, sector = geometry.pop()
+        combined.update(user_capacity={"bytes": size}, logical_block_size=sector)
+    elif geometry:
+        log["invalid_geometry"] = True
+        log["warnings"].append("SMART reports disagree on geometry.")
+    return combined, (None if log.get("health_conflict") else next(iter(verdicts), None))
 
 
 def derive_fixture(get, log):
@@ -925,6 +944,10 @@ def derive_fixture(get, log):
                 continue
             data = get(file) or b""
             ns = match[1] or "selected"
+            if match[1] and (not positive(ns) or positive(ns) >= 0xffffffff or ns.startswith("0")):
+                warnings.append("Invalid NVMe namespace identifier")
+                log["namespace_conflict"] = True
+                continue
             if len(data) != 4096:
                 warnings.append("Incomplete NVMe namespace " + ns)
                 continue
@@ -1178,7 +1201,9 @@ def validate_attempts(log, journal):
     for row in journal or []:
         label, n, status = row["label"], row["attempt"], row["status"]
         rc = row.get("returncode")
-        if not label or type(n) is not int or n not in (0, 1, 2):
+        if (not isinstance(label, str) or not label or type(n) is not int or n not in (0, 1, 2)
+                or not isinstance(row.get("argv"), list) or not row["argv"]
+                or any(not isinstance(arg, str) for arg in row["argv"])):
             raise ValueError("Invalid attempt")
         if n == 0:
             if status not in ("missing", "skipped") or rc is not None:
@@ -1297,7 +1322,10 @@ def validate(plain, expected=None, summary=None):
             source = dict(log, warnings=[])
             for key in ("invalid_geometry", "health_conflict", "identity_conflict"):
                 source.pop(key, None)
-            source.update(log["observed_identity"])
+            initial = log["observed_identity"]
+            if not isinstance(initial, dict) or set(initial) != {"serial", "model", "wwid"}:
+                raise ValueError("Invalid identity observation")
+            source.update(initial)
             derived = derive_fixture(evidence.get, source)
             if (derived != fixture or log.get("coverage") != derived["coverage"] or
                     log.get("smart_passed") is not derived["smart_passed"]):

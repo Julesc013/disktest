@@ -132,8 +132,13 @@ timeout 750 qemu-system-x86_64 -machine q35,accel=tcg -cpu max -smp 2 -m 3072 -n
     -append 'console=ttyS0,115200 quiet panic=1 disktwin_guest=1' -serial file:"$r/console.log" \
     -chardev file,id=files,path="$r/out.tar" -device virtio-serial-pci \
     -device virtserialport,chardev=files,name=test,nr=1 "${args[@]}"
+grep -E '^(START |END |RESULT |END_GUEST|smartctl |nvme version)' "$r/console.log" || true
 mkdir "$r/out"
 tar xf "$r/out.tar" -C "$r/out"
-python3 -IBS inspect.py "$r"
+if ! python3 -IBS inspect.py "$r"; then
+    tail -60 "$r/console.log"
+    grep -E 'REVIEW|error|timeout|Traceback' "$r/out/messages" | tail -40 || true
+    exit 1
+fi
 python3 -IBS disktwin.py --verify "$r"/out/DiskTwin-*.json --json > "$r/summary.json"
 cp "$r/audit.json" "$GITHUB_WORKSPACE/guest.json"

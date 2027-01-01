@@ -1,5 +1,12 @@
 # Changelog
 
+## DiskTwin 0.5 · 0.5.0
+
+- Follow each drive in a timestamped transcript and watch the active group or completed targets on one terminal line. Use plain output for saved sessions.
+- Collect baseline SMART JSON, preserve SAT width and NVMe command sets, count framed SCSI replies, and report conflicting health or incomplete namespaces without guessing.
+- Recheck new fixtures against original replies, keep verified sibling results when an alias fails, and isolate unavailable routes. Preserve completed evidence after a pipe closes.
+- Check the installed launcher, repair missing locks and allow distinct application and setup copies to be recovered in sequence from exact local media.
+
 ## DiskTwin 0.4 · 0.4.0
 
 - Start with whole disks, show hidden rows with H, refresh with R and recheck the selected identity. Preserve direct paths, ranges and batch capture.

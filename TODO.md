@@ -1,5 +1,16 @@
 # DiskTest 0.9 work plan
 
+## DiskTwin 0.5.0 · independent branch
+
+- [x] DT5-1 · Re-derive geometry and SMART evidence, reject invalid active formats and separate controller and namespace scope.
+- [x] DT5-2 · Recognise qualified SAT and CSI replies, capture baseline SMART JSON and account for malformed, missing and excluded pages.
+- [x] DT5-3 · Isolate blocked selections and preserve verified siblings and recoverable staging when output fails.
+- [x] DT5-4 · Check the installed command and recover missing locks or distinct application and provider payloads.
+- [x] DT5-5 · Keep a permanent transcript and an optional one-line terminal footer with real counts and elapsed time.
+- [ ] DT5-6 · Bind the independent reviews, guest measurements, source rebuilds and publication receipt to one frozen source on the separate release branch. Preserve earlier assets and the main project’s Latest selection.
+
+For 0.6, measure 1, 4, 8 and 16 drives on approved physical controllers and expand qualified adapter coverage from demonstrated gaps. Keep offline deployment and staged recovery in scope. Reconsider duration weighting only with representative data.
+
 ## DiskTwin 0.4.0 · independent branch
 
 - [x] DT4-1 · Reproduce missing helper discovery, picker clutter, incomplete summaries and silent calls with anonymous controls. Keep device spacing, serialised routes and best-effort capture.
@@ -7,7 +18,7 @@
 - [x] DT4-3 · Build the same portable program, guided setup and universal source. Test independent offline maintenance and recovery without device access.
 - [x] DT4-4 · Exercise the three distribution formats, simulated multi-target workloads and adverse cases. Bind publication to a separate reviewed source revision.
 
-Release checks belong to the exact source revision and the separate publication workflow. Keep earlier releases and the repository Latest selection intact. A future 0.5 investigation can assess granular progress and estimates without replacing the line transcript.
+Release checks belong to the exact source revision and the separate publication workflow. Keep earlier releases and the repository Latest selection intact.
 
 Scope is the standalone DiskTwin branch. The DiskTest queue below is unchanged.
 

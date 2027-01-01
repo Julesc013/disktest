@@ -80,6 +80,7 @@ def audit(directory):
                 if re.match("^/dev/[^ ]+ disk ", line)}
     tally, family, failures = collections.Counter(), collections.Counter(), collections.Counter()
     verified, gaps, cache, events = [], [], set(), []
+    primary = native = 0
     transcript = (output/"messages").read_text(errors="replace")
     assert "\x1b" not in transcript and transcript.count("] VERIFIED ") == 20
     for row in index["targets"]:
@@ -91,6 +92,17 @@ def audit(directory):
         assert manifest["serial"] == serial
         fixture = json.loads(data["fixture.json"])
         consume(fixture, serial, device)
+        labels = {p["label"]: p for p in manifest["probes"]}
+        if not serial.startswith("LAB-USB"):
+            smart = labels["smart/basic-json"]
+            assert smart["argv"][1:] == ["-a", "-j", device]
+            assert json.loads(data[smart["stdout"]])["smartctl"]["exit_status"] == smart["returncode"]
+            primary += 1
+        if serial.startswith("LAB-NVME"):
+            for key, size in (("id-ctrl",4096), ("smart-log",512), ("id-ns-"+serial.split("-")[-1],4096)):
+                probe = labels["nvme/"+key+"-raw"]
+                assert probe["status"] == "ok" and len(data[probe["stdout"]]) == size, probe
+            native += 1
         chain = []
         for p in manifest["probes"]:
             for k in ("stdout", "stderr"):
@@ -119,8 +131,9 @@ def audit(directory):
             gaps.append(b["monotonic"] - a["monotonic"] - a["seconds"])
         verified.append((serial, fixture["smart_passed"], len(data)))
     assert len({sn for sn, _, _ in verified}) == 20 and min(gaps) >= 1
+    assert primary == 16 and native == 3
     peak = concurrency(events)
-    summary = dict(sha256=sha, elapsed_cli=duration, index_elapsed=index["seconds"], status=tally,
+    summary = dict(primary_smart_json=primary, native_nvme=native, sha256=sha, elapsed_cli=duration, index_elapsed=index["seconds"], status=tally,
                    by_family=family, unique_shared=len(cache), minimum_gap=min(gaps),
                    peak_devices_and_pack=peak["all"], peak_archive=peak["archive"],
                    peak_per_route=max(v for k, v in peak.items() if k not in ("all", "archive")),

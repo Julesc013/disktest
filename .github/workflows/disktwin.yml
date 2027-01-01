@@ -1,7 +1,7 @@
 name: DiskTwin qualification
 on:
   push:
-    branches: [work/disktwin-0.4.0, disktwin]
+    branches: [work/disktwin-0.5.0, disktwin]
     paths:
       - 'source/disktwin/**'
       - 'tools/disktwin/**'
@@ -64,6 +64,10 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Test source, portable, ZIPs and installed commands
         run: |
+          if ! command -v zstd >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends zstd
+          fi
           python3 -IBS tools/disktwin/build.py dist/twin
           python3 -IBS tests/disktwin.py
           python3 -IBS -m unittest discover -s tests/delivery/disktwin -v

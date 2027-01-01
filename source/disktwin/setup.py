@@ -514,8 +514,8 @@ class Store:
         finally:
             os.close(fd)
 
-    def smoke(self, state):
-        for key in {state["app"], state["provider"]}:
+    def smoke(self, state, exclude=()):
+        for key in {state["app"], state["provider"]} - set(exclude):
             folder = self.instances/key
             version = json.loads(bounded(folder/"receipt.json"))["version"]
             for flags in (["--version"], ["setup", "--help"]):
@@ -524,6 +524,14 @@ class Store:
                 if cp.returncode or (flags[0] == "--version" and
                                      cp.stdout.strip() != ("DiskTwin "+version).encode()):
                     raise Blocked("Installed version or setup entry check failed", 1)
+
+    def check_launch(self, state):
+        version = state["app"].rsplit("-", 1)[0]
+        for args in (["--version"], ["setup", "--help"]):
+            cp = subprocess.run([self.command, *args], stdin=subprocess.DEVNULL,
+                                capture_output=True, timeout=12)
+            if cp.returncode or args == ["--version"] and cp.stdout.strip() != ("DiskTwin "+version).encode():
+                raise Blocked("Installed launcher check failed. Use fresh media to repair")
 
     def remove_instance(self, state, key, directory=None):
         d = directory or self.instances/key
@@ -584,7 +592,7 @@ class Store:
         erase(self.intent)
 
 
-    def apply(self, old, plan, entries, payload, receipt):
+    def apply(self, old, plan, entries, payload, receipt, pending_repair=None):
         with self.exclusive():
             if self.intent.exists():
                 raise Blocked("Run recover first", 5)
@@ -611,9 +619,10 @@ class Store:
                     sync_dir(self.stage)
                 if plan and plan.get("app"):
                     inspected = self.inspect(plan)
-                    if any(inspected[plan[k]]["condition"] != "intact" for k in ("app", "provider")):
+                    broken = {plan[k] for k in ("app", "provider") if inspected[plan[k]]["condition"] != "intact"}
+                    if broken != ({pending_repair} if pending_repair else set()):
                         raise Blocked("Damaged active pair. Repair the selected copy first")
-                    self.smoke(plan)
+                    self.smoke(plan, broken)
                     if not self.command.exists():
                         if sha(self.launch) != plan["launcher"]:
                             raise Blocked("Incompatible launcher. Use matching repair media")
@@ -758,6 +767,20 @@ def prepare(args, entry, assemble, store, old, entries, managed, result):
             proposed = None
     if action in ("setup", "update", "repair") and not store.command.exists():
         changes.append("create command " + str(store.command))
+    if action == "repair" and not store.lock.exists():
+        changes.append("restore lock " + str(store.lock))
+    if changes and proposed and proposed["app"]:
+        intact_after = intact | ({receipt["instance"]} if receipt else set())
+        damaged = {proposed[k] for k in ("app", "provider")} - intact_after
+        if damaged:
+            # Only advance the requested broken role with its exact recorded bytes.
+            # The other damaged copy stays untouched until its own media is supplied.
+            if action != "repair" or len(damaged) != 1 or current not in active-intact or current in damaged:
+                raise Blocked("Repair missing active media first: " + ", ".join(sorted(damaged)))
+            remaining, = damaged
+            result["pending_repair"] = remaining
+            flags = "--setup-only " if proposed["provider"] == remaining else ""
+            result["next"] = "Use fresh media for repair " + flags + "with SHA-256 " + entries[remaining]["sha256"]
     if changes and proposed:
         proposed["sequence"] += 1
     return (proposed if changes else old), payload, receipt
@@ -765,7 +788,7 @@ def prepare(args, entry, assemble, store, old, entries, managed, result):
 
 def display(result):
     for name in ("action", "outcome", "scope", "prefix", "command", "path_winner", "source",
-                 "active", "proposed", "origin", "integrity", "helpers", "changes", "retained",
+                 "active", "proposed", "origin", "integrity", "comparison", "helpers", "changes", "retained",
                  "stage_bytes", "reclaim_bytes", "blockers", "next"):
         value = result.get(name)
         if value not in (None, [], {}):
@@ -830,7 +853,9 @@ def operate(args, entry, verbs, assemble, resolve, result):
             or action == "verify" and not (args.source or args.online)):
         if old and old["app"]:
             store.check_entry(old)
-            ok = store.command.exists() and all(entries[old[k]]["condition"] == "intact" for k in ("app", "provider"))
+            ok = (store.command.exists() and store.lock.is_file() and os.access(store.lock, os.R_OK)
+                  and os.access(store.command, os.X_OK) and os.access(old.get("interpreter", ""), os.X_OK)
+                  and all(entries[old[k]]["condition"] == "intact" for k in ("app", "provider")))
             result["integrity"] = "intact" if ok else "drift"
             if not ok:
                 result["outcome"] = "drift"
@@ -843,6 +868,7 @@ def operate(args, entry, verbs, assemble, resolve, result):
             result["origin"] = "reference matched" if args.expected_sha256 else app.get("origin")
             if args.smoke:
                 store.smoke(old)
+                store.check_launch(old)
         else:
             result["integrity"] = "not installed"
             if action == "verify" or args.smoke:
@@ -866,15 +892,15 @@ def operate(args, entry, verbs, assemble, resolve, result):
         return
     if scope == "system" and os.geteuid():
         raise Blocked("System installation needs administrator permissions. No automatic elevation", 4)
-    store.apply(old, plan, entries, payload, receipt)
-    result["outcome"] = "applied"
+    store.apply(old, plan, entries, payload, receipt, result.get("pending_repair"))
+    result["outcome"] = "partial repair" if result.get("pending_repair") else "applied"
     result["active"] = selection(store.load())
 
 
 def consent(args, result):
     if args.dry_run or not args.apply and not args.interactive:
         result["outcome"] = "preview"
-        result["next"] = "Use --apply to commit the displayed change"
+        result["next"] = result.get("next") or "Use --apply to commit the displayed change"
         return False
     if not args.apply:
         result["outcome"] = "preview"
@@ -893,6 +919,8 @@ def maintain(argv, entry, version, verbs, assemble, resolve):
     code = 0
     try:
         operate(args, entry, verbs, assemble, resolve, result)
+        if result["outcome"] == "partial repair":
+            code = 3
     except EOFError:
         result["outcome"] = "cancelled"
     except KeyboardInterrupt:

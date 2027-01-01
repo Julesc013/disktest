@@ -85,6 +85,28 @@ class Lifecycle(unittest.TestCase):
         self.setup("repair")
         self.assertIn("0.5.0", self.version())
 
+    def test_lock_and_split_repair(self):
+        self.setup("setup")
+        (self.store/"lock").unlink()
+        for command in ("doctor", "verify", "status"):
+            self.setup(command, code=3)
+        self.assertEqual(self.setup("repair")["outcome"], "applied")
+        self.setup("doctor", "--smoke")
+        other = self.home/"provider.py"
+        other.write_bytes(self.script.read_bytes() + b"\n# distinct provider\n")
+        self.setup("update", other, "--force", "--setup-only")
+        selector = self.state()
+        self.assertNotEqual(selector["app"], selector["provider"])
+        for role in ("app", "provider"):
+            (self.store/"instances"/selector[role]/"disktwin.py").unlink()
+        preview = json.loads(self.cli("repair", self.script, "--portable", self.prefix, "--json"))
+        self.assertEqual(preview["pending_repair"], selector["provider"])
+        self.assertEqual(self.setup("repair", self.script, code=3)["outcome"], "partial repair")
+        self.setup("verify", code=3)
+        self.setup("repair", other, "--setup-only")
+        self.setup("doctor", "--smoke")
+        self.assertIn("DiskTwin", self.version())
+
     def test_uninstall(self):
         self.setup("setup")
         for name in ("example.tar.zst", "DiskTwin-batch.json", "partial/log"):

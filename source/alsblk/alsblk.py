@@ -144,7 +144,7 @@ class Snapshot:
 
 
 def err(message: str) -> None:
-    print(f"alsblk: {safe_text(message)}", file=sys.stderr)
+    print(f"alsblk: {safe_text(message)}", file=sys.stderr, flush=True)
 
 
 def parse_config(text: str, source: str = "<embedded>") -> tuple[Settings, list[Column]]:
@@ -1116,7 +1116,7 @@ def explain(snapshot: Snapshot, source: str, chosen: list[Column], rows: list[di
         print(f"Data query {i}   : {diagnostic_text(shlex.join(cmd), stream)}", file=stream)
     for cmd in snapshot.capabilities:
         print(f"Capability     : {diagnostic_text(shlex.join(cmd), stream)}", file=stream)
-    print("Query lines are diagnostics; no shell was used to execute them.", file=stream)
+    print("Query lines are diagnostics; no shell was used to execute them.", file=stream, flush=True)
 
 
 # One routing decision, on the first token only. Do not ask the backend for

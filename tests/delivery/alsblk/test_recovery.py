@@ -107,7 +107,8 @@ class Recovery(unittest.TestCase):
     def test_stale_confirmation_and_malicious_replacement(self):
         with contextlib.redirect_stdout(io.StringIO()), patch.object(sys.stdin, "isatty", return_value=True), \
              patch.object(sys.stdout, "isatty", return_value=True), \
-             contextlib.redirect_stderr(io.StringIO()), patch.object(sys.stdin, "readline") as answer:
+             contextlib.redirect_stderr(io.StringIO()), patch.object(sys.stderr, "isatty", return_value=True), \
+             patch.object(sys.stdin, "readline") as answer:
             for cancel in ("", "\n", "no\n"):
                 answer.return_value = cancel
                 self.assertEqual(app.maintenance(["install", "--user"]), 0)
@@ -404,3 +405,34 @@ class Recovery(unittest.TestCase):
         self.assertTrue(self.user.journal.exists())
         self.call("recover")
         self.assertFalse(self.cmd.is_symlink())
+
+    def test_invisible_prompt_cannot_consume_consent(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()), \
+             patch.object(sys.stdin, "isatty", return_value=True), patch.object(sys.stdout, "isatty", return_value=True), \
+             patch.object(sys.stdin, "readline", return_value="y\n") as answer:
+            self.assertEqual(app.maintenance(["install", "--user"]), 0)
+            answer.assert_not_called()
+            self.assertIn("preview", output.getvalue())
+            self.assertFalse(self.cmd.is_symlink())
+
+    def test_repeat_repair_with_both_sources_after_each_interruption(self):
+        self.call("install")
+        old = self.cmd.resolve()
+        newer = self.home / "next.py"
+        newer.write_bytes(synthetic(self.raw))
+        with patch.object(app, "VERSION", "9.0.0"), patch.object(app, "__file__", str(newer)):
+            self.call("upgrade")
+        new = self.cmd.resolve()
+        def repair():
+            return self.call("repair", "--source", str(SOURCE), "--source", str(newer))
+        for cut in range(1, 10):
+            old.unlink()
+            new.unlink()
+            stopped = self.interrupted(cut, repair)
+            repair()
+            self.assertEqual(repair()["outcome"], "unchanged")
+            self.assertEqual(old.read_bytes(), self.raw)
+            self.assertEqual(new.read_bytes(), newer.read_bytes())
+            if not stopped:
+                return
+        self.fail("No completed two-source repair")

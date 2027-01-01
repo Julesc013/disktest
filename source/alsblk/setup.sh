@@ -1,10 +1,10 @@
 #!/bin/sh
 # Compatibility entry. The historical install/uninstall commands include consent.
 set -eu
-usage() { echo 'Usage: sh setup.sh install|upgrade|uninstall [--user|--system|--both]'; }
+usage() { echo 'Usage: sh setup.sh install|upgrade|repair|uninstall [--user|--system|--both]'; }
 case ${1-} in
     -h|--help) usage; exit 0 ;;
-    install|upgrade|uninstall) action=$1 ;;
+    install|upgrade|repair|uninstall) action=$1 ;;
     *) usage >&2; exit 2 ;;
 esac
 [ "$#" -le 2 ] || { usage >&2; exit 2; }
@@ -14,6 +14,7 @@ case "$scope" in
     --user|--both) ;;
     *) usage >&2; exit 2 ;;
 esac
+if [ "$action" = repair ] && [ "$scope" = --both ]; then usage >&2; exit 2; fi
 here=$(CDPATH='' cd -P "$(dirname -- "$0")" && pwd)
 src=$here/alsblk.py
 [ -f "$src" ] && [ ! -L "$src" ] || { echo "Missing regular alsblk.py" >&2; exit 1; }

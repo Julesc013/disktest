@@ -1322,7 +1322,7 @@ def program_identity():
             raise RuntimeError("Unexpected managed program")
         data = path.read_bytes()
         if fingerprint(data) != path.parent.name or not declares_version(data):
-            raise RuntimeError("Managed program changed during startup. Retry --auto-version or verify from trusted media.")
+            raise RuntimeError("Managed program changed during startup. Retry --about or verify from trusted media.")
     return path
 
 
@@ -1332,17 +1332,40 @@ def declares_version(data):
 
 
 # Offline maintenance. Nothing below inspects the installation during inventory.
-SETUP_USAGE = """Usage: alsblk --setup ACTION [--user | --system | --both] [--dry-run | --apply] [--json]
-  install      Install new media, update a managed copy or repair identical bytes
-  upgrade      Update an existing installation, including confirmed 2.1.0 copies
-  status       Inspect copies, PATH and pending work
-  verify       Check installed and previous files without running them
-  rollback     Swap the active and previous releases
-  recover      Settle an interrupted change
-  uninstall    Remove verified managed files and retain settings
-Use --sha256 HEX to pin the program for install or upgrade. Use trusted local media.
-For 2.1.0 select an explicit scope. Only upgrade an installation you own.
-Without a terminal or with --json, changes require --apply. See type -a alsblk."""
+SETUP_ACTIONS = {
+    "status": "Show commands, versions, integrity and pending work",
+    "verify": "Check the active and previous copies without running them",
+    "install": "Install new media or update a managed copy",
+    "upgrade": "Upgrade an existing installation from this local file or ZIP",
+    "repair": "Restore missing files, execute bits or the command link without changing versions",
+    "rollback": "Swap the active and previous releases",
+    "recover": "Finish or undo an interrupted change",
+    "uninstall": "Remove verified software and retain settings",
+}
+INSTALL_ACTIONS = ("install", "upgrade")
+PAIRED_ACTIONS = (*INSTALL_ACTIONS, "uninstall")
+
+
+def setup_help(action=None):
+    if not action:
+        print("Usage: alsblk --setup ACTION [OPTIONS]")
+        for name, description in SETUP_ACTIONS.items():
+            print(f"  {name:11} {description}")
+        print("Use alsblk --setup ACTION --help for details. The ZIP takes ACTION directly.")
+    else:
+        scopes = "--user | --system" + (" | --both" if action in PAIRED_ACTIONS else "")
+        print(f"Usage: alsblk --setup {action} [{scopes}] [--json]")
+        print(SETUP_ACTIONS[action])
+    if action is None or action not in ("status", "verify"):
+        print("Preview with --dry-run. Use --apply to confirm. Redirected and JSON changes need --apply.")
+    if action is None or action in INSTALL_ACTIONS:
+        print("Run the new file or ZIP. No online lookup. Optional --sha256 HEX pins the program.")
+        print("Only upgrade a 2.1.0 copy you own. Choose the scope explicitly.")
+    if action == "repair":
+        print("For a missing payload use matching media or --source FILE for each missing alsblk.py.")
+        print("Edited files are preserved. For pending work use recover first.")
+    if action is None or action in PAIRED_ACTIONS:
+        print("For --both use the extracted, protected setup. The scopes commit separately.")
 
 
 class SetupError(Exception):
@@ -1458,7 +1481,6 @@ def smoke_test(path, item):
 # qualify for an explicit upgrade. Never derive a path from an untrusted link.
 V21 = dict(version="2.1.0", size=56284, mode=0o755, origin="file",
            sha256="08607b984752c6ffbd88b1b1c6656409cfa11a94c641440af6686377cb6d8d93")
-INSTALL_ACTIONS = ("install", "upgrade")
 
 
 class InstallStore:
@@ -1582,8 +1604,7 @@ class InstallStore:
         for item in records(state):
             issue = self.condition(item)
             if issue != "ok":
-                require_setup(item == state["active"], f"Damaged rollback file: {self.payload(item)}")
-                faults.append(issue)
+                faults.append(issue if item == state["active"] else "previous-" + issue)
         return state, None, faults
 
     def validate_pending(self, job, state, actual):
@@ -1612,17 +1633,21 @@ class InstallStore:
         if action == "recover":
             if pending:
                 return pending["after"] if self.recovery_committed(pending) else pending["before"]
-            require_setup(not faults or faults == ["legacy"], "No pending operation. Install identical media to repair.")
+            require_setup(not faults or faults == ["legacy"], "No pending operation. Use --setup repair with exact media.")
             return state
         require_setup(not pending, f"Inspect {self.journal} and run recover --{self.scope}", 5)
+        if action == "repair":
+            require_setup(state, "Repair needs a managed installation. Inspect status first.")
+            return state
         current = state and state["active"]
         if faults == ["legacy"]:
             require_setup(action == "upgrade", f"Confirm this 2.1 installation with upgrade --{self.scope}")
             require_setup(not os.path.lexists(self.payload(V21).parent), "Unowned 2.1 rollback destination")
             current = V21
         elif faults:
-            require_setup(action == "install" and item["sha256"] == current["sha256"],
-                          "Missing command, payload or execute permission. Install the identical file to repair.")
+            require_setup(action == "install" and item["sha256"] == current["sha256"]
+                          and not any(f.startswith("previous-") for f in faults),
+                          "Missing command, payload or execute permission. Use --setup repair with exact media.")
         if action in INSTALL_ACTIONS:
             require_setup(action != "upgrade" or current, f"No existing copy at {self.command}. Use install first.")
             if current and current["sha256"] == item["sha256"]:
@@ -1706,7 +1731,7 @@ class InstallStore:
             sync_directory(self.root)
         self.write(self.journal, None)
 
-    def stage(self, item, data):
+    def stage(self, item, data, *, smoke=True):
         path = self.payload(item)
         if self.condition(item) != "ok":
             require_setup(data is not None and fingerprint(data) == item["sha256"], "Wrong repair media")
@@ -1716,7 +1741,41 @@ class InstallStore:
             # that recovery needs to remove before the next upgrade.
             atomic_write(path, data, item["mode"], staging=self.versions)
         require_setup(self.condition(item) == "ok", "Staging failed", 1)
-        smoke_test(path, item)
+        if smoke:
+            smoke_test(path, item)
+
+    def repair_plan(self, observed, sources, media, data, changes):
+        state, _, faults = observed
+        missing = {}
+        tasks = []
+        for item in records(state):
+            prefix = "" if item == state["active"] else "previous-"
+            path = self.payload(item)
+            if prefix + "missing" in faults:
+                missing[item["sha256"]] = item
+                changes.append(f"Restore {item['version']} at {path}")
+            elif prefix + "mode" in faults:
+                tasks.append((item, self.read(path, item["size"], executable=True)))
+                changes.append(f"Restore execute permissions at {path}")
+        for path in sources:
+            if self.scope == "system":
+                check_admin_media(path.absolute())
+            raw = program_bytes(path)
+            item = missing.pop(fingerprint(raw), None)
+            require_setup(item and len(raw) == item["size"], f"No missing program matches {path}")
+            tasks.append((item, raw))
+        if missing:
+            raw = data if data is not None else program_bytes(media)
+            item = missing.pop(fingerprint(raw), None)
+            if item:
+                require_setup(len(raw) == item["size"], "Program size differs from the receipt")
+                tasks.append((item, raw))
+        if missing:
+            versions = ", ".join(item["version"] for item in missing.values())
+            raise SetupError(f"Need exact alsblk.py for {versions}. Use --source FILE for each missing version.")
+        if "command" in faults:
+            changes.append(f"Restore the command link at {self.command}")
+        return tasks
 
     def activate(self, job, data):
         if "legacy" in job["faults"]:
@@ -1752,6 +1811,16 @@ class InstallStore:
                 self.settle(pending, committed=committed)
                 return
             require_setup(self.plan(action, item, fresh) == proposed, changed, 4)
+            if action == "repair":
+                # No selection change. Each write restores a recorded file.
+                # A retry can safely finish the remaining work.
+                for record, raw in data:
+                    self.stage(record, raw, smoke=False)
+                if "command" in faults:
+                    self.command.symlink_to(self.target(before))
+                    sync_directory(self.command.parent)
+                require_setup(self.inspect() == (before, None, []), "Repair incomplete. Inspect status.", 1)
+                return
             # Keep ordinary upgrade journals readable by the 2.2 recovery code.
             job = dict(id=os.urandom(16).hex(), action="install" if action in INSTALL_ACTIONS else action,
                        before=before, after=proposed,
@@ -1779,25 +1848,28 @@ class InstallStore:
 
 
 def setup_options(args):
-    tokens = list(args)
-    action = tokens.pop(0)
-    require_setup(action in ("status", "verify", *INSTALL_ACTIONS, "rollback", "recover", "uninstall"),
-                  "Unknown action. Run --setup for help.", 2)
-    pin = None
-    if "--sha256" in tokens:
-        index = tokens.index("--sha256")
-        require_setup(action in INSTALL_ACTIONS and index + 1 < len(tokens) and
-                      re.fullmatch("[0-9a-f]{64}", tokens[index + 1]), "Expected program SHA-256", 2)
-        pin = tokens.pop(index + 1)
-        tokens.pop(index)
-    flags = set(tokens)
+    action = args[0]
+    require_setup(action in SETUP_ACTIONS, "Unknown action. Run --setup for help.", 2)
+    flags, sources, pin = set(), [], None
+    tokens = iter(args[1:])
+    for option in tokens:
+        if option == "--sha256" and action in INSTALL_ACTIONS and pin is None:
+            pin = next(tokens, "")
+            require_setup(re.fullmatch("[0-9a-f]{64}", pin), "Expected program SHA-256", 2)
+        elif option == "--source" and action == "repair":
+            path = next(tokens, "")
+            require_setup(path and not path.startswith("-") and len(sources) < 2,
+                          "Use --source FILE for each missing program (at most two)", 2)
+            sources.append(Path(path))
+        else:
+            require_setup(option not in flags, f"Duplicate setup option {option}", 2)
+            flags.add(option)
     scopes = flags & {"--user", "--system", "--both"}
-    require_setup(len(tokens) == len(flags) and len(scopes) <= 1 and
-                  flags - scopes <= {"--dry-run", "--apply", "--json"} and
-                  not {"--dry-run", "--apply"} <= flags and
-                  ("--both" not in flags or action in (*INSTALL_ACTIONS, "uninstall")),
-                  "Invalid setup options. Run --setup for help.", 2)
-    return action, next(iter(scopes), "")[2:], pin
+    require_setup(len(scopes) <= 1 and flags - scopes <= {"--dry-run", "--apply", "--json"}
+                  and not {"--dry-run", "--apply"} <= flags and
+                  ("--both" not in flags or action in PAIRED_ACTIONS),
+                  f"Invalid options. See --setup {action} --help.", 2)
+    return action, next(iter(scopes), "")[2:], pin, sources
 
 
 def setup_stores():
@@ -1860,8 +1932,12 @@ def show_setup(result, stream):
         line(f"PATH: {result['path'] or 'alsblk not found'}. Check aliases with type -a alsblk.")
     for name, copy in result.get("copies", {}).items():
         active, previous = copy.get("active"), copy.get("previous")
+        if result["scope"] in ("user", "system") and name != result["scope"]:
+            continue
         line(f"{name}: {copy['command']} (uid {copy['owner']}) {copy['integrity']} "
              f"{active['version'] if active else '-'}  previous {previous['version'] if previous else '-'}")
+        if copy.get("integrity") == "damaged":
+            line("Needs repair: " + ", ".join(copy["faults"]) + ". Use --setup repair --" + name)
         if copy.get("error") or copy.get("pending"):
             line(copy.get("error") or f"Pending {copy['pending']}")
     fields = ("before", "active", "rollback") if result["outcome"] == "applied" else ("active", "proposed", "rollback")
@@ -1912,7 +1988,8 @@ def select_scope(action, scope, stores, media):
                    if s.versions in media.parents and media.name == "alsblk.py"]
         present = [key for key, s in stores.items()
                    if any(os.path.lexists(p) for p in (s.command, s.receipt, s.journal))]
-        require_setup(invoked or len(present) < 2, "Both copies present. Select --user or --system.", 4)
+        require_setup(invoked or "system" not in present or "user" not in stores,
+                      "System command or state present. Select --user or --system explicitly.", 4)
         scope = invoked[0] if invoked else ("user" if "user" in stores else "system")
     require_setup(scope != "user" or "user" in stores, "Run as the intended user")
     require_setup(not writing or scope != "system" or not os.geteuid(),
@@ -1920,11 +1997,18 @@ def select_scope(action, scope, stores, media):
     return scope
 
 
+def program_bytes(path):
+    require_setup(path.is_file() and path.stat().st_size <= 2**20, f"Invalid program file: {path}")
+    with path.open("rb") as stream:
+        data = stream.read(2**20 + 1)
+    require_setup(len(data) <= 2**20, f"Program too large: {path}")
+    return data
+
+
 def read_media(media, data, pin):
     origin = "file" if data is None else "zip"
     if data is None:
-        require_setup(media.is_file() and media.stat().st_size <= 2**20, "Invalid program file")
-        data = media.read_bytes()
+        data = program_bytes(media)
     require_setup(declares_version(data), "Program changed during startup. Preview again.")
     item = dict(version=VERSION, sha256=fingerprint(data), size=len(data), mode=0o755, origin=origin)
     validate_selection(selection(item))
@@ -1949,7 +2033,7 @@ def confirmed(args, result):
 
 def execute_setup(args, result, data, media):
     import shutil
-    action, scope, pin = setup_options(args)
+    action, scope, pin, sources = setup_options(args)
     explicit_scope = bool(scope)
     stores = setup_stores()
     result.update(action=action, scope=scope, invocation=sys.argv[0], program=str(media),
@@ -1988,7 +2072,10 @@ def execute_setup(args, result, data, media):
         result["outcome"] = "verified"
         return
     changes = result["changes"]
-    changes.extend(describe_change(store, observed, proposed))
+    if action == "repair":
+        data = store.repair_plan(observed, sources, media, data, changes)
+    else:
+        changes.extend(describe_change(store, observed, proposed))
     modify = bool(changes)
     peer = None
     if both:
@@ -2004,9 +2091,11 @@ def execute_setup(args, result, data, media):
         result["retained"].append(str(store.payload(proposed["previous"])))
     result["next"] = ""
     if result["path"] != str(store.command) and proposed:
-        result["next"] = f"Check PATH and run {store.command} --auto-version"
+        result["next"] = f"Check PATH and run {store.command} --about"
     if not changes:
         result["outcome"] = "unchanged"
+        if action == "upgrade":
+            result["next"] = "This local release is already selected. For a newer one, run its file or ZIP."
         return
     if action in INSTALL_ACTIONS:
         ancestor = next(p for p in (store.root, *store.root.parents) if p.is_dir())
@@ -2035,7 +2124,10 @@ def execute_setup(args, result, data, media):
 
 def maintenance(args, data=None, media=None):
     if not args or args in (["-h"], ["--help"]):
-        print(SETUP_USAGE)
+        setup_help()
+        return 0
+    if len(args) == 2 and args[0] in SETUP_ACTIONS and args[1] in ("-h", "--help"):
+        setup_help(args[0])
         return 0
     result = dict(schema=1, action=args[0], outcome="blocked", scope="", active=None, proposed=None,
                   integrity="unknown", origin=None, changes=[], retained=[], blockers=[], next="")

@@ -75,25 +75,22 @@ def declaration(data, key):
     return found[0]
 
 
-def local_modules(base):
-    # This provider supports flat packages. Never traverse a new or linked subpackage.
+def local_members(base):
     for package in PACKAGES:
         directory = base / "source" / package
         if directory.resolve() != directory or not directory.is_dir():
             raise Problem(INCOMPATIBLE)
         for file in directory.iterdir():
-            if file.name == "__pycache__":
-                continue
-            if file.is_symlink() or file.is_dir():
-                raise Problem(INCOMPATIBLE)
             yield package + file.name
 
 
 def portable(get, names):
-    # An older provider must never silently repack a newer program without its new modules.
+    # Never silently repack a newer program without its new code or data.
     for name in names:
-        if name.startswith(PACKAGES) and name.endswith(".py") and name not in FILES:
-            raise Problem(INCOMPATIBLE)
+        if name.startswith(PACKAGES) and name not in FILES:
+            member = name.partition("/")[2]
+            if member not in ("README.md", "__pycache__") and not member.startswith("__pycache__/"):
+                raise Problem(INCOMPATIBLE)
     files = {}
     total = 0
     for name in FILES:
@@ -168,7 +165,7 @@ def resolve_source(path, verify="auto", expected=None, accept=None):
             if file.resolve() != file:
                 raise Problem("Linked source member")
             return read(file, MAX_PAYLOAD)
-        data = portable(source, local_modules(base))
+        data = portable(source, local_members(base))
         outer, origin = digest(data), "local build"
     else:
         raw = read(path, MAX_ARCHIVE)

@@ -63,3 +63,15 @@ class InlineMenu(unittest.TestCase):
                 if not row.number:
                     self.assertIn("Inspect", selected)
         self.assertIn("No drives", " ".join(picker.frame([], False, -1, 80, 24)))
+
+    def test_progress_replaces_only_its_own_line(self):
+        live = picker.progress("Live", 8192, 16384)
+        end = picker.progress("Ended", 4096, 16384)
+        self.assertNotIn("\n", picker.patch(live, end))
+        self.assertIn("4,096 / 16,384 B", end[0])
+        with self.assertRaises(ValueError):
+            picker.progress("Complete", 8192, 16384)
+        with self.assertRaises(ValueError):
+            picker.progress("Live", 8192, 4096)
+        with self.assertRaises(ValueError):
+            picker.progress("Live", 0, 2**61, 20)

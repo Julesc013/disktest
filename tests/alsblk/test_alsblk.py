@@ -478,6 +478,22 @@ class VersionTwoTests(unittest.TestCase):
             auto.main([])
         self.assertEqual(error.exception.code, 130)
 
+    def test_redirected_diagnostics_flush_before_the_next_poll(self):
+        # Non-interactive stderr is block buffered on Python 3.8.
+        settings, cols = auto.parse_config(CONFIG)
+        shot = auto.Snapshot(PAYLOAD, cols, [], [], [])
+        rows = auto.prepare_table(shot, settings)
+        chosen, used, _ = auto.select_columns(cols, 79, settings.padding)
+        for kind in ('warning', 'explanation'):
+            with self.subTest(kind=kind), io.TextIOWrapper(io.BytesIO(), encoding='utf-8') as log:
+                with contextlib.redirect_stderr(log):
+                    if kind == 'warning':
+                        auto.err('missing field')
+                        self.assertIn(b'missing field', log.buffer.getvalue())
+                    else:
+                        auto.explain(shot, 'test', chosen, rows, 80, settings.margin, 79, used, log)
+                        self.assertIn(b'Terminal width : 80', log.buffer.getvalue())
+
     def test_live_warning_recurs_after_clear_without_unbounded_history(self):
         settings, cols = auto.parse_config(CONFIG)
         snapshots = [auto.Snapshot(PAYLOAD, cols, warnings, [], [])

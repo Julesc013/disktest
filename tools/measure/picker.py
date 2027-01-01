@@ -5,6 +5,7 @@ frame and patch, or run this file to print one unstyled synthetic snapshot.
 """
 from dataclasses import dataclass
 import json
+import re
 from pathlib import Path
 from typing import Optional
 
@@ -63,8 +64,10 @@ def frame(rows, reveal, focus, cols, lines, colour=True):
         raise ValueError("Stale selection")
     capacity = lines - 5
     start = min(max(0, count - capacity), max(0, focus - capacity + 1))
-    if focus == -1 and reveal:
+    if reveal and (focus == -1 or shown[focus].hidden):
         start = max(0, count - capacity)
+        if focus != -1:
+            start = min(start, focus)
     stop = min(start + capacity, count)
     wide = cols >= 80
     mid = cols >= 57
@@ -125,9 +128,11 @@ def progress(status, count, size, cols=80, colour=True):
 
 
 def patch(old, new):
-    """Own consecutive lines, cursor at column one of the final line on entry/exit."""
+    """Start on the last owned line and leave the cursor after the ASCII prompt."""
+    if old == new:
+        return ""
     pos = max(0, len(old) - 1)
-    out = []
+    out = ["\r"]
 
     def move(to):
         nonlocal pos
@@ -146,6 +151,10 @@ def patch(old, new):
             move(i)
         out.append((new[i] if i < len(new) else "") + "\x1b[K\r")
     move(max(0, len(new) - 1))
+    if new:
+        width = len(re.sub(r"\x1b\[[0-9;]+m", "", new[-1]))
+        if width:
+            out.append(f"\x1b[{width}C")
     return "".join(out)
 
 

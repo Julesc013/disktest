@@ -75,3 +75,15 @@ class InlineMenu(unittest.TestCase):
             picker.progress("Live", 8192, 4096)
         with self.assertRaises(ValueError):
             picker.progress("Live", 0, 2**61, 20)
+
+    def test_reveal_on_short_screen_and_restore_prompt_column(self):
+        old = picker.frame(self.drives, False, -1, 60, 14)
+        new = picker.frame(self.drives, True, 11, 60, 14)
+        self.assertIn("system", " ".join(new))
+        self.assertIn("> 12", " ".join(new))
+        prompt = picker.frame(self.drives, True, 11, 60, 14, colour=False)[-1]
+        self.assertTrue(picker.patch(old, new).endswith(f"\x1b[{len(prompt)}C"))
+        with self.assertRaises(ValueError):
+            picker.frame(self.drives, False, 11, 60, 14)
+        with self.assertRaises(ValueError):
+            picker.frame(self.drives, False, -1, 40, 7)

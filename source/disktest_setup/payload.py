@@ -18,6 +18,8 @@ APP = ("__init__", "__main__", "assessment", "cli", "command", "device", "filesy
 SETUP = ("__init__", "cli", "payload", "store", "transaction")
 FILES = ("disktest_entry.py", *(f"disktest/{name}.py" for name in APP),
          *(f"disktest_setup/{name}.py" for name in SETUP))
+PACKAGES = ("disktest/", "disktest_setup/")
+INCOMPATIBLE = "Incompatible DiskTest inventory. Run setup from the complete, trusted distribution."
 MAIN = b"from disktest_entry import main\nimport sys\nraise SystemExit(main(sys.argv[1:]))\n"
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+(?:-(?:alpha|beta|rc)\.[0-9]+)?"
 
@@ -73,7 +75,25 @@ def declaration(data, key):
     return found[0]
 
 
-def portable(get):
+def local_modules(base):
+    # This provider supports flat packages. Never traverse a new or linked subpackage.
+    for package in PACKAGES:
+        directory = base / "source" / package
+        if directory.resolve() != directory or not directory.is_dir():
+            raise Problem(INCOMPATIBLE)
+        for file in directory.iterdir():
+            if file.name == "__pycache__":
+                continue
+            if file.is_symlink() or file.is_dir():
+                raise Problem(INCOMPATIBLE)
+            yield package + file.name
+
+
+def portable(get, names):
+    # An older provider must never silently repack a newer program without its new modules.
+    for name in names:
+        if name.startswith(PACKAGES) and name.endswith(".py") and name not in FILES:
+            raise Problem(INCOMPATIBLE)
     files = {}
     total = 0
     for name in FILES:
@@ -97,7 +117,7 @@ def identify(data):
     with zipfile.ZipFile(BytesIO(data)) as archive:
         if members(archive) != set(FILES) | {"__main__.py"} or sum(
                 f.file_size for f in archive.infolist()) > MAX_PAYLOAD:
-            raise Problem("Incomplete or incompatible DiskTest inventory")
+            raise Problem(INCOMPATIBLE)
         files = {name: archive.read(name) for name in archive.namelist()}
     if files["__main__.py"] != MAIN:
         raise Problem("Incompatible entry protocol")
@@ -132,7 +152,8 @@ def from_archive(data):
             if member not in names or archive.getinfo(member).file_size > MAX_PAYLOAD:
                 raise Problem(f"Missing or oversized source — {name}")
             return archive.read(member)
-        return portable(source), None
+        prefix = roots[0] + "source/"
+        return portable(source, (n[len(prefix):] for n in names if n.startswith(prefix))), None
 
 
 def resolve_source(path, verify="auto", expected=None, accept=None):
@@ -147,7 +168,7 @@ def resolve_source(path, verify="auto", expected=None, accept=None):
             if file.resolve() != file:
                 raise Problem("Linked source member")
             return read(file, MAX_PAYLOAD)
-        data = portable(source)
+        data = portable(source, local_modules(base))
         outer, origin = digest(data), "local build"
     else:
         raw = read(path, MAX_ARCHIVE)

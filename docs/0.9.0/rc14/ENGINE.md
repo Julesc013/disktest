@@ -66,7 +66,7 @@ A small independent test can enumerate Skip, End, failure, success and a late co
 
 ### Recovery boundaries
 
-Keep four operations separate. The first works in the direct application. The second belongs to the proposed offline installer. The third and fourth are optional future workshop features.
+RC26 supports in-process controls and installer recovery. The [offline index](../../../tools/order_index.py) can already review existing diagnostics. A verified restart summary and cross-process drive continuation are separate proposals. No software recovery command resumes disk I/O.
 
 | Situation | Minimum state | What may happen |
 | --- | --- | --- |
@@ -75,7 +75,11 @@ Keep four operations separate. The first works in the direct application. The se
 | Read an interrupted order | Versioned read-only record of identity, plan, events, confirmed prefix, uncertainty, outstanding cleanup and last observation | Explain the last proved effect. A truncated journal yields partial information. It cannot establish that the device stayed unchanged. |
 | Start a continuation | New live inspection, independently matched unit, geometry, generation where applicable, use and layout, settlement, current policy and operator review | Require a new claim and fresh Start naming the prior record and proposed ranges. Reprove any credit carried forward. If continuity cannot be proved, keep the old report and allow a separately approved fresh order only. |
 
-Begin with a reader for existing diagnostics. If persistent continuation becomes necessary, store the smallest versioned record at a settled boundary off target. Persist confirmation only after the operation and its required flush or comparison. Include the exact method and expected data for any future Verify. Reject unknown schemas for continuation. A crash before saving a receipt leaves the affected extent unconfirmed. Test a truncated record, a swapped device at the same name, a changed layout, a restarted writer and loss between flush and checkpoint. Never persist consent or schedule unattended writes on restart.
+First extend the offline reader to show the last acknowledged operation, confirmed interval, outstanding tail, unresolved helper, layout and delivery independently. A missing completion record is unknown. Never infer success by subtracting progress text. Preserve old readers and reject bad ordering. Test every prefix of a complete journal and every incomplete command pair. Leave the original record untouched.
+
+For the in-process long pass, gap length decreases only on settlement. A recoverable short transfer receives another health observation and an interruptible wait. Repeated zero progress increases the delay to a 60-second ceiling. There is no fixed number of attempts. A long-running helper or kernel flush can still be outstanding. Show the last confirmed offset, number of stalls, elapsed time and next action. Keep a no-progress waiting case and a partial-progress case on a controlled clock. End requests settlement and assessment, with no promise of instant return. Consider a workshop stop threshold only after observing real stalls and agreeing what evidence to preserve.
+
+If persistent continuation becomes necessary, store the smallest versioned record at a settled boundary off target. Persist confirmation only after the operation and its required flush or comparison. Include the exact method and expected data for any future Verify. Reject unknown schemas for continuation. A crash before saving a receipt leaves the affected extent unconfirmed. Test a truncated record, a swapped device at the same name, a changed layout, a restarted writer and loss between flush and checkpoint. Never persist consent or schedule unattended writes on restart.
 
 ## Installation and activation
 
@@ -87,13 +91,19 @@ A tiny first-argument router recognises exact maintenance verbs before importing
 
 | Action | Single responsibility |
 | --- | --- |
-| `setup [SOURCE]`, `install`, `update`, `upgrade` | Resolve one local source. Explain first install, no-op or change. A download defaults to itself. An installed command asks for a source when ambiguous. |
+| `setup [SOURCE]`, `install`, `update`, `upgrade` | Resolve one local source. Explain first install, no-op or change. A download defaults to itself. An installed command requires an explicit local source for these actions. |
 | `status`, `versions`, `verify [SOURCE]`, `compare SOURCE`, `doctor` | Read selection, actual executable, provider, state compatibility, drift and prerequisites. An explicit smoke uses application and setup identity only. Pin or unpin by exact instance in a separate confirmed change. |
 | `repair [SOURCE]`, `rollback`, `recover` | Restore exact recorded bytes, activate a verified previous choice, or reconcile an interrupted transaction. Never guess a replacement by modification date. |
 | `update SOURCE --setup-only`, `rollback --setup-only` | Change the compatible setup selection alone. Retain the current application and its rollback target. |
 | `cleanup`, `uninstall` | Preview and confirm separately. Prune eligible history or remove only unchanged owned software in the selected prefix. Preserve user data and changes. |
 
 Use ordinary functions. `resolve_source` produces a bounded snapshot, `inspect_prefix` describes ownership, `plan_change` returns the proposed selection and exact paths, and `apply_change` writes only the revalidated plan. `recover` uses the same inspection and switching rules. Text and JSON present the same outcome. Keep these functions together until independent responsibilities warrant a split. No service, shared manager, second runtime, external library or bootstrap download.
+
+### Maintenance limits in the candidate
+
+Use the [operator guide](../../INSTALLATION.md) for supported actions. The full repository's historical `install.py` is outside the active DiskTest route. The 2,121 lines in that file are absent from the three current product downloads. A repository cleanup should first trace the historical installer, old builder, companion qualification and frozen tests that reference it. Migrate active companion checks to their own tested product setup, then retire the old root entry from active use. Do not route current orders through the old manager.
+
+Compared with the earlier delivery proposal, RC26 has no online selector, release-channel updater, shell alias manager, automatic migration or general package-manager takeover. The compare command reports payload identity. Cleanup measures changes in managed regular file lengths. It cannot establish physical disk blocks reclaimed. Pins protect history during cleanup. Explicit uninstall includes intact owned pins and preserves edits. Use a separate prefix on an ownership conflict. Changing any of these semantics requires its own operator example and an opposite case. Keep these boundaries visible in help and the operator guide.
 
 ### Build one set of installation inputs
 

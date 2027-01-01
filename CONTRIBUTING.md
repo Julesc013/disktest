@@ -78,11 +78,11 @@ Record independent G1–G9 decisions on the frozen revision, then commit the evi
 
 Each product has its own release authority, source inventory, version, commands, package builder, qualification evidence and uninstall boundary. An installer or runtime for one product must work without the others. Preserve the [older contract](https://github.com/Julesc013/disktest/blob/fe94c79c863d17a7993e0ec16ed2c2202032ec1e/CONTRIBUTING.md#adaptive-lsblk-release-contract) for historical reproduction. The old joint installer and coordinated release assumption no longer define the plan.
 
-| Product | Published baseline at the 31 December 2026 review | Source boundary for integration |
+| Product | Product release references | Source boundary for integration |
 | --- | --- | --- |
 | DiskTest | [0.8.5 stable](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) and [0.9 RC25](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.25) | `source/disktest/`, its own entry, delivery and tests. Release family `vX.Y.Z` with an explicit channel. |
-| Adaptive LSBLK | [2.1.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.1.0) on the dedicated branch | `source/alsblk/` and product tests, docs and builders. Preserve the original [2.0.0 archive](releases/alsblk/2.0.0) separately. New tags use `alsblk-vX.Y.Z`. |
-| DiskTwin | [0.3.0](https://github.com/Julesc013/disktest/releases/tag/disktwin-v0.3.0) on the dedicated branch | `source/disktwin/` and product tests, docs and builders. Use `disktwin-vX.Y.Z`. |
+| Adaptive LSBLK | [2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0) on the dedicated branch | `source/alsblk/` and product tests, docs and builders. Preserve the original [2.0.0 archive](releases/alsblk/2.0.0) separately. New tags use `alsblk-vX.Y.Z`. |
+| DiskTwin | [0.4.0](https://github.com/Julesc013/disktest/releases/tag/disktwin-v0.4.0) on the dedicated branch | `source/disktwin/` and product tests, docs and builders. Use `disktwin-vX.Y.Z`. |
 
 ## Source and release ownership
 
@@ -93,5 +93,9 @@ Each product has its own release authority, source inventory, version, commands,
 3. Promote only the reviewed stable product and necessary shared inputs on a main-based staging revision. Recheck all affected products on the actual composition. Publish and verify the approved stable revision before advancing the stable source view. If the base moves, re-evaluate the composed result. Correct a bad promotion with a forward product change. Never promote unrelated experiments or reset published history.
 4. For each public branch snapshot, identify each product’s entry, actual version, release status and documentation in the root guide. Exercise the downloaded tree without Git and with siblings removed. A repository snapshot includes other projects. Curated product source ZIPs must be independently complete.
 5. Keep GitHub’s repository-wide latest designation for DiskTest stable. Use explicit product tag families and numeric version order for any future online selector. Exclude drafts and unintended channels. Never automatically install another product. Record the exact commit, selected files and package digests for reproducibility.
+
+**Integration checks.** The [combined build trial](docs/WORK_0.9.0.md#1-january-2027--rc27-design-checks) exposed a dependency on the frozen alsblk layout in the old companion verifier. Before updating that directory, verify the original 2.0.0 ZIP and catalogue independently of active source and keep the altered-member rejection. Port the matching tests and tools with each product. Review every remaining reference to `install.py`, `lsblk-auto.py`, old version constants, product validation records and workflow branch filters. Never combine two source inventories by copying over a populated package directory.
+
+Keep the complete release records alongside their exact published input. A source-only rebuild can reproduce the deliverables while a release-only validation record and its associated checksum list differ. Verify the two kinds separately. Rebuild each sibling with and without the product under change, compare its payload, start it in an isolated directory and test removal in both orders under one prefix. Prove unrelated changes cannot trigger publishing or change another product's selected executable.
 
 Reuse test helpers outside the shipped programs when two consumers need the same thing, for example a recording executable, temporary software prefix, fake clock, terminal driver or package inspector. Keep expected effects and grade decisions independent of production code. Run focused product checks on a local edit and all affected suites on a shared change. Verify both that a sibling-only edit leaves a package unchanged and that a shared build input is detected. Continue sealing the whole reviewed revision until independent scoping has been demonstrated.

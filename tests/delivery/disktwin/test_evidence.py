@@ -98,3 +98,55 @@ class Evidence(unittest.TestCase):
             tar.add(root, root.name)
         with self.assertRaises(ValueError):
             dt.validate(self.root/"changed.tar")
+
+    def test_page_ledger_and_recovery(self):
+        data = {"scsi/vpd-00.out": bytes.fromhex("00000004008083dc"),
+                "scsi/vpd-80.out": bytes.fromhex("0080000141"),
+                "scsi/vpd-83.out": bytes.fromhex("00830004"),
+                "scsi/log-00-00.out": bytes.fromhex("00000003000d0f"),
+                "scsi/log-0d-00.out": bytes.fromhex("0d000000")}
+        rows = [dict(stdout=k, status="ok") for k in data]
+        result = dt.page_coverage(data.get, rows)
+        self.assertEqual(result["vpd"], dict(valid=1, expected=2, gaps={"83":"malformed"}))
+        self.assertEqual(result["log"]["expected"], 1)
+        self.assertFalse(dt.page_coverage({}.get, []))
+        for status, remaining, count in (("ok", True, 2), ("ok", False, 1), ("nonzero", True, 1)):
+            calls = []
+            def run(label, *args, alternate=False):
+                calls.append((label, alternate))
+                dest = self.root / "reply"
+                dest.write_bytes(b"")
+                return dest
+            run.status = lambda _: status
+            run.can_alternate = lambda _: remaining
+            dt.read_page(run, "vpd", "demo", 0x83, None, self.log)
+            self.assertEqual(len(calls), count)
+            if remaining and status == "ok":
+                self.assertEqual(calls[-1], ("vpd-hex", True))
+
+    def test_transport_controls(self):
+        node = self.root/"sdz"
+        node.touch()
+        base = self.root/"usb2"/"block"/"sdz"
+        (base/"device").mkdir(parents=True)
+        (base/"device/type").write_text("0")
+        for modes, actual in [(["sat,12"], "sat,12"), (["sat"], "sat"),
+                              (["sat", "scsi"], None), (["unknown"], None)]:
+            calls = {}
+            def run(label, *args):
+                calls[label] = args
+                dest = self.root / "reply"
+                dest.write_text("\n".join(f"Device of type '{m}' [ATA] opened" for m in modes)
+                                if label == "smart/detect" else "")
+                return dest
+            with patch.object(dt, "linux", return_value=(node, None, {})):
+                dt.collect(node, base, self.root, dict(self.log, linux_only=False, exclusions=[]), run, {})
+            if actual:
+                self.assertEqual(calls["smart/basic-json"], ("smartctl","-a","-j","-d",actual,node))
+            else:
+                self.assertEqual(set(calls), {"smart/detect", "scsi/inquiry-raw"})
+        (base/"partition").touch()
+        calls.clear()
+        with patch.object(dt, "linux", return_value=(None, None, {})):
+            dt.collect(node, base, self.root, dict(self.log, linux_only=False, exclusions=[]), run, {})
+        self.assertFalse(calls)

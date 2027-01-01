@@ -65,25 +65,25 @@ class Lifecycle(unittest.TestCase):
         self.setup("setup")
         a = self.state()["app"]
         media = self.home / "other.py"
-        for v in ("0.4.1", "0.4.2"):
-            media.write_bytes(self.script.read_bytes().replace(b'VERSION = "0.4.0"', b'VERSION = "' + v.encode() + b'"'))
+        for v in ("0.5.1", "0.5.2"):
+            media.write_bytes(self.script.read_bytes().replace(b'VERSION = "0.5.0"', b'VERSION = "' + v.encode() + b'"'))
             self.setup("update", media, *(["--setup-only"] if v.endswith("2") else []))
-        self.assertIn("0.4.1", self.version())
+        self.assertIn("0.5.1", self.version())
         self.assertNotEqual(self.state()["app"], self.state()["provider"])
         self.setup("rollback", entry=self.command)
-        self.assertIn("0.4.0", self.version())
+        self.assertIn("0.5.0", self.version())
         self.assertEqual(self.state()["app"], a)
         self.setup("rollback", "--setup-only")
-        self.assertIn("0.4.0", self.version())
+        self.assertIn("0.5.0", self.version())
         damaged = self.store / "instances" / a / "disktwin.py"
         damaged.write_text("edited")
         self.setup("verify", code=3)
         self.setup("repair", self.script)
-        self.assertIn("0.4.0", self.version())
+        self.assertIn("0.5.0", self.version())
         self.assertEqual(damaged.read_text(), "edited")
         self.command.unlink()
         self.setup("repair")
-        self.assertIn("0.4.0", self.version())
+        self.assertIn("0.5.0", self.version())
 
     def test_uninstall(self):
         self.setup("setup")
@@ -117,7 +117,7 @@ class Lifecycle(unittest.TestCase):
         self.setup("verify", "--expected-sha256", hashlib.sha256(self.script.read_bytes()).hexdigest())
         shutil.rmtree(self.store/"instances"/self.state()["app"])
         self.setup("repair", self.script)
-        self.assertIn("0.4.0", self.version())
+        self.assertIn("0.5.0", self.version())
 
     def test_busy_relocation_and_pins(self):
         import fcntl
@@ -130,7 +130,7 @@ class Lifecycle(unittest.TestCase):
         moved = self.home/"relocated"
         self.prefix.rename(moved)
         self.prefix, self.command, self.store = moved, moved/"bin/disktwin", moved/"share/disktwin"
-        self.assertIn("0.4.0", self.version())
+        self.assertIn("0.5.0", self.version())
         self.setup("uninstall")
         self.assertTrue((self.store/"instances"/key/"disktwin.py").exists())
         self.assertFalse(self.command.exists())

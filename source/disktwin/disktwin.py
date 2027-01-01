@@ -189,6 +189,9 @@ def list_devices(schedule=None):
 
 def choices(answer, rows, shown):
     selected = []
+    if answer.startswith("="):
+        path = Path(answer[1:])
+        return [(path, identify(path))]
     for part in answer.split(","):
         value = part.strip()
         match = re.fullmatch(r"([0-9]+)(?:-([0-9]+))?", value)
@@ -214,6 +217,8 @@ def choices(answer, rows, shown):
 def row_class(path, detail):
     kind = detail.split(maxsplit=1)[0] if detail else ""
     base = SYS / "class/block" / path.name.replace("/", "!")
+    if kind == "mpath" or read(base / "dm/uuid").startswith("mpath-"):
+        return "multipath"
     if kind == "part" or (base / "partition").is_file():
         return "partition"
     if kind == "loop" or re.fullmatch(r"loop\d+", path.name):
@@ -388,11 +393,15 @@ class Schedule:
         self.packing = threading.BoundedSemaphore(2)
         self.routes = {}
         self.active = {}
+        self.groups = {}
         self.hold = {}
         self.cooldown = {}
         self.stuck = set()
         self.cancel = threading.Event()
         self.started = time.monotonic()
+
+    def progress(self, name, group="", completed=0, total=0):
+        self.groups[name] = (group, completed, total)
 
     def lane(self, route, physical=None):
         return Lane(self, route, physical)
@@ -408,7 +417,7 @@ class Lane:
         self.ready = 0
         self.gate = schedule.routes.setdefault(route, threading.Lock())
 
-    def call(self, folder, label, argv, records, check=None, local=False):
+    def call(self, folder, label, argv, records, check=None, local=False, attempts=2):
         s = self.s
         argv = list(map(str, argv))
         tool = argv[0]
@@ -431,7 +440,7 @@ class Lane:
                 return local_due
             return max(self.ready, s.hold.get(self.route, 0), s.cooldown.get(self.physical, 0))
 
-        for attempt in (1, 2):
+        for attempt in range(1, attempts + 1):
             queued = time.monotonic()
             cooldown = 0.0
             if not offline and self.route in s.stuck:
@@ -456,7 +465,7 @@ class Lane:
                             check()
                         record = dict(label=label, attempt=attempt, argv=argv, tool=tool, offline=offline,
                                       route="archive" if local else self.route,
-                                      queued_seconds=time.monotonic() - queued, cooldown_seconds=cooldown,
+                                      queued_seconds=max(0, time.monotonic() - queued - cooldown), cooldown_seconds=cooldown,
                                       stdout=label + ".out", stderr=label + ".err")
                         records.append(record)
                         event(self.target, "RUN", label, "· attempt", attempt, "·", shlex.join(argv))
@@ -496,7 +505,7 @@ class Lane:
                                 record["identity_uncertain"] = True
                                 raise
                     break
-            if record["status"] != "timeout" or attempt == 2:
+            if record["status"] != "timeout" or attempt == attempts:
                 record["selected"] = usable(record)
                 return record
             event(self.target, "RETRY", label, "· timeout on", self.route, "· one retry after recovery")
@@ -682,7 +691,7 @@ def consistency(log, fixture):
 
 
 def fact_file(name):
-    return (name in FACT_FILES or name in {
+    return (name in FACT_FILES or re.fullmatch(r"scsi/(?:log-..-..|vpd-..)[.]out", name) or name in {
         "linux/sysfs/disk/size", "linux/sysfs/queue/logical_block_size",
         "smart/json.out", "smart/basic-json.out", "scsi/capacity-10.out",
         "scsi/capacity-16.out", "scsi/vpd-80.out"} or
@@ -837,7 +846,8 @@ def derive_fixture(get, log):
     if log.get("vpd_serial") and log.get("serial") != log["vpd_serial"]:
         warnings.append("VPD and selected serial differ. Confirm the physical drive.")
         log["identity_conflict"] = True
-    unresolved = bool(log.get("identity_conflict") or log.get("namespace_conflict"))
+    unresolved = bool(log.get("identity_conflict") or log.get("namespace_conflict")
+                      or ("whole_device" in log and not log["whole_device"]))
     if unresolved:
         log["smart_passed"] = None
     log["coverage"] = dict(
@@ -856,6 +866,7 @@ def derive_fixture(get, log):
                    smart_type=log["smart_type"], interrupted=log["interrupted"],
                    raid_endpoint=log.get("raid_endpoint"))
     facts = observations(get, good) if "raid_endpoint" not in log else observations({}.get, set())
+    fixture["pages"] = page_coverage(get, log["probes"])
     fixture["evidence"] = facts
     log["readiness"] = fixture["readiness"] = readiness(fixture, facts)
     return fixture
@@ -1156,7 +1167,8 @@ def validate(plain, expected=None, summary=None):
                 or log.get("readiness") != ready or fixture.get("readiness") != ready):
             raise ValueError("Evidence disagrees with saved responses")
         if summary is not None:
-            summary.update(readiness=ready, evidence=facts, geometry=fixture.get("geometry"))
+            summary.update(readiness=ready, evidence=facts, geometry=fixture.get("geometry"),
+                           pages=fixture.get("pages"), missing_namespaces=fixture.get("missing_namespaces"))
         if expected is None:
             notice("Evidence", ready)
             if facts["sas"]:
@@ -1424,7 +1436,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
                         batch.schedule.stuck.add(route)
                         raise InterruptedError(f"Host still recovering ({state})")
 
-    def run(label, *argv):
+    def run(label, *argv, alternate=False):
         if label in last:
             return last[label][1]
         tool = argv[0]
@@ -1437,7 +1449,8 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
                 event(name, "SHARED", label, record["status"])
             else:
                 try:
-                    record = lane.call(folder, label, argv, records, lambda: check(peer))
+                    record = lane.call(folder, label, argv, records, lambda: check(peer),
+                                       attempts=1 if alternate else 2)
                 except PeerLost as exc:
                     log["warnings"].append(f"{label}: {exc}")
                     # Never issue an alternate command to the replacement endpoint.
@@ -1450,7 +1463,7 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
                     flag = {"nvme": "version", "hdparm": "-V"}.get(tool, "--version")
                     versions[tool] = batch.shared("versions/" + tool, [tool, flag])
             if record["status"] == "timeout":
-                event(name, "EXHAUSTED", label, "timed out twice. Continuing independent probes.")
+                event(name, "EXHAUSTED", label, "timeout budget used. Continuing independent probes.")
             # Preserve raw failed streams without feeding them into later requests.
             value = folder / (record["stdout"] if usable(record) else ".unselected")
             last[label] = ("uncertain" if record.get("identity_uncertain") else record["status"], value)
@@ -1461,6 +1474,8 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
                     journal.write(json.dumps(row) + "\n")
 
     run.status = lambda label: last.get(label, (None,))[0]
+    run.can_alternate = lambda label: sum(p["label"] == label for p in records) == 1
+    run.progress = lambda *a: batch.schedule.progress(name, *a)
     run.batch = batch
     code = 0
     try:
@@ -1507,6 +1522,11 @@ def capture(path, output, timeout, *, linux_only=False, smart_type=None, diagnos
         if fixture:
             event(name, "IDENTITY", log.get("model"), log.get("serial") or log.get("wwid") or "unknown",
                   "· geometry", fixture.get("geometry"), "· coverage", log["coverage"])
+            for family, item in fixture["pages"].items():
+                event(name, "PAGES", family, f"{item['valid']}/{item['expected']} framed",
+                      "· gaps", item["gaps"] or "none")
+            if fixture["missing_namespaces"]:
+                event(name, "REVIEW", "Missing namespace replies", fixture["missing_namespaces"])
             facts = fixture["evidence"]
             if facts["sas"]:
                 event(name, "SAS", facts["sas"])
@@ -1602,6 +1622,8 @@ def linux(node, base, folder, log, run, peers):
         elif entry == disk or entry.parent.name == "block":
             child = path
     block = child if (base != disk or log["character"]) else node
+    if base != disk:
+        log["whole_device"] = str(block) if block else None
     if block and re.fullmatch(r"nvme\d+", device.name):
         # Use the namespace's actual controller, never guess from the number.
         ctrl = DEV / device.name
@@ -1715,30 +1737,91 @@ def ata(target, sg, options, report, run, member=False):
                     run("ata/" + key, "smartctl", *options, "-l", f"{key},{total}", target)
 
 
+def framed(data, page, sub=None):
+    if not data or len(data) < 4 or len(data) != 4 + int.from_bytes(data[2:4], "big"):
+        return False
+    if sub is None:
+        return data[1] == page
+    return data[0] & 63 == page and data[1] == sub and (not sub or bool(data[0] & 64))
+
+
+def directory(data, subpage, logs):
+    if framed(data, 0, subpage if logs else None) and not (subpage == 255 and len(data) % 2):
+        return data[4:]
+    return b""
+
+
 def directory_bytes(path, subpage, *, logs=False):
     try:
-        with path.open("rb") as source:
-            header = source.read(4)
-            if len(header) == 4 and header[1] == subpage:
-                size = int.from_bytes(header[2:], "big")
-                data = source.read(size)
-                if (len(data) != size or source.read(1) or (logs and header[0] & 63)
-                        or (subpage == 255 and size % 2)):
-                    return b""
-                return data
+        return directory(path.read_bytes(), subpage, logs)
     except OSError:
-        pass
-    return b""
+        return b""
+
+
+def page_coverage(get, probes):
+    """Count only eligible pages in usable directories. Never guess support."""
+    status = {p["stdout"]: p["status"] for p in probes if p.get("stdout") and not p.get("identity_uncertain")}
+
+    def ok(name):
+        return get(name) if status.get(name) == "ok" else None
+
+    vpd = directory(ok("scsi/vpd-00.out"), 0, False)
+    main = directory(ok("scsi/log-00-00.out"), 0, True)
+    pairs = directory(ok("scsi/log-00-ff.out"), 255, True)
+    result = {}
+    logs = {(p, 0) for p in main} | set(zip(pairs[::2], pairs[1::2]))
+    for family, items in (("vpd", {(p, None) for p in vpd if 0 < p < 0xc0}),
+                          ("log", {(p, sub) for p, sub in logs if 0 < p < 0x30 and p != 15})):
+        if not items:
+            continue
+        gaps = {}
+        for page, sub in sorted(items):
+            key = f"{page:02x}" + ("" if sub is None else f"-{sub:02x}")
+            name = f"scsi/{family}-{key}.out"
+            if not framed(ok(name), page, sub):
+                gaps[key] = "malformed" if status.get(name) == "ok" else status.get(name, "unavailable")
+        result[family] = dict(expected=len(items), valid=len(items)-len(gaps), gaps=gaps)
+    return result
+
+
+def group_items(run, name, items):
+    tick = getattr(run, "progress", lambda *args: None)
+    try:
+        for i, item in enumerate(items):
+            tick(name, i, len(items))
+            yield item
+    finally:
+        tick()
+
+
+def read_page(run, label, sg, page, sub, log):
+    vpd = sub is None
+    args = ("sg_vpd", f"--page=0x{page:02x}") if vpd else (
+        "sg_logs", "--readonly", f"--page=0x{page:x},0x{sub:x}")
+    # sg3_utils 1.48 can return just a parameter for a single -r on LOG SENSE.
+    raw = run(label, *args, *(["--raw"] if vpd else ["--raw", "--raw"]), sg)
+    if run.status(label) != "ok":
+        return
+    if not raw.is_file() or not framed(raw.read_bytes(), page, sub):
+        log["warnings"].append("Incomplete binary reply for " + label)
+        if getattr(run, "can_alternate", lambda _: False)(label):
+            run(label + "-hex", *args, "-HHH", sg, alternate=True)
+        return
+    if vpd:
+        run(label + "-decoded", *args, "--long", "--raw", "--inhex=" + str(raw))
+    else:
+        run(label + "-decoded", "sg_logs", "--raw", "--in=" + str(raw))
 
 
 def scsi(sg, target, run, log):
     event(target, "Recording SCSI inquiry, capacity, mode pages and log pages")
     inquiry = run("scsi/inquiry-raw", "sg_inq", "--only", "--raw", sg)
-    if sg != target and (run.status("scsi/inquiry-raw") != "ok" or not inquiry.exists()
-                         or not inquiry.stat().st_size):
+    if (sg != target and run.status("scsi/inquiry-raw") in ("ok", "nonzero", "error")
+            and (not inquiry.exists() or not inquiry.stat().st_size)
+            and getattr(run, "can_alternate", lambda _: False)("scsi/inquiry-raw")):
         # A generic node can exist but reject SG_IO. Keep its error too.
         sg = target
-        run("scsi/inquiry-raw-block", "sg_inq", "--only", "--raw", sg)
+        run("scsi/inquiry-raw-block", "sg_inq", "--only", "--raw", sg, alternate=True)
     for label, query in (
         ("inquiry", "sg_inq --long"),
         ("capacity", "sg_readcap --readonly"),
@@ -1761,19 +1844,10 @@ def scsi(sg, target, run, log):
     pages = set(directory_bytes(vpd, 0)) if run.status("scsi/vpd-00") == "ok" else set()
     if not pages:
         log["exclusions"].append("No usable VPD directory. Avoiding a blind all-pages read.")
-    for page in sorted(pages - {0}):
-        if page >= 0xc0:
-            log["exclusions"].append(f"Vendor VPD {page:#x} has no verified format.")
-            continue
-        label = f"scsi/vpd-{page:02x}"
-        raw = run(label, "sg_vpd", f"--page=0x{page:02x}", "--raw", sg)
-        if run.status(label) == "ok" and raw.is_file():
-            data = raw.read_bytes()
-            if len(data) >= 4 and data[1] == page and len(data) == 4 + int.from_bytes(data[2:4], "big"):
-                run(label + "-decoded", "sg_vpd", f"--page=0x{page:02x}", "--long", "--raw",
-                    "--inhex=" + str(raw))
-            else:
-                log["warnings"].append(f"Malformed VPD page {page:#x}")
+    for page in sorted(p for p in pages if p >= 0xc0):
+        log["exclusions"].append(f"Vendor VPD {page:#x} has no verified format.")
+    for page in group_items(run, "VPD", sorted(p for p in pages if 0 < p < 0xc0)):
+        read_page(run, f"scsi/vpd-{page:02x}", sg, page, None, log)
     plain = run("scsi/log-00-00", "sg_logs", "--readonly", "--page=0", "--raw", sg)
     subs = run("scsi/log-00-ff", "sg_logs", "--readonly", "--page=0,0xff", "--raw", sg)
     pairs = directory_bytes(subs, 255, logs=True) if run.status("scsi/log-00-ff") == "ok" else b""
@@ -1781,25 +1855,13 @@ def scsi(sg, target, run, log):
     logs = {(p, 0) for p in main}
     logs.update(zip(pairs[::2], pairs[1::2]))
     if not logs:
-        run("scsi/logs-hex", "sg_logs", "--readonly", "-lll", "-HHH", sg)
-    # A blind all-pages retry can include application client data. Decode
-    # only the pages we asked for, from the saved data, without another I/O.
+        log["exclusions"].append("No usable log directory. Page coverage unknown.")
     for page, sub in sorted(logs):
         if page == 0x0f or page >= 0x30:
             log["exclusions"].append(f"Private or vendor log {page:#x},{sub:#x}")
-        elif page > 0:
-            label = f"scsi/log-{page:02x}-{sub:02x}"
-            option = f"--page=0x{page:x},0x{sub:x}"
-            # sg3_utils 1.48 can return just a parameter for a single -r.
-            raw = run(label, "sg_logs", "--readonly", option, "--raw", "--raw", sg)
-            if run.status(label) == "ok" and raw.exists() and raw.stat().st_size:
-                data = raw.read_bytes()
-                if (len(data) < 4 or data[0] & 63 != page or data[1] != sub
-                        or len(data) != 4 + int.from_bytes(data[2:4], "big")):
-                    event(target, "Incomplete log response, retrying in hex", label)
-                    run(label + "-hex", "sg_logs", "--readonly", option, "-HHH", sg)
-                else:
-                    run(label + "-decoded", "sg_logs", "--raw", "--in=" + str(raw))
+    eligible = sorted((p, sub) for p, sub in logs if 0 < p < 0x30 and p != 15)
+    for page, sub in group_items(run, "logs", eligible):
+        read_page(run, f"scsi/log-{page:02x}-{sub:02x}", sg, page, sub, log)
 
 
 def diagnostic_logs(device, ctrl, run, log):
@@ -1856,7 +1918,7 @@ def diagnostic_logs(device, ctrl, run, log):
         if 3 * length > shutil.disk_usage(first.parent).free:
             log["warnings"].append(f"{name} has {length} bytes. Insufficient space for staging and verification.")
             continue
-        for offset in range(512, length, 1024 * 1024):
+        for offset in group_items(run, name, range(512, length, 1024 * 1024)):
             if not fetch(f"{offset:012x}", offset, min(1024 * 1024, length - offset)):
                 log["warnings"].append(f"Incomplete {name} at offset {offset}")
                 break
@@ -1877,9 +1939,23 @@ def nvme(target, base, run, peers, log):
         if name in ("supported-log-pages", "sanitize-log", "effects-log", "list-ctrl",
                     "id-uuid", "id-nvmset", "fid-support-effects-log", "mi-cmd-support-effects-log"):
             device = controller
-        if name != "list-ns":  # nvme-cli 2.3 and 2.13 reject binary lists
+        # Retain asynchronous events on native binary log reads. Named JSON
+        # commands have their own event behaviour on some utility versions.
+        if name in ("smart-log", "fw-log") or (name == "error-log" and options):
+            lid, length = {"smart-log": (2, 512), "fw-log": (3, 512),
+                           "error-log": (1, 64 * int(options[1]) if name == "error-log" else 0)}[name]
+            nsid = options[1] if name == "smart-log" and options else "0xffffffff"
+            raw[name] = run(label + "-raw", "nvme", "get-log", device, f"--log-id={lid}",
+                            f"--log-len={length}", "-n", nsid, "--rae", "--raw-binary")
+        elif name != "list-ns":  # nvme-cli 2.3 and 2.13 reject binary lists
             raw[name] = run(label + "-raw", "nvme", name, device, *options, "-o", "binary")
-        return json_object(run(label, "nvme", name, device, *options, "-o", "json"))
+        result = json_object(run(label, "nvme", name, device, *options, "-o", "json"))
+        if name != "list-ns" and run.status(label+"-raw") == "ok":
+            size = {"id-ctrl": 4096, "id-ns": 4096, "smart-log": 512,
+                    "fw-log": 512, "supported-log-pages": 1024}.get(name)
+            if size and (not raw[name].is_file() or raw[name].stat().st_size != size):
+                log["warnings"].append(f"Incomplete {label} binary reply, expected {size} bytes.")
+        return result
 
     def namespace_ids(allocated=False):
         ids = set()
@@ -1942,17 +2018,26 @@ def nvme(target, base, run, peers, log):
                                    "Skipping namespace-specific reads.")
             return
         namespaces = [str(nsid)] if nsid else []
+    log["namespace_ids"] = namespaces
     groups = set()
     command_sets = set()
-    for ns in namespaces:
+    bad_csi = False
+    for ns in group_items(run, "NSID", namespaces):
         args = ["-n", ns] if re.fullmatch(r"[0-9]{1,10}", ns) else []
         suffix = "-" + ns if args else ""
         details = query("id-ns", *args, suffix=suffix)
         descriptors = query("ns-descs", *args, suffix=suffix).get("ns-descs")
         for item in descriptors if isinstance(descriptors, list) else []:
             csi = str(item.get("csi")) if isinstance(item, dict) else ""
-            if re.fullmatch(r"[0-9]{1,3}", csi) and int(csi) <= 255:
-                command_sets.add(int(csi))
+            if not isinstance(item, dict) or "csi" not in item:
+                continue
+            if re.fullmatch(r"0[xX][0-9a-fA-F]{1,2}|[0-9]{1,3}", csi):
+                value = int(csi, 16 if csi.lower().startswith("0x") else 10)
+                if value <= 255:
+                    command_sets.add(value)
+                    continue
+            bad_csi = True
+            log["warnings"].append("Unrecognised command set for namespace " + ns)
         if args:
             feature(5, *args, suffix=suffix)
         if args and (not isinstance(ctrl.get("lpa"), int) or ctrl["lpa"] & 1):
@@ -1981,7 +2066,7 @@ def nvme(target, base, run, peers, log):
                     query(name)
             if pages[0xc0 * 4] & 1:
                 log.setdefault("exclusions", []).append("NVMe vendor C0 lacks a verified device-specific format.")
-    for csi in sorted(command_sets or {0}):
+    for csi in sorted(command_sets or (set() if bad_csi else {0})):
         query("effects-log", f"--csi={csi}", suffix=("-" + str(csi)) if csi else "")
     if ctrl.get("sanicap"):
         query("sanitize-log", "--rae")
@@ -2012,6 +2097,11 @@ def collect(node, base, folder, log, run, peers):
     if log["linux_only"]:
         log["exclusions"].append("Protocol queries disabled by --linux-only.")
         return
+    if (base / "partition").is_file():
+        log["whole_device"] = str(block) if block else None
+        if not block:
+            log["exclusions"].append("Parent unavailable. No protocol commands sent to a partition.")
+            return
     target = block or node
     sg = generic or (node if log["character"] else target)
     is_nvme = target.name.startswith("nvme")
@@ -2031,9 +2121,10 @@ def collect(node, base, folder, log, run, peers):
     if usb and not mode:
         # Ask smartmontools for its matched backend. Never try SAT lengths blindly.
         detected = read(run("smart/detect", "smartctl", "-d", "test", target))
-        if re.search(r"(?im)opened.*(?:of type|type:)\s*sat\b", detected):
-            options = ["-d", "sat"]
-            mode = "sat"
+        opened = re.findall(r"(?im)device of type '([^']+)'[^\r\n]*\bopened\s*$", detected)
+        if len(set(opened)) == 1 and opened[0].lower() in ("sat", "sat,12", "sat,16"):
+            mode = opened[0].lower()
+            options = ["-d", mode]
         else:
             log["exclusions"].append("Unqualified USB bridge. Only standard inquiry and Linux metadata. "
                                      "Use --smart-type only with a confirmed backend.")
@@ -2051,6 +2142,8 @@ def collect(node, base, folder, log, run, peers):
     event(target, "Recording SMART reports")
     extended = run("smart/extended", "smartctl", *options, "-x", target)
     basic = run("smart/basic", "smartctl", *options, "-a", target)
+    # Preserve the exact primary DiskTest request separately from extended JSON.
+    run("smart/basic-json", "smartctl", "-a", "-j", *options, target)
     report = read(extended) + "\n" + read(basic)
     for field, pattern in (("serial", "Serial Number"), ("model", "Device Model|Model Number|Product")):
         match = re.search(rf"(?im)^(?:{pattern}):[ \t]*(.+)$", report)

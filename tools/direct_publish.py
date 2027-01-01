@@ -10,7 +10,7 @@ import zipfile
 
 from build_release import clean_snapshot, digest
 from direct_archive import build
-from publish_release import file_info, publish_preflighted, require
+from publish_release import file_info, publish_preflighted, release_branch, require
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.9.0-rc.26"
@@ -49,6 +49,7 @@ def smoke(directory):
 
 
 def prepare(directory, console=None):
+    require(release_branch(VERSION) == "main", "Direct candidate must publish from main: " + VERSION)
     build(directory)
     lines = []
     for name in sorted((SOURCE, PORTABLE, SETUP)):

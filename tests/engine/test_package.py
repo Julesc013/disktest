@@ -29,6 +29,29 @@ class OfflinePackage(unittest.TestCase):
                 expected = "DiskTest setup 1.0.0" if product.name.endswith("-setup.zip") else "DiskTest 0.9.0-rc.26"
                 self.assertEqual(result.stdout.strip(), expected)
 
+    def test_download_replay_imports_only_the_selected_copy(self):
+        root = Path(__file__).resolve().parents[2]
+        probe = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from tests.engine.fixtures.packed_suite import verify_download
+package = verify_download(Path(sys.argv[2]), Path.cwd())
+sys.path.insert(0, str(package))
+import disktest
+print(Path(disktest.__file__).is_relative_to(package))
+"""
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            subprocess.run([sys.executable, "-IBS", root / "tools/direct_archive.py", directory],
+                           check=True, env={}, timeout=10)
+            for file in list(directory.iterdir()):
+                with self.subTest(name=file.name), TemporaryDirectory() as cwd:
+                    result = subprocess.run([sys.executable, "-IBS", "-c", probe, root, file],
+                                            cwd=cwd, env={}, capture_output=True, text=True,
+                                            check=True, timeout=10)
+                    self.assertEqual(result.stdout.strip(), "True")
+
     def test_download_replay_rejects_a_changed_copy_before_import(self):
         root = Path(__file__).resolve().parents[2]
         with TemporaryDirectory() as tmp:

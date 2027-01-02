@@ -71,3 +71,48 @@ class Population(unittest.TestCase):
                         self.assertEqual(job.phases, ["initial", "final"])
                         self.assertEqual(job.after, bytes(LENGTH))
                         self.assertIn("Order        Complete", job.text)
+
+    def test_lost_device_number_does_not_clear_a_known_alias(self):
+        from dataclasses import replace
+        from disktest import picker
+        for alias in (False, True):
+            for fault in ("missing", "invalid", "graph"):
+                with self.subTest(alias=alias, fault=fault), TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    info, proc = populate(root, 3, False)
+                    block = root / "sys/class/block"
+                    peer = block / "peer2"
+                    if alias:
+                        (peer/"wwid").write_text("0x5000000000000001")
+                    if fault == "missing":
+                        (peer/"dev").unlink()
+                    elif fault == "invalid":
+                        (peer/"dev").write_text("bad")
+                    else:
+                        (peer/"holders").symlink_to("holders")
+                    (proc/"self/mountinfo").write_text("1 0 42:2 / / rw - ext4 station rw\n")
+                    job = Bench()
+                    job.image = Path("/dev/fictional")
+                    base = job.resolve("fictional")
+
+                    def resolve(name):
+                        return replace(base, path=job.image if name == "fictional" else Path("/dev", name),
+                                       controller="/pci/ata1", dev_id=device.read_id(block/name),
+                                       stable_id=(block/name/"wwid").read_text().strip())
+
+                    def local_path(name):
+                        path = Path(name)
+                        if path.parts[1:2] in (("sys",), ("run",)):
+                            return root / path.relative_to("/")
+                        return path
+
+                    job.resolve, job.use = resolve, device.inspect_use
+                    with (patch.object(device, "SYS", info), patch.object(device, "PROC", proc),
+                          patch.object(device, "Path", local_path), patch.object(device, "resolve", resolve)):
+                        items = picker.snapshot(block)
+                        choice, = (item for item in items if item.name == "fictional")
+                        job.run(["--device", "fictional", "--mode", "zero"])
+                    self.assertEqual(job.preparations, int(not alias))
+                    self.assertEqual(job.after, job.before if alias else bytes(LENGTH))
+                    self.assertEqual(choice.number, None if alias else 1)
+                    self.assertEqual(choice.hidden, alias)

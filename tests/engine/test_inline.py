@@ -216,3 +216,15 @@ class PickerColumns(unittest.TestCase):
                 disk = replace(item.disk, capacity_bytes=amount)
                 line = picker.frame(panel, [replace(item, disk=disk)], -1, 0, "", "")[2][0]
                 self.assertIn(text, line)
+
+    def test_down_from_refresh_reaches_one_with_remote_rows_above_it(self):
+        local = rows(1)[0]
+        remote = picker.row(replace(local.disk, path=Path("/dev/fc"),
+                                    controller="/host0/rport-0:0-1/target0:0:1"))
+        for items, keys, name in (([local, remote], b"\x1b[B\n", "sd1"),
+                                  ([local, remote], b"\x1b[B\x1b[A\n", "fc"),
+                                  ([remote], b"\x1b[B\n", "fc")):
+            with tty_output() as (master, panel):
+                os.write(master, keys)
+                choice = picker.select(panel, picker.arrange(items), False)
+            self.assertEqual((choice.reference, choice.inspect_only), (name, name == "fc"))

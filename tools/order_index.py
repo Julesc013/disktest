@@ -1,4 +1,4 @@
-"""Index one RC25 or RC26 debug.jsonl on stdin. No device access, replay or grading."""
+"""Index one RC25, RC26 or RC27 debug.jsonl on stdin. No device access, replay or grading."""
 import json
 import sys
 
@@ -59,7 +59,7 @@ def describe(row):
         tail = "" if remaining is None else ", outstanding " + extent(remaining)
         return f"recorded {grade}, complete {done}, confirmed {extent(row['long_confirmed'])}{tail}"
     if kind not in ("human", "step", "work", "work-return"):
-        return kind if kind in ("attempt", "control", "sample", "work-error") else "other event"
+        return kind if kind in ("attempt", "control", "sample", "work-error", "revision") else "other event"
 
 
 class Evidence:

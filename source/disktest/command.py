@@ -18,6 +18,14 @@ MAX_REPLY = 4 * 1024 * 1024
 SYSTEM_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
 
 
+def transfer_hint(buffer):
+    """The C-locale dd estimate can span several pipe reads. Never infer an offset."""
+    lines = re.split(rb"[\r\n]", buffer[-1024:])
+    for line in reversed(lines):
+        if re.fullmatch(rb"\s*[0-9]+ bytes? [^\r\n]*copied, .*B/s *", line):
+            return line.decode("ascii", errors="replace").strip()
+
+
 def ready(commands, check, *args, cleanup=False):
     """A choice during a slow preflight invalidates that check. Resume repeats it."""
     while True:
@@ -179,10 +187,11 @@ class Commands:
                             continue
                         buffer = key.data
                         if progress and buffer is err:
-                            lines = block.decode(errors="replace").strip().splitlines()
-                            self.progress = lines[-1] if lines else ""
-                            if not self.waiting:
-                                self.log.progress(self.progress)
+                            hint = transfer_hint(buffer[-512:] + block)
+                            if hint:
+                                self.progress = hint
+                                if not self.waiting:
+                                    self.log.progress(hint, progress)
                             # Retire superseded dd updates, never the early diagnostics.
                             if len(buffer) > 4096:
                                 buffer[:] = re.sub(rb"\r[ \t]*[0-9]+ bytes? [^\r\n]*(?=\r)", b"", buffer)

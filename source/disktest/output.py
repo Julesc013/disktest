@@ -13,6 +13,7 @@ import uuid
 from .version import VERSION
 
 
+PAINT_INTERVAL = 0.25
 PALETTE = {"title": "1;36", "focus": "1;7", "dim": "2", "action": "36", "ok": "32", "warn": "33", "error": "31"}
 
 
@@ -64,6 +65,8 @@ class Output:
         self.save_requested = False
         self.early = []
         self.pending = False
+        self.last_paint = float('-inf')
+        self.last_hint = None
         self.delivery_failed = False
         self.debug_failed = False
         self.directory = Path(directory or default_dir()).resolve()
@@ -156,17 +159,28 @@ class Output:
             except OSError as exc:
                 self.export_error(exc)
 
-    def progress(self, line):
-        if self.screen.isatty():
-            width = self.progress_width
-            self._print("\r" + visible(line)[:width].ljust(width), end="")
-            self.pending = True
+    def progress(self, line, total=None):
+        if not self.screen.isatty() or self.width < 52:
+            return
+        now = time.monotonic()
+        if now - self.last_paint < PAINT_INTERVAL or self.last_hint == line:
+            return
+        self.last_paint, self.last_hint = now, line
+        width = self.progress_width
+        prefix = "Estimate  "
+        amount = line.partition(" ")[0]
+        if total and total > 1 and amount.isdecimal() and len(amount) <= 24:
+            filled = min(12, int(amount) * 12 // total)
+            prefix += "[" + "#" * filled + "-" * (12 - filled) + "] "
+        self._print("\r" + (prefix + visible(line))[:width].ljust(width), end="")
+        self.pending = True
 
     def say(self, text, tone=""):
         line = visible(text)
         if self.pending:
             self._print("\r" + " " * self.progress_width + "\r", end="")
             self.pending = False
+            self.last_hint = None
         self._print(line, tone)
         self._save(line)
 

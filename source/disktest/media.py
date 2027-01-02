@@ -6,6 +6,7 @@ import stat
 
 from . import device
 from .model import Unsafe
+from .output import magnitude
 from .command import ready
 
 BLOCK_BYTES = 4 * 1024 * 1024
@@ -82,7 +83,7 @@ def transfer(target, span, mode, commands):
     else:
         args += ("of=/dev/null",)
         streams = {"stdin": target.fd, "description": f"  < {path} (held fd at {start})"}
-    reply = commands.run(args, interruptible=True, progress=True, **streams)
+    reply = commands.run(args, interruptible=True, progress=end-start, **streams)
     offset = os.lseek(target.fd, 0, os.SEEK_CUR)
     if not start <= offset <= end or offset % target.device.logical_bytes:
         raise Unsafe(f"Uncertain transfer position {offset}")
@@ -91,5 +92,6 @@ def transfer(target, span, mode, commands):
     commands.log.record("settled", extent=(start, offset), status=reply.code,
                         flush="returned" if writing and offset > start else "not required",
                         cancelled=reply.cancelled)
-    commands.log.say(f"  {'Persisted' if writing else 'Read'}   {offset-start:,} of {end-start:,} bytes")
+    commands.log.say(f"  {'Persisted' if writing else 'Read'}   {offset-start:,} of {end-start:,} bytes "
+                     f"({magnitude(end-start)} requested)")
     return offset, reply

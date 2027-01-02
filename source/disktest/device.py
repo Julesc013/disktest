@@ -315,6 +315,45 @@ def active_swaps(issues):
     return set()
 
 
+def indirect_mounts(rows, mounts):
+    """Match anonymous mount IDs and multi-device filesystems once per observation."""
+    extra, groups = {}, None
+    for row, mount in zip(rows, mounts):
+        fs, source = row.partition(" - ")[2].split()[:2]
+        mounted = None
+        if source.startswith("/dev/"):
+            try:
+                mounted = pair(os.stat(unescape(source)).st_rdev)
+            except OSError:
+                pass  # A retired source name does not invalidate an observed mount ID.
+            if mounted and mounted != mount.dev_id:
+                extra.setdefault(mounted, set()).add(mount.path)
+        if fs == "btrfs":
+            if groups is None:
+                base = SYS.parent.parent / "fs/btrfs"
+                groups = [{read_id(d) for d in directory.iterdir()}
+                          for directory in base.glob("*/devices")]
+            for members in groups:
+                for member in members:
+                    paths = extra.setdefault(member, set())
+                    if mounted in members or mount.dev_id in members:
+                        paths.add(mount.path)
+    return extra
+
+
+def indirect_use(extra, graph, boot):
+    issues = []
+    for member in graph.keys() & extra.keys():
+        paths = extra[member]
+        if paths & CRITICAL:
+            boot.add(member)
+        if paths:
+            issues.append("Active filesystem at " + ", ".join(map(str, sorted(paths))))
+        else:
+            issues.append("Active btrfs member. Resolve all mounts before testing")
+    return issues
+
+
 def inspect_use(disk):
     issues, conflicts = [], []
     graph = related(disk.dev_id)
@@ -333,28 +372,7 @@ def inspect_use(disk):
     if not any(m.path == Path("/") for m in mounts):
         issues.append("Cannot identify the current root mount")
     boot = protected_boot_ids(graph, issues)
-    # A mount can use an anonymous device number, e.g. btrfs with several members.
-    for row, mount in zip(rows, mounts):
-        fs, source = row.partition(" - ")[2].split()[:2]
-        if fs == "btrfs":
-            try:
-                mounted_id = pair(os.stat(unescape(source)).st_rdev)
-            except OSError:
-                mounted_id = None
-            for directory in Path("/sys/fs/btrfs").glob("*/devices"):
-                devices = {numbers(m.read_text().strip()) for m in directory.glob("*/dev")}
-                if devices & members:
-                    conflicts.append("Active btrfs member. Resolve all mounts before testing")
-                    if mount.path in CRITICAL and mounted_id in devices:
-                        boot.add(disk.dev_id)
-        if mount.dev_id not in members and source.startswith("/dev/"):
-            try:
-                if pair(os.stat(unescape(source)).st_rdev) in members:
-                    conflicts.append(f"Active filesystem at {mount.path}")
-                    if mount.path in CRITICAL:
-                        boot.add(disk.dev_id)
-            except OSError:
-                pass  # Another device may have disappeared. Its mount ID is still recorded.
+    conflicts.extend(indirect_use(indirect_mounts(rows, mounts), graph, boot))
     system = protect(graph, mounts, boot)
     swaps = active_swaps(issues) & members
     held = frozenset(read_id(p) for ident in members for p in (node(ident) / "holders").glob("*"))

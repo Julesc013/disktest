@@ -110,8 +110,9 @@ def arrange(rows):
 def snapshot(block=Path("/sys/class/block")):
     """Read shared facts once. Leave SMART, writer enumeration and approval to intake."""
     issues = []
-    mounts = device.parse_mounts((device.PROC/"self/mountinfo").read_text(
-        errors="surrogateescape").splitlines())
+    lines = (device.PROC/"self/mountinfo").read_text(errors="surrogateescape").splitlines()
+    mounts = device.parse_mounts(lines)
+    indirect = device.indirect_mounts(lines, mounts)
     if not any(m.path == Path("/") for m in mounts):
         issues.append("Root mount unknown")
     swap = device.active_swaps(issues)
@@ -129,6 +130,7 @@ def snapshot(block=Path("/sys/class/block")):
             graph = device.related(disk.dev_id)
             problems = issues.copy()
             boot_ids = device.protected_boot_ids(graph, problems, boot)
+            problems.extend(device.indirect_use(indirect, graph, boot_ids))
             system = device.protect(graph, mounts, boot_ids)
             paths = ", ".join(str(m.path) for m in mounts if m.dev_id in graph)
             reason = ("System" if system else "Active swap" if swap & graph.keys() else

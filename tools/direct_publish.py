@@ -21,6 +21,7 @@ SETUP = "DiskTest-" + VERSION + "-setup.zip"
 LABELS = {SETUP: "Offline setup (ZIP)", PORTABLE: "Portable single file (Python)", SOURCE: "Runnable source (ZIP)",
           "SHA256SUMS": "Optional SHA-256 checksums"}
 WITNESSES = ("Verified offline user and system setup, independent launch and ordinary refusal.",
+             "Verified picker numbers, eight HBA disks, USB last, hidden boot and refusal in three entries.",
              "Verified complete installed order and transcript.",
              "Verified system removal after managed orders.",
              "Direct inspection and refusal passed.", "Busy ordinary mount refused without testing.",

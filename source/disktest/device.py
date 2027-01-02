@@ -267,10 +267,11 @@ def gpt_guids(fd, unit, size):
     return found
 
 
-def protected_boot_ids(graph, issues):
+def protected_boot_ids(graph, issues, guids=None):
     active = set()
     try:
-        guids = active_boot_guids()
+        if guids is None:
+            guids = active_boot_guids()
         if not guids:
             return active
         for ident in graph:

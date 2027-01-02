@@ -14,7 +14,7 @@ MAX_PAYLOAD = 16 * 1024 * 1024
 MAX_ARCHIVE = 256 * 1024 * 1024
 MAX_EXPANDED = 512 * 1024 * 1024
 APP = ("__init__", "__main__", "assessment", "cli", "command", "device", "filesystem", "health",
-       "launcher", "media", "model", "output", "policy", "procedure", "version")
+       "launcher", "media", "model", "output", "picker", "policy", "procedure", "terminal", "version")
 SETUP = ("__init__", "cli", "payload", "store", "transaction")
 FILES = (*(f"disktest/{name}.py" for name in APP),
          *(f"disktest/setup/{name}.py" for name in SETUP))

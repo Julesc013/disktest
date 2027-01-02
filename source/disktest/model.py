@@ -12,6 +12,7 @@ Graph = Mapping[DeviceId, FrozenSet[DeviceId]]
 class TargetRequest:
     reference: str
     inspect_only: bool
+    observed: Optional["Device"] = None
 
 
 @dataclass(frozen=True)

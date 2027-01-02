@@ -4,6 +4,7 @@ import errno
 import fcntl
 import json
 import os
+import re
 import zipfile
 import subprocess
 import sys
@@ -87,7 +88,8 @@ def launch(program, *args, trace=False, offsets=False):
     child = pexpect.spawn("/usr/sbin/runuser",
                           ["-u", "technician", "--", "/usr/bin/sudo", "-n", *tracer,
                            "/usr/bin/python3", "-IBS", str(program), *args],
-                          encoding="utf-8", timeout=60, cwd="/tmp")
+                          encoding="utf-8", timeout=60, cwd="/tmp", dimensions=(64, 126),
+                          env=dict(os.environ, TERM="xterm"))
     child.logfile_read = sys.stdout
     return child
 
@@ -97,6 +99,28 @@ def type_device(program, name, *, trace=False):
     job = launch(program, trace=trace)
     job.expect_exact("Device > ")
     job.sendline(name)
+    return job
+
+
+def select_number(program, name, *args, trace=False):
+    """Choose the number shown for the target, never assume kernel enumeration order."""
+    job = launch(program, *args, trace=trace)
+    job.expect_exact("Select drive")
+    job.expect_exact("Device > ")
+    initial = job.before
+    assert not any(code in initial for code in ("?1049", "[2J", "[3J"))
+    assert not re.search(rf"\b{system}\s", initial)
+    choices = dict((disk, int(index)) for index, disk in re.findall(
+        r" (\d+)  (sd[a-z]+|nvme[0-9]+n[0-9]+) +", initial))
+    assert set(choices[d] for d in sas) == set(range(1, 9)), initial
+    assert choices[extra["usb-storage"]] == max(choices.values()), initial
+    job.send("h")
+    job.expect_exact("System")
+    job.send("h")
+    job.expect_exact("Refresh")
+    job.send("\033[B")
+    job.expect_exact(">")
+    job.sendline(str(choices[name]))
     return job
 
 
@@ -234,12 +258,14 @@ for program in (SOURCE, PYZ, INSTALLED):
     inspect.expect_exact("Required tools found")
     inspect.expect_exact("Inspection only")
     finish(inspect, 0)
-    decline = type_device(program, small)
+    decline = select_number(program, small)
+    session(decline)
+    decline.expect_exact("/dev/" + small)
     approval(decline)
     decline.sendline("")
     decline.expect_exact("Declined")
     finish(decline, 2)
-print("Direct inspection and refusal passed.")
+print("Verified picker numbers, eight HBA disks, USB last, hidden boot and refusal in three entries.")
 
 run("mkdir", "-p", "/media/Data")
 run("mkfs.ext4", "-q", "-E", "nodiscard", "/dev/" + small)
@@ -309,6 +335,8 @@ for program, target, mode in orders:
     amount = capacity(target)
     if program == SOURCE:
         job = type_device(program, "/dev/" + target, trace=True)
+    elif program == INSTALLED:
+        job = select_number(program, target, "--mode", mode, trace=True)
     else:
         job = launch(program, "--mode", mode, target, trace=True)
     directory = session(job)

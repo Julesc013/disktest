@@ -56,8 +56,7 @@ def run(download):
         if not result.wasSuccessful() or not result.testsRun:
             raise SystemExit(1)
         for case, reason in result.skipped:
-            if reason != "B15 pending future menu":
-                raise SystemExit(f"Unexpected skip in {case} — {reason}")
+            raise SystemExit(f"Unexpected skip in {case} — {reason}")
 
 
 if __name__ == "__main__":

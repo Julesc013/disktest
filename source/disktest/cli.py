@@ -6,10 +6,10 @@ import shutil
 import signal
 import sys
 
-from . import VERSION, device, health, media, policy, procedure
+from . import VERSION, device, health, media, picker, policy, procedure
 from .command import Commands, SYSTEM_PATH
 from .model import Order, TargetRequest, Unsafe
-from .output import Output
+from .output import Output, size
 
 
 def arguments(argv):
@@ -32,7 +32,10 @@ def read_target(argv, log=None):
     args = arguments(argv) if isinstance(argv, (list, tuple)) else argv
     name = args.device if args.device is not None else args.name
     if name is None:
-        name = log.ask("Device > ")
+        selected = picker.choose(log, args.inspect)
+        if selected.reference.strip():
+            return selected
+        raise Unsafe("No device selected")
     if not name.strip():
         raise Unsafe("No device selected")
     return TargetRequest(name.strip(), args.inspect)
@@ -81,10 +84,10 @@ def review(plan, log):
     mounts = ", ".join(str(m.path) for m in plan.use.mounts)
     release = f"Unmount {mounts} and " if mounts else ""
     while True:
-        answer = log.ask(f"{release}ERASE {label}? Start [y/N]   E to edit   A for another disk > ").lower()
+        answer = log.ask(f"{release}ERASE {label}? Start [y/N]   E to edit   C Change drive > ").lower()
         if answer in ("e", "edit"):
             return "edit"
-        if answer in ("a", "another"):
+        if answer in ("a", "another", "c", "change"):
             return "another"
         if yes(answer):
             return plan
@@ -105,13 +108,15 @@ def missing_tools(disk, use):
 def intake(req, args, commands):
     log = commands.log
     disk = device.resolve(req.reference)
+    if req.observed is not None and req.observed != disk:
+        raise Unsafe("Selected device changed. Refresh and check the identity again.")
     log.selected = True
     use = device.inspect_use(disk)
     log.attach(use.backing_ids if not use.system_ids or args.log_dir else ())
     log.say(f"Session   {log.root}")
     log.heading("Inspection")
     log.field("Device", f"{disk.path}   {disk.model or 'Unknown'}   {disk.serial or ''}")
-    log.field("Capacity", f"{disk.capacity_bytes:,} bytes   {disk.logical_bytes} B sectors")
+    log.field("Capacity", f"{size(disk.capacity_bytes)}   {disk.logical_bytes} B sectors")
     log.field("Medium", disk.medium or "Unknown")
     if disk.stable_id:
         log.field("Stable ID", disk.stable_id)
@@ -165,11 +170,11 @@ def intake(req, args, commands):
             for rule in restrictions:
                 log.say(f"  {rule.code}   {rule.reason}", "warn")
             override = all(rule.overridable for rule in restrictions)
-            options = "Edit, another device, " + ("override, " if override else "")
+            options = "Edit, C Change drive, " + ("override, " if override else "")
             answer = log.ask(options + "or Stop [stop] > ").lower()
             if answer in ("e", "edit"):
                 continue
-            if answer in ("a", "another"):
+            if answer in ("a", "another", "c", "change"):
                 return "another"
             if answer != "override" or not override:
                 return 2

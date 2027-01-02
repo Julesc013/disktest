@@ -13,7 +13,21 @@ import uuid
 from .version import VERSION
 
 
-PALETTE = {"title": "1", "action": "36", "ok": "32", "warn": "33", "error": "31"}
+PALETTE = {"title": "1;36", "focus": "1;7", "dim": "2", "action": "36", "ok": "32", "warn": "33", "error": "31"}
+
+
+def magnitude(count, *, binary=False):
+    scale = 1024 if binary else 1000
+    units = ("B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB") if binary else (
+        "B", "kB", "MB", "GB", "TB", "PB", "EB")
+    for unit in units:
+        if count < scale or unit == units[-1]:
+            return f"{count:.2f}".rstrip("0").rstrip(".") + " " + unit
+        count /= scale
+
+
+def size(count, *, binary=False):
+    return f"{count:,} bytes ({magnitude(count, binary=binary)})"
 
 
 def visible(value):

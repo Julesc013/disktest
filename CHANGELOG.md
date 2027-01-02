@@ -1,6 +1,6 @@
 # Changelog
 
-## DiskTest 0.9 RC27
+## DiskTest 0.9 RC27 · [2 January 2027](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.27)
 
 - Select by number or name in the terminal. H reveals hidden and protected observations. Named arguments bypass the table. The selected device is checked again before work.
 - Review the actual procedure in place. Change order details, export or the long operation before one default-No Start. Keep terminal history and show incomplete work alongside any limited PASS.

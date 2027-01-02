@@ -2,9 +2,9 @@
 
 ## Next action
 
-**RC27 · 2 January 2027 AEDT.** Implementation is ready for the frozen software review. The maintainer authorised publication as a prerelease after the software work and review. This includes a fresh installation boundary. No work on real disks, stable release or companion publication follows from that authorisation. [0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) remains the stable reference.
+**[RC27](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.27) · 2 January 2027 AEDT.** Published for supervised evaluation. [Public delivery and independent review](docs/0.9.0/QUALIFICATION-STATUS.md#rc27-public-downloads) are complete. Use a fresh destination for [setup 2.0](docs/INSTALLATION.md) or run the single file directly. [0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) remains the stable release.
 
-**Start here.** Check the exact development and candidate refs. Follow [the release sequence](CONTRIBUTING.md#releases) and [current evidence](docs/0.9.0/QUALIFICATION-STATUS.md#rc27-software-review). If a review fails, repair the first discrepancy and recheck the new input independently. Require zero skips in the checkout and three downloads. Keep the three private HDD Zero outcomes unknown pending actual evidence.
+**Start here.** [Review the three private HDD Zero records](docs/PHYSICAL_QUALIFICATION.md#review-existing-zero-orders-before-another-run) by actual version and confirmed coverage. All three outcomes remain unknown. With station approval, compare the downloaded RC27 picker and named inspection on one disposable target, decline Start and verify unchanged contents and mounts. Then follow the [physical plan](docs/PHYSICAL_QUALIFICATION.md#suggested-first-cases). Record the first disagreement before changing the procedure. No stable or companion release is authorised.
 
 [Release boundaries](docs/ROADMAP.md#development-sequence) · [Design rules](AGENTS.md#keep-the-direct-order-simple) · [Source map](docs/ARCHITECTURE.md#function-map) · [Owner decisions](docs/0.9.0/rc14/DECISIONS.md#restart-decisions) · [Examples](docs/0.9.0/rc14/ACCEPTANCE.md#restart-examples)
 
@@ -15,7 +15,7 @@
 - [x] **W14-03/04 · B08–13.** [Control and settlement](docs/0.9.0/rc14/ENGINE.md#interrupt-ownership) include preparation. Wait for the observed child to retire, reject a replacement, preserve confirmed offsets and avoid extra sleeps on successful steps.
 - [x] **W14-02/03/05 · B01–06, B15.** [Default interactive entry](docs/0.9.0/rc14/WORKSHOP.md#later-table), direct bypass, hidden inspection, identity binding, ordinary data mounts, terminal restoration and retained progress. [Paired tests](tests/engine/README.md) cover synthetic populations and real terminal handling.
 - [x] **W14-01/02 · Review.** [Edit the plan](docs/SETTINGS_AND_POLICY.md) before an explicit default-No Start. Keep a single active order. Invalidate stale exceptions on revisions and preserve inspection-only intent.
-- [x] **W14-06/07 · Delivery.** Use a single product package in the loose, installed and portable forms. Verify picker choices and independently checked effects in the offline guest. Track final source approval separately below.
+- [x] **W14-06/07 · Delivery.** Use a single product package in the loose, installed and portable forms. Verify picker choices and independently checked effects in the offline guest. See the published decision below.
 
 ## Physical station recovery
 
@@ -42,7 +42,7 @@
 
 - [x] **W14-08 · S20 · RC26.** [Independent public delivery](docs/0.9.0/rc5/receipts/rc26/G10.txt) completed for this candidate.
 - [x] **W14-08 · S20 · Software route.** Exercise direct formats, tag and asset conflicts, wrong branches, repeat publication and stable preservation in a simulated service. Keep older paths for historical evidence.
-- [ ] **W14-08 · S20 · RC27.** Bind independent G1–G9 findings to one frozen input. Rerun the exact sealed software and guest checks. Publish only the reviewed prerelease via its dedicated branch. Compare the public assets with the evidence and retain an independent G10.
+- [x] **W14-08 · S20 · RC27.** [Independent G1–G9](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.27/docs/0.9.0/rc5/RELEASE-READINESS.json), [software and publication](https://github.com/Julesc013/disktest/actions/runs/53277187692) and [independent G10](docs/0.9.0/rc5/receipts/rc27/G10.txt) passed. The development register is open for a future input.
 - [ ] **Stable packaging.** Before stable, repeat with the real stable version, notes and G11 acceptance. Explicit dispatch on main requires separate approval.
 
 - [ ] **Repository transition.** First remove unintended publication side effects with tested replacements. Then integrate current companion sources on `dev` in separate reviewed changes. Check both product-only and aggregate inputs. Proposed cutover at stable 0.9 avoids reverting the default source to DiskTest 0.8.5 in the interim. Confirm this timing before changing `main`. Follow [source and release ownership](CONTRIBUTING.md#source-and-release-ownership). No whole-branch promotion of unrelated experiments.

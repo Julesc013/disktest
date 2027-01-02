@@ -1,0 +1,59 @@
+DiskTest 0.9.0-rc.27, independent post-publication review, 2 January 2027 AEDT
+R5-G10 PASS for public software delivery as an evaluation prerelease.
+independent_review
+  kind subagent
+  id /root/rc27_delivery
+  source_commit 2ebffdf73d005d11477b6123fa1c772a55e2103c
+  independent true
+Reviewed software input adb951ef481ab964584ed1ae1b7668d4a7c35bd6
+Published Git tree 08cda7d00e53516bff753e99efaff11b9ea21d99
+Release https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.27
+Run https://github.com/Julesc013/disktest/actions/runs/53277187692
+Publish job https://github.com/Julesc013/disktest/actions/runs/53277187692/job/164993928642
+
+Source and route
+
+Fresh git ls-remote showed refs/heads/release/disktest-0.9.0-rc.27 and refs/tags/v0.9.0-rc.27 both at the published commit. Main matched the existing tracking ref 54b0ff2f84d6f84e448dd512ce0fa3e187f64df6. Comparing the 49 tag lines against the 48-line prepublication capture showed exactly one addition, v0.9.0-rc.27. The older tag lines matched byte for byte. Before and after SHA-256 of the tab-separated tag lists were 0fafc223bd06376761811bc00da53af6b73e4dfb3a674aa671cc0be60589a80a and ef55328156f96a827a4cc4448fb878a1248c3daf7587d66fed8a612639d22534 respectively.
+
+All seven jobs succeeded. The publication receipt reports published_verified for release 507440140. GitHub's post-download release view showed isDraft false, isPrerelease true and all four assets uploaded. The publish transaction checked latest remained v0.8.5, release 468526072. This candidate did not request latest. No historical asset contents were re-downloaded for this review.
+
+The published revision differed from the reviewed input in 14 register and evidence files only. The sealed check passed R5-G1 through R5-G9. I verified all nine receipts refer to the reviewed software input and that each evidence reference resolves to its recorded hash.
+Sealed sha256-tracked-inputs-v1 e067fa53a242926b1adbb490dd546a52dbc5dd34f0b6a99ee7df6ea1a50ae448
+Readiness register SHA-256 ab2dde400ff336d94946772840aed648fd080f020f5fde15e21db27411dafa5b
+
+Downloaded workflow artifacts, ID and verified outer ZIP SHA-256
+
+18458190400 56299b051ac1546705a73df56becfb84062f47ef1083954a53192197576700c0 public-downloads
+18457562165 afe001045bdf7179d9f9ef4ed300da7f28361eb39e87b052d8ae581cabddd3e6 direct-build
+18457965696 d9bb8bb92fb4d9c0746a790e94784c24d84e2e89060b40d3f807750e7eff737c direct-guest
+
+Release asset ID, bytes, verified SHA-256 and filename
+
+988756119 198456 70ae19d8ebc1c5d093070986f0ebf0682e873615f696b3cad9dd28f74c699458 DiskTest-0.9.0-rc.27-setup.zip
+988756537 492156 31821c69f6d68948dcd1802aa09c5367b6a5baab80dccd47d85503067df9731a DiskTest-0.9.0-rc.27-source.zip
+988757063 183958 c553e059e561677e1994b3caf595fcefef0c450cb142f63391a9de825ee6de4d DiskTest-0.9.0-rc.27.pyz
+988757430    286 6481fe21a641e27693bb400e8a406ee31693ed246c569fdb2c4a07164c17c16c SHA256SUMS
+
+I fetched the Actions job log, artifact records and archives separately. The job downloaded the release into a new directory, compared all four assets with a new build and reported OK for the three checksums. The public-downloads archive contains only the three DiskTest-* files by workflow design. I used those actual post-release bytes for local tests. I compared the fourth asset through the job's four-file check, GitHub asset digest and size, direct-build copy and a new sealed build. The SHA256SUMS bytes were not in public-downloads. All four labels, sizes and digests agreed across the release view and publication receipt. All three downloaded packages matched the sealed checkout and prepublication review byte for byte.
+
+Reproduction from the published checkout. Extract the three workflow archives into PUBLIC, BUILD and GUEST and use fresh REBUILT, SOURCE and PREFIX directories outside the checkout. Alternatively obtain all four files with gh release download v0.9.0-rc.27 --repo Julesc013/disktest --dir PUBLIC.
+
+git ls-remote --tags --refs origin
+git ls-remote origin refs/heads/main refs/heads/release/disktest-0.9.0-rc.27
+git diff --name-only adb951ef481ab964584ed1ae1b7668d4a7c35bd6 HEAD
+python3 -B tools/release_readiness.py --check
+python3 -B tools/direct_publish.py --prepare REBUILT --compare BUILD --console GUEST/console
+(cd PUBLIC && sha256sum --check ../REBUILT/SHA256SUMS)
+python3 -IBS PUBLIC/DiskTest-0.9.0-rc.27.pyz --version
+unzip -q PUBLIC/DiskTest-0.9.0-rc.27-source.zip -d SOURCE
+python3 -IBS SOURCE/run.py --version
+python3 -IBS PUBLIC/DiskTest-0.9.0-rc.27-setup.zip --prefix PREFIX --offline --apply
+PREFIX/bin/disktest doctor --smoke
+PREFIX/bin/disktest --version
+PREFIX/bin/disktest uninstall --apply
+
+Launch and adverse controls
+
+All 99 disposable calls from the R5-G7 lifecycle review passed again on the downloaded packages. This included app 0.9.0-rc.27 and setup 2.0.0 checks on Python 3.12.16 and 3.13.5, three fresh setup routes, repeated install, identity comparisons, relocation, removal, rejection of a bad explicit checksum, refusal of a version 1 selection even with --force, damage detection and local repair. An edited temporary future build exercised setup-only and full update and rollback. Appending one byte to a copy of the downloaded PYZ made the four-file comparison fail by name. Removing the source ZIP witness from a copy of the guest console independently blocked preparation.
+
+Fresh installations only. I made no repository or release changes. No physical disk, media reliability, sanitisation, operator, deployment or stable approval follows from these software delivery checks.

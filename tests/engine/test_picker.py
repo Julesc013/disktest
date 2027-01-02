@@ -91,3 +91,39 @@ class Selection(unittest.TestCase):
             else:
                 self.assertEqual(job.code, 0, job.text)
                 self.assertEqual(job.preparations, 1)
+
+    def test_anonymous_root_alias_and_all_active_btrfs_members_stay_under_h(self):
+        from disktest import picker
+        from types import SimpleNamespace
+        import os
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sysfs, proc = populate(root, 4, False)
+            (proc/"self/mountinfo").write_text(
+                "1 0 0:12 / / rw - btrfs /dev/mockroot rw\n"
+                "2 1 42:3 / /media/data rw - ext4 /dev/peer3 rw\n")
+            for name, minor in (("alias", 1), ("member", 2)):
+                path = root/"sys/fs/btrfs/fixture/devices"/name
+                path.mkdir(parents=True)
+                (path/"dev").write_text(f"42:{minor}")
+            original = os.stat
+            def status(path, *args, **kwargs):
+                if str(path) == "/dev/mockroot":
+                    return SimpleNamespace(st_rdev=os.makedev(42, 1))
+                if str(path) == "/dev/peer3":
+                    raise FileNotFoundError
+                return original(path, *args, **kwargs)
+            bench = Bench()
+            bench.image = Path("/dev/fictional")
+            def resolve(name):
+                return replace(bench.resolve("fictional"), path=Path("/dev", name),
+                               dev_id=device.read_id(root/"sys/class/block"/name),
+                               stable_id=None, controller="/pci/ata1")
+            with (patch.object(device, "SYS", sysfs), patch.object(device, "PROC", proc),
+                  patch.object(device, "resolve", side_effect=resolve), patch.object(os, "stat", status),
+                  patch.object(device, "active_boot_guids", return_value=set())):
+                items = picker.snapshot(root/"sys/class/block")
+            self.assertEqual([(r.name, r.number) for r in items if not r.hidden], [("peer3", 1)])
+            self.assertEqual(items[0].mounts, "/media/data")
+            for item in items[1:]:
+                self.assertTrue(picker.request(item, False).inspect_only)

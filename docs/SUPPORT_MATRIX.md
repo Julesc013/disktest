@@ -20,6 +20,6 @@ Two reported RC25 SSD trials reached a verified sample, temporary layout, cleanu
 
 ## Why a disk may be hidden or refused
 
-There is no table in this release. Name the device directly. An explanation should apply to that target. Preserve the first reported reason and the private log. [Active policy](SETTINGS_AND_POLICY.md) is separate from device protection.
+Press H to see mounted, virtual, unknown and protected devices. Down from Refresh reaches the first numbered drive when available. You can also supply the whole-device name directly. A matching alternate path can prevent a test even when its device number or topology is unreadable. If DiskTest cannot check a Fibre Channel host marker, resolve the reported error before starting an order. Preserve the first reported reason and the private log. [Active policy](SETTINGS_AND_POLICY.md) is separate from device protection.
 
 [Current operator guide](../README.md) · [Earlier guide through RC23](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/docs/SUPPORT_MATRIX.md)

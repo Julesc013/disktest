@@ -64,7 +64,7 @@ After preparation, `Run` owns one confirmed prefix and one remaining interval. L
 
 ## Review budget
 
-Measure the order code, entry and optional setup separately. Count comments and spacing with `wc -l run.py source/disktest/*.py source/disktest/setup/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc27-software-review) separately from fixture timings.
+Measure the order code, entry and optional setup separately. Count comments and spacing with `wc -l run.py source/disktest/*.py source/disktest/setup/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc28-software-review) separately from fixture timings.
 
 ## Extending the evidence without another logger
 
@@ -95,10 +95,10 @@ Use [the direct order](../source/disktest/cli.py) as the reference. In RC28 let 
 | Concern | Smallest owner | Test that limits its authority |
 | --- | --- | --- |
 | Table input | A snapshot function in `picker.py` obtains inventory facts. Reuse fact readers in `device.py` for both the snapshot and the selected device. | One snapshot on entry and one per explicit refresh. H, focus and resize require zero reads. No health or write probe for unselected rows. No call at all for an explicit device. |
-| Ordering and visibility | Pure `rows(snapshot)` and `resolve_choice(snapshot, token)` over immutable row values. | Shuffle rows, flip visibility, change a generation or corrupt one peer. H adds all observations without renumbering or relaxing protection. Refresh clears partial choices. Verify identity even if a name is unchanged. |
+| Ordering and visibility | Use `arrange` to order and number immutable rows once. Use `select` to resolve a visible number or name. | Shuffle rows, flip visibility, change a generation or corrupt one peer. H adds all observations without renumbering or relaxing protection. Refresh clears partial choices. Verify identity even if a name is unchanged. |
 | Navigation | A short function maps (current row, digit buffer, key) to a new selection state or an action. A terminal adapter owns byte decoding and restoration. | No calls to the device layer. Share key decoding, focus movement, layout widths and changed-line output between selection and procedure review. Keep the actions, validation and confirmation with their own callers. |
 | Order changes | Keep a draft of reference, brand, mode and export separate from the resolved plan. Call the current resolver again after any change. | A prior override, health decision or Start never survives a revision. Keyboard navigation can never answer Start. |
-| Output | Keep durable lines in `Output`. One small terminal helper can patch consecutive owned lines for the list and a single progress row. | Compare final states, interruption and failed delivery on PTY, pipe and file. Human output keeps one decision or attempt outcome. Debug keeps evidence independently. |
+| Output | Keep durable lines in `Output`. One small terminal helper can patch consecutive owned lines for the list and a single progress row. | Compare final states, interruption and failed delivery on PTY, pipe and file. The test log retains the final picker view and the outcomes of decisions and attempts. Debug keeps evidence independently. |
 
 Avoid building a controller hierarchy or a second order loop. A top-level terminal function may return a value, Back, Refresh or Cancel. The caller alone knows what each action means. Keep free text, ordered choices and destructive confirmation semantically distinct. Keep the current interrupt owner during a running operation.
 

@@ -8,7 +8,7 @@ The drive picker now groups disks by controller and keeps mounted storage behind
 
 ## Find and review a drive
 
-Down from Refresh reaches the first drive. Select by number or name. H reveals mounted and protected rows without changing existing numbers. A dash in place of a number means inspection only. Host identifies the controller family and Link shows available drive protocol evidence. Reported bays, PHYs and PCI addresses are location hints. Check the unit serial and physical connection independently before approving an order.
+Down from Refresh reaches the first numbered drive when available. Select by number or name. H reveals mounted and protected rows without changing existing numbers. A dash in place of a number means inspection only. Host identifies the controller family and Link shows available drive protocol evidence. Reported bays, PHYs and PCI addresses are location hints. A matching second path still blocks testing if it loses its device number. An unreadable Fibre Channel host marker stops that target. Check the unit serial and physical connection independently before approving an order.
 
 Use `--display-width 100` to cap the automatic display. Check the proposed test log path and press Enter to save. Answer N to decline that file. Keep the separate debug log private. Start still defaults to No. Review mounts, erasure and the exact device first.
 

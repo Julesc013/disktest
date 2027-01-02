@@ -18,7 +18,7 @@ The optional [event index](../tools/order_index.py) runs separately from the app
 python3 -IBS tools/order_index.py < /path/to/private/copy/debug.jsonl
 ```
 
-Use the line number and elapsed seconds to locate the first unexpected event in the original. Check the nearby human lines for the exact action and diagnostic. A helper exit code can describe missing telemetry. Check the matching health observation before interpreting it. A launch without a return leaves execution uncertain. `approved` followed by `stopped` can mean preparation failed before an assessment. Check mounts and the actual disk state independently.
+Use the line number and elapsed seconds to locate the first unexpected event in the original. Check the corresponding lines of the test log for the exact action and diagnostic. A helper exit code can describe missing telemetry. Check the matching health observation before interpreting it. A launch without a return leaves execution uncertain. `approved` followed by `stopped` can mean preparation failed before an assessment. Check mounts and the actual disk state independently.
 
 For a verified RC26 through RC28 sample the reader expects the returned `sample-write`, `target-flush` and `sample-read` effects in that order and in the same operation. Compare the recorded sample range and its verification result. Final health must follow the last transfer settlement.
 

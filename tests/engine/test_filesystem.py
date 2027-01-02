@@ -214,3 +214,30 @@ class Layout(unittest.TestCase):
                 with self.assertRaises(Unsafe):
                     filesystem.exercise_filesystem(target, child, layout, cmd)
                 cmd.run.assert_not_called()
+
+
+class Removal(unittest.TestCase):
+    def test_wait_only_for_original_child(self):
+        from unittest.mock import Mock, patch
+        from disktest.model import Unsafe
+        child = ("p1", (42, 2), 37)
+        other = ("p1", (42, 2), 38)
+        for replies, ok, pauses in (([None], True, 0), ([child, None], True, 1),
+                                    ([other, None], False, 0), ([child]*8, False, 3),
+                                    ([PermissionError("sysfs")], False, 0)):
+            with self.subTest(replies=replies):
+                clock = [0.0]
+                def sleep(seconds):
+                    clock[0] += seconds
+                with (patch.object(filesystem, "partition_identity", side_effect=replies),
+                      patch.object(filesystem, "CHILD_TIMEOUT", 0.12),
+                      patch.object(filesystem.device, "confirm_claim"),
+                      patch.object(filesystem.time, "monotonic", lambda: clock[0]),
+                      patch.object(filesystem.time, "sleep", side_effect=sleep) as wait):
+                    if ok:
+                        filesystem.wait_removed(Mock(), child, Mock())
+                    else:
+                        with self.assertRaises((Unsafe, OSError)):
+                            filesystem.wait_removed(Mock(), child, Mock())
+                    self.assertEqual(wait.call_count, pauses)
+                    self.assertLessEqual(clock[0], 0.12)

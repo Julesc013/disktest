@@ -140,3 +140,40 @@ class WorkerControl(unittest.TestCase):
                         self.assertEqual(plain, (log.root / "order.log").read_bytes())
                 finally:
                     os.close(master)
+
+
+class Boundaries(unittest.TestCase):
+    def test_repeated_interrupt_keeps_one_question(self):
+        with TemporaryDirectory() as tmp:
+            log = Output(tmp, io.StringIO())
+            self.addCleanup(log.close)
+            cmd = Commands(log)
+            cmd.begin("Step", "Pending", "Skip")
+            master, slave = pty.openpty()
+            self.addCleanup(os.close, master)
+            with os.fdopen(slave) as terminal, patch("sys.stdin", terminal), cmd.controls():
+                for _ in range(2):
+                    os.kill(os.getpid(), signal.SIGINT)
+                    cmd.poll()
+                self.assertEqual(log.screen.getvalue().count("Order status"), 1)
+                os.write(master, b"s\n")
+                cmd.poll()
+                self.assertTrue(cmd.skip)
+                cmd.begin("Next", "Unstarted", "Skip")
+                self.assertFalse(cmd.skip)
+
+    def test_interrupt_during_close_keeps_delivery(self):
+        from .bench import Bench
+        original = Output.close
+        old = signal.getsignal(signal.SIGINT)
+        def close(log, result):
+            os.kill(os.getpid(), signal.SIGINT)
+            original(log, result)
+        with patch.object(Output, "close", close):
+            try:
+                job = Bench().run(["fictional"])
+            except KeyboardInterrupt:
+                self.fail("SIGINT escaped during delivery")
+        self.assertEqual(job.code, 0)
+        self.assertIn('"kind": "delivery"', job.debug[0])
+        self.assertIs(signal.getsignal(signal.SIGINT), old)

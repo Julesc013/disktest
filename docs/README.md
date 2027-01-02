@@ -1,6 +1,6 @@
 # DiskTest operator guides
 
-**[RC27 workshop trial](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.27).** Start with [inspection](QUICKSTART.md). Both orders can erase data. Review [software evidence and field limits](0.9.0/QUALIFICATION-STATUS.md).
+**[RC28 workshop trial](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.28).** Start with [inspection](QUICKSTART.md). Both orders can erase data. Review [software evidence and field limits](0.9.0/QUALIFICATION-STATUS.md).
 
 | Task | Guide |
 | --- | --- |

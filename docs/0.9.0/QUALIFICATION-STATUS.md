@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC28 software review
+
+Use the [release register](rc5/RELEASE-READINESS.json) at the exact tag for software decisions. The [offline guest](../../tests/engine/guest/exercise.py) compares the picker and direct requests on disposable emulated storage at five widths. Each full order requires actual GPT creation, an ext4 file comparison after remount, cleanup, confirmed transfer and assessment. It independently checks the saved 80-column test log against the diagnostic transcript. These are criteria for supervised evaluation. [Physical qualification](../PHYSICAL_QUALIFICATION.md) remains outstanding.
+
 ## RC27 software review
 
 This is a supervised evaluation candidate. The [guest](../../tests/engine/guest/exercise.py) chooses actual numbers in three entries, checks H and live boot protection, changes the long operation and declines. A separate installed order must reach verified GPT and ext4 cleanup, full transfer and final assessment. [The software receipts](rc5/receipts/) bind decisions to their reviewed inputs. A checkout test count alone does not establish those results.

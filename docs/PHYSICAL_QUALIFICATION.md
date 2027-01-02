@@ -14,13 +14,13 @@
 Use the downloaded file directly. These two commands check the version and request inspection. Select the independently identified disk by number or exact name. Verify that H reveals inspection-only system storage and that a named inspection bypasses the table. The inspection command has no Start prompt.
 
 ```sh
-python3 -IBS DiskTest-0.9.0-rc.27.pyz --version
-sudo python3 -IBS DiskTest-0.9.0-rc.27.pyz --inspect
+python3 -IBS DiskTest-0.9.0-rc.28.pyz --version
+sudo python3 -IBS DiskTest-0.9.0-rc.28.pyz --inspect
 ```
 
 Compare the reported capacity and identity with the device label, controller mapping and a separate local inventory. Disk letters can change on a reboot. A drive may be identified by a kernel number when a bridge withholds its serial. Never treat the number or a similar model name alone as proof of bay identity. If the mapping is uncertain, stop at inspection.
 
-For an authorised preview use the [direct order](../README.md#start-a-destructive-order), choose to retain the human log and press Enter at Start. Check the target and its mounts are unchanged. To proceed after verifying that refusal, begin a fresh order, recheck the identity and read the exact erasure and unmount request. **Both modes destroy data.** No automatic restoration of a previous partition or data mount is promised.
+For an authorised preview use the [direct order](../README.md#start-a-destructive-order), accept the proposed test log path and press Enter at Start. Check the target and its mounts are unchanged. To proceed after verifying that refusal, begin a fresh order, recheck the identity and read the exact erasure and unmount request. **Both modes destroy data.** No automatic restoration of a previous partition or data mount is promised.
 
 | What the technician sees | What to verify or retain |
 | --- | --- |
@@ -36,7 +36,7 @@ Keep `debug.jsonl`, `order.log` if selected and the terminal buffer in the priva
 
 ## Review existing Zero orders before another run
 
-This is a read-only review. Keep originals private, record local checksums when collecting them and work from copies. Match each diagnostic journal, optional human log and terminal record by session, device and time. The ordinary account and administrator may write to separate locations. A receipt from another launch cannot complete a missing journal.
+This is a read-only review. Keep originals private, record local checksums when collecting them and work from copies. Match each diagnostic journal, optional test log and terminal record by session, device and time. The ordinary account and administrator may write to separate locations. A receipt from another launch cannot complete a missing journal.
 
 For each job record one row in the private qualification record. Preserve failures, refusals, incomplete jobs and unknowns in the denominator. Never combine three partial jobs on different devices into one completed test.
 

@@ -1,6 +1,6 @@
-# DiskTest 0.9 RC27
+# DiskTest 0.9 RC28
 
-DiskTest runs one Linux drive qualification order per process. Use [RC27](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.27) for supervised evaluation on a dedicated station. Use one terminal per device. There is no background queue or automatic restart.
+DiskTest runs one Linux drive qualification order per process. Use [RC28](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.28) for supervised evaluation on a dedicated station. Use one terminal per device. There is no background queue or automatic restart.
 
 **Use inspection first.** Both Read and Zero orders erase data. Read writes a verification sample and ordinarily replaces the partition table, creates a temporary filesystem and removes it. Only `--inspect` requests information alone. Never run an order against a device whose contents must survive.
 
@@ -16,8 +16,8 @@ sudo python3 -IBS run.py --inspect /dev/sdX
 Alternatively, use only the portable file.
 
 ```sh
-python3 -IBS DiskTest-0.9.0-rc.27.pyz --version
-sudo python3 -IBS DiskTest-0.9.0-rc.27.pyz --inspect
+python3 -IBS DiskTest-0.9.0-rc.28.pyz --version
+sudo python3 -IBS DiskTest-0.9.0-rc.28.pyz --inspect
 ```
 
 Replace `sdX` with the intended whole disk. A name, absolute path or `--device` bypasses the list. With no device, a capable terminal starts at Refresh. Small terminals, redirected input or failed discovery use a direct name prompt. Verify the version printed by the exact file.
@@ -30,11 +30,13 @@ Replace `sdX` with the intended whole disk. A name, absolute path or `--device` 
 | Left or Right | Return to Refresh or focus the last visible row with an empty input. |
 | Digits then Enter | Choose the displayed number. Type the full number, including for drives 10 and above. |
 | Name then Enter | Choose a kernel name or absolute device path. Use `/dev/` before a name beginning with a shortcut. |
-| H | Toggle other devices, then inspection-only rows. Existing numbers stay put. |
+| H | Reveal mounted disks and other hidden devices, including inspection-only rows. Existing numbers stay put. |
 | R or Enter on Refresh | Read a fresh inventory. A number belongs to its current table only. |
 | Q or Ctrl+C | Cancel selection. No order starts. |
 
-The table orders SAS HBAs first where detected, then SCSI, ATA, NVMe, FC, iSCSI, MMC and USB. A slot, bay or PHY is a reported location. Check the physical connection independently. H reveals virtual, unknown, protected and unresolved entries. A dash in the number column means inspection only. A number never certifies that a disk is safe. Reload the list after connecting or removing disks.
+The table groups disks by observed host family, then controller, reported location and device name. The order is SAS, SCSI, Fibre Channel, direct ATA, NVMe, iSCSI, MMC and USB. A SATA drive on a SAS HBA stays with that HBA. Link reports the available drive protocol. Rate describes the observed interface. A missing value appears as a dash. A slot, bay or PHY is a reported location. Check the physical connection independently. H reveals mounted data disks, virtual, unknown, protected and unresolved entries. A mounted data disk can still be selected for review. Remote storage with unresolved ownership is inspection only. A dash in the number column means inspection only. A number never certifies that a disk is safe. Reload the list after connecting or removing disks.
+
+The table is left aligned. Wider terminals add fields inside their groups. Use `--display-width 100` for a narrower view. A tilde marks shortening. Below 52 columns or eight rows the program asks for a name.
 
 Inspection reports the available identity, capacity, mounts and health. On a potential test disk it also checks the programs the order needs. Elevated inspection looks for current local writers. Stop if the label, unit serial or independent controller mapping disagrees. Inspection does not reserve a disk. Use the exact same file for the order.
 
@@ -42,20 +44,20 @@ Inspection reports the available identity, capacity, mounts and health. On a pot
 
 ## Optional offline setup
 
-**Fresh installation required.** Setup 2.0 uses a new layout. Use a free destination. RC26 and earlier installations cannot upgrade in place. Keep earlier software and logs separate.
+**Setup 2.0.** Use a free destination or update a compatible RC27 installation with a trusted local RC28 package. RC26 and earlier installations cannot upgrade in place. Keep earlier software and logs separate.
 
-From the extracted source use `python3 -IBS run.py setup --user`. The portable file takes the same arguments. For the standalone setup ZIP use `python3 -IBS DiskTest-0.9.0-rc.27-setup.zip --user`. The ZIP starts setup by default. Check the proposed prefix and version. Use [the offline guide](docs/INSTALLATION.md) for system installation, a movable prefix, setup-only updates, rollback, repair and uninstall. Keep the software and its logs on independent storage. Use trusted administrator-controlled software for privileged orders.
+From the extracted source use `python3 -IBS run.py setup --user`. The portable file takes the same arguments. For the standalone setup ZIP use `python3 -IBS DiskTest-0.9.0-rc.28-setup.zip --user`. The ZIP starts setup by default. Check the proposed prefix and version. Use [the offline guide](docs/INSTALLATION.md) for system installation, a movable prefix, setup-only updates, rollback, repair and uninstall. Keep the software and its logs on independent storage. Use trusted administrator-controlled software for privileged orders.
 
 ## Start a destructive order
 
 Use a dedicated, disposable disk with exclusive ownership. Keep the program, logs and working directory on different storage. Stop external automounters and concurrent storage managers. Do not test storage shared with another host or accessible through an unaccounted alternate path. A local device lock cannot exclude a second computer.
 
 ```sh
-sudo python3 -IBS DiskTest-0.9.0-rc.27.pyz
+sudo python3 -IBS DiskTest-0.9.0-rc.28.pyz
 ```
 
 1. Select or type the whole device. Inspect its identity, byte capacity, mounted volumes and available health.
-2. Enter the Quality Order reference and order brand. Choose whether to save the human transcript.
+2. Enter the Quality Order reference and order brand. Check the test log path. Enter accepts `Save test log [Y/n]`. N declines only this file.
 3. Review the complete plan. The default is a persisted zero write for rotational media and a read with destructive verification for nonrotational media. Select `--mode read` or `--mode zero` explicitly if required. Inspect the chosen mode, particularly on bridges and arrays.
 4. Start defaults to No. After Yes, DiskTest rechecks the named device and any reported SMART unit serial before releasing mounts. One Yes approves releasing the listed data mounts and erasing the named disk. A refusal makes no changes to that disk. Use ↑ and ↓ to focus a field, Enter to replace text and ← or → to change export or the long operation. S returns to the Start row. Type Y then Enter there to approve. C changes drives before Start. In the plain prompt use E to re-enter the details and C to change drives. DiskTest never automatically remounts ordinary data volumes or disables swap.
 5. Ctrl+C during the test opens status and controls. R or Enter resumes. An unrecognised reply asks again. Ordinary Skip omits a step after settlement. The first long Skip defers the balance and the second omits it. End settles current work and goes to assessment. An unresponsive kernel operation can delay settlement. Never unplug the disk while work is outstanding.
@@ -68,7 +70,7 @@ Read both **Drive** and **Order**. A qualifying verified sample can earn PASS wi
 
 The assessment lists the sample, temporary layout when applicable, long transfer and remaining interval. For example, `[512, 4096)` means byte 512 through byte 4095 have no confirmed long coverage. If removal is unconfirmed, inspect the remaining layout before reusing the disk.
 
-The session directory is printed after target resolution and again at close when available. With sudo the default is `/var/log/disktest/`. Use `--log-dir PATH` to select another private location outside the target. Keep `debug.jsonl` private. It includes device and order information. The optional `order.log` retains the same human lines displayed during the run. Terminal colour and transient progress are separate. No session clears scrollback.
+The session directory is printed after target resolution and again at close when available. With sudo the default is `/var/log/disktest/`. Use `--log-dir PATH` to select another private location outside the target. Keep `debug.jsonl` private. It includes device and order information. The test log `order.log` saves the final picker window once, followed by the same durable facts, wrapped to 80 columns. The debug log starts automatically and records private diagnostics even when you decline the test log. Terminal colour and transient progress are separate. No session clears scrollback.
 
 ## Development and evidence
 

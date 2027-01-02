@@ -2,16 +2,16 @@
 
 ## Choose a distribution
 
-Use one trusted local copy. No account, network, package manager, separate hash file or other DiskTest product is required. RC27 is a candidate for supervised evaluation. Check the exact file before elevating. Running a download executes its code even when the first action is verification. Use a separate trusted program or copy for independent checks.
+Use one trusted local copy. No account, network, package manager, separate hash file or other DiskTest product is required. RC28 is a candidate for supervised evaluation. Check the exact file before elevating. Running a download executes its code even when the first action is verification. Use a separate trusted program or copy for independent checks.
 
 | Copy | First command | What happens |
 | --- | --- | --- |
-| Portable PYZ | `python3 -IBS DiskTest-0.9.0-rc.27.pyz --version` | Runs the application directly. Add maintenance verbs in place of `--version`. |
+| Portable PYZ | `python3 -IBS DiskTest-0.9.0-rc.28.pyz --version` | Runs the application directly. Add maintenance verbs in place of `--version`. |
 | Extracted source ZIP or checkout | `python3 -IBS run.py --version` | Uses local source. No build or Git metadata needed. |
-| Setup ZIP | `python3 -IBS DiskTest-0.9.0-rc.27-setup.zip --user --dry-run` | Starts setup. To run loose, extract and use the included `disktest.pyz`. |
+| Setup ZIP | `python3 -IBS DiskTest-0.9.0-rc.28-setup.zip --user --dry-run` | Starts setup. To run loose, extract and use the included `disktest.pyz`. |
 | Managed installation | `/usr/local/bin/disktest --version` | Checks the selected application at this prefix. Use the actual path for a different scope. |
 
-Expect `DiskTest 0.9.0-rc.27` for the application and `DiskTest setup 2.0.0` for `setup --version`. Use `--inspect` with the application for a named read-only inspection. **Both Read and Zero orders can erase data.** A setup command cannot approve an order. An older alias or a stale shell command may still select an unrelated program. Verify the absolute path, including when switching accounts.
+Expect `DiskTest 0.9.0-rc.28` for the application and `DiskTest setup 2.0.0` for `setup --version`. Use `--inspect` with the application for a named read-only inspection. **Both Read and Zero orders can erase data.** A setup command cannot approve an order. An older alias or a stale shell command may still select an unrelated program. Verify the absolute path, including when switching accounts.
 
 ## Workshop station checklist
 

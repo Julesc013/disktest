@@ -74,7 +74,7 @@ When changing the candidate version, check the workflow trigger, release notes, 
 
 Record independent G1–G9 decisions on the frozen revision, then commit the evidence. `python3 -B tools/release_readiness.py --fingerprint` covers all tracked inputs except the register. Seal that register separately. Use `python3 -B tools/release_readiness.py --check` before promotion.
 
-**Publication is separate from development.** For RC27, the [release workflow](.github/workflows/release.yml) accepts an approved marker only on `release/disktest-0.9.0-rc.27`. Verify owner authorisation, exact source, readiness, tag availability and remote tips before advancing this branch. No candidate push to main. Stable publication requires an explicit workflow dispatch on main with the reviewed commit, stable version and [G11](docs/0.9.0/STABLE-ACCEPTANCE.md). Never move a tag or replace released bytes. Verify published files independently and retain G10 separately.
+**Publication is separate from development.** For RC28, the [release workflow](.github/workflows/release.yml) accepts an approved marker only on `release/disktest-0.9.0-rc.28`. Verify owner authorisation, exact source, readiness, tag availability and remote tips before advancing this branch. No candidate push to main. Stable publication requires an explicit workflow dispatch on main with the reviewed commit, stable version and [G11](docs/0.9.0/STABLE-ACCEPTANCE.md). Never move a tag or replace released bytes. Verify published files independently and retain G10 separately.
 
 ## Adaptive LSBLK release contract
 
@@ -82,13 +82,13 @@ Each product has its own release authority, source inventory, version, commands,
 
 | Product | Product release references | Source boundary for integration |
 | --- | --- | --- |
-| DiskTest | [0.8.5 stable](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) and [0.9 RC27](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.27) | `source/disktest/`, its own entry, delivery and tests. Release family `vX.Y.Z` with an explicit channel. |
+| DiskTest | [0.8.5 stable](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) and [0.9 RC28](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.28) | `source/disktest/`, its own entry, delivery and tests. Release family `vX.Y.Z` with an explicit channel. |
 | Adaptive LSBLK | [2.3.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.3.0) on the dedicated branch | `source/alsblk/` and product tests, docs and builders. Preserve the original [2.0.0 archive](releases/alsblk/2.0.0) separately. New tags use `alsblk-vX.Y.Z`. |
 | DiskTwin | [0.5.0](https://github.com/Julesc013/disktest/releases/tag/disktwin-v0.5.0) on the dedicated branch | `source/disktwin/` and product tests, docs and builders. Use `disktwin-vX.Y.Z`. |
 
 ## Source and release ownership
 
-**Branches have different automation.** RC27 uses the [dedicated release workflow](.github/workflows/release.yml) described above. Older branches can still contain push-triggered publishers. Inspect their workflows and the exact input before integration. See [the queue](TODO.md#release-governance-and-scope).
+**Branches have different automation.** RC28 uses the [dedicated release workflow](.github/workflows/release.yml) described above. Older branches can still contain push-triggered publishers. Inspect their workflows and the exact input before integration. See [the queue](TODO.md#release-governance-and-scope).
 
 1. Make branch pushes run checks only. Prove that an ordinary push, version edit, old marker message or wrong channel cannot publish. Require explicit product, channel, tag, frozen commit and authority for a publication. Verify the publisher, workflow, branch restrictions, candidate identity and negative controls as one change.
 2. Put integrated development on `dev`. Use short product branches for unfinished work. Import only reviewed product files and reconcile shared docs, workflows and builders explicitly. Keep one editable copy per product on each integration branch. Recheck old product tips before retiring them. Leave published tags, archives and historical receipts untouched.

@@ -19,4 +19,4 @@ Use [run.py](../../run.py) from a source copy or build the [single-file archive]
 | Own the GPT layout and exercise the verified ext4 child | [filesystem.py](filesystem.py) |
 | Sequence work, Skip, End and health checks | [procedure.py](procedure.py) |
 | Explain the conclusion and outstanding work | [assessment.py](assessment.py) |
-| Present one human transcript or retain private evidence | [output.py](output.py) |
+| Present one test transcript or retain private evidence | [output.py](output.py) |

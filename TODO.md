@@ -2,6 +2,9 @@
 
 ## Next action
 
+**RC28 · W14-02/05/06/07 · B15 · 3 January 2027 AEDT.** Compare the grouped [picker](source/disktest/picker.py), H, named inspection and the retained 80-column test log. Use the [offline guest](tests/engine/guest/exercise.py) at 80, 100, 120, 160 and 200 columns. Check the release artifacts, companion isolation and independent evidence before publishing a supervised candidate. The [physical station checks](docs/PHYSICAL_QUALIFICATION.md) remain open. Do not infer a workshop result from synthetic targets.
+
+
 **[RC27](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.27) · 2 January 2027 AEDT.** Published for supervised evaluation. [Public delivery and independent review](docs/0.9.0/QUALIFICATION-STATUS.md#rc27-public-downloads) are complete. Use a fresh destination for [setup 2.0](docs/INSTALLATION.md) or run the single file directly. [0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) remains the stable release.
 
 **Start here.** [Review the three private HDD Zero records](docs/PHYSICAL_QUALIFICATION.md#review-existing-zero-orders-before-another-run) by actual version and confirmed coverage. All three outcomes remain unknown. With station approval, compare the downloaded RC27 picker and named inspection on one disposable target, decline Start and verify unchanged contents and mounts. Then follow the [physical plan](docs/PHYSICAL_QUALIFICATION.md#suggested-first-cases). Record the first disagreement before changing the procedure. No stable or companion release is authorised.

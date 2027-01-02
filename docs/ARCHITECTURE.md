@@ -1,6 +1,6 @@
 # DiskTest architecture
 
-**2 January 2027 · RC27 candidate.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. [RC24](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) introduced the direct order. RC27 keeps direct entry separate from software maintenance.
+**3 January 2027 · RC28 candidate.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. [RC24](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) introduced the direct order. RC27 keeps direct entry separate from software maintenance.
 
 ## Design from the finished program backwards
 
@@ -12,7 +12,7 @@ A technician can name any Linux block device or eventually choose it from a tabl
 | Every bus and new drive model | Linux gives a device and topology. Transfer logic consumes an opened target and aligned byte ranges. Health parses returned fields. | All transports immediately. No bus dispatch for generic I/O, no device catalogue or cable question. |
 | Different workshops, return conditions and test choices | Resolve an immutable plan from the job, observations and typed site values. | Ordinary typed defaults in one file. No general rule interpreter. |
 | Full, shortened, repeated and interrupted work | One explicit procedure handles a particular operation and its attempts. | One principal extent, explicit gaps, a short pending list and a single foreground worker. |
-| Multiple display styles, progress and audit | Emit a fact once. Format once for the human destinations, add native detail privately. | One screen style, one human log style, automatic private diagnostics and native `dd` progress. |
+| Multiple display styles, progress and audit | Emit a fact once. Share the facts and formatter. Reflow the last picker window once for the test log. Record raw results privately. | One screen style, one test log style, automatic private diagnostics and native `dd` progress. |
 | Several package formats and optional setup | All packages launch the same application. Installation owns no procedure logic. | Source, PYZ, the same PYZ inside the setup ZIP and a relocatable installed command. |
 | Parallel benches and independent review | One process per order, one target claim, one private run directory. | Start two concurrent disposable jobs, then stall one flush while ten peers keep running. Compare with sixteen jobs. |
 
@@ -70,7 +70,7 @@ Measure the order code, entry and optional setup separately. Count comments and 
 
 **Journal design.** Use the existing event writer. Keep a compact diagnostic schema version, session and build identity where known, wall-clock origin, monotonic offset, sequence and operation or attempt ID. Distinguish the logical tool from the actual executable. Preserve the argument vector, native status, cancellation cause, time, truncation and available raw response privately. Record the reviewed bounds, exact settled extent, required flush and health checkpoint alongside their operation. An event records an observed effect or a specific uncertainty.
 
-Buffer startup evidence until storage is known safe. Always state the actual session directory or why it could not be created. Stop further writes if required diagnostics fail. Report a failed requested human export on surviving destinations. A sink cannot prove its own successful close by writing a line before closing. Record the assessment, known delivery outcomes and intended status, verify final delivery separately and preserve the actual process result when available. Missing closure stays unknown.
+Buffer startup evidence until storage is known safe. Always state the actual session directory or why it could not be created. Stop further writes if required diagnostics fail. Report a failed requested test log export on surviving destinations. A sink cannot prove its own successful close by writing a line before closing. Record the assessment, known delivery outcomes and intended status, verify final delivery separately and preserve the actual process result when available. Missing closure stays unknown.
 
 Extend [the offline reader](../tools/order_index.py) independently of the grader. Retain RC25 parsing. Check launch and return pairing, identity continuity, order of settlement and health, missing events, range gaps and overlapping credit. Warn on truncated or future data without inventing a result. Keep diagnostic payloads private. Share only sanitised examples that preserve relationships.
 
@@ -90,7 +90,7 @@ Extend [the offline reader](../tools/order_index.py) independently of the grader
 
 ### What to reuse in the next candidate
 
-Use [the direct order](../source/disktest/cli.py) as the reference. In RC27 let `read_target` return the same request from the default interactive picker, the typed fallback or an explicit name. Explicit references always bypass inventory. Attach the expected identity for a picked reference and preserve inspection-only intent. Compare against fresh resolution before intake. Recheck active use at approval and before effects. No dependence on the experimental [screen study](../tools/measure/picker.py) at runtime.
+Use [the direct order](../source/disktest/cli.py) as the reference. In RC28 let `read_target` return the same request from the default interactive picker, the typed fallback or an explicit name. Explicit references always bypass inventory. Attach the expected identity for a picked reference and preserve inspection-only intent. Compare against fresh resolution before intake. Recheck active use at approval and before effects. No dependence on the experimental [screen study](../tools/measure/picker.py) at runtime.
 
 | Concern | Smallest owner | Test that limits its authority |
 | --- | --- | --- |

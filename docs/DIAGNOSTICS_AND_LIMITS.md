@@ -2,8 +2,8 @@
 
 The program starts capturing events at launch. It keeps the initial text in memory while checking the destination, then opens a private session and records the initial events before health probes. Normal elevated sessions use `/var/log/disktest/session-…/`. A personal invocation defaults to `$HOME/.local/state/disktest/logs/`. The location is printed. Choose `--log-dir` on unrelated, private station storage. An unsafe or inaccessible destination can leave only the terminal output.
 
-- `debug.jsonl` contains time, command arguments, native results, errors, observations and human lines. Output is bounded and long-running helper progress is summarised. It can contain sensitive device, path and order details.
-- `order.log` is opened only when selected. It includes the earlier human lines. If the technician chose to save a transcript and then declined Continue, closed input or interrupted Start, look for the cancellation in that same file. Terminal decoration and transient carriage-return progress are excluded.
+- `debug.jsonl` contains time, command arguments, native results, errors, observations and test log lines. Output is bounded and long-running helper progress is summarised. It can contain sensitive device, path and order details.
+- The test log `order.log` defaults to Yes at order entry. The path is automatic. The file includes earlier output and the last picker window reflowed to 80 columns. A declined test log leaves the separate debug log enabled. If the technician chose to save a transcript and then declined Continue, closed input or interrupted Start, look for the cancellation in that same file. Terminal decoration and transient carriage-return progress are excluded.
 - The terminal retains scrollback. Preserve it if output delivery failed. A lost debug stream can stop new writes. Preserve evidence before any cleanup.
 
 ## First divergence
@@ -12,7 +12,7 @@ Record the exact version, entry file, platform and kernel, transport, reported g
 
 ## Find a stop without sending a log
 
-The optional [event index](../tools/order_index.py) runs separately from the application, from the product source ZIP or a matching checkout. Give it one readable, private copy of an RC25 through RC27 session. It reads standard input and needs no drive name, administrator access or network.
+The optional [event index](../tools/order_index.py) runs separately from the application, from the product source ZIP or a matching checkout. Give it one readable, private copy of an RC25 through RC28 session. It reads standard input and needs no drive name, administrator access or network.
 
 ```sh
 python3 -IBS tools/order_index.py < /path/to/private/copy/debug.jsonl
@@ -20,7 +20,7 @@ python3 -IBS tools/order_index.py < /path/to/private/copy/debug.jsonl
 
 Use the line number and elapsed seconds to locate the first unexpected event in the original. Check the nearby human lines for the exact action and diagnostic. A helper exit code can describe missing telemetry. Check the matching health observation before interpreting it. A launch without a return leaves execution uncertain. `approved` followed by `stopped` can mean preparation failed before an assessment. Check mounts and the actual disk state independently.
 
-For a verified RC26 or RC27 sample the reader expects the returned `sample-write`, `target-flush` and `sample-read` effects in that order and in the same operation. Compare the recorded sample range and its verification result. Final health must follow the last transfer settlement.
+For a verified RC26 through RC28 sample the reader expects the returned `sample-write`, `target-flush` and `sample-read` effects in that order and in the same operation. Compare the recorded sample range and its verification result. Final health must follow the last transfer settlement.
 
 The index prints recognised events, tool names, statuses, field counts and recorded ranges. It omits command arguments, free text and identifiers. Keep the index private too. Timing and capacity can still identify a job. An exit of 0 means the stream was indexed. It says nothing about authenticity, completeness or drive fitness. A broken line, unsupported schema, mismatched helper pair or second session start returns 2. With RC26 the index checks session, sequence, selected identity, mode, operation numbers, flush records and contiguous coverage. It reports a missing last return, settlement, delivery or assessment separately. An incomplete stream can be useful even when no outcome is available. An earlier RC25 record has fewer checks. Preserve the original even when the end is missing.
 

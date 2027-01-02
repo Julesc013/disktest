@@ -1,5 +1,11 @@
 # Changelog
 
+## DiskTest 0.9 RC28 · 3 January 2027
+
+- Group disks by controller and distinguish the host from the drive protocol. H adds mounted drives without renumbering visible choices.
+- Expand related fields in place. Keep the last picker window in the 80-column test log. Show the path and offer to save by default. Continue recording separate diagnostics.
+- Explain why the temporary layout is inapplicable below 128 MiB. Keep the long operation enabled and Start at No.
+
 ## DiskTest 0.9 RC27 · [2 January 2027](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.27)
 
 - Select by number or name in the terminal. H reveals hidden and protected observations. Named arguments bypass the table. The selected device is checked again before work.

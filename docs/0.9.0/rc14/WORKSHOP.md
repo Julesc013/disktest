@@ -8,7 +8,7 @@
 
 ### First usable release
 
-**RC27 entry.** A bare name, absolute device path or `--device` bypasses the list. No name opens the [inline table](#later-table) where supported. Small or redirected terminals and discovery failure use one name prompt. Ctrl+C before Start cancels. H never authorises effects.
+**RC28 entry.** A bare name, absolute device path or `--device` bypasses the list. No name opens the [inline table](#later-table) where supported. Small or redirected terminals and discovery failure use one name prompt. Ctrl+C before Start cancels. H never authorises effects.
 
 ```text
 Device > sdb
@@ -19,7 +19,8 @@ In use       /media/bench/DATA
 
 Quality Order > QO123456
 Order brand [Example] >
-Save human log [y/N] > y
+  Test log   /var/log/disktest/session-example/order.log
+Save test log [Y/n] >
 
 This will erase DEMO-42 on /dev/sdb
   Unmount /media/bench/DATA
@@ -61,13 +62,13 @@ If only some critical values are absent, list them in the warning. If only optio
 
 Keep a blank line between inspection, review, execution and result. Within a group, align the labels and put long values on an indented continuation line. Never truncate the identity or release list to fit a column. On narrow or plain output use stacked lines. Reuse the existing palette for headings, action, success, warning and error. Every status has a text label. Keep terminal history, never redraw the entire transcript, and keep real output available after Ctrl+C.
 
-Show the active step and last confirmed byte during a stall. Distinguish an in-flight wait from repeated failure at the same offset. The result independently names drive evidence, long coverage, cleanup, order completion and evidence delivery. Display the real diagnostic directory at entry and close. Explain when it is missing. A failed human export must remain visible even after a favourable assessment.
+Show the active step and last confirmed byte during a stall. Distinguish an in-flight wait from repeated failure at the same offset. The result independently names drive evidence, long coverage, cleanup, order completion and evidence delivery. Display the real diagnostic directory at entry and close. Explain when it is missing. A failed test log export must remain visible even after a favourable assessment.
 
 **RC27 accessibility proposal.** Start with output fields that technicians have asked to vary. Consider timestamps, command detail and progress styling separately. Keep one default rendering and a plain fallback. Validate settings and expose their source. No option can suppress the destructive warning, identity, mounts, missing evidence, coverage, adverse finding or delivery error. Test narrow widths, no colour, redirection, wide characters, control characters and interruption. Keep separate renderers or named verbosity modes out until a real need appears.
 
-### One human transcript
+### One test transcript
 
-Every operation sends one ordered record to `output.py`. Format the durable human lines once. Print them to the terminal and, if enabled, write those same lines to the human log. A saved file can be printed or read to reconstruct the decisions, commands, results, assessment and limitations without access to the private diagnostic log. There is no second wording, hidden file-only command list or verbosity branch. The terminal can add colour, the selection surface and a transient progress row. A single durable choice line identifies the accepted target or cancellation. Keep the final menu in scrollback. Omit the inventory, navigation and ticks from the human file. A plain captured session after removing decoration, the menu surface and transient ticks must equal the human transcript, including blank lines.
+Every operation sends one ordered record to `output.py`. Share the durable facts. Reformat the final picker window from the same snapshot, without rescanning. Wrap test log lines at 80 display cells and preserve full identity outside the table. A saved file can be printed or read to reconstruct the decisions, commands, results, assessment and limitations without access to the private diagnostic log. There is no second wording, hidden file-only command list or verbosity branch. The terminal can add colour, the selection surface and a transient progress row. A single durable choice line identifies the accepted target or cancellation. Keep the final menu in scrollback. Omit the inventory, navigation and ticks from the test log. A plain captured session after removing decoration, the menu surface and transient ticks must equal the test transcript, including blank lines.
 
 | Item | Initial behaviour | Later change belongs in |
 | --- | --- | --- |
@@ -76,8 +77,8 @@ Every operation sends one ordered record to `output.py`. Format the durable huma
 | Native calls | Identify file creation, bytes written, flush, close, comparison and other meaningful in-process effects by name. | Render events from the real operation. Never invent shell commands to make an internal action look like a subprocess. |
 | Results | Keep useful values, units, counts, exit or signal, significant output, actual error and next action. Summarise bulky structured output identically on both human destinations. | Common field choices. A detailed private record preserves the original response. |
 | Progress | Forward `dd status=progress` to a transient terminal row. Final, interrupted and failed counts become ordinary transcript lines. | Keep a single reader of stderr. Progress must never establish completion. |
-| Human export | One detail level. No timestamps by default. When enabled after inspection, replay the early durable lines once and continue in sequence. Include answers and revisions with the same redactions as the screen. | Future independent field settings may change each destination. No settings engine now. |
-| Debug | Private from startup with configurable off-target location. Record ordered timestamps, phase, identity, exact arguments, native status, diagnostic bodies, errors and reasons. Keep raw media, secrets and unrelated private content out. | Debug completeness is independent of the display. A human file failure cannot erase the screen result. |
+| Test log export | One detail level. No timestamps by default. When enabled after inspection, replay the early durable lines once and continue in sequence. Include answers and revisions with the same redactions as the screen. | Future independent field settings may change each destination. No settings engine now. |
+| Debug | Private from startup with configurable off-target location. Record ordered timestamps, phase, identity, exact arguments, native status, diagnostic bodies, errors and reasons. Keep raw media, secrets and unrelated private content out. | Debug completeness is independent of the display. A test log failure cannot erase the screen result. |
 
 **First palette.** Bold headings, restrained cyan for the current action, green for verified success, amber for warnings or deliberate omissions and red for errors. Disable decoration on redirection, dumb terminals or a nonempty `NO_COLOR`. Keep words and numbers meaningful in monochrome. Escape control bytes in external text and never clear history. No terminal control sequences in either saved file. A narrow terminal may wrap visually. It must retain all logical lines and restore the cursor and input state after interruption.
 
@@ -146,7 +147,7 @@ Each cleanup command also gets an actual argument line and a result. Keep a fail
 
 ### Later table
 
-**RC27 · B15.** Start with the table on a capable interactive terminal if no device was supplied. Do this for `--inspect` too, preserving that intent. A positional name or `--device` bypasses inventory entirely. Keep the direct line prompt for redirected input, inadequate terminal capability or geometry, discovery failure and explicit text entry. Distinguish a plain terminal from a colourless one. Capable monochrome terminals retain navigation.
+**RC28 · B15.** Start with the table on a capable interactive terminal if no device was supplied. Do this for `--inspect` too, preserving that intent. A positional name or `--device` bypasses inventory entirely. Keep the direct line prompt for redirected input, inadequate terminal capability or geometry, discovery failure and explicit text entry. Distinguish a plain terminal from a colourless one. Capable monochrome terminals retain navigation.
 
 One read-only snapshot serves a view. Display resolution, eligibility and authority are independent. Group aliases and children by verified unit. A device hidden for convenience stays directly addressable. Kernel names and reported command sets alone cannot establish physical attachment.
 
@@ -154,17 +155,17 @@ One read-only snapshot serves a view. Display resolution, eligibility and author
 | --- | --- | --- |
 | 1 | SAS HBA, including SAS, SCSI, ATA, SATA, PATA or converted media on that adapter | Normal |
 | 2 | Separate conventional SCSI HBA | Normal |
-| 3 | Motherboard or other direct ATA, SATA, PATA and IDE | Normal |
-| 4 | Direct NVMe namespaces | Normal |
-| 5 | Fibre Channel | Normal |
-| 6 | iSCSI | Normal |
+| 3 | Fibre Channel | Inspect only while ownership is unresolved |
+| 4 | Motherboard or other direct ATA, SATA, PATA and IDE | Normal |
+| 5 | Direct NVMe namespaces | Normal |
+| 6 | iSCSI | Inspect only while ownership is unresolved |
 | 7 | MMC and other directly attached flash | Normal |
 | 8 | USB including bridges carrying SCSI, SATA or NVMe | Last normal group |
 | 9 | Other, virtual and unknown | Hidden until H |
 
 Classify by actual host attachment. A USB bridge stays USB. A SCSI command set on FC, iSCSI or USB cannot promote it to a SCSI HBA. A SAS expander does not demote a SATA disk attached via SAS. Where evidence is genuinely ambiguous, show it in the last group with the observed information.
 
-**H shows everything observed.** The default view omits current root, home, boot, EFI, bootloader, active swap and ambiguous protected storage, including their members. H appends additional candidates, then unnumbered inspection-only entries with their reasons. Include all known paths, partitions, aliases, mappings and members as context under their units. Keep unresolved objects visible under H even if grouping fails. No extra test number for a second path. No automatic swap changes, self-test, policy bypass or Start for protected units. An old OS, inactive swap signature or former EFI partition alone confers no active role. Keep ordinary data mounts visible and name them before one default-No Start. See [protection](PROCEDURE.md#system-backing-and-mounted-data).
+**H shows everything observed.** The default view omits current root, home, boot, EFI, bootloader, active swap and ambiguous protected storage, including their members. H appends additional candidates, then unnumbered inspection-only entries with their reasons. Include all known paths, partitions, aliases, mappings and members as context under their units. Keep unresolved objects visible under H even if grouping fails. No extra test number for a second path. No automatic swap changes, self-test, policy bypass or Start for protected units. An old OS, inactive swap signature or former EFI partition alone confers no active role. Hide all mounted disks by default. H appends ordinary data mounts with a choice. Name the mounts before one default-No Start. See [protection](PROCEDURE.md#system-backing-and-mounted-data).
 
 **Numbers and navigation.** Assign consecutive choices 1 through N to the initial selectable rows. There is no gap for an empty bay. H appends selectable hidden rows with further numbers and shows inspection-only rows without a test number. Existing numbers survive H, and a hidden number cannot silently select a different disk. Keep a separate port or bay column. Refresh produces a fresh snapshot and clears partial input. Invalidate removed or replaced choices and recheck identity before approval. Down from Refresh selects the first eligible entry. Support multi-digit numbers, exact names, arrows, Back and Enter. With an empty token, Left returns to Refresh and Right moves to the last visible row. Neither commits. H alone toggles extras. During text editing arrows belong to the text field. Accepting a choice is never Start.
 
@@ -211,7 +212,7 @@ The [synthetic study](../../../tools/measure/picker.py) checks a subset with ASC
 | Focus | Available action | Evidence kept |
 | --- | --- | --- |
 | Order reference, brand | Enter edits the value in place. Escape cancels that edit. | Final values and accepted revisions with applicable restrictions |
-| Human log | Left or Right toggles export | Export disposition and delivery |
+| Test log | Left or Right toggles export | Export disposition and delivery |
 | Long operation | Left or Right selects Read or Zero explicitly | Complete new plan, range and destructive consequences |
 | Sample, GPT, ext4, removal, retry, health | Show scope and applicability, no pretend options | Ordered obligations, skipped work and consequences |
 | Start | Type Y then Enter on the default-No row for this revision | Target identity, mounts, erasure, exact scope and one explicit response |
@@ -251,7 +252,7 @@ Each exchange with the file process has one five-second deadline covering delive
 | Select | A one-line row per device, positive number, actual node, transport and controller, HDD or SSD, capacity, sector format, model and serial. Details opens the full identifiers, layout, mount points and use reasons. | Immutable snapshot of the selection and stable identity. A refresh that changes numbering invalidates a pending number. |
 | Inspect | Show readable identity, initial health, wear or hours, geometry, PI, layout and concerns. A clearly excluded choice explains the transfer. | Normalised intake facts, timestamps and diagnostic references. |
 | Identify order | Enter accepts the optional order reference and suggested brand when unambiguous. Keep the order and observed maker distinct. | Preserve entered text, origin, normalised value, conflicts and any missing information. Never infer that the physical label was checked. |
-| Recording | Show the configured level and directory in the preview. Use Change to override this run. | Retain private startup facts from the beginning. Start the optional human file with one header for the approved session, even when recording was enabled late. |
+| Recording | Show the configured level and directory in the preview. Use Change to override this run. | Retain private startup facts from the beginning. Start the optional test log with one header for the approved session, even when recording was enabled late. |
 | Review | Print the actual procedure, required outcomes, alternatives, conditional writes, optional discard, expected end state, log destinations and changes from defaults. Start, change run settings, edit saved defaults, details or exit. | Record the preview before approval, changes and final approval boundary. Order entry alone never launches effects. |
 | Run | One transient progress area per terminal. Coverage, rate, ETA, current extent, attempts and next useful action. | Checkpoints record confirmed progress. Repaints are disposable. |
 | Ctrl+C | Current worker, status, settled and uncertain effects, per-objective table, cause and next wake time, recent evidence, retry counts and available actions. | One live panel. Repeated interrupts refresh it. Keep the same selected action. Explain workers or firmware still running. |
@@ -271,11 +272,11 @@ Separate physical identity from namespace, LUN and path identity. Multiple route
 - Keep one row per eligible drive whenever it fits. Align number, path, transport, capacity, model and serial in visible cells. Keep connection, controller, media, sector format, PI, layout and full identifiers readable in details and mandatory review. Use continuation lines for safety facts. A narrow terminal must never hide the distinction between otherwise identical disks. Align the colon-free field column, values, units and right-aligned magnitudes. Preserve whitespace in literal input and leading zeroes. No control sequences from model, serial, path or error strings.
 - Reuse the existing roles after cell layout. Keep white editable input, contrasting selected row with a text pointer, bright headings, cyan fields, green confirmed progress or PASS, yellow warnings and red adverse results. Retain text for every meaning. Respect NO_COLOR, dumb and non-TTY output, restricted encodings and the operator's palette. Do not infer the user's colour settings from a photograph.
 - Repaint only the owned draft or current progress row. Commit the last useful progress line before an interrupt, transition or settlement. Keep the last picker, refusal reason, cancellation and final summary in normal terminal history. Never clear the saved buffer, use an alternate screen or erase old output when leaving. Restore terminal input, cursor and paste handling on every exit. After resize remeasure before painting and avoid moving above the last owned area.
-- Keep the shared typed observations and controls upstream of presentation. A renderer consumes an immutable event and current view settings. No renderer may rescan, fetch health, choose a target, start an effect, cancel work or recompute the outcome. Terminal and file filters run independently. Live panels are terminal only. Human logs receive ordered text, never cursor motions, progress animation or raw debug records.
+- Keep the shared typed observations and controls upstream of presentation. A renderer consumes an immutable event and current view settings. No renderer may rescan, fetch health, choose a target, start an effect, cancel work or recompute the outcome. Terminal and file filters run independently. Live panels are terminal only. Test logs receive ordered text, never cursor motions, progress animation or raw debug records.
 
 | Level | Retained terminal output | Optional activity file |
 | --- | --- | --- |
-| None | Where supported, no rendering. Guided work still requires an explicit control channel. | No human file. Private diagnostics remain automatic. |
+| None | Where supported, no rendering. Guided work still requires an explicit control channel. | No test log. Private diagnostics remain automatic. |
 | Concise | Final approved plan, current progress, meaningful interruptions, warnings and recovery, final result, reason and next action. No discarded revisions. | Approved scope, material milestones, relevant problems and recovery, decision with actual coverage. |
 | Normal | Concise plus identification, initial health, useful steps and results, current reason for waiting, recovery and final checks. | Normal observations and outcomes once each. Omit transient prompts and repaints. |
 | Verbose | Normal plus choices, changed revisions, attempts, supported technical detail and explanations. | Same relevant supported detail, ordered by observation. Keep private machine evidence separate. |
@@ -294,7 +295,7 @@ Separate physical identity from namespace, LUN and path identity. Multiple route
 
 ### Keyboard and approval contract
 
-**Rehearsal, 24 December 2026.** The [guided run](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/workflow.py) and [settings command](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/settings.py) use the same [choice and draft controls](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/menu.py). The operator selects a fictional drive, edits the reference, accepts or changes the suggested brand and reviews one order. Choice rows wrap at option boundaries. An arrow or a recognised typed command changes the highlighted selection. Enter commits it. Changing the plan requires fresh approval. Discarded drafts and movement stay out of the human file. The [operator guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md#settings-and-private-output) covers saved defaults. The table also specifies the intended installed behaviour.
+**Rehearsal, 24 December 2026.** The [guided run](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/workflow.py) and [settings command](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/settings.py) use the same [choice and draft controls](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/menu.py). The operator selects a fictional drive, edits the reference, accepts or changes the suggested brand and reviews one order. Choice rows wrap at option boundaries. An arrow or a recognised typed command changes the highlighted selection. Enter commits it. Changing the plan requires fresh approval. Discarded drafts and movement stay out of the test log. The [operator guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md#settings-and-private-output) covers saved defaults. The table also specifies the intended installed behaviour.
 
 | State | Fast path | Alternatives and boundaries |
 | --- | --- | --- |
@@ -418,7 +419,7 @@ Show each row's status, attempt count, first and latest reason, completed unique
 
 ## Storage budget and durability
 
-One fresh session ID follows the automatic trace, human log, report and retained job. [Collect one session](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md#collect-one-session) describes the local ZIP and previous-folder recovery. It never includes the job directory by default. Export does not establish a grade. Match the preserved report separately against the witnessed order.
+One fresh session ID follows the automatic trace, test log, report and retained job. [Collect one session](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/source/disktest/README.md#collect-one-session) describes the local ZIP and previous-folder recovery. It never includes the job directory by default. Export does not establish a grade. Match the preserved report separately against the witnessed order.
 
 Direct orders reserve the planned journal and native observations before approval. Validate free space in allocation units for both files. Extend before spending the space required for a pending settlement. The [interruption contract](ENGINE.md#evidence-through-an-interrupted-order) covers loss before and after a terminal response. Fixed segment tests remain useful for exercising rotation, replay and failed storage.
 

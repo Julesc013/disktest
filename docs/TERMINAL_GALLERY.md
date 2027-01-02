@@ -1,43 +1,82 @@
 # Terminal text evidence
 
-## RC27 picker and retained result
+## RC28 picker and retained result
 
-These fictional rows use [the application renderer](../source/disktest/picker.py) and the [terminal fixture](../tests/engine/test_inline.py). H is on, the first unit is focused and a live system unit is unnumbered. The shorter view drops the model column. The width changes the presentation only. Trailing spaces and terminal styling are omitted.
+The real [picker formatter](../source/disktest/picker.py) rendered these fictional devices. H reveals the system disk with a dash. The formatter reserves the last terminal cell. The saved test log uses 80 columns independently of this display.
 
-### 56 usable columns
+### 60 terminal columns
 
 ```text
 Select drive   3 shown   0 hidden
-   #  Device       Link      Capacity  Use
->  1  sd1          SAS HBA     2.1 MB  Unmounted
-   2  sd2          SAS HBA     2.1 MB  Unmounted
-   -  sda          SAS HBA     2.1 MB  Inspect System
+ #  Device    Capacity  Media  Use        Host  Link
+>1  sd1       2.1 MB    HDD    Unmounted  SAS   SCSI
+ 2  sd2       2.1 MB    HDD    Unmounted  SAS   SCSI
+ -  sda       2.1 MB    HDD    System     SAS   SCSI
 sd1  2,097,664 bytes (2.1 MB)  DEMO-42
 ↑↓ Move   H Hidden   R Refresh   Q Quit   # or name
 Device >
 ```
 
-### 90 usable columns
+### 80 terminal columns
 
 ```text
 Select drive   3 shown   0 hidden
-   #  Device       Link      Capacity  Model / slot                     Use
->  1  sd1          SAS HBA     2.1 MB  Example                          Unmounted
-   2  sd2          SAS HBA     2.1 MB  Example                          Unmounted
-   -  sda          SAS HBA     2.1 MB  Example                          Inspect System
+ #  Device    Capacity  Media  Use        Model   Host  Controller Place  Link
+>1  sd1       2.1 MB    HDD    Unmounted  Example SAS   —          —      SCSI
+ 2  sd2       2.1 MB    HDD    Unmounted  Example SAS   —          —      SCSI
+ -  sda       2.1 MB    HDD    System     Example SAS   —          —      SCSI
 sd1  2,097,664 bytes (2.1 MB)  DEMO-42
 ↑↓ Move   H Hidden   R Refresh   Q Quit   # or name
 Device >
 ```
 
-### 108 usable columns
+### 100 terminal columns
 
 ```text
 Select drive   3 shown   0 hidden
-   #  Device       Link      Capacity  Model / slot                                       Use
->  1  sd1          SAS HBA     2.1 MB  Example                                            Unmounted
-   2  sd2          SAS HBA     2.1 MB  Example                                            Unmounted
-   -  sda          SAS HBA     2.1 MB  Example                                            Inspect System
+ #  Device    Capacity  Media     Use         Model   Host  Controller   Place   Link  Rate
+>1  sd1       2.1 MB    HDD       Unmounted   Example SAS   —            —       SCSI  —
+ 2  sd2       2.1 MB    HDD       Unmounted   Example SAS   —            —       SCSI  —
+ -  sda       2.1 MB    HDD       System      Example SAS   —            —       SCSI  —
+sd1  2,097,664 bytes (2.1 MB)  DEMO-42
+↑↓ Move   H Hidden   R Refresh   Q Quit   # or name
+Device >
+```
+
+### 120 terminal columns
+
+```text
+Select drive   3 shown   0 hidden
+ #  Device    Capacity  Media     Use         Model        Serial      Host  Controller   Place   Link  Rate
+>1  sd1       2.1 MB    HDD       Unmounted   Example      DEMO-42     SAS   —            —       SCSI  —
+ 2  sd2       2.1 MB    HDD       Unmounted   Example      DEMO-42     SAS   —            —       SCSI  —
+ -  sda       2.1 MB    HDD       System      Example      DEMO-42     SAS   —            —       SCSI  —
+sd1  2,097,664 bytes (2.1 MB)  DEMO-42
+↑↓ Move   H Hidden   R Refresh   Q Quit   # or name
+Device >
+```
+
+### 160 terminal columns
+
+```text
+Select drive   3 shown   0 hidden
+ #  Device       Capacity  Media     Sector Use                Model        Serial      ID                   Host    Controller   Place      Link  Rate
+>1  sd1          2.1 MB    HDD       512    Unmounted          Example      DEMO-42     test                 SAS     —            —          SCSI  —
+ 2  sd2          2.1 MB    HDD       512    Unmounted          Example      DEMO-42     test                 SAS     —            —          SCSI  —
+ -  sda          2.1 MB    HDD       512    System             Example      DEMO-42     test                 SAS     —            —          SCSI  —
+sd1  2,097,664 bytes (2.1 MB)  DEMO-42
+↑↓ Move   H Hidden   R Refresh   Q Quit   # or name
+Device >
+```
+
+### 200 terminal columns
+
+```text
+Select drive   3 shown   0 hidden
+ #  Device       Capacity  Media     Sector Use                Model                        Serial                 ID                                Host    Controller   Place      Link  Rate
+>1  sd1          2.1 MB    HDD       512    Unmounted          Example                      DEMO-42                test                              SAS     —            —          SCSI  —
+ 2  sd2          2.1 MB    HDD       512    Unmounted          Example                      DEMO-42                test                              SAS     —            —          SCSI  —
+ -  sda          2.1 MB    HDD       512    System             Example                      DEMO-42                test                              SAS     —            —          SCSI  —
 sd1  2,097,664 bytes (2.1 MB)  DEMO-42
 ↑↓ Move   H Hidden   R Refresh   Q Quit   # or name
 Device >
@@ -45,15 +84,12 @@ Device >
 
 ### Retained transcript
 
-A separate [file-backed order](../tests/engine/bench.py) runs the actual write, comparison, GNU dd and flush against a private, disposable file. The human log matched the plain terminal exactly. This file is too small for GPT. The following lines precede the session path.
+A [disposable file order](../tests/engine/bench.py) reaches this result with actual sample I/O and a long zero write. The small file excludes layout work. The Linux guest checks full GPT and ext4 operations on larger emulated devices.
 
 ```text
-  Persisted   2,097,664 of 2,097,664 bytes (2.1 MB requested)
-
-Final health
-
 Assessment
   Sample       (1048576, 1114112)   verified
+  Layout       Not applicable — below 128 MiB for GPT and ext4
   Long zero   2,097,664 / 2,097,664 bytes
   Order        Complete
   Drive        PASS

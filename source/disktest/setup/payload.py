@@ -14,15 +14,14 @@ MAX_PAYLOAD = 16 * 1024 * 1024
 MAX_ARCHIVE = 256 * 1024 * 1024
 MAX_EXPANDED = 512 * 1024 * 1024
 APP = ("__init__", "__main__", "assessment", "cli", "command", "device", "filesystem", "health",
-       "media", "model", "output", "policy", "procedure", "version")
+       "launcher", "media", "model", "output", "policy", "procedure", "version")
 SETUP = ("__init__", "cli", "payload", "store", "transaction")
-FILES = ("disktest_entry.py", *(f"disktest/{name}.py" for name in APP),
-         *(f"disktest_setup/{name}.py" for name in SETUP))
-# The installed launcher and RC26 media use disktest_setup inside the PYZ.
-SOURCE_FILES = tuple(name.replace("disktest_setup/", "disktest/setup/") for name in FILES)
+FILES = (*(f"disktest/{name}.py" for name in APP),
+         *(f"disktest/setup/{name}.py" for name in SETUP))
 PACKAGES = ("disktest/setup/", "disktest_setup/", "disktest/")
-INCOMPATIBLE = "Incompatible DiskTest inventory. Run setup from the complete, trusted distribution."
-MAIN = b"from disktest_entry import main\nimport sys\nraise SystemExit(main(sys.argv[1:]))\n"
+INCOMPATIBLE = ("Incompatible DiskTest inventory. Use setup from the complete incoming distribution. "
+                "For pre-RC27 software, keep earlier files and install into a fresh prefix.")
+MAIN = b"from disktest.launcher import main\nimport sys\nraise SystemExit(main(sys.argv[1:]))\n"
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+(?:-(?:alpha|beta|rc)\.[0-9]+)?"
 
 
@@ -78,6 +77,8 @@ def declaration(data, key):
 
 
 def local_members(base):
+    if (base / "source/disktest_entry.py").exists():
+        raise Problem(INCOMPATIBLE)
     for package in PACKAGES:
         directory = base / "source" / package
         if not directory.exists() and not directory.is_symlink():
@@ -91,9 +92,9 @@ def local_members(base):
 def portable(get, names):
     # Never silently repack a newer program without its new code or data.
     names = set(names)
-    # Decide by an authored member. A branch switch can leave the old cache.
-    inputs = SOURCE_FILES if "disktest/setup/__init__.py" in names else FILES
-    for name in names.difference(inputs, {"disktest/setup"}):
+    if "disktest_entry.py" in names:
+        raise Problem(INCOMPATIBLE)
+    for name in names.difference(FILES, {"disktest/setup"}):
         for package in PACKAGES:
             if name.startswith(package):
                 member = name.removeprefix(package)
@@ -102,8 +103,8 @@ def portable(get, names):
                 break
     files = {}
     total = 0
-    for name, source in zip(FILES, inputs, strict=True):
-        data = get("source/" + source)
+    for name in FILES:
+        data = get("source/" + name)
         total += len(data)
         if total > MAX_PAYLOAD:
             raise Problem("Source exceeds the portable limit")
@@ -127,7 +128,7 @@ def identify(data):
         files = {name: archive.read(name) for name in archive.namelist()}
     if files["__main__.py"] != MAIN:
         raise Problem("Incompatible entry protocol")
-    setup = files["disktest_setup/__init__.py"]
+    setup = files["disktest/setup/__init__.py"]
     if re.findall(rb"^STATE_SCHEMA = ([0-9]+)$", setup, re.M) != [str(STATE_SCHEMA).encode()]:
         raise Problem("Unsupported setup state. Use compatible media.")
     return {"product": "disktest", "version": declaration(files["disktest/version.py"], "VERSION"),
@@ -147,7 +148,7 @@ def from_archive(data):
             if not isinstance(manifest, dict):
                 raise Problem("Missing product record")
             return archive.read("disktest.pyz"), manifest
-        if "disktest_entry.py" in names:
+        if "__main__.py" in names and "run.py" not in names:
             return data, None
         roots = [name[:-6] for name in names if name == "run.py" or
                  (name.endswith("/run.py") and name.count("/") == 1)]

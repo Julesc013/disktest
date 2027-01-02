@@ -3,7 +3,6 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     python3 python3-pexpect sudo kmod e2fsprogs util-linux smartmontools sg3-utils strace \
     coreutils cpio gzip linux-image-amd64
 COPY source/disktest/ /program/source/disktest/
-COPY source/disktest_entry.py /program/source/
 COPY docs/INSTALLATION.md /program/docs/
 COPY tests/__init__.py /program/tests/
 COPY run.py README.md /program/

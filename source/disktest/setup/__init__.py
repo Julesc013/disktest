@@ -1,6 +1,6 @@
 """Independent offline setup for DiskTest."""
-SETUP_VERSION = "1.0.0"
-STATE_SCHEMA = 1
+SETUP_VERSION = "2.0.0"
+STATE_SCHEMA = 2
 
 
 class Problem(Exception):

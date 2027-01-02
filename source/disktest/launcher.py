@@ -8,7 +8,7 @@ MAINTENANCE = ("setup", "install", "update", "upgrade", "status", "versions", "v
 
 def main(argv, prefix=None):
     if argv and argv[0] in MAINTENANCE:
-        from disktest_setup.cli import maintenance
+        from disktest.setup.cli import maintenance
         return maintenance(argv, prefix)
     from disktest.cli import main as order
     return order(argv)
@@ -34,7 +34,7 @@ def installed(argv, *, probe=False):
                 raise ValueError("Interrupted installation. Use recover from trusted local media.")
             state = json.loads((root / "current.json").read_bytes())
             key = state[role]
-            if state["schema"] != 1 or not re.fullmatch("[0-9a-f]{64}", key):
+            if state["schema"] != 2 or not re.fullmatch("[0-9a-f]{64}", key):
                 raise ValueError("Incompatible selection")
             path = root / "instances" / key / "disktest.pyz"
             if path.resolve() != path or path.stat().st_size > 16 * 1024 * 1024:
@@ -46,7 +46,7 @@ def installed(argv, *, probe=False):
                 return main(argv, prefix)
             # Load setup while protected. It will obtain an exclusive lock and
             # revalidate the prefix before making a change.
-            from disktest_setup.cli import maintenance
+            from disktest.setup.cli import maintenance
         return maintenance(argv, prefix)
     except BlockingIOError:
         print("DiskTest installation busy. Retry after maintenance.", file=sys.stderr)

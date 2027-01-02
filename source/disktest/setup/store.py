@@ -43,7 +43,7 @@ def record(path):
     except (ValueError, Problem) as exc:
         raise Problem(f"Cannot read {path}. Preserve it and use another prefix.", 5) from exc
     if not isinstance(value, dict) or value.get("product") != PRODUCT or value.get("schema") != STATE_SCHEMA:
-        raise Problem(f"Unrecognised software record — {path}", 5)
+        raise Problem(f"Incompatible software record — {path}. Preserve this installation and use a separate prefix.", 5)
     return value
 
 

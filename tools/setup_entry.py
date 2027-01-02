@@ -28,7 +28,7 @@ def main():
         path = Path(temp) / "disktest.pyz"
         path.write_bytes(program)
         sys.path.insert(0, str(path))
-        from disktest_setup.cli import maintenance
+        from disktest.setup.cli import maintenance
         return maintenance(["setup", *sys.argv[1:]], default_source=here if here.is_file() else path)
 
 

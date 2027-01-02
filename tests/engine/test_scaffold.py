@@ -17,7 +17,7 @@ PACKAGE = SOURCE / "disktest"
 class PlanningBoundary(unittest.TestCase):
     def test_python_parses_including_guest_and_build_inputs(self):
         sources = [ROOT / "run.py", ROOT / "tools/direct_archive.py"]
-        sources.extend((SOURCE / "disktest_entry.py", ROOT / "tools/setup_entry.py"))
+        sources.append(ROOT / "tools/setup_entry.py")
         for folder in (ROOT / "tests/engine", PACKAGE):
             sources.extend(folder.rglob("*.py"))
         for path in sources:

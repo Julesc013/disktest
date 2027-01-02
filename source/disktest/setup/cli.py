@@ -8,7 +8,7 @@ import subprocess
 import sys
 import zipfile
 
-from disktest_entry import MAINTENANCE
+from ..launcher import MAINTENANCE
 from . import Problem, SETUP_VERSION
 from .payload import digest, resolve_source
 from .store import INSTALL, entry_of, inspect_prefix, plan_change, root_of
@@ -95,8 +95,8 @@ def launcher_bytes():
     origin = local_input()
     if origin.is_file():
         with zipfile.ZipFile(origin) as bundle:
-            return bundle.read("disktest_entry.py")
-    return (origin / "source/disktest_entry.py").read_bytes()
+            return bundle.read("disktest/launcher.py")
+    return (origin / "source/disktest/launcher.py").read_bytes()
 
 
 def usage(prefix):

@@ -1,4 +1,4 @@
-"""The plain display and human transcript must stay interchangeable."""
+"""The plain display and test log must stay interchangeable."""
 import io
 import os
 from pathlib import Path
@@ -109,7 +109,7 @@ class OperatorOutput(unittest.TestCase):
             log.say("Last observation")
             log.close()
             self.assertIn("Diagnostic storage unavailable", screen.getvalue())
-            self.assertIn("Human log unavailable", screen.getvalue())
+            self.assertIn("Test log unavailable", screen.getvalue())
             self.assertTrue(log.delivery_failed)
 
     def test_export_full_matches_remaining_diagnostic_transcript(self):
@@ -239,7 +239,7 @@ class OperatorOutput(unittest.TestCase):
 
         with patch.object(Output, "close", fail):
             job = Bench().run(["fictional"])
-        self.assertIn("Human log unavailable", job.text)
+        self.assertIn("Test log unavailable", job.text)
         self.assertEqual(job.code, 2)
         row = json.loads(job.debug[0].splitlines()[-1])
         self.assertEqual((row["human"], row["intended_exit"]), ("failed", 2))

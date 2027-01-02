@@ -4,9 +4,8 @@ import select
 import sys
 import termios
 import tty
-import unicodedata
 
-from .output import PALETTE, visible
+from .output import PALETTE, cells, visible
 
 
 def available(log, columns=52, lines=8):
@@ -41,11 +40,6 @@ def fresh_answer(log, prompt):
         if bracketed:
             log._print("\033[?2004l", end="")
         termios.tcflush(fd, termios.TCIFLUSH)
-
-
-def cells(text):
-    return sum(0 if unicodedata.combining(c) else 2 if unicodedata.east_asian_width(c) in "WF"
-               else 1 for c in text)
 
 
 def fit(text, width):
@@ -99,10 +93,11 @@ class Panel:
         self.fd = sys.stdin.fileno()
         self.screen = log.screen
         self.size = os.get_terminal_size(self.screen.fileno())
-        self.width, self.height = self.size.columns - 1, self.size.lines
+        self.width, self.height = min(log.width or self.size.columns, self.size.columns) - 1, self.size.lines
         self.allocated = 0
         self.previous = []
         self.plain = []
+        self.transcript = None
 
     def __enter__(self):
         self.saved = termios.tcgetattr(self.fd)
@@ -120,6 +115,8 @@ class Panel:
             termios.tcsetattr(self.fd, termios.TCSAFLUSH, self.saved)
         finally:
             self.log._print("\033[?2004l", end="\n")
+            if self.transcript:
+                self.plain = [visible(line) for line, _ in self.transcript()]
             for line in self.plain:
                 self.log._save(line)
 
@@ -127,7 +124,7 @@ class Panel:
         if os.get_terminal_size(self.screen.fileno()) != self.size:
             raise Resize
 
-    def paint(self, lines):
+    def paint(self, lines, *, transcript=None):
         self.check_size()
         if len(lines) > self.height:
             raise Resize
@@ -140,6 +137,7 @@ class Panel:
             self.screen.flush()
             self.previous, self.plain = styled, plain
             self.allocated = max(self.allocated, len(styled))
+        self.transcript = transcript
 
     def discard(self):
         termios.tcflush(self.fd, termios.TCIFLUSH)

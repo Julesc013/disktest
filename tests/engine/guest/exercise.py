@@ -78,7 +78,7 @@ def run(*args):
     subprocess.run(args, check=True, timeout=30)
 
 
-def launch(program, *args, trace=False, offsets=False):
+def launch(program, *args, trace=False, offsets=False, width=126):
     tracer = (["/usr/bin/strace", "-f", "-o", "/tmp/order.trace", "-e",
                "trace=sync,syncfs,ioctl,connect,execve"] if trace else [])
     if offsets:
@@ -88,23 +88,23 @@ def launch(program, *args, trace=False, offsets=False):
     child = pexpect.spawn("/usr/sbin/runuser",
                           ["-u", "technician", "--", "/usr/bin/sudo", "-n", *tracer,
                            "/usr/bin/python3", "-IBS", str(program), *args],
-                          encoding="utf-8", timeout=60, cwd="/tmp", dimensions=(64, 126),
+                          encoding="utf-8", timeout=60, cwd="/tmp", dimensions=(64, width),
                           env=dict(os.environ, TERM="xterm"))
     child.logfile_read = sys.stdout
     return child
 
 
-def type_device(program, name, *, trace=False):
+def type_device(program, name, *, trace=False, width=126):
     """Start the download exactly as a technician would, with no order arguments."""
-    job = launch(program, trace=trace)
+    job = launch(program, trace=trace, width=width)
     job.expect_exact("Device > ")
     job.sendline(name)
     return job
 
 
-def select_number(program, name, *args, trace=False):
+def select_number(program, name, *args, trace=False, width=126):
     """Choose the number shown for the target, never assume kernel enumeration order."""
-    job = launch(program, *args, trace=trace)
+    job = launch(program, *args, trace=trace, width=width)
     job.expect_exact("Select drive")
     job.expect_exact("Device > ")
     initial = job.before
@@ -122,7 +122,11 @@ def select_number(program, name, *args, trace=False):
     job.send("h")
     if mounted:
         job.expect_exact("/media/USB")
-        assert re.search(rf" (\d+) +{usb} +", job.before), job.before
+        appended = re.search(rf" (\d+) +{usb} +", job.before)
+        assert appended, job.before
+        if name == usb:
+            job.sendline(appended[1])
+            return job
     job.expect_exact("System")
     job.send("h")
     job.expect_exact("Refresh")
@@ -160,6 +164,7 @@ def check_record(directory, total, *, complete=True):
     assert record["layout"] == dict.fromkeys(("create", "filesystem", "cleanup"), expected)
     history = "".join(r["text"] + "\n" for r in rows if r["kind"] == "human")
     assert history == (directory / "order.log").read_text()
+    assert "\x1b" not in history and max(map(len, history.splitlines())) <= 80
     assert "Order        " + ("Complete" if complete else "Incomplete") in history
 
 
@@ -168,8 +173,9 @@ def approval(child):
     child.sendline("QO123456")
     child.expect_exact("Order brand > ")
     child.sendline("Example")
-    child.expect_exact("Save human log [y/N] > ")
-    child.sendline("y")
+    child.expect_exact("/order.log")
+    child.expect_exact("Save test log [Y/n] > ")
+    child.sendline("")
     if child.expect_exact(["Continue without usable health [y/N] > ", "Start [y/N]"]) == 0:
         child.sendline("y")
         child.expect_exact("Start [y/N]")
@@ -249,6 +255,7 @@ def fault_order():
         assert f"count={total - offset}" in attempt["argv"]
     history = "".join(r["text"] + "\n" for r in rows if r["kind"] == "human")
     assert history == (directory / "order.log").read_text()
+    assert "\x1b" not in history and max(map(len, history.splitlines())) <= 80
     assert f"Outstanding  [{end:,}, {total:,}) bytes" in history
     print("Verified persistent read error and retry", fault, end, total)
 
@@ -350,14 +357,17 @@ for driver, target in extra.items():
         raise RuntimeError("USB inspection detached a mounted volume")
     orders.append((INSTALLED if driver == "ahci" else PYZ, target, "read" if driver == "nvme" else "zero"))
 
+# Run each order at the actual PTY width. Retain both streams for independent comparison.
+widths = {small: 80, large: 100, extra["mptsas"]: 120, extra["ahci"]: 160,
+          extra["nvme"]: 200, extra["usb-storage"]: 100}
 for program, target, mode in orders:
     amount = capacity(target)
+    width = widths[target]
+    print("BEGIN TERMINAL", width, target, mode, flush=True)
     if program == SOURCE:
-        job = type_device(program, "/dev/" + target, trace=True)
-    elif program == INSTALLED:
-        job = select_number(program, target, "--mode", mode, trace=True)
+        job = type_device(program, "/dev/" + target, trace=True, width=width)
     else:
-        job = launch(program, "--mode", mode, target, trace=True)
+        job = select_number(program, target, "--mode", mode, trace=True, width=width)
     directory = session(job)
     approval(job)
     if program == SOURCE:
@@ -372,6 +382,12 @@ for program, target, mode in orders:
     job.expect_exact("PASS")
     finish(job, 0)
     check_record(directory, amount)
+    print("END TERMINAL", width, target)
+    print("BEGIN TEST LOG", width, target)
+    transcript = (directory / "order.log").read_text()
+    assert transcript.count("Select drive") == 1 and "Save test log [Y/n]" in transcript
+    print(transcript, end="")
+    print("END TEST LOG", width, target, flush=True)
     if program == INSTALLED:
         print("Verified complete installed order and transcript.")
     if program == SOURCE:

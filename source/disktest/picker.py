@@ -1,12 +1,13 @@
 """One read-only inventory. Only the selected reference enters normal intake."""
 from collections import Counter
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 import re
 
 from . import device, terminal
 from .model import Device, TargetRequest, Unsafe
-from .output import magnitude, size
+from .output import TEST_LOG_WIDTH, magnitude, size
 
 ADAPTERS = ("SAS", "SCSI", "FC", "ATA", "NVMe", "iSCSI", "MMC", "USB")
 PCI = re.compile(r"[\da-f]{4}:[\da-f]{2}:[\da-f]{2}\.[0-7]", re.I)
@@ -212,62 +213,75 @@ def request(item, inspect):
     return TargetRequest(item.name, inspect or bool(item.inspection), item.disk)
 
 
-def columns(width):
-    """Select fields once for the terminal, independently of the current rows or focus."""
-    widths = {"Device": 9, "Host": 5, "Link": 5, "Capacity": 10, "Media": 5, "Use": 6}
-    room = width - 6 - sum(widths.values()) - len(widths) + 1
-    for name, count in (("Controller", 12), ("Model", 10), ("Place", 8), ("Rate", 13),
-                        ("Serial", 12), ("Sector", 6), ("ID", 18)):
-        if room < count + 1 + 8:
-            break
-        widths[name] = count
-        room -= count + 1
-    for name, limit in (("Use", 11), ("Media", 8), ("Use", 14), ("Media", 9),
-                        ("Device", 12), ("Host", 7), ("Use", 18),
-                        ("Model", 30), ("Serial", 22), ("ID", 36), ("Use", 50)):
+# Display order is independent of the priority used to add columns.
+FIELDS = ("Device", "Capacity", "Media", "Sector", "Use", "Model", "Serial", "ID",
+          "Host", "Controller", "Place", "Link", "Rate")
+
+
+def columns(width, digits=2):
+    """Only add fields or expand them. A wider screen cannot lose information."""
+    widths = {"Device": 9, "Capacity": 8, "Media": 5, "Use": 8, "Host": 5, "Link": 5}
+    room = width - (digits + 2) - sum(widths.values()) - len(widths) + 1
+    for name, target in (("Use", 10), ("Media", 7), ("Controller", 10), ("Place", 6),
+                         ("Model", 7), ("Use", 11), ("Media", 9), ("Controller", 12),
+                         ("Place", 7), ("Rate", 12), ("Model", 12), ("Serial", 11),
+                         ("Sector", 6), ("ID", 20), ("Device", 12), ("Use", 18),
+                         ("Host", 7), ("Place", 10), ("Model", 28), ("Serial", 22),
+                         ("ID", 36), ("Use", 64)):
         if name in widths:
-            extra = min(max(room, 0), limit-widths[name])
+            extra = min(max(room, 0), target - widths[name])
             widths[name] += extra
             room -= extra
+        elif room > target:
+            widths[name] = target
+            room -= target + 1
+        else:
+            break
     return widths
 
 
-def table_line(widths, mark, number, values=None):
-    cells = []
-    for label in ("Device", "Host", "Controller", "Link", "Capacity", "Media",
-                  "Place", "Rate", "Model", "Serial", "Sector", "ID", "Use"):
-        if label in widths:
-            width = widths[label]
-            value = terminal.fit((values[label] or "—") if values else label, width)
-            cells.append(value + " " * (width-terminal.cells(value)))
-    return f"{mark}{number:<3}  " + " ".join(cells).rstrip()
+def table_line(widths, mark, number, values=None, digits=2):
+    fields = []
+    for label in FIELDS:
+        if label not in widths:
+            continue
+        width = widths[label]
+        value = terminal.fit((values[label] or "—") if values else label, width)
+        fields.append(value + " " * (width - terminal.cells(value)))
+    return f"{mark}{number:<{digits}} " + " ".join(fields).rstrip()
 
 
-def frame(panel, rows, focus, hidden, token, notice):
+def frame(panel, rows, focus, hidden, token, notice, *, log=False):
     count = len(rows)
     room = panel.height - 5
     start = min(max(0, count-room), max(0, focus-room//2))
     suffix = f"   {start+1}–{start+room} of {count}" if count > room else ""
     lines = [(f"Select drive   {count} shown   {hidden} hidden{suffix}", "title")]
-    widths = columns(panel.width)
-    lines.append((table_line(widths, " ", "#"), "dim"))
+    digits = max(2, len(str(count + hidden)))
+    widths = columns(TEST_LOG_WIDTH if log else panel.width, digits)
+    lines.append((table_line(widths, " ", "#", digits=digits), "columns"))
     for i, item in enumerate(rows[start:start+room], start):
         disk = item.disk
         label, slot = item.place
         place = f"{label} {slot}" if slot is not None else item.port
-        state = "Inspect " + item.inspection if item.inspection else ""
+        state = item.inspection
+        controller = item.controller
+        if widths.get("Controller", 12) < 12:
+            controller = controller.removeprefix("0000:")
         if item.mounts:
             state = (state + " " + item.mounts).strip()
         medium = disk.medium if disk else None
         if disk and disk.rpm:
-            medium = f"{disk.rpm}rpm" if widths["Media"] < 9 else f"{disk.rpm} rpm"
-        values = {"Device": item.name, "Host": item.adapter, "Controller": item.controller,
+            medium = f"{disk.rpm} rpm"
+            if len(medium) > widths["Media"]:
+                medium = str(disk.rpm)
+        values = {"Device": item.name, "Host": item.adapter, "Controller": controller,
                   "Link": item.link, "Capacity": magnitude(disk.capacity_bytes) if disk else None,
                   "Media": medium, "Place": place, "Rate": item.rate, "Model": disk and disk.model,
                   "Serial": disk and disk.serial, "Sector": disk and str(disk.logical_bytes),
                   "ID": disk and disk.stable_id, "Use": state or "Unmounted"}
         tone = "focus" if i == focus else "dim" if item.inspection else "warn" if item.mounts else ""
-        lines.append((table_line(widths, ">" if i == focus else " ", item.number or "-", values), tone))
+        lines.append((table_line(widths, ">" if i == focus else " ", item.number or "-", values, digits), tone))
     detail = "Refresh" if count else "No drives shown. H reveals hidden devices. Type a name."
     if focus >= 0:
         item = rows[focus]
@@ -276,10 +290,21 @@ def frame(panel, rows, focus, hidden, token, notice):
                                          size(disk.capacity_bytes) if disk else "",
                                          (disk.serial or disk.stable_id) if disk else "",
                                          item.controller, item.port, item.context)))
+    if log:
+        for item in rows[start:start+room]:
+            if item.mounts or item.inspection:
+                reason = "Inspect only — " + item.inspection if item.inspection else "Mounted"
+                lines.append((f"  {item.name}  {reason}  {item.mounts}".rstrip(), ""))
     lines.extend([(notice or detail, "warn" if notice else "action"),
                   ("↑↓ Move   H Hidden   R Refresh   Q Quit   # or name", ""),
                   ("Device > " + token, "title")])
     return lines
+
+
+def show(panel, rows, focus, hidden, token, notice):
+    # Keep only the final snapshot. Reflow those exact observations once on exit.
+    render = partial(frame, panel, rows, focus, hidden, token, notice)
+    panel.paint(render(), transcript=partial(render, log=True))
 
 
 def select(panel, items, inspect):
@@ -288,7 +313,7 @@ def select(panel, items, inspect):
     focus = -1
     while True:
         rows = [r for r in items if reveal or not r.hidden]
-        panel.paint(frame(panel, rows, focus, len(items)-len(rows), token, notice))
+        show(panel, rows, focus, len(items)-len(rows), token, notice)
         key = panel.key()
         notice = ""
         if key == "escape" or (not token and key.lower() == "q"):
@@ -324,7 +349,7 @@ def select(panel, items, inspect):
             elif token:
                 match = next((r for r in items if token in (r.name, "/dev/" + r.name)), None)
                 return replace(request(match, inspect), reference=token) if match else TargetRequest(token, inspect)
-            panel.paint(frame(panel, rows, focus, len(items)-len(rows), rows[focus].name, ""))
+            show(panel, rows, focus, len(items)-len(rows), rows[focus].name, "")
             return request(rows[focus], inspect)
         elif len(key) == 1 and not key.isspace():
             if len(token) >= 255:

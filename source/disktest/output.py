@@ -1,4 +1,4 @@
-"""One human transcript and separate off-target diagnostics."""
+"""One test transcript and separate off-target diagnostics."""
 from dataclasses import asdict
 import io
 import json
@@ -9,12 +9,14 @@ import sys
 import tempfile
 import time
 import uuid
+import unicodedata
 
 from .version import VERSION
 
 
+TEST_LOG_WIDTH = 80
 PAINT_INTERVAL = 0.25
-PALETTE = {"title": "1;36", "focus": "1;7", "dim": "2", "action": "36", "ok": "32", "warn": "33", "error": "31"}
+PALETTE = {"columns": "1;34", "title": "1;36", "focus": "1;7", "dim": "2", "action": "36", "ok": "32", "warn": "33", "error": "31"}
 
 
 def magnitude(count, *, binary=False):
@@ -29,6 +31,34 @@ def magnitude(count, *, binary=False):
 
 def size(count, *, binary=False):
     return f"{count:,} bytes ({magnitude(count, binary=binary)})"
+
+
+def cells(text):
+    return sum(0 if unicodedata.combining(c) else 2 if unicodedata.east_asian_width(c) in "WF"
+               else 1 for c in text)
+
+
+def wrapped(line, width):
+    """Prefer spaces, but never truncate a device identifier or command."""
+    if len(line) <= width and line.isascii():
+        yield line
+        return
+    start = column = 0
+    last_space = -1
+    for pos, char in enumerate(line):
+        count = cells(char)
+        if column + count > width:
+            if last_space > start and last_space >= start + (pos - start) // 3:
+                yield line[start:last_space]
+                start = last_space + 1
+                column = cells(line[start:pos])
+            else:
+                yield line[start:pos]
+                start, column = pos, 0
+        if char == " ":
+            last_space = pos
+        column += count
+    yield line[start:]
 
 
 def visible(value):
@@ -47,7 +77,7 @@ def default_dir():
 
 
 class Output:
-    def __init__(self, directory, screen=None, *, defer=False):
+    def __init__(self, directory, screen=None, *, defer=False, display_width=None):
         self.screen = screen or sys.stdout
         self.color = terminal_style(self.screen)
         self.width = 0
@@ -56,6 +86,8 @@ class Output:
                 self.width = os.get_terminal_size(self.screen.fileno()).columns
             except (OSError, AttributeError):
                 pass
+        if display_width:
+            self.width = min(display_width, self.width or display_width)
         self.progress_width = min(76, max(1, (self.width or 77) - 1))
         self.session = uuid.uuid4().hex
         self.sequence = self.operation = 0
@@ -109,7 +141,7 @@ class Output:
 
     def lose_debug(self, exc):
         self.debug_failed = self.delivery_failed = True
-        self.say(f"Diagnostic storage unavailable — {exc}. No new test writes.", "error")
+        self.say(f"Diagnostic storage unavailable. No new test writes. {exc}", "error")
 
     def require_debug(self):
         if self.debug_failed:
@@ -125,6 +157,10 @@ class Output:
             self.screen_failed = self.delivery_failed = True
 
     def _save(self, line):
+        for part in wrapped(line, TEST_LOG_WIDTH):
+            self._save_line(part)
+
+    def _save_line(self, line):
         export_failure = None
         if self.early is not None:
             self.early.append(line)
@@ -145,7 +181,7 @@ class Output:
             except OSError:
                 pass
         self.human = None
-        self.say(f"Human log unavailable — {exc}", "error")
+        self.say(f"Test log unavailable — {exc}", "error")
 
     def enable_log(self, enabled):
         if self.early is None:
@@ -181,12 +217,13 @@ class Output:
             self._print("\r" + " " * self.progress_width + "\r", end="")
             self.pending = False
             self.last_hint = None
-        self._print(line, tone)
+        for part in wrapped(line, max(self.width, TEST_LOG_WIDTH)):
+            self._print(part, tone)
         self._save(line)
 
     def field(self, label, value, tone=""):
         line = f"  {label:<11}{value}"
-        if self.width and len(line) > self.width:
+        if self.width and cells(visible(line)) > self.width:
             self.say("  " + label, tone)
             self.say("    " + str(value), tone)
         else:
@@ -198,7 +235,7 @@ class Output:
 
     def ask(self, prompt):
         prompt = visible(prompt)
-        self._print(prompt, end="")
+        self._print(prompt, "action", end="")
         try:
             answer = sys.stdin.readline()
         except (KeyboardInterrupt, OSError) as exc:

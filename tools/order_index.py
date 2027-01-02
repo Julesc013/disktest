@@ -48,8 +48,8 @@ def describe(row):
     if kind == "delivery":
         human = {"closed": "closed", "failed": "failed", "not requested": "not requested"}[row["human"]]
         if row.get("another") and row["intended_exit"] is None:
-            return f"human log {human}, another device requested"
-        return f"human log {human}, intended exit {integer(row['intended_exit'])}"
+            return f"test log {human}, another device requested"
+        return f"test log {human}, intended exit {integer(row['intended_exit'])}"
     if kind == "order-outcome":
         grade = {None: "no grade", "PASS": "PASS", "FAIL": "FAIL"}[row["grade"]]
         if type(row["complete"]) is not bool:

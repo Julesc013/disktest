@@ -23,7 +23,7 @@ def rows(plan):
     yield "", f"Device     {disk.model or 'Unknown'}   {size(disk.capacity_bytes)}", ""
     yield "reference", f"Order      {order.reference}", ""
     yield "brand", f"Brand      {order.brand}", ""
-    yield "save_log", "Human log  " + ("Save" if order.save_log else "Off"), ""
+    yield "save_log", "Test log   " + ("Save" if order.save_log else "Off"), ""
     yield "", f"Sample     Write, flush and compare bytes [{plan.sample[0]:,}, {plan.sample[1]:,})", ""
     if plan.layout:
         yield "", "Layout     Replace both ends with a temporary GPT", ""
@@ -45,7 +45,7 @@ def plain(plan, log):
     for _, text, tone in rows(plan):
         log.say("  " + text, tone)
     while True:
-        prompt = scope(plan) + " Start [y/N]   E to edit   C Change drive > "
+        prompt = "Start [y/N]   E to edit   C Change drive > "
         answer = terminal.fresh_answer(log, prompt).lower()
         if answer in ("e", "edit"):
             return "edit"

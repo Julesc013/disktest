@@ -14,12 +14,21 @@ from .output import Output, size
 from .review import review
 
 
+def display_width(value):
+    width = int(value)
+    if width < 52:
+        raise argparse.ArgumentTypeError("Choose 52 columns or more")
+    return width
+
+
 def arguments(argv):
     parser = argparse.ArgumentParser(prog="disktest", description="Inspect or qualify one Linux disk.",
                                      epilog="Software maintenance is separate. Use disktest setup --help.")
     parser.add_argument("name", nargs="?")
     parser.add_argument("--device")
     parser.add_argument("--inspect", action="store_true", help="collect information only")
+    parser.add_argument("--display-width", type=display_width, metavar="COLUMNS",
+                        help="limit display width (default automatic, minimum 52). Test logs use 80 columns")
     parser.add_argument("--log-dir", help="private log directory outside the disk under test")
     parser.add_argument("--mode", choices=("read", "zero"),
                         help="both procedures include destructive verification")
@@ -58,7 +67,13 @@ def read_order(disk, mode, log):
         mode = {"SSD": "read", "HDD": "zero"}.get(disk.medium)
     if not mode:
         mode = log.ask("Unknown medium — choose read or zero (both erase data) > ").lower()
-    save = yes(log.ask("Save human log [y/N] > "))
+    log.field("Test log", log.root / "order.log")
+    while True:
+        choice = log.ask("Save test log [Y/n] > ").lower()
+        if choice in ("", "y", "yes", "n", "no"):
+            break
+        log.say("  Choose Yes or No.", "warn")
+    save = choice not in ("n", "no")
     log.save_requested = save
     return Order(ref, brand, mode, save)
 
@@ -202,7 +217,7 @@ def main(argv):
     args = arguments(argv)
     while True:
         try:
-            log = Output(args.log_dir, defer=True)
+            log = Output(args.log_dir, defer=True, display_width=args.display_width)
         except OSError as exc:
             print(f"Cannot open diagnostic log — {exc}", file=sys.stderr)
             return 2

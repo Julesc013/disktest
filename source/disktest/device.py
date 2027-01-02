@@ -82,7 +82,7 @@ def attachment(disk):
     host = re.search(r"/(host[0-9]+)/", path)
     classes = SYS.parent.parent / "class"
     if "/rport-" in path or bus in ("fc", "fibre") or (
-            host and (classes / "fc_host" / host[1]).exists()):
+            host and present(classes / "fc_host" / host[1])):
         return "FC"
     if re.search(r"/session\d+/", path) or bus == "iscsi":
         return "iSCSI"
@@ -117,6 +117,10 @@ def drive_hints(props):
     return link, int(rpm) if re.fullmatch(r"[1-9]\d{2,4}", rpm) else None
 
 
+def unit_id(root, props):
+    return optional(root / "wwid") or optional(root / "device/wwid") or props.get("E:ID_WWN")
+
+
 def resolve(ref):
     name = Path(ref)
     if not name.is_absolute():
@@ -143,7 +147,7 @@ def resolve(ref):
     medium = {"0": "SSD", "1": "HDD"}.get(rotating)
     seq = optional(root / "diskseq")
     return Device(path, ident, int(seq) if seq else None,
-                  optional(root / "wwid") or optional(hardware / "wwid") or props.get("E:ID_WWN"),
+                  unit_id(root, props),
                   optional(hardware / "model") or props.get("E:ID_MODEL"),
                   unit_serial(hardware, bus, props),
                   int((root / "size").read_text()) * 512,
@@ -156,14 +160,18 @@ def read_id(path):
     return numbers((path / "dev").read_text().strip())
 
 
-def is_partition(path):
+def present(path):
     # Path.exists can suppress I/O and permission errors. Only a missing
     # marker or a non-directory sysfs attribute is evidence of absence.
     try:
-        (path / "partition").stat()
+        path.stat()
     except (FileNotFoundError, NotADirectoryError):
         return False
     return True
+
+
+def is_partition(path):
+    return present(path / "partition")
 
 
 def entries(path):
@@ -290,6 +298,16 @@ def same_wwid(left, right):
     return bool(canonical(left) and canonical(left) == canonical(right))
 
 
+def peer_identity(root):
+    """A retiring peer can still identify the selected unit after losing its number."""
+    try:
+        ident = read_id(root)
+    except (ValueError, OSError):
+        ident = None
+    props = values(Path("/run/udev/data") / ("b%d:%d" % ident)) if ident else {}
+    return ident, unit_id(root, props)
+
+
 def other_paths(disk):
     if not disk.stable_id:
         return
@@ -299,14 +317,14 @@ def other_paths(disk):
         try:
             if is_partition(root):
                 continue
-            other = read_id(root)
-        except (ValueError, OSError):
+        except OSError:
+            pass  # Still check for a matching identifier before dismissing a peer.
+        other, identifier = peer_identity(root)
+        if other == disk.dev_id or not same_wwid(disk.stable_id, identifier):
             continue
-        props = values(Path("/run/udev/data") / ("b%d:%d" % other))
-        identifier = (optional(root / "wwid") or optional(root / "device/wwid")
-                      or props.get("E:ID_WWN"))
-        if other != disk.dev_id and same_wwid(disk.stable_id, identifier):
-            yield other
+        if other is None:
+            raise Unsafe(f"Multiple paths to the same device. Cannot identify {root.name}")
+        yield other
 
 
 def gpt_guids(fd, unit, size):

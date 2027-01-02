@@ -183,11 +183,13 @@ def snapshot(block=Path("/sys/class/block")):
         boot = set()
     slots = pci_slots()
     items = []
+    identities = {}
     for entry in block.iterdir():
         try:
             if device.is_partition(entry):
                 continue
             disk = device.resolve(entry.name)
+            identities[entry.name] = disk.stable_id
             graph = device.related(disk.dev_id)
             problems = issues.copy()
             boot_ids = device.protected_boot_ids(graph, problems, boot)
@@ -200,13 +202,15 @@ def snapshot(block=Path("/sys/class/block")):
             items.append(row(disk, restriction=reason, mounts=paths, slots=slots,
                              context=" ".join(sorted(members))))
         except (OSError, ValueError, KeyError, Unsafe) as exc:
+            if entry.name not in identities:
+                _, identities[entry.name] = device.peer_identity(entry)
             items.append(Row(entry.name, None, restriction=str(exc)))
     # Two aliases never earn two test numbers. Retain the actual observed paths.
     for i, item in enumerate(items):
         if not item.disk or not item.disk.stable_id:
             continue
-        aliases = [r.name for r in items if r.disk and r.name != item.name and
-                   device.same_wwid(r.disk.stable_id, item.disk.stable_id)]
+        aliases = [name for name, unit in identities.items() if name != item.name and
+                   device.same_wwid(unit, item.disk.stable_id)]
         if aliases:
             items[i] = replace(item, restriction=item.restriction or "Multiple paths",
                                context=" ".join([item.context, *aliases]).strip())
@@ -332,6 +336,8 @@ def select(panel, items, inspect):
                 focus = -1
             elif key == "right":
                 focus = len(rows)-1
+            elif key == "down" and focus < 0 and rows:
+                focus = next((i for i, row in enumerate(rows) if row.number), 0)
             elif key == "down":
                 focus = focus+1 if focus+1 < len(rows) else -1
             else:

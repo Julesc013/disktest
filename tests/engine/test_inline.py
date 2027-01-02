@@ -116,3 +116,33 @@ class InlineReview(unittest.TestCase):
         decision = self.trial(["up", "up", "up", "enter", "S", "U", "N", "enter"],
                               Order("QO1", "Example", "zero", True, True, ("waiver",)))
         self.assertEqual(decision, Order("QO1", "SUN", "zero", True))
+
+    def test_plain_terminal_requires_fresh_start_after_review(self):
+        from disktest.review import review
+        job = Bench()
+        job.image = Path("/dev/fictional")
+        disk = job.resolve("fictional")
+        plan = policy.resolve_order(disk, job.use(disk), job.observe(disk, "initial"),
+                                    Order("QO1", "Example", "zero", True))
+        for term in ("xterm", "dumb"):
+            for stale, fresh, allowed in ((b"y\n", b"n\n", False), (b"n\n", b"y\n", True)):
+                master, slave = os.openpty()
+                try:
+                    termios.tcsetwinsize(slave, (30, 70))
+                    original = termios.tcgetattr(slave)
+                    with (os.fdopen(os.dup(slave), "r") as inp, os.fdopen(os.dup(slave), "w") as screen,
+                          patch.object(sys, "stdin", inp), patch.dict(os.environ, TERM=term)):
+                        log = Output(None, screen, defer=True)
+                        write = screen.write
+                        def respond(data):
+                            count = write(data)
+                            if "Start [y/N]" in data:
+                                os.write(master, fresh)
+                            return count
+                        os.write(master, stale)
+                        with patch.object(screen, "write", side_effect=respond):
+                            self.assertEqual(review(plan, log) == plan, allowed, term)
+                        self.assertEqual(termios.tcgetattr(slave), original)
+                finally:
+                    os.close(master)
+                    os.close(slave)

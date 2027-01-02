@@ -24,6 +24,8 @@ class OfflinePackage(unittest.TestCase):
                 self.assertEqual(product.read_bytes(), (cwd / "second" / product.name).read_bytes())
                 if product.name.endswith("-source.zip"):
                     with zipfile.ZipFile(product) as archive:
+                        self.assertIn("tests/engine/test_inline.py", archive.namelist())
+                        self.assertNotIn("tests/engine/test_publication.py", archive.namelist())
                         archive.extractall(cwd)
                     product = cwd / "run.py"
                 result = subprocess.run([sys.executable, "-IBS", product, "--version"],

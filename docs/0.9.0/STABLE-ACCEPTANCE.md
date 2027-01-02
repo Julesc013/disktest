@@ -1,6 +1,6 @@
 # Stable 0.9 acceptance and 1.0 design readiness
 
-**31 December 2026 AEDT · Stable acceptance open.** [Direct-order decisions](rc14/DECISIONS.md#restart-decisions) and [scope](../ROADMAP.md#development-sequence) identify the current product. G11 follows an independently verified candidate and needs evidence against the delivered software. Use the [physical guide](../PHYSICAL_QUALIFICATION.md) and [private template](../PHYSICAL_QUALIFICATION_TEMPLATE.json). The [older checklist](https://github.com/Julesc013/disktest/blob/fe94c79c863d17a7993e0ec16ed2c2202032ec1e/docs/0.9.0/STABLE-ACCEPTANCE.md) records historical expectations. Reconcile their scope before sign-off. This plan grants no waiver.
+**2 January 2027 AEDT · Stable acceptance open.** [Direct-order decisions](rc14/DECISIONS.md#restart-decisions) and [scope](../ROADMAP.md#development-sequence) identify the current product. G11 follows an independently verified candidate and needs evidence against the delivered software. Use the [physical guide](../PHYSICAL_QUALIFICATION.md) and [private template](../PHYSICAL_QUALIFICATION_TEMPLATE.json). The [older checklist](https://github.com/Julesc013/disktest/blob/fe94c79c863d17a7993e0ec16ed2c2202032ec1e/docs/0.9.0/STABLE-ACCEPTANCE.md) records historical expectations. Reconcile their scope before sign-off. This plan grants no waiver.
 
 ## 1. Declare the intended support envelope
 
@@ -29,6 +29,14 @@ For prolonged jobs run [the concurrency comparisons](rc14/BENCH.md) and [A32](rc
 ## 2. Required software work before stable
 
 Freeze the exact DiskTest input. Run the complete supported software matrix, [direct-order cases](rc14/ACCEPTANCE.md#restart-examples) and [offline setup cases](rc14/ACCEPTANCE.md#setup-acceptance). Verify direct and installed use, generated artifacts, concurrent orders, safe denial, recovery and removal. Exercise shared inputs for each affected [product](../../CONTRIBUTING.md#adaptive-lsblk-release-contract) separately. No DiskTest receipt approves a companion.
+
+### Proposed 0.9 boundary
+
+Pending owner review. Qualify the direct Linux order, Read and Zero, the verified sample and applicable GPT/ext4 work, one terminal and human transcript, private debug evidence, and only the interactive paths actually delivered. Exercise a default picker alongside direct name entry if included. Keep one order per process. An omitted optional feature needs an explicit scope decision where an earlier contract required it.
+
+- **Install and recover.** Retain the standalone PYZ, executable setup ZIP and runnable source ZIP plus the checkout route. Exercise personal, system, movable and custom prefixes. Start with the incoming installer for an intact managed predecessor. A structural refusal must preserve the original installation and explain the alternative. Prove an independent fresh install and recovery from matching media. No requirement for every earlier RC to read later formats. Preserve configuration, records, operator data and unrelated programs.
+- **Proposed exclusions.** Leave wheels, legacy installer migration, obsolete verbosity combinations, general online updating, alternative media tests and automatic order resumption outside the proposed 0.9 support promise. Record an owner decision on earlier requirements before closing them. Keep the issued archive readers and their original evidence accessible.
+- **Release rehearsal.** Exercise the [actual publication workflow](../../.github/workflows/release.yml) in a non-publishing test. Replace its dependency on the retired application layout and validate the exact current assets. A candidate remains a prerelease, leaves latest unchanged and needs its own reviews. A stable release must refuse incomplete G11, wrong branch, changed source, stale receipts or an unintended sibling. Exercise all three built formats and the user-visible launch and repair paths from fresh files. See [the two reproduced mismatches](../WORK_0.9.0.md#2-january-2027--launcher-and-publication-trials).
 
 ### Historical data and installation
 

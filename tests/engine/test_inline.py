@@ -125,7 +125,8 @@ class InlineReview(unittest.TestCase):
         plan = policy.resolve_order(disk, job.use(disk), job.observe(disk, "initial"),
                                     Order("QO1", "Example", "zero", True))
         for term in ("xterm", "dumb"):
-            for stale, fresh, allowed in ((b"y\n", b"n\n", False), (b"n\n", b"y\n", True)):
+            for stale, fresh, allowed in ((b"y\n", b"n\n", False), (b"n\n", b"y\n", True),
+                                          (b"", b"\x1b[200~y\ny\n\x1b[201~", False)):
                 master, slave = os.openpty()
                 try:
                     termios.tcsetwinsize(slave, (30, 70))

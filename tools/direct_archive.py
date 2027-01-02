@@ -15,7 +15,7 @@ fixtures/gpt_probe.py fixtures/intake.json fixtures/menu.json fixtures/order_cos
 fixtures/packed_suite.py fixtures/parallel_probe.py guest/Dockerfile guest/boot.sh
 guest/exercise.py guest/init.sh guest/pack.sh guest/trace_guard.py
 test_activation.py test_assessment.py test_command.py test_device.py
-test_filesystem.py test_fixtures.py test_health.py test_journey.py
+test_filesystem.py test_fixtures.py test_health.py test_inline.py test_journey.py
 test_media.py test_order_index.py test_output.py test_package.py
 test_picker.py test_policy.py test_population.py test_procedure.py
 test_receipt.py test_revalidation.py test_scaffold.py test_setup.py

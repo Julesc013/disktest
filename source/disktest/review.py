@@ -45,7 +45,8 @@ def plain(plan, log):
     for _, text, tone in rows(plan):
         log.say("  " + text, tone)
     while True:
-        answer = log.ask(scope(plan) + " Start [y/N]   E to edit   C Change drive > ").lower()
+        prompt = scope(plan) + " Start [y/N]   E to edit   C Change drive > "
+        answer = terminal.fresh_answer(log, prompt).lower()
         if answer in ("e", "edit"):
             return "edit"
         if answer in ("a", "another", "c", "change"):

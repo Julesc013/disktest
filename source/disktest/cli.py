@@ -5,6 +5,7 @@ import os
 import shutil
 import signal
 import sys
+import termios
 
 from . import VERSION, device, health, media, picker, policy, procedure
 from .command import Commands, SYSTEM_PATH
@@ -209,7 +210,7 @@ def main(argv):
         try:
             log.say("DiskTest " + VERSION, "title")
             result = intake(read_target(args, log), args, Commands(log))
-        except (OSError, Unsafe, ValueError, EOFError, KeyboardInterrupt) as exc:
+        except (OSError, Unsafe, ValueError, EOFError, KeyboardInterrupt, termios.error) as exc:
             log.record("stopped", error=repr(exc))
             log.say(f"Stopped — {str(exc) or type(exc).__name__}", "error")
             result = 2

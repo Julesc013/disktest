@@ -19,6 +19,30 @@ def available(log, columns=52, lines=8):
         return False
 
 
+def fresh_answer(log, prompt):
+    """Keep scripted lines intact. A terminal must supply a new line after the plan."""
+    if not sys.stdin.isatty():
+        return log.ask(prompt)
+    fd = sys.stdin.fileno()
+    if not termios.tcgetattr(fd)[3] & termios.ICANON:
+        raise ValueError("Restore normal terminal input before confirming an order")
+    bracketed = available(log, 1, 1)
+    try:
+        if bracketed:
+            log._print("\033[?2004h", end="")
+        termios.tcflush(fd, termios.TCIFLUSH)
+        answer = log.ask(prompt)
+        # The terminal wraps a paste in ESC [ 200 ~ ... ESC [ 201 ~.
+        # Never treat one of its lines as an answer or carry it into another prompt.
+        if "\x1b" in answer:
+            return ""
+        return answer
+    finally:
+        if bracketed:
+            log._print("\033[?2004l", end="")
+        termios.tcflush(fd, termios.TCIFLUSH)
+
+
 def cells(text):
     return sum(0 if unicodedata.combining(c) else 2 if unicodedata.east_asian_width(c) in "WF"
                else 1 for c in text)

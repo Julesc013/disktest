@@ -110,11 +110,11 @@ def reread(target, commands):
     commands.blocking("Refresh this disk's partition map", fcntl.ioctl, target.fd, BLKRRPART)
 
 
-def expected_child(target):
+def partition_identity(target):
     root = device.node(target.device.dev_id)
     children = device.children(root)
     if not children:
-        raise FileNotFoundError("Temporary partition not visible")
+        return None
     if len(children) != 1:
         raise Unsafe("Expected exactly one temporary partition")
     part = children[0]
@@ -124,21 +124,50 @@ def expected_child(target):
         raise Unsafe("Kernel partition does not match approved geometry")
     ident = device.read_id(part)
     path = Path("/dev") / part.name
+    return path, ident, part.stat().st_ino
+
+
+def expected_child(target):
+    child = partition_identity(target)
+    if child is None:
+        raise FileNotFoundError("Temporary partition not visible")
+    path, ident, _ = child
     if device.pair(path.stat().st_rdev) != ident:
         raise Unsafe("Stale partition node")
-    return path, ident
+    return child
 
 
-def wait_for_child(target):
+def wait_for_child(target, commands=None):
     """Only the newly requested partition may be late. Do not wait for other disks."""
     deadline = time.monotonic() + CHILD_TIMEOUT
     while True:
         try:
             return expected_child(target)
         except FileNotFoundError as exc:
-            if time.monotonic() >= deadline:
+            if commands:
+                commands.poll()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
                 raise Unsafe(f"Temporary partition did not appear — {exc}") from exc
-            time.sleep(CHILD_POLL)
+            time.sleep(min(CHILD_POLL, remaining))
+
+
+def wait_removed(target, original, commands):
+    """Wait only for sysfs to retire the same child. Never reissue the erase."""
+    start = time.monotonic()
+    while True:
+        current = partition_identity(target)
+        elapsed = time.monotonic() - start
+        if current is None:
+            commands.log.record("partition-removed", elapsed=elapsed)
+            return
+        if current != original:
+            raise Unsafe("Kernel partition changed during removal")
+        if elapsed >= CHILD_TIMEOUT:
+            raise Unsafe(f"Original partition {current[0]} remains after {elapsed:.3f} s")
+        commands.poll()
+        device.confirm_claim(target)
+        time.sleep(min(CHILD_POLL, max(0, start + CHILD_TIMEOUT - time.monotonic())))
 
 
 def check_records(target, expected, child):
@@ -146,8 +175,8 @@ def check_records(target, expected, child):
     device.confirm_claim(target)
     require_records(target.fd, expected)
     require_clear_signature(target.fd)
-    if child:
-        expected_child(target)
+    if child and expected_child(target) != child:
+        raise Unsafe("Temporary partition changed before cleanup")
 
 
 def create_partition(target, layout, commands):
@@ -175,7 +204,7 @@ def create_partition(target, layout, commands):
     media.persist(target, commands)
     layout.require_own(target.fd)
     reread(target, commands)
-    child = wait_for_child(target)
+    child = wait_for_child(target, commands)
     target.backing_ids = frozenset({target.device.dev_id, child[1]})
     device.recheck(target)
     layout.require_own(target.fd)
@@ -289,17 +318,19 @@ def exercise_filesystem(target, child, layout, commands):
         device.acquire_raw(target)
 
 
-def clean_layout(target, layout, commands, owned, formatted=False):
+def clean_layout(target, layout, commands, original, formatted=False):
     device.recheck(target)
     if target.fd < 0:
         raise Unsafe("Raw access not recovered after temporary mount")
-    if not owned:
+    if not original:
         commands.log.say("  No confirmed temporary layout. Inspect existing state only.")
         return layout.blank(target.fd) and not device.children(device.node(target.device.dev_id))
+
     def before_clear():
         device.recheck(target)
         layout.require_own(target.fd)
-        expected_child(target)
+        if expected_child(target) != original:
+            raise Unsafe("Temporary partition changed before cleanup")
         if formatted:
             layout.require_filesystem(target.fd)
         else:
@@ -311,7 +342,7 @@ def clean_layout(target, layout, commands, owned, formatted=False):
     # After Resume both extents must still match what this order last left there.
     expected = list(layout.parts())
     for index, (start, block) in enumerate(layout.parts()):
-        if not ready(commands, check_records, target, expected, True, cleanup=True):
+        if not ready(commands, check_records, target, expected, original, cleanup=True):
             media.persist(target, commands)
             return False
         cleared = bytes(len(block))
@@ -320,8 +351,11 @@ def clean_layout(target, layout, commands, owned, formatted=False):
         expected[index] = (start, cleared)
     media.persist(target, commands)
     reread(target, commands)
-    if not layout.blank(target.fd) or device.children(device.node(target.device.dev_id)):
-        raise Unsafe("GPT metadata or kernel partition remains")
+    if not layout.blank(target.fd):
+        raise Unsafe("GPT metadata remains")
+    wait_removed(target, original, commands)
+    if not layout.blank(target.fd):
+        raise Unsafe("GPT metadata changed during removal")
     require_clear_signature(target.fd)
     target.backing_ids = frozenset({target.device.dev_id})
     device.recheck(target)

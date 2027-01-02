@@ -91,7 +91,7 @@ class Run:
             return False
         self.epoch += 1
         self.layout_results["cleanup"] = "unconfirmed"
-        clear = filesystem.clean_layout(self.target, spec, self.cmd, child is not None, formatted)
+        clear = filesystem.clean_layout(self.target, spec, self.cmd, child, formatted)
         if clear:
             self.layout_results["cleanup"] = "verified"
         self.incomplete |= not clear

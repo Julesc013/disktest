@@ -389,12 +389,15 @@ def release_mounts(target, expected, commands):
     disk = target.device
     pending = expected.mounts
     while True:
+        commands.preparing()
         if not same_target(disk, target.claim_fd):
             raise Unsafe("Disk changed during preparation. Check mounts already released.")
         require_same_use(disk, expected, pending)
         check_writers(expected.backing_ids)
         if not pending:
             return
+        if commands.interrupted or commands.waiting:
+            continue  # Resume repeats the mount and writer checks.
         mount = pending[0]
         reply = commands.run(("umount", "-i", "--", str(mount.path)), writes=True)
         if reply.code or reply.timed_out:

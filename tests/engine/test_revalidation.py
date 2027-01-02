@@ -26,7 +26,7 @@ class Revalidate(unittest.TestCase):
                 use = replace(b.use(disk), backing_ids=ids, mounts=mounts)
                 plan = policy.resolve_order(disk, use, b.observe(disk, "initial"),
                                             Order("Q", "Lab", "read", False))
-                cmd = Mock()
+                cmd = Mock(interrupted=False, waiting=False)
                 cmd.log.root = Path(tmp)
                 released = []
                 after_release = 0

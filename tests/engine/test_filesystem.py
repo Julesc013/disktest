@@ -172,7 +172,7 @@ class Layout(unittest.TestCase):
                     def perform():
                         if create:
                             return filesystem.create_partition(target, ours, cmd)
-                        return filesystem.clean_layout(target, ours, cmd, True)
+                        return filesystem.clean_layout(target, ours, cmd, child)
                     if change == "none":
                         result = perform()
                         self.assertEqual(len(writes), 2)

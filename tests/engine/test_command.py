@@ -177,3 +177,30 @@ class Boundaries(unittest.TestCase):
         self.assertEqual(job.code, 0)
         self.assertIn('"kind": "delivery"', job.debug[0])
         self.assertIs(signal.getsignal(signal.SIGINT), old)
+
+    def test_end_during_first_unmount_leaves_second_mount(self):
+        from dataclasses import replace
+        from unittest.mock import Mock
+        from disktest import device
+        from disktest.model import Mount, Unsafe
+        from .bench import Bench
+        bench = Bench()
+        bench.image = Path("fictional")
+        disk = bench.resolve("fictional")
+        first, second = (Mount(i, (42, i), Path("/media", str(i)), "station") for i in (2, 3))
+        use = replace(bench.use(disk), mounts=(first, second))
+        commands = Commands(Mock(operation=0))
+        commands.begin("Preparation", "No test data written")
+        commands.log.ask.return_value = "e"
+        def unmount(argv, **kwargs):
+            os.kill(os.getpid(), signal.SIGINT)
+            return Mock(code=0, timed_out=False)
+        with (patch.object(device, "same_target", return_value=True),
+              patch.object(device, "check_writers"),
+              patch.object(device, "inspect_use", return_value=use),
+              patch.object(commands, "run", side_effect=unmount) as run,
+              patch("select.select", return_value=([1], [], [])), commands.controls()):
+            with self.assertRaisesRegex(Unsafe, "Preparation ended"):
+                device.release_mounts(Mock(device=disk), use, commands)
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[0][-1], str(first.path))

@@ -41,7 +41,8 @@ class Commands:
         self.progress = ""
 
     def interrupt(self, number, frame):
-        self.interrupted = True
+        if not self.waiting:
+            self.interrupted = True
 
     @contextmanager
     def controls(self):
@@ -112,6 +113,10 @@ class Commands:
             time.sleep(POLL_SECONDS)
             self.poll()
         return self.skip or self.end
+
+    def preparing(self):
+        if self.stop_requested():
+            raise Unsafe("Preparation ended. Check any mounts already released. No test started.")
 
     def blocking(self, label, fn, *args, writes=False, effect=None):
         """Wait for a real return, including when the kernel is slow to finish."""

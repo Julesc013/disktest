@@ -3,6 +3,7 @@ import argparse
 from dataclasses import asdict, replace
 import os
 import shutil
+import signal
 import sys
 
 from . import VERSION, device, health, media, policy, procedure
@@ -198,8 +199,10 @@ def intake(req, args, commands):
                mount_ids=[m.mount_id for m in use.mounts], sample=plan.sample,
                layout=plan.layout, without_health=order.continued_without_health)
     log.require_debug()
-    with device.prepare(plan, commands) as target:
-        result = procedure.execute(plan, target, commands)
+    with commands.controls():
+        commands.begin("Prepare device", f"{disk.path}   No test data written")
+        with device.prepare(plan, commands) as target:
+            result = procedure.execute(plan, target, commands)
     log.say("  Drive        " + (result.grade or "Insufficient evidence"),
             "ok" if result.grade == "PASS" else "warn")
     for message in result.reasons:
@@ -227,16 +230,21 @@ def main(argv):
             log.say(f"Stopped — {str(exc) or type(exc).__name__}", "error")
             result = 2
         finally:
-            if log.root is None:
-                if not args.log_dir and not log.selected:
-                    try:
-                        log.attach(())
-                        log.say(f"Session   {log.root}")
-                    except OSError as exc:
-                        log.say(f"Could not save startup diagnostics — {exc}", "warn")
-                else:
-                    log.say("Log storage could not be confirmed. Startup diagnostics unavailable.", "warn")
-            log.close(result)
+            # Repeated Ctrl+C must not interrupt closing the only copy of the evidence.
+            old = signal.signal(signal.SIGINT, signal.SIG_IGN)
+            try:
+                if log.root is None:
+                    if not args.log_dir and not log.selected:
+                        try:
+                            log.attach(())
+                            log.say(f"Session   {log.root}")
+                        except OSError as exc:
+                            log.say(f"Could not save startup diagnostics — {exc}", "warn")
+                    else:
+                        log.say("Log storage could not be confirmed. Startup diagnostics unavailable.", "warn")
+                log.close(result)
+            finally:
+                signal.signal(signal.SIGINT, old)
         if result != "another":
             return result if not log.delivery_failed else 2
         args.name = args.device = None

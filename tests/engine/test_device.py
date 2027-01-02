@@ -39,7 +39,7 @@ class DeviceUse(unittest.TestCase):
         disk = bench.resolve("fictional")
         use = bench.use(disk)
         before = replace(use, mounts=(mount,))
-        commands = Mock()
+        commands = Mock(interrupted=False, waiting=False)
         commands.run.return_value.code = 0
         commands.run.return_value.timed_out = False
         with patch.object(device, "inspect_use", side_effect=[before, use]):
@@ -64,7 +64,7 @@ class DeviceUse(unittest.TestCase):
         disk = bench.resolve("fictional")
         mount = Mount(12, disk.dev_id, Path("/media/Disk"), "station")
         use = replace(bench.use(disk), mounts=(mount,))
-        commands = Mock()
+        commands = Mock(interrupted=False, waiting=False)
         commands.run.return_value.code = 0
         commands.run.return_value.timed_out = False
         with patch.object(device, "inspect_use", return_value=use):

@@ -127,3 +127,47 @@ class Selection(unittest.TestCase):
             self.assertEqual(items[0].mounts, "/media/data")
             for item in items[1:]:
                 self.assertTrue(picker.request(item, False).inspect_only)
+
+    def test_unreadable_child_is_not_absent_and_cannot_hide_live_backing(self):
+        from disktest import picker, filesystem
+        from disktest.model import OpenTarget
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sysfs, proc = populate(root, 1, False)
+            block = root/"sys/class/block"
+            parent = block/"fictional"
+            child = parent/"fictional1"
+            child.mkdir()
+            (sysfs/"42:2").symlink_to(child)
+            for name, value in dict(partition="1", dev="42:2", start="2048", size="131072").items():
+                (child/name).write_text(value)
+            (proc/"self/mountinfo").write_text("1 0 42:2 / / rw - ext4 mockroot rw\n")
+            bench = Bench()
+            bench.image = Path("/dev/fictional")
+            disk = replace(bench.resolve("fictional"), stable_id=None)
+            target = OpenTarget(disk, -1, -1, (0, 1), frozenset([disk.dev_id]))
+            with (patch.object(device, "SYS", sysfs), patch.object(device, "PROC", proc),
+                  patch.object(device, "resolve", return_value=disk),
+                  patch.object(device, "active_boot_guids", return_value=set())):
+                self.assertTrue(device.inspect_use(disk).system_ids)
+                self.assertEqual(filesystem.partition_identity(target)[1], (42, 2))
+                self.assertEqual(picker.snapshot(block)[0].restriction, "System")
+                for marker in (parent/"holders", parent/"slaves", child/"partition"):
+                    with self.subTest(marker=marker):
+                        marker.unlink(missing_ok=True)
+                        marker.symlink_to(marker.name)
+                        with self.assertRaises(OSError):
+                            device.inspect_use(disk)
+                        self.assertIsNone(picker.snapshot(block)[0].number)
+                        if marker.parent == child:
+                            with self.assertRaises(OSError):
+                                filesystem.partition_identity(target)
+                        marker.unlink()
+
+    def test_device_link_loop_reports_an_input_error(self):
+        from disktest.model import Unsafe
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"loop"
+            path.symlink_to(path.name)
+            with self.assertRaises((OSError, Unsafe)):
+                device.resolve(str(path))

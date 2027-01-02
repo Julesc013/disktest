@@ -2,16 +2,17 @@
 
 ## Next action
 
-**RC28 · W14-02/05/06/07 · B15 · 3 January 2027 AEDT.** Compare the grouped [picker](source/disktest/picker.py), H, named inspection and the retained 80-column test log. Use the [offline guest](tests/engine/guest/exercise.py) at 80, 100, 120, 160 and 200 columns. Check the release artifacts, companion isolation and independent evidence before publishing a supervised candidate. The [physical station checks](docs/PHYSICAL_QUALIFICATION.md) remain open. Do not infer a workshop result from synthetic targets.
+**[RC28](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.28) · 3 January 2027 AEDT.** Published for supervised evaluation. [Verified downloads and limitations](docs/0.9.0/QUALIFICATION-STATUS.md#rc28-public-downloads). [0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) remains the stable DiskTest release.
 
-
-**[RC27](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.27) · 2 January 2027 AEDT.** Published for supervised evaluation. [Public delivery and independent review](docs/0.9.0/QUALIFICATION-STATUS.md#rc27-public-downloads) are complete. Use a fresh destination for [setup 2.0](docs/INSTALLATION.md) or run the single file directly. [0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) remains the stable release.
-
-**Start here.** [Review the three private HDD Zero records](docs/PHYSICAL_QUALIFICATION.md#review-existing-zero-orders-before-another-run) by actual version and confirmed coverage. All three outcomes remain unknown. With station approval, compare the downloaded RC27 picker and named inspection on one disposable target, decline Start and verify unchanged contents and mounts. Then follow the [physical plan](docs/PHYSICAL_QUALIFICATION.md#suggested-first-cases). Record the first disagreement before changing the procedure. No stable or companion release is authorised.
+**Start here.** [Review the three private HDD Zero records](docs/PHYSICAL_QUALIFICATION.md#review-existing-zero-orders-before-another-run) by actual version and confirmed coverage. All three outcomes remain unknown. With station approval, compare the downloaded RC28 picker and named inspection on one disposable target, decline Start and verify unchanged contents and mounts. Then follow the [physical plan](docs/PHYSICAL_QUALIFICATION.md#suggested-first-cases). Record the first disagreement before changing the procedure. No stable or companion release is authorised.
 
 [Release boundaries](docs/ROADMAP.md#development-sequence) · [Design rules](AGENTS.md#keep-the-direct-order-simple) · [Source map](docs/ARCHITECTURE.md#function-map) · [Owner decisions](docs/0.9.0/rc14/DECISIONS.md#restart-decisions) · [Examples](docs/0.9.0/rc14/ACCEPTANCE.md#restart-examples)
 
 ## Implementation and verification
+
+### RC28 controller and test log checks
+
+- [x] **W14-02/05/06/07 · B02/B03/B15.** [Controller grouping, selection controls, use checks and 80-column logs](docs/WORK_0.9.0.md#3-january-2027--rc28-implementation) exercised on source and packages. Check mounted, protected and multi-controller rows against station wiring before accepting physical coverage.
 
 ### RC27 in small, reversible changes
 
@@ -46,16 +47,17 @@
 - [x] **W14-08 · S20 · RC26.** [Independent public delivery](docs/0.9.0/rc5/receipts/rc26/G10.txt) completed for this candidate.
 - [x] **W14-08 · S20 · Software route.** Exercise direct formats, tag and asset conflicts, wrong branches, repeat publication and stable preservation in a simulated service. Keep older paths for historical evidence.
 - [x] **W14-08 · S20 · RC27.** [Independent G1–G9](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.27/docs/0.9.0/rc5/RELEASE-READINESS.json), [software and publication](https://github.com/Julesc013/disktest/actions/runs/53277187692) and [independent G10](docs/0.9.0/rc5/receipts/rc27/G10.txt) passed. The development register is open for a future input.
+- [x] **W14-08 · S20 · RC28.** [Independent software decisions](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.28/docs/0.9.0/rc5/RELEASE-READINESS.json), [publication](https://github.com/Julesc013/disktest/actions/runs/53341442079) and [independent retrieval](docs/0.9.0/rc5/receipts/rc28/G10.txt).
 - [ ] **Stable packaging.** Before stable, repeat with the real stable version, notes and G11 acceptance. Explicit dispatch on main requires separate approval.
 
 - [ ] **Repository transition.** First remove unintended publication side effects with tested replacements. Then integrate current companion sources on `dev` in separate reviewed changes. Check both product-only and aggregate inputs. Proposed cutover at stable 0.9 avoids reverting the default source to DiskTest 0.8.5 in the interim. Confirm this timing before changing `main`. Follow [source and release ownership](CONTRIBUTING.md#source-and-release-ownership). No whole-branch promotion of unrelated experiments.
 
 ## Later work
 
-### After the RC27 comparison
+### After the RC28 comparison
 
 - [ ] **Owner decisions before stable.** Confirm the [supported release boundary](docs/0.9.0/STABLE-ACCEPTANCE.md#proposed-09-boundary), site policy, supported station combinations, operator pilot, retained records and distribution scope. No blanket acceptance or automatic upgrade from old layouts. A new installation never inherits drive authority.
-- [ ] **RC28 only if needed.** Isolate any failing path, complete operator trials and document scope. Consider limited presentation preferences after repeat demand. Defer unqualified optional changes instead of tying them to a station fix.
+- [ ] **RC29 only if needed.** Isolate any failing path, complete operator trials and document scope. Consider limited presentation preferences after repeat demand. Defer unqualified optional changes instead of tying them to a station fix.
 - [ ] **Before stable.** Resolve the [G11 decisions](docs/0.9.0/STABLE-ACCEPTANCE.md) on the actual station, supported scenarios, packaging and acceptance. Retain earlier readers and resolve the pre-long health question with [paired evidence](docs/0.9.0/rc14/PROCEDURE.md#reviewing-the-order-before-a-new-default) before changing behaviour.
 - [ ] **0.9.x through 1.0.** Keep 0.9 maintenance compatible. Select a new method or read-only recovery improvement only when justified. Decide whether an independent 0.10 adds value. Preserve [recovery boundaries](docs/0.9.0/rc14/ENGINE.md#recovery-boundaries) and test forward compatibility, deployment, rollback and unassisted use before 1.0.
 

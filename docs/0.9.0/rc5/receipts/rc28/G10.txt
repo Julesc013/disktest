@@ -1,0 +1,72 @@
+DiskTest 0.9.0-rc.28 independent post-publication review, 3 January 2027 AEDT
+R5-G10 PASS for public software delivery as a supervised evaluation prerelease.
+independent_review
+  kind subagent
+  id /root/rc28_delivery
+  source_commit 861cc7975d6254663e3ca4faa8b50e2907cf9ff0
+  independent true
+Reviewed software input c72372e4a311b7440d0773cafea91c5ff0f0baac
+Declared sealed Git tree 70c4826f68604264de17f3093732f022aab3defb
+Release https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.28
+Run https://github.com/Julesc013/disktest/actions/runs/53341442079
+Publish job https://github.com/Julesc013/disktest/actions/runs/53341442079/job/165197319470
+
+Source and route
+
+GitHub compare returned identical for each of v0.9.0-rc.28 and release/disktest-0.9.0-rc.28 against the sealed commit. The reviewed input to sealed commit comparison was two commits ahead and zero behind, with only 14 register and evidence files changed. Main resolved to 54b0ff2f84d6f84e448dd512ce0fa3e187f64df6 and v0.9.0-rc.27 to 2ebffdf73d005d11477b6123fa1c772a55e2103c, consistent with the previous public delivery record. The existing stable tag v0.8.5 resolved to bb5dda89f516231fb27edff3dd56f7c3e63a52c2.
+
+All seven release jobs succeeded. The publish job reported published_verified for release 507957923, source branch release/disktest-0.9.0-rc.28 and make_latest false. Its verified transaction checked that latest stayed at v0.8.5, release 468526072. The post-download release view reported isDraft false, isPrerelease true and four uploaded assets. I verified the asset names, labels, byte lengths and SHA-256 values from the view against the receipt and the rebuilt files. The stable selection is established at the time of that verified transaction.
+
+The sealed readiness check passed R5-G1 through R5-G9 in GitHub Actions. I matched 118 local file blob IDs against the public tag, including every source ZIP member, the workflow and all 14 changed files. All nine review JSON files matched their hashes in the register. Each declared an independent subagent on the exact reviewed software input, the same runtime digest, a passed decision and two evidence references. I recomputed the hashes of every referenced record. The sealed source fingerprint is from the full hosted checkout. The local materialization had separate Git history and did not reconstruct the entire repository tree.
+Sealed sha256-tracked-inputs-v1 f8d4dc28f5ede59fb6c9929e21313c68148d709ffff234fa07f1b75285838f84
+Readiness register SHA-256 5a588fc9f51daf2621c033e3b1a057312147ad1f7b7f9c4d7c7a9c5cd369e474
+
+GitHub Actions artifact ID, verified outer ZIP SHA-256 and artifact name
+
+18483361300 547f61b40f5a753324fd6c3173023eb6e02f9559b94ad75eacc711b4e05d20ab direct-build
+18483018163 7443c296040d48662dcb02ff7b7c4b91f63bb3ef9e0b6f2b445bd6e1430b163a direct-guest
+18482533945 a1f53143862b2637811dd8e96149968f9f1fdbe5dee80e2762e8109b7e466d09 public-downloads
+
+Release asset ID, bytes, verified SHA-256 and filename
+
+991402520 208904 ccd4a81bd616863e227a0e9d33393a6d80a5b609c1897cd748437a55138b32ca DiskTest-0.9.0-rc.28-setup.zip
+991402900 520844 06e123c803f9ad28c018874dfc4abea294d063d8001b189704e48fb3f44d4c2c DiskTest-0.9.0-rc.28-source.zip
+991403250 194406 b842c751a15a8f0d9d52ea5f6eae5b5d6eca2a8f964575a6362743eb94b0b4cc DiskTest-0.9.0-rc.28.pyz
+991403606    286 c15bf0e04a6c73dd80728350c54aefb83815ba1998b6237fc99f4c081cfa1652 SHA256SUMS
+
+Public retrieval
+
+I read the GitHub job log and artifact records independently and checked the supplied workflow archives against the reported outer digests and their extracted contents. The release job ran gh release download into a clean directory, compared all four downloaded files with a new build, checked all three checksum entries and ran installation, smoke and removal checks. The public-downloads artifact captures the three DiskTest-* files only. I tested these actual post-publication bytes. SHA256SUMS was checked through the job's four-file comparison, release asset digest and length, direct-build copy, frozen build and independent sealed rebuild. I did not make a second unauthenticated HTTP download or independently enumerate all prior tags and assets.
+
+Reproduction
+
+From a clean checkout of the sealed commit, extract the three workflow artifacts to PUBLIC, BUILD and GUEST respectively for public-downloads, direct-build and direct-guest. Use empty external directories for REBUILT, SOURCE, SECOND and PREFIX. To obtain all four public files directly, use gh release download v0.9.0-rc.28 --repo Julesc013/disktest --dir PUBLIC instead of extracting public-downloads.
+
+git ls-remote origin refs/heads/main refs/heads/release/disktest-0.9.0-rc.28 refs/tags/v0.9.0-rc.28 refs/tags/v0.9.0-rc.27 refs/tags/v0.8.5
+git diff --name-only c72372e4a311b7440d0773cafea91c5ff0f0baac HEAD
+python3 -B tools/release_readiness.py --check
+python3 -B tools/direct_publish.py --prepare REBUILT --compare BUILD --console GUEST/console
+(cd PUBLIC && sha256sum --check ../REBUILT/SHA256SUMS)
+unzip -q PUBLIC/DiskTest-0.9.0-rc.28-source.zip -d SOURCE
+python3.13 -IBS SOURCE/tools/direct_archive.py SECOND
+for file in PUBLIC/DiskTest-*
+do
+    cmp "$file" "SECOND/$(basename "$file")"
+    python3 -IBS tests/engine/fixtures/packed_suite.py "$file"
+done
+python3 -IBS PUBLIC/DiskTest-0.9.0-rc.28.pyz --version
+python3 -IBS SOURCE/run.py --version
+python3 -IBS PUBLIC/DiskTest-0.9.0-rc.28-setup.zip --prefix PREFIX --offline --apply
+PREFIX/bin/disktest doctor --smoke
+PREFIX/bin/disktest --version
+PREFIX/bin/disktest uninstall --apply
+
+Independent execution and adverse controls
+
+All three downloads matched the sealed build, the prepublication build and the Python 3.13.5 rebuild from extracted source. The guest console passed the three payload checks, eight distinct SAS receipts and remaining required witnesses. Removing each payload name separately or removing DISKTEST_SYNTHETIC_COMPLETE from disposable console copies failed validation. Appending one byte to each package or the checksum file separately made the four-file comparison fail by name.
+
+Each downloaded format passed 188/188 software cases with zero skips and 16 loaded application modules from the selected copy. Setup ZIP, source ZIP and PYZ took 27.524, 27.401 and 27.169 seconds with 107,284, 107,464 and 103,176 KiB peak child RSS respectively. The six gallery frames, corrected first-numbered-drive navigation and retained assessment matched. The small Zero case changed only a 2,097,664-byte private regular file to zeroes. Decline, edit then decline, decline logging then decline Start, inspection and protected-storage controls all left the fixture unchanged.
+
+I repeated the delivery-c72372e4.txt lifecycle rehearsal with the downloaded packages. All 248 calls passed in 43.392 seconds with 18,880 KiB peak child RSS. Python 3.12.16 and 3.13.5 covered application and setup identities, fresh installs, strict pin refusal, repeat, incompatible schema refusal, damage detection, exact repair, relocation and removal. Upgrades from the published RC27 PYZ used the RC28 directory, source ZIP, setup ZIP and PYZ. Setup-only and full rollback preserved the intended roles and sibling files. Seven additional real RC27 to RC28 software upgrade interruptions passed in 11.296 seconds with 23,832 KiB peak child RSS. Two recovery calls converged to RC27 before commit or RC28 after commit.
+
+No repository or release changes, direct internal guest execution or physical devices. This receipt establishes public software delivery only. Physical qualification, workshop use, operator acceptance, deployment and stable approval remain separate.

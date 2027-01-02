@@ -53,7 +53,7 @@ A separate 32 MiB file uses [QEMU blkdebug](https://www.qemu.org/docs/master/dev
 - [Direct intake](test_start.py) checks a lost review, an unavailable test log, a missing tool, a live writer and changes of identity or use. Rebinding uses clean, missing and changed serials.
 - [SMART evidence](test_workshop_health.py) includes standard ATA device statistics, SCSI verification and pending defects, unsupported queries, invalid values and an adverse supplement to a clean first page.
 - [Station journey](test_workshop_journey.py) uses invented readings in previously observed formats, actual parsing, a virtual process tree, scripted input, real regular-file sample and GNU dd. Mount release and raw acquisition are substituted. The offline guest owns those kernel checks.
-- [Outcome evidence](test_receipt.py) distinguishes a cancellation from a helper failure on the same last byte. The guest compares the separate diagnostic record with the test log for each completed and interrupted order. [Publication controls](test_package.py) reject missing, duplicate and short SAS measurements.
+- [Outcome evidence](test_receipt.py) distinguishes a cancellation from a helper failure on the same last byte. The guest compares the separate diagnostic record with the test log for each completed and interrupted order. [Publication controls in the full checkout](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.28/tests/engine/test_publication.py) reject missing, duplicate and short SAS measurements.
 
 ## Additional checks on the released application
 

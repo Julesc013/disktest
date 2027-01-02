@@ -1,8 +1,14 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC28 public downloads
+
+**3 January 2027 AEDT.** [RC28](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.28) is an evaluation release. [Reviewed source](https://github.com/Julesc013/disktest/commit/c72372e4a311b7440d0773cafea91c5ff0f0baac) passed [the direct software jobs](https://github.com/Julesc013/disktest/actions/runs/53339427195). The [sealed release](https://github.com/Julesc013/disktest/commit/861cc7975d6254663e3ca4faa8b50e2907cf9ff0) links [independent G1–G9 decisions](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.28/docs/0.9.0/rc5/RELEASE-READINESS.json). [Publication](https://github.com/Julesc013/disktest/actions/runs/53341442079) repeated the checks. [G10](rc5/receipts/rc28/G10.txt) records the public download comparison.
+
+Software trials used 217 checks per Python version, 188 per packaged form and an offline Linux guest. Inspect the six labelled terminal and test log pairs in the direct-guest console from the release run. The 100-column cases exercise both 4K SCSI and mounted USB. A warning about missing health means that measurement remains unknown. [Physical qualification](../PHYSICAL_QUALIFICATION.md) and [stable acceptance](STABLE-ACCEPTANCE.md) remain open.
+
 ## RC28 software review
 
-Use the [release register](rc5/RELEASE-READINESS.json) at the exact tag for software decisions. The [offline guest](../../tests/engine/guest/exercise.py) compares the picker and direct requests on disposable emulated storage at five widths. Each full order requires actual GPT creation, an ext4 file comparison after remount, cleanup, confirmed transfer and assessment. It independently checks the saved 80-column test log against the diagnostic transcript. These are criteria for supervised evaluation. [Physical qualification](../PHYSICAL_QUALIFICATION.md) remains outstanding.
+Use the [release register](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.28/docs/0.9.0/rc5/RELEASE-READINESS.json) at the exact tag for software decisions. The [offline guest](../../tests/engine/guest/exercise.py) compares the picker and direct requests on disposable emulated storage at five widths. Each full order requires actual GPT creation, an ext4 file comparison after remount, cleanup, confirmed transfer and assessment. It independently checks the saved 80-column test log against the diagnostic transcript. These are criteria for supervised evaluation. [Physical qualification](../PHYSICAL_QUALIFICATION.md) remains outstanding.
 
 ## RC27 software review
 

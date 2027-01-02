@@ -2,6 +2,16 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 3 January 2027 · RC28 implementation
+
+**W14-02/05/06/07 · B02, B03 and B15.** [Results and boundaries](0.9.0/QUALIFICATION-STATUS.md#rc28-public-downloads) · [Independent receipts](0.9.0/rc5/receipts/rc28/) · [Release comparison](https://github.com/Julesc013/disktest/compare/v0.9.0-rc.27...v0.9.0-rc.28).
+
+**Design.** The [ALSBLK field priority table](https://github.com/Julesc013/disktest/blob/6350d17c68d9e7ec3d82570caa2bc1480ee0ccfc/source/alsblk/alsblk.py) separates reading order from inclusion priority. DiskTest adopts that distinction in [the picker](../source/disktest/picker.py). Device and geometry precede use, model and identity. Host, controller, position, link and rate stay together. Inserting full fields as width grows preserves left edges within each table. The final test log reflows the last observed picker window once. No new device queries run during formatting.
+
+**Failures caught.** [The initial guest](https://github.com/Julesc013/disktest/actions/runs/53337705723) focused a mounted USB number the harness could not parse. Actual captures exposed clipped capacities. [51ca6773](https://github.com/Julesc013/disktest/commit/51ca6773db525cbc9df0284903b7ca6fdb24b223) passed automation but independent tests demonstrated an unsafe boot alias and an unreadable FC marker. A subsequent [recheck](https://github.com/Julesc013/disktest/commit/7660aaf7d79dffcf969b600f99f2b57080a93607) exposed a dangling FC class link. Retain the paired controls in [station population](../tests/engine/test_population.py), [host markers](../tests/engine/test_picker.py) and [keyboard tests](../tests/engine/test_inline.py).
+
+**Reproduction.** From the exact release, repeat the [guest](../tests/engine/guest/exercise.py) with the prescribed isolation. Check the six matched terminal and test log pairs at 80, 100, 100, 120, 160 and 200 columns. Compare the captured byte counts, layout, cleanup, final health, order and drive separately. The source ZIP tracks the packaged guide, so later corrections to test links on dev do not describe a byte-identical rebuild. Use the release tag for reproduction.
+
 ## 2 January 2027 · RC27 implementation
 
 **Published input.** [Software and public download evidence](0.9.0/QUALIFICATION-STATUS.md#rc27-public-downloads) covers the corrected consent and topology cases. The final entry and application contain 4,291 Python lines, including 988 lines of setup, comments and blank lines. Reproduce with `wc -l run.py source/disktest/*.py source/disktest/setup/*.py`. Hosted engine runs took 51.570–63.242 seconds and reported 76,984–101,856 KiB peak RSS for the test commands. These figures measure the test suite only.

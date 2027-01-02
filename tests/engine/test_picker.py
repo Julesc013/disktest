@@ -268,3 +268,17 @@ class ControllerViews(unittest.TestCase):
         line = picker.frame(SimpleNamespace(width=119, height=24), [item], 0, 0, "", "")[2][0]
         self.assertIn("No media", line)
         self.assertNotIn("SSD", line)
+
+    def test_fc_host_marker_read_error_cannot_become_direct_scsi(self):
+        with TemporaryDirectory() as tmp, patch.object(device, "SYS", Path(tmp)/"dev/block"):
+            path = Path(tmp)/"0000:02:00.0/host3/target3:0:1"
+            disk = replace(self.disk, controller=str(path), transport="scsi")
+            fc = Path(tmp)/"class/fc_host/host3"
+            fc.parent.mkdir(parents=True)
+            self.assertEqual(device.attachment(disk), "SCSI")
+            fc.symlink_to(fc.name)
+            with self.assertRaises(OSError):
+                device.attachment(disk)
+            fc.unlink()
+            fc.mkdir()
+            self.assertEqual(device.attachment(disk), "FC")

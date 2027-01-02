@@ -218,7 +218,7 @@ class PickerColumns(unittest.TestCase):
                 self.assertIn(text, line)
 
     def test_down_from_refresh_reaches_one_with_remote_rows_above_it(self):
-        local = rows(1)[0]
+        local = picker.row(replace(rows(1)[0].disk, transport="sata"))
         remote = picker.row(replace(local.disk, path=Path("/dev/fc"),
                                     controller="/host0/rport-0:0-1/target0:0:1"))
         for items, keys, name in (([local, remote], b"\x1b[B\n", "sd1"),

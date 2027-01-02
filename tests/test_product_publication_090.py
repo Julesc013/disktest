@@ -44,7 +44,7 @@ class ProductPublicationTests(unittest.TestCase):
         self.assertIn("--latest=false", self.client.commands[-1])
         self.assertFalse(any("--latest=true" in command for command in self.client.commands))
 
-    def test_direct_build_uses_the_shared_main_route_and_preserves_latest(self):
+    def test_direct_build_uses_the_versioned_route_and_preserves_latest(self):
         import direct_publish as direct
 
         for name in direct.LABELS:
@@ -52,19 +52,23 @@ class ProductPublicationTests(unittest.TestCase):
         local = direct.release_metadata(self.directory, COMMIT)
         client = ProductGitHub(local)
         latest = copy.deepcopy(client.latest)
-        for wrong in ("dev", "release/disktest-" + direct.VERSION):
+        branch = "release/disktest-" + direct.VERSION
+        self.assertEqual(publication.release_branch(direct.VERSION), branch)
+        self.assertTrue(local["prerelease"])
+        self.assertFalse(local["make_latest"])
+        for wrong in ("dev", "main"):
             with self.subTest(branch=wrong), self.assertRaises(publication.PublicationError):
                 publication.publish_preflighted(REPOSITORY, local, wrong, client=client)
         self.assertEqual(client.commands, [])
         with mock.patch.object(publication, "check_readiness", return_value={"required": True}):
-            result = publication.publish_preflighted(REPOSITORY, local, "main", True, client)
+            result = publication.publish_preflighted(REPOSITORY, local, branch, True, client)
             self.assertEqual(result["action"], "published_verified")
             self.assertEqual(set(result["assets"]), set(direct.LABELS))
             self.assertEqual(client.latest, latest)
             self.assertTrue(client.release["prerelease"])
             self.assertFalse(client.release["draft"])
             before = list(client.commands)
-            again = publication.publish_preflighted(REPOSITORY, local, "main", True, client)
+            again = publication.publish_preflighted(REPOSITORY, local, branch, True, client)
             self.assertEqual(again["action"], "skip_verified")
             self.assertEqual(client.commands, before)
 
@@ -109,6 +113,21 @@ class ProductPublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(publication.PublicationError, "SHA-256 differs"):
             self.publish()
         self.assertEqual(self.client.commands, [])
+
+
+
+    def test_publication_choice_must_match_current_version_and_channel(self):
+        import direct_publish as direct
+        checks = (("0.9.0-rc.27", "candidate", "release/disktest-0.9.0-rc.27"),
+                  ("0.9.0", "stable", "main"))
+        for version, channel, branch in checks:
+            direct.check_route(version, channel, "refs/heads/" + branch)
+            for other in ("stable", "candidate"):
+                if other != channel:
+                    with self.assertRaises(publication.PublicationError):
+                        direct.check_route(version, other, "refs/heads/" + branch)
+            with self.assertRaises(publication.PublicationError):
+                direct.check_route(version, channel, "refs/heads/dev")
 
 
 if __name__ == "__main__":

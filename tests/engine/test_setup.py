@@ -47,24 +47,24 @@ class Distribution(unittest.TestCase):
         self.call([*PYTHON, run, "--device", "setup"], code=1)
         self.assertFalse(self.prefix.exists())
 
-    def test_setup_lives_inside_the_product_but_keeps_the_installed_protocol(self):
+    def test_one_product_layout_for_source_and_archive(self):
         root = self.source / "source"
         setup = root / "disktest/setup"
         self.assertTrue((setup / "cli.py").is_file())
         self.assertFalse((root / "disktest_setup").exists())
         with zipfile.ZipFile(self.pyz) as portable:
-            # Existing launchers address the private package by this name.
-            for module in setup.glob("*.py"):
-                self.assertEqual(portable.read("disktest_setup/" + module.name), module.read_bytes())
-            self.assertFalse(any(n.startswith("disktest/setup/") for n in portable.namelist()))
+            for module in (root / "disktest").rglob("*.py"):
+                self.assertEqual(portable.read(str(module.relative_to(root))), module.read_bytes())
+            self.assertIn("disktest/launcher.py", portable.namelist())
+            self.assertNotIn("disktest_entry.py", portable.namelist())
+            self.assertFalse(any(n.startswith("disktest_setup/") for n in portable.namelist()))
         (root / "disktest/version.py").write_text("raise RuntimeError('broken application version')")
         for entry, cwd in (([*PYTHON, self.source / "run.py"], self.root),
                            ([sys.executable, "-BS", "-m", "disktest"], root)):
             self.assertIn("DiskTest setup", self.call([*entry, "setup", "--version"], cwd=cwd))
             self.call([*entry, "--version"], code=1, cwd=cwd)
 
-    def test_previous_source_tree_and_archive_keep_one_identity(self):
-        expected = self.run_json("verify", self.source)["source"]["payload"]
+    def test_reject_legacy_layout_and_schema_before_mutation(self):
         root = self.source / "source"
         (root / "disktest/setup").rename(root / "disktest_setup")
         archive = self.root / "previous.zip"
@@ -72,8 +72,17 @@ class Distribution(unittest.TestCase):
             for item in self.source.rglob("*"):
                 bundle.write(item, "snapshot/" + str(item.relative_to(self.source)))
         for source in self.source, archive:
-            self.assertEqual(self.run_json("verify", source)["source"]["payload"], expected)
+            self.run_json("install", source, "--apply", "--force", code=3)
         self.assertFalse(self.prefix.exists())
+        self.run_json("install", "--apply")
+        record = self.prefix / "share/disktest/current.json"
+        legacy = json.loads(record.read_text())
+        self.assertEqual(legacy["schema"], 2)
+        legacy["schema"] = 1
+        record.write_text(json.dumps(legacy))
+        before = {p: p.read_bytes() for p in self.prefix.rglob("*") if p.is_file()}
+        self.run_json("install", "--apply", "--force", code=5)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.prefix.rglob("*") if p.is_file()})
 
     def test_source_cannot_mix_old_and_new_setup_trees(self):
         expected = self.run_json("verify", self.source)["source"]["payload"]
@@ -240,14 +249,14 @@ class Distribution(unittest.TestCase):
     def test_setup_only_does_not_follow_an_unchanged_app_or_block_two_repairs(self):
         old = self.run_json("install", "--apply")["active"]["app"]
         module = self.source / "source/disktest/setup/__init__.py"
-        module.write_text(module.read_text().replace('"1.0.0"', '"1.1.0"'))
+        module.write_text(module.read_text().replace('"2.0.0"', '"2.1.0"'))
         state = self.run_json("update", self.source, "--setup-only", "--apply")["active"]
         provider = state["setup"]
         self.assertNotEqual(old, provider)
         self.assertEqual(state["app"], old)
         self.assertEqual(self.run_json("install", "--apply")["active"], state)
         command = self.prefix / "bin/disktest"
-        self.assertEqual(self.call([command, "setup", "--version"]).strip(), "DiskTest setup 1.1.0")
+        self.assertEqual(self.call([command, "setup", "--version"]).strip(), "DiskTest setup 2.1.0")
         base = self.prefix / "share/disktest/instances"
         for key in (old, provider):
             (base / key / "disktest.pyz").write_bytes(b"damaged")

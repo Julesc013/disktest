@@ -1,6 +1,6 @@
 # Direct-order test design
 
-Start in [the repository root](../../README.md). [B01–B15](../../docs/0.9.0/rc14/ACCEPTANCE.md#restart-examples) specify the expected behaviours. Each pending test names both a positive observation and a counterexample. A skip means the application work has not been done. Never use the suite exit code as a qualification receipt while applicable tests are skipped.
+Start in [the repository root](../../README.md). [B01–B15](../../docs/0.9.0/rc14/ACCEPTANCE.md#restart-examples) specify the expected behaviours. No skip is accepted. [Picker controls](test_picker.py) test isolated failures, active storage, direct entry, ordering and fresh identity. [Terminal tests](test_inline.py) use private PTYs to check key sequences, resize, restoration and the final log. The offline guest reads actual menu numbers, reveals live boot storage, edits a draft, declines and separately completes an installed order.
 
 ## What exists
 
@@ -25,9 +25,9 @@ Use a trusted checkout that builds the same application and README as the releas
 
 ```sh
 python3 -IB -m unittest discover -s tests/engine -t . -v
-python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.26.pyz
-python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.26-source.zip
-python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.26-setup.zip
+python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.27.pyz
+python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.27-source.zip
+python3 -IBS tests/engine/fixtures/packed_suite.py /path/to/DiskTest-0.9.0-rc.27-setup.zip
 ```
 
 The [replay](fixtures/packed_suite.py) uses a private copy of the checked bytes. It checks the application import paths, reports the module count and rejects an unexpected skip. The package, scaffold, activation and setup modules run in checkout discovery. Publication tests require the full repository. [Setup controls](test_setup.py) build from curated files and use disposable prefixes. [Activation controls](test_activation.py) interrupt fresh installs and upgrades before repeating recovery. The package replay uses synthetic observations and temporary files. The separate guest exercises the real launchers and kernel operations.

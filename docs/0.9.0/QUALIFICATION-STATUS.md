@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC27 software review
+
+This is a supervised evaluation candidate. The [guest](../../tests/engine/guest/exercise.py) chooses actual numbers in three entries, checks H and live boot protection, changes the long operation and declines. A separate installed order must reach verified GPT and ext4 cleanup, full transfer and final assessment. [The software receipts](rc5/receipts/) bind decisions to their reviewed inputs. A checkout test count alone does not establish those results.
+
+The [first picker run](https://github.com/Julesc013/disktest/actions/runs/53274279315) reached the guest completion marker and failed delivery verification because a required inspection and refusal message had been replaced. Keep both assertions and messages. Exclude that revision from promotion. Physical outcomes for the three pending Zero orders are unknown. No stable, operator or site approval is recorded here.
+
 ## RC26 software review
 
 **1 January 2027 AEDT.** [RC26](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.26) is available for supervised trials. Use the [field controls](rc14/ACCEPTANCE.md#rc26-field-controls) for the order and [S01–S20](rc14/ACCEPTANCE.md#setup-acceptance) for distribution. The [published register](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.26/docs/0.9.0/rc5/RELEASE-READINESS.json) binds this revision. The [development register](rc5/RELEASE-READINESS.json) is open for future changes. Software review, owner approval, public delivery and physical acceptance are separate decisions.

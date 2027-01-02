@@ -40,7 +40,7 @@ Pending owner review. Qualify the direct Linux order, Read and Zero, the verifie
 
 ### Historical data and installation
 
-The replacement is free of legacy settings and internal API compatibility requirements. Preserve old files for inspection and rollback. Verify a fresh start after an upgrade. No inherited permission, target, grade, completed range, in-flight actor or application lease can be assumed. Detect a still-running older owner. Test explicit rejection of incompatible records and safe selection of compatible settings created under the new public contract. Keep historic readers and their evidence in the historical releases.
+The replacement is free of legacy settings and internal API compatibility requirements. Use a fresh install from RC27. Preserve prior files without migration. Verify update and rollback between compatible setup 2.0 selections. No inherited permission, target, grade, completed range, in-flight actor or application lease can be assumed. Detect a still-running older owner. Test explicit rejection of incompatible records and safe selection of compatible settings created under the new public contract. Keep historic readers and their evidence in the historical releases.
 
 ### Distinct 1.0 dry build
 

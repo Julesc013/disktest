@@ -4,7 +4,7 @@
 
 ## Restart control flow
 
-**RC26 implementation.** [Follow the actual functions](../../ARCHITECTURE.md#function-map). The design below explains decisions and future substitutions. The implementation has one contiguous long interval, one current operation, one in-memory attempt owner and a direct CLI. There is no generic scheduler or restart from an old approval.
+**RC27 implementation.** [Follow the actual functions](../../ARCHITECTURE.md#function-map). The design below explains decisions and future substitutions. The implementation has one contiguous long interval, one current operation, one in-memory attempt owner and a direct CLI. There is no generic scheduler or restart from an old approval.
 
 **30 December 2026 · W14-01/03/04/05.** The [function map](../../ARCHITECTURE.md#function-map) owns the split into files. The [procedure](PROCEDURE.md#restart-procedure) owns the meaning of success. The sketch below makes the branch points reviewable before writing code. The prior controller is a source of regression cases. Its abstractions are optional.
 
@@ -75,11 +75,11 @@ A small independent test can enumerate Skip, End, failure, success and a late co
 | Assessment, receipt, final acknowledgement or close | Preserve known results, finish required evidence and report any failed destination. Dismiss an optional acknowledgement without replacing the grade. | Interrupt each final write and inject a full log destination, broken pipe, EOF and close error. |
 | Terminal loss, termination or process death | For catchable HUP or TERM request controlled shutdown, settle outstanding work and record what remains where possible. Lost input cannot count as approval. | Check orphan helpers, locks, terminal restoration and evidence after disconnect. Uncatchable death or power loss can leave unknown effects. Never automatically resume writes. |
 
-RC26 installs its interrupt handler only within `procedure.execute`. Preparation starts earlier and the final lines and close occur later. Extend the same owner across these boundaries. Keep signal bodies limited to requesting a state change. Keep helper and descriptor ownership until settlement is established. [Python signal guidance](https://docs.python.org/3/library/signal.html#note-on-signal-handlers-and-exceptions) explains why an exception can interrupt cleanup. Crash recovery remains a separate problem.
+RC27 owns Ctrl+C from the preparation boundary through the procedure and target close. The signal handler only requests a choice. Wait for helper and persistence evidence before dispatch. While closing the journal, ignore additional Ctrl+C and restore the prior handler afterwards. A forced process death is outside this guarantee. Inspect an unfinished record before acting.
 
 ### Recovery boundaries
 
-RC26 supports in-process controls and installer recovery. The [offline index](../../../tools/order_index.py) can already review existing diagnostics. A verified restart summary and cross-process drive continuation are separate proposals. No software recovery command resumes disk I/O.
+RC27 supports in-process controls and installer recovery. The [offline index](../../../tools/order_index.py) can already review existing diagnostics. A verified restart summary and cross-process drive continuation are separate proposals. No software recovery command resumes disk I/O.
 
 | Situation | Minimum state | What may happen |
 | --- | --- | --- |
@@ -96,11 +96,11 @@ If persistent continuation becomes necessary, store the smallest versioned recor
 
 ## Installation and activation
 
-**W14-06/07/08 · RC26 contract.** [Scope and schedule](../../../TODO.md#offline-distribution-and-setup) · [S01–S20](ACCEPTANCE.md#setup-acceptance) · [Previous combined installer design](https://github.com/Julesc013/disktest/blob/fe94c79c863d17a7993e0ec16ed2c2202032ec1e/docs/0.9.0/rc14/ENGINE.md#installation-and-activation). This section supersedes the old combined manager. The public RC25 application remains a direct program without these commands.
+**W14-06/07/08 · RC27 contract.** [Scope and schedule](../../../TODO.md#offline-distribution-and-setup) · [S01–S20](ACCEPTANCE.md#setup-acceptance) · [Previous combined installer design](https://github.com/Julesc013/disktest/blob/fe94c79c863d17a7993e0ec16ed2c2202032ec1e/docs/0.9.0/rc14/ENGINE.md#installation-and-activation). This section supersedes the old combined manager. The public RC25 application remains a direct program without these commands.
 
 ### One interface
 
-A tiny first-argument router recognises exact maintenance verbs before importing the application. Empty input, an ordinary name or a device flag follow the direct route unchanged. Use `--device setup` to disambiguate an operand. Source, module, PYZ and managed commands reach one implementation in `source/disktest/setup/`. Keep the private `disktest_setup` package name inside the PYZ so an existing installed launcher can still select either generation. A broken application must leave maintenance reachable from intact media. Setup help and inspection never run drive discovery, start an order, request device privileges or create a test log.
+The [product launcher](../../../source/disktest/launcher.py) recognises a maintenance verb before importing the application. Use `--device setup` to disambiguate a device operand. The setup ZIP starts maintenance. Choose a fresh prefix for setup 2.0. Never adopt an older selection, infer disk approval or change a sibling product.
 
 | Action | Single responsibility |
 | --- | --- |
@@ -116,7 +116,7 @@ Use ordinary functions. `resolve_source` produces a bounded snapshot, `inspect_p
 
 Use the [operator guide](../../INSTALLATION.md) for supported actions. The full repository's historical `install.py` is outside the active DiskTest route. The 2,121 lines in that file are absent from the three current product downloads. A repository cleanup should first trace the historical installer, old builder, companion qualification and frozen tests that reference it. Migrate active companion checks to their own tested product setup, then retire the old root entry from active use. Do not route current orders through the old manager.
 
-Compared with the earlier delivery proposal, RC26 has no online selector, release-channel updater, shell alias manager, automatic migration or general package-manager takeover. The compare command reports payload identity. Cleanup measures changes in managed regular file lengths. It cannot establish physical disk blocks reclaimed. Pins protect history during cleanup. Explicit uninstall includes intact owned pins and preserves edits. Use a separate prefix on an ownership conflict. Changing any of these semantics requires its own operator example and an opposite case. Keep these boundaries visible in help and the operator guide.
+Compared with the earlier delivery proposal, RC27 has no online selector, release-channel updater, shell alias manager, automatic migration or general package-manager takeover. The compare command reports payload identity. Cleanup measures changes in managed regular file lengths. It cannot establish physical disk blocks reclaimed. Pins protect history during cleanup. Explicit uninstall includes intact owned pins and preserves edits. Use a separate prefix on an ownership conflict. Changing any of these semantics requires its own operator example and an opposite case. Keep these boundaries visible in help and the operator guide.
 
 ### Build one set of installation inputs
 

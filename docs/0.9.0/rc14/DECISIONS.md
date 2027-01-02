@@ -51,6 +51,8 @@ Before the first physical order, also confirm the actual sample extents and retu
 
 ### Release scope after the first direct trials
 
+**2 January 2027 AEDT · Packaging decision.** Use a fresh install from RC27. The product owns its launcher and nested setup in every distribution. Preserve conflicting installations without trying to upgrade them. Keep test evidence and operator records. This decision supersedes earlier upgrade proposals.
+
 **1 January 2027 AEDT · RC27 revision.** The operator changed D32, D34 and RQ12. H reveals the entire observed inventory. The picker is the normal interactive entry when no device is given. This supersedes earlier absolute display exclusions and the proposed opt-in switch. The running system, active swap and affected aliases remain inspection-only. The direct route, destructive consent, procedure, health rules and grading stay the same. Use [B15](ACCEPTANCE.md#rc27-proposed-comparison) to prove each promise.
 
 RC26 already implements independent offline setup. The [sequence](../../ROADMAP.md#development-sequence) brings navigation, accessible output and one-order controls forward. Saved settings, additional methods and a separate 0.10 depend on field need. Recovering an installation cannot resume a disk operation.

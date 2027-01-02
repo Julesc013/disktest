@@ -1,6 +1,6 @@
 # DiskTest architecture
 
-**2 January 2027 · RC26 and development changes.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. [RC24](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) introduced the direct order. RC26 keeps direct entry separate from software maintenance.
+**2 January 2027 · RC27 candidate.** [Next action](../TODO.md#next-action) · [Decisions](0.9.0/rc14/DECISIONS.md#restart-decisions) · [Procedure](0.9.0/rc14/PROCEDURE.md#restart-procedure) · [Operator experience](0.9.0/rc14/WORKSHOP.md#restart-interface) · [Acceptance](0.9.0/rc14/ACCEPTANCE.md#restart-examples). The [isolated package and tests](https://github.com/Julesc013/disktest/tree/1c25af47d520f7f4fee2e7d3c8d3a974fb8a66c9/direct) contain planning declarations only. The [RC23 implementation](#from-selection-to-closeout) remains available for diagnosis. [RC24](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.24) introduced the direct order. RC27 keeps direct entry separate from software maintenance.
 
 ## Design from the finished program backwards
 
@@ -18,17 +18,20 @@ A technician can name any Linux block device or eventually choose it from a tabl
 
 ## Small source tree
 
-[run.py](../run.py) adds the local source directory and calls [the source entry](../source/disktest/__main__.py). Both the source entry and [the installed launcher](../source/disktest_entry.py) use the same exact maintenance verbs. A device request goes to [cli.main](../source/disktest/cli.py). Exact maintenance verbs go to the separate [setup entry](../source/disktest/setup/cli.py). The [archive builder](../tools/direct_archive.py) packages the same imported modules. The [single earlier design](https://github.com/Julesc013/disktest/blob/775277289acd55e12d0ddec7057c9cb503d3c00e/docs/ARCHITECTURE.md) preserves the function proposals before development.
+[run.py](../run.py) adds the local source directory and calls [the source entry](../source/disktest/__main__.py). Both the source entry and [the installed launcher](../source/disktest/launcher.py) use the same exact maintenance verbs. A device request goes to [cli.main](../source/disktest/cli.py). Exact maintenance verbs go to the separate [setup entry](../source/disktest/setup/cli.py). The [archive builder](../tools/direct_archive.py) packages the same imported modules. The [single earlier design](https://github.com/Julesc013/disktest/blob/775277289acd55e12d0ddec7057c9cb503d3c00e/docs/ARCHITECTURE.md) preserves the function proposals before development.
 
 ## Function map
 
 | Boundary | Actual owner | Where to look first |
 | --- | --- | --- |
-| Entry and selected software | [launcher](../source/disktest_entry.py) and [source entry](../source/disktest/__main__.py) | `installed`, `main`, `MAINTENANCE` |
+| Entry and selected software | [launcher](../source/disktest/launcher.py) and [source entry](../source/disktest/__main__.py) | `installed`, `main`, `MAINTENANCE` |
 | Package contents and local input identity | [payload.py](../source/disktest/setup/payload.py) | `resolve_source`, `identify`, `portable` |
 | Prefix inspection and read-only plan | [store.py](../source/disktest/setup/store.py) | `inspect_prefix`, `plan_change` |
 | Lock, stage, select, verify and recover | [transaction.py](../source/disktest/setup/transaction.py) | `apply_change`, `change`, `reconcile` |
-| Reference, order, health decision, editable preview, Start | [cli.py](../source/disktest/cli.py) | `read_target`, `intake`, `read_order`, `review` |
+| Reference, order and health decision | [cli.py](../source/disktest/cli.py) | `read_target`, `intake`, `read_order` |
+| Inventory, numbering and exact reference | [picker.py](../source/disktest/picker.py) | `snapshot`, `arrange`, `select`, `choose` |
+| Inline input and retained lines | [terminal.py](../source/disktest/terminal.py) | `Panel`, `patch`, `fit` |
+| Procedure preview and fresh consent | [review.py](../source/disktest/review.py) | `rows`, `interactive`, `plain`, `review` |
 | Live identity, connected storage, current use and claim | [device.py](../source/disktest/device.py) | `resolve`, `related`, `inspect_use`, `prepare`, `recheck` |
 | Explicit workshop decisions | [policy.py](../source/disktest/policy.py) | `device_rules`, `use_issues`, `check_intake`, `resolve_order` |
 | SMART, protocol fallbacks and contradictions | [health.py](../source/disktest/health.py) | `observe`, `parse_page`, `combine`, `evaluate`, `extra_queries`, `confirm_unit` |
@@ -61,11 +64,11 @@ After preparation, `Run` owns one confirmed prefix and one remaining interval. L
 
 ## Review budget
 
-Measure the order code, entry and optional setup separately. Count comments and spacing with `wc -l run.py source/disktest/*.py source/disktest_entry.py source/disktest/setup/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc26-software-review) separately from fixture timings.
+Measure the order code, entry and optional setup separately. Count comments and spacing with `wc -l run.py source/disktest/*.py source/disktest/setup/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc27-software-review) separately from fixture timings.
 
 ## Extending the evidence without another logger
 
-**RC26 design.** Use the existing event writer. Keep a compact diagnostic schema version, session and build identity where known, wall-clock origin, monotonic offset, sequence and operation or attempt ID. Distinguish the logical tool from the actual executable. Preserve the argument vector, native status, cancellation cause, time, truncation and available raw response privately. Record the reviewed bounds, exact settled extent, required flush and health checkpoint alongside their operation. An event records an observed effect or a specific uncertainty.
+**Journal design.** Use the existing event writer. Keep a compact diagnostic schema version, session and build identity where known, wall-clock origin, monotonic offset, sequence and operation or attempt ID. Distinguish the logical tool from the actual executable. Preserve the argument vector, native status, cancellation cause, time, truncation and available raw response privately. Record the reviewed bounds, exact settled extent, required flush and health checkpoint alongside their operation. An event records an observed effect or a specific uncertainty.
 
 Buffer startup evidence until storage is known safe. Always state the actual session directory or why it could not be created. Stop further writes if required diagnostics fail. Report a failed requested human export on surviving destinations. A sink cannot prove its own successful close by writing a line before closing. Record the assessment, known delivery outcomes and intended status, verify final delivery separately and preserve the actual process result when available. Missing closure stays unknown.
 
@@ -115,7 +118,7 @@ An operator can use a single download on a machine with no other product install
 
 Adaptive LSBLK passes ordinary operands to native `lsblk`. Keep its explicit `--setup` and the older `--auto-setup` spelling. The extracted `sh setup.sh upgrade --user` applies immediately for compatibility. Include `--dry-run` for a preview. DiskTwin and DiskTest can select an application and a setup provider independently. ALSBLK retains a previous program. A common uninstall or rollback implementation would need to distinguish those models.
 
-**DiskTest layout.** The [builder](../tools/direct_archive.py) ships nested source. The [inventory](../source/disktest/setup/payload.py) maps it to the established `disktest_setup` package in the PYZ. Existing launchers can reach maintenance after either upgrade or rollback. The new provider can read a complete earlier layout. An RC26 provider refuses the nested source layout and can still read a compatible PYZ. Start upgrades from the new media. Never overlay two sets of source files. A cache left behind by Git has no authority. The package initializer defers the application version so maintenance can open when the application CLI or version import fails. For a damaged package root use intact external media.
+**DiskTest layout.** [The builder](../tools/direct_archive.py) and [inventory](../source/disktest/setup/payload.py) use the same product-owned `disktest/` package for the checkout, source ZIP and PYZ. The setup ZIP embeds that PYZ. Explicitly reject mixed or prior layouts before writing. Setup imports remain independent of order code.
 
 | Alternative | Immediate effect | Long-term decision |
 | --- | --- | --- |
@@ -123,30 +126,22 @@ Adaptive LSBLK passes ordinary operands to native `lsblk`. Keep its explicit `--
 | A shared `source/setup/` with product adapters | Introduces three packaging changes, new import paths and a cross-product upgrade matrix before the first shared fix. | Revisit after repeated fixes to the same operation. Bundle any proven helper into each product and verify it independently. Avoid a machine-wide shared provider. |
 | Three forks of DiskTest setup | Copies DiskTest’s lock, launcher, roles and recovery obligations into smaller products. | Keep separate implementations and share test scenarios first. Record different consent, ownership and recovery rules explicitly. |
 
-When adding a file, update the provider's explicit inventory, rebuild all formats and import the feature itself from clean media. Exercise the older provider on the new directory, repository ZIP, curated ZIP, setup ZIP and PYZ. Either preserve the full new identity or refuse before activation and direct the operator to the compatible local media. Use the new provider to upgrade and then roll back. A passing `--version` cannot prove a lazy import. For a future nested package or data format, revise the inventory protocol and give old providers a tested refusal path first.
+When adding a module, update the explicit inventory, rebuild all formats, check origin and invoke the changed feature through each entry. Unknown inventory must fail visibly before a change. Keep product releases independent.
 
 ### The installed command and the package
 
-**What runs today.** [The 62-line launcher](../source/disktest_entry.py) becomes `PREFIX/bin/disktest`. The installer copies the same script from source or the private PYZ member. Its location relative to `share/disktest` identifies the installation, including after moving a portable prefix. It contains no test procedure or installation transaction.
+[launcher.py](../source/disktest/launcher.py) contains the small verb router and installed prefix lookup. It lives in the package and setup copies these same bytes to `PREFIX/bin/disktest`. The installed command verifies one recorded application or setup selection and holds the application lock during an order. A failed application import must leave maintenance available. Use trusted external media if the setup provider itself is damaged.
 
-| Invocation | First decision | What follows |
-| --- | --- | --- |
-| Checkout or extracted source | `run.py` imports `disktest.__main__`. With the source directory on the import path, `python3 -m disktest` reaches the same function. | An exact first maintenance verb enters `disktest.setup.cli`. Other input enters the order CLI. |
-| Loose PYZ | The archive's root `__main__.py` calls the bundled router. | Runs its own application or setup without reading a managed selection to start the application. |
-| Setup ZIP | [The ZIP entry](../tools/setup_entry.py) checks and stages the enclosed PYZ. | Runs setup with the local input selected. No drive intake. |
-| Installed `disktest` | Read `current.json` under a shared prefix lock and choose one instance by role. Check the selected archive against its expected identity. | Keep the lock during application use. For maintenance, load the provider, release the shared lock and recheck under the exclusive lock before a change. A pending transaction blocks application launch. |
-
-The prefix lock protects software against concurrent DiskTest maintenance. The device claim protects the selected target. Neither authorises a test. Most installations select one archive for both roles. Setup-only updates can separate them. A working separate provider can diagnose a damaged app. If the shared archive is damaged, use trusted loose media. A digest match establishes the selected bytes, not publisher identity or correct application behaviour.
+| Entry | First action |
+| --- | --- |
+| Source or curated source ZIP | `run.py` finds the adjacent package. `__main__.py` uses the product router. |
+| Portable | The archive entry calls that router with no installed prefix. |
+| Setup ZIP | [The setup entry](../tools/setup_entry.py) checks the enclosed program and delegates to its setup. |
+| Installed | The command finds its prefix, checks the selected bytes and dispatches by the first verb. |
 
 ### Launcher proposal for RC27
 
-**Proposed, awaiting implementation.** Move the authored file to `source/disktest/launcher.py` and use `disktest/launcher.py` inside the PYZ. Keep the script bytes installed as `bin/disktest` unchanged for this move. Keep `run.py`, the short source module entry, the five authored setup modules and the existing private `disktest_setup` import inside the PYZ. The latter is how the installed RC26 script finds maintenance. Avoid another installed command, an alias module, a second transaction implementation or a mandatory reinstall. See the [disposable comparisons](WORK_0.9.0.md#2-january-2027--launcher-and-publication-trials).
-
-Change the source and archive imports, input inventory and recognition, launcher byte lookup, build evidence, guest copy list, tests and documentation together. Compare the complete packaged and loose routes. Keep order imports out of setup and setup imports out of ordinary startup. Fix references to the old filename in the source inventory and reject mixed authored launchers while preserving readers needed for historical receipts. Prove the same invocation from an unrelated directory. If this file move threatens field work, keep the working entry for that candidate. Never merge two generations into one prefix by hand.
-
-**Compatibility boundary.** Support starting an upgrade from the trusted incoming distribution into a recognised intact RC26 prefix. An old reader need not understand an arbitrary future archive, module or checkout. Refuse unknown inventories before mutation and identify which program should run the upgrade. A reader can accept earlier layouts only for inventories it fully understands. For repair use a provider that understands the damaged selection and the exact matching payload. Preserve earlier trusted media. Test mixed providers separately. Keep new maintenance options behind existing recognised verbs unless the installed router changes deliberately. After stable, test changes against supported stable predecessors.
-
-**Deliberate breaks.** [D30](0.9.0/rc14/DECISIONS.md#restart-decisions) allows a pre-stable change without general upgrade continuity. A new prefix remains available for historical, altered, incompatible or unowned installations. If the on-disk layout or launcher protocol has to change, demonstrate the problem first, reject the old target during preview and give the operator a side-by-side route. Confirm both absolute commands, retained evidence, rollback and removal before retiring the old copy. Never auto-delete an old prefix or import a test decision. A release number alone creates no need to reset a station.
+**Adopted on 2 January 2027.** The maintainer requested a fresh installation boundary. Remove the standalone source router and private setup remapping. Setup 2.0 selects only schema 2 records. Preserve old files on conflict, skip migration and make the [fresh installation instructions](INSTALLATION.md) explicit. This supersedes the earlier proposal to maintain RC26 upgrade compatibility. Test repair, rollback, interruption, removal and independent provider changes within the supported layout.
 
 ## Released implementation through RC23
 

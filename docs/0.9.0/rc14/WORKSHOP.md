@@ -8,7 +8,7 @@
 
 ### First usable release
 
-**RC26 direct entry.** A bare name, an absolute path or `--device` goes through one resolver. RC26 asks once for a device without an argument. For the RC27 default see the [table contract](#later-table). Reject conflicting arguments and blank input without choosing for the operator. `--inspect` asks only for observations. A typed protected disk automatically stops at the same inspection boundary. No discovery screen, cable count, forced wizard, trust checkbox, verbosity selector or requirement to know an internal state name.
+**RC27 entry.** A bare name, absolute device path or `--device` bypasses the list. No name opens the [inline table](#later-table) where supported. Small or redirected terminals and discovery failure use one name prompt. Ctrl+C before Start cancels. H never authorises effects.
 
 ```text
 Device > sdb
@@ -57,7 +57,7 @@ If only some critical values are absent, list them in the warning. If only optio
 
 ### Improve the existing screen first
 
-**RC26 · B04–06 and B12.** Keep one input line and one transcript. Show the selected device, unit, capacity, medium, actual attachment when known, protocol, current use and named blockers together. Read-only inspection stays available. Resolve required privileges and tools before asking for an order. Show E or Edit explicitly alongside default No and Yes. Unknown input repeats the prompt without silently declining or approving. Show changed facts before a fresh Start.
+**RC27 · B04–06 and B12.** Keep one input line and one transcript. Show the selected device, unit, capacity, medium, actual attachment when known, protocol, current use and named blockers together. Read-only inspection stays available. Resolve required privileges and tools before asking for an order. Show E or Edit explicitly alongside default No and Yes. Unknown input repeats the prompt without silently declining or approving. Show changed facts before a fresh Start.
 
 Keep a blank line between inspection, review, execution and result. Within a group, align the labels and put long values on an indented continuation line. Never truncate the identity or release list to fit a column. On narrow or plain output use stacked lines. Reuse the existing palette for headings, action, success, warning and error. Every status has a text label. Keep terminal history, never redraw the entire transcript, and keep real output available after Ctrl+C.
 
@@ -146,7 +146,7 @@ Each cleanup command also gets an actual argument line and a result. Keep a fail
 
 ### Later table
 
-**RC27 design · B15.** RC26 has no table. Start with the table on a capable interactive terminal if no device was supplied. Do this for `--inspect` too, preserving that intent. A positional name or `--device` bypasses inventory entirely. Keep the direct line prompt for redirected input, inadequate terminal capability or geometry, discovery failure and explicit text entry. Distinguish a plain terminal from a colourless one. Capable monochrome terminals retain navigation.
+**RC27 · B15.** Start with the table on a capable interactive terminal if no device was supplied. Do this for `--inspect` too, preserving that intent. A positional name or `--device` bypasses inventory entirely. Keep the direct line prompt for redirected input, inadequate terminal capability or geometry, discovery failure and explicit text entry. Distinguish a plain terminal from a colourless one. Capable monochrome terminals retain navigation.
 
 One read-only snapshot serves a view. Display resolution, eligibility and authority are independent. Group aliases and children by verified unit. A device hidden for convenience stays directly addressable. Kernel names and reported command sets alone cannot establish physical attachment.
 
@@ -198,7 +198,7 @@ Keep just the last rendered lines. Compare with the next frame and send one buff
 
 Use only the header, current rows, controls and input. No reserved empty menu canvas. On overflow use a bounded view with the visible range, or fall back to numbered lines. Leave wheel and terminal scrollback keys alone. Normal new output at the bottom can advance scrollback once as it grows. Shrinking and re-expanding to a previous height must not keep advancing it. Never claim that an arbitrarily tall list fits without scrolling. Keep the last cell unused to avoid auto-wrap. H reveals extras immediately. If the extra rows cannot fit, show their window and keep existing numbers. If that would hide the current focus, reset to Refresh or the first extra with an explicit focus marker. Never accept a hidden selection. Use display cells, escaped controls and safe clipping for transient fields. At review show complete values. If resize or unrelated output invalidates the cursor anchor, finish the old surface and fall back to line input without cursor travel over unknown text.
 
-**Selection and status.** Bold cyan plus a marker indicates focus. Use amber for mounted data and incomplete work, subdued readable text with an explicit Inspect reason for protected rows, green for confirmed success and red for failures. The same words and markers work without colour. Show one final selected device line, full identity, inspection result and review. Print order completion and outstanding bytes ahead of the drive grade. A drive PASS on incomplete coverage must say limited coverage on that line. Keep explicit health gaps and delivery errors.
+**Selection and status.** Bold reverse video plus a marker indicates focus. Use amber for mounted data and incomplete work, subdued readable text with an explicit Inspect reason for protected rows, green for confirmed success and red for failures. The same words and markers work without colour. Show one final selected device line, full identity, inspection result and review. Print order completion and outstanding bytes ahead of the drive grade. A drive PASS on incomplete coverage must say limited coverage on that line. Keep explicit health gaps and delivery errors.
 
 **Progress.** Reuse the single progress reader and line owner. Distinguish a live estimate from settled bytes. Test a 250 ms minimum interval between live progress paints. Read the pipes continuously and keep the latest estimate for status. Suppress duplicate frames. Never rate-limit keys, errors, commands, return status or settled results. If a fragment splits a line, wait for a complete value. On interruption display settling until the helper exits, the offset is checked and any required scoped flush returns. Finish the line with the actual disposition and count, or state unconfirmed. Keep this line in scrollback and persist it once per concluded attempt. Show exact ranges and remaining work in the receipt. A failed attempt remains visible across retries. Give durable diagnostics their own lines. Retain complete native detail in debug. On narrow, redirected or uncertain output emit ordinary durable lines only.
 
@@ -206,7 +206,7 @@ The [synthetic study](../../../tools/measure/picker.py) checks a subset with ASC
 
 ### Inline procedure review
 
-**Proposal for RC27.** Share a terminal input context, key reader and owned-line patcher with the picker. Keep one draft, one resolver and one approved plan. The caller interprets each key. Do not turn the control loop, signal handler or renderer into a procedure engine.
+**RC27.** Share a terminal input context, key reader and owned-line patcher with the picker. Keep one draft, one resolver and one approved plan. The caller interprets each key. Do not turn the control loop, signal handler or renderer into a procedure engine.
 
 | Focus | Available action | Evidence kept |
 | --- | --- | --- |
@@ -214,13 +214,13 @@ The [synthetic study](../../../tools/measure/picker.py) checks a subset with ASC
 | Human log | Left or Right toggles export | Export disposition and delivery |
 | Long operation | Left or Right selects Read or Zero explicitly | Complete new plan, range and destructive consequences |
 | Sample, GPT, ext4, removal, retry, health | Show scope and applicability, no pretend options | Ordered obligations, skipped work and consequences |
-| Start | Open a fresh default-No confirmation bound to this revision | Target identity, mounts, erasure, exact scope and one explicit response |
+| Start | Type Y then Enter on the default-No row for this revision | Target identity, mounts, erasure, exact scope and one explicit response |
 
 Up and Down move across editable choices. Keep fixed operations visible in execution order. Show C Change drive and a clear route to Start. No choice, arrow, auto-repeat, paste, previous answer or stale line can approve. Invalidate old confirmation, exception and missing-health decisions after a relevant change. Recheck rules, identity, use and authority. Print the accepted plan once before effects. A decline or cancellation also leaves a durable decision. In the plain route keep the existing one-question Start. Edit only when requested. An unchanged order earns no extra wizard.
 
 **Size and style.** Lead with exact grouped bytes and add a rounded magnitude. Use decimal storage (2,000,000,000,000 B · 2 TB), binary memory and fixed test buffers (1,048,576 B · 1 MiB). In a narrow column put the magnitude first and show both on the focus line. Keep exact half-open bounds, independent of rounding. Show the same settled values in the log. Colour is decoration. Label errors, incomplete coverage and missing health in words. Compare a compact view, aligned workshop view, spacious step view and unstyled output using one order. Select one default after review. No four runtime renderers.
 
-**Log contract.** RC26 buffers early debug events until the destination is checked. It writes plain session-local `debug.jsonl` and optional `order.log`. Keep the active journal readable and the live terminal intact. Exclude navigation noise, paints and ticks from both durable narratives. Keep attempts, commands, changed selections, signals, elapsed times, retained diagnostics, verified scope, grade and delivery distinct. Show where the files landed or which evidence is missing. Consider a separate optional export of closed sessions only. Verify a compressed copy by reading it back, preserve originals on error and avoid per-event compression.
+**Log contract.** RC27 buffers early debug events until the destination is checked. It writes plain session-local `debug.jsonl` and optional `order.log`. Keep the active journal readable and the live terminal intact. Exclude navigation noise, paints and ticks from both durable narratives. Keep attempts, commands, changed selections, signals, elapsed times, retained diagnostics, verified scope, grade and delivery distinct. Show where the files landed or which evidence is missing. Consider a separate optional export of closed sessions only. Verify a compressed copy by reading it back, preserve originals on error and avoid per-event compression.
 
 ### SAS connector order
 

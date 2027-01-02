@@ -1,0 +1,75 @@
+DiskTest 0.9.0-rc.28 independent station software review, 3 January 2027 AEDT
+Reviewer /root/rc28_station, independent subagent
+Frozen source c72372e4a311b7440d0773cafea91c5ff0f0baac
+Repository tree supplied for review 8234dbd638ad16cff0703010f054059c1fd04bf4
+Application tree a89f7de7f252ac363844f7eebadebd0350d660aa
+Engine tests 16e75ff76c28a1436e4acf79e4110a8b8d77d60f
+Guest harness b91d739cdfd484266707a15ea1bdbe59cf7dad60
+
+R5-G3 PASS for picker and direct selection, identity, mounted storage and observed system protection.
+R5-G4 PASS for scoped effects, custody, interruption, exact coverage and final observations within the documented station assumptions.
+R5-G8 PASS for software integration, evidence, cost and peer isolation.
+
+Source and execution
+I used a private export of the supplied application and tests. I checked the GitHub commit and compared 34 pinned GitHub blob IDs with the export, covering every changed application and engine test file since RC27, the full guest harness, the direct-order workflow, bench.py, command.py, filesystem.py, media.py and assessment.py. The read-only review checkout remained clean. All local media were private regular files. I did not run the guest harness on a host.
+
+umask 0002
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -IB tests/engine/fixtures/gpt_probe.py
+python3 -IB tests/engine/fixtures/order_cost.py
+python3 -IB tests/engine/fixtures/parallel_probe.py
+python3 -B tools/direct_publish.py --prepare BUILD
+for file in BUILD/DiskTest-*; do python3 -IBS tests/engine/fixtures/packed_suite.py "$file"; done
+
+Python 3.12.16, GNU dd 9.7. All 217 tests passed in 70.091 s. Setup ZIP, source ZIP and PYZ each passed 188 tests with 16 application modules and zero skips in 27.275, 26.981 and 28.435 s respectively. The supplied build, fresh local build and hosted direct-build files matched byte for byte.
+ccd4a81bd616863e227a0e9d33393a6d80a5b609c1897cd748437a55138b32ca  DiskTest-0.9.0-rc.28-setup.zip
+06e123c803f9ad28c018874dfc4abea294d063d8001b189704e48fb3f44d4c2c  DiskTest-0.9.0-rc.28-source.zip
+b842c751a15a8f0d9d52ea5f6eae5b5d6eca2a8f964575a6362743eb94b0b4cc  DiskTest-0.9.0-rc.28.pyz
+
+Independent local probes
+Repeat each probe on the source and PYZ by placing the absolute selected origin then the exported repository first on sys.path under python3 -IBS. Import disktest before tests.engine and verify that all 16 application module paths begin at the selected origin.
+
+G3 and G4 findings rechecked
+At 51ca6773db525cbc9df0284903b7ca6fdb24b223 the loss of a matching peer's device number or a loop in the FC host link let a synthetic Zero order proceed. That input also selected an unnumbered remote ahead of the first numbered disk on Down from Refresh. I reproduced a dangling FC link still permitting the order at 7660aaf7d79dffcf969b600f99f2b57080a93607. All these counterexamples passed on the frozen revision above.
+
+Use tests.engine.test_population.populate(root,3,False), mountinfo "1 0 42:2 / / rw - ext4 mockroot rw", and copy fictional/wwid to peer2/wwid. Map device.SYS, PROC and Path as in test_population. Use an empty set of boot GUIDs and set a Bench job's use to device.inspect_use. Use its file resolver with the stable ID from fictional/wwid. Run --device fictional --mode zero. Remove peer2/dev, put x there or inject EIO. Also test a self-link at peer2/holders. A known alias now preserves all original bytes with zero preparations. In the matching picker test the alias remains unnumbered even if the peer could not be resolved. The healthy distinct WWID and independent damaged peer controls each allow 2,097,664 zero bytes.
+
+Use populate(root,1,False) with transport scsi, no stable ID and a controller ending in 0000:02:00.0/host3/target3:0:1. A genuine class/fc_host/host3 directory gives FC, inspection only. A missing entry gives direct SCSI. Self-link, dangling link, EIO, EACCES and a non-directory class all block work and give no number. On a private PTY use picker.select on a visible FC row followed by ATA choice 1. Down and Enter now choose ATA. An FC-only inventory permits inspection.
+
+G3 selection
+With synthetic /dev block stat results and real resolution against private sysfs, udev and proc trees, compare bare name and absolute path for 16 units. Include SATA and SCSI behind SAS, an expander, direct ATA and IDE, SCSI, two FC observations, iSCSI, NVMe, NVMe-oF, MMC, two USB bridges, virtual and unknown. Compare host, drive link, health protocol, unit serial and actual policy separately. A USB bridge supplied no assumed unit serial. Remote paths remained inspection only. A changed SMART serial on each known unit failed identity comparison.
+
+Extend populate to 48 rows, including live root, home, boot, both EFI paths, active swap, a matched pair, an unresolved neighbour and a mounted USB data disk. Patch the writer scan to fail if called in selection. I found 30 initial numbers, three additional H-only numbers and 15 inspection-only rows. One hundred seeded shuffles preserved the result. Both SAS HBAs ordered bays 1, 4 and 16 independently. A conflicting bay lost its location only on its own controller. A second PHY suppressed both direct PHY location and negotiated rate. A hidden number was rejected before H. Two H toggles left the first choice unchanged. Check 52, 60, 80, 100, 120, 160 and 200 columns and the 80-column reflow. A changed path, device number, generation, stable ID, model, serial, capacity, logical sector, physical sector, medium, transport or controller stopped before health or preparation. RPM and link display hints alone did not change identity. A named mounted order required one explicit approval. Decline or empty input preserved the entire file.
+
+G4 operation and custody
+Use actual device.prepare and media.sample on a Bench file with two nested synthetic data mounts. Stub administrator identity, matching block descriptor identity and the unmount command. For each origin inject a change after approval, after the first simulated release and after opening the file before sample. Use a new matching WWID in sysfs or udev, missing peer number, unreadable partition marker, valid or unresolved synthetic FC markers, a matching writable descriptor, unknown swap backing, changed child set and changed mount ID when there is still a mount. All 32 adverse trials stopped at the expected boundary and left the file unchanged. The three unchanged controls released the inner then outer mount and changed only the reviewed sample.
+
+At 512 and 4096 logical bytes call media.transfer for Read and Zero on one and two sectors and on 4 MiB minus one sector, exactly 4 MiB and 4 MiB plus one sector, with three leading and four trailing sentinel sectors. Per origin all 20 transfers covered 50,359,296 bytes with exact content, shared seek offset, status and receipt, and a returned flush before Zero settlement. Seven invalid extents per transfer left the position and bytes intact. A 160 MiB sparse GPT at both sector sizes identified its own partition and excluded the other GUID. Corrupting each header and array separately prevented ownership verification. The six independent wipefs controls confirmed that blank media and residual partition arrays can both produce an empty signature list.
+
+Raise three SIGINTs on entry to the sample or long operation, with scripted control input. Check End, Skip and Resume at sample and End, Skip/Skip, Skip/Resume and Skip/End at long. Only one action was consumed per interruption and the previous signal handler was restored. An unconfirmed sample received no grade. Limited passes retained the verified sample, zero confirmed long bytes, exact outstanding range and incomplete status. A failing long flush after real Zero left changed bytes with no credited extent and no grade.
+
+G8 cost and isolation
+Across 63 synthetic orders at populations 1, 11 and 24, SMART requests stayed at two for SAS HDD, four for SAS SSD missing endurance information and two for SATA SSD. Both pipes closing before process exit still distinguished status 0 from 5. Run parallel_probe as supplied and call its probe(2) and probe(48) from a private main block. For 1, 2, 8, 11, 16 and 48 processes, all arrived before the first completion and independently verified bytes and transcripts. Elapsed times were 0.45, 0.41, 0.61, 0.78, 0.96 and 2.93 s respectively. The largest group covered 100,687,872 long bytes. In a separate Bench run replace sample persistence with probe(10) then raise OSError. Keep the probe's output outside the order transcript. All ten peers completed 20,976,640 bytes in 0.82 s before the stalled order observed final health and exited 2 without a grade.
+
+Hosted run https://github.com/Julesc013/disktest/actions/runs/53339427195
+I verified the frozen SHA in the logs of Python 3.11, 3.12, 3.13 and 3.14 jobs 165188240674, 165188240810, 165188240917 and 165188240738. Each passed 217 tests. Wall times were 57.87, 61.46, 67.41 and 59.61 s with peak resident sizes of 128,936, 111,188, 77,044 and 85,468 KiB respectively. Packaging job 165188240494 used the same SHA and passed 188 tests on each of the three distributions.
+
+I verified job 165188240329 against the same frozen SHA. The direct-build ZIP, artifact 18481119601, matched GitHub SHA-256 cd3dbf3ef4db51c2e1ba36cc76a1faf8bc37f27ec3bacd5bd6a8ad75b29a91de. The direct-guest ZIP, artifact 18482582585, matched GitHub SHA-256 3a3facbd336a91fa12cd226428ced7070df797d3720cdbde9a961036bc51ab5a. The extracted console SHA-256 was 8a2fb1b09f174fe67cce665b31403e0b73f36446a0173892fd56212fbbaf68a3. Replay with both artifacts extracted and the following command.
+python3 -B tools/direct_publish.py --prepare REPLAY --console direct-guest/console --compare direct-build
+
+I also parsed the six BEGIN TEST LOG to END TEST LOG sections separately. I matched each terminal width and selected name with its capacity, logical sector, reviewed sample and exact returned extent. Each log had one final picker window, lines at most 80 columns, explicit approval before release, a verified 65,536-byte sample, both GPT copies, non-discarding ext4 creation and mounts, the 1,048,576-byte remount comparison, verified cleanup, complete long coverage, final health and assessment in order. The six orders covered 914,358,272 long bytes. Attachment and reported protocol were distinct, including SAS with SCSI and USB with unknown protocol.
+
+Width  Host  Protocol  Logical bytes  Mode  Confirmed bytes
+   80  SCSI  SCSI                512  Zero      167772160
+  100  SCSI  SCSI               4096  Read      167772160
+  120  SAS   SCSI                512  Zero      138412032
+  160  ATA   ATA                 512  Zero      142606336
+  100  USB   Unknown             512  Zero      146800640
+  200  NVMe  NVME                512  Read      150994944
+
+Among 111 emitted TRACE lines I counted six mkfs.ext4, six blkid, twelve dd, eighteen mount and fourteen umount executions. No emitted line showed a global sync, discard request or Internet socket. The guest reported busy, alias, competing writer and changed-mount refusals, retained swap, two Skips and End, and ten peers finishing before the throttled eleventh. Eight distinct SAS receipts totalled 1,077,936,128 bytes. The 4K-sector return matched 25,165,824 confirmed plus 142,606,336 remaining bytes against 167,772,160 requested. A separate 33,554,432-byte device reproduced an I/O error and retry at 8,388,608. The guest indexed 48 sessions including 29 assessments and emitted its completion marker.
+
+Adverse controls on private console copies separately removed the installed-order witness, shortened a confirmed long count, injected a forbidden syncfs trace, changed the resumed offset to 1 and removed a SAS receipt. My independent checks rejected all five.
+
+Scope
+These findings cover the frozen software, temporary files and the isolated Linux guest only. They assume a dedicated station, trusted foreground native tools and independently established ownership. They do not establish physical device, bridge or controller behaviour, undisclosed aliases, cross-host fencing, detached helper supervision, workshop throughput, operator acceptance, public delivery or stable qualification.

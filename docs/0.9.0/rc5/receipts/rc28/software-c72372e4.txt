@@ -1,0 +1,57 @@
+DiskTest 0.9.0-rc.28 software evidence, 3 January 2027 AEDT
+Frozen GitHub source c72372e4a311b7440d0773cafea91c5ff0f0baac
+Git tree 8234dbd638ad16cff0703010f054059c1fd04bf4
+Runtime SHA-256 a617fc2eeafcc2523705904005fef8fd8b2dfa17892aa4937a409faa54a6d731
+Before receipts, sha256-tracked-inputs-v1 07c3a556ebb452ac8e16357c06433dc75802971a77651656719868043805930d (3729 inputs)
+https://github.com/Julesc013/disktest/actions/runs/53339427195
+https://github.com/Julesc013/disktest/actions/runs/53339427200
+
+Scope. Supervised evaluation only. Disposable regular files, synthetic observations and emulated Linux storage. Physical SAS cabling, real controller identity, media behaviour, long workshop workloads and operator acceptance remain open. Do not interpret a guest PASS, a software review or elapsed time as field qualification. The direct workflow checks the complete GitHub checkout. Local comparisons use its materialized application, release tools and test inputs. Byte comparisons cover all three packages and SHA256SUMS.
+
+Excluded inputs and paired controls
+The eac568f6 station run could not parse the focused number beside its cursor. The same capture showed missing capacity units. Fix the harness and table. Check the exact 80-column test log and current selection before trusting the captures.
+51ca6773 passed the original checks but an independent review reproduced an unresolved matching WWID alias of a mounted system disk entering a disposable Zero test. Lost numbers and graphs now fail closed for a matching peer. A different peer can still finish. An unreadable FC class link cannot establish a direct SCSI host. Down from Refresh must reach number 1 even if an unnumbered remote disk precedes it. Recomputed approvals cover the corrected source only.
+7660aaf7 and its documentation-only successor remain excluded. A dangling FC class symlink was distinguishable from an absent marker. Both source and PYZ must stop on the former and allow the unrelated, local control. See the independent records for reproduction and the scope of each decision.
+
+Reproduction and checks
+python3 -IB -m unittest discover -s tests/engine -t . -v
+217 passed without skips in 69.103 seconds locally. The hosted jobs ran 217 per interpreter with GNU time. CPython 3.11 57.87 seconds wall time, 128936 KiB max RSS. 3.12 61.46 seconds, 111188 KiB. 3.13 67.41 seconds, 77044 KiB. 3.14 59.61 seconds, 85468 KiB.
+python3 -IB tests/engine/fixtures/gpt_probe.py
+python3 -IB tests/engine/fixtures/parallel_probe.py
+python3 -IB -m unittest discover -s tests -p test_product_publication_090.py -v
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.28
+python3 -B tools/direct_publish.py --prepare NEW_DIRECTORY --compare DIRECT_BUILD --console DIRECT_GUEST/console
+python3 -IBS tests/engine/fixtures/packed_suite.py ASSET
+Run the last command per PYZ, source ZIP and setup ZIP. All 188 passed in each package. Seven publication cases passed. The hosted delivery job also checked companion preservation and ran 143 companion tests. Use the exact run above for package inputs and full timings. RC27 installed to a fresh private Unicode prefix, updated offline to RC28, ran doctor --smoke, rolled back, reactivated RC28, verified and uninstalled. No physical host integration was attempted.
+
+Build digests and byte costs
+ccd4a81bd616863e227a0e9d33393a6d80a5b609c1897cd748437a55138b32ca  DiskTest-0.9.0-rc.28-setup.zip  208904 bytes
+06e123c803f9ad28c018874dfc4abea294d063d8001b189704e48fb3f44d4c2c  DiskTest-0.9.0-rc.28-source.zip  520844 bytes
+b842c751a15a8f0d9d52ea5f6eae5b5d6eca2a8f964575a6362743eb94b0b4cc  DiskTest-0.9.0-rc.28.pyz  194406 bytes
+c15bf0e04a6c73dd80728350c54aefb83815ba1998b6237fc99f4c081cfa1652  SHA256SUMS  286 bytes
+
+Offline guest console SHA-256 8a2fb1b09f174fe67cce665b31403e0b73f36446a0173892fd56212fbbaf68a3
+END TEST LOG 80 sde
+Independent verification passed for sde 512 zero
+END TEST LOG 100 sda
+Independent verification passed for sda 4096 read
+END TEST LOG 120 sdp
+Verified controller mptsas sdp zero 138412032
+END TEST LOG 160 sdx
+Verified controller ahci sdx zero 142606336
+END TEST LOG 100 sdy
+Verified controller usb-storage sdy zero 146800640
+END TEST LOG 200 nvme0n1
+Verified controller nvme nvme0n1 read 150994944
+Ten peers completed before the throttled eleventh order. Independent bytes and logs verified.
+Eight SAS orders overlapped on one controller. Independent bytes and logs verified.
+Independent assessment records matched all 27 completed and interrupted sessions.
+Verified resumed read against kernel offsets 25165824 142606336 167772160
+Indexed guest sessions 48 including 29 assessments
+DISKTEST_SYNTHETIC_COMPLETE
+
+Local process groups
+1 process, 2,097,664 long bytes, 0.33 s. All arrived before first completion. Bytes and transcripts agree.
+8 processes, 16,781,312 long bytes, 0.65 s. All arrived before first completion. Bytes and transcripts agree.
+11 processes, 23,074,304 long bytes, 0.91 s. All arrived before first completion. Bytes and transcripts agree.
+16 processes, 33,562,624 long bytes, 1.09 s. All arrived before first completion. Bytes and transcripts agree.

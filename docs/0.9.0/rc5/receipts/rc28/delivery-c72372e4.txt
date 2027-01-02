@@ -1,0 +1,59 @@
+DiskTest 0.9.0-rc.28 independent delivery review, 3 January 2027 AEDT
+Reviewer /root/rc28_delivery, kind subagent, independent true
+Frozen source_commit c72372e4a311b7440d0773cafea91c5ff0f0baac
+Declared Git tree 8234dbd638ad16cff0703010f054059c1fd04bf4
+Hosted sha256-tracked-inputs-v1 07c3a556ebb452ac8e16357c06433dc75802971a77651656719868043805930d
+Run https://github.com/Julesc013/disktest/actions/runs/53339427195
+
+R5-G6 PASS for reproducible packaging, preservation and the simulated candidate publication transaction.
+R5-G7 PASS for tested software compatibility and setup 2.0 maintenance.
+R5-G9 PASS for the current operator instructions, supervised evaluation limits, release body and sample transcript.
+
+G9 recheck. The earlier support matrix, launcher, evidence link and keyboard rule disagreements are resolved. Compare the README inside the source ZIP with docs/QUICKSTART.md, docs/SUPPORT_MATRIX.md, docs/LAUNCHER.md, docs/README.md, docs/RELEASE_0.9.0-rc.28.md and the test-log contract in docs/0.9.0/rc14/WORKSHOP.md. Load disktest.picker from the PYZ before importing the extracted tests.engine.test_inline fixtures. In a pseudo-terminal with a remote unnumbered FC row followed by local number 1, Down and Enter selected the local disk. Down, Up and Enter inspected FC. With only FC visible, Down and Enter inspected FC. The guide now describes each case. Reproduced the FC host-marker check in tests.engine.test_picker.ControllerViews with missing, looping, dangling and present markers, alongside the population cases for an unresolved matching peer and an unrelated peer.
+
+Nonblocking developer documentation. In tests/engine/README.md the Publication controls link under Workshop regressions targets test_package.py. The actual missing, duplicate and short SAS evidence checks pass in the checkout-only tests/engine/test_publication.py. This link affects navigation to the engineering test. Operator and publication commands remain correct.
+
+Reproduction from a clean source copy. Use empty disposable output folders. Extract the direct-build artifact from the cited run as HOSTED and run tools/direct_publish.py with --prepare on a fresh path and --compare HOSTED to repeat the external byte check.
+w=$(mktemp -d)
+umask 0002
+python3 -B tools/direct_publish.py --prepare "$w/build"
+(cd "$w/build" && sha256sum --check SHA256SUMS)
+unzip -q "$w/build/"*-source.zip -d "$w/extracted"
+python3.13 -IBS "$w/extracted/tools/direct_archive.py" "$w/rebuild"
+for p in "$w"/rebuild/*
+do
+    cmp "$p" "$w/build/$(basename "$p")"
+done
+python3 -IB -m unittest discover -s tests/engine -t . -v
+(cd "$w/extracted" && python3.13 -IB -m unittest discover -s tests/engine -t . -v)
+for p in "$w"/build/DiskTest*
+do
+    python3 -IBS tests/engine/fixtures/packed_suite.py "$p"
+done
+for test in test_current_publication_083.py test_product_publication_090.py test_release_readiness.py
+do
+    python3 -IB -m unittest discover -s tests -p "$test"
+done
+python3 -B tools/verify_companion.py
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.28
+pandoc -f gfm -t plain --wrap=none docs/RELEASE_0.9.0-rc.28.md
+
+SHA-256                                                          Bytes  File
+ccd4a81bd616863e227a0e9d33393a6d80a5b609c1897cd748437a55138b32ca 208904 DiskTest-0.9.0-rc.28-setup.zip
+06e123c803f9ad28c018874dfc4abea294d063d8001b189704e48fb3f44d4c2c 520844 DiskTest-0.9.0-rc.28-source.zip
+b842c751a15a8f0d9d52ea5f6eae5b5d6eca2a8f964575a6362743eb94b0b4cc 194406 DiskTest-0.9.0-rc.28.pyz
+c15bf0e04a6c73dd80728350c54aefb83815ba1998b6237fc99f4c081cfa1652    286 SHA256SUMS
+
+G6. Hosted packaging job 165188240494 checked out the frozen revision. Its direct-build ZIP digest cd3dbf3ef4db51c2e1ba36cc76a1faf8bc37f27ec3bacd5bd6a8ad75b29a91de matched the received archive. All four files matched a separate local build. The extracted source reproduced all three packages byte for byte. The source ZIP held 71 files matching source. The PYZ matched all 23 product modules. The setup ZIP enclosed that same PYZ and installation guide. For each of the four files, appending one byte or removing the file failed direct_publish.compare. An extra file also failed. Original Adaptive LSBLK 2.0.0 ZIP and 30 members verified. The ZIP matched the archive at alsblk-v2.1.0 byte for byte, SHA-256 7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367. Altering either the ZIP or runtime separately failed verification.
+
+G6 workflow controls. Reviewed the candidate trigger, source branch, channel, immutable tag, prior latest and readiness checks. The publication and readiness suites passed 24, 7 and 32 cases. For a second rehearsal use support.product.ProductGitHub with direct_publish.release_metadata for this commit. Substitute the frozen ID for the clean snapshot and set readiness to a passing fixture. Deny socket and subprocess attempts. New publication and draft resumption with 0 through 4 assets succeeded on the fake candidate branch. Repeating emitted no new mutation. Latest was unchanged. Wrong branches, stable channel, mismatched remote commit or tag, changed asset bytes, digest, length, label, metadata, duplicate and missing assets were refused. Changing latest after the first upload stopped the fake transaction while still a draft. The actual development register was open and rejected by --check.
+
+G7. Independent Git-free source tests passed 217/217 on Python 3.12.16 in 73.818 s. Extracted source passed 216/216 on Python 3.13.5 in 72.383 s. Peak child RSS in the two suite processes was 106,464 and 80,296 KiB respectively. The omitted test is checkout-only publication evidence. Each package passed 188/188 with 16 loaded application modules from that copy. No skips. Hosted Ubuntu 24.04 logs independently showed 217 successful tests on each of Python 3.11 through 3.14.
+
+G7 setup. The additional 248 launch and maintenance calls took 53.477 s and reported 18,868 KiB peak child RSS. Use isolated user-owned temporary paths with spaces and Unicode and umask 0002. Use trusted 0755 directories for pre-existing sibling software. For each interpreter exercise source, PYZ and setup ZIP preview with --offline --json --portable DIR, reject a wrong strict pin, install twice with the correct pin and verify only the first changes state. Reject a schema 1 selection even with --force without changing any prefix content. Damage the selected program, require launch and doctor refusal and reject different repair bytes. Restore from exact media, run doctor --smoke, relocate and remove. Verify preserved damage. Repeat RC27 to RC28 using the published RC27 PYZ with SHA-256 c553e059e561677e1994b3caf595fcefef0c450cb142f63391a9de825ee6de4d. Supply each RC28 source directory, source ZIP, PYZ or setup ZIP. For same-version provider-only replacement require --force, check both roles, roll setup back, perform full update, reject implicit downgrade, roll back twice, verify --display-width follows the chosen app and preserve substitute sibling files after uninstall.
+
+G7 interrupted upgrade. Start each phase from a fresh RC27 install. Import disktest.setup.transaction from the actual RC28 PYZ. Raise a BaseException immediately after the journal records intent, staged, installed, command, selected, verified or committed. In every case the pending state blocked installed launch and repeat update with status 5. Invoke recover twice from loose RC28 media. The first restored RC27 for every precommit point or retained RC28 after commit. The second was unchanged. Verify both selected payload IDs, --help, doctor --smoke and uninstall. Seven cases passed in 14.247 s with 23,584 KiB peak child RSS. A Python audit hook saw zero socket events in the maintenance interpreter. This does not trace child processes. The separate offline guest owns system installation and network tracing.
+
+G9 positive controls. Markdown check and rendered body review completed. Relative file links resolved in all three packaged guides. In the extracted tests use tests.engine.test_inline.rows(2) with picker.frame, focus and hidden count zero, blank token and notice, 24 rows and width one less than 60, 80, 100, 120, 160 and 200. Apply terminal.fit and strip trailing spaces. All six gallery frames matched. Bench().run(["fictional"], "QA123456\nExample\n\ny\n") matched the retained assessment on screen and in the 80-cell log. The 2,097,664-byte file was zeroed. Declining, disabling the test log then declining, editing then declining, inspection and protected storage all left the original file unchanged without entering preparation. Private diagnostics remained available.
+
+Scope. Local tests used a materialized subset with separate Git history and supplemental publication fixtures and companion inputs from the exact GitHub commit. Compared 116 GitHub blob IDs, including every source ZIP member and the relevant workflow, release, test and guidance files. Verified the build against the hosted artifact. The full tree was supplied independently of the local subset. The full-tree fingerprint comes from hosted CI. No live publication, hardware access or local internal guest execution. The isolated station, public delivery and external acceptance are separate decisions.

@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.28",
+  "runtime_tree_sha256": "a617fc2eeafcc2523705904005fef8fd8b2dfa17892aa4937a409faa54a6d731",
+  "gate": "R5-G4",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/rc28_station",
+    "source_commit": "c72372e4a311b7440d0773cafea91c5ff0f0baac",
+    "independent": true
+  },
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc5/receipts/rc28/station-c72372e4.txt",
+      "sha256": "c8280e9ece7460de3ada1df4778ab95bdaec1ee2ce2940b5fa9d373627370d8e"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/rc28/software-c72372e4.txt",
+      "sha256": "e1f8d9ec14b2be3d45c0e148378f9c7004c55879c19e6f94a9bbb732adcf3a2b"
+    }
+  ]
+}

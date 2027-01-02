@@ -52,6 +52,13 @@ class ProductPublicationTests(unittest.TestCase):
         local = direct.release_metadata(self.directory, COMMIT)
         client = ProductGitHub(local)
         latest = copy.deepcopy(client.latest)
+        if "-" not in direct.VERSION:
+            self.assertFalse(local["prerelease"])
+            self.assertTrue(local["make_latest"])
+            self.assertEqual(publication.release_branch(direct.VERSION), "main")
+            with self.assertRaises(publication.PublicationError):
+                publication.publish_preflighted(REPOSITORY, local, "dev", client=client)
+            return
         branch = "release/disktest-" + direct.VERSION
         self.assertEqual(publication.release_branch(direct.VERSION), branch)
         self.assertTrue(local["prerelease"])

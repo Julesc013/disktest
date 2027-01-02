@@ -9,6 +9,8 @@ from tempfile import TemporaryDirectory
 from typing import get_type_hints
 import unittest
 
+from disktest import VERSION
+
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "source"
 PACKAGE = SOURCE / "disktest"
@@ -32,7 +34,7 @@ class PlanningBoundary(unittest.TestCase):
                     [sys.executable, *flags, "--version"], cwd=directory, input="", env={},
                     text=True, capture_output=True, timeout=5, check=True,
                 )
-                self.assertEqual(result.stdout.strip(), "DiskTest 0.9.0-rc.26")
+                self.assertEqual(result.stdout.strip(), "DiskTest " + VERSION)
                 self.assertEqual(result.stderr, "")
             self.assertEqual(list(Path(cwd).iterdir()), [])
 

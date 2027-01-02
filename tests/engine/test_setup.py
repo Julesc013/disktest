@@ -7,6 +7,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+
+from disktest import VERSION
 import zipfile
 
 
@@ -143,13 +145,13 @@ class Distribution(unittest.TestCase):
         first = self.run_json("install", "--apply")
         self.assertEqual(first["outcome"], "applied")
         original = first["active"]["app"]
-        self.assertIn("0.9.0-rc.26", self.call([command, "--version"]))
+        self.assertIn(VERSION, self.call([command, "--version"]))
         self.assertEqual(self.run_json("setup", "--apply")["outcome"], "unchanged")
         self.run_json("rollback", "--apply", code=4)
         self.run_json("versions", "--pin", original, "--apply")
         instances = [original]
-        for rc in (27, 28):
-            (self.source / "source/disktest/version.py").write_text(f'VERSION = "0.9.0-rc.{rc}"\n')
+        for patch in (1, 2):
+            (self.source / "source/disktest/version.py").write_text(f'VERSION = "1.2.{patch}"\n')
             result = self.run_json("update", self.source, "--apply", entry=command)
             instances.append(result["active"]["app"])
         old, middle, new = instances
@@ -166,7 +168,7 @@ class Distribution(unittest.TestCase):
         program.write_bytes(b"edited")
         self.run_json("repair", self.pyz, "--apply", code=3)
         self.run_json("repair", self.source, "--apply")
-        self.assertIn("0.9.0-rc.28", self.call([command, "--version"]))
+        self.assertIn("1.2.2", self.call([command, "--version"]))
         self.run_json("uninstall", "--apply", entry=command)
         self.assertFalse(command.exists())
         self.assertEqual(sibling.read_bytes(), b"unrelated")
@@ -176,7 +178,7 @@ class Distribution(unittest.TestCase):
         self.call([*PYTHON, self.pyz, "install", "--portable", self.prefix, "--apply"])
         self.prefix = self.prefix.rename(self.root / "Moved Ω")
         command = self.prefix / "bin/disktest"
-        self.assertIn("0.9.0-rc.26", self.call([command, "--version"]))
+        self.assertIn(VERSION, self.call([command, "--version"]))
         self.assertEqual(json.loads(self.call([command, "status", "--json"]))["prefix"], str(self.prefix))
         command.write_bytes(b"hand edited")
         self.run_json("uninstall", "--apply", code=4)
@@ -203,7 +205,7 @@ class Distribution(unittest.TestCase):
 
     def test_oversize_inactive_receipt_does_not_break_maintenance(self):
         first = self.run_json("setup", "--apply")["active"]["app"]
-        (self.source / "source/disktest/version.py").write_text('VERSION = "0.9.0-rc.27"\n')
+        (self.source / "source/disktest/version.py").write_text('VERSION = "1.2.1"\n')
         self.run_json("update", self.source, "--apply")
         receipt = self.prefix / "share/disktest/instances" / first / "receipt.json"
         receipt.write_bytes(b"x" * 1048577)
@@ -295,7 +297,7 @@ class Distribution(unittest.TestCase):
             try:
                 import select
                 self.assertTrue(select.select([job.stdout], [], [], 10)[0])
-                self.assertIn(b"DiskTest 0.9.0-rc.26", job.stdout.read1(4096))
+                self.assertIn(("DiskTest " + VERSION).encode(), job.stdout.read1(4096))
                 self.run_json("uninstall", "--apply", code=4)
             finally:
                 job.communicate(b"\n", timeout=8)

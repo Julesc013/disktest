@@ -4,6 +4,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+
+from disktest import VERSION
 import zipfile
 
 
@@ -26,7 +28,7 @@ class OfflinePackage(unittest.TestCase):
                     product = cwd / "run.py"
                 result = subprocess.run([sys.executable, "-IBS", product, "--version"],
                                         cwd=cwd, env={}, capture_output=True, text=True, check=True)
-                expected = "DiskTest setup 2.0.0" if product.name.endswith("-setup.zip") else "DiskTest 0.9.0-rc.26"
+                expected = "DiskTest setup 2.0.0" if product.name.endswith("-setup.zip") else "DiskTest " + VERSION
                 self.assertEqual(result.stdout.strip(), expected)
 
     def test_download_replay_imports_only_the_selected_copy(self):

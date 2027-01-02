@@ -1,31 +1,34 @@
-name: Release
-
+name: DiskTest release
 on:
   push:
-    branches: [main]
-    paths:
-      # The authored version lives here; launcher/tooling edits alone do not publish.
-      - source/disktest/version.py
+    branches: [release/disktest-0.9.0-rc.27]
   workflow_dispatch:
+    inputs:
+      approved_commit:
+        description: Full reviewed commit on the candidate branch or stable main
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: release-main
+  group: disktest-release
   cancel-in-progress: false
 
 jobs:
-  validate:
-    if: github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message, 'Publish DiskTest prerelease ')
-    permissions:
-      contents: read
-      actions: read
-    uses: ./.github/workflows/ci.yml
+  application:
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/release/disktest-0.9.0-rc.27' &&
+       startsWith(github.event.head_commit.message, 'Publish DiskTest prerelease 0.9.0-rc.27 approved ')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.approved_commit == github.sha &&
+       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/disktest-0.9.0-rc.27'))
+    uses: ./.github/workflows/direct-order.yml
   publish:
-    needs: validate
+    needs: application
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: write
       actions: read
@@ -37,44 +40,42 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - name: Source archive encoder
-        run: command -v zstd || bash .github/ubuntu_packages.sh encoder
-      - name: Build verified release commit
-        run: python -B tools/build_formats.py --output-dir dist
-      - name: Preserve release validation receipts
+      - name: Verify readiness and reproduce the guest downloads
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          bash tools/download_validation.sh "$GITHUB_RUN_ID" "$RUNNER_TEMP"
-          version=$(python -I -S -B run.py --version | cut -d ' ' -f 2)
-          python -B tools/assemble_validation.py \
-            --evidence-root "$RUNNER_TEMP" \
-            --archive "dist/DiskTest-${version}-python.zip" \
-            --commit "$GITHUB_SHA" \
-            --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            --output dist/VALIDATION.json
-          (cd dist && sha256sum VALIDATION.json >> SHA256SUMS && LC_ALL=C sort -k2,2 -o SHA256SUMS SHA256SUMS)
-      - name: Publish Python package from main
+          channel=candidate
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then channel=stable; fi
+          python -B tools/release_readiness.py --check
+          gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/receipt" --name direct-build
+          gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/guest" --name direct-guest
+          python -B tools/direct_publish.py --prepare "$RUNNER_TEMP/delivery" \
+            --compare "$RUNNER_TEMP/receipt" --console "$RUNNER_TEMP/guest/console" --publish "$channel"
+      - name: Retrieve and compare the published files from a clean directory
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          version=$(python -I -S -B run.py --version | cut -d ' ' -f 2)
-          python -B tools/publish_release.py \
-            --repo "$GH_REPO" \
-            --directory dist \
-            --commit "$GITHUB_SHA" \
-            --notes "docs/RELEASE_${version}.md" \
-            --publish \
-            --report-json evidence/current-publication.json
-      - name: Retain current publication receipt
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+          version=$(python -IBS run.py --version | cut -d ' ' -f 2)
+          gh release download "v$version" --dir "$RUNNER_TEMP/public"
+          python -B tools/direct_publish.py --prepare "$RUNNER_TEMP/rebuilt" --compare "$RUNNER_TEMP/public"
+          cd "$RUNNER_TEMP/public"
+          sha256sum -c SHA256SUMS
+          python -IBS DiskTest-${version}.pyz --version
+          unzip -q DiskTest-${version}-source.zip -d source-copy
+          python -IBS source-copy/run.py --version
+          python -IBS DiskTest-${version}-setup.zip --prefix "$RUNNER_TEMP/check" --dry-run
+          python -IBS DiskTest-${version}.pyz setup --prefix "$RUNNER_TEMP/check" --apply
+          "$RUNNER_TEMP/check/bin/disktest" doctor --smoke
+          "$RUNNER_TEMP/check/bin/disktest" --version
+          "$RUNNER_TEMP/check/bin/disktest" uninstall --apply
+          cd "$GITHUB_WORKSPACE"
+          gh release view "v$version" --json tagName,url,isDraft,isPrerelease,assets
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: current-publication
-          path: evidence/current-publication.json
-          retention-days: 7
-          if-no-files-found: ignore
+          name: public-downloads
+          path: ${{ runner.temp }}/public/DiskTest-*
+          if-no-files-found: error

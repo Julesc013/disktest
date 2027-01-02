@@ -1,4 +1,4 @@
-"""Bind the RC26 distributions to the guest and reuse the reviewed publication transaction."""
+"""Bind the direct distributions to the guest and reuse the reviewed publication transaction."""
 import argparse
 import json
 import os
@@ -8,12 +8,13 @@ import subprocess
 import tempfile
 import zipfile
 
+from validation_lanes import current_version
 from build_release import clean_snapshot, digest
 from direct_archive import build
 from publish_release import file_info, publish_preflighted, release_branch, require
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.9.0-rc.26"
+VERSION = current_version(ROOT)
 PORTABLE = "DiskTest-" + VERSION + ".pyz"
 SOURCE = "DiskTest-" + VERSION + "-source.zip"
 SETUP = "DiskTest-" + VERSION + "-setup.zip"
@@ -49,7 +50,6 @@ def smoke(directory):
 
 
 def prepare(directory, console=None):
-    require(release_branch(VERSION) == "main", "Direct candidate must publish from main: " + VERSION)
     build(directory)
     lines = []
     for name in sorted((SOURCE, PORTABLE, SETUP)):
@@ -81,19 +81,31 @@ def compare(expected, supplied):
                 "Release differs from reviewed build: " + name)
 
 
+def check_route(version, channel, ref):
+    """Only a frozen RC branch can publish a candidate. Stable needs main and G11."""
+    candidate = re.fullmatch(r"0[.]9[.]0-rc[.]([1-9][0-9]*)", version)
+    if channel == "candidate":
+        require(candidate and int(candidate[1]) >= 27, "Expected a direct 0.9 candidate")
+    else:
+        require(channel == "stable" and version == "0.9.0", "Expected the stable 0.9 release")
+    require(ref == "refs/heads/" + release_branch(version), "Wrong publication branch")
+
+
 def release_metadata(directory, commit):
     notes = ROOT / ("docs/RELEASE_" + VERSION + ".md")
-    return dict(version=VERSION, tag="v" + VERSION, commit=commit, title="DiskTest 0.9 RC26",
+    candidate = "-rc." in VERSION
+    title = "DiskTest 0.9 RC" + VERSION.split("-rc.")[-1] if candidate else "DiskTest " + VERSION
+    return dict(version=VERSION, tag="v" + VERSION, commit=commit, title=title,
                 notes=file_info(notes), body=notes.read_text(encoding="utf-8"), root=str(ROOT),
                 files={name: file_info(directory / name, label) for name, label in LABELS.items()},
-                prerelease=True, make_latest=False)
+                prerelease=candidate, make_latest=not candidate)
 
 
-def publish(directory):
+def publish(directory, channel):
     commit = clean_snapshot(ROOT, os.environ["GITHUB_SHA"])
-    require(os.environ["GITHUB_REF"] == "refs/heads/main", "Only the current main commit can publish")
+    check_route(VERSION, channel, os.environ["GITHUB_REF"])
     meta = release_metadata(directory, commit)
-    result = publish_preflighted(os.environ["GITHUB_REPOSITORY"], meta, "main", publish=True)
+    result = publish_preflighted(os.environ["GITHUB_REPOSITORY"], meta, release_branch(VERSION), publish=True)
     print(json.dumps(result, indent=2))
 
 
@@ -102,7 +114,7 @@ if __name__ == "__main__":
     parser.add_argument("--prepare", type=Path, required=True)
     parser.add_argument("--console", type=Path)
     parser.add_argument("--compare", type=Path)
-    parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--publish", choices=("candidate", "stable"))
     args = parser.parse_args()
     if args.publish and not (args.console and args.compare):
         parser.error("Publication requires the independent build and the guest console")
@@ -111,4 +123,4 @@ if __name__ == "__main__":
     if args.compare:
         compare(dest, args.compare)
     if args.publish:
-        publish(dest)
+        publish(dest, args.publish)

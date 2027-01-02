@@ -67,7 +67,7 @@ class Activation(unittest.TestCase):
             base.write_bytes(original.data)
             with zipfile.ZipFile(base) as z:
                 files = {name: z.read(name) for name in z.namelist()}
-            files["disktest/version.py"] = b'VERSION = "0.9.0-rc.27"\n'
+            files["disktest/version.py"] = b'VERSION = "1.2.1"\n'
             upgrade = directory / "upgrade.pyz"
             upgrade.write_bytes(pack(files, True))
             old, new = original.info["payload"], resolve_source(upgrade).info["payload"]

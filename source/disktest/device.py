@@ -29,8 +29,15 @@ def numbers(value):
     return int(major), int(minor)
 
 
+def real_path(path):
+    try:
+        return path.resolve(strict=True)
+    except RuntimeError as exc:  # Python 3.11–3.12 report symlink loops this way.
+        raise Unsafe(f"Cannot resolve device path {path} — {exc}") from exc
+
+
 def node(dev_id):
-    return (SYS / ("%d:%d" % dev_id)).resolve(strict=True)
+    return real_path(SYS / ("%d:%d" % dev_id))
 
 
 def optional(path):
@@ -71,13 +78,13 @@ def resolve(ref):
         if "/" in ref:
             raise Unsafe("Use one kernel name or an absolute /dev path")
         name = Path("/dev") / name
-    path = name.resolve(strict=True)
+    path = real_path(name)
     if Path("/dev") not in path.parents or not stat.S_ISBLK(path.stat().st_mode):
         raise Unsafe(f"{name} is not a Linux block device")
     ident = pair(path.stat().st_rdev)
     root = node(ident)
     info = values(root / "uevent")
-    if (root / "partition").exists() or info.get("DEVTYPE") != "disk":
+    if is_partition(root) or info.get("DEVTYPE") != "disk":
         raise Unsafe(f"{path} is not a whole disk. Name its parent device")
     props = values(Path("/run/udev/data") / ("b%d:%d" % ident))
     bus = props.get("E:ID_BUS")
@@ -103,8 +110,26 @@ def read_id(path):
     return numbers((path / "dev").read_text().strip())
 
 
+def is_partition(path):
+    # Path.exists can suppress I/O and permission errors. Only a missing
+    # marker or a non-directory sysfs attribute is evidence of absence.
+    try:
+        (path / "partition").stat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return True
+
+
+def entries(path):
+    """Some sysfs directories are optional. An unreadable directory is not empty."""
+    try:
+        return list(path.iterdir())
+    except FileNotFoundError:
+        return []
+
+
 def children(path):
-    return [p for p in path.iterdir() if (p / "partition").exists()]
+    return [p for p in path.iterdir() if is_partition(p)]
 
 
 def related(dev_id):
@@ -116,11 +141,9 @@ def related(dev_id):
         if current in graph:
             continue
         root = node(current)
-        peers = [root.parent] if (root / "partition").exists() else children(root)
+        peers = [root.parent] if is_partition(root) else children(root)
         for side in ("holders", "slaves"):
-            directory = root / side
-            if directory.exists():
-                peers.extend(directory.iterdir())
+            peers.extend(entries(root / side))
         ids = frozenset(read_id(p) for p in peers)
         graph[current] = ids
         todo.extend(ids - graph.keys())
@@ -167,13 +190,18 @@ def active_boot_guids(efivars=None):
     if efivars is None:
         efivars = Path("/sys/firmware/efi/efivars")
     active = set()
-    for field in efivars.glob("LoaderDevicePartUUID-*"):
+    variables = entries(efivars)
+    for field in variables:
+        if not field.name.startswith("LoaderDevicePartUUID-"):
+            continue
         text = field.read_bytes()[4:].decode("utf-16-le").strip("\0")
         if re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{2}", text):
             active.add(boot_signature(bytes.fromhex(text[:8])[::-1], 1))
         else:
             active.add(boot_signature(uuid.UUID(text).bytes_le, 2))
-    for current in efivars.glob("BootCurrent-*"):
+    for current in variables:
+        if not current.name.startswith("BootCurrent-"):
+            continue
         value = current.read_bytes()
         if len(value) != 6:
             raise ValueError("Invalid BootCurrent")
@@ -219,10 +247,12 @@ def same_wwid(left, right):
 def other_paths(disk):
     if not disk.stable_id:
         return
-    for root in Path("/sys/class/block").glob("*"):
-        if (root / "partition").exists() or root.name == disk.path.name:
+    for root in entries(Path("/sys/class/block")):
+        if root.name == disk.path.name:
             continue
         try:
+            if is_partition(root):
+                continue
             other = read_id(root)
         except (ValueError, OSError):
             continue
@@ -276,7 +306,7 @@ def protected_boot_ids(graph, issues, guids=None):
             return active
         for ident in graph:
             root = node(ident)
-            if (root / "partition").exists():
+            if is_partition(root):
                 continue
             name = values(root / "uevent")["DEVNAME"]
             unit = int((root / "queue/logical_block_size").read_text())
@@ -331,8 +361,8 @@ def indirect_mounts(rows, mounts):
         if fs == "btrfs":
             if groups is None:
                 base = SYS.parent.parent / "fs/btrfs"
-                groups = [{read_id(d) for d in directory.iterdir()}
-                          for directory in base.glob("*/devices")]
+                groups = [{read_id(d) for d in entries(group/"devices")}
+                          for group in entries(base)]
             for members in groups:
                 for member in members:
                     paths = extra.setdefault(member, set())
@@ -375,7 +405,7 @@ def inspect_use(disk):
     conflicts.extend(indirect_use(indirect_mounts(rows, mounts), graph, boot))
     system = protect(graph, mounts, boot)
     swaps = active_swaps(issues) & members
-    held = frozenset(read_id(p) for ident in members for p in (node(ident) / "holders").glob("*"))
+    held = frozenset(read_id(p) for ident in members for p in entries(node(ident) / "holders"))
     mounted = tuple(sorted((m for m in mounts if m.dev_id in members),
                            key=lambda m: -len(m.path.parts)))
     for m in mounted:
@@ -444,8 +474,8 @@ def same_target(device, fd):
 
 def check_writers(ids):
     """Ignore unrelated vanished fd entries. Reject an observed writable alias."""
-    for task in PROC.glob("[0-9]*"):
-        if task.name == str(os.getpid()):
+    for task in PROC.iterdir():
+        if not task.name.isdecimal() or task.name == str(os.getpid()):
             continue
         try:
             files = list((task / "fd").iterdir())

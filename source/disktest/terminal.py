@@ -106,8 +106,8 @@ class Panel:
 
     def __enter__(self):
         self.saved = termios.tcgetattr(self.fd)
-        tty.setcbreak(self.fd)
         try:
+            tty.setcbreak(self.fd)
             self.screen.write("\033[?2004h")
             self.screen.flush()
         except BaseException:

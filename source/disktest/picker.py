@@ -124,7 +124,7 @@ def snapshot(block=Path("/sys/class/block")):
     items = []
     for entry in block.iterdir():
         try:
-            if (entry / "partition").exists():
+            if device.is_partition(entry):
                 continue
             disk = device.resolve(entry.name)
             graph = device.related(disk.dev_id)

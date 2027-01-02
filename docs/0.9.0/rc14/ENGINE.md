@@ -8,7 +8,7 @@
 
 **30 December 2026 · W14-01/03/04/05.** The [function map](../../ARCHITECTURE.md#function-map) owns the split into files. The [procedure](PROCEDURE.md#restart-procedure) owns the meaning of success. The sketch below makes the branch points reviewable before writing code. The prior controller is a source of regression cases. Its abstractions are optional.
 
-The [visibility and mount rules](PROCEDURE.md#system-backing-and-mounted-data) determine active use. Keep visibility, qualification and consent separate. A menu never owns safety. The [command transcript](WORKSHOP.md#one-human-transcript) belongs to the output layer. The sole command launcher publishes the actual argument list before dispatch and one outcome per attempt. Meaningful in-process operations publish their own results. Never infer completion by parsing rendered text.
+The [visibility and mount rules](PROCEDURE.md#system-backing-and-mounted-data) determine active use. Keep visibility, qualification and consent separate. A menu never owns safety. The [command transcript](WORKSHOP.md#one-test-transcript) belongs to the output layer. The sole command launcher publishes the actual argument list before dispatch and one outcome per attempt. Meaningful in-process operations publish their own results. Never infer completion by parsing rendered text.
 
 ### One ordinary call path
 

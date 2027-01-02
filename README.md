@@ -26,7 +26,7 @@ Replace `sdX` with the intended whole disk. A name, absolute path or `--device` 
 
 | Key | Action |
 | --- | --- |
-| Down or Up | Move between Refresh and the listed drives. Down from Refresh selects the first row. |
+| Down or Up | Move between Refresh and the listed drives. Down from Refresh focuses the first numbered drive, or the first visible row if none are numbered. |
 | Left or Right | Return to Refresh or focus the last visible row with an empty input. |
 | Digits then Enter | Choose the displayed number. Type the full number, including for drives 10 and above. |
 | Name then Enter | Choose a kernel name or absolute device path. Use `/dev/` before a name beginning with a shortcut. |
@@ -59,7 +59,7 @@ sudo python3 -IBS DiskTest-0.9.0-rc.28.pyz
 1. Select or type the whole device. Inspect its identity, byte capacity, mounted volumes and available health.
 2. Enter the Quality Order reference and order brand. Check the test log path. Enter accepts `Save test log [Y/n]`. N declines only this file.
 3. Review the complete plan. The default is a persisted zero write for rotational media and a read with destructive verification for nonrotational media. Select `--mode read` or `--mode zero` explicitly if required. Inspect the chosen mode, particularly on bridges and arrays.
-4. Start defaults to No. After Yes, DiskTest rechecks the named device and any reported SMART unit serial before releasing mounts. One Yes approves releasing the listed data mounts and erasing the named disk. A refusal makes no changes to that disk. Use ↑ and ↓ to focus a field, Enter to replace text and ← or → to change export or the long operation. S returns to the Start row. Type Y then Enter there to approve. C changes drives before Start. In the plain prompt use E to re-enter the details and C to change drives. DiskTest never automatically remounts ordinary data volumes or disables swap.
+4. Start defaults to No. After Yes, DiskTest rechecks the named device and any reported SMART unit serial before releasing mounts. One Yes approves releasing the listed data mounts and erasing the named disk. A refusal makes no changes to that disk. Use ↑ and ↓ to focus a field, Enter to replace text and ← or → to change test logging or the long operation. S returns to the Start row. Type Y then Enter there to approve. C changes drives before Start. In the plain prompt use E to re-enter the details and C to change drives. DiskTest never automatically remounts ordinary data volumes or disables swap.
 5. Ctrl+C during the test opens status and controls. R or Enter resumes. An unrecognised reply asks again. Ordinary Skip omits a step after settlement. The first long Skip defers the balance and the second omits it. End settles current work and goes to assessment. An unresponsive kernel operation can delay settlement. Never unplug the disk while work is outstanding.
 
 Live root, home, boot, EFI and active swap members are inspection-only. A former operating system or unused EFI signature alone does not exclude a disk. Ambiguous identity, competing use, missing authority and unsafe geometry are reported separately. Do not override a suspected system overlap.

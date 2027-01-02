@@ -32,7 +32,7 @@ Freeze the exact DiskTest input. Run the complete supported software matrix, [di
 
 ### Proposed 0.9 boundary
 
-Pending owner review. Qualify the direct Linux order, Read and Zero, the verified sample and applicable GPT/ext4 work, one terminal and human transcript, private debug evidence, and only the interactive paths actually delivered. Exercise a default picker alongside direct name entry if included. Keep one order per process. An omitted optional feature needs an explicit scope decision where an earlier contract required it.
+Pending owner review. Qualify the direct Linux order, Read and Zero, the verified sample and applicable GPT/ext4 work, one terminal and test transcript, private debug evidence, and only the interactive paths actually delivered. Exercise a default picker alongside direct name entry if included. Keep one order per process. An omitted optional feature needs an explicit scope decision where an earlier contract required it.
 
 - **Install and recover.** Retain the standalone PYZ, executable setup ZIP and runnable source ZIP plus the checkout route. Exercise personal, system, movable and custom prefixes. Start with the incoming installer for an intact managed predecessor. A structural refusal must preserve the original installation and explain the alternative. Prove an independent fresh install and recovery from matching media. No requirement for every earlier RC to read later formats. Preserve configuration, records, operator data and unrelated programs.
 - **Proposed exclusions.** Leave wheels, legacy installer migration, obsolete verbosity combinations, general online updating, alternative media tests and automatic order resumption outside the proposed 0.9 support promise. Record an owner decision on earlier requirements before closing them. Keep the issued archive readers and their original evidence accessible.
@@ -46,7 +46,7 @@ The replacement is free of legacy settings and internal API compatibility requir
 
 Retain the G11 1.0-readiness exercise. In a disposable worktree build a distinct forward version using the real builder. Compare against the proposed stable input. Do not tag or deploy it. Record source revision, package identities, defaults, observed outcomes and rollback.
 
-1. Exercise each proposed download, source checkout and managed entry with no installed siblings. Check one human transcript, optional export and private diagnostics. Test explicit supported choices.
+1. Exercise each proposed download, source checkout and managed entry with no installed siblings. Check one screen transcript, optional test log and private diagnostics. Test explicit supported choices.
 2. Repeat installation, interrupt an upgrade, roll back and preserve edits. Reject incompatible state. Recovery cannot restore device authority.
 3. Compare synthetic commands, settled effects, coverage, grade and delivery across versions. Document and test any intentional migration.
 

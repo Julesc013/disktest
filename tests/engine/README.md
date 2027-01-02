@@ -50,14 +50,14 @@ A separate 32 MiB file uses [QEMU blkdebug](https://www.qemu.org/docs/master/dev
 
 ## Workshop regressions
 
-- [Direct intake](test_start.py) checks a lost review, a lost human export, a missing tool, a live writer and changes of identity or use. Rebinding uses clean, missing and changed serials.
+- [Direct intake](test_start.py) checks a lost review, an unavailable test log, a missing tool, a live writer and changes of identity or use. Rebinding uses clean, missing and changed serials.
 - [SMART evidence](test_workshop_health.py) includes standard ATA device statistics, SCSI verification and pending defects, unsupported queries, invalid values and an adverse supplement to a clean first page.
 - [Station journey](test_workshop_journey.py) uses invented readings in previously observed formats, actual parsing, a virtual process tree, scripted input, real regular-file sample and GNU dd. Mount release and raw acquisition are substituted. The offline guest owns those kernel checks.
-- [Outcome evidence](test_receipt.py) distinguishes a cancellation from a helper failure on the same last byte. The guest compares the separate diagnostic record with the human file for each completed and interrupted order. [Publication controls](test_package.py) reject missing, duplicate and short SAS measurements.
+- [Outcome evidence](test_receipt.py) distinguishes a cancellation from a helper failure on the same last byte. The guest compares the separate diagnostic record with the test log for each completed and interrupted order. [Publication controls](test_package.py) reject missing, duplicate and short SAS measurements.
 
 ## Additional checks on the released application
 
-[Station population](test_population.py) supplies private block and mount observations with 0, 1, 8, 11, 16 and 24 disks. The last neighbour has lost its identity file. Each populated case compares a named disk with a live-root twin. The real Linux parser checks the simulated mounts and block graph. Initial name resolution, access to media and health use the file fixture. This covers direct selection independently of B15.
+[Station population](test_population.py) supplies private block and mount observations with 0, 1, 8, 11, 16 and 24 disks. The last neighbour has lost its device number. Additional cases pair the selected unit with a boot disk whose device number or graph is unreadable. A matching world-wide identifier blocks testing. An unrelated peer remains isolated. Each populated case compares a named disk with a live-root twin. The real Linux parser checks the simulated mounts and block graph. Initial name resolution, access to media and health use the file fixture. This covers direct selection independently of B15.
 
 [Assessment](test_assessment.py) includes 1,536 combinations of initial and final observations, long coverage, verified sample, acceptance of absent health, settlement, uncertainty and order completeness. [Overnight retry](test_procedure.py) advances a simulated clock through 12 hours of repeated command failure and requests End. Each retry must cover the same unconfirmed range. No failed attempt can manufacture a transfer or a PASS.
 

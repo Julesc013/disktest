@@ -1,0 +1,112 @@
+{
+  "version": "2.3.0",
+  "tag": "alsblk-v2.3.0",
+  "candidate": "92890856157aec1e303b92f34cad8ebdc0f58217",
+  "run": 53225163716,
+  "qualification": "https://github.com/Julesc013/disktest/actions/runs/53225163716",
+  "sha256": {
+    "alsblk.py": "f8dce949fc34e2f5c78e21443c4369be5573b13640521adab632f1a53404383b",
+    "alsblk-setup-v2.3.0.zip": "05d7908b3d1bbf14b005438768da78932ed119a2bc206f7f508833a14c2afe92"
+  },
+  "bytes": {
+    "alsblk.py": 98265,
+    "alsblk-setup-v2.3.0.zip": 109875
+  },
+  "inputs": {
+    "2.1.0": "alsblk-v2.1.0",
+    "2.2.0": "alsblk-v2.2.0",
+    "2.3.0-rc.1": "2101d8892e2f17dd6fb77d736c164c3e443169d0",
+    "2.3.0-rc.2": "f7dfd556686f82ea7065d43be8d141d0047f1f26"
+  },
+  "hosted_jobs": {
+    "compatibility (3.13)": 164824929615,
+    "shell_trial": 164824929798,
+    "compatibility (3.8)": 164824929862,
+    "delivery": 164824929863
+  },
+  "evidence": [
+    "Each reviewer used private exports of a Git blob-verified product snapshot. The hosted workflow checked out the full upstream commit. Commands use placeholders for temporary output, installed paths and pinned media.",
+    "Both Python endpoints passed the compatibility matrix. Hosted delivery passed 50 delivery tests, 3 frozen integration tests, 10 installed session tests and 15 live groups. Native help and version matched util-linux 2.37.2 with 29 native flags and 15 wrapper entries.",
+    "The hosted trace detected no IPv4 or IPv6 activity or backend execution during setup. The shell job used the published 2.1 and 2.2 ZIPs, rebuilt both candidates, passed twelve upgrade paths and ran GNU Bash 3.2.57.",
+    "An additional installed arrival test ran three iterations in each of two concurrent processes. All six passed after the independent reviewer's earlier timeout.",
+    "User and isolated system locations are software simulations. No physical disk operations or deployment to a host were used."
+  ],
+  "reviews": [
+    {
+      "scope": "runtime",
+      "id": "/root/stable_runtime",
+      "kind": "subagent",
+      "source_commit": "92890856157aec1e303b92f34cad8ebdc0f58217",
+      "independent": true,
+      "approved": true,
+      "run": 53225163716,
+      "sha256": {
+        "alsblk.py": "f8dce949fc34e2f5c78e21443c4369be5573b13640521adab632f1a53404383b",
+        "alsblk-setup-v2.3.0.zip": "05d7908b3d1bbf14b005438768da78932ed119a2bc206f7f508833a14c2afe92"
+      },
+      "commands": [
+        "python3 -IBS tools/alsblk/build.py DIR --tag alsblk-v2.3.0",
+        "python3 -IBS tools/alsblk/build.py DIR --tag alsblk-v2.3.0 --check",
+        "python3 -B tools/verify_companion.py",
+        "python3 -IB -m unittest discover -s tests/alsblk -v",
+        "python3 -B tests/alsblk/independent_golden.py --output FILE",
+        "python3 -B tests/alsblk/independent_unicode.py --output FILE",
+        "python3 -B tests/alsblk/independent_process.py --output FILE",
+        "python3 -IB -m unittest discover -s tests/delivery/alsblk -p test_setup.py",
+        "python3 -IB -m unittest discover -s tests/delivery/alsblk -p test_maintenance.py",
+        "python3 -IBS tests/delivery/alsblk/native_options.py",
+        "python3 -IBS differential.py",
+        "ALSBLK_TEST_TARGET=\"$INSTALLED\" python3 -IB -m unittest discover -s tests/alsblk -p test_session.py -v",
+        "python3 -B tests/alsblk/independent_live.py --target \"$INSTALLED\" --test-deps \"$DEPS\" --output FILE",
+        "python3 -IBS signals.py"
+      ],
+      "checks": [
+        "Compared with f7dfd556686f82ea7065d43be8d141d0047f1f26. The program changed only its version. Reviewed the separate shell bridge.",
+        "Two matching builds, six ZIP members, installed bytes and the frozen 2.0 distribution verified.",
+        "Python 3.8.20, 3.12.16 and 3.13.5 each passed 75 runtime tests, 160000 reference widths, 20000 Unicode widths and 23 process cases. The 10 setup and 10 maintenance tests passed on both endpoints.",
+        "39 native flags on util-linux 2.41.5 with 15 wrapper entries and no overlap. Additional checks covered passthrough, legacy names, RC2 comparisons, refusals and a mixed backend error.",
+        "Installed command passed 10 session tests and 15 live groups with pyte 0.8.2. Ctrl+C exited 130 with one fresh 20-row inventory. TERM and HUP exited 143 and 129 without a final query. All three restored terminal state and reaped the backend."
+      ],
+      "limits": [
+        "Synthetic devices and private homes. Abrupt PTY closure returned 120 and checked cleanup only. differential.py and signals.py were reviewer-local probes. Use the committed suites for reproducible coverage."
+      ]
+    },
+    {
+      "scope": "delivery",
+      "id": "/root/stable_delivery",
+      "kind": "subagent",
+      "source_commit": "92890856157aec1e303b92f34cad8ebdc0f58217",
+      "independent": true,
+      "approved": true,
+      "run": 53225163716,
+      "sha256": {
+        "alsblk.py": "f8dce949fc34e2f5c78e21443c4369be5573b13640521adab632f1a53404383b",
+        "alsblk-setup-v2.3.0.zip": "05d7908b3d1bbf14b005438768da78932ed119a2bc206f7f508833a14c2afe92"
+      },
+      "commands": [
+        "python3 -IBS tools/alsblk/build.py \"$T/buildA\" --tag alsblk-v2.3.0",
+        "/usr/bin/python3 -IBS tools/alsblk/build.py \"$T/buildB\" --tag alsblk-v2.3.0",
+        "diff -r \"$T/buildA\" \"$T/buildB\"",
+        "python3 -IB -m unittest discover -s tests/delivery/alsblk -v",
+        "python3 -IB -m unittest discover -s tests/integration/alsblk -v",
+        "python3 -B tools/verify_companion.py",
+        "python3 -IBS tests/delivery/alsblk/upgrade_trial.py \"$PRIOR\" --rc1 \"$RC1\" --rc2 \"$RC2\"",
+        "python3 -B tests/delivery/alsblk/isolated_setup.py",
+        "dash -n source/alsblk/setup.sh",
+        "bash --posix -O compat32 -n source/alsblk/setup.sh",
+        "python3 -IBS tests/delivery/alsblk/native_options.py",
+        "ALSBLK_TEST_TARGET=\"$(command -v alsblk)\" python3 -IB -m unittest discover -s tests/alsblk -p test_session.py -v"
+      ],
+      "checks": [
+        "Python 3.12.16 and 3.13.5 produced identical artifacts. Source equality, manifest hashes and shell pin passed. Wrong tag rejected.",
+        "50 delivery tests including mocked publishing controls, 3 integration tests and the historical 2.0 archive checks passed.",
+        "12 upgrade paths passed with four predecessors and three entry points. Each included rollback, swap back, repair and removal.",
+        "62 isolated checks in private namespaces and 42 further shell invocations passed. Local option audit found 39 native flags, 15 wrapper entries and no overlap.",
+        "10 installed session tests passed serially. The arrival case hit a labelled final-refresh timeout under concurrent load, then passed in the complete serial suite and in a targeted rerun."
+      ],
+      "limits": [
+        "No real hardware or host installations. Local ptrace and a separate network namespace were unavailable. The backend trap stayed untouched. Hosted delivery checked the trace independently."
+      ]
+    }
+  ]
+}

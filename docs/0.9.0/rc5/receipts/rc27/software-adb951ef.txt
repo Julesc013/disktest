@@ -1,0 +1,39 @@
+DiskTest 0.9.0-rc.27 supervised evaluation, 2 January 2027 AEDT
+Frozen software adb951ef481ab964584ed1ae1b7668d4a7c35bd6
+Git tree e25836a10074139b5a298d1a6dd4bb76a50073c4
+Pre-receipt sha256-tracked-inputs-v1 c3094ffdab45c97609d42977c6c9052a4b7593328079ec926badbe651eee764e over 3714 files
+Runtime tree SHA-256 a03e7265a0071da84480918f037beb14706f5bb2ce0ab2e63fad7428409b0fb9
+
+Nine independent gate decisions from three reviewers on this exact commit are recorded beside this file. Earlier input de852d5 accepted queued consent in the plain review and omitted a source test. Input 80f578a corrected both but could still lose a live partition on an unreadable sysfs marker. Both are excluded. See QUALIFICATION-STATUS.md and the independent negative controls. Only evidence and its binding can follow this build before publication.
+
+Reproduce from the checkout on Linux using empty output directories. Measurements below are from Python 3.12.16 and synthetic inputs.
+python3 -IB -m unittest discover -s tests/engine -t . -v
+200 passed in 55.737 seconds. No skips.
+python3 -B tools/direct_publish.py --prepare OUTPUT
+python3 -IBS tests/engine/fixtures/packed_suite.py FILE
+Run for each of the three files. 171 tests passed with application origins checked in each. The independent delivery review on Python 3.13 also passed 199 tests in the extracted runnable source. The repository publisher test is excluded there.
+python3 -IB -m unittest discover -s tests -p NAME
+test_product_publication_090.py 7, test_release_readiness.py 32, test_current_publication_083.py 24, test_historical_publishing_083.py 27. All 90 passed.
+python3 -IB tests/engine/fixtures/gpt_probe.py
+Six disposable file observations include a residual array without signatures and blank media.
+python3 -IB -m unittest discover -s tools/measure -p test_picker.py
+Six presentation checks passed.
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.27
+Public Markdown check passed. Reviewed the rendered changes.
+
+In disposable copies, package synthetic 0.9.0 and 1.0.0 inputs. Exercise 24 combinations of version, source branch and channel including RC27 and RC28. Stable requires separate G11. No publication in these trials. A shared writable ancestor blocked setup. A private Unicode prefix allowed RC27 installation, forward update to the trial 0.9.0, rollback to RC27, doctor --smoke and removal.
+
+Hosted verification https://github.com/Julesc013/disktest/actions/runs/53276299963
+All six jobs passed, including 200 tests per Python 3.11, 3.12, 3.13 and 3.14, packaging job 164988426697 and offline SCSI guest job 164988426829. Publication access run 53276300009 also passed.
+Download direct-build 18456199186 and direct-guest 18456129247. Check both artifact digests against GitHub.
+direct-build archive SHA-256 c27cdbab4d1c19c16b892264d39a5d58e150f9b9ef74ed5a5459ba71671327c4
+direct-guest archive SHA-256 0e9350eb0a9a9ba1cfa302a96c8988a14a706bbf74b8c09b54f2f5cfb92275e5
+Guest console SHA-256 35824f5705a8ee94fcc9407e0951a2dbeae7ae1a949004c2ac4533b9f487ac54
+python3 -B tools/direct_publish.py --prepare NEW_OUTPUT --compare DIRECT_BUILD --console DIRECT_GUEST/console
+The guest and independent byte comparison passed. File-backed emulation exercised the Linux picker and installed procedure, partition and filesystem changes, target settlement, assessment, adverse controls and peer isolation. The guest indexed 48 sessions including 29 assessments. Eight SAS orders overlapped and ten peers completed ahead of a throttled eleventh. These checks cannot establish behaviour on workshop hardware, operator acceptance or stable readiness. No physical disk was used. Public retrieval must be assessed separately.
+
+Build SHA-256 and size
+70ae19d8ebc1c5d093070986f0ebf0682e873615f696b3cad9dd28f74c699458  DiskTest-0.9.0-rc.27-setup.zip  198456 bytes
+31821c69f6d68948dcd1802aa09c5367b6a5baab80dccd47d85503067df9731a  DiskTest-0.9.0-rc.27-source.zip  492156 bytes
+c553e059e561677e1994b3caf595fcefef0c450cb142f63391a9de825ee6de4d  DiskTest-0.9.0-rc.27.pyz  183958 bytes
+6481fe21a641e27693bb400e8a406ee31693ed246c569fdb2c4a07164c17c16c  SHA256SUMS  286 bytes

@@ -1,0 +1,26 @@
+DiskTest 0.9.0-rc.27 independent order review, 2 January 2027 AEDT
+Reviewer /root/rc27_order, independent subagent
+Source adb951ef481ab964584ed1ae1b7668d4a7c35bd6
+Git tree e25836a10074139b5a298d1a6dd4bb76a50073c4
+Runtime SHA-256 a03e7265a0071da84480918f037beb14706f5bb2ce0ab2e63fad7428409b0fb9
+Rebuilt PYZ SHA-256 c553e059e561677e1994b3caf595fcefef0c450cb142f63391a9de825ee6de4d
+
+Reproduction using Bash and Python 3.12.16 from the clean frozen checkout
+git rev-parse HEAD HEAD^{tree}
+git diff 80f578acb41039ff53cd3d1a7039faf4fa0187ea HEAD -- source tests/engine
+python3 -B tools/direct_publish.py --prepare EMPTY_TEMP_DIR
+umask 0002
+python3 -IB -m unittest discover -s tests/engine -t . -v
+All 200 tests passed in 58.163 seconds without skips. The checkout remained clean.
+
+For the independent comparisons import tests.engine first, prepend the absolute source directory or fresh PYZ to sys.path, import tests.engine.bench and verify every product module origin is under the chosen path. Run all of the following on both forms. Use the Bench observation, prepare and verify boundary and a disposable, nonzero 2,097,664-byte regular file only.
+
+R5-G1 PASS for command, output and order evidence. Run Bench with --device fictional in Read and Zero modes, human export, invalid Start 1 then y. Read changed only the approved [1048576,1114112) sample. Zero persisted exactly a full file of zeros. Terminal text and human log matched. Run python3 -IBS tools/order_index.py with a copy of the journal on stdin. Remove sample-write, sample-read or target-flush event pairs, or sample, approved, attempt, settled, launch or return events separately, or move final health before the attempt with matching clock. Renumber each changed copy. The index rejected 20 altered copies per form without PASS and marked a missing delivery unknown. An empty sample readback prevented PASS and retained final health.
+
+R5-G2 PASS for requests, health and grading. Initial and final observations with empty fields required Continue and a visible warning. Refusal preserved the file. Compare smartctl and nvme JSON with matching initial and final warning bits 0, 2, 4, 6, 8, 16, 32 and 64. Supply matching summary and detail, SMART failure except for 0 and 64 and no additional faults. The first two passed, the next five failed and the unknown bit remained unresolved. Both forms agreed.
+
+R5-G5 PASS for direct commands, picker, review and controls. All 19 transport cases and active-system twins preserved the initial file with empty Start. Drive cli.main with Bench observations and a one-row fictional snapshot on a PTY. At Quality Order deliver QA123, Example, y, y together with line endings. The first revision de852d5 accepted the queued last y at 70 columns xterm and 80 columns dumb. Here both and a 110-column xterm required fresh Start. In separate trials decline, Ctrl+C, EOF and bracketed multiline Yes paste followed by decline if still prompted all left the file intact. Queued No followed by a fresh Yes completed one Zero. Terminals without paste markers cannot distinguish fresh unmarked text from typing.
+
+On a 100 by 24 xterm PTY check Down split across two reads, number, refresh, cancellation, EOF, a mode edit to Read, revision to restricted SUN and C and A changing drive. Confirm one approved order at most and no alternate-screen or full erase. On an additional PTY inject KeyboardInterrupt and OSError just after the real tty.setcbreak, then repeat without error. All six entries and exits across both builds restored original termios attributes. At Full zero begin deliver SIGINT, poll, repeat SIGINT while waiting and submit S/S, E, S/E, S/R or R via PTY in separate orders with approved missing telemetry. The first three had no long attempts and disclosed limited coverage. The last two completed one transfer. Final health, warning, settlement, transcript and index agreed.
+
+This is a software decision for a supervised prerelease. No physical target, public download, operator or site approval was tested.

@@ -1,0 +1,51 @@
+DiskTest RC27 independent station software review, 2 January 2027 AEDT
+Reviewer /root/rc27_station
+Frozen source adb951ef481ab964584ed1ae1b7668d4a7c35bd6
+Application tree 4af3788d1b570260b381fbeddd0a41e1075335ac
+Guest harness b0b3531fb4bdcb15760f1e40efed65378445f9b1
+
+R5-G3 PASS for direct and menu selection, identity and active use.
+R5-G4 PASS for operation, coverage and custody on a dedicated station using trusted non-forking native tools.
+R5-G8 PASS for software integration, cost and peer isolation.
+
+Independent local checks
+Clean detached checkout before and after. Python 3.12.16 and GNU dd 9.7. Temporary regular files, synthetic sysfs and proc trees and PTYs only.
+umask 0002
+git rev-parse HEAD HEAD:source/disktest HEAD:tests/engine/guest
+git diff 80f578acb41039ff53cd3d1a7039faf4fa0187ea HEAD
+python3 -IB -m unittest discover -s tests/engine -t . -v
+python3 -IB tests/engine/fixtures/gpt_probe.py
+python3 -IB tests/engine/fixtures/order_cost.py
+python3 -IB tests/engine/fixtures/parallel_probe.py
+python3 -B tools/direct_publish.py --prepare BUILD
+cat BUILD/SHA256SUMS
+
+All 200 engine tests passed in 57.905 s. Fresh local hashes
+70ae19d8ebc1c5d093070986f0ebf0682e873615f696b3cad9dd28f74c699458  DiskTest-0.9.0-rc.27-setup.zip
+31821c69f6d68948dcd1802aa09c5367b6a5baab80dccd47d85503067df9731a  DiskTest-0.9.0-rc.27-source.zip
+c553e059e561677e1994b3caf595fcefef0c450cb142f63391a9de825ee6de4d  DiskTest-0.9.0-rc.27.pyz
+
+Additional independent probes
+For each of the absolute source directory and newly built PYZ, put that origin and the checkout first on sys.path, import disktest before tests.engine and assert the actual disktest module path starts at the selected origin. The following controls passed on both.
+
+G3 and G4 regression
+My earlier test at de852d5a and 80f578ac found a partition marker that raised ELOOP under stat was treated as missing. That concealed the active root from the parent and gave the wrong answer to the child retirement check. I repeated that case. Start with tests.engine.test_population.populate(root,1,False) and a Bench disk 42:1 without a stable_id. Add fictional/fictional1 in the fake class/block tree with partition 1, start 2048, size 131072, dev 42:2 and a sys/dev/block link. Use a single fake mountinfo row "1 0 42:2 / / rw - ext4 mockroot rw". Point device.SYS and PROC at this tree, stub resolution with that device and set boot GUIDs empty. The healthy marker returned System with no number and the correct partition identity. Replacing only the marker with a self-link, or overriding Path.stat for the marker to raise EIO or EACCES, now stops inspect_use and partition_identity and yields an unnumbered inspection-only row. Changing just root to 0:300 on unrelated storage with a healthy marker restored choice 1 with no device rule. The regression is also in tests.engine.test_picker.Selection.test_unreadable_child_is_not_absent_and_cannot_hide_live_backing.
+
+Injected both EIO and EACCES from Path.iterdir on parent and child holders and slaves, the fake Btrfs directory and group devices directory for an anonymous root, and the writer enumeration root. These observations stopped rather than declaring a safe empty result. An unreadable EFI directory refused the query and the boot check recorded the issue. A self-linked temporary path gave a diagnostic and CLI status 2 via --inspect. Interrupting immediately after the real tty.setcbreak call in Panel.__enter__ on a disposable PTY restored the saved terminal attributes.
+
+Inventory and identity
+Expand the private population to 48, including root, home, boot, EFI, swap, two matching WWIDs and one unresolvable peer. Mix the eight display groups, including SATA over a SAS path. A check_writers stub that raises on invocation stayed idle in the picker. There were 35 ordinary numbers, five additional reveal-only numbers and eight restricted rows. All 100 deterministic shuffles converged. H twice retained the USB choice and its ordinary media mount. Hidden number before H, H with direct number, literal name, left/down and right/Enter exercised rejection, selection and inspection. Vary the observed TargetRequest once each for path, dev_id, generation, stable_id, model, serial, capacity, logical and physical sector bytes, transport, controller and medium before Bench intake. Each mismatch stopped before initial health, preparation or writes. The unchanged selection zeroed 2,097,664 bytes.
+
+Operation and custody
+For each origin, issue Read and Zero via media.transfer on named regular files at 512 and 4096 logical bytes for one and two sectors and for 4 MiB minus a sector, exactly 4 MiB and plus a sector. All 20 transfers covering 50,359,296 bytes preserved three leading and four trailing sectors. Verify kernel offset, unchanged Read or exact Zero, receipt extent and status and flush preceding Zero settlement. Six refusals per case for underflow, overflow, unaligned ends, reversal and negative range left position and content unchanged. At both sector sizes a 160 MiB sparse Layout matched the expected boot GUID, excluded a different GUID and rejected each GPT header after toggling byte 17. The six gpt_probe controls distinguished residual arrays from blank media. In the synthetic sysfs tree wait_removed accepted immediate disappearance with no sleep or the original child disappearing after one wait. A recreated inode, start, partition index, size or dev change refused. The suite also stops a foreign GPT, mismatched geometry, unexpected ext4 and a persistent child at the deadline.
+
+Inject three real SIGINTs on the first verification of the sample or long step in Bench. Feed End, Skip, Resume and changed-target Resume at sample and Skip/Skip, End, Skip/Resume and Skip/End at long. Each interruption generated one action with SIGINT restored on return. Changed target and unconfirmed sample received no grade. The limited passes had a verified sample, incomplete status, zero confirmed long bytes and explicit outstanding work. Failing media.persist in Long after actual Zero left written zeros but credited no bytes and no grade.
+
+Peer isolation and cost
+Across 63 synthetic orders with 1, 11 and 24 entries the SAS HDD, SAS SSD missing an endurance page and SATA SSD issued 2, 4 and 2 health requests. Closing both pipes before process exit preserved status 0 versus 5. Add probe(48) to the main block of a private runner importing tests.engine.fixtures.parallel_probe.probe. For 1, 8, 11, 16 and 48 processes all arrived before the first completion. Times were 0.25, 0.39, 0.58, 0.94 and 1.96 s with verified bytes and transcripts. The largest run covered 100,687,872 long bytes. In a separate Bench run replace media.persist at the sample with probe(10) followed by OSError and keep the probe summary outside that order's stdout. All ten other processes completed 20,976,640 bytes in 0.66 s before the paused sample failed. The paused order observed final health and exited 2 without a grade.
+
+Hosted run https://github.com/Julesc013/disktest/actions/runs/53276299963
+Verified the full frozen SHA in jobs 164988426984, 164988426992, 164988426867 and 164988426940. Python 3.11, 3.12, 3.13 and 3.14 each passed 200 tests.
+Packaging job 164988426697 matched all three local SHA-256 values and passed 171 tests on each distribution with 16 application modules from each package. The release owner is checking and binding the separate offline guest evidence from job 164988426829.
+
+These are pre-release software decisions. They exclude physical drives and firmware, workshop throughput, detached helper supervision, undisclosed paths, competing remote actors, operator acceptance, stable deployment and public delivery.

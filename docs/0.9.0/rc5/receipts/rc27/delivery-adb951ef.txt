@@ -1,0 +1,61 @@
+DiskTest 0.9.0-rc.27 independent delivery review, 2 January 2027 AEDT
+Reviewer /root/rc27_delivery, kind subagent, independent true
+Frozen source commit adb951ef481ab964584ed1ae1b7668d4a7c35bd6
+Git tree e25836a10074139b5a298d1a6dd4bb76a50073c4
+sha256-tracked-inputs-v1 c3094ffdab45c97609d42977c6c9052a4b7593328079ec926badbe651eee764e
+Candidate source branch release/disktest-0.9.0-rc.27
+Candidate tag v0.9.0-rc.27
+
+R5-G6 PASS for packaging, preservation and the prerelease transaction on this input.
+R5-G7 PASS for software compatibility, direct launches and setup 2.0 on fresh prefixes.
+R5-G9 PASS for current operator guidance, release scope and transcript examples.
+
+Reproduction from a clean checkout of this commit, using disposable output paths.
+The build interpreter was Python 3.12.16. The second interpreter was 3.13.5.
+Use -B for the release tools that import adjacent modules.
+
+git rev-parse HEAD HEAD^{tree}
+python3 -B tools/release_readiness.py --fingerprint
+w=$(mktemp -d)
+umask 0002
+python3 -B tools/direct_publish.py --prepare "$w/output"
+(cd "$w/output" && sha256sum --check SHA256SUMS)
+mkdir "$w/full"
+git archive HEAD | tar -xf - -C "$w/full"
+python3 -IBS "$w/full/tools/direct_archive.py" "$w/second"
+unzip -q "$w/output/DiskTest-0.9.0-rc.27-source.zip" -d "$w/extracted"
+python3 -IBS "$w/extracted/tools/direct_archive.py" "$w/third"
+for file in "$w"/second/* "$w"/third/*
+do
+    cmp "$file" "$w/output/$(basename "$file")"
+done
+python3 -B tools/direct_publish.py --prepare "$w/compare" --compare "$w/output"
+python3 -IB -m unittest discover -s tests -p test_current_publication_083.py
+python3 -IB -m unittest discover -s tests -p test_product_publication_090.py
+python3 -IB -m unittest discover -s tests -p test_release_readiness.py
+(cd "$w/full" && python3 -IB -m unittest discover -s tests/engine -t . -v)
+(cd "$w/extracted" && python3.13 -IB -m unittest discover -s tests/engine -t . -v)
+for file in "$w"/output/DiskTest*
+do
+    (cd "$w/full" && python3 -IBS tests/engine/fixtures/packed_suite.py "$file")
+done
+python3 -B tools/check_public_markdown.py --version 0.9.0-rc.27
+pandoc -f gfm -t plain --wrap=none docs/RELEASE_0.9.0-rc.27.md
+
+SHA-256                                                          Bytes  File
+70ae19d8ebc1c5d093070986f0ebf0682e873615f696b3cad9dd28f74c699458 198456 DiskTest-0.9.0-rc.27-setup.zip
+31821c69f6d68948dcd1802aa09c5367b6a5baab80dccd47d85503067df9731a 492156 DiskTest-0.9.0-rc.27-source.zip
+c553e059e561677e1994b3caf595fcefef0c450cb142f63391a9de825ee6de4d 183958 DiskTest-0.9.0-rc.27.pyz
+6481fe21a641e27693bb400e8a406ee31693ed246c569fdb2c4a07164c17c16c    286 SHA256SUMS
+
+G6. All rebuilt files matched byte for byte. Every source/disktest Python module matched the corresponding source ZIP and PYZ member. Setup enclosed the same PYZ. The 71-member source ZIP includes test_inline.py, omitted from de852d5. The checkout-only test_publication.py is excluded. Appending one byte to a disposable copy of the source ZIP made --compare reject it by name. Publication and readiness suites passed 24 + 7 + 32. Reviewed .github/workflows/release.yml, tools/direct_publish.py and tools/publish_release.py for agreement on channel, branch, tag and latest.
+
+Additional offline rehearsal using the repository's fixtures. Substitute tests/support/product.py ProductGitHub for publish_release.GitHubCLI. Set support.publication.COMMIT and GITHUB_SHA to the frozen revision, GITHUB_REPOSITORY to support.publication.REPOSITORY and GITHUB_REF to refs/heads/release/disktest-0.9.0-rc.27. Construct the fake with direct_publish.release_metadata(Path(output), commit). Deny socket connects and DNS, permit only git subprocesses. Call direct_publish.publish(Path(output), "candidate") against the fake only. The real open register stopped before service actions. With the readiness response replaced by a passing fixture, the simulated transaction published four assets, resumed partial drafts seeded with 1, 3 or 4 assets, left latest unchanged and repeated without a command. Main, dev and the RC26 branch were refused. Changing the remote commit, tag target, digest, downloaded content without digest, label, release identity or prerelease flag failed before mutation.
+
+G7. Full Git-free archive passed 200 of 200. Extracted source ZIP passed 199 of 199. All three package origins passed 171 of 171 with 16 application modules from the selected package. No skipped cases. This includes the new topology error controls and the earlier fresh consent tests. The prepared software and disposable orders require no real device for these checks.
+
+Additional 99 launch and lifecycle calls in disposable directories including spaces and Unicode. Exercise run.py, PYZ and setup ZIP outside the source tree using both interpreters. Check application and setup versions, help and rejection of simultaneous positional and named devices. For each setup entry use --offline --prefix DIR --apply --json. Reject a wrong explicit pin before creating the prefix. Install twice, compare all formats and require a shared payload ID. Change share/disktest/current.json schema to 1 and repeat with --force. Confirm status 5 and unchanged file digests. Restore the disposable selection, damage one payload byte, require installed launch and doctor refusal, then repair with the exact program, check doctor --smoke, relocate, verify launch and uninstall. The preserved directory survived. With a temporary source copy declaring RC28 and setup 2.0.1, exercise update --setup-only, full update, rollback and rollback --setup-only. Check both identities after each switch. Adding an unknown source resource blocked even with --force --verify off. RC27 explicitly requires fresh installation. No earlier migration or cross-boundary rollback was approved.
+
+G9. Public formatting passed. Reviewed the rendered release body, operator, setup, support and control guidance, including the exclusions in docs/0.9.0/QUALIFICATION-STATUS.md. Relative file links resolved in all three extracted Markdown files. Regenerated the three RC27 text frames in docs/TERMINAL_GALLERY.md using extracted tests.engine.test_inline.rows(2), picker.frame with focus 0, height 24, hidden 0, blank token and notice, and terminal.fit at 56, 90 and 108 columns. All matched. The retained result matched Bench().run(["fictional"]), its plain log matched the screen and the 2,097,664-byte private file ended zeroed. Decline, protected storage, inspection and editing then declining left all bytes unchanged and entered no preparation.
+
+Scope. No repository changes, live publication or physical devices. The complete hosted matrix, guest and final sealed release are separate checks. Public retrieval belongs to G10. Hardware, operator and company acceptance remain external. This evidence covers a supervised evaluation candidate only.

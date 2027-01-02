@@ -63,10 +63,27 @@ class Distribution(unittest.TestCase):
             self.assertIn("DiskTest setup", self.call([*entry, "setup", "--version"], cwd=cwd))
             self.call([*entry, "--version"], code=1, cwd=cwd)
 
+    def test_previous_source_tree_and_archive_keep_one_identity(self):
+        expected = self.run_json("verify", self.source)["source"]["payload"]
+        root = self.source / "source"
+        (root / "disktest/setup").rename(root / "disktest_setup")
+        archive = self.root / "previous.zip"
+        with zipfile.ZipFile(archive, "w") as bundle:
+            for item in self.source.rglob("*"):
+                bundle.write(item, "snapshot/" + str(item.relative_to(self.source)))
+        for source in self.source, archive:
+            self.assertEqual(self.run_json("verify", source)["source"]["payload"], expected)
+        self.assertFalse(self.prefix.exists())
+
     def test_source_cannot_mix_old_and_new_setup_trees(self):
         expected = self.run_json("verify", self.source)["source"]["payload"]
         other = self.source / "source/disktest_setup"
         other.mkdir(exist_ok=True)
+        # Git can leave an empty directory or ignored bytecode on branch changes.
+        self.assertEqual(self.run_json("verify", self.source)["source"]["payload"], expected)
+        (other / "__pycache__").mkdir()
+        (other / "__pycache__/cli.pyc").write_bytes(b"stale")
+        self.assertEqual(self.run_json("verify", self.source)["source"]["payload"], expected)
         (other / "cli.py").write_bytes(b"raise AssertionError('wrong tree')")
         mixed = self.root / "mixed.zip"
         with zipfile.ZipFile(mixed, "w") as bundle:

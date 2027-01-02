@@ -1,0 +1,117 @@
+"""B15. Drive the actual PTY reader without exposing a device to the test."""
+from contextlib import contextmanager
+from dataclasses import replace
+import io
+import os
+from pathlib import Path
+import sys
+import termios
+import unittest
+from unittest.mock import patch
+
+from disktest import picker, terminal, policy
+from disktest.model import Order, Unsafe
+from disktest.output import Output, size
+from .bench import Bench
+
+
+def rows(count):
+    job = Bench()
+    job.image = Path("/dev/sda")
+    disk = job.resolve("fictional")
+    return picker.arrange(
+        [picker.row(replace(disk, path=Path("/dev", f"sd{i}"), controller="/pci/ata1"))
+         for i in range(1, count+1)] + [picker.row(disk, restriction="System")])
+
+
+@contextmanager
+def tty_output():
+    master, slave = os.openpty()
+    try:
+        termios.tcsetwinsize(slave, (16, 95))
+        original = termios.tcgetattr(slave)
+        with (os.fdopen(os.dup(slave), "r") as inp, os.fdopen(os.dup(slave), "w") as screen,
+              patch.object(sys, "stdin", inp), patch.dict(os.environ, TERM="xterm")):
+            log = Output(None, screen, defer=True)
+            assert terminal.available(log)
+            try:
+                with terminal.Panel(log) as panel:
+                    yield master, panel
+            finally:
+                assert termios.tcgetattr(slave) == original
+    finally:
+        os.close(master)
+        os.close(slave)
+
+
+class InlinePicker(unittest.TestCase):
+    def test_real_key_reader_and_single_durable_frame(self):
+        for keys, count, name, inspect in (
+                (b"\x1b[B\n", 8, "sd1", False), (b"\x1bOC\n", 48, "sd48", False),
+                (b"h\n", 8, "sda", True), (b"hH10\n", 16, "sd10", False),
+                (b"1\x7f2\n", 11, "sd2", False), (b"/dev/sda\n", 0, "/dev/sda", True),
+                (b"\x1b[200~1\ny\n\x1b[201~2\n", 8, "sd2", False)):
+            with self.subTest(keys=keys), tty_output() as (master, panel):
+                os.write(master, keys)
+                result = picker.select(panel, rows(count), False)
+                self.assertEqual((result.reference, result.inspect_only), (name, inspect))
+            self.assertEqual(panel.log.early, panel.plain)
+            self.assertNotIn("\x1b", "".join(panel.log.early))
+
+    def test_resize_eof_cancel_and_truncated_escape_restore_terminal(self):
+        for key, error in ((b"q", Unsafe), (b"\x04", EOFError), (b"\x1b", Unsafe),
+                           (b"\x1b[Zq", Unsafe), (b"", terminal.Resize)):
+            with self.subTest(key=key), self.assertRaises(error), tty_output() as (master, panel):
+                if key:
+                    os.write(master, key)
+                else:
+                    termios.tcsetwinsize(master, (8, 60))
+                picker.select(panel, rows(1), False)
+
+    def test_refresh_invalid_number_and_new_generation(self):
+        with tty_output() as (master, panel), patch.object(picker, "snapshot", return_value=rows(1)) as scan:
+            os.write(master, b"r2\n\x1b[D\x1b[B\n")
+            self.assertEqual(picker.select(panel, rows(8), True).reference, "sd1")
+            self.assertEqual(scan.call_count, 1)
+
+    def test_repeated_hide_reveal_uses_the_high_water_mark(self):
+        large = [str(i) for i in range(14)]
+        small = ["one", "two", "three"]
+        self.assertEqual(terminal.patch([], large, 1).count("\n"), 13)
+        self.assertEqual(terminal.patch(small, large, 2).count("\n"), 11)
+        self.assertEqual(terminal.patch(large, large, 1), "")
+        for update in (terminal.patch(large, small, 3), terminal.patch(small, large, 1, 14)):
+            self.assertFalse(any(s in update for s in ("\n", "1049", "[2J", "[3J")))
+        self.assertEqual(terminal.fit("粒粒粒粒", 5), "粒粒~")
+        self.assertNotIn("\x1b", terminal.fit("x\x1b[3J", 32))
+        self.assertEqual(size(2000000000000), "2,000,000,000,000 bytes (2 TB)")
+        self.assertEqual(size(1048576, binary=True), "1,048,576 bytes (1 MiB)")
+
+
+class InlineReview(unittest.TestCase):
+    def trial(self, keys, order=Order("QO1", "Example", "zero", True)):
+        from disktest.review import interactive
+        job = Bench()
+        job.image = Path("/dev/fictional")
+        disk = job.resolve("fictional")
+        plan = policy.resolve_order(disk, job.use(disk), job.observe(disk, "initial"), order)
+        panel = unittest.mock.Mock(width=110, height=30)
+        panel.key.side_effect = keys
+        log = Output(None, io.StringIO(), defer=True)
+        decision = interactive(plan, panel, log)
+        self.assertEqual(job.preparations, 0)
+        return decision
+
+    def test_edits_consume_no_consent_and_require_fresh_approval(self):
+        self.assertIsNone(self.trial(["enter"]))
+        self.assertIsNone(self.trial(["paste", "enter"]))
+        self.assertIsNone(self.trial(["y", "up", "left", "down", "enter"]))
+        self.assertEqual(self.trial(["c"]), "another")
+        plan = self.trial(["up", "left", "up", "right", "up", "enter", "A", "B", "enter",
+                           "down", "down", "down", "y", "enter"])
+        self.assertEqual(plan.order, Order("QO1", "AB", "read", False))
+
+    def test_new_policy_requires_new_decision(self):
+        decision = self.trial(["up", "up", "up", "enter", "S", "U", "N", "enter"],
+                              Order("QO1", "Example", "zero", True, True, ("waiver",)))
+        self.assertEqual(decision, Order("QO1", "SUN", "zero", True))

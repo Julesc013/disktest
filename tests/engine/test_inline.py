@@ -147,3 +147,36 @@ class InlineReview(unittest.TestCase):
                 finally:
                     os.close(master)
                     os.close(slave)
+
+
+class PickerColumns(unittest.TestCase):
+    def test_left_edges_and_content_across_widths(self):
+        from types import SimpleNamespace
+        disk = replace(rows(1)[0].disk, controller="/pci/0000:05:00.0/host0/end_device-0:1",
+                       model="界" * 20, transport="sata", medium="HDD", capacity_bytes=2000000000000)
+        row = picker.arrange([picker.row(disk, place=("Slot", 4), mounts="/media/Data")])[0]
+        for width in range(59, 200):
+            panel = SimpleNamespace(width=width, height=16)
+            lines = picker.frame(panel, [row], 0, 0, "", "")
+            head, body = [s for s, _ in lines[1:3]]
+            self.assertLessEqual(terminal.cells(body), width)
+            for key, value in (("#", "1"), ("Device", "sd1"), ("Link", "SATA"),
+                               ("Capacity", "2 TB"), ("Media", "HDD"), ("Use", "/media")):
+                self.assertEqual(head.index(key), terminal.cells(body[:body.index(value)]), (head, body))
+            if width >= 119:
+                for value in ("0000:05:00.0", "Slot 4", "界", "/media/Data"):
+                    self.assertIn(value, body)
+            if width >= 159:
+                self.assertIn("DEMO-42", body)
+
+    def test_mounted_visible_only_with_h_and_never_replaces_first_choice(self):
+        plain = rows(1)[0]
+        mounted = picker.row(replace(plain.disk, path=Path("/dev/aaa")), mounts="/media/usb")
+        items = picker.arrange([mounted, plain])
+        self.assertEqual([(x.hidden, x.number) for x in items], [(False, 1), (True, 2)])
+        for keys, name in [(b"2\nh2\n", "aaa"), (b"h1\n", "sd1"), (b"hH1\n", "sd1")]:
+            with tty_output() as (master, panel):
+                os.write(master, keys)
+                choice = picker.select(panel, items, False)
+            self.assertEqual(choice.reference, name)
+            self.assertFalse(choice.inspect_only)

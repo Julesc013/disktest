@@ -28,6 +28,8 @@ class OrderEvidence(unittest.TestCase):
         self.assertEqual(result["long_confirmed"], [0, LENGTH])
         self.assertIsNone(result["long_outstanding"])
         self.assertEqual(result["layout"]["cleanup"], "not applicable")
+        self.assertEqual(job.text.count("Not applicable"), 2)
+        self.assertIn("128 MiB", job.text)
         self.assertTrue(result["sample_verified"])
         self.assertTrue(result["final_observed"])
 

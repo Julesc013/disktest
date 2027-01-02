@@ -34,16 +34,18 @@ class Selection(unittest.TestCase):
             bench.image = Path("/dev", name)
             disk = replace(bench.resolve("fictional"), controller="/sys/devices/" + paths[link],
                            dev_id=(42, number), transport=proto, stable_id=None)
-            protected = name in data["hidden_inspection_only"] + data["never_display"]
-            rows.append(picker.row(disk, restriction=use if protected else "", place=("Slot", slot)))
+            protected = name in data["hidden_inspection_only"]
+            rows.append(picker.row(disk, restriction=use if protected else "", place=("Slot", slot),
+                                   mounts="/media/Data" if use == "mounted-data" else ""))
         ordered = picker.arrange(reversed(rows))
         normal = [r for r in ordered if not r.hidden]
         self.assertEqual([r.name for r in normal], data["ordinary_order"])
-        self.assertEqual([r.number for r in normal], list(range(1, 12)))
-        self.assertEqual(len(ordered), 19)
-        self.assertEqual([r.number for r in ordered[:11]], [r.number for r in normal])
+        self.assertEqual([r.number for r in normal if r.number], list(range(1, 9)))
+        self.assertEqual(ordered[:len(normal)], normal)
+        self.assertCountEqual([r.name for r in ordered if r.hidden and r.number], data["hidden_extra_set"])
         self.assertCountEqual([r.name for r in ordered if not r.number],
-                              data["hidden_inspection_only"] + data["never_display"])
+                              data["hidden_inspection_only"] + data["visible_inspection_only"])
+        self.assertEqual([r.number for r in ordered if r.number], list(range(1, 12)))
 
     def test_snapshot_reads_shared_inputs_once_and_survives_unrelated_failure(self):
         from disktest import picker
@@ -123,7 +125,9 @@ class Selection(unittest.TestCase):
                   patch.object(device, "resolve", side_effect=resolve), patch.object(os, "stat", status),
                   patch.object(device, "active_boot_guids", return_value=set())):
                 items = picker.snapshot(root/"sys/class/block")
-            self.assertEqual([(r.name, r.number) for r in items if not r.hidden], [("peer3", 1)])
+            self.assertTrue(all(r.hidden for r in items))
+            self.assertEqual((items[0].name, items[0].number), ("peer3", 1))
+            self.assertFalse(picker.request(items[0], False).inspect_only)
             self.assertEqual(items[0].mounts, "/media/data")
             for item in items[1:]:
                 self.assertTrue(picker.request(item, False).inspect_only)
@@ -171,3 +175,67 @@ class Selection(unittest.TestCase):
             path.symlink_to(path.name)
             with self.assertRaises((OSError, Unsafe)):
                 device.resolve(str(path))
+
+
+class ControllerViews(unittest.TestCase):
+    def setUp(self):
+        job = Bench()
+        job.image = Path("/dev/sda")
+        self.disk = job.resolve("fictional")
+
+    def test_repeated_controllers_and_protocols_are_independent(self):
+        from disktest import picker
+        def unit(name, bus, suffix, transport="scsi"):
+            path = f"/sys/devices/pci0000:00/0000:0{bus}:00.0/host{bus}/{suffix}"
+            return picker.row(replace(self.disk, path=Path("/dev", name),
+                                      transport=transport, controller=path))
+        rows = [unit("sdj", 2, "end_device-2:0", "sata"),
+                unit("sdh", 1, "end_device-1:0"),
+                unit("sdi", 1, "end_device-1:1", "pata"),
+                unit("sdk", 7, "ata7", "ata")]
+        for group, first, suffix in (("abcd", 3, "target3:0:0"), ("efgm", 5, "rport-5:0-1")):
+            rows.extend(unit("sd" + name, first+i%2, suffix) for i, name in enumerate(group))
+        ordered = picker.arrange(reversed(rows))
+        self.assertEqual([r.name for r in ordered], ["sd"+c for c in "hijacbdegfmk"])
+        self.assertEqual([r.link for r in ordered[:3]], ["SCSI", "PATA", "SATA"])
+        self.assertTrue(all(picker.request(r, False).inspect_only for r in ordered[7:11]))
+        self.assertEqual(ordered[-1].number, 8)
+
+    def test_optional_host_evidence_and_repeated_bay_zero(self):
+        from disktest import picker
+        with TemporaryDirectory() as tmp, patch.object(device, "SYS", Path(tmp)/"dev/block"):
+            root = Path(tmp)
+            (root/"class/fc_host/host3").mkdir(parents=True)
+            path = root/"0000:02:00.0/host3/target3:0:1"
+            disk = replace(self.disk, controller=str(path), transport="scsi")
+            remote = picker.arrange([picker.row(disk)])[0]
+            self.assertEqual((remote.adapter, remote.link, remote.number), ("FC", "SCSI", None))
+            self.assertFalse(remote.hidden)
+            self.assertTrue(picker.request(remote, False).inspect_only)
+            rows = []
+            for name, bus in (("sda", 1), ("sdb", 1), ("sdc", 2)):
+                path = root/f"0000:0{bus}:00.0/host1/end_device-1:1"
+                disk = replace(self.disk, controller=str(path), path=Path("/dev", name))
+                rows.append(picker.row(disk, place=("Bay", 0)))
+            result = picker.arrange(rows)
+            self.assertEqual([r.place[1] for r in result], [None, None, 0])
+
+    def test_link_and_current_rate_are_observations(self):
+        from disktest import picker
+        with TemporaryDirectory() as tmp:
+            port = Path(tmp)/"0000:01:00.0/host1/port-1:0"
+            phy = port/"phy-1:0/sas_phy/phy-1:0"
+            end = port/"end_device-1:0"
+            attrs = end/"sas_device"/end.name
+            for d in phy, attrs:
+                d.mkdir(parents=True)
+            (attrs/"target_port_protocols").write_text("stp, sata")
+            (phy/"negotiated_linkrate").write_text("6.0 Gbit")
+            (phy/"maximum_linkrate").write_text("12.0 Gbit")
+            disk = replace(self.disk, controller=str(end/"target1:0:0"), transport="scsi")
+            row = picker.row(disk)
+            self.assertEqual((row.adapter, row.link, row.rate), ("SAS", "SATA", "6 Gb/s"))
+            (phy/"negotiated_linkrate").unlink()
+            (attrs/"target_port_protocols").write_text("ssp")
+            row = picker.row(disk)
+            self.assertEqual((row.link, row.rate), ("SCSI", "—"))

@@ -113,8 +113,16 @@ def select_number(program, name, *args, trace=False):
     choices = dict((disk, int(index)) for index, disk in re.findall(
         r" (\d+)  (sd[a-z]+|nvme[0-9]+n[0-9]+) +", initial))
     assert set(choices[d] for d in sas) == set(range(1, 9)), initial
-    assert choices[extra["usb-storage"]] == max(choices.values()), initial
+    usb = extra["usb-storage"]
+    mounted = Path("/media/USB").is_mount()
+    if mounted:
+        assert usb not in choices, initial
+    else:
+        assert choices[usb] == max(choices.values()), initial
     job.send("h")
+    if mounted:
+        job.expect_exact("/media/USB")
+        assert re.search(rf" (\d+)  {usb} +", job.before), job.before
     job.expect_exact("System")
     job.send("h")
     job.expect_exact("Refresh")

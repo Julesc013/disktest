@@ -41,9 +41,10 @@ class FixtureChecks(unittest.TestCase):
     def test_picker_fixture_accounts_for_every_row_exactly_once(self):
         data = read("menu.json")
         rows = [row[0] for row in data["observed"]]
-        groups = ("ordinary_order", "hidden_extra_set", "hidden_inspection_only", "never_display")
+        groups = ("ordinary_order", "hidden_extra_set", "hidden_inspection_only")
         expected = [name for group in groups for name in data[group]]
         self.assertEqual(len(rows), len(set(rows)))
         self.assertCountEqual(rows, expected)
         self.assertEqual(data["ordinary_order"][:3], ["bay01", "bay04", "bay16"])
-        self.assertEqual(data["ordinary_order"][-1], "data-usb")
+        self.assertIn("data-usb", data["hidden_extra_set"])
+        self.assertLessEqual(set(data["visible_inspection_only"]), set(data["ordinary_order"]))

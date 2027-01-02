@@ -1,5 +1,5 @@
 {
-  "scope": "Future picker only. Each row is a synthetic host observation, not a request to find a device.",
+  "scope": "B15 controller and visibility examples. Each row is a synthetic host observation, not a request to find a device.",
   "columns": ["key", "attachment", "reported", "bay", "use"],
   "observed": [
     ["data-usb",     "usb",        "nvme", null, "mounted-data"],
@@ -22,8 +22,8 @@
     ["home",         "sas-hba-2",  "sas",     5, "home"],
     ["boot",         "sas-hba-1",  "sas",     2, "boot"]
   ],
-  "ordinary_order": ["bay01", "bay04", "bay16", "hba2", "scsi", "local", "nvme", "fc", "network", "mmc", "data-usb"],
-  "hidden_extra_set": ["hidden-other", "virtual"],
-  "hidden_inspection_only": ["swapping"],
-  "never_display": ["system", "home", "boot", "boot-alias", "efi"]
+  "ordinary_order": ["bay01", "bay04", "bay16", "hba2", "scsi", "fc", "local", "nvme", "network", "mmc"],
+  "visible_inspection_only": ["fc", "network"],
+  "hidden_extra_set": ["data-usb", "hidden-other", "virtual"],
+  "hidden_inspection_only": ["swapping", "system", "home", "boot", "boot-alias", "efi"]
 }

@@ -280,5 +280,9 @@ class ControllerViews(unittest.TestCase):
             with self.assertRaises(OSError):
                 device.attachment(disk)
             fc.unlink()
+            fc.symlink_to("retired-host")
+            with self.assertRaises(OSError):
+                device.attachment(disk)
+            fc.unlink()
             fc.mkdir()
             self.assertEqual(device.attachment(disk), "FC")

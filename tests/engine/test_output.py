@@ -243,3 +243,23 @@ class OperatorOutput(unittest.TestCase):
         self.assertEqual(job.code, 2)
         row = json.loads(job.debug[0].splitlines()[-1])
         self.assertEqual((row["human"], row["intended_exit"]), ("failed", 2))
+
+    def test_estimates_are_complete_throttled_and_never_settled_work(self):
+        from disktest.command import transfer_hint
+        line = b"\r2097152 bytes (2.1 MB, 2.0 MiB) copied, 1 s, 2.1 MB/s"
+        for cut in range(1, len(line)):
+            with self.subTest(cut=cut):
+                self.assertIsNone(transfer_hint(line[:cut]))
+                self.assertEqual(transfer_hint(line[:cut]+line[cut:]), line[1:].decode())
+        self.assertIsNone(transfer_hint(b"warning 22 bytes copied\r512 bytes (512 B)"))
+        screen = io.StringIO()
+        screen.isatty = lambda: True
+        log = Output(None, screen, defer=True)
+        log.width = 90
+        with patch("disktest.output.time.monotonic", side_effect=[1, 1.1, 1.3, 1.6]):
+            for hint in ("a", "b", "c", "c"):
+                log.progress("unconfirmed " + hint)
+        self.assertEqual(screen.getvalue().count("unconfirmed"), 2)
+        self.assertNotIn("unconfirmed b", screen.getvalue())
+        log.say("Read 128 of 256 bytes")
+        self.assertEqual(log.early, ["Read 128 of 256 bytes"])

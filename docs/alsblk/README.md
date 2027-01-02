@@ -2,11 +2,11 @@
 
 **Adaptive List Block Devices** fits a Linux block-device tree to the terminal. The command is `alsblk`. Run it once for a complete inventory or use `alsblk --live` to watch the visible rows. Press **Ctrl+C** to leave a single, full-height inventory in the ordinary terminal.
 
-**Unpublished 2.3.0-rc.2** · [Source](../../source/alsblk/alsblk.py) · [Example configuration](../../source/alsblk/alsblk.example.conf) · [Candidate notes](RELEASE.md) · [Release train](../../TODO.md#alsblk-23) · [Published 2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0)
+[**Download 2.3.0**](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.3.0) · [Source](../../source/alsblk/alsblk.py) · [Example configuration](../../source/alsblk/alsblk.example.conf) · [Release notes](RELEASE.md) · [Release train](../../TODO.md#alsblk-23) · [Previous 2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0)
 
 ## Run without installing
 
-From a checkout use the file under `source/alsblk` directly. It needs no adjacent files or setup to run. The shorter command names in this guide require the 2.3 build. Use the [2.2 instructions](https://github.com/Julesc013/disktest/blob/alsblk-v2.2.0/docs/alsblk/README.md) for the published downloads.
+From a checkout use the file under `source/alsblk` directly. It needs no adjacent files or setup to run. The shorter command names in this guide require the 2.3 build. Use the [2.2 instructions](https://github.com/Julesc013/disktest/blob/alsblk-v2.2.0/docs/alsblk/README.md) for that earlier release.
 
 ```sh
 python3 alsblk.py --about
@@ -32,7 +32,7 @@ To install for the first time, choose one of these equivalent entry points.
 
 ```sh
 python3 -IBS ./alsblk.py --setup install --user
-python3 -IBS ./alsblk-setup-v2.3.0-rc.2.zip install --user
+python3 -IBS ./alsblk-setup-v2.3.0.zip install --user
 ```
 
 The destination is `$HOME/.local/bin/alsblk`. On a terminal, review the preview and confirm with `y`. Enter and EOF cancel. If stdin, stdout or stderr is redirected, or with `--json`, changes require `--apply`. Use `--setup ACTION --help` for action-specific help. Use `--dry-run` for a read-only preview. The two flags are mutually exclusive. Check `type -a alsblk` and the two identity lines from `"$HOME/.local/bin/alsblk" --about`.
@@ -47,7 +47,7 @@ python3 -IBS ./alsblk.py --setup upgrade --user --apply
 "$HOME/.local/bin/alsblk" --setup verify --user
 ```
 
-The unextracted ZIP takes the action directly, for example `python3 -IBS ./alsblk-setup-v2.3.0-rc.2.zip upgrade --user`. The optional `--sha256 HEX` for install and upgrade pins the **program** inside the media. The command still runs local code, so check the outer download separately.
+The unextracted ZIP takes the action directly, for example `python3 -IBS ./alsblk-setup-v2.3.0.zip upgrade --user`. The optional `--sha256 HEX` for install and upgrade pins the **program** inside the media. The command still runs local code, so check the outer download separately.
 
 | Starting point | Behaviour |
 | --- | --- |
@@ -97,7 +97,16 @@ Setup checks all required bytes against the existing sizes and SHA-256 values be
 
 ### Extracted shell entry
 
-The setup ZIP includes the same standalone program, guide, example configuration, manifest, ZIP entry and `setup.sh`. Extract it to a fresh folder. The following commands **apply immediately**. The shim uses `sh`, `sha256sum` and Python.
+The setup ZIP includes the same standalone program, guide, example configuration, manifest, ZIP entry and `setup.sh`. Extract it to a fresh folder. The shell entry checks the bundled script with `sha256sum` and delegates to Python. Use `sh setup.sh ACTION [OPTIONS]` with the same actions and flags as `alsblk --setup`.
+
+```sh
+sh setup.sh status --user
+sh setup.sh upgrade --user --dry-run
+sh setup.sh verify --user --json
+sh setup.sh repair --help
+```
+
+**These short forms apply immediately.** The four actions below retain that behaviour with a scope alone or with no options (default `--user`). Additional options use the ordinary preview and confirmation rules.
 
 ```sh
 sh setup.sh install --user
@@ -194,10 +203,10 @@ python3 -B tests/alsblk/independent_process.py --output ../process.json
 python3 -B tests/alsblk/independent_live.py --output ../live.json
 python3 -B tests/delivery/alsblk/isolated_setup.py
 python3 -IBS tests/delivery/alsblk/native_options.py
-python3 -IBS tools/alsblk/build.py ../downloads --tag alsblk-v2.3.0-rc.2
-python3 -IBS tools/alsblk/build.py ../downloads --tag alsblk-v2.3.0-rc.2 --check
+python3 -IBS tools/alsblk/build.py ../downloads --tag alsblk-v2.3.0
+python3 -IBS tools/alsblk/build.py ../downloads --tag alsblk-v2.3.0 --check
 ```
 
-For the cross-release trial place the published 2.1.0 and 2.2.0 setup ZIPs in a separate folder called `../prior`. Run `python3 -IBS tests/delivery/alsblk/upgrade_trial.py ../prior`. It verifies each archive and program against the stored SHA-256 values before using disposable homes. For the original candidate, rebuild [RC1](https://github.com/Julesc013/disktest/tree/2101d8892e2f17dd6fb77d736c164c3e443169d0) into `../rc1` and append `--rc1 ../rc1` to the trial. The hosted shell job exercises all three predecessors, checks repair of the previous version and upgrades mixed user and system versions in a disposable container.
+For the cross-release trial place the published 2.1.0 and 2.2.0 setup ZIPs in a separate folder called `../prior`. Run `python3 -IBS tests/delivery/alsblk/upgrade_trial.py ../prior`. It verifies each archive and program against the stored SHA-256 values before using disposable homes. For the complete trial rebuild [RC1](https://github.com/Julesc013/disktest/tree/2101d8892e2f17dd6fb77d736c164c3e443169d0) and [RC2](https://github.com/Julesc013/disktest/tree/f7dfd556686f82ea7065d43be8d141d0047f1f26) into `../rc1` and `../rc2` using their own builders. Append `--rc1 ../rc1 --rc2 ../rc2` to the trial. The hosted shell job exercises all four predecessors, checks repair of the previous version and upgrades mixed user and system versions in a disposable container.
 
 The [2.0.0 archive and catalogue](../../releases/alsblk/2.0.0) preserve the earlier distribution and all 30 original members. The legacy DiskTest installer continues to target that version. For 2.3 use the standalone script or the setup ZIP.

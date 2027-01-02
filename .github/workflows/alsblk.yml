@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  ALSBLK_VERSION: 2.3.0-rc.2
+  ALSBLK_VERSION: 2.3.0
 
 jobs:
   compatibility:
@@ -141,10 +141,20 @@ jobs:
           sparse-checkout: |
             tools/alsblk
             source/alsblk
-      - name: Check pinned inputs and upgrade both releases and RC1
+      - name: Check out the reviewed alsblk RC2
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: f7dfd556686f82ea7065d43be8d141d0047f1f26
+          path: previous-rc2
+          persist-credentials: false
+          sparse-checkout: |
+            tools/alsblk
+            source/alsblk
+      - name: Check pinned inputs and upgrade both releases and both candidates
         run: |
           python3 -IBS previous-rc1/tools/alsblk/build.py "$RUNNER_TEMP/rc1" --tag alsblk-v2.3.0-rc.1
-          python3 -IBS tests/delivery/alsblk/upgrade_trial.py "$RUNNER_TEMP/prior" "$RUNNER_TEMP/pkg/previous" --rc1 "$RUNNER_TEMP/rc1"
+          python3 -IBS previous-rc2/tools/alsblk/build.py "$RUNNER_TEMP/rc2" --tag alsblk-v2.3.0-rc.2
+          python3 -IBS tests/delivery/alsblk/upgrade_trial.py "$RUNNER_TEMP/prior" "$RUNNER_TEMP/pkg/previous" --rc1 "$RUNNER_TEMP/rc1" --rc2 "$RUNNER_TEMP/rc2"
       - name: Run the extracted installer under actual Bash 3.2
         run: |
           python3 -IBS tools/alsblk/build.py "$RUNNER_TEMP/assets" --tag "alsblk-v$ALSBLK_VERSION"
@@ -162,7 +172,10 @@ jobs:
             -e HOME=/tmp/home -v "$RUNNER_TEMP/pkg:/pkg:ro" alsblk-legacy bash -ec '
               bash --version
               mkdir -p "$HOME"
+              bash /pkg/setup.sh install --user --dry-run --json
+              test ! -L "$HOME/.local/bin/alsblk"
               bash /pkg/setup.sh install --user
+              bash /pkg/setup.sh verify --user --json
               "$HOME/.local/bin/alsblk" --auto-version
               rm "$HOME/.local/bin/alsblk"
               bash /pkg/setup.sh repair --user

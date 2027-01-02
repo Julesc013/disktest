@@ -81,4 +81,4 @@ python3 -IB -m unittest discover -s tests/engine -t . -v
 python3 -B -m tests.engine.measure_workshop
 ```
 
-For release scope and remaining work, use the [work queue](TODO.md). [Adaptive LSBLK 2.3](docs/alsblk/README.md) is under review. The independent [stable release is 2.2.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.2.0). The [standalone program](source/alsblk/alsblk.py) and setup ZIP work without DiskTest.
+For release scope and remaining work, use the [work queue](TODO.md). [Adaptive LSBLK](https://github.com/Julesc013/disktest/blob/alsblk-v2.3.0/docs/alsblk/README.md) has its own [2.3.0 downloads](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.3.0). The [standalone program](source/alsblk/alsblk.py) and setup ZIP work without DiskTest.

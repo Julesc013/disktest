@@ -30,7 +30,7 @@ def checked_media(folder, version, record):
         return data, z.read("setup.sh")
 
 
-def run(folder, fixtures=None, rc1=None):
+def run(folder, fixtures=None, rc1=None, rc2=None):
     if os.geteuid() == 0 or not __debug__:
         raise RuntimeError("Use an ordinary account and enable assertions")
     version, artifacts = builder.payloads()
@@ -41,6 +41,12 @@ def run(folder, fixtures=None, rc1=None):
         inputs.append((rc1, "2.3.0-rc.1", dict(version="2.3.0-rc.1", sha256={
             "alsblk.py": "fda0890cf8d6ee212838ea28adf8aa8bbb0f31aba34aad8ca184676657ebf836",
             "alsblk-setup-v2.3.0-rc.1.zip": "1fa76a5afaf7f5b358cc1bee5ca02eb545f3a2a823dba44696ed13d2a7f7fc53",
+        })))
+    if rc2:
+        # Reviewed at f7dfd556686f82ea7065d43be8d141d0047f1f26.
+        inputs.append((rc2, "2.3.0-rc.2", dict(version="2.3.0-rc.2", sha256={
+            "alsblk.py": "b69efe2cd7fb5f4b56a9c728a8c2de6e9273a0bc2e69da3517581b0041da5a30",
+            "alsblk-setup-v2.3.0-rc.2.zip": "2e73b33c695c6c157872d8182d30cb9aeff761823f74a04b4f7f71a30d229c0c",
         })))
     for source, old, record in inputs:
         data, shell = checked_media(source, old, record)
@@ -153,5 +159,6 @@ if __name__ == "__main__":
     parser.add_argument("prior", type=Path)
     parser.add_argument("fixtures", type=Path, nargs="?")
     parser.add_argument("--rc1", type=Path, help="Include the first candidate rebuilt from its frozen commit")
+    parser.add_argument("--rc2", type=Path, help="Include the reviewed second candidate rebuilt from its frozen commit")
     args = parser.parse_args()
-    run(args.prior, args.fixtures, args.rc1)
+    run(args.prior, args.fixtures, args.rc1, args.rc2)

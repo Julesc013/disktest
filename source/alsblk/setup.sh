@@ -1,20 +1,21 @@
 #!/bin/sh
-# Compatibility entry. The historical install/uninstall commands include consent.
+# Only the original short forms imply consent. Forward every other option unchanged.
 set -eu
-usage() { echo 'Usage: sh setup.sh install|upgrade|repair|uninstall [--user|--system|--both]'; }
 case ${1-} in
-    -h|--help) usage; exit 0 ;;
-    install|upgrade|repair|uninstall) action=$1 ;;
-    *) usage >&2; exit 2 ;;
+    install|upgrade|repair|uninstall)
+        if [ "$#" -eq 1 ]; then
+            set -- "$1" --user --apply
+        elif [ "$#" -eq 2 ]; then
+            case "$2" in --user|--system|--both) set -- "$@" --apply ;; esac
+        fi ;;
+    ''|-h|--help)
+        echo 'Usage: sh setup.sh ACTION [OPTIONS]'
+        echo 'Short install, upgrade, repair and uninstall commands with only a scope apply immediately (default --user).'
+        echo 'Add --dry-run for a preview. The options below also work here.' ;;
 esac
-[ "$#" -le 2 ] || { usage >&2; exit 2; }
-scope=${2---user}
-case "$scope" in
-    --system) PATH=/usr/bin:/bin; export PATH ;;
-    --user|--both) ;;
-    *) usage >&2; exit 2 ;;
-esac
-if [ "$action" = repair ] && [ "$scope" = --both ]; then usage >&2; exit 2; fi
+for option do
+    if [ "$option" = --system ]; then PATH=/usr/bin:/bin; export PATH; fi
+done
 here=$(CDPATH='' cd -P "$(dirname -- "$0")" && pwd)
 src=$here/alsblk.py
 [ -f "$src" ] && [ ! -L "$src" ] || { echo "Missing regular alsblk.py" >&2; exit 1; }
@@ -27,4 +28,4 @@ python3 -IBS -c 'import sys; sys.exit(sys.version_info < (3, 8))' || {
     echo "Python 3.8 or newer required" >&2
     exit 1
 }
-exec python3 -IBS "$src" --setup "$action" "$scope" --apply
+exec python3 -IBS "$src" --setup "$@"

@@ -90,8 +90,8 @@ The 2.1 live contract supersedes the earlier scrolling proposal. Use the alterna
 | --- | --- | --- |
 | 2.1.x | Small, reproduced regressions only | Add a failing witness and adverse control. Rerun compatibility and delivery. Preserve previous assets. |
 | 2.2.0 | One offline installation and recovery path for the standalone file, executable ZIP and extracted shell entry. | Preserve native arguments and presentation. Qualify both published assets independently and preserve DiskTest latest. |
-| 2.3.0-rc.2 | Unpublished work branch. Short options, upgrade without removal, exact repair of either selection and clearer backend errors. | Rebuild 2.1 and 2.2 against published digests. Exercise continuity, old spellings, alias use, adverse cases, recovery and presentation before independent review. |
-| 2.3.0 | Promote only after explicit release approval. | Change the candidate version, exercise candidate to final upgrade, repeat independent reviews and qualification on the exact final bytes. Preserve both previous releases and the DiskTest latest pointer. |
+| 2.3.0-rc.2 | [Reviewed candidate](https://github.com/Julesc013/disktest/tree/f7dfd556686f82ea7065d43be8d141d0047f1f26). Short options, upgrade without removal, exact repair of either selection and clearer backend errors. | Rebuild 2.1 and 2.2 against published digests. Exercise continuity, old spellings, alias use, adverse cases, recovery and presentation before independent review. |
+| 2.3.0 | [Stable downloads](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.3.0) with the same actions and options through Python, ZIP and the extracted shell entry. | Verify 2.1, 2.2 and both candidate upgrades. Preserve earlier assets and the DiskTest latest pointer. |
 | 2.3.x | Reproduced regressions, migration fixes and new native option conflicts. | Retain command compatibility. Require a failing witness and a passing control. No new defaults. |
 | 2.4 | If clipping limits real work, add opt-in keyboard navigation for tall live inventories. | Keep default clipping and parent context. Exercise hotplug, resizing without queries, signal cleanup and one complete final snapshot. |
 | 2.5 | Investigate transient backend errors and repeated work with large trees. | Require a reproducible field case and measured benefit. Keep data age visible, retries bounded and the final query deadline unchanged. |
@@ -112,7 +112,7 @@ Start from [the first candidate](https://github.com/Julesc013/disktest/commit/21
 - [x] Fix confirmed backend diagnostic loss with synthetic trials. Keep default presentation, inventory collection and native passthrough stable.
 - [x] Make live explanations use the actual width and column budget. [Terminal cases](https://github.com/Julesc013/disktest/commit/28dfbdf7404a62a49558f3c88874ac44ff651462) cover a request wider than the screen and zero margin at and below the screen width. Flush each warning and completed explanation before the next poll, including on [Python 3.8 with redirected stderr](https://github.com/Julesc013/disktest/commit/89474f69a79e86026e36a664e2ab9dd3c2736a22).
 - [x] Compare [DiskTest RC26](https://github.com/Julesc013/disktest/tree/84d76f3728125efba4ba36d6e048916af98c0fa4/source/disktest_setup) and [DiskTwin 0.4](https://github.com/Julesc013/disktest/blob/5c1118cc237ee9df574ce10907044b194c6a2253/source/disktwin/setup.py). Run the three independent installers in disposable homes. Keep the [standalone design](CONTRIBUTING.md#alsblk-release-contract). Check [repair and retry](https://github.com/Julesc013/disktest/commit/3b668582a68bd677c13d3d9b734b4cc8f018efae) and [backend continuity](https://github.com/Julesc013/disktest/commit/27abe4447349802c4d173e8745ad133e754abe19) before the new freeze.
-- [ ] Require approval for stable promotion. Bind the two exact final reviews and deterministic builds to the qualifying run. Check 2.1, 2.2 and both candidates before publication.
+- [x] Extend the shell bridge to expose the existing Python maintenance actions. Keep the short forms compatible and document which commands apply immediately.
 
 ### Beyond 2.3
 
@@ -122,15 +122,16 @@ Start from [the first candidate](https://github.com/Julesc013/disktest/commit/21
 
 ### 2.3 implementation order
 
-Work from [039edb9](https://github.com/Julesc013/disktest/commit/039edb9c27d77e93b011e1f1860b91287a60a36b) on `work/alsblk-2.3.0`. Leave `alsblk`, `dev`, `main` and tags alone. No publication or automatic release. Later milestones are conditional and can be skipped.
+Start from [039edb9](https://github.com/Julesc013/disktest/commit/039edb9c27d77e93b011e1f1860b91287a60a36b) on `work/alsblk-2.3.0`. Qualify the final version on `alsblk` under the [publication rules](CONTRIBUTING.md#alsblk-release-contract). Later milestones depend on demonstrated needs.
 
 - [x] Lock in the native boundary with passing and failing examples. Keep `--help`, `--version`, `--width` and `--tree` native in first position. Add exact `--setup`, `--about`, `--usage`, `--check`, `--plan`, `--probe`, `--self-test` and `--native`. Retain `--auto`, `--live` and every existing `--auto-*` route. Support unambiguous adaptive presentation options directly.
 - [x] Reuse the offline installer for explicit `upgrade` from new media. Require an existing copy. Preserve 2.2 receipts, reject unknown or modified predecessors and handle the verified 2.1 link with explicit consent, rollback and interrupted recovery. Preserve 2.0 and manual installations.
 - [x] Profile the old code. Remove redundant work and share dispatch and setup decisions. Retain byte-equivalent inventory output, configuration, colour, terminal and native behaviour. Compare small and large synthetic inputs with the pinned baseline.
 - [x] Exercise both downloads, the shell shim, old and new arguments, user and isolated system scopes, paired failures and recovery. Keep qualification read-only. [Mixed-version trial and hosted checks](https://github.com/Julesc013/disktest/actions/runs/52989995661).
 - [x] Reproduce the first review findings. Test hard stops before each payload rename, interrupted recovery after either system result and ASCII command output with non-ASCII paths. Recheck the revised bytes independently.
-- [ ] After explicit approval only, prepare the stable version, exercise candidate-to-stable upgrade and repeat both independent decisions on the exact final candidate.
+- [x] Prepare the approved stable version and exercise candidate-to-stable upgrades. Publish only with two independent approvals and deterministic builds bound to the exact qualifying run in the validation record.
 
+- [ ] Compare common setup scenarios with DiskTwin 0.6 and DiskTest 0.9 using disposable prefixes. Keep product-specific files, receipts and rollback policies independent. Share test cases first. Revisit a shared implementation only if identical behaviour and a repeat maintenance burden justify it.
 - [ ] Consider a package-manager recipe under the name `alsblk` after release. Install the executable directly, declare Python and util-linux dependencies and leave shell aliases to users.
 
 ## Open repository issues

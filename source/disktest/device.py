@@ -165,13 +165,22 @@ def present(path):
     # marker or a non-directory sysfs attribute is evidence of absence.
     try:
         path.stat()
-    except (FileNotFoundError, NotADirectoryError):
-        return False
+    except FileNotFoundError:
+        # A dangling class link is evidence of an unresolved host. Treat only
+        # a missing directory entry as absent, even during hot removal.
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            return False
+        raise
     return True
 
 
 def is_partition(path):
-    return present(path / "partition")
+    try:
+        return present(path / "partition")
+    except NotADirectoryError:
+        return False  # A whole disk's children include regular sysfs attributes.
 
 
 def entries(path):

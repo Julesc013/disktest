@@ -126,6 +126,7 @@ class ProductPublicationTests(unittest.TestCase):
     def test_publication_choice_must_match_current_version_and_channel(self):
         import direct_publish as direct
         checks = (("0.9.0-rc.27", "candidate", "release/disktest-0.9.0-rc.27"),
+                  ("0.9.0-rc.28", "candidate", "release/disktest-0.9.0-rc.28"),
                   ("0.9.0", "stable", "main"))
         for version, channel, branch in checks:
             direct.check_route(version, channel, "refs/heads/" + branch)

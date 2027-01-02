@@ -1,7 +1,7 @@
 name: DiskTest release
 on:
   push:
-    branches: [release/disktest-0.9.0-rc.27]
+    branches: [release/disktest-0.9.0-rc.28]
   workflow_dispatch:
     inputs:
       approved_commit:
@@ -20,10 +20,10 @@ concurrency:
 jobs:
   application:
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/release/disktest-0.9.0-rc.27' &&
-       startsWith(github.event.head_commit.message, 'Publish DiskTest prerelease 0.9.0-rc.27 approved ')) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/release/disktest-0.9.0-rc.28' &&
+       startsWith(github.event.head_commit.message, 'Publish DiskTest prerelease 0.9.0-rc.28 approved ')) ||
       (github.event_name == 'workflow_dispatch' && inputs.approved_commit == github.sha &&
-       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/disktest-0.9.0-rc.27'))
+       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/disktest-0.9.0-rc.28'))
     uses: ./.github/workflows/direct-order.yml
   publish:
     needs: application

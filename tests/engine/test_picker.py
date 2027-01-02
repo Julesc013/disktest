@@ -239,3 +239,32 @@ class ControllerViews(unittest.TestCase):
             (attrs/"target_port_protocols").write_text("ssp")
             row = picker.row(disk)
             self.assertEqual((row.link, row.rate), ("SCSI", "—"))
+
+    def test_nvme_uses_endpoint_evidence_and_does_not_guess_connector(self):
+        from disktest import picker
+        with TemporaryDirectory() as tmp:
+            parent = Path(tmp)/"0000:00:01.0"
+            units = []
+            for bus, name, slot in (("04", "nvme0n1", "2"), ("03", "nvme1n1", "")):
+                pci = parent/f"0000:{bus}:00.0"
+                pci.mkdir(parents=True)
+                (pci/"current_link_speed").write_text("16.0 GT/s PCIe")
+                (pci/"current_link_width").write_text("4")
+                disk = replace(self.disk, path=Path("/dev", name), transport="nvme",
+                               controller=str(pci/"nvme"/name))
+                units.append(picker.row(disk, slots={pci.name.split(".")[0]: slot}))
+            result = picker.arrange(units)
+            self.assertEqual([r.port for r in result], ["", "PCI 2"])
+            self.assertTrue(all(r.rate == "16.0 GT/s x4" and r.link == "NVMe" for r in result))
+
+    def test_no_media_has_no_test_number_or_invented_physical_media(self):
+        from disktest import picker
+        from types import SimpleNamespace
+        disk = replace(self.disk, controller="/sys/devices/virtual/block/loop0",
+                       medium="SSD", capacity_bytes=0)
+        item, = picker.arrange([picker.row(disk)])
+        self.assertTrue(item.hidden)
+        self.assertIsNone(item.number)
+        line = picker.frame(SimpleNamespace(width=119, height=24), [item], 0, 0, "", "")[2][0]
+        self.assertIn("No media", line)
+        self.assertNotIn("SSD", line)

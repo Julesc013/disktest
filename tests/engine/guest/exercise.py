@@ -122,7 +122,7 @@ def select_number(program, name, *args, trace=False, width=126):
     job.send("h")
     if mounted:
         job.expect_exact("/media/USB")
-        appended = re.search(rf" (\d+) +{usb} +", job.before)
+        appended = re.search(rf"[> ](\d+) +{usb} +", job.before)
         assert appended, job.before
         if name == usb:
             job.sendline(appended[1])

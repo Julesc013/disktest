@@ -293,3 +293,10 @@ class TestLogDefaults(unittest.TestCase):
             self.assertLessEqual(max(map(cells, saved.splitlines())), 80)
             self.assertIn(label, "".join(saved.split()))
             self.assertIn("A" * 209, "".join(saved.split()))
+
+    def test_display_cap_can_be_narrower_than_the_saved_log(self):
+        screen = io.StringIO()
+        out = Output(None, screen, defer=True, display_width=60)
+        out.say("A" * 72)
+        self.assertEqual([len(x) for x in screen.getvalue().splitlines()], [60, 12])
+        self.assertEqual(out.early, ["A" * 72])

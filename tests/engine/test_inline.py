@@ -206,3 +206,13 @@ class PickerColumns(unittest.TestCase):
         self.assertTrue(all(terminal.cells(line) <= 80 for line in transcript))
         self.assertIn(picker.table_line(picker.columns(80), " ", "#"), transcript)
         self.assertIn("Device > sd1", transcript)
+
+    def test_capacity_keeps_its_unit_on_small_and_large_terminals(self):
+        from types import SimpleNamespace
+        item = rows(1)[0]
+        for width in (59, 79, 99, 119, 159, 199):
+            panel = SimpleNamespace(width=width, height=24)
+            for amount, text in ((138412032, "138.41 MB"), (960200000000, "960.2 GB")):
+                disk = replace(item.disk, capacity_bytes=amount)
+                line = picker.frame(panel, [replace(item, disk=disk)], -1, 0, "", "")[2][0]
+                self.assertIn(text, line)

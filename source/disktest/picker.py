@@ -88,6 +88,8 @@ def gigabits(value):
 
 def row(disk, *, restriction="", place=None, mounts="", context="", slots=None):
     """Snapshot display facts once. Never query SMART or infer a cable from a disk name."""
+    if not disk.capacity_bytes:
+        restriction = restriction or "No media"
     adapter = device.attachment(disk)
     root = Path(disk.controller or "")
     pci = next((p for p in root.parents if PCI.fullmatch(p.name)), None)
@@ -96,6 +98,8 @@ def row(disk, *, restriction="", place=None, mounts="", context="", slots=None):
     bus = (disk.link_hint or disk.transport or "").lower()
     link = {"scsi": "SCSI", "sas": "SCSI", "ata": "ATA", "sata": "SATA",
             "ide": "PATA", "pata": "PATA", "nvme": "NVMe", "mmc": "MMC"}.get(bus, "—")
+    if not bus and adapter in ("SCSI", "FC", "iSCSI") and "/target" in str(root):
+        link = "SCSI"
     rate = "—"
     port = ""
     classes = device.SYS.parent.parent / "class"
@@ -222,7 +226,7 @@ def columns(width, digits=2):
     """Only add fields or expand them. A wider screen cannot lose information."""
     widths = {"Device": 9, "Capacity": 8, "Media": 5, "Use": 8, "Host": 5, "Link": 5}
     room = width - (digits + 2) - sum(widths.values()) - len(widths) + 1
-    for name, target in (("Use", 10), ("Media", 7), ("Controller", 10), ("Place", 6),
+    for name, target in (("Capacity", 9), ("Use", 10), ("Media", 6), ("Controller", 10), ("Place", 6),
                          ("Model", 7), ("Use", 11), ("Media", 9), ("Controller", 12),
                          ("Place", 7), ("Rate", 12), ("Model", 12), ("Serial", 11),
                          ("Sector", 6), ("ID", 20), ("Device", 12), ("Use", 18),
@@ -270,7 +274,7 @@ def frame(panel, rows, focus, hidden, token, notice, *, log=False):
             controller = controller.removeprefix("0000:")
         if item.mounts:
             state = (state + " " + item.mounts).strip()
-        medium = disk.medium if disk else None
+        medium = disk.medium if disk and item.adapter != "Virtual" else None
         if disk and disk.rpm:
             medium = f"{disk.rpm} rpm"
             if len(medium) > widths["Media"]:

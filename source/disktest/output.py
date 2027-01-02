@@ -217,7 +217,7 @@ class Output:
             self._print("\r" + " " * self.progress_width + "\r", end="")
             self.pending = False
             self.last_hint = None
-        for part in wrapped(line, max(self.width, TEST_LOG_WIDTH)):
+        for part in wrapped(line, self.width if self.width >= 52 else TEST_LOG_WIDTH):
             self._print(part, tone)
         self._save(line)
 

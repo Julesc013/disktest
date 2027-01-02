@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class Activation(unittest.TestCase):
     def test_interrupt_and_converge(self):
-        from disktest_setup import transaction
-        from disktest_setup.cli import maintenance
+        from disktest.setup import transaction
+        from disktest.setup.cli import maintenance
 
         self.enterContext(redirect_stdout(StringIO()))
 
@@ -48,9 +48,9 @@ class Activation(unittest.TestCase):
                 self.assertEqual(maintenance(["uninstall", *args]), 0)
 
     def test_upgrades_keep_one_verified_choice_and_refuse_contradictions(self):
-        from disktest_setup import transaction
-        from disktest_setup.cli import maintenance
-        from disktest_setup.payload import pack, resolve_source
+        from disktest.setup import transaction
+        from disktest.setup.cli import maintenance
+        from disktest.setup.payload import pack, resolve_source
         import json
         import zipfile
         self.enterContext(redirect_stdout(StringIO()))
@@ -96,7 +96,7 @@ class Activation(unittest.TestCase):
                     self.assertEqual(maintenance(["doctor", "--smoke", *args]), 0)
 
     def test_stale_plan_space_and_confirmation_boundaries(self):
-        from disktest_setup import cli, transaction
+        from disktest.setup import cli, transaction
         from types import SimpleNamespace
         import sys
         self.enterContext(redirect_stdout(StringIO()))

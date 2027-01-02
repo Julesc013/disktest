@@ -18,7 +18,9 @@ APP = ("__init__", "__main__", "assessment", "cli", "command", "device", "filesy
 SETUP = ("__init__", "cli", "payload", "store", "transaction")
 FILES = ("disktest_entry.py", *(f"disktest/{name}.py" for name in APP),
          *(f"disktest_setup/{name}.py" for name in SETUP))
-PACKAGES = ("disktest/", "disktest_setup/")
+# The installed launcher and RC26 media use disktest_setup inside the PYZ.
+SOURCE_FILES = tuple(name.replace("disktest_setup/", "disktest/setup/") for name in FILES)
+PACKAGES = ("disktest/setup/", "disktest_setup/", "disktest/")
 INCOMPATIBLE = "Incompatible DiskTest inventory. Run setup from the complete, trusted distribution."
 MAIN = b"from disktest_entry import main\nimport sys\nraise SystemExit(main(sys.argv[1:]))\n"
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+(?:-(?:alpha|beta|rc)\.[0-9]+)?"
@@ -78,6 +80,8 @@ def declaration(data, key):
 def local_members(base):
     for package in PACKAGES:
         directory = base / "source" / package
+        if not directory.exists() and not directory.is_symlink():
+            continue
         if directory.resolve() != directory or not directory.is_dir():
             raise Problem(INCOMPATIBLE)
         for file in directory.iterdir():
@@ -86,15 +90,22 @@ def local_members(base):
 
 def portable(get, names):
     # Never silently repack a newer program without its new code or data.
-    for name in names:
-        if name.startswith(PACKAGES) and name not in FILES:
-            member = name.partition("/")[2]
-            if member not in ("README.md", "__pycache__") and not member.startswith("__pycache__/"):
-                raise Problem(INCOMPATIBLE)
+    names = set(names)
+    nested = "disktest/setup" in names or any(n.startswith("disktest/setup/") for n in names)
+    if nested and ("disktest_setup" in names or any(n.startswith("disktest_setup/") for n in names)):
+        raise Problem(INCOMPATIBLE)
+    inputs = SOURCE_FILES if nested else FILES
+    for name in names.difference(inputs, {"disktest/setup"}):
+        for package in PACKAGES:
+            if name.startswith(package):
+                member = name.removeprefix(package)
+                if member not in ("README.md", "__pycache__") and not member.startswith("__pycache__/"):
+                    raise Problem(INCOMPATIBLE)
+                break
     files = {}
     total = 0
-    for name in FILES:
-        data = get("source/" + name)
+    for name, source in zip(FILES, inputs, strict=True):
+        data = get("source/" + source)
         total += len(data)
         if total > MAX_PAYLOAD:
             raise Problem("Source exceeds the portable limit")

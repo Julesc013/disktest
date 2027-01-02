@@ -98,10 +98,15 @@ def runtime_files(root):
                 files.append(path)
     if (root / "source/disktest_entry.py").is_file():
         files.append(root / "source/disktest_entry.py")
-        setup = root / "source/disktest_setup"
-        if setup.is_symlink() or not setup.is_dir():
-            raise RuntimeError("Setup source must be an ordinary directory")
-        files.extend(sorted(setup.glob("*.py")))
+        # The recursive walk already includes the current product-owned setup.
+        setup = package / "setup"
+        legacy_setup = root / "source/disktest_setup"
+        if legacy_setup.exists() or legacy_setup.is_symlink():
+            if setup.exists() or legacy_setup.is_symlink() or not legacy_setup.is_dir():
+                raise RuntimeError("Ambiguous or linked setup source")
+            files.extend(sorted(legacy_setup.glob("*.py")))
+        elif not setup.is_dir():
+            raise RuntimeError("Missing DiskTest setup source")
         if any(p.is_symlink() for p in files):
             raise RuntimeError("Linked runtime member")
     return tuple(files)

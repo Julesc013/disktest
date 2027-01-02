@@ -188,8 +188,8 @@ class Distribution(unittest.TestCase):
 
     def test_old_provider_does_not_drop_new_members_from_source(self):
         active = self.run_json("install", "--apply")["active"]
-        for name in ("disktest/choices.py", "disktest_setup/new/entry.py",
-                     "disktest/resources/sample.json", "disktest_setup/data.json"):
+        for name in ("disktest/choices.py", "disktest/setup/new/entry.py",
+                     "disktest/resources/sample.json", "disktest/setup/data.json"):
             with self.subTest(member=name):
                 module = self.source / "source" / name
                 module.parent.mkdir(exist_ok=True)
@@ -204,7 +204,7 @@ class Distribution(unittest.TestCase):
                     self.assertIn("inventory", result["blockers"][0])
                     self.assertEqual(self.run_json("status")["active"], active)
                 module.unlink()
-                if name.count("/") == 2:
+                if module.parent.name in ("new", "resources"):
                     module.parent.rmdir()
 
     def test_local_fixture_and_other_products_never_become_release_files(self):
@@ -222,7 +222,7 @@ class Distribution(unittest.TestCase):
 
     def test_setup_only_does_not_follow_an_unchanged_app_or_block_two_repairs(self):
         old = self.run_json("install", "--apply")["active"]["app"]
-        module = self.source / "source/disktest_setup/__init__.py"
+        module = self.source / "source/disktest/setup/__init__.py"
         module.write_text(module.read_text().replace('"1.0.0"', '"1.1.0"'))
         state = self.run_json("update", self.source, "--setup-only", "--apply")["active"]
         provider = state["setup"]

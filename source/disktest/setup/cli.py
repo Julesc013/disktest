@@ -87,7 +87,8 @@ def destination(args, managed):
 
 
 def local_input():
-    return Path(getattr(__loader__, "archive", Path(__file__).resolve().parents[2]))
+    archive = getattr(__loader__, "archive", None)
+    return Path(archive) if archive else Path(__file__).resolve().parents[3]
 
 
 def launcher_bytes():

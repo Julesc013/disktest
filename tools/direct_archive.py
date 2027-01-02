@@ -6,7 +6,7 @@ import sys
 
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "source"))
-from disktest_setup.payload import FILES, pack, resolve_source
+from disktest.setup.payload import SOURCE_FILES, pack, resolve_source
 
 
 TEST_FILES = """
@@ -26,7 +26,7 @@ test_start.py test_topology.py test_workshop_health.py test_workshop_journey.py
 def source_files():
     names = ["run.py", "README.md", "docs/INSTALLATION.md", "tools/direct_archive.py",
              "tools/setup_entry.py", "tools/order_index.py", "tests/__init__.py"]
-    names.extend("source/" + name for name in FILES)
+    names.extend("source/" + name for name in SOURCE_FILES)
     # Local logs, untracked cases and the GitHub publication tests are never distributed.
     names.extend("tests/engine/" + name for name in TEST_FILES)
     for name in names:

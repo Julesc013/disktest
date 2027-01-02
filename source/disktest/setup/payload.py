@@ -91,10 +91,8 @@ def local_members(base):
 def portable(get, names):
     # Never silently repack a newer program without its new code or data.
     names = set(names)
-    nested = "disktest/setup" in names or any(n.startswith("disktest/setup/") for n in names)
-    if nested and ("disktest_setup" in names or any(n.startswith("disktest_setup/") for n in names)):
-        raise Problem(INCOMPATIBLE)
-    inputs = SOURCE_FILES if nested else FILES
+    # Decide by an authored member. A branch switch can leave the old cache.
+    inputs = SOURCE_FILES if "disktest/setup/__init__.py" in names else FILES
     for name in names.difference(inputs, {"disktest/setup"}):
         for package in PACKAGES:
             if name.startswith(package):

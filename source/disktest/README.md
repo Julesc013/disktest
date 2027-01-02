@@ -1,6 +1,6 @@
 # DiskTest runtime
 
-Use [run.py](../../run.py) from a source copy or build the [single-file archive](../../tools/direct_archive.py). Both use [the small router](../disktest_entry.py). Device requests enter `cli.main`. [Software maintenance](../disktest_setup/cli.py) is separate. See [tests](../../tests/engine/README.md) and [current work](../../TODO.md).
+Use [run.py](../../run.py) from a source copy or build the [single-file archive](../../tools/direct_archive.py). The [source entry](__main__.py) and [installed launcher](../disktest_entry.py) use the same maintenance verbs. Device requests enter `cli.main`. [Software maintenance](setup/cli.py) starts without loading the drive code. See [tests](../../tests/engine/README.md) and [current work](../../TODO.md).
 
 ## Where a change belongs
 

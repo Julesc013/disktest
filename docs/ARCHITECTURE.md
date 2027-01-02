@@ -18,15 +18,15 @@ A technician can name any Linux block device or eventually choose it from a tabl
 
 ## Small source tree
 
-[run.py](../run.py) adds the local source directory and calls [the router](../source/disktest_entry.py). A device request goes to [cli.main](../source/disktest/cli.py). Exact maintenance verbs go to the separate [setup entry](../source/disktest_setup/cli.py). The [archive builder](../tools/direct_archive.py) packages the same imported modules. The [single earlier design](https://github.com/Julesc013/disktest/blob/775277289acd55e12d0ddec7057c9cb503d3c00e/docs/ARCHITECTURE.md) preserves the function proposals before development.
+[run.py](../run.py) adds the local source directory and calls [the source entry](../source/disktest/__main__.py). Both the source entry and [the installed launcher](../source/disktest_entry.py) use the same exact maintenance verbs. A device request goes to [cli.main](../source/disktest/cli.py). Exact maintenance verbs go to the separate [setup entry](../source/disktest/setup/cli.py). The [archive builder](../tools/direct_archive.py) packages the same imported modules. The [single earlier design](https://github.com/Julesc013/disktest/blob/775277289acd55e12d0ddec7057c9cb503d3c00e/docs/ARCHITECTURE.md) preserves the function proposals before development.
 
 ## Function map
 
 | Boundary | Actual owner | Where to look first |
 | --- | --- | --- |
-| Package contents and local input identity | [payload.py](../source/disktest_setup/payload.py) | `resolve_source`, `identify`, `portable` |
-| Prefix inspection and read-only plan | [store.py](../source/disktest_setup/store.py) | `inspect_prefix`, `plan_change` |
-| Lock, stage, select, verify and recover | [transaction.py](../source/disktest_setup/transaction.py) | `apply_change`, `change`, `reconcile` |
+| Package contents and local input identity | [payload.py](../source/disktest/setup/payload.py) | `resolve_source`, `identify`, `portable` |
+| Prefix inspection and read-only plan | [store.py](../source/disktest/setup/store.py) | `inspect_prefix`, `plan_change` |
+| Lock, stage, select, verify and recover | [transaction.py](../source/disktest/setup/transaction.py) | `apply_change`, `change`, `reconcile` |
 | Reference, order, health decision, editable preview, Start | [cli.py](../source/disktest/cli.py) | `read_target`, `intake`, `read_order`, `review` |
 | Live identity, connected storage, current use and claim | [device.py](../source/disktest/device.py) | `resolve`, `related`, `inspect_use`, `prepare`, `recheck` |
 | Explicit workshop decisions | [policy.py](../source/disktest/policy.py) | `device_rules`, `use_issues`, `check_intake`, `resolve_order` |
@@ -60,7 +60,7 @@ After preparation, `Run` owns one confirmed prefix and one remaining interval. L
 
 ## Review budget
 
-Measure the order code, entry and optional setup separately. Count comments and spacing with `wc -l run.py source/disktest/*.py source/disktest_entry.py source/disktest_setup/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc26-software-review) separately from fixture timings.
+Measure the order code, entry and optional setup separately. Count comments and spacing with `wc -l run.py source/disktest/*.py source/disktest_entry.py source/disktest/setup/*.py` and report the exact revision if comparing. Prefer replacing one misleading boundary over enforcing a line count. Inspect [the guest observations](0.9.0/QUALIFICATION-STATUS.md#rc26-software-review) separately from fixture timings.
 
 ## Extending the evidence without another logger
 
@@ -104,12 +104,23 @@ First implement the line path and adverse cases with the existing intake. Add a 
 
 ### Why setup stays separate
 
-| Arrangement considered | Consequence | Decision |
+An operator can use a single download on a machine with no other product installed. Keep one owner for each product’s file writes, receipts and recovery. Match the actions where their effects agree. Use an explicit preview when comparing commands.
+
+| Product | Where to change setup | Preview an upgrade from trusted new media |
 | --- | --- | --- |
-| Keep `source/disktest_setup/` and `source/disktest_entry.py` | Explicit product ownership. Maintenance stays reachable before importing the application. A separate provider can be selected in the same state record. | Keep. The five modules separate identity, CLI, payload, planning and transactional changes. |
-| Rename it to `source/setup/` | Changes import names, source inventory, installed provider compatibility and packaging for all callers. It still needs product-specific ownership. | Reconsider only if two working products demonstrate the same operations and agree on their semantics. |
-| Move to `source/disktest/setup.py` | Pulls maintenance through the application package and puts about a thousand lines behind one module. A damaged parent can prevent ordinary recovery. | Keep application imports out of the maintenance entry. |
-| Ship a second authored installer or an extra setup PYZ | Adds a version, compatibility and download choice. The existing setup ZIP already carries the same portable bytes and a small entry. | Offer a separate format only for a measured distribution constraint. Keep one provider implementation. |
+| [Adaptive LSBLK 2.3](https://github.com/Julesc013/disktest/tree/alsblk-v2.3.0/source/alsblk) | The standalone Python file owns every decision. The ZIP and its shell entry forward arguments. | `python3 -IBS alsblk.py --setup upgrade --user --dry-run` |
+| [DiskTwin 0.5](https://github.com/Julesc013/disktest/tree/disktwin-v0.5.0/source/disktwin) and proposed 0.6 | Edit the separate Python module. The builder includes it in the portable script. | `python3 -IBS disktwin.py upgrade --user --dry-run` |
+| DiskTest 0.9 | [setup/](../source/disktest/setup/) owns source identity, the CLI, inspection and the transaction. The setup ZIP embeds the same portable application. | `python3 -IBS run.py upgrade --user --dry-run` |
+
+Adaptive LSBLK passes ordinary operands to native `lsblk`. Keep its explicit `--setup` and the older `--auto-setup` spelling. The extracted `sh setup.sh upgrade --user` applies immediately for compatibility. Include `--dry-run` for a preview. DiskTwin and DiskTest can select an application and a setup provider independently. ALSBLK retains a previous program. A common uninstall or rollback implementation would need to distinguish those models.
+
+**DiskTest layout.** The [builder](../tools/direct_archive.py) ships nested source. The [inventory](../source/disktest/setup/payload.py) maps it to the established `disktest_setup` package in the PYZ. Existing launchers can reach maintenance after either upgrade or rollback. The new provider can read a complete earlier layout. An RC26 provider refuses the nested source layout and can still read a compatible PYZ. Start upgrades from the new media. Never overlay two sets of source files. A cache left behind by Git has no authority. The package initializer defers the application version so maintenance can open when the application CLI or version import fails. For a damaged package root use intact external media.
+
+| Alternative | Immediate effect | Long-term decision |
+| --- | --- | --- |
+| Another shell or Python entry beside every download | Adds a file to locate, verify and keep in sync. A forwarding wrapper can help a specific shell. | Keep the ALSBLK compatibility entry. Add another wrapper only for a demonstrated workflow and route every change through the existing provider. |
+| A shared `source/setup/` with product adapters | Introduces three packaging changes, new import paths and a cross-product upgrade matrix before the first shared fix. | Revisit after repeated fixes to the same operation. Bundle any proven helper into each product and verify it independently. Avoid a machine-wide shared provider. |
+| Three forks of DiskTest setup | Copies DiskTest’s lock, launcher, roles and recovery obligations into smaller products. | Keep separate implementations and share test scenarios first. Record different consent, ownership and recovery rules explicitly. |
 
 When adding a file, update the provider's explicit inventory, rebuild all formats and import the feature itself from clean media. Exercise the older provider on the new directory, repository ZIP, curated ZIP, setup ZIP and PYZ. Either preserve the full new identity or refuse before activation and direct the operator to the compatible local media. Use the new provider to upgrade and then roll back. A passing `--version` cannot prove a lazy import. For a future nested package or data format, revise the inventory protocol and give old providers a tested refusal path first.
 

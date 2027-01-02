@@ -1,6 +1,6 @@
 # DiskTest 0.9 RC26
 
-DiskTest runs one Linux storage qualification order from a local Python file. RC26 is a development build for supervised evaluation on a dedicated station. Type a device directly. No menu or installation is required.
+DiskTest runs one Linux storage qualification order from a local Python file. The [published RC26 files](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.26) are for supervised evaluation on a dedicated station. The development checkout includes subsequent setup changes and retains the RC26 version until the next candidate. Type a device directly. No menu or installation is required.
 
 **Use inspection first.** Both Read and Zero orders erase data. Read writes a verification sample and ordinarily replaces the partition table, creates a temporary filesystem and removes it. Only `--inspect` requests information alone. Never run an order against a device whose contents must survive.
 
@@ -65,4 +65,4 @@ python3 -IB -m unittest discover -s tests/engine -t . -v
 python3 -IBS tools/direct_archive.py dist
 ```
 
-Earlier setup, menu, settings, upgrade, wheel and demo instructions apply to their original releases. The [RC23 tree and tests](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.23) remain available for comparison. Adaptive LSBLK is separate.
+Earlier setup, menu, settings, upgrade, wheel and demo instructions apply to their original releases. The [RC23 tree and tests](https://github.com/Julesc013/disktest/tree/v0.9.0-rc.23) remain available for comparison. Use the separate [Adaptive LSBLK 2.3.0](https://github.com/Julesc013/disktest/releases/tag/alsblk-v2.3.0) and [DiskTwin 0.5.0](https://github.com/Julesc013/disktest/releases/tag/disktwin-v0.5.0) downloads for those commands. The legacy companion in the DiskTest development tree belongs to the frozen 2.0 archive. Each product runs and installs on its own.

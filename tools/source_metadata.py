@@ -102,9 +102,13 @@ def runtime_files(root):
         setup = package / "setup"
         legacy_setup = root / "source/disktest_setup"
         if legacy_setup.exists() or legacy_setup.is_symlink():
-            if setup.exists() or legacy_setup.is_symlink() or not legacy_setup.is_dir():
-                raise RuntimeError("Ambiguous or linked setup source")
-            files.extend(sorted(legacy_setup.glob("*.py")))
+            if legacy_setup.is_symlink() or not legacy_setup.is_dir():
+                raise RuntimeError("Setup source must be an ordinary directory")
+            if setup.exists():
+                if any(p.name not in ("README.md", "__pycache__") for p in legacy_setup.iterdir()):
+                    raise RuntimeError("Ambiguous setup source")
+            else:
+                files.extend(sorted(legacy_setup.glob("*.py")))
         elif not setup.is_dir():
             raise RuntimeError("Missing DiskTest setup source")
         if any(p.is_symlink() for p in files):

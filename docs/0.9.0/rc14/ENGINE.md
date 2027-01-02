@@ -100,7 +100,7 @@ If persistent continuation becomes necessary, store the smallest versioned recor
 
 ### One interface
 
-A tiny first-argument router recognises exact maintenance verbs before importing the application. Empty input, an ordinary name or a device flag follow the direct route unchanged. Use `--device setup` to disambiguate an operand. Source, module, PYZ and managed commands reach one implementation in `source/disktest_setup/`. A broken application must leave maintenance reachable from intact media. Setup help and inspection never run drive discovery, start an order, request device privileges or create a test log.
+A tiny first-argument router recognises exact maintenance verbs before importing the application. Empty input, an ordinary name or a device flag follow the direct route unchanged. Use `--device setup` to disambiguate an operand. Source, module, PYZ and managed commands reach one implementation in `source/disktest/setup/`. Keep the private `disktest_setup` package name inside the PYZ so an existing installed launcher can still select either generation. A broken application must leave maintenance reachable from intact media. Setup help and inspection never run drive discovery, start an order, request device privileges or create a test log.
 
 | Action | Single responsibility |
 | --- | --- |

@@ -47,6 +47,37 @@ class Distribution(unittest.TestCase):
         self.call([*PYTHON, run, "--device", "setup"], code=1)
         self.assertFalse(self.prefix.exists())
 
+    def test_setup_lives_inside_the_product_but_keeps_the_installed_protocol(self):
+        root = self.source / "source"
+        setup = root / "disktest/setup"
+        self.assertTrue((setup / "cli.py").is_file())
+        self.assertFalse((root / "disktest_setup").exists())
+        with zipfile.ZipFile(self.pyz) as portable:
+            # Existing launchers address the private package by this name.
+            for module in setup.glob("*.py"):
+                self.assertEqual(portable.read("disktest_setup/" + module.name), module.read_bytes())
+            self.assertFalse(any(n.startswith("disktest/setup/") for n in portable.namelist()))
+        (root / "disktest/version.py").write_text("raise RuntimeError('broken application version')")
+        for entry, cwd in (([*PYTHON, self.source / "run.py"], self.root),
+                           ([sys.executable, "-BS", "-m", "disktest"], root)):
+            self.assertIn("DiskTest setup", self.call([*entry, "setup", "--version"], cwd=cwd))
+            self.call([*entry, "--version"], code=1, cwd=cwd)
+
+    def test_source_cannot_mix_old_and_new_setup_trees(self):
+        expected = self.run_json("verify", self.source)["source"]["payload"]
+        other = self.source / "source/disktest_setup"
+        other.mkdir(exist_ok=True)
+        (other / "cli.py").write_bytes(b"raise AssertionError('wrong tree')")
+        mixed = self.root / "mixed.zip"
+        with zipfile.ZipFile(mixed, "w") as bundle:
+            for file in self.source.rglob("*"):
+                if file.is_file():
+                    bundle.write(file, str(file.relative_to(self.source)))
+        for source in (self.source, mixed):
+            self.run_json("install", source, "--apply", "--force", "--verify", "off", code=3)
+        self.assertFalse(self.prefix.exists())
+        self.assertEqual(self.run_json("verify", self.zip)["source"]["payload"], expected)
+
     def test_three_media_one_identity_and_no_implicit_install(self):
         setup, = self.media.glob("*-setup.zip")
         with zipfile.ZipFile(setup) as bundle:

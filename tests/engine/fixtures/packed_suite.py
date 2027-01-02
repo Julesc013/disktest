@@ -1,5 +1,6 @@
 """B14. Run software cases with imports bound to a verified copy of one download."""
 from pathlib import Path
+import subprocess
 import sys
 import zipfile
 from tempfile import TemporaryDirectory
@@ -12,10 +13,10 @@ CHECKOUT_TESTS = {"test_package", "test_scaffold", "test_publication", "test_set
 
 
 def verify_download(download, folder):
-    from tools.direct_archive import build
-
+    # Rebuild in another interpreter so the checkout cannot preload disktest.
     reference = folder / "reference"
-    build(reference)
+    subprocess.run([sys.executable, "-IBS", ROOT / "tools/direct_archive.py", reference],
+                   check=True, timeout=30)
     expected = reference / download.name
     if not expected.is_file():
         raise SystemExit("Expected the release PYZ or runnable source ZIP for this checkout")

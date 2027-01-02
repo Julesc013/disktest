@@ -2,7 +2,8 @@
 
 | Action during a test | Consequence |
 | --- | --- |
-| Ctrl+C | Opens status for the current operation. Type a selection and Enter. Work in progress can still settle while status is visible. |
+| Ctrl+C before Start | Cancels the selection or draft. A resize during review cancels approval. A resize in the picker returns to direct entry. |
+| Ctrl+C during the order | Opens status for the current operation. Type a selection and Enter. Work in progress can still settle while status is visible. |
 | R or Enter | Resume. A finished step remains finished. Other unrecognised input prompts again. |
 | S on an ordinary step | Stop when safe and omit that step. Required observations and assessment cannot be skipped. A skipped cleanup can leave a temporary layout and suppress conflicting work. |
 | S on the long operation | First defer the unconfirmed remainder, observe health and return. A second accepted Skip omits the remaining interval for this order. |

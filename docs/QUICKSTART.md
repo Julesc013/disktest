@@ -7,8 +7,8 @@ python3 -IBS run.py --version
 sudo python3 -IBS run.py --inspect /dev/sdX
 ```
 
-Substitute the intended whole-device name. The version must be `0.9.0-rc.26`. Inspection has no Start and requests no unmount. Confirm the disk identity, capacity, current use and health. A diagnostic file is created on the station. Check the reported tools and writer status where shown. A successful inspection is a read-only observation and grants no permission to test.
+Substitute the intended whole-device name. The version must be `0.9.0-rc.27`. Inspection has no Start and requests no unmount. Confirm the disk identity, capacity, current use and health. A diagnostic file is created on the station. Check the reported tools and writer status where shown. A successful inspection is a read-only observation and grants no permission to test.
 
-**Every order erases data, including Read.** For a dedicated disposable device only, start `sudo python3 -IBS run.py`. Enter the name, order and brand. Choose the optional log. Review the [exact effects](WORKSHOP_PROCEDURE.md). Press Enter to decline. Use E to edit the order, or A to inspect another device. A new order needs a fresh approval. Use Yes only when the complete plan is authorised. See [control and recovery](RUN_RECOVERY.md) before leaving the job.
+**Every order erases data, including Read.** For a dedicated disposable device only, start `sudo python3 -IBS run.py`. Select a number or type a name and press Enter. H shows hidden devices. Enter the order and brand. Choose the optional log. Review the [exact effects](WORKSHOP_PROCEDURE.md). Press Enter to decline. Use arrows to select and change fields, S to return to Start and C to change drive. The plain prompt offers E to re-enter order details. A new order needs a fresh approval. Use Yes only when the complete plan is authorised. See [control and recovery](RUN_RECOVERY.md) before leaving the job.
 
 [Current operator guide](../README.md) · [Earlier guide through RC23](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.23/docs/QUICKSTART.md)

@@ -2,16 +2,16 @@
 
 ## Choose a distribution
 
-Use one trusted local copy. No account, network, package manager, separate hash file or other DiskTest product is required. RC26 is a candidate for supervised evaluation. Check the exact file before elevating. Running a download executes its code even when the first action is verification. Use a separate trusted program or copy for independent checks.
+Use one trusted local copy. No account, network, package manager, separate hash file or other DiskTest product is required. RC27 is a candidate for supervised evaluation. Check the exact file before elevating. Running a download executes its code even when the first action is verification. Use a separate trusted program or copy for independent checks.
 
 | Copy | First command | What happens |
 | --- | --- | --- |
-| Portable PYZ | `python3 -IBS DiskTest-0.9.0-rc.26.pyz --version` | Runs the application directly. Add maintenance verbs in place of `--version`. |
+| Portable PYZ | `python3 -IBS DiskTest-0.9.0-rc.27.pyz --version` | Runs the application directly. Add maintenance verbs in place of `--version`. |
 | Extracted source ZIP or checkout | `python3 -IBS run.py --version` | Uses local source. No build or Git metadata needed. |
-| Setup ZIP | `python3 -IBS DiskTest-0.9.0-rc.26-setup.zip --user --dry-run` | Starts setup. To run loose, extract and use the included `disktest.pyz`. |
+| Setup ZIP | `python3 -IBS DiskTest-0.9.0-rc.27-setup.zip --user --dry-run` | Starts setup. To run loose, extract and use the included `disktest.pyz`. |
 | Managed installation | `/usr/local/bin/disktest --version` | Checks the selected application at this prefix. Use the actual path for a different scope. |
 
-Expect `DiskTest 0.9.0-rc.26` for the application and `DiskTest setup 1.0.0` for `setup --version`. Use `--inspect` with the application for a named read-only inspection. **Both Read and Zero orders can erase data.** A setup command cannot approve an order. An older alias or a stale shell command may still select an unrelated program. Verify the absolute path, including when switching accounts.
+Expect `DiskTest 0.9.0-rc.27` for the application and `DiskTest setup 2.0.0` for `setup --version`. Use `--inspect` with the application for a named read-only inspection. **Both Read and Zero orders can erase data.** A setup command cannot approve an order. An older alias or a stale shell command may still select an unrelated program. Verify the absolute path, including when switching accounts.
 
 ## Workshop station checklist
 
@@ -43,11 +43,11 @@ The installed entry defaults to its own prefix. A loose administrative invocatio
 
 `setup`, `install`, `update` and `upgrade` use the same planner. Give an installed command one local source as a positional argument or with `--source PATH`. Accepted sources include an extracted product directory, full repository directory, repository source ZIP with one root, curated source ZIP, PYZ and setup ZIP. Use a writable private temporary directory for the setup ZIP. The running loose PYZ needs no extraction. A managed prefix requires ordinary executable Unix storage with local locking, durable writes and atomic rename. Setup creates new directories without group or public write access and respects a stricter creation mask. It leaves existing permissions unchanged. For a shared system command, use a trusted administrator environment with a standard mask such as 022 and a traversable prefix. Confirm the absolute command works as the intended technician as well as the installer. A restrictive mask such as 077 may leave new directories accessible only to the owner.
 
-**Upgrading across layouts.** Start with the trusted incoming copy. For example, after locating the existing installation, run `python3 -IBS ./new.pyz setup --prefix /path/to/existing/prefix` using the actual local file and original destination. Check the application and setup versions in the preview. After approval run that prefix’s `bin/disktest doctor --smoke`, then exercise the feature you need without approving a physical order. The smoke check runs the two version commands only.
+**Fresh start at RC27.** Setup 2.0 uses version 2 selection records and one `disktest/` package with nested `setup/`. Choose an unused prefix or one from which the previous copy has already been removed. A pre-RC27 selection, legacy source layout or differently owned command is a conflict. No migration, overwrite or rollback across this boundary is supported. Preserve any earlier records. Use matching old media separately to manage an old installation.
 
-An older installer can report “Incompatible DiskTest inventory” or a missing source root for a newer format. The RC26 reader accepts the original PYZ and setup ZIP layout, but refuses the nested source tree. A new module can also change the portable inventory. Do not use `--force` or `--verify off` to resolve a layout mismatch. Use setup from the complete incoming distribution. If that also fails, keep the old installation and inspect the reported conflict before choosing another prefix.
+Use the complete incoming copy for subsequent compatible updates. Check the application and setup versions in the preview. After approval use that prefix’s `bin/disktest doctor --smoke` and check the feature you need. Smoke runs version commands only.
 
-Keep one complete source layout. DiskTest setup now lives in `source/disktest/setup/`. This development reader also accepts a matching earlier inventory at `source/disktest_setup/`. Avoid combining the two. Extra code or data in these packages blocks source installation to prevent silent omissions. Keep local notes and editor backups outside them. Package README.md files and Python bytecode caches are ignored.
+Keep the complete `source/disktest/` tree including `launcher.py` and `setup/`. Extra executable code and unexpected data can block installation. Keep editor backups out of the package. Neither `--force` nor `--verify off` makes a different inventory compatible.
 
 ## Inspect and change one selection
 

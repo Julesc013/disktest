@@ -91,7 +91,7 @@ def intake(req, args, commands):
     log.record("inspection", device=asdict(disk), use=asdict(use))
     baseline = health.observe(disk, "initial", 0, commands)
     log.observed(baseline)
-    log.field("Attachment", baseline.attachment or "Unknown")
+    log.field("Attachment", baseline.attachment or device.attachment(disk))
     log.field("Protocol", baseline.protocol or "Unknown")
     if "health identity mismatch" in baseline.gaps:
         raise Unsafe("Resolve the conflicting health identity before testing")

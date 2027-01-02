@@ -1,4 +1,5 @@
 """One read-only inventory. Only the selected reference enters normal intake."""
+from collections import Counter
 from dataclasses import dataclass, replace
 from pathlib import Path
 import re
@@ -7,82 +8,137 @@ from . import device, terminal
 from .model import Device, TargetRequest, Unsafe
 from .output import magnitude, size
 
-LINKS = ("SAS HBA", "SCSI", "ATA", "NVMe", "FC", "iSCSI", "MMC", "USB")
+ADAPTERS = ("SAS", "SCSI", "FC", "ATA", "NVMe", "iSCSI", "MMC", "USB")
+PCI = re.compile(r"[\da-f]{4}:[\da-f]{2}:[\da-f]{2}\.[0-7]", re.I)
+NO_PLACE = ("", None)
 
 
 @dataclass(frozen=True)
 class Row:
     name: str
     disk: Device | None
-    link: str = "Unknown"
+    adapter: str = "Unknown"
     controller: str = ""
-    place: tuple = ("", None)
+    link: str = "—"
+    place: tuple = NO_PLACE
+    rate: str = "—"
     mounts: str = ""
     restriction: str = ""
     context: str = ""
     number: int | None = None
+    port: str = ""
 
     @property
     def hidden(self):
-        return bool(self.restriction) or self.link not in LINKS
+        return bool(self.mounts or self.restriction) or self.adapter not in ADAPTERS
+
+    @property
+    def inspection(self):
+        return self.restriction or ("Remote" if self.adapter in device.REMOTE else "")
 
 
-def attachment(disk):
-    path = (disk.controller or "").lower()
-    bus = (disk.transport or "").lower()
-    if "/usb" in path or bus == "usb":
-        return "USB"
-    if "/rport-" in path or bus in ("fc", "fibre"):
-        return "FC"
-    if re.search(r"/session\d+", path) or bus == "iscsi":
-        return "iSCSI"
-    if "/virtual/" in path:
-        return "Virtual"
-    host = re.search(r"/(host[0-9]+)/", path)
-    if ("/end_device-" in path or "/sas" in path or bus == "sas" or
-            (host and (device.SYS.parent.parent / "class/sas_host" / host[1]).exists())):
-        return "SAS HBA"
-    if "/nvme" in path or bus == "nvme":
-        return "NVMe"
-    if "/mmc" in path or bus == "mmc":
-        return "MMC"
-    if re.search(r"/(ata|ide)\d+", path):
-        return "ATA"
-    if "/target" in path or bus == "scsi":
-        return "SCSI"
-    return "ATA" if bus in ("ata", "sata", "pata", "ide") else "Unknown"
+def pci_slots():
+    """Use only unambiguous endpoint addresses supplied by the platform."""
+    slots = {}
+    try:
+        for slot in (device.SYS.parent.parent / "bus/pci/slots").iterdir():
+            address = device.optional(slot / "address")
+            if address:
+                slots[address] = None if address in slots else slot.name
+    except OSError:
+        return {}
+    return slots
 
 
-def location(disk):
-    """Report an exposed slot or direct PHY. No inference of cable or bay order."""
-    hardware = Path(disk.controller) / "device"
-    slots = {device.optional(p/"slot") for p in hardware.glob("enclosure_device:*")}
+def sas_path(root):
+    """A drive-side SAS target and a single direct PHY, if exposed."""
+    for end in root.parents:
+        if end.name.startswith("end_device-"):
+            target = end / "sas_device" / end.name
+            if "/expander-" not in str(end):
+                phys = list(end.parent.glob("phy-*"))
+                if len(phys) == 1:
+                    return target, phys[0] / "sas_phy" / phys[0].name
+            return target, None
+    return None, None
+
+
+def location(root, target, phy):
+    slots = {device.optional(p/"slot") for p in (root/"device").glob("enclosure_device:*")}
     if len(slots) == 1:
         slot = slots.pop()
-        if slot and slot.isdecimal():
+        if slot and slot.isdecimal() and len(slot) < 10:
             return "Slot", int(slot)
-    for base in Path(disk.controller).parents:
-        if base.name.startswith("end_device-"):
-            transport = base/"sas_device"/base.name
-            bay = device.optional(transport/"bay_identifier")
-            if bay and bay.isdecimal() and int(bay) < 255:
-                return "Bay", int(bay)
-            if "/expander-" not in str(base):
-                phys = list(base.parent.glob("phy-*"))
-                if len(phys) == 1:
-                    value = device.optional(phys[0]/"phy_identifier")
-                    if value and value.isdecimal():
-                        return "PHY", int(value)
-            break
-    return "", None
+    if target:
+        bay = device.optional(target/"bay_identifier")
+        if bay and bay.isdecimal() and len(bay) <= 3 and int(bay) < 255:
+            return "Bay", int(bay)
+    if phy:
+        value = device.optional(phy/"phy_identifier")
+        if value and value.isdecimal() and len(value) <= 3:
+            return "PHY", int(value)
+    return NO_PLACE
 
 
-def row(disk, *, restriction="", place=None, mounts="", context=""):
-    link = attachment(disk)
-    if place is None:
-        place = location(disk) if link == "SAS HBA" and disk.controller else ("", None)
-    controller = (disk.controller or "").split("/host", 1)[0] if link == "SAS HBA" else ""
-    return Row(disk.path.name, disk, link, controller, place, mounts, restriction, context)
+def gigabits(value):
+    match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(?:Gbps|Gbit(?:/s)?|Gb/s)", value or "", re.I)
+    return f"{float(match[1]):g} Gb/s" if match else "—"
+
+
+def row(disk, *, restriction="", place=None, mounts="", context="", slots=None):
+    """Snapshot display facts once. Never query SMART or infer a cable from a disk name."""
+    adapter = device.attachment(disk)
+    root = Path(disk.controller or "")
+    pci = next((p for p in root.parents if PCI.fullmatch(p.name)), None)
+    host = next((p for p in reversed(root.parts) if re.fullmatch(r"host\d+", p)), "")
+    controller = pci.name if pci else host
+    bus = (disk.link_hint or disk.transport or "").lower()
+    link = {"scsi": "SCSI", "sas": "SCSI", "ata": "ATA", "sata": "SATA",
+            "ide": "PATA", "pata": "PATA", "nvme": "NVMe", "mmc": "MMC"}.get(bus, "—")
+    rate = "—"
+    port = ""
+    classes = device.SYS.parent.parent / "class"
+    try:
+        if adapter == "SAS":
+            target, phy = sas_path(root)
+            if place is None:
+                place = location(root, target, phy)
+            protocols = device.optional(target/"target_port_protocols") if target else None
+            flags = set(re.findall("[a-z]+", (protocols or "").lower()))
+            if "sata" in flags and "ssp" not in flags:
+                link = "SATA"
+            elif "ssp" in flags and "sata" not in flags:
+                link = "SCSI"
+            if phy:
+                rate = gigabits(device.optional(phy/"negotiated_linkrate"))
+        elif adapter == "ATA":
+            port = next((p for p in root.parts if re.fullmatch(r"(ata|ide)\d+", p)), "")
+            if port.startswith("ata"):
+                rate = gigabits(device.optional(classes/"ata_link"/("link"+port[3:])/"sata_spd"))
+                if rate != "—" and link in ("ATA", "SCSI", "—"):
+                    link = "SATA"
+            elif port.startswith("ide"):
+                link = "PATA"
+        elif adapter == "NVMe" and pci:
+            speed = device.optional(pci/"current_link_speed") or ""
+            lanes = device.optional(pci/"current_link_width")
+            if (match := re.match(r"([\d.]+) GT/s", speed)) and lanes and lanes.isdecimal():
+                rate = f"{match[1]} GT/s x{lanes}"
+        elif adapter == "FC" and host:
+            rate = gigabits(device.optional(classes/"fc_host"/host/"speed"))
+        elif adapter == "USB":
+            usb = next((p for p in root.parents if re.fullmatch(r"\d+-[\d.]+", p.name)), None)
+            if usb:
+                port = usb.name
+                speed = device.optional(usb/"speed") or ""
+                if re.fullmatch(r"\d+(?:\.\d+)?", speed):
+                    rate = f"{float(speed)/1000:g} Gb/s" if float(speed) >= 1000 else speed+" Mb/s"
+    except OSError:
+        pass  # A disappearing optional attribute cannot remove a disk from the snapshot.
+    if pci and slots and (slot := slots.get(controller.split(".")[0])):
+        port = port or "PCI " + slot
+    return Row(disk.path.name, disk, adapter, controller, link, place or NO_PLACE, rate,
+               mounts, restriction, context, port=port or host)
 
 
 def natural(value):
@@ -90,21 +146,20 @@ def natural(value):
 
 
 def arrange(rows):
-    """Number ordinary drives first. Uncertain and protected observations have no number."""
+    """Use one ordering for every family. H appends rows without disturbing choices."""
     rows = list(rows)
-    positions = {}
-    for item in rows:
-        if item.place[1] is not None:
-            positions.setdefault(item.controller, []).append(item.place)
+    positions = Counter((r.controller, r.place) for r in rows if r.place[1] is not None)
+    rows = [replace(r, place=NO_PLACE) if positions[r.controller, r.place] > 1 else r for r in rows]
+
     def order(item):
-        places = positions.get(item.controller, ())
-        comparable = len({label for label, _ in places}) == 1 and places.count(item.place) == 1
-        position = item.place[1] if comparable else None
-        group = LINKS.index(item.link) if item.link in LINKS else len(LINKS)
-        return (bool(item.restriction), item.hidden, group, natural(item.controller),
-                position is None, position, natural(item.name))
-    return [replace(item, number=None if item.restriction else n)
-            for n, item in enumerate(sorted(rows, key=order), 1)]
+        group = ADAPTERS.index(item.adapter) if item.adapter in ADAPTERS else len(ADAPTERS)
+        label, index = item.place
+        return (item.hidden, item.hidden and bool(item.inspection), group, natural(item.controller),
+                index is None, label, index, natural(item.name))
+
+    choices = iter(range(1, len(rows)+1))
+    return [replace(item, number=None if item.inspection else next(choices))
+            for item in sorted(rows, key=order)]
 
 
 def snapshot(block=Path("/sys/class/block")):
@@ -121,6 +176,7 @@ def snapshot(block=Path("/sys/class/block")):
     except (OSError, ValueError) as exc:
         issues.append(f"Boot identity unknown — {exc}")
         boot = set()
+    slots = pci_slots()
     items = []
     for entry in block.iterdir():
         try:
@@ -136,7 +192,8 @@ def snapshot(block=Path("/sys/class/block")):
             reason = ("System" if system else "Active swap" if swap & graph.keys() else
                       problems[0] if problems else "Missing disk sequence" if disk.generation is None else "")
             members = [device.node(i).name for i in graph if i != disk.dev_id]
-            items.append(row(disk, restriction=reason, mounts=paths, context=" ".join(sorted(members))))
+            items.append(row(disk, restriction=reason, mounts=paths, slots=slots,
+                             context=" ".join(sorted(members))))
         except (OSError, ValueError, KeyError, Unsafe) as exc:
             items.append(Row(entry.name, None, restriction=str(exc)))
     # Two aliases never earn two test numbers. Retain the actual observed paths.
@@ -152,43 +209,73 @@ def snapshot(block=Path("/sys/class/block")):
 
 
 def request(item, inspect):
-    return TargetRequest(item.name, inspect or bool(item.restriction), item.disk)
+    return TargetRequest(item.name, inspect or bool(item.inspection), item.disk)
+
+
+def columns(width):
+    """Select fields once for the terminal, independently of the current rows or focus."""
+    widths = {"Device": 9, "Host": 5, "Link": 5, "Capacity": 10, "Media": 5, "Use": 6}
+    room = width - 6 - sum(widths.values()) - len(widths) + 1
+    for name, count in (("Controller", 12), ("Model", 10), ("Place", 8), ("Rate", 13),
+                        ("Serial", 12), ("Sector", 6), ("ID", 18)):
+        if room < count + 1 + 8:
+            break
+        widths[name] = count
+        room -= count + 1
+    for name, limit in (("Use", 11), ("Media", 8), ("Use", 14), ("Media", 9),
+                        ("Device", 12), ("Host", 7), ("Use", 18),
+                        ("Model", 30), ("Serial", 22), ("ID", 36), ("Use", 50)):
+        if name in widths:
+            extra = min(max(room, 0), limit-widths[name])
+            widths[name] += extra
+            room -= extra
+    return widths
+
+
+def table_line(widths, mark, number, values=None):
+    cells = []
+    for label in ("Device", "Host", "Controller", "Link", "Capacity", "Media",
+                  "Place", "Rate", "Model", "Serial", "Sector", "ID", "Use"):
+        if label in widths:
+            width = widths[label]
+            value = terminal.fit((values[label] or "—") if values else label, width)
+            cells.append(value + " " * (width-terminal.cells(value)))
+    return f"{mark}{number:<3}  " + " ".join(cells).rstrip()
 
 
 def frame(panel, rows, focus, hidden, token, notice):
-    width = panel.width
     count = len(rows)
     room = panel.height - 5
     start = min(max(0, count-room), max(0, focus-room//2))
     suffix = f"   {start+1}–{start+room} of {count}" if count > room else ""
     lines = [(f"Select drive   {count} shown   {hidden} hidden{suffix}", "title")]
-    space = max(0, width - 57)
-
-    def columns(mark, number, name, link, amount, model, state):
-        detail = ""
-        if space >= 8:
-            detail = "  " + terminal.fit(model, space-2)
-            detail += " " * max(0, space-terminal.cells(detail))
-        return f"{mark}{number:>3}  {name:<12} {link:<7} {amount:>10}{detail}  {state}"
-
-    lines.append((columns(" ", "#", "Device", "Link", "Capacity", "Model / slot", "Use"), "dim"))
+    widths = columns(panel.width)
+    lines.append((table_line(widths, " ", "#"), "dim"))
     for i, item in enumerate(rows[start:start+room], start):
         disk = item.disk
-        amount = magnitude(disk.capacity_bytes) if disk else "?"
         label, slot = item.place
-        place = f"{label} {slot}  " if slot is not None else ""
-        model = place + ((disk.model or "-") if disk else "")
-        state = ("Inspect " + item.restriction) if item.restriction else item.mounts or "Unmounted"
-        tone = "focus" if i == focus else "dim" if item.restriction else "warn" if item.mounts else ""
-        lines.append((columns(">" if i == focus else " ", item.number or "-", item.name,
-                              item.link, amount, model, state), tone))
+        place = f"{label} {slot}" if slot is not None else item.port
+        state = "Inspect " + item.inspection if item.inspection else ""
+        if item.mounts:
+            state = (state + " " + item.mounts).strip()
+        medium = disk.medium if disk else None
+        if disk and disk.rpm:
+            medium = f"{disk.rpm}rpm" if widths["Media"] < 9 else f"{disk.rpm} rpm"
+        values = {"Device": item.name, "Host": item.adapter, "Controller": item.controller,
+                  "Link": item.link, "Capacity": magnitude(disk.capacity_bytes) if disk else None,
+                  "Media": medium, "Place": place, "Rate": item.rate, "Model": disk and disk.model,
+                  "Serial": disk and disk.serial, "Sector": disk and str(disk.logical_bytes),
+                  "ID": disk and disk.stable_id, "Use": state or "Unmounted"}
+        tone = "focus" if i == focus else "dim" if item.inspection else "warn" if item.mounts else ""
+        lines.append((table_line(widths, ">" if i == focus else " ", item.number or "-", values), tone))
     detail = "Refresh" if count else "No drives shown. H reveals hidden devices. Type a name."
     if focus >= 0:
         item = rows[focus]
         disk = item.disk
-        detail = "  ".join(filter(None, (item.name, item.restriction, item.mounts,
+        detail = "  ".join(filter(None, (item.name, item.inspection, item.mounts,
                                          size(disk.capacity_bytes) if disk else "",
-                                         (disk.serial or disk.stable_id) if disk else "", item.context)))
+                                         (disk.serial or disk.stable_id) if disk else "",
+                                         item.controller, item.port, item.context)))
     lines.extend([(notice or detail, "warn" if notice else "action"),
                   ("↑↓ Move   H Hidden   R Refresh   Q Quit   # or name", ""),
                   ("Device > " + token, "title")])

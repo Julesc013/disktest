@@ -12,7 +12,7 @@ import zlib
 import time
 import uuid
 
-from . import health, policy
+from . import policy
 from .model import Device, Mount, OpenTarget, Use, Unsafe
 
 SYS = Path("/sys/dev/block")
@@ -72,6 +72,51 @@ def unit_serial(hardware, bus, props):
     return props.get("E:ID_SCSI_SERIAL", "").strip() or None
 
 
+REMOTE = ("FC", "iSCSI", "NVMe-oF")
+
+
+def attachment(disk):
+    """Identify the host path, independently of a bridge's reported drive protocol."""
+    path = (disk.controller or "").lower() + "/"
+    bus = (disk.transport or "").lower()
+    host = re.search(r"/(host[0-9]+)/", path)
+    classes = SYS.parent.parent / "class"
+    if "/rport-" in path or bus in ("fc", "fibre") or (
+            host and (classes / "fc_host" / host[1]).exists()):
+        return "FC"
+    if re.search(r"/session\d+/", path) or bus == "iscsi":
+        return "iSCSI"
+    if "/nvme-fabrics/" in path:
+        return "NVMe-oF"
+    if "/usb" in path or bus == "usb":
+        return "USB"
+    if "/virtual/" in path:
+        return "Virtual"
+    if ("/end_device-" in path or "/sas" in path or bus == "sas" or
+            (host and (classes / "sas_host" / host[1]).exists())):
+        return "SAS"
+    if "/nvme" in path or bus == "nvme":
+        return "NVMe"
+    if "/mmc" in path or bus == "mmc":
+        return "MMC"
+    if re.search(r"/(ata|ide)\d+/", path):
+        return "ATA"
+    if "/target" in path or bus == "scsi":
+        return "SCSI"
+    return "ATA" if bus in ("ata", "sata", "pata", "ide") else "Unknown"
+
+
+def drive_hints(props):
+    """Keep only explicit device-side evidence. Missing bus data cannot imply PATA."""
+    link = None
+    if props.get("E:ID_ATA_SATA") == "1":
+        link = "SATA"
+    elif props.get("E:ID_ATA") == "1":
+        link = "ATA"
+    rpm = props.get("E:ID_ATA_ROTATION_RATE_RPM", "")
+    return link, int(rpm) if re.fullmatch(r"[1-9]\d{2,4}", rpm) else None
+
+
 def resolve(ref):
     name = Path(ref)
     if not name.is_absolute():
@@ -103,7 +148,8 @@ def resolve(ref):
                   unit_serial(hardware, bus, props),
                   int((root / "size").read_text()) * 512,
                   int((root / "queue/logical_block_size").read_text()),
-                  int((root / "queue/physical_block_size").read_text()), medium, bus, str(root))
+                  int((root / "queue/physical_block_size").read_text()), medium, bus, str(root),
+                  *drive_hints(props))
 
 
 def read_id(path):
@@ -391,9 +437,7 @@ def inspect_use(disk):
         graph.update(related(alias))
         conflicts.append(f"Multiple paths to the same device including {alias}. Use an exclusive unit.")
     members = frozenset(graph)
-    components = Path(disk.controller or "").parts
-    if any(item.startswith("rport-") or re.fullmatch(r"session[0-9]+", item)
-           for item in components):
+    if attachment(disk) in REMOTE:
         conflicts.append("Remote storage needs external single-writer ownership evidence")
     root = node(disk.dev_id)
     # Virtual kernel files often report a length of zero. Always read their contents.
@@ -544,6 +588,7 @@ def private_mounts(commands):
 
 @contextmanager
 def prepare(plan, commands):
+    from . import health
     disk = plan.device
     if os.geteuid() != 0:
         raise Unsafe("Physical work requires administrator access. Run this local copy with sudo.")

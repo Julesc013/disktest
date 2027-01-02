@@ -1,5 +1,5 @@
 """Observed facts and immutable order values. All ranges are [start, end) in bytes."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import FrozenSet, Mapping, Optional, Tuple
 
@@ -29,6 +29,9 @@ class Device:
     medium: Optional[str]
     transport: Optional[str]
     controller: Optional[str]
+    # Display hints can appear after udev settles. Neither is part of target identity.
+    link_hint: Optional[str] = field(default=None, compare=False)
+    rpm: Optional[int] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)

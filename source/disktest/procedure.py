@@ -2,7 +2,7 @@
 from dataclasses import dataclass, field
 import time
 
-from . import device, filesystem, health, media
+from . import device, filesystem, health, media, policy
 from .assessment import assess
 from .command import Commands, ready
 from .model import OpenTarget, Plan, Unsafe
@@ -176,6 +176,7 @@ class Run:
             if layout["cleanup"] != "verified" and layout["create"] not in ("not run", "skipped"):
                 log.say("  Check remaining layout on the selected disk before reuse.", "warn")
         else:
+            log.say("  Layout       " + policy.layout_exception())
             layout = dict.fromkeys(layout, "not applicable")
         log.say(f"  Long {self.plan.order.mode}   {self.done:,} / {self.length:,} bytes")
         if remaining:

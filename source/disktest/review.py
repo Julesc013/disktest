@@ -30,7 +30,7 @@ def rows(plan):
         yield "", "           Clear bytes [1,048,576, 68,157,440) for one ext4 partition", ""
         yield "", "           Write 1 MiB, flush, remount, compare, remove filesystem and GPT", ""
     else:
-        yield "", "Layout     Too small for a partition. No filesystem exercise.", ""
+        yield "", "Layout     " + policy.layout_exception(), ""
     action = "Read" if order.mode == "read" else "Write zeros and flush"
     yield "mode", f"Long       {action}   {size(disk.capacity_bytes)}", "action"
     yield "", "Retry      Resume known gaps only. Ctrl+C opens status and controls.", ""

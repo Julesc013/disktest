@@ -111,7 +111,7 @@ def select_number(program, name, *args, trace=False):
     assert not any(code in initial for code in ("?1049", "[2J", "[3J"))
     assert not re.search(rf"\b{system}\s", initial)
     choices = dict((disk, int(index)) for index, disk in re.findall(
-        r" (\d+)  (sd[a-z]+|nvme[0-9]+n[0-9]+) +", initial))
+        r" (\d+) +(sd[a-z]+|nvme[0-9]+n[0-9]+) +", initial))
     assert set(choices[d] for d in sas) == set(range(1, 9)), initial
     usb = extra["usb-storage"]
     mounted = Path("/media/USB").is_mount()
@@ -122,7 +122,7 @@ def select_number(program, name, *args, trace=False):
     job.send("h")
     if mounted:
         job.expect_exact("/media/USB")
-        assert re.search(rf" (\d+)  {usb} +", job.before), job.before
+        assert re.search(rf" (\d+) +{usb} +", job.before), job.before
     job.expect_exact("System")
     job.send("h")
     job.expect_exact("Refresh")

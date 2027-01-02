@@ -9,6 +9,10 @@ LAYOUT_MIN = 128 * 1024 * 1024
 SUPPORTED_SECTORS = (512, 4096)
 
 
+def layout_exception():
+    return f"Not applicable — below {LAYOUT_MIN // (1024 * 1024)} MiB for GPT and ext4"
+
+
 @dataclass(frozen=True)
 class Restriction:
     code: str

@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 from dataclasses import replace
 
+from .device import attachment as host_attachment
 from .model import Health, Unsafe
 
 WEAR_WARN = 50
@@ -179,15 +180,13 @@ def parse_page(device, reply, phase, sequence, effect_epoch, log=None):
     if device.medium == "SSD" and "percentage_used" not in required and tool != "mmc":
         required.append("percentage_used")
     optional = () if "power_on_time" in page else ("power-on time",)
-    attachment = (device.transport or "").upper()
-    if attachment in ("", "SCSI"):
+    attachment = host_attachment(device)
+    if attachment in ("Unknown", "SCSI"):
         reported = mapping(page.get("scsi_transport_protocol")).get("name")
         if isinstance(reported, str) and reported.startswith("SAS"):
             attachment = "SAS"
-        elif any(p.startswith(("end_device-", "sas_host")) for p in Path(device.controller or "").parts):
-            attachment = "SAS"
         else:
-            attachment = None  # Generic SCSI alone identifies no physical link.
+            attachment = None  # A generic SCSI report does not identify a physical link.
     return Health(device.dev_id, phase, sequence, effect_epoch, fields,
                   reply.code if smart and valid else None, tuple(k for k in required if k not in fields),
                   tuple(adverse), optional, tuple(conflicts), serial, proto or None, frozenset(disputed),

@@ -263,3 +263,33 @@ class OperatorOutput(unittest.TestCase):
         self.assertNotIn("unconfirmed b", screen.getvalue())
         log.say("Read 128 of 256 bytes")
         self.assertEqual(log.early, ["Read 128 of 256 bytes"])
+
+
+class TestLogDefaults(unittest.TestCase):
+    def test_blank_log_choice_saves_but_blank_start_never_writes(self):
+        for answer, save in (("", True), ("yes", True), ("no", False), ("?\n", True)):
+            job = Bench().run(["fictional"], "QO1\nBrand\n" + answer + "\n\n")
+            self.assertIn("Save test log [Y/n]", job.text)
+            self.assertLess(job.text.index("/order.log"), job.text.index("Save test log"))
+            self.assertEqual(job.text.count("Save test log"), 1 + ("?" in answer))
+            self.assertEqual(bool(job.logs), save)
+            self.assertTrue(job.debug)
+            self.assertEqual(job.preparations, 0)
+            self.assertEqual(job.before, job.after)
+
+    def test_test_log_holds_full_long_fields_and_fits_80_cells(self):
+        from disktest.terminal import cells
+        with TemporaryDirectory() as tmp:
+            screen = io.StringIO()
+            out = Output(tmp, screen)
+            out.width = 200
+            label = "界" * 53 + "tail"
+            out.field("Serial", label)
+            out.enable_log(True)
+            out.say("A" * 209)
+            out.close()
+            self.assertIn(label, screen.getvalue())
+            saved = (out.root / "order.log").read_text()
+            self.assertLessEqual(max(map(cells, saved.splitlines())), 80)
+            self.assertIn(label, "".join(saved.split()))
+            self.assertIn("A" * 209, "".join(saved.split()))

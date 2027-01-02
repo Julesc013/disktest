@@ -180,3 +180,29 @@ class PickerColumns(unittest.TestCase):
                 choice = picker.select(panel, items, False)
             self.assertEqual(choice.reference, name)
             self.assertFalse(choice.inspect_only)
+
+    def test_grouped_order_only_adds_fields_at_wider_sizes(self):
+        order = "Device Capacity Media Sector Use Model Serial ID Host Controller Place Link Rate".split()
+        previous = set()
+        for width in range(51, 200):
+            header = picker.table_line(picker.columns(width), " ", "#").split()[1:]
+            self.assertEqual(header, [name for name in order if name in header])
+            self.assertTrue(previous.issubset(header))
+            previous = set(header)
+            if width >= 79:
+                self.assertTrue({"Model", "Controller", "Place"}.issubset(header))
+            if width >= 99:
+                self.assertIn("Rate", header)
+        self.assertEqual(previous, set(order))
+
+    def test_picker_export_is_one_80_column_snapshot_without_requery(self):
+        with tty_output() as (master, panel), patch.object(picker, "snapshot") as scan:
+            os.write(master, b"hH\x1b[B\n")
+            selected = picker.select(panel, rows(10), False)
+            scan.assert_not_called()
+        transcript = panel.log.early
+        self.assertEqual(selected.reference, "sd1")
+        self.assertEqual(sum("Select drive" in line for line in transcript), 1)
+        self.assertTrue(all(terminal.cells(line) <= 80 for line in transcript))
+        self.assertIn(picker.table_line(picker.columns(80), " ", "#"), transcript)
+        self.assertIn("Device > sd1", transcript)

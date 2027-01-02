@@ -51,10 +51,31 @@ class StandalonePackage(unittest.TestCase):
         run = subprocess.run([shell, str(self.package / "setup.sh"), *args],
                              cwd=self.root, env=self.env, capture_output=True, timeout=10)
         self.assertEqual(run.returncode == 0, ok, (args, run.stderr, run.stdout))
+        return run
 
     def archive_run(self, *args, archive=None):
         return subprocess.run([sys.executable, "-IBS", str(archive or self.archive), *args],
                               env=self.env, cwd=self.home, capture_output=True, timeout=10, input=b"")
+
+    def test_shell_forwards_python_options_without_implicit_consent(self):
+        for action in ("status", "verify", "install", "upgrade", "repair", "recover", "rollback", "uninstall"):
+            self.assertEqual(self.setup_run(action, "--help").stdout,
+                             self.archive_run(action, "--help").stdout)
+        for options in (("--dry-run",), ("--json",), ("--user", "--dry-run", "--json")):
+            preview = self.setup_run("install", *options)
+            self.assertIn(b"preview", preview.stdout)
+            self.assertFalse(list(self.home.iterdir()))
+        self.setup_run("install", "--user", "--apply", "--dry-run", ok=False)
+        self.assertFalse(list(self.home.iterdir()))
+        self.setup_run("install", "--user")  # Historical shorthand still applies.
+        self.assertEqual(json.loads(self.setup_run("verify", "--user", "--json").stdout)["outcome"], "verified")
+        self.setup_run("uninstall", "--user", "--dry-run")
+        self.assertTrue(self.command.is_symlink())
+        self.command.resolve().unlink()
+        self.setup_run("repair", "--user", "--source", str(self.asset), "--apply")
+        self.assertEqual(self.command.read_bytes(), self.asset.read_bytes())
+        self.setup_run("uninstall", "--user", "--apply", "--json")
+        self.assertFalse(self.command.is_symlink())
 
     def test_zip_as_offline_entry(self):
         self.archive.chmod(0o444)

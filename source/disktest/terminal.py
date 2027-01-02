@@ -117,6 +117,9 @@ class Panel:
             self.previous, self.plain = styled, plain
             self.allocated = max(self.allocated, len(styled))
 
+    def discard(self):
+        termios.tcflush(self.fd, termios.TCIFLUSH)
+
     def key(self):
         while not select.select([self.fd], [], [], 0.25)[0]:
             self.check_size()

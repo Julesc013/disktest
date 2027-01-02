@@ -105,6 +105,7 @@ class InlineReview(unittest.TestCase):
     def test_edits_consume_no_consent_and_require_fresh_approval(self):
         self.assertIsNone(self.trial(["enter"]))
         self.assertIsNone(self.trial(["paste", "enter"]))
+        self.assertEqual(self.trial(["y", "e", "s", "enter"]).order.mode, "zero")
         self.assertIsNone(self.trial(["y", "up", "left", "down", "enter"]))
         self.assertEqual(self.trial(["c"]), "another")
         plan = self.trial(["up", "left", "up", "right", "up", "enter", "A", "B", "enter",

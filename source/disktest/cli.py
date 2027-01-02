@@ -10,6 +10,7 @@ from . import VERSION, device, health, media, picker, policy, procedure
 from .command import Commands, SYSTEM_PATH
 from .model import Order, TargetRequest, Unsafe
 from .output import Output, size
+from .review import review
 
 
 def arguments(argv):
@@ -59,41 +60,6 @@ def read_order(disk, mode, log):
     save = yes(log.ask("Save human log [y/N] > "))
     log.save_requested = save
     return Order(ref, brand, mode, save)
-
-
-def review(plan, log):
-    disk = plan.device
-    ident = plan.initial_health.unit_serial or disk.serial or disk.stable_id or disk.dev_id
-    label = f"{disk.path}  {ident}"
-    log.heading("Review and Start")
-    log.field("Order", f"{plan.order.reference}   {plan.order.brand}")
-    log.field("ERASE", f"{label}   {disk.model or ''}   {disk.capacity_bytes:,} bytes", "warn")
-    for mount in plan.use.mounts:
-        log.field("Unmount", mount.path)
-    log.say(f"  Sample     Write, flush and compare bytes [{plan.sample[0]:,}, {plan.sample[1]:,})")
-    if plan.layout:
-        log.say("  Layout     Replace table and both ends with a temporary GPT")
-        log.say("             Clear and use bytes [1,048,576, 68,157,440) for one ext4 partition")
-        log.say("             Write 1 MiB, flush, remount, compare, remove filesystem and GPT")
-    else:
-        log.say("  Layout     Too small for a temporary partition. No filesystem exercise.")
-    action = "Read" if plan.order.mode == "read" else "Write zeros and flush"
-    log.say(f"  Long       {action}   {disk.capacity_bytes:,} bytes")
-    log.say("  Retry      Resume known gaps only. Ctrl+C opens status and controls.")
-    log.say("  Finish     Final health and assessment. No sanitisation claim.")
-    mounts = ", ".join(str(m.path) for m in plan.use.mounts)
-    release = f"Unmount {mounts} and " if mounts else ""
-    while True:
-        answer = log.ask(f"{release}ERASE {label}? Start [y/N]   E to edit   C Change drive > ").lower()
-        if answer in ("e", "edit"):
-            return "edit"
-        if answer in ("a", "another", "c", "change"):
-            return "another"
-        if yes(answer):
-            return plan
-        if answer in ("", "n", "no"):
-            return None
-        log.say("  Choose Yes, No, Edit or Another.", "warn")
 
 
 def missing_tools(disk, use):
@@ -163,8 +129,10 @@ def intake(req, args, commands):
     if probe.code or probe.timed_out or probe.helper_error:
         log.say("  GNU dd capability check failed before Start. Check the installed coreutils.", "warn")
         return 2
+    draft = None
     while True:
-        order = read_order(disk, args.mode, log)
+        order = draft or read_order(disk, args.mode, log)
+        draft = None
         restrictions = policy.check_intake(disk, use, order)
         if restrictions:
             for rule in restrictions:
@@ -189,11 +157,16 @@ def intake(req, args, commands):
             order = replace(order, continued_without_health=True)
         proposed = policy.resolve_order(disk, use, baseline, order)
         plan = review(proposed, log)
+        if isinstance(plan, Order):
+            draft = plan
+            continue
         if plan == "edit":
             continue
         if plan == "another":
             return plan
-        log.enable_log(order.save_log)
+        if plan:
+            order = plan.order
+        log.enable_log(log.save_requested)
         if plan is None:
             log.say("Declined. No device changes.")
             return 2
@@ -208,11 +181,17 @@ def intake(req, args, commands):
         commands.begin("Prepare device", f"{disk.path}   No test data written")
         with device.prepare(plan, commands) as target:
             result = procedure.execute(plan, target, commands)
-    log.say("  Drive        " + (result.grade or "Insufficient evidence"),
-            "ok" if result.grade == "PASS" else "warn")
+    log.say("  Order        " + ("Complete" if result.complete else "Incomplete"),
+            "" if result.complete else "warn")
+    limited = next((r for r in result.reasons if r.startswith("Limited coverage")), None)
+    verdict = result.grade or "Insufficient evidence"
+    if result.grade == "PASS" and not result.complete:
+        verdict += "   " + (limited or "Incomplete order")
+    tone = "error" if result.grade == "FAIL" else "ok" if result.complete else "warn"
+    log.say("  Drive        " + verdict, tone)
     for message in result.reasons:
-        log.say("  " + message, "warn")
-    log.say("  Order        " + ("Complete" if result.complete else "Incomplete"))
+        if message != limited or result.grade != "PASS" or result.complete:
+            log.say("  " + message, "warn")
     if commands.end and sys.stdin.isatty():
         log.ask("End assessment retained. Enter to close > ")
     return result.code
